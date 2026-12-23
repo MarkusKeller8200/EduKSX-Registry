@@ -152,7 +152,7 @@ final class AccessFunctions
     /** @return list<string> Kennungen der Konten mit einer wirksamen Zuweisung dieser Funktion; ohne gesperrte Konten, Zuweisungen und Funktionen */
     public static function holders(string $function): array
     {
-        return array_values(DB::table('access_assignments')->where('organization_id', Organization::id())->where('function_role', $function)->where('state', Assignments::ACTIVE)
+        return array_values(DB::table('access_assignments')->where('organization_id', Organization::id())->where('function_role', $function)->where('state', Assignments::ACTIVE)->whereNull('dormant_at')
             ->distinct()->pluck('subject')->filter(fn (string $subject): bool => array_any(Assignments::effective(Organization::id(), $subject), fn (Assignment $assignment): bool => $assignment->functionRole === $function))->all());
     }
 

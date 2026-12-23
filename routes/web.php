@@ -96,11 +96,13 @@ use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Http\Middleware\TransitionHeaders;
 use App\Support\Features;
+use App\Support\HomeRoute;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
 use App\Transition\Parents\Info\SignatureInfo;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
@@ -234,6 +236,8 @@ Route::middleware(['demo', 'test-mode', 'auth', 'two-factor', 'throttle:60,1'])-
 Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/anmelden/zwei-faktor/codes', [TwoFactorController::class, 'codes'])->name('two-factor.codes');
+    // Startziel nach der Anmeldung über Ident: Rollen aus dem Token gelten ab dieser Anfrage (#432)
+    Route::get('/anmelden/ziel', fn (Request $request) => redirect(HomeRoute::for($request->user())))->name('login.target');
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');

@@ -12,6 +12,7 @@ use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
 use App\Http\Middleware\UseDemoSandbox;
 use App\Support\DatabaseErrors;
+use EduKSX\Core\Http\Middleware\ResolveIdentClaims;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
@@ -49,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
             UseDemoSandbox::class,
             // Sitzungsdauer nach AN5: Verwaltung 30 Minuten Leerlauf, absolut 12 Stunden (eduksx.auth.admin_paths)
             SessionTimeout::class,
+            // Rechte aus dem Token von EduKSX-Ident (#432): ohne eine solche Sitzung ohne Wirkung
+            ResolveIdentClaims::class,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)
             TestModeGuard::class,
             HandleInertiaRequests::class,

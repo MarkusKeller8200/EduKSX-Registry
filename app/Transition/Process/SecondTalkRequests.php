@@ -146,6 +146,17 @@ final class SecondTalkRequests
         return AccountRights::has($user, 'second_talks.write') && AccountRights::has($user, 'placement_decisions.read_sensitive');
     }
 
+    /**
+     * Erhält dieses Konto die Mitteilung noch? Rollen aus Ident sind ausserhalb der eigenen Sitzung unbekannt: Dann genügt,
+     * dass die Schulleitung noch zuständig und nicht gesperrt ist. Die Mail enthält nur einen Link (#432 R15).
+     */
+    public static function notifies(User $user, TransitionStudent $student): bool
+    {
+        return AccountRights::managedInIdent($user)
+            ? AccountRights::stillHas($user, false) && self::heads($student)->contains('id', $user->id)
+            : self::visibleTo($user, $student);
+    }
+
     /** @return Collection<int, User> Empfänger:innen: zuständige Schulleitungen, sonst Verwaltung Sek */
     public static function recipients(TransitionStudent $student): Collection
     {

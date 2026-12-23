@@ -6,6 +6,7 @@ use App\Access\AccessReviewNotice;
 use App\Access\AccountDeletion;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentConnection;
+use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Access\RoleTakeover;
 use App\Data\RegistryDataClasses;
@@ -62,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
     {
         RoleModel::apply();   // vor den Routen und dem Zeitplan des Core
         IdentConnection::dropInvalid();
+        IdentRoles::apply();
         $this->app->bind(RoleTakeoverSource::class, RoleTakeover::class);   // eduksx:rollen-uebernehmen (#322 M10)
 
         // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit

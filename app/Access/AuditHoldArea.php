@@ -6,10 +6,13 @@ use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
+use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\AuditHolds;
+use EduKSX\Core\Access\ClaimAuthority;
 use EduKSX\Core\Access\LastOrgAdminSuspended;
+use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -123,7 +126,7 @@ final class AuditHoldArea
         }
 
         return DB::table('access_assignments')->where('organization_id', $user->organization_id)->where('subject', $user->id)
-            ->where('function_role', Assignments::ORG_ADMIN)->whereIn('state', [Assignments::ACTIVE, Assignments::SUSPENDED])->exists()
+            ->where('function_role', Assignments::ORG_ADMIN)->whereIn('state', [Assignments::ACTIVE, Assignments::SUSPENDED])->whereNull('dormant_at')->exists()
             && DB::transaction(fn (): int => Assignments::others($user->organization_id, '', [Assignments::ORG_ADMIN])) === 0;
     }
 
@@ -167,6 +170,15 @@ final class AuditHoldArea
         }
     }
 
+    /** Halt mit dem geprüften Token dieser Anfrage, wie AccessHoldsController (HI10). */
+    private static function holdsViaIdent(): bool
+    {
+        $claim = request()->attributes->get(AccessGates::ROLE_CLAIM);
+
+        return $claim instanceof RoleClaim && ClaimAuthority::usable($claim, Organization::id())
+            && ClaimAuthority::templateEntry($claim, AccessAdministration::AUDIT_HOLD) !== null;
+    }
+
     /**
      * Menüpunkte nach den wirksamen Zuweisungen. Ohne Zuweisung bleibt es bei einer kleinen Abfrage je Seite.
      *
@@ -176,16 +188,20 @@ final class AuditHoldArea
     {
         $can = fn (string ...$rights): bool => array_any($rights,
             fn (string $right): bool => AccessAdmin::allows(Organization::id(), $user->id, $right));
+        // Schritte an Zuweisungen und der Halt gehen auch mit Rechten aus dem Token von Ident (Core MX11, HI10), die übrigen Seiten nur mit lokalen
+        $canAssign = fn (string ...$rights): bool => array_any($rights,
+            fn (string $right): bool => AccessAdmin::allowsAssignments(Organization::id(), $user->id, $right));
         $open = config('eduksx.access_admin.enabled') === true && self::eligible($user)
-            && DB::table('access_assignments')->where('organization_id', Organization::id())->where('subject', $user->id)
-                ->where('state', Assignments::ACTIVE)->exists()
+            && (RoleModel::viaIdent($user)
+                || DB::table('access_assignments')->where('organization_id', Organization::id())->where('subject', $user->id)
+                    ->where('state', Assignments::ACTIVE)->whereNull('dormant_at')->exists())
             && AccessAdmin::available();
 
         return [
-            'audit_holds.open' => $open && $can(AccessAdministration::AUDIT_HOLD),
-            'access_assignments.open' => $open && $can(AccessAdministration::ASSIGNMENTS_READ, AccessAdministration::ASSIGNMENTS_CREATE,
+            'audit_holds.open' => $open && (RoleModel::viaIdent($user) ? self::holdsViaIdent() : $can(AccessAdministration::AUDIT_HOLD)),
+            'access_assignments.open' => $open && $canAssign(AccessAdministration::ASSIGNMENTS_READ, AccessAdministration::ASSIGNMENTS_CREATE,
                 AccessAdministration::APPROVALS_REVIEW, AccessAdministration::APPROVALS_APPROVE),
-            'access_reviews.open' => $open && $can(AccessAdministration::REVIEWS_MANAGE),
+            'access_reviews.open' => $open && $canAssign(AccessAdministration::REVIEWS_MANAGE),
             'access_proposals.open' => $open && AccessFunctions::open() && $can(AccessAdministration::ASSIGNMENTS_CREATE),
             'access_mapping.open' => $open && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ),
             'access_release.open' => $open && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ, AccessAdministration::APPROVALS_APPROVE),

@@ -4,11 +4,13 @@ namespace App\Auth;
 
 use App\Access\AccountLog;
 use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Models\User;
 use EduKSX\Core\Auth\RecoveryCodes;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 
 /**
@@ -26,8 +28,7 @@ final class TwoFactor
     /** Sitzung: letzte frische Bestätigung (Anmeldung oder Step-up) noch höchstens so alt? */
     public static function isFresh(Request $request, int $minutes): bool
     {
-        $session = $request->session();
-        $at = max((int) $session->get(self::SESSION_CONFIRMED, 0), (int) $session->get(self::SESSION_STEP_UP, 0));
+        $at = self::confirmedAt($request);
 
         return $at > 0 && now()->getTimestamp() - $at <= $minutes * 60;
     }
@@ -35,10 +36,24 @@ final class TwoFactor
     /** Zeitpunkt (Unix), bis zu dem die Bestätigung frisch bleibt; 0 = keine Bestätigung (Sammellauf #116, Auflage 278). */
     public static function freshUntil(Request $request, int $minutes): int
     {
-        $session = $request->session();
-        $at = max((int) $session->get(self::SESSION_CONFIRMED, 0), (int) $session->get(self::SESSION_STEP_UP, 0));
+        $at = self::confirmedAt($request);
 
         return $at > 0 ? $at + $minutes * 60 : 0;
+    }
+
+    /** In einer Sitzung über Ident zählt nur die Bestätigung dort, die der Core geprüft hat (#432 R10); 0 = keine. */
+    private static function confirmedAt(Request $request): int
+    {
+        $session = $request->session();
+
+        return IdentRoles::session($request) ? (int) $session->get(StepUp::SESSION, 0)
+            : max((int) $session->get(self::SESSION_CONFIRMED, 0), (int) $session->get(self::SESSION_STEP_UP, 0));
+    }
+
+    /** Ist in dieser Sitzung ein zweiter Faktor belegt: der eigene, in einer Sitzung über Ident der dortige? */
+    public static function proven(Request $request): bool
+    {
+        return IdentRoles::session($request) ? Federation::providerFactor($request) : $request->session()->has(self::SESSION_CONFIRMED);
     }
 
     /** Zeitpunkt der eigenen Bestätigung für den Core übernehmen, unverändert: Er prüft die Frische mit seiner Frist selbst. */

@@ -6,6 +6,9 @@ return [
     // Rollenmodell aus dem Core (#322): aus, vorbereiten oder ein (App\Access\RoleModel)
     'access_core' => (string) env('REGISTRY_ACCESS_CORE', 'aus'),
 
+    // Rollen und zweiter Faktor aus EduKSX-Ident (#432, App\Access\Ident\IdentRoles): noch nicht einschaltbar
+    'ident_roles' => ['enabled' => false, 'url' => null, 'token' => null],
+
     /*
     | Organisation (Mandant), der alle Daten gehören (DB-Standard: organization_id in jeder Tabelle). Etappe 1 kennt
     | genau eine Organisation, die Sekundarschule; die UUID kommt aus der Umgebung. Der feste Vorgabewert gilt nur

@@ -202,6 +202,12 @@ class User extends Authenticatable
      */
     public function isProtectedAccount(): bool
     {
+        return $this->hasProtectedRights() || AccountRights::managedInIdent($this);   // Rechte unbekannt (#432 R14)
+    }
+
+    /** Wie {@see isProtectedAccount()}, ohne die Verknüpfung mit Ident: Sonst liesse sich diese nie lösen (#442). */
+    public function hasProtectedRights(): bool
+    {
         return AccountRights::isElevated($this)
             || ($this->protected_until !== null && $this->protected_until->isFuture())
             || AuditHoldArea::protects($this);

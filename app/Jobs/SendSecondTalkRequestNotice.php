@@ -19,7 +19,7 @@ use Throwable;
 /**
  * Mitteilung über eine neue Anfrage für ein Zweitgespräch an ein Konto (#229, Auflagen 717, 719). Der Auftrag trägt nur
  * IDs. Vor dem Versand prüft er: Anfrage besteht und ist nicht erledigt, Konto aktiv und noch zuständig bzw. berechtigt
- * (SecondTalkRequests::visibleTo) – sonst wird nichts gesendet (second_talk_request.notice_skipped, nur IDs).
+ * (SecondTalkRequests::notifies) – sonst wird nichts gesendet (second_talk_request.notice_skipped, nur IDs).
  * Versandprotokoll email_dispatches «second_talk_request»: dienstliche Adresse, Zeit, Status, Versandweg, ohne Bezug
  * zum Kind.
  */
@@ -50,7 +50,7 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
             return;   // inzwischen gelöscht (nicht eintretend, Einschulung gelöscht)
         }
         $user = User::query()->find($this->userId);
-        if ($request->done_at !== null || $user === null || ! SecondTalkRequests::visibleTo($user, $request->student)) {
+        if ($request->done_at !== null || $user === null || ! SecondTalkRequests::notifies($user, $request->student)) {
             $this->skip($request->done_at !== null ? 'done' : 'recipient');
 
             return;

@@ -17,6 +17,7 @@ use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessManifest;
 use EduKSX\Core\Access\AccessRequest;
 use EduKSX\Core\Access\AccessResolver;
+use EduKSX\Core\Access\AccessSession;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\ClaimEntry;
 use EduKSX\Core\Access\LocalClaim;
@@ -343,7 +344,9 @@ final class RoleModel
         return match ($ability) {
             'administration.access' => array_any(self::ADMINISTRATION, fn (string $right): bool => AppServiceProvider::abilityOffered($right) && $has($right)),
             // zweite Person: im neuen Modell die Genehmigung des Core
-            'roles.confirm' => self::eligible($user) && AccessAdmin::available() && AccessAdmin::allows(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE),
+            'roles.confirm' => self::eligible($user) && AccessAdmin::available() && (self::viaIdent($user)
+                ? AccessAdmin::allowsAssignments(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)   // aus dem Token (Core MX11)
+                : AccessAdmin::allows(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)),
             default => null,
         };
     }
@@ -352,7 +355,15 @@ final class RoleModel
     private static function claim(User $user, ?int $secondFactorAt): ?RoleClaim
     {
         try {
-            return self::eligible($user) ? LocalClaim::forAccount(Organization::id(), $user->id, $secondFactorAt) : null;
+            if (! self::eligible($user)) {
+                return null;
+            }
+
+            // Eigene Sitzung neben Ident: Den Claim wählt der Core nach der Anmeldung, nie beide Quellen (#432 R1, R2). Von
+            // anderen Konten sind nur lokale Rollen bekannt; ein verknüpftes hat keine (R14).
+            return AccessState::connected() && self::ownSession($user)
+                ? AccessSession::roleClaim(request(), Organization::id(), $user->id, $secondFactorAt)
+                : LocalClaim::forAccount(Organization::id(), $user->id, $secondFactorAt);
         } catch (Throwable $e) {
             report($e);
 
@@ -378,7 +389,7 @@ final class RoleModel
     private static function view(User $user): array
     {
         $request = self::page();
-        $key = 'registry.role_view.'.$user->id.'.'.$user->organization_id.'.'.(self::eligible($user) ? 1 : 0);
+        $key = 'registry.role_view.'.$user->id.'.'.$user->organization_id.'.'.(self::eligible($user) ? 1 : 0).(self::ownSession($user) ? '.eigene' : '');
         $view = $request?->attributes->get($key);
         if (is_array($view)) {
             /** @var array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} $view */
@@ -394,7 +405,13 @@ final class RoleModel
     private static function viewOf(?RoleClaim $claim): array
     {
         return $claim === null ? ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true]
-            : ['claim' => $claim, 'manifest' => ManifestReleases::effective($claim->organizationId), 'entries' => AccessState::allowed($claim), 'stale' => AccessState::isStale($claim->organizationId)];
+            : [
+                'claim' => $claim,
+                // wie AccessCheck: Rollen aus Ident gelten nach dem Manifest, das Ident kennt, lokale nach dem freigegebenen Stand
+                'manifest' => AccessState::sourceOf($claim) === AccessState::LOCAL ? ManifestReleases::effective($claim->organizationId) : (array) config('eduksx.access'),
+                'entries' => AccessState::allowed($claim),
+                'stale' => AccessState::isStale($claim->organizationId, AccessState::sourceOf($claim)),
+            ];
     }
 
     /**
@@ -409,6 +426,23 @@ final class RoleModel
         return array_values(array_filter(self::abilities(), fn (string $ability): bool => ! in_array($ability, self::DERIVED, true) && self::allows($view, $ability)));
     }
 
+    /**
+     * Rollen der Registry in der eigenen Sitzung über Ident, nach dem Sperrstand erlaubt; null, wenn diese Sitzung nicht
+     * über Ident läuft oder das Konto ein anderes ist (#432 R2, R15). Die Rolle, nicht die Funktion: Welche Funktion eine
+     * Rolle erhält, passt die Schule in Ident an (R6).
+     *
+     * @return list<string>|null
+     */
+    public static function identRoles(User $user): ?array
+    {
+        if (! self::active() || ! self::viaIdent($user)) {
+            return null;
+        }
+        $view = self::view($user);
+
+        return array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->role, $view['stale'] ? [] : $view['entries'])));
+    }
+
     /** Bezeichnung eines Rechts. */
     public static function label(string $ability): string
     {
@@ -419,6 +453,18 @@ final class RoleModel
     private static function page(): ?Request
     {
         return app()->bound('request') && request()->route() !== null && request()->isMethodSafe() ? request() : null;
+    }
+
+    /** Gehört die laufende Sitzung diesem Konto? In Befehlen und in der Warteschlange nie. */
+    private static function ownSession(User $user): bool
+    {
+        return app()->bound('request') && request()->hasSession() && auth()->id() === $user->id;
+    }
+
+    /** Ist dieses Konto in der laufenden Sitzung über Ident angemeldet, mit Rollen von dort? */
+    public static function viaIdent(User $user): bool
+    {
+        return AccessState::beside() && self::ownSession($user) && AccessSession::source(request()) === AccessState::IDENT;
     }
 
     /** Bestätigung mit dem zweiten Faktor in der Sitzung der angemeldeten Person; für andere Konten nie. */

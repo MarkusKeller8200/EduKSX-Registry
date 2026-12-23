@@ -3,10 +3,13 @@
 namespace App\Http\Middleware;
 
 use App\Access\AccountRights;
+use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -28,6 +31,14 @@ final class EnsureRecentTwoFactor
         return self::stepUp($request);
     }
 
+    /** Bestätigung bei EduKSX-Ident (#432 R10): neue Anmeldung dort, geprüft vom Core; der eigene Code gilt nicht. */
+    public static function viaIdent(Request $request): Response
+    {
+        $target = route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]);
+
+        return $request->header('X-Inertia') ? Inertia::location($target) : redirect($target);
+    }
+
     /** Zur Bestätigung und danach zurück zur Seite; die Aktion wird nicht nachgeholt. */
     public static function stepUp(Request $request): Response
     {
@@ -36,6 +47,10 @@ final class EnsureRecentTwoFactor
 
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['message' => 'Bitte mit dem zweiten Faktor bestätigen.'], 423);
+        }
+
+        if (IdentRoles::session($request)) {
+            return self::viaIdent($request);
         }
 
         // Verwaltung ohne Administration (z. B. editor beim Einladen der Primar-Verwaltung, #111, Auflage 252)

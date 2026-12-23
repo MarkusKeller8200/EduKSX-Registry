@@ -36,7 +36,7 @@ class ReleaseIdentLinkCommand extends Command
         if (! $user instanceof User) {
             return $this->refuse('Kein Konto mit dieser Adresse.');
         }
-        if (! $user->isProtectedAccount()) {
+        if (! $user->hasProtectedRights()) {
             return $this->refuse('Dieses Konto ist nicht geschützt. Bitte unter Administration › Benutzer freigeben.');
         }
         if ($user->ident_held === IdentHeld::DELETE) {

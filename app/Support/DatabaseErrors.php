@@ -8,7 +8,7 @@ use Throwable;
 
 /**
  * Datenbankfehler ohne Meldung protokollieren (#441): Sie enthält die Abfrage mit den Werten (Name, Adresse, AHV-Nummer),
- * auch wenn der Fehler in einem anderen steckt. Ins Protokoll kommen nur Klasse, SQLSTATE und die Stelle im Code.
+ * auch wenn der Fehler in einem anderen steckt. Ins Protokoll kommen nur Klasse, SQLSTATE, Nummer der Datenbank und die Stelle im Code.
  */
 final class DatabaseErrors
 {
@@ -24,7 +24,7 @@ final class DatabaseErrors
         return false;
     }
 
-    /** @return array{exception: class-string, cause: class-string, sqlstate: string, at: ?string}|null null = kein Datenbankfehler */
+    /** @return array{exception: class-string, cause: class-string, sqlstate: string, code: ?int, at: ?string}|null null = kein Datenbankfehler */
     public static function summary(Throwable $error): ?array
     {
         for ($cause = $error; $cause !== null && ! $cause instanceof PDOException; $cause = $cause->getPrevious());
@@ -33,6 +33,8 @@ final class DatabaseErrors
             'exception' => $error::class,
             'cause' => $cause::class,
             'sqlstate' => (string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($cause->errorInfo[0] ?? $cause->getCode())),
+            // SQLite nennt für fast alles HY000; erst die Nummer sagt z. B. «gesperrt» (5)
+            'code' => is_int($code = $cause->errorInfo[1] ?? null) ? $code : null,
             'at' => self::origin($cause),
         ];
     }

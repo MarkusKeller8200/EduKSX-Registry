@@ -80,6 +80,9 @@ class CareerTakeoverController extends Controller
         }
         $r = $takeover->deleteTransferred($round);
         $message = "Übertrittsdaten gelöscht: {$r['deleted']} Kinder.";
+        if ($r['appeal'] > 0) {
+            $message .= " Zurückgestellt {$r['appeal']}: Verfahren oder Rekursfrist läuft.";
+        }
         if ($r['deferred'] > 0) {
             $message .= " Zurückgestellt {$r['deferred']}: Dokument beim Signaturdienst noch nicht gelöscht.";
         }

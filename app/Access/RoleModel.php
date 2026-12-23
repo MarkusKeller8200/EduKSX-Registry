@@ -377,6 +377,32 @@ final class RoleModel
         $entries = array_filter(self::claim($user, self::secondFactorAt($user))->entries ?? [],
             fn (ClaimEntry $entry): bool => $entry->validAt(now()) && array_keys($entry->scopes) === ['organization'] && AccessAdministration::grants($entry->sourceRole, AccessAdministration::APPROVALS_APPROVE));
 
+        return self::heldFor($entries, $days);
+    }
+
+    /** Wie {@see approverHeldFor()}, für die Kontoverwaltung. */
+    public static function managerHeldFor(User $user, int $days): ?bool
+    {
+        return self::heldFor(self::managerEntries($user), $days);
+    }
+
+    /** @return list<string> Zuweisungen, aus denen das Recht zur Kontoverwaltung stammt */
+    public static function managerAssignments(User $user): array
+    {
+        return array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->assignment, self::managerEntries($user))));
+    }
+
+    /** @return list<ClaimEntry> */
+    private static function managerEntries(User $user): array
+    {
+        $view = self::view($user);
+
+        return array_values(array_filter($view['entries'], fn (ClaimEntry $entry): bool => self::allows(['entries' => [$entry]] + $view, 'users.manage')));
+    }
+
+    /** @param array<array-key, ClaimEntry> $entries */
+    private static function heldFor(array $entries, int $days): ?bool
+    {
         return array_any($entries, fn (ClaimEntry $entry): bool => $entry->validFrom !== null)
             ? array_any($entries, fn (ClaimEntry $entry): bool => $entry->heldFor($days, now())) : null;
     }

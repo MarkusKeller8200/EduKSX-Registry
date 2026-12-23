@@ -4,14 +4,15 @@ namespace App\Career;
 
 use App\Models\Learner;
 use App\Models\SecondaryClassAssignment;
-use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Outbox\Outbox;
+use App\Retention\Holds;
 use App\Support\Organization;
 use App\Support\SchoolYear;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\Process\EffectivePlacement;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -160,35 +161,43 @@ final class TransitionTakeover
 
     /**
      * Übertrittsdaten der übernommenen Kinder löschen (Kaskade: Formular, Eltern, Rückseite, Entscheide, Unterschriften
-     * mit signierten Dokumenten). Zurückgestellt werden Kinder mit einem Dokument, das beim Signaturdienst noch nicht
-     * gelöscht ist (sonst bliebe es dort ohne Nachweis liegen, Auflage 222).
+     * mit signierten Dokumenten). Zurückgestellt werden Kinder mit Rekurs-Sperre (Auflage 91) und mit einem Dokument, das
+     * beim Signaturdienst noch nicht gelöscht ist (sonst bliebe es dort ohne Nachweis liegen, Auflage 222).
      *
-     * @return array{deleted: int, deferred: int}
+     * @return array{deleted: int, appeal: int, deferred: int}
      */
     public function deleteTransferred(TransitionRound $round): array
     {
         if (! self::deletionDue($round)) {
             throw new \LogicException('Der Löschvorschlag gilt noch nicht.');
         }
-        $deleted = 0;
-        $deferred = 0;
-        TransitionStudent::query()->where('transition_round_id', $round->id)->whereNotNull('career_transferred_at')
-            ->lazyById()->each(function (TransitionStudent $student) use (&$deleted, &$deferred): void {
-                $remote = SignatureRequest::query()->where('transition_student_id', $student->id)
-                    ->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->exists();
-                if ($remote) {
-                    $deferred++;
-
-                    return;
+        $asOf = CarbonImmutable::now();
+        $counts = ['deleted' => 0, 'appeal' => 0, 'deferred' => 0];
+        $ids = TransitionStudent::query()->where('transition_round_id', $round->id)->whereNotNull('career_transferred_at')->orderBy('id')->pluck('id');
+        foreach ($ids as $id) {
+            // Sperren mit gesperrter Zeile prüfen, wie RoundDataDeletion
+            $result = DB::transaction(function () use ($id, $asOf): ?string {
+                $student = TransitionStudent::query()->whereKey($id)->lockForUpdate()->first();
+                if (! $student instanceof TransitionStudent) {
+                    return null;
+                }
+                if (Holds::appealPending($student->id, $asOf)) {
+                    return 'appeal';
+                }
+                if (Holds::remotePending($student->id)) {
+                    return 'deferred';
                 }
                 $student->delete();
-                $deleted++;
-            });
-        SecurityLog::record('career.transition_data_deleted', Organization::id(), [
-            'transition_round_id' => $round->id, 'deleted' => $deleted, 'deferred' => $deferred,
-        ]);
 
-        return ['deleted' => $deleted, 'deferred' => $deferred];
+                return 'deleted';
+            });
+            if ($result !== null) {
+                $counts[$result]++;
+            }
+        }
+        SecurityLog::record('career.transition_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);
+
+        return $counts;
     }
 
     /** Beginn des Schuljahres der Einschulung (Stichtag, Vorgabe 1. August). */

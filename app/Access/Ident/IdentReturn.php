@@ -118,10 +118,17 @@ final class IdentReturn
             && ($user->ident_login_due_on === null || $user->ident_login_due_on->toDateString() < today()->toDateString());
     }
 
+    /** @return 'review'|'never'|null Ist das letzte Öffnen gebraucht, auch wenn seine Frist noch läuft? Dann geht es ohne diese Frist nur noch nach Prüfung oder nie mehr. */
+    public static function lastUsed(User $user): ?string
+    {
+        return $user->ident_last_reopening && IdentRoles::leads() ? ($user->ident_reviewed_reopening ? 'never' : 'review') : null;
+    }
+
     /** @return 'last'|'final'|'review'|'never'|null Hinweis für die Kontoverwaltung; `final`: danach auch nicht nach Prüfung; `review`: nur noch nach Prüfung zu zweit ({@see IdentReopening}) */
     public static function manualHint(User $user): ?string
     {
         return match (true) {
+            $user->lock_reason === self::REPLACED => null,   // die Seite sagt, dass es niemand mehr öffnet
             self::exhausted($user) => $user->ident_reviewed_reopening ? 'never' : 'review',
             self::onlyByLogin($user) && ! self::reopenable($user) => null,   // öffnet ohnehin nur Ident
             self::reopening($user)['last'] ?? false => $user->ident_reviewed_reopening ? 'final' : 'last',
@@ -249,7 +256,8 @@ final class IdentReturn
         IdentOutage::count();
         // von der Schule gesperrt: Es gibt nichts mehr zu sperren, das Datum endet mit der Frist (1480)
         User::query()->whereNotNull('disabled_at')->whereNull('lock_reason')->where('ident_login_due_on', '<', today()->toDateString())
-            ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null]);
+            // nach dem letzten Öffnen zählen die Ruhetage weiter: IdentReopening prüft daran das Ende der Frist
+            ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => DB::raw('case when ident_last_reopening and not ident_reviewed_reopening then ident_login_paused_days else 0 end'), 'ident_login_paused_on' => null]);
         // verfallene Anträge auf das Öffnen nach Prüfung nicht aufbewahren (1491)
         User::query()->where('reopening_requested_at', '<=', now()->subDays(RoleRequests::validDays()))->update(['reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
         if (! IdentRoles::leads() || IdentReconciliation::restorePending()) {

@@ -319,9 +319,9 @@ class User extends Authenticatable
             if ($user->ident_login_due_on !== null && $user->disabled_at !== null && ! in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, null], true)) {
                 $user->ident_login_due_on = null;
             }
-            // ohne Frist gibt es nichts, was ruht (#484)
+            // ohne Frist gibt es nichts, was ruht (#484); nach dem letzten Öffnen bleibt die Zahl, weil IdentReopening daran das Fristende prüft
             if ($user->ident_login_due_on === null && ($user->ident_login_paused_on !== null || $user->ident_login_paused_days > 0)) {
-                $user->forceFill(['ident_login_paused_days' => 0, 'ident_login_paused_on' => null]);
+                $user->forceFill(['ident_login_paused_days' => $user->ident_last_reopening && ! $user->ident_reviewed_reopening && ! $user->isActive() ? $user->ident_login_paused_days : 0, 'ident_login_paused_on' => null]);
             }
         });
         // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).

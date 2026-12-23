@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
+use App\Access\AssignmentApproval;
 use App\Access\RoleRequests;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
@@ -112,7 +113,7 @@ final class IdentReopening
             ! AccountRights::has($actor, 'users.manage') => 'Für diesen Schritt fehlt das Recht.',
             ! $requester instanceof User || ! $requester->isInUse() || ! AccountRights::stillHas($requester, AccountRights::has($requester, 'users.manage')) => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte ablehnen und neu beantragen.',
             $actor->is($requester) => 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.',
-            default => RoleRequests::secondPersonBlockReason($actor, $requester->id) ?? self::blockReason($target, $target->reopening_reason),
+            default => AssignmentApproval::managerBlockReason($actor, $requester->id) ?? self::blockReason($target, $target->reopening_reason),
         };
     }
 

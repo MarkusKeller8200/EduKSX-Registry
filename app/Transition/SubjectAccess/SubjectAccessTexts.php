@@ -2,6 +2,7 @@
 
 namespace App\Transition\SubjectAccess;
 
+use App\Career\TransitionTakeover;
 use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
 
@@ -23,6 +24,12 @@ final class SubjectAccessTexts
     private const TRANSITION_LAW = 'Volksschulgesetz (§ 32 VSG) und Volksschulverordnung (§ 39 VSV) des Kantons Zürich';
 
     private const SPECIAL_NEEDS_LAW = 'Volksschulgesetz (§§ 33 ff. VSG) und Verordnung über die sonderpädagogischen Massnahmen (VSM) des Kantons Zürich';
+
+    /** Die Schule kann die Übertrittsdaten einer Einschulung als Ganzes löschen (TransitionTakeover, RoundDataDeletion). */
+    public static function earlierNotice(): string
+    {
+        return 'Die Fristen gelten, solange die Schule die Übertrittsdaten nicht früher löscht. Das kann sie frühestens '.TransitionTakeover::DELETE_AFTER_DAYS.' Tage nach Beginn der Sekundarschule.';
+    }
 
     /**
      * @return array{purpose: string, legal_basis: string, retention: string}
@@ -86,7 +93,7 @@ final class SubjectAccessTexts
             'guardian' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren', $law, true, $personal, false],
             'form' => ['Übertrittsformular: gewünschter Schulweg und Bemerkungen zum Übertritt', $law, false,
                 "Zusammen mit den Stammdaten des Kindes; der Vermerk «geprüft» {$days} Tage {$start}, der Grund für ein erneutes Öffnen spätestens am ".self::specialNeedsDay()." {$start}. "
-                .'Tritt das Kind nicht in die Sekundarschule ein, werden Bemerkungen, Grund und Angaben zum Gespräch sofort gelöscht.', false],
+                .'Tritt das Kind nicht in die Sekundarschule ein, werden Anmeldungen an andere Schulen, Bemerkungen, Grund, Vermerk und Angaben zum Gespräch sofort gelöscht.', false],
             'special_needs' => ['Bisherige sonderpädagogische Massnahmen der Primarschule für die Planung in der Sekundarschule', self::SPECIAL_NEEDS_LAW, false,
                 'Spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule.'.$notEntering, true],
             'placement' => ['Entscheid über die Zuteilung in die Sekundarschule und seine Vorbereitung', $law, false,

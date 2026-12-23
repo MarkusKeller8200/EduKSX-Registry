@@ -48,6 +48,12 @@ final class RoleModel
     /** Vermerk in `settings`: Zeitpunkt des Umschaltens. Keine Einstellung der Oberfläche; setzt nur der Befehl. */
     public const SINCE = 'access.core_since';
 
+    /** Vermerk des Rückwegs: Danach vergebene Rollen gelten wieder (M12). Gilt nur zusammen mit {@see self::SINCE}. */
+    public const ENDED = 'access.core_ended_at';
+
+    /** Hinweis, wo Funktionen vergeben werden, sobald die Zuweisungen gelten. */
+    public const MOVED = 'Funktionen vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».';
+
     /** Rechte, die eine Seite der Administration öffnen; daraus folgt `administration.access` (M3). */
     public const ADMINISTRATION = ['users.manage', 'settings.write', 'system.read', 'service_accounts.manage', 'statistics.read', 'developer.read'];
 
@@ -64,7 +70,10 @@ final class RoleModel
         '1357' => 'Primar-Maske: Nationalität und Erstsprache regeln.',
     ];
 
-    private const MEMO = 'registry.role_model.state';
+    private const MEMO = 'registry.role_model.marks';
+
+    /** Rechte ausserhalb des Manifests, aus anderen abgeleitet (M3). */
+    private const DERIVED = ['administration.access', 'roles.confirm'];
 
     private const BEFORE = 'nicht umgeschaltet';
 
@@ -91,7 +100,13 @@ final class RoleModel
             config(['eduksx.access' => config('access.core')]);
         }
         app()->forgetScopedInstances();
-        app()->scoped(self::MEMO, fn (): string => self::state());
+        app()->scoped(self::MEMO, fn (): array => self::marks());
+    }
+
+    /** Nach dem Umschalten oder Rückweg in derselben Anfrage neu lesen. */
+    public static function forgetMarks(): void
+    {
+        app()->forgetInstance(self::MEMO);
     }
 
     /** Gates für alle Rechte und das Zugriffsprotokoll anmelden. Im `boot()`. */
@@ -106,7 +121,37 @@ final class RoleModel
     /** Gelten die Zuweisungen des Core? Auch wahr, wenn der Vermerk nicht lesbar ist: Dann hat niemand Rechte (R34). */
     public static function active(): bool
     {
-        return self::stage() === self::ON && app(self::MEMO) !== self::BEFORE;
+        return self::stage() === self::ON && self::state() !== self::BEFORE;
+    }
+
+    /** Einmal umgeschaltet und wieder zurück? Dann gelten die bisherigen Rollen nur, soweit sie bestätigt sind (M12). */
+    public static function returned(): bool
+    {
+        return ! self::active() && app(self::MEMO)['since'] !== null;
+    }
+
+    /** Ist der Rückweg abgeschlossen? */
+    public static function ended(): bool
+    {
+        return app(self::MEMO)['ended'] !== null;
+    }
+
+    /** Ruht die Rolle dieses Kontos seit dem Rückweg? */
+    public static function dormant(User $user): bool
+    {
+        return self::returned() && ! in_array($user->role, self::roles($user), true) && $user->role !== User::TEST_ALL;
+    }
+
+    /** @return list<string> bisherige Rollen des Kontos, die gelten */
+    private static function roles(User $user): array
+    {
+        $roles = $user->roleNames();
+        ['since' => $since, 'ended' => $ended, 'readable' => $readable] = app(self::MEMO);
+        if (! $readable) {
+            return [];   // vielleicht nach einem Rückweg: im Zweifel keine Rechte
+        }
+
+        return $since === null || self::stage() === self::ON && $ended === null ? $roles : RoleReturn::kept($user, $roles, $since, $ended);
     }
 
     /** @return list<string> alle Rechte der Registry */
@@ -124,7 +169,7 @@ final class RoleModel
     {
         $roles = self::stage() === self::OFF ? Abilities::roles() : self::$today;
 
-        return array_values(array_unique(array_merge(...array_map(fn (string $role): array => $roles[$role] ?? [], $user->roleNames()))));
+        return array_values(array_unique(array_merge(...array_map(fn (string $role): array => $roles[$role] ?? [], self::roles($user)))));
     }
 
     /**
@@ -205,6 +250,9 @@ final class RoleModel
             self::stage() === self::PREPARE => ['name' => 'Stellung', 'status' => 'ok', 'text' => 'vorbereiten: Es gelten die bisherigen Rollen, Zuweisungen wirken noch nicht.'],
             default => ['name' => 'Stellung', 'status' => 'ok', 'text' => 'aus: Es gelten die bisherigen Rollen.'],
         }];
+        if (self::returned()) {
+            $checks[] = ['name' => 'Rückweg', 'status' => 'warning', 'text' => 'Nach dem Umschalten zurückgestellt: Bisherige Rollen gelten nur, soweit ihre Zuweisungen bestätigt sind.'];
+        }
         if (self::stage() !== self::OFF) {
             foreach (self::blockers() as $text) {
                 $checks[] = ['name' => 'Voraussetzung', 'status' => 'error', 'text' => $text];
@@ -239,7 +287,13 @@ final class RoleModel
      */
     public static function releaseBlocked(): bool
     {
-        return self::openBeforeRelease() !== [] && ! app()->environment(AppServiceProvider::DEVELOPER_ENVIRONMENTS);
+        return self::openBeforeRelease() !== [] && ! self::withoutRealData();
+    }
+
+    /** Umgebung ohne echte Daten? Ein unbekannter Name zählt nicht dazu. */
+    public static function withoutRealData(): bool
+    {
+        return app()->environment(AppServiceProvider::DEVELOPER_ENVIRONMENTS);
     }
 
     /**
@@ -308,7 +362,12 @@ final class RoleModel
 
     private static function eligible(User $user): bool
     {
-        return app(self::MEMO) === self::SWITCHED && $user->isActive() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
+        return self::state() === self::SWITCHED && self::present($user);
+    }
+
+    private static function present(User $user): bool
+    {
+        return $user->isActive() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
     }
 
     /**
@@ -325,15 +384,35 @@ final class RoleModel
             /** @var array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} $view */
             return $view;
         }
-        $view = ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true];
-        $claim = AccessState::enabled() && ! AccessState::localUnconfirmed() ? self::claim($user, now()->getTimestamp()) : null;
-        if ($claim !== null) {
-            $view = ['claim' => $claim, 'manifest' => ManifestReleases::effective($claim->organizationId), 'entries' => AccessState::allowed($claim),
-                'stale' => AccessState::isStale($claim->organizationId)];
-        }
+        $view = self::viewOf(AccessState::enabled() && ! AccessState::localUnconfirmed() ? self::claim($user, now()->getTimestamp()) : null);
         $request?->attributes->set($key, $view);
 
         return $view;
+    }
+
+    /** @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} */
+    private static function viewOf(?RoleClaim $claim): array
+    {
+        return $claim === null ? ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true]
+            : ['claim' => $claim, 'manifest' => ManifestReleases::effective($claim->organizationId), 'entries' => AccessState::allowed($claim), 'stale' => AccessState::isStale($claim->organizationId)];
+    }
+
+    /**
+     * Rechte aus den Zuweisungen, auch vor dem Umschalten: für die Prüfung davor. Ohne die abgeleiteten Rechte.
+     *
+     * @return list<string>
+     */
+    public static function assigned(User $user): array
+    {
+        $view = self::viewOf(self::present($user) ? LocalClaim::forAccount(Organization::id(), $user->id, now()->getTimestamp()) : null);
+
+        return array_values(array_filter(self::abilities(), fn (string $ability): bool => ! in_array($ability, self::DERIVED, true) && self::allows($view, $ability)));
+    }
+
+    /** Bezeichnung eines Rechts. */
+    public static function label(string $ability): string
+    {
+        return ((array) config('access.core.abilities'))[$ability]['label'] ?? $ability;
     }
 
     /** Anfrage, die eine Seite aufbaut. Nur dort merken: Aktionen prüfen unter der Sperre neu, Befehle und Warteschlange laufen lange. */
@@ -353,15 +432,33 @@ final class RoleModel
         return $at > 0 ? $at : null;
     }
 
-    /** Vermerk lesen. Schlägt das fehl, gilt weder das eine noch das andere Modell: Niemand hat Rechte. */
     private static function state(): string
     {
+        ['since' => $since, 'ended' => $ended, 'readable' => $readable] = app(self::MEMO);
+
+        return match (true) {
+            ! $readable => self::UNREADABLE,
+            $since !== null && $ended === null => self::SWITCHED,
+            default => self::BEFORE,
+        };
+    }
+
+    /**
+     * Vermerke lesen. Schlägt das fehl, gilt weder das eine noch das andere Modell: Niemand hat Rechte.
+     *
+     * @return array{since: string|null, ended: string|null, readable: bool}
+     */
+    private static function marks(): array
+    {
         try {
-            return DB::table('settings')->where('key', self::SINCE)->exists() ? self::SWITCHED : self::BEFORE;
+            $rows = DB::table('settings')->whereIn('key', [self::SINCE, self::ENDED])->pluck('value', 'key');
+            $value = fn (string $key): ?string => $rows->has($key) ? (string) json_decode((string) $rows->get($key)) : null;
+
+            return ['since' => $value(self::SINCE), 'ended' => $value(self::ENDED), 'readable' => true];
         } catch (Throwable $e) {
             report($e);
 
-            return self::UNREADABLE;
+            return ['since' => null, 'ended' => null, 'readable' => false];
         }
     }
 }

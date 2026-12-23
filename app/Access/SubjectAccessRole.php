@@ -22,6 +22,7 @@ final class SubjectAccessRole
     public static function denialReason(User $target): ?string
     {
         return match (true) {
+            RoleModel::active() => RoleModel::MOVED,
             $target->is_test_persona || $target->role === User::TEST_ALL => 'Testpersonen erhalten die Zusatzrolle «Auskunft» nicht.',
             $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde erhalten die Zusatzrolle «Auskunft» nicht.',
             ! in_array($target->role, User::SUBJECT_ACCESS_BASE_ROLES, true) => 'Die Zusatzrolle «Auskunft» gibt es nur zusammen mit einer Rolle der Verwaltung Sek.',

@@ -42,6 +42,7 @@ export default function UserShow({
     deletion,
     subjectAccess,
     roles,
+    assignmentsOnly,
     escalatingRoles,
     schoolHeadAddressMissing,
     allowedDomains,
@@ -52,6 +53,8 @@ export default function UserShow({
     deletion: DeletionState | null;
     subjectAccess: SubjectAccessState;
     roles: Option[];
+    /** Rechte geben nur noch die Zuweisungen (#322) */
+    assignmentsOnly: boolean;
     escalatingRoles: Option[];
     schoolHeadAddressMissing: boolean;
     allowedDomains: string[];
@@ -200,6 +203,16 @@ export default function UserShow({
                 </form>
             </PageSection>
 
+            {assignmentsOnly ? (
+                <PageSection id="funktionen" title="Funktionen" columns={1}>
+                    <p>
+                        {account.role_label}. Funktionen vergibt und entzieht
+                        der Organisations-Admin unter «Sicherheitsprotokoll» ›
+                        «Zuweisungen».
+                    </p>
+                </PageSection>
+            ) : null}
+
             {!account.is_self && !account.role_fixed ? (
                 <PageSection id="rolle" title="Rolle" columns={1}>
                     <form
@@ -319,7 +332,7 @@ export default function UserShow({
                 </PageSection>
             ) : null}
 
-            {!account.is_self ? (
+            {!account.is_self && !assignmentsOnly ? (
                 <PageSection
                     id="auskunft"
                     title="Zusatzrolle «Auskunft»"

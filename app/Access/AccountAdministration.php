@@ -40,6 +40,9 @@ final class AccountAdministration
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
     {
+        if (RoleModel::active()) {
+            $role = 'reader';   // ohne Wirkung: Rechte gibt nur eine Zuweisung (#322 M20)
+        }
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.');
         }
@@ -212,6 +215,9 @@ final class AccountAdministration
      */
     public function changeRole(User $actor, User $target, string $role): void
     {
+        if (RoleModel::active()) {
+            $this->deny('role', RoleModel::MOVED);
+        }
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');
         if (in_array($role, User::ESCALATING_ROLES, true)) {
@@ -226,7 +232,7 @@ final class AccountAdministration
             $this->deny('role', 'Testmodus: Die Testperson «Alle Rollen» behält ihre Rolle.');
         }
         $previous = $target->role;
-        if ($previous === $role) {
+        if ($previous === $role && ! RoleModel::dormant($target)) {
             return;
         }
         $changes = ['role' => $role, 'role_changed_at' => now()];
@@ -422,7 +428,8 @@ final class AccountAdministration
 
     private function denyLastAdmin(User $target, string $field, string $message): void
     {
-        if (! self::hasOtherAdministrator(self::lockAdministrators($target->id), $target)) {
+        // im neuen Modell zählt der letzte Organisations-Admin; sein Ausfall wird gemeldet (Core E69)
+        if (! RoleModel::active() && ! self::hasOtherAdministrator(self::lockAdministrators($target->id), $target)) {
             $this->deny($field, $message);
         }
     }

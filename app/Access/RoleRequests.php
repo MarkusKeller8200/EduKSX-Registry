@@ -37,6 +37,7 @@ final class RoleRequests
 {
     public function request(User $actor, User $target, string $role, string $reference): RoleRequest
     {
+        $this->denyMoved('role');
         if (! in_array($role, User::REQUESTABLE_ROLES, true)) {
             $this->deny('role', 'Ein Antrag ist nur für die Rollen Administration, Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende sowie für die Zusatzrolle «Auskunft» nötig.');
         }
@@ -58,7 +59,7 @@ final class RoleRequests
             if ($reason !== null) {
                 $this->deny('role', $reason);
             }
-        } elseif ($target->role === $role) {
+        } elseif ($target->role === $role && ! RoleModel::dormant($target)) {
             $this->deny('role', 'Das Konto hat diese Rolle bereits.');
         }
         if (! $target->isActive()) {
@@ -99,6 +100,7 @@ final class RoleRequests
 
     public function approve(User $actor, RoleRequest $request): void
     {
+        $this->denyMoved('request');
         $this->denyTestMode($actor, User::query()->find($request->target_user_id));
         $this->assertDecider($actor, $request, allowRequester: false);
         try {
@@ -193,6 +195,19 @@ final class RoleRequests
     public static function expireRequestedBy(User $requester): void
     {
         self::expire(RoleRequest::query()->where('requested_by_id', $requester->id)->where('status', 'pending')->get()->all(), 'requester');
+    }
+
+    /** Beim Umschalten auf die Zuweisungen verfallen alle offenen Anträge (#322 M13). */
+    public static function expireAll(string $reason): void
+    {
+        self::expire(RoleRequest::query()->where('status', 'pending')->get()->all(), $reason);
+    }
+
+    private function denyMoved(string $field): void
+    {
+        if (RoleModel::active()) {
+            $this->deny($field, RoleModel::MOVED);
+        }
     }
 
     /** Ist die Funktionsadresse der Schulleitung gesetzt? Sonst warnt die Oberfläche. */

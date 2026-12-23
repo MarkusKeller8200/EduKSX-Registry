@@ -105,12 +105,15 @@ const ACTION_TEXT: Record<
  * und entziehen; der Einladungsdialog zeigt «wird Admin», solange die Gemeinde keinen aktiven Admin hat.
  */
 export default function PrimaryOffices({
+    assignmentsOnly,
     round,
     municipalities,
     template,
     values,
     limits,
 }: {
+    /** Rechte geben nur noch die Zuweisungen (#322) */
+    assignmentsOnly: boolean;
     round: { id: string; name: string; default_due: string } | null;
     municipalities: Municipality[];
     template: { subject: string; text: string };
@@ -398,7 +401,8 @@ export default function PrimaryOffices({
                                                                             </Button>
                                                                         </>
                                                                     ) : a.status !==
-                                                                      'disabled' ? (
+                                                                          'disabled' &&
+                                                                      !assignmentsOnly ? (
                                                                         <Button
                                                                             variant="outline"
                                                                             aria-label={
@@ -544,6 +548,14 @@ export default function PrimaryOffices({
                 }
             >
                 <div className="flex flex-col gap-4">
+                    {assignmentsOnly ? (
+                        <Alert variant="info">
+                            Eine neue Person kann erst liefern, wenn der
+                            Organisations-Admin ihr unter «Sicherheitsprotokoll»
+                            › «Zuweisungen» eine Funktion gibt. Bitte vor der
+                            Einladung absprechen.
+                        </Alert>
+                    ) : null}
                     {inviting?.will_be_admin ? (
                         <Alert variant="info">
                             Die Gemeinde hat noch keine Person mit Admin. Wird

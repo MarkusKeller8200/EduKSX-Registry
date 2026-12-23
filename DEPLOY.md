@@ -328,7 +328,7 @@ In der Demo sind die Seiten aus.
 
 ## Neues Rollenmodell vorbereiten (#322)
 
-Status: Im Test. Vorerst nur auf test. Umschalten lässt sich noch nicht; es gelten weiter die bisherigen Rollen.
+Status: Im Test. Vorerst nur auf test. Bis zum Umschalten (Abschnitt unten) gelten weiter die bisherigen Rollen.
 
 Voraussetzung: Die Rollen für den Halt sind eingerichtet (Abschnitt oben), die Adresse der Schulleitung ist gesetzt. Die
 Einrichtung geht nur mit `REGISTRY_ACCESS_CORE=aus`; mit `vorbereiten` oder `ein` brechen `registry:halt-einrichten`,
@@ -345,6 +345,23 @@ Umgebungen ohne echte Daten (`APP_ENV` `local`, `testing` oder `staging`).
 | 6 | «Zuweisungen» › Offene Anträge genehmigen | `board.president` oder ein zweites `org_admin` |
 
 Zurück auf `aus`: Die Zuweisungen bleiben stehen und wirken nicht, die drei Seiten verschwinden.
+
+## Auf das neue Rollenmodell umschalten und zurück (#322)
+
+Status: Im Test. Nur auf Umgebungen ohne echte Daten, solange Auflagen offen sind; der Bericht nennt sie.
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | `REGISTRY_ACCESS_CORE=ein` in `.env`, neu ausrollen. Es gelten weiter die bisherigen Rollen | Betrieb |
+| 2 | `docker compose exec -T app php artisan registry:rollenmodell`. Der Bericht nennt Hindernisse und Ausnahmen, Konten nur mit Kennung. Hindernisse beheben | Betrieb |
+| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Schriftlicher Auftrag mit der Zahl der Ausnahmen | Schule |
+| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Zahl>`. Wirkt sofort, offene Rollenanträge verfallen | Betrieb |
+
+Zurück: `REGISTRY_ACCESS_CORE=vorbereiten` (oder `aus`) und neu ausrollen, danach
+`registry:rollenmodell --zurueck --auftrag=<Geschäftsnummer>`. Eine bisherige Rolle gilt dann nur, wenn alle Funktionen
+daraus zugewiesen und wirksam sind; seither angelegte Konten haben keine Rechte. Ruhende Rollen vergibt die
+Administration nach dem Abschluss neu. Hat niemand mehr die Benutzerverwaltung, hilft
+`registry:konto-anlegen <E-Mail> --rolle=admin --zuruecksetzen --auftrag=<Geschäftsnummer>`.
 
 ## Update auf `eduksx/core` 0.11.0 (#420)
 

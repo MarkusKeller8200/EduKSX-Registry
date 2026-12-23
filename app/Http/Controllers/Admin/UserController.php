@@ -7,6 +7,7 @@ use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentHeld;
+use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
 use App\Http\Controllers\Controller;
@@ -45,6 +46,7 @@ class UserController extends Controller
             'users' => $users,
             'openRequests' => $open,
             'roles' => $this->roleOptions(),
+            'assignmentsOnly' => RoleModel::active(),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
             'allowedDomains' => AccountAdministration::allowedDomains(),
             'allowedDomainsMissing' => app()->isProduction() && AccountAdministration::allowedDomains() === [],
@@ -109,6 +111,7 @@ class UserController extends Controller
             'deletion' => $this->deletionProps($user, $actor),
             'subjectAccess' => $this->subjectAccessProps($user),
             'roles' => $this->roleOptions(),
+            'assignmentsOnly' => RoleModel::active(),
             'escalatingRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::ESCALATING_ROLES),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
             'allowedDomains' => AccountAdministration::allowedDomains(),
@@ -324,9 +327,9 @@ class UserController extends Controller
             // Primar-Verwaltung mit ihrer Gemeinde (#111); die Rolle ändert sich nur über die Einladung (Auflage 253)
             // Zusatzrolle «Auskunft» (#23, Auflage 949) sichtbar; vergeben per Vier-Augen-Antrag (#261), Befehl nur Notweg
             'role_label' => AccountRights::label($user).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : '')
-                .($user->hasSubjectAccess() ? ' + '.User::ROLE_LABELS[User::SUBJECT_ACCESS] : ''),
+                .(! RoleModel::active() && $user->hasSubjectAccess() ? ' + '.User::ROLE_LABELS[User::SUBJECT_ACCESS] : ''),
             // Super-Testperson (Auflage 412): Rolle ebenfalls fest
-            'role_fixed' => $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
+            'role_fixed' => RoleModel::active() || $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
             'two_factor' => $user->hasTwoFactor(),
             'disabled' => ! $user->isActive(),
             // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)

@@ -11,6 +11,8 @@ use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Access\RoleCatalog;
 use EduKSX\Core\Access\RoleMapping;
 use EduKSX\Core\Access\RoleMappings;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Funktionen, die sich in der Registry zuweisen lassen, und für welche Konten (#322, Plan 322 Abschnitt 4). Mit
@@ -103,11 +105,37 @@ final class AccessFunctions
         $manifest = RoleMappings::manifest(Organization::id());
         $mapping = (array) ($manifest['function_roles'] ?? []);
 
-        return array_values(array_filter(self::PLAIN, fn (string $function): bool => ! array_any(RoleMapping::abilities($manifest, $mapping, $function), function (string $ability) use ($manifest): bool {
+        return array_values(array_filter(self::PLAIN, fn (string $function): bool => ! self::delicate($manifest, $mapping, $function)));
+    }
+
+    /** Vergibt der Core diese Funktion nur zu zweit? */
+    public static function needsSecondPerson(string $function): bool
+    {
+        $manifest = RoleMappings::manifest(Organization::id());
+
+        return self::delicate($manifest, (array) ($manifest['function_roles'] ?? []), $function);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $manifest
+     * @param  array<array-key, mixed>  $mapping
+     */
+    private static function delicate(array $manifest, array $mapping, string $function): bool
+    {
+        return array_any(RoleMapping::abilities($manifest, $mapping, $function), function (string $ability) use ($manifest): bool {
             $definition = (array) ($manifest['abilities'][$ability] ?? []);
 
             return ($definition['sensitive'] ?? false) === true || ($definition['approval'] ?? false) === true;
-        })));
+        });
+    }
+
+    /** @return list<string> Kennungen der Konten mit einer wirksamen Zuweisung dieser Funktionen; gesperrte Konten prüft die aufrufende Stelle */
+    public static function holders(string ...$functions): array
+    {
+        $now = now()->utc()->toDateTimeString();
+
+        return array_values(DB::table('access_assignments')->where('organization_id', Organization::id())->whereIn('function_role', $functions)->where('state', Assignments::ACTIVE)
+            ->where('valid_from', '<=', $now)->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', $now))->distinct()->pluck('subject')->all());
     }
 
     /** Letzter Tag des laufenden Schuljahrs; länger gilt keine Zuweisung eines Primar-Kontos. */

@@ -24,7 +24,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
 | Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
 | Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben (zuerst #322); Auflagen 1313–1322 | Offen |
-| Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b Teil 1 (Vorbereiten) Im Test, Teil 2 (Umschalten) folgt mit eigenem Pull Request; `REGISTRY_ACCESS_CORE` höchstens auf test und nur auf `vorbereiten` setzen; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1366 | In Arbeit |
+| Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b Teile 1 und 2 (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`) Im Test, Teil 3 (Umschalten) folgt mit eigenem Pull Request; `REGISTRY_ACCESS_CORE` höchstens auf test und nur auf `vorbereiten` setzen; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1366 | In Arbeit |
 | Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
 | Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |

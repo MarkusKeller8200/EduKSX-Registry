@@ -60,8 +60,8 @@ return [
         // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage
         'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true]),
 
-        // Erhöhter Schutz (E77, DB-Standard B2b RS1/RS2). Zweck: Übertrittsformular, Statistik und Übergabe an die
-        // Schulverwaltung. Beide Felder dienen denselben Rollen, darum ein Recht
+        // Erhöhter Schutz (E77, DB-Standard B2b RS1/RS2). Vorerst ein Recht für beide
+        // Felder, vergeben wie heute; der Bedarf je Rolle ist vor der Freigabe des Manifests zu belegen (1349)
         'transition_students.read_protected' => $right('Nationalität und Erstsprache lesen', protection: 'privileged', more: [
             'audit' => true, 'elevated' => true, 'base_ability' => 'transition_students.read_personal',
         ]),

@@ -155,6 +155,17 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame(0, DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->count());
     }
 
+    /** Auflage 1347: der Export allein genügt nicht, die Dateien enthalten die AHV-Nummer. */
+    public function test_ohne_eigenes_recht_fuer_die_ahv_nummer_keine_datei(): void
+    {
+        $roles = (array) config('eduksx.access.roles.admin');
+        config(['eduksx.access.roles.admin' => array_values(array_diff($roles, ['transition_students.export_ahv_sensitive']))]);
+        $this->signIn('admin');
+        $this->get($this->url('escola'))->assertForbidden();
+        $this->get($this->url('cmi'))->assertForbidden();
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
+    }
+
     public function test_erst_nach_abschluss_der_klasseneinteilung(): void
     {
         $this->round->forceFill(['placement_completed_at' => null])->save();

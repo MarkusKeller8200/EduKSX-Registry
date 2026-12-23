@@ -29,9 +29,9 @@ Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident k
 | Nr. | Punkt | Vorschlag | Status |
 | --- | --- | --- | --- |
 | M1 | Schalter mit drei Stellungen | `REGISTRY_ACCESS_CORE`: **aus** (Werk): heutiges Modell. **Vorbereiten:** Es gelten weiter die heutigen Rechte, der Core kennt aber schon das neue Manifest; Freigabe und Zuweisungen sind möglich und wirken noch nicht. **Ein:** nur das neue Modell. Ohne die mittlere Stellung hielte der Core heikle Funktionen für normal und liesse sie ohne zweite Person zu. Die heutige Matrix zieht dafür an einen eigenen Ort | Offen |
-| M2 | Modus | `organization`. Rechte der Plattform gibt es in der Registry nicht | Offen |
-| M3 | Namen der Rechte | bleiben, die Eigenschaften kommen dazu (Abschnitt 3). Neu ist `transition_students.read_protected`. `administration.access` bleibt als abgeleitete Prüfung ausserhalb des Manifests: Die Administration öffnet, wer eine ihrer Seiten darf. Zahlen zu Klassen und Kindern auf der Übersicht verlangen ein Fachrecht. `roles.confirm` ersetzen die Rechte des Core | Offen |
-| M4 | Rollen im Modul | Jede nennt ihre Rechte einzeln, keine baut auf einer anderen auf; kein Recht ist vererbbar (Abschnitt 4) | Offen |
+| M2 | Modus | `organization`. Rechte der Plattform gibt es in der Registry nicht | Im Test |
+| M3 | Namen der Rechte | bleiben, die Eigenschaften kommen dazu (Abschnitt 3). Neu sind `transition_students.read_protected` und `transition_students.export_ahv_sensitive`, umbenannt ist nur das Recht für die AHV-Nummer. `administration.access` bleibt als abgeleitete Prüfung ausserhalb des Manifests: Die Administration öffnet, wer eine ihrer Seiten darf. Zahlen zu Klassen und Kindern auf der Übersicht verlangen ein Fachrecht. `roles.confirm` ersetzen die Rechte des Core | In Arbeit |
+| M4 | Rollen im Modul | Jede nennt ihre Rechte einzeln, keine baut auf einer anderen auf; kein Recht ist vererbbar (Abschnitt 4) | Im Test |
 | M5 | Frische Bestätigung | Bleibt Sache der Route wie heute (10 Minuten); im Manifest steht kein `step_up`. Sonst käme «Kein Zugriff» statt des Wegs zur Bestätigung. Zweiter Faktor bei jeder Anmeldung bleibt Pflicht. Mit #432 neu beurteilen | Offen |
 | M6 | Heikle Rechte | `sensitive`: Vergabe nur zu zweit, nicht delegierbar, jeder Zugriff protokolliert, bei veraltetem Stand verweigert. Protokolliert wird nur ein echter Zugriff. Prüfungen für Menü und Knöpfe laufen still und einmal je Anfrage (Core #431) | Offen |
 | M7 | Konto aktiv | Ein gesperrtes Konto und eine Testperson ausserhalb des Testmodus haben keine Rechte, auch mit gültiger Zuweisung | Offen |
@@ -59,10 +59,10 @@ heisst `sensitive` (M6), immer mit zweiter Person und Protokoll.
 | --- | --- | --- | --- | --- |
 | Lesen ohne besondere Angaben | `transition_rounds.read`, `placement_decisions.read`, `transition_students.read_personal`, `career_events.read` | fachlich | normal | nein |
 | Tägliche Arbeit | `transition_rounds.write`, `imports.write`, `invitations.write`, `signature_requests.write`, `career_events.write`, `placement_wishes.write`, `parent_access.write`, `parent_reports.write` (mit Protokoll), `second_talks.write`, `second_talk_teachers.write`, `primary_deliveries.write` | fachlich | normal | nein |
-| Erhöhter Schutz (E77) | neu `transition_students.read_protected`: Nationalität und Erstsprache, bisher in `read_personal`; mit Protokoll. ein oder zwei Rechte je nach Zweck, geklärt in Paket 1 | fachlich | privilegiert | nein, `elevated` |
+| Erhöhter Schutz (E77) | neu `transition_students.read_protected`: Nationalität und Erstsprache, bisher in `read_personal`; mit Protokoll | fachlich | privilegiert | nein, `elevated` |
 | Folgenreich | `transition_rounds.admin`, `transition_students.mark_not_entering`, `career_events.admin`, `learners.delete`, `organizations.write`, `statistics.read` | fachlich | privilegiert | nein |
-| Besondere Angaben | `placement_decisions.read_sensitive`, `transition_students.read_ahv`, `transition_students.read_special_needs`, `transition_students.read_special_details`, `signature_requests.write_special_needs`, `career_events.read_sensitive`, `career_measures.read`, `career_measures.write`, `class_assignments.write`, `placement_decisions.board_write` | fachlich | normal | **ja** |
-| Weitergabe und Auswertung | `transition_students.export`, `escola_transfers.write`, `statistics.read_sensitive` | fachlich | privilegiert | **ja** |
+| Besondere Angaben | `placement_decisions.read_sensitive`, `transition_students.read_ahv_sensitive`, `transition_students.read_special_needs`, `transition_students.read_special_details`, `signature_requests.write_special_needs`, `career_events.read_sensitive`, `career_measures.read`, `career_measures.write`, `class_assignments.write`, `placement_decisions.board_write` | fachlich | normal | **ja** |
+| Weitergabe und Auswertung | `transition_students.export`, `transition_students.export_ahv_sensitive`, `escola_transfers.write`, `statistics.read_sensitive` | fachlich | privilegiert | **ja** |
 | Auskunft | `subject_access.export` | Kontrolle | privilegiert | **ja** |
 | Konten | `users.manage`, `primary_offices.invite`, `primary_staff.manage` | Rechteverwaltung | privilegiert | nein |
 | Technik | `settings.write`, `system.read`, `system.write`, `service_accounts.manage`, `developer.read` | Technik | privilegiert | nein |
@@ -72,9 +72,7 @@ Neu heikel sind `escola_transfers.write` (überträgt die Rückseite mit sonderp
 `placement_decisions.board_write` (Rekurs und Abteilung). Die AHV-Nummer bleibt
 heikel; das ist entschieden (DB-Standard B2a, DB-E35, EduKSX-Architektur #332). Damit gilt die Klasse ganz: löschen statt
 pseudonymisieren, verschlüsselte Ablage, Lesezugriffe im Protokoll (5 Jahre), Folgenabschätzung. Sie behält ein eigenes Recht, nie
-zusammen mit anderen besonderen Angaben; Begründung an der Spalte und im Steckbrief. Den Schlüssel (`read_ahv` oder nach dem
-Muster `*_sensitive`) legt Paket 1 fest. Der Export für CMI und Escola enthält die AHV-Nummer zusammen mit besonderen Angaben;
-Paket 1 prüft, ob er dafür ein zweites Recht verlangt.
+zusammen mit anderen besonderen Angaben; Begründung an der Spalte und im Steckbrief.
 Nationalität und Erstsprache teilen sich ein Recht nur, wenn sie demselben Zweck dienen und dieselben Rollen beide brauchen
 (DB-Standard B2b, RS1 und RS2); sonst werden es in Paket 1 zwei Rechte. `transition_students.read_protected` erhält jede Rolle,
 die heute `read_personal` hat.
@@ -83,7 +81,7 @@ die heute `read_personal` hat.
 
 | Punkt | Festlegung | Status |
 | --- | --- | --- |
-| Nationalität und Erstsprache | ein Recht `transition_students.read_protected`: gleicher Zweck (Formular, Statistik, Übergabe) und dieselben Rollen (RS1, RS2) | Im Test |
+| Nationalität und Erstsprache | vorerst ein Recht `transition_students.read_protected`, vergeben wie heute. Der Bedarf je Rolle und Feld (RS1, RS2) ist noch zu belegen, sonst werden es zwei Rechte (1349) | Offen, vor der Freigabe des Manifests |
 | AHV-Nummer | `transition_students.read_ahv` heisst neu `transition_students.read_ahv_sensitive` (DB-Standard SE1), schon im heutigen Modell; Rollen unverändert | Im Test |
 | Importdateien für CMI und Escola | verlangen zusätzlich `transition_students.export_ahv_sensitive`, weil sie die AHV-Nummer enthalten (SE1); dieselbe Rolle wie der Export | Im Test |
 | Primar-Rechte | Zuweisung nur mit Enddatum (`expiry_required`) | Im Test |

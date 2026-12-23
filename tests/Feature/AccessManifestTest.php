@@ -79,14 +79,48 @@ final class AccessManifestTest extends TestCase
                 $this->assertSame($category, $abilities[$ability]['category'], $ability);
             }
         }
-        foreach (['ict.system_admin' => ['technician'], 'org_admin' => ['account_manager']] as $function => $expected) {
-            $this->assertSame($expected, $functions[$function]);
-        }
         $with = fn (string $ability): array => array_keys(array_filter($roles, fn (array $granted): bool => in_array($ability, $granted, true)));
         $this->assertSame(['secretariat'], $with('transition_students.read_ahv_sensitive'));
         $this->assertSame(['manager'], $with('transition_students.export_ahv_sensitive'));
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         $this->assertNotContains('reader', array_merge(...array_values($functions)));
+    }
+
+    public function test_vorlage_der_zuordnung(): void
+    {
+        $this->assertSame([
+            'administration.clerk' => ['editor', 'primary_office_inviter'],
+            'administration.pupils' => ['secretariat', 'primary_office_inviter'],
+            'administration.pupils_head' => ['manager', 'primary_office_inviter'],
+            'ict.system_admin' => ['technician'],
+            'org_admin' => ['account_manager'],
+            'pedagogy.principal' => ['school_head'],
+            'administration.special_needs' => ['special_needs'],
+            'pedagogy.special_needs_teacher' => ['special_needs'],
+            'governance.subject_access' => ['subject_access'],
+            'transition.administration' => ['primary_office'],
+            'transition.administration_head' => ['primary_office', 'primary_staff_manager'],
+        ], $this->manifest()['function_roles']);
+    }
+
+    /** Plan Abschnitt 3: eine Herabstufung fällt auf. */
+    public function test_schutz_je_recht(): void
+    {
+        $abilities = $this->manifest()['abilities'];
+        $where = fn (string $key, mixed $value): array => array_keys(array_filter($abilities, fn (array $a): bool => ($a[$key] ?? null) === $value));
+        $this->assertEqualsCanonicalizing([
+            'transition_rounds.read', 'placement_decisions.read', 'transition_students.read_personal', 'career_events.read', 'transition_rounds.write',
+            'imports.write', 'invitations.write', 'signature_requests.write', 'career_events.write', 'placement_wishes.write', 'parent_access.write',
+            'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'placement_decisions.read_sensitive',
+            'transition_students.read_ahv_sensitive', 'transition_students.read_special_needs', 'transition_students.read_special_details',
+            'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
+            'class_assignments.write', 'placement_decisions.board_write',
+        ], $where('protection', 'normal'));
+        $this->assertSame(['transition_students.read_protected'], $where('elevated', true));
+        $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
+        $this->assertSame(['subject_access.export'], $where('category', 'governance'));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected'], $where('audit', true));
+        $this->assertSame($where('sensitive', true), $where('approval', true));
     }
 
     public function test_grundregeln_je_recht(): void

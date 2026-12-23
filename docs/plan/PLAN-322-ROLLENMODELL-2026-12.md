@@ -12,6 +12,10 @@ Tag. Beide sind eingearbeitet.
 **Ziel:** Die Rechte der Registry folgen dem Rollenmodell der Plattform, zuerst ohne Ident. Technik, Benutzerverwaltung und
 Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident kann später dieselben Rollen vergeben.
 
+Nachtrag 23.12.2026: Sprache und Herkunft haben seither je ein eigenes Lese- und Exportrecht. Wo dieser Plan ein gemeinsames Recht
+`transition_students.read_protected` bzw. `export_protected` nennt, gilt
+[PLAN-322-FELDER-NACH-ZWECK](PLAN-322-FELDER-NACH-ZWECK-2026-12.md).
+
 ## 1. Was sich ändert
 
 | Punkt | Heute | Neu |

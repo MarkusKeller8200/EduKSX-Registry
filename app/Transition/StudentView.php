@@ -11,9 +11,8 @@ use App\Signature\SignatureWorkflow;
 
 /**
  * Angaben eines Kindes für die Verwaltung Sek nach Kategorie (Datenschutz-Auflagen 33 ff.): K1 Grunddaten immer
- * (transition_rounds.read), K2 erweiterte Personalien und Eltern nur mit transition_students.read_personal, davon Nationalität und
- * Erstsprache nur mit transition_students.read_protected, K3
- * AHV-Nummer nur mit transition_students.read_ahv_sensitive, K4 Rückseite nur mit transition_students.read_special_needs und
+ * (transition_rounds.read), K2 erweiterte Personalien und Eltern nur mit transition_students.read_personal, davon Erstsprache
+ * nur mit student_languages.read_protected und Nationalität nur mit student_origins.read_protected (RS7), K3 AHV-Nummer nur mit transition_students.read_ahv_sensitive, K4 Rückseite nur mit transition_students.read_special_needs und
  * erst nach Abschluss durch die Klassenlehrperson und digital abgelegter bzw. auf Papier bestätigter Elternunterschrift (Auflage 37, #16). K3- und
  * K4-Zugriffe kommen ins Leseprotokoll. Einzige Stelle, an der die Verwaltung diese Felder liest.
  */
@@ -51,10 +50,9 @@ final class StudentView
         }
 
         // erhöhter Schutz (#322): ohne Angaben kein Zugriff, also auch kein Eintrag
-        if (AccountRights::has($user, 'transition_students.read_protected')) {
-            $recorded = $student->nationality_code !== null || $student->first_language_code !== null;
-            if (! $recorded || AccountRights::grantedFor($user, 'transition_students.read_protected', [$student->id])) {
-                $view['protected'] = ['nationality_code' => $student->nationality_code, 'first_language_code' => $student->first_language_code];
+        foreach (['student_languages.read_protected' => 'first_language_code', 'student_origins.read_protected' => 'nationality_code'] as $ability => $field) {
+            if (AccountRights::has($user, $ability) && ($student->{$field} === null || AccountRights::grantedFor($user, $ability, [$student->id]))) {
+                $view[$field] = $student->{$field};
             }
         }
 

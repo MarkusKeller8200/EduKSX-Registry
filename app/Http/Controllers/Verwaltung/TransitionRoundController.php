@@ -147,7 +147,7 @@ class TransitionRoundController extends Controller
                 ? PlacementExport::count($round)
                 : null,
             // Importdateien für CMI und Escola (#142): nur ob verfügbar (Klasseneinteilung abgeschlossen), nur mit allen Rechten der Route
-            'escola_file' => $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('transition_students.export_special_details') && $shows('transition_students.export_protected') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
+            'escola_file' => $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('transition_students.export_special_details') && $shows('student_languages.export_protected') && $shows('student_origins.export_protected') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
                 ? ['available' => EscolaImportFile::available($round)]
                 : null,
             // Löschvorschlag ohne Schullaufbahn (#363, Auflage 1251): nur Datum und Zahl, nur mit «Einschulungen verwalten»; fällig erst

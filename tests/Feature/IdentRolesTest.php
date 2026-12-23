@@ -731,7 +731,7 @@ final class IdentRolesTest extends TestCase
 
         $this->get($export)->assertForbidden();
         $this->assertFalse(RoleModel::shows($user, 'transition_students.export_ahv_sensitive'));
-        $this->assertFalse(RoleModel::allowsRecords($user, 'transition_students.export_protected', [$this->student->id]));
+        $this->assertFalse(RoleModel::allowsRecords($user, 'student_origins.export_protected', [$this->student->id]));
     }
 
     /** Auflage 1320: Die Sperre aus Ident gilt auch für das letzte Konto mit Benutzerverwaltung. */

@@ -45,7 +45,7 @@ return [
         // Lesen ohne besondere Angaben
         'transition_rounds.read' => $right('Einschulungen lesen'),
         'placement_decisions.read' => $right('Stand der Zuteilungsentscheide lesen'),
-        'transition_students.read_personal' => $right('Erweiterte Personalien und Eltern lesen (K2), ohne Nationalität und Erstsprache'),
+        'transition_students.read_personal' => $right('Erweiterte Personalien und Eltern lesen (K2), ohne Herkunft und Sprache'),
         'career_events.read' => $right('Schullaufbahn lesen (ohne Abteilung und Bemerkungen)'),
 
         // Tägliche Arbeit
@@ -62,9 +62,18 @@ return [
         // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage
         'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'sending_organization']]),
 
-        // Erhöhter Schutz (E77, DB-Standard B2b RS1/RS2). Vorerst ein Recht für beide
-        // Felder, vergeben wie heute; der Bedarf je Rolle ist vor der Freigabe des Manifests zu belegen (1349)
-        'transition_students.read_protected' => $right('Nationalität und Erstsprache lesen', protection: 'privileged', more: [
+        // Erhöhter Schutz (E77, DB-Standard B2b RS7, DB-E36): je Zweck ein Recht, nur Schulverwaltung für Lernende
+        // Der Core verlangt je Ressource ein Grundrecht (E77 h); allein zeigt es nichts
+        'student_languages.read' => $right('Sprache der Lernenden: Grundrecht, zeigt allein keine Angaben'),
+        'student_origins.read' => $right('Herkunft der Lernenden: Grundrecht, zeigt allein keine Angaben'),
+        'student_languages.read_protected' => $right('Verständigung lesen: Erstsprache und Umgangssprache', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true,
+        ]),
+        'student_origins.read_protected' => $right('Herkunft lesen: Nationalität, Heimatort und Herkunftsland', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true,
+        ]),
+        // Formular als Ganzes, mit Nationalität und Erstsprache; wer es öffnet, regelt EduKSX-Architektur #368 (1422)
+        'transition_students.read_protected' => $right('Übertrittsformular mit Nationalität und Erstsprache öffnen', protection: 'privileged', more: [
             'audit' => true, 'elevated' => true, 'base_ability' => 'transition_students.read_personal',
         ]),
 
@@ -95,8 +104,11 @@ return [
         'transition_students.export_ahv_sensitive' => $sensitive('AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'privileged'),
         'transition_students.export_special_details' => $sensitive('Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'privileged'),
         // «step_up» verlangt der Core für jeden Export mit erhöhtem Schutz (E77 d); die Route hat die Bestätigung schon geprüft
-        'transition_students.export_protected' => $right('Nationalität und Erstsprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
-            'audit' => true, 'elevated' => true, 'step_up' => true, 'base_ability' => 'transition_students.read_protected',
+        'student_languages.export_protected' => $right('Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true, 'step_up' => true,
+        ]),
+        'student_origins.export_protected' => $right('Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true, 'step_up' => true,
         ]),
         'escola_transfers.write' => $sensitive('Signierte Dokumente ins Escola-Dossier übertragen (mit Rückseite)', 'privileged'),
         'statistics.read_sensitive' => $sensitive('Statistik mit Verteilung der Abteilungen lesen', 'privileged'),
@@ -131,6 +143,7 @@ return [
         'editor' => $editor,
         'secretariat' => [
             ...$editor,
+            'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected',
             'transition_students.read_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
         ],
         // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
@@ -138,7 +151,8 @@ return [
             ...$editor,
             'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
-            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
+            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
+            'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'parent_access.write', 'parent_reports.write',
         ],
         'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],

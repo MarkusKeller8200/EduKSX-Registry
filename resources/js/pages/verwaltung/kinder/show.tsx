@@ -135,11 +135,9 @@ type StudentView = {
         reviewed_at: string | null;
         guardians: Guardian[];
     };
-    /** Nationalität und Erstsprache: eigenes Recht (#322) */
-    protected?: {
-        nationality_code: string | null;
-        first_language_code: string | null;
-    };
+    /** Sprache und Herkunft: je ein eigenes Recht (#322), ohne Recht fehlt der Schlüssel */
+    first_language_code?: string | null;
+    nationality_code?: string | null;
     social_security_number?: string;
     special_needs?: {
         measures: {
@@ -600,15 +598,16 @@ export default function AdminStudentShow(props: Props) {
                             <dd>{student.social_security_number}</dd>
                         </>
                     ) : null}
-                    {student.protected ? (
+                    {student.nationality_code !== undefined ? (
                         <>
-                            <dt className="font-medium">
-                                Nationalität / Erstsprache
-                            </dt>
-                            <dd>
-                                {student.protected.nationality_code ?? '–'} /{' '}
-                                {student.protected.first_language_code ?? '–'}
-                            </dd>
+                            <dt className="font-medium">Nationalität</dt>
+                            <dd>{student.nationality_code ?? '–'}</dd>
+                        </>
+                    ) : null}
+                    {student.first_language_code !== undefined ? (
+                        <>
+                            <dt className="font-medium">Erstsprache</dt>
+                            <dd>{student.first_language_code ?? '–'}</dd>
                         </>
                     ) : null}
                     {student.personal ? (

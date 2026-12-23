@@ -28,8 +28,13 @@ return [
         'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
         'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
         'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
-        // erhöhter Schutz (DB-Standard B2b, #322): eigenes Recht, dieselben Rollen wie read_personal
-        'transition_students.read_protected' => ['scope_action' => 'read', 'label' => 'Nationalität und Erstsprache lesen'],
+        // erhöhter Schutz (DB-Standard B2b RS7, #322): je Zweck ein Recht, nur Sekretariat und bis zum Umschalten admin
+        'student_languages.read' => ['scope_action' => 'admin', 'label' => 'Sprache der Lernenden: Grundrecht, zeigt allein keine Angaben'],
+        'student_origins.read' => ['scope_action' => 'admin', 'label' => 'Herkunft der Lernenden: Grundrecht, zeigt allein keine Angaben'],
+        'student_languages.read_protected' => ['scope_action' => 'admin', 'label' => 'Verständigung lesen: Erstsprache und Umgangssprache'],
+        'student_origins.read_protected' => ['scope_action' => 'admin', 'label' => 'Herkunft lesen: Nationalität, Heimatort und Herkunftsland'],
+        // Formular als Ganzes, mit Nationalität und Erstsprache: vorerst dieselben Rollen wie read_personal (EduKSX-Architektur #368)
+        'transition_students.read_protected' => ['scope_action' => 'read', 'label' => 'Übertrittsformular mit Nationalität und Erstsprache öffnen'],
         'transition_students.read_ahv_sensitive' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
         'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
         // besondere Angaben der Gemeindeliste (K5, #159 Teil B): Konfession, ISR, Gesundheit, Ernährung; nur secretariat
@@ -81,7 +86,8 @@ return [
         'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'sensitive' => true],
         // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)
         'transition_students.export_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'sensitive' => true],
-        'transition_students.export_protected' => ['scope_action' => 'admin', 'label' => 'Nationalität und Erstsprache in den Importdateien für CMI und Escola weitergeben'],
+        'student_languages.export_protected' => ['scope_action' => 'admin', 'label' => 'Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben'],
+        'student_origins.export_protected' => ['scope_action' => 'admin', 'label' => 'Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben'],
         // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
         // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
         'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
@@ -124,7 +130,8 @@ return [
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read',
             'transition_students.mark_not_entering',
-            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.export_protected',
+            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
+            'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write',
             'parent_access.write', 'parent_reports.write',
@@ -144,7 +151,7 @@ return [
         // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
         // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
         // Markus 14.12.2026)
-        'secretariat' => ['editor', 'transition_students.read_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
+        'secretariat' => ['editor', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'transition_students.read_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
             'learners.delete'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
         // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)

@@ -22,6 +22,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1504**.
 | Browserverlauf verschlüsselt, Seiten mit Anmeldung ohne Zwischenspeicher (#492) | Im Test |
 | Auskunft nennt zurückgestellte Löschungen und den gelöschten Anteil der Rückseite (#272) | Im Test |
 | `robots.txt`, `sitemap.xml`, `X-Robots-Tag` aus dem Core (#394) | Im Test |
+| Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497) | Offen |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |

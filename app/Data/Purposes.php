@@ -276,7 +276,7 @@ final class Purposes
             'board_hearings' => [
                 'purpose' => 'Termin der Anhörung der Eltern vor der Schulpflege der Sekundarstufe (Datum, Zeit, Ort) und Einladung ohne Link an Schulleitung und Lehrperson der Sekundarschule (#203, U45)',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Stufe 3, U29; ZU PRÜFEN, Auflage 637)',
-                'retention' => 'mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'sobald der Entscheid der Schulpflege erfasst ist (Auflage 637), sonst mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // PDF des Zuteilungsentscheids per E-Mail an die Eltern (#205, Paket Z6, Entscheid D6, Auflagen 623–630)

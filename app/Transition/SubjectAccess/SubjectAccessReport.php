@@ -239,7 +239,7 @@ final class SubjectAccessReport
     /** @var list<string> In der Auskunft über eine erziehungsberechtigte Person: die Person ist noch gespeichert, K2 also nicht gelöscht. */
     private const RETENTION_FOR_GUARDIAN = ['signatures'];
 
-    public const RETENTION_NOTICE = 'Das Löschdatum nach Ablauf der Löschfrist ist der Tag, ab dem der Lösch-Job die Angaben entfernt (nächtlicher Lauf); bestand an diesem Tag eine Sperre (z. B. Rekurs), wurden sie erst nach deren Ende entfernt.';
+    public const RETENTION_NOTICE = 'Das Löschdatum nach Ablauf der Löschfrist ist der Tag, ab dem die Registry die Angaben automatisch entfernt (jede Nacht); bestand an diesem Tag eine Sperre (z. B. Rekurs), wurden sie erst nach deren Ende entfernt.';
 
     private const SIGNEE_ROLES = [
         'teacher' => 'Klassenlehrperson',
@@ -502,7 +502,7 @@ final class SubjectAccessReport
                 'Klasse (6. Klasse)' => $s->transitionClass?->name,
                 'Schule' => $s->transitionClass?->school?->name,
                 'Gemeinde' => $s->municipality->name,
-                'Stand' => StudentStage::of($s, $sensitive)->label(),
+                'Stand' => str_replace(['ZE1', 'ZE2'], ['Zuteilungsentscheid 1', 'Zuteilungsentscheid 2'], StudentStage::of($s, $sensitive)->label()),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
                 // Resultat nach dem Abschluss (#324, Auflage 1233): Wert nur mit read_sensitive
@@ -1334,12 +1334,12 @@ final class SubjectAccessReport
                 continue;
             }
             $name = $prefix.$key;
-            $label = isset($known[$name]) ? $known[$name]['label'] : match ((string) $key) {
+            $label = $name === 'bista_school_type' ? 'Schulart (Code der Bildungsstatistik)' : (isset($known[$name]) ? $known[$name]['label'] : match ((string) $key) {
                 'nationality_text' => 'Nationalität (Text)',
                 'first_language_text' => 'Erstsprache (Text)',
-                'isr_text' => 'ISR (Text)',
-                default => (string) $key,
-            };
+                'isr_text' => 'Integrierte Sonderschulung (Text)',
+                default => 'Weitere Angabe',
+            });
             $third = str_starts_with((string) $key, 'emergency');
             $isFree = in_array((string) $key, ['remarks', 'complaints', 'note'], true);
             $fields[] = ['label' => $label, 'value' => $third ? self::RECORDED.' (Angaben Dritter, vor Übergabe prüfen)' : ($isFree || $special && $this->isFreeTextKey((string) $key) ? ($this->free($value) ?? '') : $value)];

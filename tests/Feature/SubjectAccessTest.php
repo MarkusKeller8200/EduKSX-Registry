@@ -1059,11 +1059,12 @@ final class SubjectAccessTest extends TestCase
     {
         $texts = [...$json['notices'], ...$json['not_included']];
         foreach ($json['categories'] as $category) {
+            array_push($texts, ...array_column(array_merge(...array_values($category['entries'] ?? [])), 'label'));
             array_push($texts, ...array_values(array_filter(array_diff_key($category, ['key' => 1, 'entries' => 1, 'deferred_reason' => 1, 'deleted_reason' => 1]), is_string(...))));
         }
         $this->assertGreaterThan(50, count($texts));
         foreach ($texts as $text) {
-            $this->assertDoesNotMatchRegularExpression('/#\d|Auflage|\b[AUR]\d{1,2}\b|\bK[1-5]\b|ZU PRÜFEN|OFFEN|Vorschlag\b.*Markus|registry:|Löschjob|Stichtag|Markus|[a-z]_[a-z]/u', $text);
+            $this->assertDoesNotMatchRegularExpression('/#\d|Auflage|\b[AUR]\d{1,2}\b|\bK[1-5]\b|\bZE[12]\b|BISTA|ZU PRÜFEN|OFFEN|Vorschlag\b.*Markus|registry:|Löschjob|Stichtag|Markus|[a-z]_[a-z]/u', $text);
         }
     }
 

@@ -141,7 +141,8 @@ class CreateAccountCommand extends Command
                     IdentLinks::noteMandator($user, $person);
                 }
             });
-            AccountLog::log('password.reset', $user->organization_id, $actor, ['user_id' => $user->id], $this->reason($mandate));
+            // ohne Person: PasswordLinks erkennt daran, dass kein Link zum Setzen offen ist
+            AccountLog::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
             AccountLog::log('mfa.reset', $user->organization_id, $actor, ['user_id' => $user->id], $this->reason($mandate));
             if ($renewed) {
                 AccountLog::log('roles.changed', $user->organization_id, $actor, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));

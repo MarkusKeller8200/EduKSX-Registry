@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
+use App\Access\PasswordLinks;
 use App\Auth\TwoFactor;
 use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
@@ -538,6 +539,8 @@ final class IdentLoginTest extends TestCase
         $reset(['--person' => $head->email])->assertSuccessful();
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->assertSame($head->id, DB::table('security_events')->where('action', 'mfa.reset')->sole()->actor_id);
+
+        $this->assertSame([], PasswordLinks::open());   // der Befehl setzt ein Passwort, er sendet keinen Link
 
         $release(['--person' => $head->email])->assertFailed();
         $other = $this->person('zweite.leitung@schule.example', 'school_head');

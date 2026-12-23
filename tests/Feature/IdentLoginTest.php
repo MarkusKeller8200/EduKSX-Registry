@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentLogin;
 use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
@@ -188,6 +189,11 @@ final class IdentLoginTest extends TestCase
         $user = $this->person();
         $user->forceFill(['role' => User::PRIMARY_OFFICE, 'sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
 
+        $this->assertTrue(IdentLogin::eligible($user));
+        $this->app['env'] = 'production';   // mit echten Daten gesperrt (1402)
+        $this->assertFalse(IdentLogin::eligible($user));
+        $this->assertFalse(IdentLinks::visible($user));
+        $this->app['env'] = 'testing';
         $this->viaIdent()->assertRedirect(self::LINK);
         $this->get(self::LINK)->assertSee('verknüpfen Sie hier ebenso');
         $this->confirmLink($user);

@@ -22,7 +22,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Primar-Konten über EduKSX-Ident (#433, Teil 1):** Bestätigte Personen der Schulverwaltung einer Primarschulgemeinde können ihr Konto
   verknüpfen. Funktionen aus Ident gelten nur für die eigene Gemeinde; dafür braucht diese eine Plattform-ID. Das Manifest ändert sich:
   Wo es schon freigegeben ist, braucht es eine neue Freigabe. Die Plattform-ID einer Gemeinde ist je Schule eindeutig (Migration
-  `2026_12_23_000500`), Änderungen stehen im Sicherheitsprotokoll. Auflagen 1398–1404.
+  `2026_12_23_000500`), Änderungen stehen im Sicherheitsprotokoll. Mit echten Daten bleiben diese Konten
+  gesperrt (1402). Auflagen 1398–1405.
 - **Rollen aus EduKSX-Ident vorbereitet (#432):** Mit Ident gelten je Sitzung nur die Rollen und der zweite Faktor von
   dort. Wer sich trotz Verknüpfung mit dem Passwort anmeldet, sieht den Grund und den Weg zur Anmeldung mit Ident.
   Funktionen vergibt dann nur Ident; ruhende stehen auf der eigenen Seite. Schalter `REGISTRY_IDENT_ROLES`, ab Werk aus und

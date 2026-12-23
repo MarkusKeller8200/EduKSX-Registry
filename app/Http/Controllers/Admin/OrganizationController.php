@@ -17,6 +17,7 @@ use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -134,19 +135,27 @@ class OrganizationController extends Controller
         $teacherDomainsBefore = $municipality->teacher_email_domains;
         $teacherDomains = TeacherEmailDomains::split(isset($data['teacher_email_domains']) ? (string) $data['teacher_email_domains'] : null);
 
-        $this->save($municipality, (int) $data['lock_version'], [
-            'name' => trim((string) $data['name']),
-            'contact_email' => self::nullable($data['contact_email'] ?? null),
-            'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
-            'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
-            'contact_phone' => self::nullable($data['contact_phone'] ?? null),
-            'has_agreement' => $agreement,
-            'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
-            'agreement_location' => $agreement ? self::nullable($data['agreement_location'] ?? null) : null,
-            'platform_id' => self::nullable($data['platform_id'] ?? null),
-            'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
-            'sort_order' => (int) $data['sort_order'],
-        ]);
+        DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $platformBefore): void {
+            $this->save($municipality, (int) $data['lock_version'], [
+                'name' => trim((string) $data['name']),
+                'contact_email' => self::nullable($data['contact_email'] ?? null),
+                'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
+                'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
+                'contact_phone' => self::nullable($data['contact_phone'] ?? null),
+                'has_agreement' => $agreement,
+                'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
+                'agreement_location' => $agreement ? self::nullable($data['agreement_location'] ?? null) : null,
+                'platform_id' => self::nullable($data['platform_id'] ?? null),
+                'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
+                'sort_order' => (int) $data['sort_order'],
+            ]);
+            // Plattform-ID bestimmt, für wen Funktionen aus Ident gelten (Auflage 1404): Sicherheitsereignis in derselben Transaktion, nur IDs
+            if ($municipality->platform_id !== $platformBefore) {
+                $actor = $request->user();
+                SecurityLog::record('municipality.platform_id_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
+                    actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
+            }
+        });
         if ($archiving) {
             $this->disablePrimaryOffices($request, $municipality);
         }
@@ -154,12 +163,6 @@ class OrganizationController extends Controller
         if ($municipality->teacher_email_domains !== $teacherDomainsBefore) {
             $actor = $request->user();
             SecurityLog::record('municipality.teacher_domains_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
-                actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
-        }
-        // Plattform-ID bestimmt, für wen Funktionen aus Ident gelten (Auflage 1404): Sicherheitsereignis, nur IDs
-        if ($municipality->platform_id !== $platformBefore) {
-            $actor = $request->user();
-            SecurityLog::record('municipality.platform_id_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
                 actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
         }
         // Domain bestimmt, wer ein Konto erhält (Auflage 253): Änderung als Sicherheitsereignis, nur mit IDs

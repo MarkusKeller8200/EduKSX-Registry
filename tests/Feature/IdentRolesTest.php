@@ -524,6 +524,22 @@ final class IdentRolesTest extends TestCase
         $this->assertNotContains(true, RoleModel::map($staff));
     }
 
+    /** Auflage 1405: Nennt das Token zwei Gemeinden, gilt nur die eigene, auch bei einer Prüfung mit Geltungsbereich. */
+    public function test_token_mit_zwei_gemeinden_gibt_nur_die_eigene(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $own = $this->ident->roles['registry'];
+        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000b']);
+        $this->ident->roles = ['registry' => [...$own, ...$this->ident->roles['registry']]];
+        $this->viaIdent();
+        $this->get('/primar')->assertOk();
+
+        $this->assertTrue(Gate::forUser($user)->allows('primary_deliveries.write'));
+        $this->assertFalse(Gate::forUser($user)->allows('primary_deliveries.write', [['sending_organization' => ['019a0000-0000-7000-8000-00000000000b']]]));
+    }
+
     /** Ein veralteter Sperrstand sperrt nur die heiklen Rechte; die Gemeinde passt trotzdem. */
     public function test_primar_konto_bei_veraltetem_sperrstand(): void
     {

@@ -414,7 +414,8 @@ Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt
 
 ## Anmeldung mit EduKSX-Ident (#430)
 
-Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
+Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung, zusätzlich zum lokalen Login. Konten der
+Primar-Verwaltung sind mit echten Daten noch gesperrt (1402). Vor
 dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen, schon vor dem Einschalten
 ausserhalb von test 1335 und 1336 (Testliste #442 abgehakt) und 1377 (`docs/DATENSCHUTZ.md`).
 
@@ -451,7 +452,7 @@ welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie 
 ## Rollen aus EduKSX-Ident (#432)
 
 Status: Im Test, ab Werk ausgeschaltet. **Mit echten Daten nicht setzen,** solange Auflagen offen sind (1319–1321,
-1380–1404): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
+1380–1405): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
 ausgeführt und das aktuelle Manifest in der Registry freigegeben.
 
 1. In der Umgebung setzen: `REGISTRY_IDENT_ROLES=true`, `EDUKSX_IDENT_URL` (https-Adresse von EduKSX-Ident) und

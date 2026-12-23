@@ -461,15 +461,16 @@ final class RoleModel
 
     /**
      * Gibt nur ein Eintrag, der nicht zum Konto passt, dieses Recht? Sonst entscheidet und protokolliert der Core, mit dem
-     * wahren Grund (Auflage 1403). Nennt die Anfrage eigene Geltungsbereiche, genügt ein unpassender Eintrag.
+     * wahren Grund (Auflage 1403). Nennt die Anfrage eigene Geltungsbereiche, genügt ein unpassender Eintrag: Der Core sähe
+     * auch ihn, etwa für eine andere Gemeinde (1405).
      */
     private static function misfit(User $user, RoleClaim $claim, string $ability, bool $scoped = false): bool
     {
         $all = AccessState::allowed($claim);
         $view = self::viewOf($user, $claim);
 
-        return count($view['entries']) !== count($all) && ! self::allows($view, $ability)
-            && ($scoped || self::allows(['entries' => $all] + $view, $ability));
+        return count($view['entries']) !== count($all)
+            && ($scoped || (! self::allows($view, $ability) && self::allows(['entries' => $all] + $view, $ability)));
     }
 
     /**

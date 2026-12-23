@@ -5,7 +5,7 @@
 KONZEPT-ANMELDUNG §4a, §4b (EduKSX-Architektur); `docs/KONZEPT-ROLLEN.md` in EduKSX-Core, Abschnitte «Geltungsbereich» und «Übertritt»
 (Fall B, E35, E49). **Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt.
 
-Datenschutzprüfung des Plans vom 23.12.2026: «mit Auflagen», eingearbeitet ([DATENSCHUTZ](../DATENSCHUTZ.md), 1397–1402); Umsetzung Teil 1 ebenso (1403, 1404).
+Datenschutzprüfung des Plans vom 23.12.2026: «mit Auflagen», eingearbeitet ([DATENSCHUTZ](../DATENSCHUTZ.md), 1397–1402); Umsetzung Teil 1 ebenso (1403–1405).
 Teil 1 ist Abschnitt 2, Teil 2 ist Abschnitt 3, je ein eigener Pull Request.
 
 **Ziel:** Eine Person der Schulverwaltung einer Primarschulgemeinde meldet sich mit EduKSX-Ident an und sieht nur ihre Gemeinde. Endet
@@ -24,7 +24,7 @@ die Zuweisung in Ident, endet der Zugang. Danach lässt sich die Schule Ident zu
 
 | Nr. | Punkt | Festlegung | Status |
 | --- | --- | --- | --- |
-| P1 | Wer | Bestätigte, aktive Konten einer nicht archivierten Gemeinde mit eingerichtetem zweitem Faktor. Verknüpfen wie bei der Sek: selbst, nach Passwort und zweitem Faktor; möglich schon mit Etappe 1 (Plan 430), also **vor** der Zuordnung der Schule. Bis Rollen aus Ident gelten, wirken die lokalen weiter | Im Test |
+| P1 | Wer | Bestätigte, aktive Konten einer nicht archivierten Gemeinde mit eingerichtetem zweitem Faktor. Verknüpfen wie bei der Sek: selbst, nach Passwort und zweitem Faktor; möglich schon mit Etappe 1 (Plan 430), also **vor** der Zuordnung der Schule. Bis Rollen aus Ident gelten, wirken die lokalen weiter. Mit echten Daten gesperrt, bis 1402 geklärt ist | Im Test |
 | P2 | Zwei Bindungen | Ein Recht gilt nur, wenn beide dieselbe Gemeinde nennen: das Konto in der Registry und die Zuweisung im Token (`sending_organization`). Der Vergleichswert kommt immer aus dem Konto. Eine Zuweisung für die ganze Schule genügt aus Ident nicht; lokal bleibt sie, wie sie ist. Das Manifest lässt den Geltungsbereich neu zu, darum braucht es dort, wo schon freigegeben ist, eine neue Freigabe. Gate, Anzeige und Funktionen prüfen an einer Stelle (`RoleModel::fitting`) | Im Test |
 | P3 | Kennung der Gemeinde | Die Plattform-ID der Gemeinde (`platform_id`, Seite «Primarschulgemeinden»); sie steht heute schon für die Verbindung zur Plattform bereit. Ohne sie gelten Funktionen aus Ident nicht. Je Schule eindeutig, Änderungen im Sicherheitsprotokoll | Im Test |
 | P4 | Keine Vermischung | Die Einträge des Tokens werden nach Art des Kontos gefiltert, bevor sie jemand liest: Ein Primar-Konto erhält nur die zwei Primar-Rollen, auch wenn Ident ihm irrtümlich eine Funktion der Sek gibt; nie die Genehmigung als zweite Person. Ein Konto der Sek erhält die Primar-Rollen nie | Im Test |

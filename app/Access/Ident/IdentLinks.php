@@ -32,7 +32,7 @@ final class IdentLinks
     /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
     public static function visible(User $user): bool
     {
-        return (IdentLogin::enabled() && ! $user->is_test_persona) || IdentityLinks::isLinked($user->id)
+        return (IdentLogin::enabled() && ! $user->is_test_persona && (! $user->isPrimaryOffice() || RoleModel::withoutRealData())) || IdentityLinks::isLinked($user->id)
             || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists()
             || (RoleModel::active() && DormantAssignments::of($user->id) !== []);
     }

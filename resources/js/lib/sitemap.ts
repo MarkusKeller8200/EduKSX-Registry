@@ -522,6 +522,12 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'nach Benutzername und Passwort',
             },
             {
+                path: '/anmelden/ident/abgemeldet',
+                label: 'Abgemeldet, EduKSX-Ident antwortet nicht',
+                reach: 'flow',
+                via: 'nach dem Abmelden, wenn EduKSX-Ident nicht antwortet',
+            },
+            {
                 path: '/anmelden/zwei-faktor',
                 label: 'Zweiten Faktor einrichten',
                 reach: 'flow',

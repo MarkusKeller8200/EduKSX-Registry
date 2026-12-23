@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
+use App\Support\FailedJobs;
 use App\Support\JobOrganization;
 use App\Support\MailRouting;
 use App\Support\Organization;
@@ -44,6 +45,7 @@ use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -90,6 +92,11 @@ class AppServiceProvider extends ServiceProvider
 
         // E-Mail-Versand (#107): Mailer und Absender aus der Umgebung festhalten, bevor eduksx/core Verbindungen übernimmt
         MailRouting::rememberServer();
+
+        // Fehlgeschlagene Aufträge ohne Werte aus Abfragen, übrige Meldungen maskiert (#443); aufgeschobener Provider, darum extend
+        $this->app->extend('queue.failer', fn (object $failer, $app): object => $failer instanceof DatabaseUuidFailedJobProvider
+            ? new FailedJobs($app['db'], $app['config']['queue.failed.database'], $app['config']['queue.failed.table'])
+            : $failer);
 
         // Demo (#240): Drosseln je Spielwiese getrennt; ohne aktive Spielwiese (immer ausserhalb der Demo) wie bisher
         // (extend statt singleton: der Cache-Provider ist aufgeschoben und würde eine eigene Bindung überschreiben)

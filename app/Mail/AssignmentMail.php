@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Access\RoleModel;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -13,7 +14,7 @@ use Illuminate\Mail\Mailable;
  * Schulleitung Sek: beantragt, erhalten, abgelehnt oder entzogen. Nennt Konto, Funktion und Geschäftsnummer, keine Daten
  * von Kindern. Vor dem Umschalten sagt sie, dass die Funktion noch nicht wirkt.
  */
-final class AssignmentMail extends Mailable implements ShouldQueue
+final class AssignmentMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

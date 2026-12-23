@@ -15,18 +15,26 @@ final class DatabaseErrors
     /** @return false|null false = selbst protokolliert, null = kein Datenbankfehler */
     public static function report(Throwable $error): ?bool
     {
-        for ($cause = $error; $cause !== null && ! $cause instanceof PDOException; $cause = $cause->getPrevious());
-        if ($cause === null) {
+        $summary = self::summary($error);
+        if ($summary === null) {
             return null;
         }
-        Log::error('registry.database_error', [
-            'exception' => $error::class,
-            'cause' => $cause::class,
-            'sqlstate' => preg_replace('/[^0-9A-Za-z]/', '', (string) ($cause->errorInfo[0] ?? $cause->getCode())),
-            'at' => self::origin($cause),
-        ]);
+        Log::error('registry.database_error', $summary);
 
         return false;
+    }
+
+    /** @return array{exception: class-string, cause: class-string, sqlstate: string, at: ?string}|null null = kein Datenbankfehler */
+    public static function summary(Throwable $error): ?array
+    {
+        for ($cause = $error; $cause !== null && ! $cause instanceof PDOException; $cause = $cause->getPrevious());
+
+        return $cause === null ? null : [
+            'exception' => $error::class,
+            'cause' => $cause::class,
+            'sqlstate' => (string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($cause->errorInfo[0] ?? $cause->getCode())),
+            'at' => self::origin($cause),
+        ];
     }
 
     /** Erste Stelle im Code der Registry, sonst in Migrationen, Routen oder eduksx/core; null, wenn keine beteiligt ist. */

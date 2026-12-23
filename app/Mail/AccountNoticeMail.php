@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -14,7 +15,7 @@ use Illuminate\Mail\Mailable;
  * oder nach 12 Monaten ohne Anmeldung (#432).
  * Ohne Links.
  */
-final class AccountNoticeMail extends Mailable implements ShouldQueue
+final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

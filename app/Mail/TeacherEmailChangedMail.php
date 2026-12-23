@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -11,7 +12,7 @@ use Illuminate\Mail\Mailable;
  * Mitteilung nach der Änderung der E-Mail-Adresse einer Klassenlehrperson (#85, Auflage 137), ohne Link und ohne neue
  * Adresse, ohne Kindernamen: `teacher` an die bisherige Adresse, `office` an die Funktionsadresse der Verwaltung.
  */
-final class TeacherEmailChangedMail extends Mailable implements ShouldQueue
+final class TeacherEmailChangedMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

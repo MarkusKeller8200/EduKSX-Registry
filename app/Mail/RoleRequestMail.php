@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Access\RoleRequests;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -14,7 +15,7 @@ use Illuminate\Mail\Mailable;
  * «Auskunft» (#261): beantragt, zugewiesen (auch nach bestätigtem Antrag), abgelehnt oder entzogen an Person und
  * Schulleitung. Nennt Konto, Rolle und Auftragsreferenz, keine Daten von Kindern. Die Frist für die Bestätigung kommt aus der Konfiguration.
  */
-final class RoleRequestMail extends Mailable implements ShouldQueue
+final class RoleRequestMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

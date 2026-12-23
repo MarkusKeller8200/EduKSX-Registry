@@ -5,13 +5,14 @@ namespace App\Mail;
 use App\Access\RoleRequests;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /** Mitteilung an die Schulleitung: auf das neue Rollenmodell umgeschaltet oder zurückgestellt (#322, Auflage 1373). Ohne Namen. */
-final class RoleModelMail extends Mailable implements ShouldQueue
+final class RoleModelMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

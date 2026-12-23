@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Access\AccessReviewNotice;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -12,7 +13,7 @@ use Illuminate\Mail\Mailable;
  * Fällige Überprüfung einer Zuweisung oder eines Halts (#425): ohne Kennung, Namen, Geschäftsnummer und Link. Wer sie
  * erhält, bestimmt {@see AccessReviewNotice}.
  */
-final class AccessReviewMail extends Mailable implements ShouldQueue
+final class AccessReviewMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

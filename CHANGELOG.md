@@ -116,6 +116,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Fehlgeschlagene Aufträge ohne Werte aus Abfragen (#443):** Die Liste speichert bei Datenbankfehlern nur Klasse, SQLSTATE und Stelle
+  im Code. Übrige Meldungen sind maskiert, der Ablauf steht ohne die übergebenen Werte. Wiederholen und Aufräumen bleiben gleich;
+  ältere Einträge verschwinden nach 30 Tagen. Alle Mails warten neu verschlüsselt in der Warteschlange. Auflage 1338.
 - **Übertrittsformular ohne AHV-Nummer (#322, Paket 5d):** Die AHV-Nummer steht in keinem Formular mehr. Die Klassenlehrperson sieht nur,
   ob sie fehlt, trägt eine fehlende nach und sieht sie danach nicht mehr. Korrigieren und löschen kann das Sekretariat auf der Seite
   des Kindes; dort stehen auch eine falsche Prüfziffer und dieselbe Nummer bei einem anderen Kind. Die Prüfziffer sperrt den Abschluss
@@ -244,6 +247,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Abmelden zeigt immer eine Seite (#461):** Antwortet EduKSX-Ident nicht, endet die Sitzung der Registry trotzdem, und es folgt die
+  Seite «Abgemeldet» mit dem Link zur Abmeldung bei EduKSX-Ident. Vorher konnte die Oberfläche in diesem Fall stehen bleiben.
 - **Demo nach einem Update (#242):** Bringt eine neue Version Änderungen an der Datenbank mit, erzeugt die Demo ihre
   Beispieldaten beim Start neu. Bisher antwortete sie danach bis Mitternacht mit einem Fehler.
 - **Meldungen geplanter Befehle im Protokoll (#441):** Was geplante Befehle protokollieren, steht jetzt im Protokoll des

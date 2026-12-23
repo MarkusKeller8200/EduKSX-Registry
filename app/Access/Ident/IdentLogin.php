@@ -18,7 +18,9 @@ use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Http\Controllers\FederationController;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +36,9 @@ final class IdentLogin
 
     /** Anmeldung mit Ident wartet auf den eigenen zweiten Faktor */
     private const SESSION_PENDING = 'ident.pending';
+
+    /** Adresse der Abmeldung bei Ident für die Seite «Abgemeldet» (#461), ohne Angaben zur Person */
+    public const SESSION_SIGNED_OUT = 'ident.signed_out';
 
     /** Eingeschaltet und gültig eingerichtet? Eine ungültige Einrichtung blendet den Weg aus (IdentStatus nennt den Grund). */
     public static function enabled(): bool
@@ -152,12 +157,24 @@ final class IdentLogin
         return $request->session()->get(Federation::SESSION_PROVIDER) === self::PROVIDER;
     }
 
-    /** Abmelden: Core beendet die Sitzung der Registry, danach folgt die Abmeldung bei Ident (auch bei Aufrufen von Inertia). */
+    /**
+     * Abmelden: Core beendet die Sitzung der Registry, danach folgt die Abmeldung bei Ident (auch bei Aufrufen von
+     * Inertia). Antwortet Ident nicht, liefert der Core eine Seite statt einer Weiterleitung; dann folgt die eigene Seite
+     * mit dem Link zur Abmeldung bei Ident (#461).
+     */
     public static function logout(Request $request): Response
     {
         $response = app(FederationController::class)->logout($request);
         Inertia::clearHistory();   // wirkt mit der nächsten Seite der Registry nach dem Rückweg (Auflage 1407)
 
-        return $request->header('X-Inertia') !== null ? Inertia::location((string) $response->headers->get('Location')) : $response;
+        $location = $response->headers->get('Location');
+        if ($location === null) {
+            $view = $response instanceof HttpResponse ? $response->getOriginalContent() : null;
+            $request->session()->flash(self::SESSION_SIGNED_OUT, $view instanceof View ? $view->getData()['continue'] ?? '' : '');
+            $response = redirect()->route('ident.signed-out');
+            $location = $response->getTargetUrl();
+        }
+
+        return $request->header('X-Inertia') !== null ? Inertia::location($location) : $response;
     }
 }

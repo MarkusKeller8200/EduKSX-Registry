@@ -8,6 +8,7 @@ use App\Access\RoleRequests;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +20,7 @@ use Throwable;
  * Verbindung, Absender, Versandweg, Vorlagen, Signatur, erlaubte Domains oder diese Adresse selbst. Ohne Werte, Namen und Links;
  * der Text ist fest, damit ihn niemand vorher ändert.
  */
-final class MailSettingsChangedMail extends Mailable implements ShouldQueue
+final class MailSettingsChangedMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

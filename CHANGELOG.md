@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Auskunft zeigt zurückgestellte Löschungen (#272):** Sind Angaben trotz abgelaufener Löschfrist noch da, nennt die Auskunft den
+  Grund (Verfahren oder Rekursfrist, Signaturdienst oder «steht noch aus»). Hat der Lösch-Job nur die Angaben zur Rückseite
+  entfernt, steht die Frist dabei. Zu Rückseite und Verfahren nur mit dem jeweiligen Leserecht. JSON zusätzlich `retention_note`, `deferred_since`, `deferred_reason`, `partially_deleted_on` (optional, Schema v1).
 - **Abmelden bei EduKSX-Ident beendet auch die Sitzung hier (#434):** Meldet sich eine Person bei Ident oder in einem anderen Modul
   ab, endet ihre über Ident eröffnete Sitzung bei der nächsten Anfrage, samt offener Anmeldung bei Escola. Sitzungen mit Passwort
   bleiben. Ab Werk aus (`EDUKSX_IDENT_BACKCHANNEL_LOGOUT`), Einrichtung in `DEPLOY.md`.

@@ -86,6 +86,9 @@ use Illuminate\Support\Facades\DB;
  *   «Keine Angaben. Allfällige Angaben wurden am … nach Ablauf der Löschfrist gelöscht.» Was trotz abgelaufener
  *   Frist noch gespeichert ist, steht mit den Angaben in der Datei. JSON zusätzlich `deleted_on` (JJJJ-MM-TT) und
  *   `deleted_reason` (not_entering bzw. retention), nur bei Stand «deleted» (abwärtskompatibel im Schema v1).
+ * - Hinweis zur Löschfrist (#272), zusätzlich zum Stand: Ist die Frist abgelaufen und sind noch Angaben da, nennt er den Grund
+ *   (`deferred_since`, `deferred_reason`: appeal, signature_service, pending; ohne Recht auf die Zuteilung immer pending). Löscht der Job nur den Anteil der Rückseite,
+ *   steht das Datum dabei (`partially_deleted_on`). Text in `retention_note`, Felder optional im Schema v1.
  *
  * Die Leseprotokolle schreibt `logReads()` (Zusammenhang subject_access, nur IDs, Auflage 934).
  *
@@ -223,6 +226,17 @@ final class SubjectAccessReport
         'signatures' => ['signature_proof', false],
     ];
 
+    /**
+     * Nur für den Hinweis bei noch gespeicherten Angaben (#272): nie «gelöscht am», weil das Kind bzw. die Person selbst
+     * gespeichert ist.
+     *
+     * @var array<string, array{0: string, 1: bool}>
+     */
+    private const DEFERRED_ONLY = ['master' => ['unplaced_k1', false], 'guardian' => ['personal', true]];
+
+    /** @var list<string> Kategorien, aus denen der Lösch-Job mit der Rückseite (K4) nur deren Anteil entfernt */
+    private const SPECIAL_NEEDS_SHARE = ['signatures', 'onsite_signatures', 'signed_documents', 'scans'];
+
     /** @var list<string> In der Auskunft über eine erziehungsberechtigte Person: die Person ist noch gespeichert, K2 also nicht gelöscht. */
     private const RETENTION_FOR_GUARDIAN = ['signatures'];
 
@@ -255,6 +269,8 @@ final class SubjectAccessReport
     private int $measureCount = 0;
 
     private bool $guardianSubject = false;
+
+    private ?string $guardianId = null;
 
     private bool $retentionDeleted = false;
 
@@ -303,6 +319,7 @@ final class SubjectAccessReport
     {
         $report = new self($user, $student, 'guardian_'.$guardian->position, false);
         $report->guardianSubject = true;
+        $report->guardianId = $guardian->id;
 
         return $report->wrap(['type' => 'guardian', 'guardian_position' => $guardian->position], $reference, $report->guardianCategories($guardian));
     }
@@ -1081,7 +1098,96 @@ final class SubjectAccessReport
 
         return $category + ($data === []
             ? ['status' => 'empty', 'status_label' => 'Keine Angaben.', 'entries' => []]
-            : ['status' => 'data', 'status_label' => 'Angaben vorhanden.', 'entries' => $data]);
+            : ['status' => 'data', 'status_label' => 'Angaben vorhanden.', 'entries' => $data]) + $this->retentionNote($key, $data !== []);
+    }
+
+    /**
+     * Abgelaufene Löschfrist trotz gespeicherter Angaben und Anteil der Rückseite (#272, Auflage 1003). Zur Rückseite nur mit
+     * K4-Recht: Sonst verriete schon das Fehlen des Hinweises, dass es noch Angaben dazu gibt.
+     *
+     * @return array<string, string> leer, wenn es nichts zu sagen gibt
+     */
+    private function retentionNote(string $key, bool $data): array
+    {
+        $note = $data ? $this->deferred($key) : [];
+        $due = $this->guardianSubject || ! in_array($key, self::SPECIAL_NEEDS_SHARE, true) || ! $this->can('transition_students.read_special_needs')
+            ? null : $this->dueOf('special_needs');
+        if ($due === null) {
+            return $note;
+        }
+        if ($this->specialNeedsShareLeft($key)) {
+            $remote = $key === 'signatures' && Holds::remotePending($this->student()->id, SignatureRequest::KIND_SPECIAL_NEEDS);
+            $share = self::deferredNote($due, $remote ? 'signature_service' : 'pending', 'Rückseite: ');
+        } elseif ($this->retentionRanSince($due)) {
+            $this->retentionDeleted = true;
+            // Signierte Dokumente können schon früher gelöscht sein; das Datum ist die Fälligkeit
+            $share = ['retention_note' => 'Allfällige Angaben zur Rückseite wurden gelöscht (Löschfrist bis '.$due->format('d.m.Y').').', 'partially_deleted_on' => $due->toDateString()];
+        } else {
+            return $note;
+        }
+
+        return ['retention_note' => trim(($note['retention_note'] ?? '').' '.$share['retention_note'])] + $note + $share;
+    }
+
+    /** @return array<string, string> */
+    private function deferred(string $key): array
+    {
+        $due = $this->dueOf($key);
+        if ($due === null) {
+            return [];
+        }
+        $id = $this->student()->id;
+        $placement = AccountRights::has($this->user, 'placement_decisions.read_sensitive');
+        // Stammdaten: ohne Recht auf die Zuteilung nie, sonst verriete das Fehlen des Hinweises einen Entscheid
+        if ($key === 'master' && (! $placement || $this->student()->career_transferred_at !== null || PlacementDecision::query()->where('transition_student_id', $id)->exists())) {
+            return [];   // bleibt gespeichert (UnplacedK1Category), die Frist gilt nur ohne Übernahme und ohne Entscheid
+        }
+        // Aufträge der Rückseite haben eine eigene Frist; bei Erziehungsberechtigten zählen nur die eigenen Aufträge
+        $requests = SignatureRequest::query()->where('transition_student_id', $id)
+            ->when($key !== 'master' || ! $this->can('transition_students.read_special_needs'), fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))
+            ->when($this->guardianSubject, fn ($q) => $q->whereIn('id', SignatureSignee::query()->where('transition_guardian_id', $this->guardianId)->select('signature_request_id')));
+        if ($key === 'signatures' && ! (clone $requests)->exists()) {
+            return [];
+        }
+        // die Sperre wegen Stufe 3 oder Rekurs nur nennen, wer die Zuteilung sieht, und nie in der Auskunft über Erziehungsberechtigte
+        // (Angaben des Kindes, U63); sonst neutral wie ohne Sperre
+        $reason = match (true) {
+            ($this->retentionOf($key)[1] ?? false) && $placement && ! $this->guardianSubject && $this->appealHeld() => 'appeal',
+            in_array($key, ['signatures', 'master'], true) && $placement
+                && $requests->whereNotNull('provider_document_id')->whereNull('remote_deleted_at')->exists() => 'signature_service',
+            default => 'pending',
+        };
+
+        return self::deferredNote($due, $reason);
+    }
+
+    /**
+     * @param  'appeal'|'signature_service'|'pending'  $reason
+     * @return array<string, string>
+     */
+    private static function deferredNote(CarbonImmutable $due, string $reason, string $prefix = ''): array
+    {
+        $why = match ($reason) {
+            'appeal' => 'Die Löschung ist zurückgestellt, solange ein Verfahren (Stufe 3 oder Rekurs) hängig ist oder die Rekursfrist läuft.',
+            'signature_service' => 'Die Löschung ist zurückgestellt, bis das Dokument beim Signaturdienst gelöscht ist.',
+            'pending' => 'Die Löschung steht noch aus.',
+        };
+
+        return ['retention_note' => $prefix.'Löschfrist am '.$due->format('d.m.Y').' abgelaufen. '.$why, 'deferred_since' => $due->toDateString(), 'deferred_reason' => $reason];
+    }
+
+    /** Sind in dieser Kategorie noch Angaben zur Rückseite gespeichert? */
+    private function specialNeedsShareLeft(string $key): bool
+    {
+        $id = $this->student()->id;
+        $requests = SignatureRequest::query()->where('transition_student_id', $id)->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS);
+
+        return match ($key) {
+            'signatures' => $requests->exists(),
+            'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', $requests->select('id'))->exists(),
+            'onsite_signatures' => OnsiteSignature::query()->where('transition_student_id', $id)->where('document', OnsiteSignature::SPECIAL_NEEDS_DOCUMENT)->exists(),
+            default => PaperScan::query()->where('transition_student_id', $id)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists(),
+        };
     }
 
     /**
@@ -1094,25 +1200,40 @@ final class SubjectAccessReport
      */
     private function retentionDeletedOn(string $key): ?CarbonImmutable
     {
-        if ($this->student === null || ! isset(self::RETENTION_OF[$key]) || ($this->guardianSubject && ! in_array($key, self::RETENTION_FOR_GUARDIAN, true))) {
+        if (! isset(self::RETENTION_OF[$key]) || ($this->guardianSubject && ! in_array($key, self::RETENTION_FOR_GUARDIAN, true))) {
             return null;
         }
-        [$retention, $appealHold] = self::RETENTION_OF[$key];
-        if (! array_key_exists($retention, $this->dueCache)) {
-            $this->dueCache[$retention] = $this->retentionDue($retention);
-        }
-        $due = $this->dueCache[$retention];
-        if ($due === null) {
+        $due = $this->dueOf($key);
+        if ($due === null || (self::RETENTION_OF[$key][1] && $this->appealHeld())) {
             return null;
-        }
-        if ($appealHold) {
-            $this->appealHeld ??= Holds::appealPending($this->student()->id, CarbonImmutable::now());
-            if ($this->appealHeld) {
-                return null;
-            }
         }
 
         return $this->retentionRanSince($due) ? $due : null;
+    }
+
+    /** Fälligkeit der Kategorie der Auskunft, wenn abgelaufen und im Lösch-Job aktiv. */
+    private function dueOf(string $key): ?CarbonImmutable
+    {
+        $retention = $this->retentionOf($key)[0] ?? null;
+        if ($this->student === null || $retention === null) {
+            return null;
+        }
+        if (! array_key_exists($retention, $this->dueCache)) {
+            $this->dueCache[$retention] = $this->retentionDue($retention);
+        }
+
+        return $this->dueCache[$retention];
+    }
+
+    /** @return array{0: string, 1: bool}|null */
+    private function retentionOf(string $key): ?array
+    {
+        return self::RETENTION_OF[$key] ?? self::DEFERRED_ONLY[$key] ?? null;
+    }
+
+    private function appealHeld(): bool
+    {
+        return $this->appealHeld ??= Holds::appealPending($this->student()->id, CarbonImmutable::now());
     }
 
     /**
@@ -1139,7 +1260,7 @@ final class SubjectAccessReport
             return null;
         }
         $due = match ($retention) {
-            'personal' => RetentionDates::personalDue($round),
+            'personal', 'unplaced_k1' => RetentionDates::personalDue($round),
             'special_needs' => RetentionDates::specialNeedsDue($round),
             'round_work', 'wishes', 'second_talk_requests' => RetentionDates::roundDue($round),
             'signature_proof' => RetentionDates::signatureProofDue($round),

@@ -64,6 +64,9 @@ final class SubjectAccessPdf
             $this->text($pdf, 'Zweck: '.self::str($category['purpose'] ?? ''), 8, '', 0);
             $this->text($pdf, 'Rechtsgrundlage: '.self::str($category['legal_basis'] ?? ''), 8, '', 0);
             $this->text($pdf, 'Löschfrist: '.self::str($category['retention'] ?? ''), 8, '', 1.5);
+            if (isset($category['retention_note'])) {
+                $this->text($pdf, self::str($category['retention_note']), 9, 'I', 1);
+            }
             $entries = self::list($category['entries'] ?? []);
             if ($entries === []) {
                 $this->text($pdf, self::str($category['status_label'] ?? ''), 10, 'I', 3);

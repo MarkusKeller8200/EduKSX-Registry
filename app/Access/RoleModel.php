@@ -72,7 +72,7 @@ final class RoleModel
 
     private const MEMO = 'registry.role_model.marks';
 
-    /** Rechte ausserhalb des Manifests, aus anderen abgeleitet (M3). */
+    /** Rechte, über die nie das Manifest entscheidet (M3); `roles.confirm` steht dort nur, damit die Vergabe zwei Personen braucht. */
     private const DERIVED = ['administration.access', 'roles.confirm'];
 
     private const BEFORE = 'nicht umgeschaltet';
@@ -334,7 +334,7 @@ final class RoleModel
     }
 
     /**
-     * Rechte ausserhalb des Manifests: aus anderen abgeleitet, ohne eigene Daten und darum ohne Eintrag (M3).
+     * Rechte, über die nicht das Manifest entscheidet: aus anderen abgeleitet, ohne eigene Daten und darum ohne Eintrag (M3).
      *
      * @param  Closure(string): bool  $has
      */

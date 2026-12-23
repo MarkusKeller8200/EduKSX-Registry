@@ -41,6 +41,10 @@
     </header>
     <main id="inhalt">
         <h1 id="titel">@yield('title')</h1>
+        @php($mailNotice = auth()->user() ? \App\Access\MailSettingsNotice::for(auth()->user()) : null)
+        @if ($mailNotice !== null)
+            <p class="rechte-meldung">{{ $mailNotice }}</p>
+        @endif
         @if (session('status'))
             <p class="rechte-meldung" role="status">{{ session('status') }}</p>
         @endif

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentLinks;
+use App\Access\MailSettingsNotice;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
@@ -50,6 +51,9 @@ class HandleInertiaRequests extends Middleware
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): nur für festgelegte Tester:innen, sonst null
             'testMode' => $this->testMode($request),
             'demo' => $this->demo($request),
+            // Änderung am E-Mail-Versand (#322, Auflage 1362): nur für die zweite Stelle, sonst null; im Elternzugang fehlt
+            // die Angabe ganz
+            ...($user instanceof User ? ['mailNotice' => fn (): ?string => MailSettingsNotice::for($user)] : []),
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],

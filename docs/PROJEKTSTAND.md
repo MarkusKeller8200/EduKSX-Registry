@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 3 (#322): Schulpräsidium und Datenverantwortung nur noch mit zweiter Person, Mitteilung an die Schulleitung beim Umschalten und beim Rückweg, Hinweis in der Registry bei Änderungen am Mailversand, nicht verschickte Mitteilungen werden nachgeholt, feste Funktionen für Testpersonen. Auflagen 1354, 1360, 1362, 1368, 1373–1376. Status: Im Test.
+>
 > 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 2 (#322): Befehl `registry:rollenmodell` zum Prüfen, Umschalten und für den Rückweg (`RoleSwitch`, `RoleReturn`); nach dem Umschalten geben nur Zuweisungen Rechte. Ab Werk ohne Wirkung. Status: Im Test.
 >
 > 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 1 (#322): Mit `REGISTRY_ACCESS_CORE=vorbereiten` Rechte freigeben, bisherige Rollen als Vorschläge übernehmen und Funktionen vergeben (`AccessFunctions`, `AssignmentApproval`, `AssignmentNotice`, Seite «Freigabe»). Es gelten weiter die bisherigen Rollen. Auflagen 1325, 1326, 1328, 1364–1366. Status: Im Test.

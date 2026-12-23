@@ -7,7 +7,7 @@
 |
 | Für alle Rechte gilt: nur Personen, ganze Organisation, nicht vererbbar, nicht delegierbar. Kein `step_up`: Die frische
 | Bestätigung prüft die Route und führt zur Bestätigung statt zu «Kein Zugriff» (M5). Ohne `scope_action`: Dienste
-| erreichen kein Recht (#438). Nicht im Manifest stehen administration.access (wird abgeleitet) und roles.confirm (Core).
+| erreichen kein Recht (#438). Nicht im Manifest steht administration.access (wird abgeleitet).
 */
 
 $right = fn (string $label, string $category = 'functional', string $protection = 'normal', array $more = []): array => [
@@ -105,6 +105,9 @@ return [
         // Konten
         // Vergabe nur zu zweit (1325). Bestehende `org_admin` ohne zweite Person prüft der Umschalt-Befehl
         'users.manage' => $right('Benutzer verwalten', 'access', 'privileged', ['approval' => true]),
+        // Wer genehmigt, wird nicht von einer Person allein bestimmt (1368). Ob jemand genehmigen darf, entscheidet weiter der
+        // Core (access.approvals.approve); dieses Recht sorgt dafür, dass er für die Vergabe eine zweite Person verlangt
+        'roles.confirm' => $right('Als zweite Person genehmigen', 'access', 'privileged', ['approval' => true]),
         'primary_offices.invite' => $right('Schulverwaltung einer Primarschulgemeinde einladen und erinnern', 'access', 'privileged'),
         'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true]),
 
@@ -145,6 +148,7 @@ return [
             'transition_students.read_personal', 'transition_students.read_protected', 'transition_students.read_special_needs', 'signature_requests.write_special_needs',
             'career_measures.read', 'career_measures.write',
         ],
+        'approver' => ['roles.confirm'],
         'subject_access' => ['subject_access.export'],
         'primary_office_inviter' => ['primary_offices.invite'],
         'primary_office' => ['primary_deliveries.write'],
@@ -157,6 +161,8 @@ return [
         'administration.pupils_head' => ['manager', 'primary_office_inviter'],
         'ict.system_admin' => ['technician'],
         'org_admin' => ['account_manager'],
+        'board.president' => ['approver'],
+        'governance.data_owner' => ['approver'],
         'pedagogy.principal' => ['school_head'],
         'administration.special_needs' => ['special_needs'],
         'pedagogy.special_needs_teacher' => ['special_needs'],

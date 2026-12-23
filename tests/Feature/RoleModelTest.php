@@ -122,7 +122,7 @@ final class RoleModelTest extends TestCase
         $this->assertSame([$student->id], $entries[0]['records']);
         $this->assertSame('transition_students.read_ahv_sensitive', $entries[1]['ability']);
         $text = (string) json_encode($entries);
-        foreach (['756', $student->family_name, $user->email] as $secret) {
+        foreach (['756.9217', '7569217', $student->family_name, $user->email] as $secret) {
             $this->assertStringNotContainsString($secret, $text);
         }
     }
@@ -155,7 +155,7 @@ final class RoleModelTest extends TestCase
         $student = TransitionStudent::factory()->create();
         $round = '/verwaltung/einschulungen/'.$student->transition_round_id;
         $pages = ['/admin', '/admin/statistik', '/verwaltung/einschulungen', $round, $round.'/klassen', '/verwaltung/klassen/'.$student->transition_class_id,
-            '/verwaltung/kinder/'.$student->id, $round.'/rekurse-wuensche', $round.'/pruefstand', $round.'/pruefliste', $round.'/ze2', '/verwaltung/zuteilung', $round.'/klasseneinteilung', $round.'/klasseneinteilung/uebersicht', '/verwaltung/schullaufbahn'];
+            '/verwaltung/kinder/'.$student->id, $round.'/rekurse-wuensche', $round.'/pruefstand', $round.'/pruefliste', $round.'/ze2', '/verwaltung/zuteilung', $round.'/klasseneinteilung', $round.'/klasseneinteilung/uebersicht', '/verwaltung/schullaufbahn', $round.'/ablauf', '/verwaltung/zuteilung/scan'];
         $opened = [];
         foreach (['administration.clerk', 'administration.pupils', 'administration.pupils_head', 'pedagogy.principal', 'administration.special_needs', 'ict.system_admin', 'org_admin'] as $function) {
             $this->login($this->account($function));

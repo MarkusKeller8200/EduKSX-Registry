@@ -33,7 +33,7 @@ final class AssignmentApproval
             return 'Die antragstellende Person ist nicht mehr berechtigt. Den Antrag bitte ablehnen und neu stellen.';
         }
 
-        return null;
+        return self::testModeProblem($actor, $requester);
     }
 
     /** Testpersonen handeln nur für Testpersonen (Auflage 109). */

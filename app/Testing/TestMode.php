@@ -333,6 +333,7 @@ final class TestMode
                 if ($user->isDirty()) {
                     $user->save();
                 }
+                PersonaFunctions::apply($user, $persona['key'], $restore);
                 $users[] = $user;
             }
 

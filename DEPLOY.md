@@ -338,11 +338,14 @@ Umgebungen ohne echte Daten (`APP_ENV` `local`, `testing` oder `staging`).
 | Nr. | Schritt | Wer |
 | --- | --- | --- |
 | 1 | `REGISTRY_ACCESS_CORE=vorbereiten` in `.env`, neu ausrollen. Im Menü «Sicherheitsprotokoll» erscheinen «Vorschläge», «Zuordnung» und «Freigabe» | Betrieb, auf Auftrag der Schule |
-| 2 | Zuweisungen: `governance.data_owner` (Datenverantwortung) vergeben, an eine Person ohne `org_admin` und ohne `ict.system_admin`. Genehmigen darf nur, wer das Recht dazu seit 7 Tagen hat. Weitere Funktionen, auch `org_admin`, und Änderungen unter «Zuordnung» erst nach der Freigabe | `org_admin` |
+| 2 | Zuweisungen: `governance.data_owner` (Datenverantwortung) vergeben, an eine Person ohne `org_admin` und ohne `ict.system_admin`. Genehmigen darf nur, wer das Recht dazu seit 7 Tagen hat. Vor der Freigabe vergibt eine Person diese Funktion und `board.president` allein, danach nur zu zweit. Weitere Funktionen, auch `org_admin`, und Änderungen unter «Zuordnung» erst nach der Freigabe | `org_admin` |
 | 3 | «Freigabe»: Rechte ansehen, Freigabe beantragen; danach bestätigt eine zweite Person | Datenverantwortung, dann `board.president` |
 | 4 | `docker compose exec -T app php artisan eduksx:rollen-uebernehmen --auftrag=<Geschäftsnummer> --probe`, dann ohne `--probe`. Zeigt nur Anzahlen. Vorschläge verfallen nach 30 Tagen, der Befehl lässt sich wiederholen | Betrieb, mit schriftlichem Auftrag |
 | 5 | «Vorschläge»: jeden einzeln bestätigen oder ablehnen; für «Lesen» und «Sonderpädagogik» die Funktion unter «Zuweisungen» wählen | `org_admin` |
 | 6 | «Zuweisungen» › Offene Anträge genehmigen | `board.president` oder ein zweites `org_admin` |
+
+Waren die Rechte schon vor Paket 4b Teil 3 freigegeben, fehlt das Recht «Als zweite Person genehmigen»: Nr. 3 wiederholen.
+Bis dahin vergibt eine Person `board.president` und `governance.data_owner` weiter allein, und umschalten geht nicht.
 
 Zurück auf `aus`: Die Zuweisungen bleiben stehen und wirken nicht, die drei Seiten verschwinden.
 
@@ -354,12 +357,13 @@ Status: Im Test. Nur auf Umgebungen ohne echte Daten, solange Auflagen offen sin
 | --- | --- | --- |
 | 1 | `REGISTRY_ACCESS_CORE=ein` in `.env`, neu ausrollen. Es gelten weiter die bisherigen Rollen | Betrieb |
 | 2 | `docker compose exec -T app php artisan registry:rollenmodell`. Der Bericht nennt Hindernisse und Ausnahmen, Konten nur mit Kennung. Hindernisse beheben | Betrieb |
-| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Mitarbeitende informieren. Schriftlicher Auftrag mit der Prüfzahl am Schluss des Berichts; der Bericht liegt bei | Schule |
-| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Prüfzahl>`. Hat sich eine Ausnahme geändert, lehnt er ab. Wirkt sofort, offene Rollenanträge verfallen | Betrieb |
+| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Mitarbeitende informieren. Prüfen, dass der E-Mail-Versand stimmt (Verbindung, Absender, Adresse der Schulleitung), und das im Auftrag festhalten. Schriftlicher Auftrag mit der Prüfzahl am Schluss des Berichts; der Bericht liegt bei | Schule |
+| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Prüfzahl>`. Hat sich eine Ausnahme geändert, lehnt er ab. Wirkt sofort, offene Rollenanträge verfallen. Die Schulleitung erhält eine Mail; warnt der Befehl, dass sie nicht hinausging, selbst informieren | Betrieb |
 
 Zurück, nur mit schriftlichem Auftrag: `REGISTRY_ACCESS_CORE=vorbereiten` (oder `aus`) und neu ausrollen, sofort danach
 `registry:rollenmodell --zurueck --auftrag=<Geschäftsnummer>`. Eine bisherige Rolle gilt dann nur, wenn alle Funktionen
-daraus zugewiesen und wirksam sind; bis zum Abschluss angelegte Konten haben keine Rechte. Ohne den
+daraus zugewiesen und wirksam sind; bis zum Abschluss angelegte Konten haben keine Rechte. Vergisst der Betrieb den Abschluss, meldet es
+die Registry am nächsten Morgen der Schulleitung; Funktionen lassen sich bis dahin nicht vergeben. Ohne den
 Abschluss gälten bei «ein» gleich wieder die Zuweisungen. Ruhende Rollen vergibt die
 Administration nach dem Abschluss neu. Hat niemand mehr die Benutzerverwaltung, hilft
 `registry:konto-anlegen <E-Mail> --rolle=admin --zuruecksetzen --auftrag=<Geschäftsnummer>`.

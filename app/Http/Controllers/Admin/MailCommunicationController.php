@@ -7,6 +7,7 @@ use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
+use App\Mail\RoleModelMail;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
@@ -290,8 +291,8 @@ class MailCommunicationController extends Controller
         $subject = trim((string) preg_replace('/\s+/', ' ', (string) $request->input('subject', '')));
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
         $errors = [];
-        if ($key === MailSettingsChangedMail::TEMPLATE) {
-            $errors['body'] = 'Dieser Text ist fest: Er meldet der Schulleitung Änderungen am E-Mail-Versand.';
+        if (in_array($key, [MailSettingsChangedMail::TEMPLATE, RoleModelMail::TEMPLATE], true)) {
+            $errors['body'] = 'Dieser Text ist fest: Er meldet der Schulleitung Änderungen der Technik.';
         }
         if ($subject === '') {
             $errors['subject'] = 'Der Betreff fehlt.';

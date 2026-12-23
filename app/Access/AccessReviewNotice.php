@@ -32,7 +32,7 @@ use Throwable;
  *   aus, darum geht jedes hinaus.
  * - Hat niemand die zuständige Funktion, geht sie an die Funktionsadresse der Schulleitung.
  * - Lässt sich eine Mail nicht einreihen oder fehlt jede Adresse, steht das im Log. Beim Halt versucht es der Core mit dem
- *   nächsten Lauf wieder.
+ *   nächsten Lauf wieder, bei Zuweisungen holt es die Registry täglich nach ({@see retry()}, Auflage 1360).
  */
 final class AccessReviewNotice
 {
@@ -40,19 +40,79 @@ final class AccessReviewNotice
 
     private const DAYS = 7;
 
+    /** Vermerk in `settings`: Anlässe, deren Mail nicht hinausging. Ohne Kennung. */
+    private const PENDING = 'access.review_notices_pending';
+
+    private const RETRY_DAYS = 30;
+
     public static function register(): void
     {
         Event::listen(fn (AssignmentReviewsDue $event) => self::send('reviews_due', $event->organizationId, [Assignments::ORG_ADMIN], [
             'anzahl' => (string) $event->count,
             'frist' => CarbonImmutable::instance($event->deadline)->setTimezone('Europe/Zurich')->format('d.m.Y'),
         ]));
-        Event::listen(fn (AssignmentReviewOverdue $event) => self::send($event->escalated ? 'review_escalated' : 'review_overdue', $event->organizationId, self::CONTROL));
-        Event::listen(fn (LastOrgAdminSuspended $event) => self::send('last_admin_suspended', $event->organizationId, self::CONTROL));
+        Event::listen(fn (AssignmentReviewOverdue $event) => self::once($event->escalated ? 'review_escalated' : 'review_overdue', $event->organizationId));
+        Event::listen(fn (LastOrgAdminSuspended $event) => self::once('last_admin_suspended', $event->organizationId));
         Event::listen(function (SecurityHoldOverdue $event): void {
             if (! self::send('hold_overdue', $event->organizationId, self::CONTROL)) {
                 throw new RuntimeException('Überfälliger Halt: Mail nicht eingereiht.');   // der Core wiederholt
             }
         });
+    }
+
+    /**
+     * Nicht verschickte Mitteilungen nachholen, höchstens 30 Tage lang. Hat wieder jemand die Verwaltung der Zuweisungen, entfällt
+     * die Meldung dazu.
+     *
+     * @return array{sent: int, open: int}
+     */
+    public static function retry(): array
+    {
+        $sent = 0;
+        $open = [];
+        foreach (self::pending() as $kind => $since) {
+            if ($kind === 'last_admin_suspended' && AccessFunctions::holders(Assignments::ORG_ADMIN) !== []) {
+                continue;
+            }
+            if ($since < now()->subDays(self::RETRY_DAYS)->toDateString()) {
+                Log::error('registry.access_review_notice.given_up', ['kind' => $kind]);
+
+                continue;
+            }
+            self::send($kind, Organization::id(), self::CONTROL) ? $sent++ : $open[$kind] = $since;
+        }
+        self::keep($open);
+
+        return ['sent' => $sent, 'open' => count($open)];
+    }
+
+    /** Ereignis, das der Core nur einmal auslöst: Geht die Mail nicht hinaus, vormerken. */
+    private static function once(string $kind, string $organizationId): void
+    {
+        if (self::send($kind, $organizationId, self::CONTROL)) {
+            return;
+        }
+        try {
+            self::keep([$kind => now()->toDateString()] + self::pending());   // neues Ereignis: Frist beginnt neu
+        } catch (Throwable $e) {
+            report($e);   // der Lauf des Core geht weiter
+        }
+    }
+
+    /** @return array<string, string> Anlass → Tag der ersten Meldung */
+    private static function pending(): array
+    {
+        $value = DB::table('settings')->where('key', self::PENDING)->value('value');
+
+        return is_string($value) ? array_filter((array) json_decode($value, true), is_string(...)) : [];
+    }
+
+    /** @param  array<string, string>  $pending */
+    private static function keep(array $pending): void
+    {
+        $pending === []
+            ? DB::table('settings')->where('key', self::PENDING)->delete()
+            : DB::table('settings')->updateOrInsert(['key' => self::PENDING], ['value' => json_encode($pending), 'updated_at' => now()]);
     }
 
     /**

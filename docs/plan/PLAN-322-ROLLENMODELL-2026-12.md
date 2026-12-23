@@ -42,9 +42,9 @@ Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident k
 | M12 | Rückweg | Schalter zurück auf «aus». Eine heutige Rolle gilt dann nur, wenn alle daraus entstandenen Zuweisungen bestätigt und noch wirksam sind; sonst hat das Konto keine Rechte, ebenso «Auskunft». Seither angelegte Konten haben keine (1327). Umgesetzt in `RoleReturn`; sobald der Rückweg mit `--zurueck` abgeschlossen ist, gelten neu vergebene Rollen wieder. Bei «Sonderpädagogik» und «Lesen» genügt eine der Funktionen, die die Schule gewählt hat | Im Test (Paket 4b, Teil 2) |
 | M13 | Rollenanträge | Offene Anträge verfallen beim Umschalten. Neue laufen über die Seiten «Zuweisungen» des Core. Der Verlauf der alten Anträge bleibt nach heutiger Frist | Im Test (Paket 4b, Teil 2) |
 | M14 | Seiten des Core | Dazu geöffnet: «Vorschläge», «Zuordnung» und die Freigabe des Manifests, wählbar auch die Datenverantwortung. Es gelten dieselben Prüfungen wie heute bei «Zuweisungen». Geschlossen bleiben Einsicht und Export des Sicherheitsprotokolls, Inspektor, eigene Rollen und Plattform (Auflage 1288) | Im Test (Paket 4b, Teil 1) |
-| M15 | Halt (AD30) | Die bestehenden Zuweisungen für den Halt gelten weiter, ohne neue Rechte (M10). Kontrolle und Verwaltung liegen nie bei derselben Person (E47) | Offen |
+| M15 | Halt (AD30) | Die bestehenden Zuweisungen für den Halt gelten weiter, ohne neue Rechte (M10). Kontrolle und Verwaltung liegen nie bei derselben Person (E47); der Core weist das ab | Im Test (Paket 4b, Teile 1 bis 3) |
 | M16 | Überprüfung und Mail | Fällige Überprüfungen meldet eine Mail (#425). Ohne sie könnten zum Schuljahreswechsel alle Konten gesperrt sein; #425 kommt darum vor dem Umschalten | Im Test |
-| M17 | Testpersonen, Demo | Jede Testperson erhält feste Zuweisungen im Testmodus; «Alle Rollen» entspricht allen Fachfunktionen der Sek | Offen |
+| M17 | Testpersonen, Demo | Jede Testperson erhält feste Zuweisungen im Testmodus; «Alle Rollen» entspricht allen Fachfunktionen der Sek, dazu Technik und Benutzerverwaltung wie bisher. «Lesen» hat keine Funktion und zeigt ein Konto ohne Rechte. Umgesetzt in `PersonaFunctions` | Im Test (Paket 4b, Teil 3) |
 | M18 | Befehle | `registry:konto` und `registry:auskunft-rolle` legen bei eingeschaltetem Modell keine Rolle mehr an, sondern verweisen auf die Seite «Zuweisungen». Der Befehl heisst `registry:konto-anlegen` | Im Test (Paket 4b, Teil 2) |
 | M19 | Heutiger Schutz | Auftragsnummer, Mail an Person und Schulleitung, keine Bestätigung durch kürzlich Ernannte oder selbst angelegte Konten, 24 Stunden Schutz nach einem Entzug und kein Zurücksetzen geschützter Konten durch die Benutzerverwaltung bleiben erhalten (84, 85, 928, 1328) | Im Test (Paket 4b, Teil 1) |
 | M20 | Primar-Konten | Zuweisung durch den Organisations-Admin, mit Grundlage und Enddatum (höchstens bis Ende Schuljahr) und Prüfung der Gemeinde. Einladen und Erfassen allein geben keine Rechte (1326). Eine eigene Rolle «ohne» braucht es nicht: Nach dem Umschalten hat `users.role` keine Wirkung | Im Test (Paket 4b, Teile 1 und 2) |
@@ -120,7 +120,8 @@ die heute `read_personal` hat.
 | Auskunft (`governance.subject_access`) | `subject_access` | `subject_access.export`; Inhalt nach den eigenen Leserechten. Nur zusammen mit einer Fachrolle der Registry | Auskunft | Offen |
 | Abgebende Schulverwaltung (`transition.administration`) | `primary_office` | wie heute, nur eigene Gemeinde | Primar | Offen |
 | Leitung davon (`transition.administration_head`) | `primary_office`, `primary_staff_manager` | wie heute, nur eigene Gemeinde | Primar – Admin | Offen |
-| Datenschutz, Informationssicherheit, Präsidium | keine | nur Rechte des Core. Die kleine Rolle für den Halt kommt mit #432 | – | Offen |
+| Präsidium (`board.president`), Datenverantwortung (`governance.data_owner`) | `approver` | `roles.confirm`, sieht keine Daten. Damit verlangt der Core für die Vergabe eine zweite Person (1368) | – | Im Test |
+| Datenschutz, Informationssicherheit | keine | nur Rechte des Core. Die kleine Rolle für den Halt kommt mit #432 | – | Offen |
 | Nur lesen | `reader` | wie heute «Lesen» | Lesen | Offen: ohne Vorgabe, die Schule bestimmt je Person eine passende Funktion |
 
 - Die Bindung an die Gemeinde bleibt am Konto (`sending_municipality_id`) und wird bei jeder Abfrage geprüft. Der
@@ -152,7 +153,7 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 | 4a | Ausgaben und Sicht der Technik (1330, 1354, 1357, 1359), Mail zu Überprüfungen (M16, #425) | 3 | Im Test |
 | 4b, Teil 1 | Vorbereiten: Freigabe des Manifests, Vorschläge, Zuordnung, Vergabe mit den heutigen Schutzregeln (M10, M14, M19, Regeln aus M20) | 4a | Im Test |
 | 4b, Teil 2 | Prüfung, Umschalten, Rückweg, bisherige Wege zu Rollen schliessen, Befehle (M11–M13, M18, M20) | 4b, Teil 1 | Im Test |
-| 4b, Teil 3 | Testpersonen (M17) und die Auflagen vor dem Umschalten: 1354 (Scan-Liste, Ablauf), 1362, 1368, 1373; dazu 1360 (vor Echtbetrieb) | 4b, Teil 2 | Offen |
+| 4b, Teil 3 | Testpersonen (M17) und die Auflagen vor dem Umschalten: 1354 (Scan-Liste, Ablauf), 1362, 1368, 1373; dazu 1360 (vor Echtbetrieb) | 4b, Teil 2 | Im Test |
 | 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener Plan, weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
 | 6 | Heutiges Modell entfernen (`users.role`, `role_requests`, `Abilities`) | 4 auf prod erprobt | Offen |
 

@@ -13,6 +13,10 @@ export type Account = {
     ident_only: boolean;
     /** Gesperrt, bis sich die Person mit gültiger Funktion über EduKSX-Ident anmeldet (#432) */
     returns_by_login: boolean;
+    /** davon jene, die auch die Administration öffnen kann, mit neuer Frist (#432) */
+    reopenable: boolean;
+    /** Bis dann ist eine Anmeldung über EduKSX-Ident mit passender Funktion nötig, sonst folgt die Sperre (#432) */
+    ident_login_due_on: string | null;
     disabled: boolean;
     /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
     ident_held: 'delete' | 'lock' | null;

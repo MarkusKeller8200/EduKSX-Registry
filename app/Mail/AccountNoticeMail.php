@@ -18,7 +18,9 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
 {
     use Queueable;
     use RoutedMail;
-    use TemplatedMail;
+    use TemplatedMail {
+        rendered as private fromTemplate;
+    }
 
     public const SUBJECTS = [
         'email_changed' => 'Die E-Mail-Adresse Ihres Kontos wurde geändert',
@@ -36,6 +38,8 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         'ident_role_ended' => 'Ihr Konto wurde gesperrt',
         'ident_enabled' => 'Ihr Konto wurde entsperrt',
         'ident_role_returned' => 'Ihr Konto wurde entsperrt',
+        'ident_not_returned' => 'Ihr Konto wurde gesperrt',
+        'ident_reopened' => 'Ihr Konto wurde entsperrt',
         'ident_created' => 'Für Sie wurde ein Konto angelegt',
     ];
 
@@ -43,6 +47,7 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         public readonly string $kind,
         public readonly string $accountName,
         public readonly ?string $roleLabel = null,
+        public readonly ?string $dueOn = null,
     ) {}
 
     protected function template(): array
@@ -52,7 +57,23 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
 
     protected function templateValues(): array
     {
-        return ['name' => $this->accountName, 'rolle' => (string) $this->roleLabel];
+        return ['name' => $this->accountName, 'rolle' => (string) $this->roleLabel, 'frist' => $this->dueOn ?? ''];
+    }
+
+    /**
+     * Das Ende einer Frist steht immer in der Mitteilung, auch wenn die Schule den Text geändert hat (GR11, Auflage 1473).
+     *
+     * @return array{subject: string, body: string}
+     */
+    protected function rendered(): array
+    {
+        $mail = $this->fromTemplate();
+        $due = $this->dueOn ?? null;   // vor diesem Update eingereiht: ohne Wert
+        if ($due !== null && ! str_contains($mail['body'], $due)) {
+            $mail['body'] .= "\n\nMelden Sie sich bis {$due} mit EduKSX-Ident und einer Funktion der Schulverwaltung in der Registry an. Sonst wird das Konto danach wieder gesperrt.";
+        }
+
+        return $mail;
     }
 
     public function mailGroup(): MailGroup

@@ -383,6 +383,15 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
 | Anderes | Rückweg wie oben |
 
+## Frist nach dem Wiederöffnen eines Kontos (#432)
+
+Status: Im Test.
+
+Die Migration `2026_12_23_001100_add_ident_login_due_on_to_users` läuft beim Start des Containers: eine leere Spalte und ein weiterer
+erlaubter Sperrgrund. Konten, die der Bestandsabgleich vorher geöffnet hat, erhalten keine Frist. Abgelaufene Fristen sperrt
+`registry:ident-geloeschte-melden` (täglich 05:40). Haben Sie unter Einstellungen › Mail den Text «Entsperrt, weil EduKSX-Ident die
+Funktion wieder nennt» geändert, ergänzen Sie den Platzhalter `{frist}`; fehlt er, hängt die Registry das Datum am Schluss an.
+
 ## Update auf `eduksx/core` 0.12.0-beta.11 (#432)
 
 Status: Im Test.

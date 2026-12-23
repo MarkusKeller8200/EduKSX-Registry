@@ -348,6 +348,9 @@ class UserController extends Controller
             // ohne eigenes Passwort, Anmeldung nur über Ident (#432 C2)
             'ident_only' => $user->isIdentOnly(),
             'returns_by_login' => IdentReturn::onlyByLogin($user),
+            'reopenable' => IdentReturn::reopenable($user),
+            // vom Abgleich oder von Hand geöffnet: Frist zur Anmeldung mit passender Funktion (1469)
+            'ident_login_due_on' => $user->ident_login_due_on?->toDateString(),
             'disabled' => ! $user->isActive(),
             // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
             'ident_held' => $held[$user->id] ?? null,

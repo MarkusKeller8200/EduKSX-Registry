@@ -20,6 +20,7 @@ export default function IdentAccount({
     rolesFromIdent,
     dormant,
     identOnlySince,
+    loginDueOn,
 }: {
     enabled: boolean;
     links: Link[];
@@ -33,6 +34,8 @@ export default function IdentAccount({
     dormant: { label: string; since: string; until: string | null }[];
     /** Bei der ersten Anmeldung über Ident entstanden, ohne eigenes Passwort (#432) */
     identOnlySince: string | null;
+    /** Frist zur Anmeldung nach dem Wiederöffnen des Kontos (#432) */
+    loginDueOn: string | null;
 }) {
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(false);
@@ -48,6 +51,11 @@ export default function IdentAccount({
                       : 'Mit einer Verknüpfung melden Sie sich auch über EduKSX-Ident an. E-Mail und Passwort bleiben gültig, der Code aus der Authenticator-App bleibt nötig.'}
             </PageBand>
             <PageSection title="Verknüpfung" columns={1}>
+                {loginDueOn ? (
+                    <Alert variant="info">
+                        {`Ihr Konto war gesperrt und ist wieder offen. Melden Sie sich bis ${formatDate(loginDueOn)} mit EduKSX-Ident an. Nur eine Anmeldung mit einer Funktion der Schulverwaltung in der Registry beendet diese Frist; sonst wird das Konto danach wieder gesperrt. Nach 12 Monaten ohne Anmeldung kann das früher geschehen.`}
+                    </Alert>
+                ) : null}
                 {!enabled ? (
                     <Alert variant="info">
                         Die Anmeldung mit EduKSX-Ident ist zurzeit

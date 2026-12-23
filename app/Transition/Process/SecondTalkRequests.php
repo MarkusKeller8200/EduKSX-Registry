@@ -140,7 +140,7 @@ final class SecondTalkRequests
     /** @return Collection<int, User> Verwaltung Sek: aktive Konten mit second_talks.write und placement_decisions.read_sensitive */
     public static function office(): Collection
     {
-        return User::query()->whereNull('disabled_at')->orderBy('name')->orderBy('id')->get()
+        return User::query()->inUse()->orderBy('name')->orderBy('id')->get()
             ->filter(fn (User $u): bool => self::canHandle($u))->values();
     }
 

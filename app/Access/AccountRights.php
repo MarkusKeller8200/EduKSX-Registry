@@ -118,7 +118,7 @@ final class AccountRights
             ->when(AccessState::connected(), fn (Builder $q) => $q->orWhere(fn (Builder $q) => $q->whereIn('id', DB::table(Federation::TABLE)->where('issuer', IdentAccounts::issuer())->pluck('account_id'))
                 ->whereIn('role', User::STAFF_ROLES)->where('is_test_persona', false)))) : self::awake(User::query()->where('role', self::SCHOOL_HEAD));
 
-        return $heads->whereNull('disabled_at')->orderBy('name')->orderBy('id');
+        return $heads->inUse()->orderBy('name')->orderBy('id');
     }
 
     /** Funktion Schulleitung; ob das Konto aktiv ist, prüft die aufrufende Stelle. Bei einem verknüpften Konto zählt nur dessen eigene Sitzung. */
@@ -199,7 +199,7 @@ final class AccountRights
      */
     public static function stillHas(User $user, bool $known): bool
     {
-        return $known || ($user->isActive() && self::managedInIdent($user) && ! AccessState::isBlocked($user->organization_id, AccessState::ACCOUNT, $user->id));
+        return $known || ($user->isInUse() && self::managedInIdent($user) && ! AccessState::isBlocked($user->organization_id, AccessState::ACCOUNT, $user->id));
     }
 
     /** Bezeichnung der Funktion für die Oberfläche. */

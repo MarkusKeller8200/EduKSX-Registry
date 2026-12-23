@@ -64,7 +64,7 @@ final class AccountErasure
      */
     public static function isOverdue(User $user): bool
     {
-        return self::applies($user) && ($user->isIdentOnly() || $user->lock_reason === IdentReturn::ROLE_ENDED || $user->ident_held !== null)
+        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED], true) || $user->ident_held !== null)
             && $user->disabled_at !== null && ($user->ident_rested_at ?? $user->disabled_at)->copy()->addDays(self::REVIEW_DAYS)->isPast();
     }
 
@@ -198,7 +198,7 @@ final class AccountErasure
     {
         $this->notify('returned', $target, $reference);
         $requester = $requesterId !== null ? User::query()->find($requesterId) : null;
-        if ($requester instanceof User && $requester->isActive() && $requester->email !== RoleRequests::schoolHeadAddress()) {
+        if ($requester instanceof User && $requester->isInUse() && $requester->email !== RoleRequests::schoolHeadAddress()) {
             Mail::to($requester->email)->queue(new AccountDeletionMail('returned', $target->name, AccountRights::label($target), $reference));
         }
     }

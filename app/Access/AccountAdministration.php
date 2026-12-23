@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
@@ -323,16 +324,23 @@ final class AccountAdministration
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
         }
-        if (IdentReturn::onlyByLogin($target)) {
+        if (IdentReturn::onlyByLogin($target) && ! IdentReturn::reopenable($target)) {
             $this->deny('account', self::RETURN_BY_LOGIN.(IdentRoles::enabled() ? '' : ' Zurzeit geht auch das nicht: Rollen aus EduKSX-Ident sind nicht wirksam (Administration › System).'));
         }
-        DB::transaction(function () use ($target): void {
+        $due = DB::transaction(function () use ($target): ?CarbonImmutable {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            // ohne belegte Funktion geöffnet: Es gilt wieder eine Frist bis zur Anmeldung (1469)
+            $due = IdentReturn::reopenable($target) ? IdentReturn::loginDueOn() : null;
             $target->forceFill(['disabled_at' => null])->save();
+            if ($due !== null) {
+                $target->forceFill(['ident_login_due_on' => $due])->save();   // das Entsperren leert sie
+            }
+
+            return $due;
         });
-        AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
-        Mail::to($target->email)->queue(new AccountNoticeMail('enabled', $target->name));
+        AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($due !== null ? ['login_due_on' => $due->toDateString()] : []));
+        Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail('ident_reopened', $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
     }
 
     /** Zweiten Faktor zurücksetzen: nicht bei geschützten Konten, nicht beim eigenen Konto. */

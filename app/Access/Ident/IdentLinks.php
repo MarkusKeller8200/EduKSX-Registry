@@ -193,7 +193,7 @@ final class IdentLinks
      */
     public static function mandators(User $target): Builder
     {
-        return AccountRights::staffAccounts()->whereNull('disabled_at')->whereKeyNot($target->id);
+        return AccountRights::staffAccounts()->inUse()->whereKeyNot($target->id);
     }
 
     /** Ist das Konto verknüpft oder eine neue Verknüpfung gesperrt? Dann nennt auch der Server, wer eine Änderung beauftragt (VK14). */

@@ -171,7 +171,18 @@ export default function UserShow({
                     der Schule (registry:ident-konto-umstellen).
                 </Alert>
             ) : null}
-            {account.returns_by_login ? (
+            {account.reopenable ? (
+                <Alert variant="info">
+                    Gesperrt, weil sich die Person nach dem Wiederöffnen nicht
+                    innert 90 Tagen mit einer Funktion der Schulverwaltung
+                    angemeldet hat. Eine solche Anmeldung öffnet das Konto
+                    wieder. Braucht die Person das Konto noch, können Sie es
+                    auch entsperren; dann gilt wieder eine Frist von 90 Tagen,
+                    bei langer Nichtbenutzung eine kürzere. Sonst bitte unter
+                    «Löschen» entscheiden. Die fehlende Anmeldung allein ist
+                    kein Grund für die Löschung.
+                </Alert>
+            ) : account.returns_by_login ? (
                 <Alert variant="info">
                     Gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist
                     oder das Konto lange nicht benutzt wurde. Weisen Sie die
@@ -196,6 +207,16 @@ export default function UserShow({
                     </dd>
                     <dt className="text-muted-foreground">Gesperrt</dt>
                     <dd>{account.disabled ? 'ja' : 'nein'}</dd>
+                    {account.ident_login_due_on ? (
+                        <>
+                            <dt className="text-muted-foreground">
+                                Anmeldung nötig bis
+                            </dt>
+                            <dd>
+                                {`${formatDate(account.ident_login_due_on)}, über EduKSX-Ident mit einer Funktion der Schulverwaltung; sonst wieder gesperrt`}
+                            </dd>
+                        </>
+                    ) : null}
                     <dt className="text-muted-foreground">Letzte Anmeldung</dt>
                     <dd>{formatDate(account.last_login_on)}</dd>
                     {/* für Halt und Zuweisungen (#415): dort stehen Konten nur mit Kennung */}
@@ -518,6 +539,14 @@ export default function UserShow({
             {!account.is_self ? (
                 <PageSection id="zugang" title="Zugang" columns={1}>
                     <div className="flex flex-wrap gap-2">
+                        {account.reopenable && account.returns_by_login ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => post('entsperren')}
+                            >
+                                Entsperren
+                            </Button>
+                        ) : null}
                         {account.returns_by_login ? (
                             <Button
                                 variant="destructive"

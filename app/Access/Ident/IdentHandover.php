@@ -247,6 +247,7 @@ final class IdentHandover
         return DB::transaction(function () use ($reference): bool {
             $notify = RoleRequests::schoolHeadAddress() !== null;
             IdentTransitions::release(Organization::id());
+            User::query()->whereNotNull('ident_login_due_on')->update(['ident_login_due_on' => null]);   // ohne Ident gilt die Frist nicht (1469)
             AccountLog::record('access.ident_handover.released', Organization::id(), ['notified' => $notify ? 1 : 0], $reference);
             if ($notify) {
                 self::notify('released', $reference);

@@ -9,6 +9,7 @@ use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
@@ -50,6 +51,9 @@ class UserController extends Controller
         return Inertia::render('admin/benutzer/index', [
             'users' => $users,
             'openRequests' => $open,
+            // Öffnen nach Prüfung (#484): entschieden wird auf der Kontoseite
+            'reopeningRequests' => User::query()->whereNotNull('reopening_requested_at')->orderBy('reopening_requested_at')->get()->filter(IdentReopening::isRequested(...))
+                ->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name, 'expires_at' => IdentReopening::expiresAt($user)?->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')])->values()->all(),
             'roles' => $this->roleOptions(),
             'assignmentsOnly' => RoleModel::active(),
             'functionsHint' => RoleModel::moved(),
@@ -111,6 +115,7 @@ class UserController extends Controller
                 'is_protected' => $user->isProtectedAccount(),
                 // Öffnen von Hand nach abgelaufener Frist (#481, 1472)
                 'reopening' => IdentReturn::manualHint($user),
+                'kept' => $user->ident_kept_at !== null,
                 'replaced' => $user->lock_reason === IdentReturn::REPLACED,
                 'never_signed_in' => $user->last_login_on === null,
                 'protected_until' => $user->protected_until !== null && $user->protected_until->isFuture()
@@ -119,6 +124,7 @@ class UserController extends Controller
             ],
             'roleRequests' => $requests,
             'deletion' => $this->deletionProps($user, $actor),
+            'reopeningReview' => $this->reopeningProps($user, $actor),
             'subjectAccess' => $this->subjectAccessProps($user),
             'ident' => IdentLinks::managed($actor, $user),
             'identRequest' => ($found = $request->session()->get('identRequest')) !== null && $found['account'] === $user->id ? $found : null,
@@ -163,6 +169,51 @@ class UserController extends Controller
         $this->accounts->enable($this->actor($request), $user, $request->boolean('letztes'));
 
         return back()->with('status', 'Konto entsperrt.');
+    }
+
+    /** Nach dem letzten Öffnen von Hand: Öffnen nach Prüfung beantragen (#484). */
+    public function requestReopening(Request $request, User $user, IdentReopening $reopening): RedirectResponse
+    {
+        $data = $request->validate(['grund' => ['required', 'string', 'in:'.implode(',', array_keys(IdentReopening::REASONS))]], ['grund.*' => 'Bitte einen Grund wählen.']);
+        $reopening->request($this->actor($request), $user, (string) $data['grund']);
+
+        return back()->with('status', 'Öffnen beantragt. Eine zweite Person der Administration prüft den Grund und bestätigt.');
+    }
+
+    public function confirmReopening(Request $request, User $user, IdentReopening $reopening): RedirectResponse
+    {
+        $reopening->confirm($this->actor($request), $user);
+
+        return back()->with('status', 'Konto entsperrt. Die Person erhält eine Mitteilung mit der Frist.');
+    }
+
+    public function rejectReopening(Request $request, User $user, IdentReopening $reopening): RedirectResponse
+    {
+        $reopening->reject($this->actor($request), $user);
+
+        return back()->with('status', 'Antrag abgelehnt bzw. zurückgezogen. Das Konto bleibt gesperrt.');
+    }
+
+    /** @return array<string, mixed>|null null, wenn sich das Konto so nicht öffnen lässt */
+    private function reopeningProps(User $user, User $actor): ?array
+    {
+        if ($actor->is($user) || IdentReturn::manualHint($user) !== 'review') {
+            return null;
+        }
+        $requested = IdentReopening::isRequested($user);
+
+        return [
+            'problem' => IdentReopening::blockReason($user),
+            'reasons' => array_map(fn (string $value): array => ['value' => $value, 'label' => IdentReopening::REASONS[$value]], array_values(array_filter(
+                array_keys(IdentReopening::REASONS), fn (string $value): bool => IdentReopening::blockReason($user, $value) === null))),
+            'request' => $requested ? [
+                'reason' => IdentReopening::REASONS[(string) $user->reopening_reason] ?? '–',
+                'requester_name' => User::query()->whereKey($user->reopening_requested_by_id)->value('name') ?? '–',
+                'expires_at' => IdentReopening::expiresAt($user)?->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i'),
+                'is_own' => $actor->id === $user->reopening_requested_by_id,
+                'block_reason' => IdentReopening::confirmBlockReason($actor, $user),
+            ] : null,
+        ];
     }
 
     /** Gesperrtes Konto löschen (#436); bei geschützten Konten entsteht ein Antrag für eine zweite Person. */

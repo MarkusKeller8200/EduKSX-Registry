@@ -411,6 +411,15 @@ Start des Containers). Der Bestandsabgleich fragt danach auch Konten an, die ges
 öffnet sie, sobald Ident die Person wieder nennt. Mails mit eigenem Text unter Einstellungen › Mail bleiben unverändert: Bei «Gesperrt,
 weil die Funktion in EduKSX-Ident wegfiel» den Satz zum Wiederöffnen prüfen.
 
+## Randfälle beim Öffnen gesperrter Konten (#484)
+
+Status: Im Test.
+
+Die Migration `2026_12_23_001400_add_reviewed_reopening_to_users` läuft beim Start des Containers (sieben Spalten). Konten, die nach
+12 Monaten ohne Anmeldung gesperrt sind, öffnen sich danach von Hand nur noch mit einer Frist von 90 Tagen, sofern EduKSX-Ident die Schule
+führt. Der tägliche Lauf `registry:ident-geloeschte-melden` (05:40) zählt auch die Tage, an denen sich über EduKSX-Ident niemand anmelden kann.
+Geänderte Vorlage: Hat die Schule den Text «Ein letztes Mal entsperrt» angepasst, dort den Hinweis auf das Öffnen nach Prüfung ergänzen.
+
 ## Gelöste Anmeldung neu zuordnen (#477)
 
 Status: Im Test.

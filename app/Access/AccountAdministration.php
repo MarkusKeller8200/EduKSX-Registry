@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
@@ -49,7 +50,7 @@ final class AccountAdministration
     public const REPLACED = 'Die Person hat ein neues Konto erhalten; dieses öffnet niemand mehr. Bitte unter «Löschen» entscheiden.';
 
     /** {@see IdentReturn::exhausted()} */
-    public const NO_REOPENING = 'Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen. Bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.';
+    public const NO_REOPENING = 'Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen, ausser einmal nach Prüfung durch zwei Personen, wenn die Verknüpfung fehlte oder die Schule das Konto gesperrt hatte. Sonst bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.';
 
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
@@ -310,7 +311,7 @@ final class AccountAdministration
             }
 
             // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
-            return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null, 'ident_ended_at' => null])->save();
+            return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null, 'ident_ended_at' => null] + IdentReturn::keepsDeadline($target))->save();
         });
         if (! $disabled) {
             return;
@@ -348,6 +349,10 @@ final class AccountAdministration
             if ($target->lock_reason === IdentReturn::REPLACED) {
                 $this->deny('account', self::REPLACED);
             }
+            // sonst öffnete es ohne Frist, und «Behalten» käme zu spät (GR11, #484)
+            if ($target->ident_held === IdentHeld::DELETE) {
+                $this->deny('account', 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Bitte zuerst unter «Löschen» entscheiden.');
+            }
             if (IdentReturn::exhausted($target)) {
                 $this->deny('account', self::NO_REOPENING);
             }
@@ -356,21 +361,14 @@ final class AccountAdministration
             if ($reopening !== null && $reopening['last'] && ! $lastConfirmed) {
                 $this->deny('account', 'Die Person hat sich lange nicht angemeldet: Es wäre das letzte Öffnen von Hand. Bitte die Seite neu laden und das bestätigen.');
             }
-            $count = $target->ident_reopened_count;
-            $target->forceFill(['disabled_at' => null] + IdentReturn::SETTLED)->save();   // ohne Frist geöffnet: die Zählung endet
-            if ($reopening !== null) {
-                $target->forceFill([   // das Entsperren leert die Frist
-                    'ident_login_due_on' => $reopening['due'], 'ident_last_reopening' => $reopening['last'],
-                    'ident_reopened_count' => min(($count ?? 0) + 1, 32767),
-                ])->save();
-            }
+            IdentReturn::open($target, $reopening);
 
             return $reopening;
         });
         $due = $reopening['due'] ?? null;
         $last = $reopening['last'] ?? false;
         AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($due !== null ? ['login_due_on' => $due->toDateString(), 'reopening' => $target->ident_reopened_count] : []) + ($last ? ['last_reopening' => true] : []));
-        Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail($last ? 'ident_reopened_last' : 'ident_reopened', $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
+        Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail($target->ident_reviewed_reopening ? 'ident_reopened_reviewed' : ($last ? 'ident_reopened_last' : 'ident_reopened'), $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
     }
 
     /** Zweiten Faktor zurücksetzen: nicht bei geschützten Konten, nicht beim eigenen Konto. */

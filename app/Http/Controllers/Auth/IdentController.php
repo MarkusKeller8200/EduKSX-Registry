@@ -37,6 +37,8 @@ class IdentController extends Controller
         abort_unless(IdentLinks::visible($user), 404);
 
         return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'decision' => IdentReplacement::decision($user), 'awaitedUntil' => IdentReplacement::awaitedUntil($user), 'identityBlockedUntil' => IdentLinks::identityBlockedUntil($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user), 'identOnlySince' => $user->ident_only_at?->toDateString(), 'loginDueOn' => $user->ident_login_due_on?->toDateString(),
+            // Auskunft: Öffnungen von Hand seit der letzten passenden Anmeldung (1472, #484)
+            'reopenings' => ($user->ident_reopened_count ?? 0) > 0 || $user->ident_login_paused_days > 0 ? ['count' => $user->ident_reopened_count ?? 0, 'last' => $user->ident_last_reopening, 'reviewed' => $user->ident_reviewed_reopening, 'paused_days' => $user->ident_login_paused_days] : null,
             // die Sperre nach 12 Monaten kann vor der Frist kommen, ausser nach dem letzten Öffnen von Hand (1471, 1472)
             'endsSooner' => $user->ident_login_due_on !== null && ! $user->ident_last_reopening && IdentReturn::idleBy($user, $user->ident_login_due_on->toImmutable())]);
     }

@@ -62,7 +62,8 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
                     if (! $user instanceof User) {
                         return false;
                     }
-                    $user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::UNUSED])->save();
+                    $user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::UNUSED]
+                        + (IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : []))->save();
                     app(AccountAdministration::class)->endSessions($user);
                     AccountLog::log('account.disabled', $user->organization_id, null, ['user_id' => $user->id, 'via' => 'retention', 'lock_reason' => IdentReturn::UNUSED]);
                     Mail::to($user->email)->queue((new AccountNoticeMail($user->isIdentOnly() ? 'ident_unused_disabled' : 'unused_disabled', $user->name))->afterCommit());
@@ -87,9 +88,8 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
         $before = $asOf->subMonths(RetentionDates::int('staff_lock_months_after_login', 12));
         $query = AccountRights::staffAccounts()->where('organization_id', Organization::id())->whereNull('disabled_at')
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf))
-            // nach Ablauf sperrt IdentReturn::expire() mit der passenden Mitteilung, solange die Anmeldung über Ident geht (1479)
-            ->where(fn (Builder $q) => $q->where('ident_last_reopening', false)->orWhereNull('ident_login_due_on')
-                ->when(! IdentRoles::loginOpen(), fn (Builder $o) => $o->orWhere('ident_login_due_on', '<', $asOf->toDateString())))
+            // nach Ablauf sperrt IdentReturn::expire() mit der passenden Mitteilung (1479)
+            ->where(fn (Builder $q) => $q->where('ident_last_reopening', false)->orWhereNull('ident_login_due_on'))
             ->where('created_at', '<=', $before)
             ->where('updated_at', '<=', $asOf->subDays(self::GRACE_DAYS))
             ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()))

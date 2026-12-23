@@ -6,6 +6,7 @@ use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
+use App\Access\Ident\IdentRoles;
 use App\Mail\AccountDeletionMail;
 use App\Models\RoleRequest;
 use App\Models\User;
@@ -60,11 +61,11 @@ final class AccountErasure
     /**
      * Gesperrtes Konto aus Ident, dessen Prüfung überfällig ist: 90 Tage ab dem Beginn des Ruhens, sonst ab der Sperre
      * (GR11, #432 C2 N14). Ruhende, noch nicht gesperrte Konten zählt {@see IdentAbsence::overdue()}. Auch mit offenem Antrag: Die Frist endet
-     * erst mit der Löschung.
+     * erst mit der Löschung oder mit «Behalten».
      */
     public static function isOverdue(User $user): bool
     {
-        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED, IdentReturn::REPLACED], true) || $user->ident_held !== null || $user->ident_reopened_count !== null)
+        return self::applies($user) && $user->ident_kept_at === null && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED, IdentReturn::REPLACED], true) || $user->ident_held !== null || ($user->ident_reopened_count !== null && IdentRoles::leads()))
             && $user->disabled_at !== null && ($user->ident_rested_at ?? $user->disabled_at)->copy()->addDays(self::REVIEW_DAYS)->isPast();
     }
 
@@ -219,7 +220,7 @@ final class AccountErasure
             if (self::isRequested($locked)) {
                 $this->deny('Die Löschung ist schon beantragt. Bitte zuerst den Antrag ablehnen oder zurückziehen.');
             }
-            $locked->forceFill(['ident_held' => null, 'ident_held_at' => null] + ($locked->isActive() ? [] : ['ident_login_due_on' => null] + IdentReturn::SETTLED))->save();   // gesperrt: die Prüfung ist abgeschlossen (GR11)
+            $locked->forceFill(['ident_held' => null, 'ident_held_at' => null] + ($locked->isActive() ? [] : ['ident_login_due_on' => null, 'ident_kept_at' => now()]))->save();   // gesperrt: die Prüfung ist abgeschlossen; Zahl und Merkmal zum Öffnen bleiben (GR11, #484)
             IdentLinks::dissolve($locked, AccountAdministration::actor($actor), via: 'kept');
             IdentReconciliation::forgetAccount($locked->id);   // sonst ruhte der Zugang weiter (#431)
             AccountLog::record('account.kept', $locked->organization_id, ['user_id' => $locked->id], $reference, AccountAdministration::actor($actor));

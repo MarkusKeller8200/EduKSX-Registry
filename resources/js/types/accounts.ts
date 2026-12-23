@@ -102,6 +102,19 @@ export type DeletionRequestRow = {
     can_reject: boolean;
 };
 
+/** Öffnen nach Prüfung zu zweit (#484) */
+export type ReopeningReview = {
+    problem: string | null;
+    reasons: { value: string; label: string }[];
+    request: {
+        reason: string;
+        requester_name: string;
+        expires_at: string;
+        is_own: boolean;
+        block_reason: string | null;
+    } | null;
+};
+
 /** Löschung eines gesperrten Kontos auf der Kontoseite (#436). */
 export type DeletionState = {
     due_on: string;

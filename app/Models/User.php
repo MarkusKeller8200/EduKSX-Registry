@@ -65,6 +65,13 @@ use LogicException;
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
  * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)
+ * @property bool $ident_reviewed_reopening auch das Öffnen nach Prüfung ist gebraucht (#484)
+ * @property Carbon|null $ident_kept_at nach einer Löschmeldung aus Ident behalten und seither gesperrt (#484)
+ * @property int $ident_login_paused_days Tage, um die ein Ausfall der Anmeldung über Ident die laufende Frist verlängert hat (#484)
+ * @property Carbon|null $ident_login_paused_on letzter gezählter Tag eines laufenden Ausfalls (#484)
+ * @property Carbon|null $reopening_requested_at Antrag auf das Öffnen nach Prüfung (#484)
+ * @property string|null $reopening_requested_by_id
+ * @property 'link_missing'|'locked_by_school'|null $reopening_reason
  * @property 'role_ended'|'unused'|'not_returned'|'replaced'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
 class User extends Authenticatable
@@ -177,6 +184,11 @@ class User extends Authenticatable
             'ident_login_due_on' => 'date',
             'ident_reopened_count' => 'integer',
             'ident_last_reopening' => 'boolean',
+            'ident_reviewed_reopening' => 'boolean',
+            'ident_kept_at' => 'datetime',
+            'ident_login_paused_days' => 'integer',
+            'ident_login_paused_on' => 'date',
+            'reopening_requested_at' => 'datetime',
         ];
     }
 
@@ -304,6 +316,10 @@ class User extends Authenticatable
             if ($user->ident_login_due_on !== null && $user->disabled_at !== null && ! in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, null], true)) {
                 $user->ident_login_due_on = null;
             }
+            // ohne Frist gibt es nichts, was ruht (#484)
+            if ($user->ident_login_due_on === null && ($user->ident_login_paused_on !== null || $user->ident_login_paused_days > 0)) {
+                $user->forceFill(['ident_login_paused_days' => 0, 'ident_login_paused_on' => null]);
+            }
         });
         // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).
         static::saving(function (User $user): void {
@@ -314,7 +330,8 @@ class User extends Authenticatable
                 return;
             }
             if ($user->disabled_at === null) {
-                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
+                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null,
+                    'ident_kept_at' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
 
                 return;
             }

@@ -37,6 +37,7 @@ import { formatDate, type SharedProps } from '@/types/shared';
 export default function UsersIndex({
     users,
     openRequests,
+    reopeningRequests,
     roles,
     assignmentsOnly,
     functionsHint,
@@ -47,6 +48,8 @@ export default function UsersIndex({
 }: {
     users: Account[];
     openRequests: RoleRequestRow[];
+    /** Öffnen nach Prüfung (#484), entschieden auf der Kontoseite */
+    reopeningRequests: { id: string; name: string; expires_at: string }[];
     roles: Option[];
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
@@ -129,6 +132,28 @@ export default function UsersIndex({
                     />
                 </TablePanel>
             </PageSection>
+
+            {reopeningRequests.length > 0 ? (
+                <PageSection
+                    title="Öffnen nach Prüfung"
+                    columns={1}
+                    description="Eine zweite Person der Administration prüft den Grund und entscheidet auf der Seite des Kontos."
+                >
+                    <ul className="flex flex-col gap-2">
+                        {reopeningRequests.map((row) => (
+                            <li key={row.id}>
+                                <Link
+                                    href={`/admin/benutzer/${row.id}`}
+                                    className="font-medium text-primary underline"
+                                >
+                                    {row.name}
+                                </Link>
+                                {`, Antrag gilt bis ${row.expires_at} Uhr`}
+                            </li>
+                        ))}
+                    </ul>
+                </PageSection>
+            ) : null}
 
             <PageSection
                 id="konten"

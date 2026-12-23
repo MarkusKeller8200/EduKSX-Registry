@@ -710,6 +710,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [UserController::class, 'store'])->name('store');
                 Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
                 Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
+                // nach dem letzten Öffnen von Hand noch einmal, zu zweit (#484)
+                Route::post('/{user}/oeffnen-beantragen', [UserController::class, 'requestReopening'])->name('reopening.request');
+                Route::post('/{user}/oeffnen-bestaetigen', [UserController::class, 'confirmReopening'])->name('reopening.confirm');
+                Route::post('/{user}/oeffnen-ablehnen', [UserController::class, 'rejectReopening'])->name('reopening.reject');
                 // Gesperrtes Konto löschen bzw. nach einer Meldung aus Ident behalten (#436)
                 Route::post('/{user}/loeschen', [UserController::class, 'destroy'])->name('destroy');
                 Route::post('/{user}/behalten', [UserController::class, 'keep'])->name('keep');

@@ -60,6 +60,14 @@ final class RegistryDataClasses
                 // Öffnen von Hand nach abgelaufener Frist (#481)
                 'ident_reopened_count' => self::I,
                 'ident_last_reopening' => self::I,
+                // Öffnen nach Prüfung zu zweit, «Behalten», Ruhen der Frist (#484)
+                'ident_reviewed_reopening' => self::I,
+                'reopening_requested_at' => self::I,
+                'reopening_requested_by_id' => self::I,
+                'reopening_reason' => self::I,
+                'ident_kept_at' => self::I,
+                'ident_login_paused_days' => self::I,
+                'ident_login_paused_on' => self::I,
                 'sending_municipality_id' => self::I,
             ],
             // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)

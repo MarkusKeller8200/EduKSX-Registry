@@ -39,7 +39,7 @@ final class MailSettingsChangedMail extends Mailable implements ShouldQueue
             if (! RoleModel::active()) {
                 return;
             }
-            MailSettingsNotice::mark();   // zuerst der zweite Weg: Er hängt nicht am geänderten Versand
+            MailSettingsNotice::mark();
             $addresses = array_values(array_unique(array_filter([$previous, RoleRequests::schoolHeadAddress()])));
             if ($addresses === []) {
                 Log::warning('registry.mail_settings_changed.no_recipient');

@@ -71,7 +71,12 @@ final class AccessReviewNotice
         $sent = 0;
         $open = [];
         foreach (self::pending() as $kind => $since) {
-            if ($since < now()->subDays(self::RETRY_DAYS)->toDateString() || ($kind === 'last_admin_suspended' && AccessFunctions::holders(Assignments::ORG_ADMIN) !== [])) {
+            if ($kind === 'last_admin_suspended' && AccessFunctions::holders(Assignments::ORG_ADMIN) !== []) {
+                continue;
+            }
+            if ($since < now()->subDays(self::RETRY_DAYS)->toDateString()) {
+                Log::error('registry.access_review_notice.given_up', ['kind' => $kind]);
+
                 continue;
             }
             self::send($kind, Organization::id(), self::CONTROL) ? $sent++ : $open[$kind] = $since;
@@ -88,7 +93,7 @@ final class AccessReviewNotice
             return;
         }
         try {
-            self::keep(self::pending() + [$kind => now()->toDateString()]);
+            self::keep([$kind => now()->toDateString()] + self::pending());   // neues Ereignis: Frist beginnt neu
         } catch (Throwable $e) {
             report($e);   // der Lauf des Core geht weiter
         }

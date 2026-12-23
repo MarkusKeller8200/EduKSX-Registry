@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Mail\RoleModelMail;
 use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\AccessAdministration;
@@ -21,6 +22,9 @@ final class RoleSwitch
     private const OPEN = [
         '1329' => 'Frist für das Zugriffsprotokoll festlegen, Mitarbeitende informieren.',
     ];
+
+    /** Vermerk in `settings`: Die Rückstellung ohne Abschluss ist gemeldet. */
+    private const REPORTED = 'access.core_return_reported';
 
     private const MIN_ADMINS = 2;
 
@@ -52,12 +56,17 @@ final class RoleSwitch
             return ['problems' => $problems, 'exceptions' => [], 'notes' => $notes];
         }
 
+        foreach (AccessFunctions::approvers() as $function) {
+            if (! AccessFunctions::needsSecondPerson($function)) {
+                $problems[] = '«'.AccessFunctions::label($function).'» liesse sich ohne zweite Person vergeben. Bitte unter «Zuordnung» auf die Vorlage zurücksetzen.';
+            }
+        }
         $admins = [];
         $approvers = [];
         $exceptions = [];
         foreach (User::query()->where('organization_id', Organization::id())->where('is_test_persona', false)->orderBy('id')->lazy() as $user) {
             foreach (self::single($user) as $function) {
-                if (AccessFunctions::needsSecondPerson($function) && ! AccessFunctions::isApprover($function)) {
+                if (AccessFunctions::needsSecondPerson($function, besidesApproval: AccessFunctions::isApprover($function))) {
                     $problems[] = $user->id.': «'.AccessFunctions::label($function).'» hat keine zweite Person bestätigt. Bitte entziehen und neu vergeben.';
                 } elseif (in_array($function, AccessFunctions::elevated(), true)) {
                     $exceptions[] = $user->id.': «'.AccessFunctions::label($function).'» hat eine Person allein vergeben.';
@@ -104,6 +113,7 @@ final class RoleSwitch
                 self::mark(RoleModel::SINCE, now()->toIso8601String());   // beim zweiten Mal bleibt der erste Zeitpunkt (1327)
             }
             self::mark(RoleModel::ENDED, null);
+            self::mark(self::REPORTED, null);
             RoleRequests::expireAll('role_model');
             AccountLog::record('access.role_model.switched', Organization::id(), ['exceptions' => $exceptions], $reference);
         });
@@ -121,9 +131,40 @@ final class RoleSwitch
         }
         DB::transaction(function () use ($reference): void {
             self::mark(RoleModel::ENDED, now()->toIso8601String());
+            self::mark(self::REPORTED, null);
             AccountLog::record('access.role_model.returned', Organization::id(), [], $reference);
         });
         RoleModel::forgetMarks();
+    }
+
+    /**
+     * Schalter zurückgestellt, ohne den Rückweg abzuschliessen (Auflage 1375)? Einmal protokollieren und melden, auch wenn der
+     * Betrieb es vergisst. Steht der Schalter wieder auf «ein», zählt die nächste Rückstellung neu.
+     *
+     * @return bool false, wenn die Mitteilung niemanden erreicht; der nächste Lauf versucht es wieder
+     */
+    public static function watch(): bool
+    {
+        $reported = DB::table('settings')->where('key', self::REPORTED)->exists();
+        if (AccessFunctions::unfinishedReturn() === null) {
+            if ($reported) {
+                self::mark(self::REPORTED, null);
+            }
+
+            return true;
+        }
+        if ($reported) {
+            return true;
+        }
+        if (! RoleModelMail::notify('unfinished', '')) {
+            return false;
+        }
+        DB::transaction(function (): void {
+            self::mark(self::REPORTED, now()->toIso8601String());
+            AccountLog::record('access.role_model.return_unfinished', Organization::id(), []);
+        });
+
+        return true;
     }
 
     /** @return array<int, string> */

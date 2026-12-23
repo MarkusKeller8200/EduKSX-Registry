@@ -453,4 +453,22 @@ final class TestModeTest extends TestCase
         TestMode::markInstance(false);
         $this->assertNotContains(true, AccountRights::map($this->persona('admin')));
     }
+
+    /** Auflage 109: Testpersonen entziehen, sperren und bestätigen nichts bei echten Konten. */
+    public function test_testpersonen_aendern_keine_zuweisungen_echter_konten(): void
+    {
+        $this->enable();
+        $this->switchOn();
+        $real = $this->account('administration.pupils');
+        $id = DB::table('access_assignments')->where('subject', $real->id)->value('id');
+        $this->login($this->tester());
+        $this->post('/testmodus/person/'.$this->persona('admin')->id)->assertRedirect();
+        session([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        foreach (["/verwaltung/rechte/zuweisungen/$id/entziehen" => [], "/verwaltung/rechte/zuweisungen/$id/sperren" => [], '/verwaltung/rechte/zuweisungen/konto/sperren' => ['konto' => $real->id], "/verwaltung/rechte/ueberpruefung/$id" => []] as $url => $data) {
+            $this->post($url, $data)->assertSessionHasErrors(['schritt' => 'Testmodus: Testpersonen ändern nur Testpersonen.']);
+        }
+        $this->assertDatabaseHas('access_assignments', ['id' => $id, 'state' => 'active']);
+        $own = DB::table('access_assignments')->where('subject', $this->persona('sekretariat')->id)->value('id');
+        $this->post("/verwaltung/rechte/zuweisungen/$own/sperren")->assertSessionHasNoErrors();
+    }
 }

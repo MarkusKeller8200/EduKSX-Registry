@@ -88,7 +88,7 @@ final class AuditHoldPages
         }
         $request->session()->put(StepUp::SESSION, TwoFactor::freshUntil($request, $minutes) - $minutes * 60);
 
-        $problem = match (true) {
+        $problem = $this->personaProblem($request, $user) ?? match (true) {
             $route === 'eduksx.access.assignments.store' => $this->newProblem($request, $user),
             $route === 'eduksx.access.assignment.step' && $request->route('step') === 'genehmigen' => $this->approvalProblem($request, $user),
             $route === 'eduksx.access.proposal.decide' && $request->route('step') === 'bestaetigen' => $this->proposalProblem($request, $user),
@@ -102,6 +102,7 @@ final class AuditHoldPages
                 'eduksx.access.proposal.decide' => route('eduksx.access.proposals'),
                 'eduksx.access.mapping.store', 'eduksx.access.mapping.reset' => route('eduksx.access.mapping'),
                 'eduksx.access.version.step' => route('eduksx.access.version', ['id' => (string) $request->route('id')]),
+                'eduksx.access.review.confirm' => route('eduksx.access.reviews'),
                 default => route('eduksx.access.assignments'),
             })->withErrors(['schritt' => $problem]);
         }
@@ -136,6 +137,19 @@ final class AuditHoldPages
         return is_string($id) && Str::isUuid($id) ? User::query()->find(strtolower($id)) : null;
     }
 
+    /** Testpersonen entziehen, sperren und bestätigen nur bei Testpersonen (Auflage 109). Vergeben und Genehmigen prüfen es selbst. */
+    private function personaProblem(Request $request, User $actor): ?string
+    {
+        $id = (string) $request->route('id');
+
+        return match ($request->route()?->getName()) {
+            'eduksx.access.assignment.step', 'eduksx.access.review.confirm' => ($assignment = Assignments::find($id)) !== null
+                ? AssignmentApproval::testModeProblem($actor, $this->account($assignment->subject)) : null,
+            'eduksx.access.assignments.lock' => AssignmentApproval::testModeProblem($actor, $this->account($request->input('konto'))),
+            default => null,
+        };
+    }
+
     /** Neue Zuweisung: Funktion, Geltungsbereich und Konto. */
     private function newProblem(Request $request, User $actor): ?string
     {
@@ -163,6 +177,10 @@ final class AuditHoldPages
         $target = $this->account($assignment->subject);
         if (! $this->active($assignment->subject)) {
             return 'Das Konto ist nicht mehr aktiv. Den Antrag bitte ablehnen.';
+        }
+        $unfinished = AccessFunctions::unfinishedReturn();
+        if ($unfinished !== null) {
+            return $unfinished;
         }
         // zurück auf «aus»: Die Stellen für den Halt wie bisher (#415), `org_admin` aus der Vorbereitung nach den neuen Regeln
         if (! AccessFunctions::open() && $assignment->functionRole !== Assignments::ORG_ADMIN) {

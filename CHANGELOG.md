@@ -78,8 +78,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   der Rechte niemand mehr allein. Die Schulleitung erhält beim Umschalten und beim Rückweg eine Mail. Ändert die Technik
   den E-Mail-Versand, steht das 30 Tage lang auch als Hinweis in der Registry. Nicht verschickte Mitteilungen zu
   überfälligen Zuweisungen holt `registry:mitteilungen-nachholen` täglich nach. Testpersonen haben feste Funktionen.
-  Ohne `REGISTRY_ACCESS_CORE` keine Wirkung, ausser: Die Scan-Liste prüft das Recht für das Formular ZE2 bei jedem Öffnen
-  neu. Auflagen 1354, 1360, 1362, 1368, 1373.
+  Eine Rückstellung ohne Abschluss meldet die Registry der Schulleitung, und bis zum Abschluss vergibt niemand Funktionen.
+  Unabhängig von `REGISTRY_ACCESS_CORE` gilt: Die Scan-Liste prüft das Recht für das Formular ZE2 bei jedem Öffnen neu,
+  Mitteilungen zu den Zuweisungen für den Halt werden nachgeholt, und Testpersonen ändern keine Zuweisungen echter Konten.
+  Auflagen 1354, 1360, 1362, 1368, 1373–1376.
 - **Mail bei fälligen Überprüfungen (#425):** Offene jährliche Überprüfungen meldet eine Mail an die Organisations-Admins,
   überfällige Überprüfungen und Halte sowie die Sperre des letzten Organisations-Admins an Schulpräsidium,
   Informationssicherheit und Datenschutz. Offene Überprüfungen kommen höchstens einmal je Woche. Ohne zuständige Person geht sie an die

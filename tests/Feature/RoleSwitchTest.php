@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
+use EduKSX\Core\Access\RoleMapping;
 use EduKSX\Core\Security\SecurityRetention;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -251,6 +252,61 @@ final class RoleSwitchTest extends TestCase
         foreach (['switched' => 'SP-2026-9', 'returned' => 'SP-2026-10'] as $kind => $reference) {
             Mail::assertQueued(RoleModelMail::class, fn (RoleModelMail $mail): bool => $mail->kind === $kind && $mail->hasTo('schulleitung@schule.example') && str_contains($mail->render(), $reference));
         }
+    }
+
+    /** Auflagen 1374 und 1375: Zurückgestellt ohne Abschluss, niemand vergibt etwas allein, und die Schulleitung erfährt es. */
+    public function test_rueckstellung_ohne_abschluss(): void
+    {
+        [$admin] = $this->ready();
+        $this->switch($this->exceptions());
+        $this->artisan('registry:mitteilungen-nachholen')->assertSuccessful();
+        Mail::assertNotQueued(RoleModelMail::class, fn (RoleModelMail $mail): bool => $mail->kind === 'unfinished');
+
+        $this->stage(RoleModel::OFF);
+        app()->forgetScopedInstances();
+        $target = User::factory()->role('reader')->create();
+        $this->assertStringContainsString('noch nicht abgeschlossen', (string) AccessFunctions::problem($target, 'board.president', null, 'SP-2026-1'));
+        $this->login($admin);
+        $this->post('/verwaltung/rechte/zuweisungen', ['konto' => $target->id, 'rolle' => 'board.president', 'bereich_typ' => 'organization', 'grundlage' => 'SP-2026-1'])->assertSessionHasErrors('schritt');
+        foreach ([1, 2] as $run) {
+            $this->artisan('registry:mitteilungen-nachholen')->assertSuccessful();
+        }
+        $unfinished = fn (): int => Mail::queued(RoleModelMail::class, fn (RoleModelMail $mail): bool => $mail->kind === 'unfinished')->count();
+        $this->assertSame(1, $unfinished());
+        $this->assertDatabaseHas('security_events', ['action' => 'access.role_model.return_unfinished']);
+
+        // wieder «ein» und erneut zurück: neue Meldung
+        $this->stage(RoleModel::ON);
+        $this->artisan('registry:mitteilungen-nachholen');
+        $this->stage(RoleModel::OFF);
+        $this->artisan('registry:mitteilungen-nachholen');
+        $this->assertSame(2, $unfinished());
+        $this->assertSame(0, $this->run322(['--zurueck' => true, '--auftrag' => 'SP-2026-10']));
+        $this->assertNull(AccessFunctions::problem($target, 'board.president', null, 'SP-2026-1'));
+    }
+
+    /** Auflagen 1325 und 1368: Hat das Präsidium heikle Rechte oder fehlt ihm die zweite Person, hilft auch ein Auftrag nicht. */
+    public function test_zuordnung_der_genehmigenden_haelt_das_umschalten_auf(): void
+    {
+        $this->ready();
+        $alone = User::factory()->role('reader')->create();
+        $this->assign($alone, 'board.president');
+        $this->assertSame(0, $this->run322(), Artisan::output());
+        $map = function (array $roles): void {
+            DB::table('access_mappings')->delete();
+            DB::table('access_mappings')->insert([
+                'id' => (string) Str::uuid7(), 'organization_id' => Organization::id(), 'version' => 1, 'base_version' => 0, 'state' => 'published', 'needs_approval' => false,
+                'content' => json_encode($custom = ['board.president' => $roles]), 'fingerprint' => RoleMapping::fingerprint($custom), 'manifest' => str_repeat('a', 64),
+                'published_at' => now(), 'created_by_id' => 'system', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            app()->forgetScopedInstances();
+        };
+        $map(['approver', 'manager']);
+        $this->assertSame(1, $this->run322());
+        $this->assertStringContainsString($alone->id.': «'.AccessFunctions::label('board.president').'» hat keine zweite Person bestätigt', Artisan::output());
+        $map(['reader']);
+        $this->assertSame(1, $this->run322());
+        $this->assertStringContainsString('liesse sich ohne zweite Person vergeben', Artisan::output());
     }
 
     /** Ohne Adresse ist trotzdem zurückgestellt; der Befehl sagt, dass die Mitteilung fehlt. */

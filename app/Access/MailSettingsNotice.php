@@ -20,7 +20,11 @@ final class MailSettingsNotice
 
     public static function mark(): void
     {
-        DB::table('settings')->updateOrInsert(['key' => self::KEY], ['value' => json_encode(now()->toIso8601String()), 'updated_at' => now()]);
+        try {
+            DB::table('settings')->updateOrInsert(['key' => self::KEY], ['value' => json_encode(now()->toIso8601String()), 'updated_at' => now()]);
+        } catch (Throwable $e) {
+            report($e);   // die Mail geht trotzdem hinaus
+        }
     }
 
     /** Text für dieses Konto, null ohne Änderung in den letzten 30 Tagen oder wenn das Konto nicht zuständig ist. */
@@ -41,6 +45,6 @@ final class MailSettingsNotice
             return null;
         }
 
-        return 'Am '.$at->setTimezone('Europe/Zurich')->format('d.m.Y').' hat die Technik den E-Mail-Versand geändert. War das nicht vorgesehen, klären Sie es bitte sofort. Wer es war, steht im Sicherheitsprotokoll.';
+        return 'Zuletzt am '.$at->setTimezone('Europe/Zurich')->format('d.m.Y').' hat die Technik den E-Mail-Versand geändert. War das nicht vorgesehen, klären Sie es bitte sofort. Wer es war, steht im Sicherheitsprotokoll.';
     }
 }

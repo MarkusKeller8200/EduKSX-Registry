@@ -19,11 +19,11 @@ final class RoleModelMail extends Mailable implements ShouldQueue
 
     public const TEMPLATE = 'rollenmodell';
 
-    /** @param  'switched'|'returned'  $kind */
+    /** @param  'switched'|'returned'|'unfinished'  $kind */
     public function __construct(public readonly string $kind, public readonly string $reference) {}
 
     /**
-     * @param  'switched'|'returned'  $kind
+     * @param  'switched'|'returned'|'unfinished'  $kind
      * @return bool false, wenn die Mitteilung niemanden erreicht; der Schritt ist trotzdem ausgeführt
      */
     public static function notify(string $kind, string $reference): bool

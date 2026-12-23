@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -13,7 +14,7 @@ use Illuminate\Mail\Mailable;
  * neue Person erfasst, die auf Bestätigung wartet. Nur die Gemeinde und der Link auf «Schulen erfassen», keine Namen,
  * Adressen oder Notizen (Auflage 431).
  */
-final class PrimaryStaffPendingMail extends Mailable implements ShouldQueue
+final class PrimaryStaffPendingMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

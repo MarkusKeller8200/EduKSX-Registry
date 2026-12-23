@@ -6,6 +6,7 @@ use App\Access\EmergencyAccounts;
 use App\Mail\Templates\TemplatedMail;
 use App\Support\Organization;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
@@ -15,7 +16,7 @@ use Throwable;
  * Meldung zu einem Notfallkonto an die Funktionsadressen des Betriebs (#432 R21, KONZEPT-ANMELDUNG NK5): nur Ereignis,
  * Zeitpunkt, Instanz und Nummer; ohne Link, Name und Geräteadresse. Der Text ist fest.
  */
-final class EmergencyAccountMail extends Mailable implements ShouldQueue
+final class EmergencyAccountMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

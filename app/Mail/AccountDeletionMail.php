@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Access\RoleRequests;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
@@ -12,7 +13,7 @@ use Illuminate\Mail\Mailable;
  * Mitteilung an die Funktionsadresse der Schulleitung zur Löschung eines gesperrten Kontos (#436): beantragt,
  * ausgeführt oder abgelehnt. Nennt Name, Rolle und Geschäftsnummer, im Betreff keinen Namen; ohne Links.
  */
-final class AccountDeletionMail extends Mailable implements ShouldQueue
+final class AccountDeletionMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

@@ -192,6 +192,7 @@ if (config('eduksx.auth.local')) {
         Route::post('/anmelden/zwei-faktor', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
         // Verknüpfen mit EduKSX-Ident abbrechen und dort abmelden (#430); Anmeldung und Rückkehr sind Routen von eduksx/core
         Route::get('/anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middleware('throttle:20,1')->name('ident.abort');
+        Route::get('/anmelden/ident/abgemeldet', [IdentController::class, 'signedOut'])->name('ident.signed-out');   // Ident antwortet nicht (#461)
     });
 
     // Passwort über den Link aus der Einladung setzen (#43): signiert, befristet, nur einmal gültig

@@ -4,11 +4,12 @@ namespace App\Mail;
 
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
 /** Mitteilung an die Schulleitung: EduKSX-Ident führt die Schule oder nicht mehr (#433, Auflage 1401). Ohne Namen. */
-final class IdentHandoverMail extends Mailable implements ShouldQueue
+final class IdentHandoverMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

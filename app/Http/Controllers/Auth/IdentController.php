@@ -102,6 +102,18 @@ class IdentController extends Controller
         return IdentLogin::logout($request);
     }
 
+    /** In der Registry abgemeldet, bei Ident vielleicht noch angemeldet (#461). Der Link gilt, solange die Person hier bleibt. */
+    public function signedOut(Request $request): Response|RedirectResponse
+    {
+        $continue = $request->session()->get(IdentLogin::SESSION_SIGNED_OUT);
+        if (! is_string($continue)) {
+            return redirect()->route('login');
+        }
+        $request->session()->keep([IdentLogin::SESSION_SIGNED_OUT]);
+
+        return Inertia::render('auth/ident-abgemeldet', ['continueUrl' => $continue !== '' ? $continue : null]);
+    }
+
     private function account(Request $request): User
     {
         $user = $request->user();

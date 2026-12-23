@@ -4,11 +4,12 @@ namespace App\Mail;
 
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 
 /** Wochenmeldung an die Schulleitung: neu gesperrte Konten und solche, deren Löschung zu prüfen ist (#432 O2, R12). Nur Zahlen. */
-final class DueAccountsMail extends Mailable implements ShouldQueue
+final class DueAccountsMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
     use RoutedMail;

@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 use Tests\WithIdent;
 
@@ -96,6 +97,37 @@ final class IdentLoginTest extends TestCase
 
         $response->assertStatus(409);
         $this->assertStringStartsWith(FakeIdent::ISSUER, (string) $response->headers->get('X-Inertia-Location'));
+    }
+
+    /**
+     * Nimmt Ident die direkte Abmeldung nicht an, liefert der Core eine Seite statt einer Weiterleitung (#461).
+     *
+     * @param  array<string, string>  $headers
+     */
+    #[TestWith([[]])]
+    #[TestWith([['X-Inertia' => 'true']])]
+    public function test_abmelden_ohne_antwort_von_ident_zeigt_eine_seite(array $headers): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent();
+        $this->post('/anmelden/code', ['code' => $this->code($user)]);
+        $this->assertAuthenticatedAs($user);
+        config(['eduksx.federation.providers.ident.kind' => 'ident']);   // wie mit eingeschaltetem Rollenmodell
+
+        $response = $this->withHeaders($headers)->post('/abmelden');
+
+        $target = route('ident.signed-out');
+        $headers === [] ? $response->assertRedirect($target) : $response->assertStatus(409)->assertHeader('X-Inertia-Location', $target);
+        $this->assertGuest();
+        $this->flushHeaders();
+        for ($visit = 0; $visit < 2; $visit++) {   // auch nach dem Neuladen
+            $this->get($target)->assertOk()->assertInertia(fn ($page) => $page->component('auth/ident-abgemeldet')
+                ->where('continueUrl', fn (string $url): bool => str_starts_with($url, FakeIdent::ISSUER.'/oidc/v1/end_session?')));
+        }
+        $this->get('/anmelden')->assertOk();
+        $this->get('/anmelden')->assertOk();
+        $this->get($target)->assertRedirect('/anmelden');
     }
 
     public function test_lokale_anmeldung_nach_offenem_ident_vergisst_ident(): void

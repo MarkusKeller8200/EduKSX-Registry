@@ -19,6 +19,7 @@ use App\Transition\Process\StudentStage;
 use App\Transition\RoundStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Mime\Email;
 use Tests\Concerns\DemoFixtures;
 use Tests\TestCase;
@@ -101,6 +102,34 @@ final class DemoResetTest extends TestCase
         $this->get('/verwaltung/einschulungen')->assertRedirect('/demo');
         $this->startDemo();
         $this->get('/verwaltung/einschulungen')->assertOk();
+    }
+
+    public function test_scheitert_der_neubau_nach_einem_update_bleibt_keine_veraltete_vorlage(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        // neue Version mit einer Migration, die scheitert
+        $migrations = $this->demoRoot.'/migrationen';
+        File::ensureDirectoryExists($migrations);
+        File::put($migrations.'/2099_01_01_000000_scheitert.php', <<<'PHP'
+            <?php
+            return new class extends \Illuminate\Database\Migrations\Migration
+            {
+                public function up(): void
+                {
+                    throw new \RuntimeException('Erfundener Fehler im Test.');
+                }
+            };
+            PHP);
+        $this->app->make('migrator')->path($migrations);
+
+        $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true])->assertFailed();
+
+        $this->assertFalse(DemoSandbox::templateReady());
+        $this->get('/demo')->assertOk();
+        $this->post('/demo')->assertRedirect();
+        $this->assertNull(session(DemoSandbox::SESSION_KEY));
+        $this->assertFileDoesNotExist(DemoSandbox::resetFlagPath());
     }
 
     public function test_spielwiesen_nach_vier_stunden_ohne_nutzung_geloescht(): void

@@ -3,11 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -98,10 +98,10 @@ class CreateAccountCommand extends Command
                 'two_factor_last_step' => null,
                 'disabled_at' => null,
             ])->save();
-            LocalLogin::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
-            LocalLogin::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
+            AccountLog::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
+            AccountLog::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
             if ($previousRole !== $role) {
-                LocalLogin::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
+                AccountLog::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
             }
             $this->info('Konto zurückgesetzt.');
         } else {
@@ -114,7 +114,7 @@ class CreateAccountCommand extends Command
                 'role' => $role,
                 'role_changed_at' => now(),
             ])->save();
-            LocalLogin::log('account.created', $user->organization_id, null, ['user_id' => $user->id, 'role' => $role], $this->reason($mandate));
+            AccountLog::log('account.created', $user->organization_id, null, ['user_id' => $user->id, 'role' => $role], $this->reason($mandate));
             $this->info('Konto angelegt.');
         }
 

@@ -677,6 +677,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [UserController::class, 'store'])->name('store');
                 Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
                 Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
+                // Gesperrtes Konto löschen bzw. nach einer Meldung aus Ident behalten (#436)
+                Route::post('/{user}/loeschen', [UserController::class, 'destroy'])->name('destroy');
+                Route::post('/{user}/behalten', [UserController::class, 'keep'])->name('keep');
                 Route::post('/{user}/rollenantrag', [UserController::class, 'requestRole'])->name('role-request');
                 // Zusatzrolle «Auskunft» entziehen (#261): ohne zweite Person, mit Geschäftsnummer
                 Route::post('/{user}/auskunft-entziehen', [UserController::class, 'revokeSubjectAccess'])->name('subject-access.revoke');
@@ -745,6 +748,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->name('approve');
                 Route::post('/{roleRequest}/ablehnen', [UserController::class, 'reject'])->name('reject');
+                // Löschung eines geschützten Kontos: zweite Person (#436, Auflage 1340)
+                Route::post('/loeschung/{user}/bestaetigen', [UserController::class, 'confirmDeletion'])->name('deletion.confirm');
+                Route::post('/loeschung/{user}/ablehnen', [UserController::class, 'rejectDeletion'])->name('deletion.reject');
             });
         });
     });

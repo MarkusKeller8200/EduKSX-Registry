@@ -3,6 +3,7 @@
 namespace App\Transition\Delivery;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Jobs\SendTransitionMail;
 use App\Mail\DeliveryInvitationMail;
 use App\Mail\DeliveryReceivedMail;
@@ -72,7 +73,7 @@ final class MunicipalityDeliveries
                 ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'), $subject, $text)
                 : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'), customSubject: $subject, customText: $text);
             $this->send($round, 'delivery_invitation', $user->email, $mail);
-            SecurityLog::record('delivery.invited', $round->organization_id, [
+            AccountLog::record('delivery.invited', $round->organization_id, [
                 'delivery_id' => $delivery->id, 'round_id' => $round->id, 'municipality_id' => $municipality->id,
                 'user_id' => $user->id, 'account_created' => $created, 'password_link' => $withLink, 'custom_text' => $text !== null,
             ], actor: new Actor('user', $actor->id));
@@ -100,7 +101,7 @@ final class MunicipalityDeliveries
             $this->send($round, 'delivery_reminder', $user->email, $user->last_login_on === null
                 ? AccountAdministration::invitationMail($user, $round->name, $delivery->due_on->format('d.m.Y'))
                 : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));
-            SecurityLog::record('delivery.reminded', $round->organization_id, [
+            AccountLog::record('delivery.reminded', $round->organization_id, [
                 'delivery_id' => $delivery->id, 'user_id' => $user->id, 'password_link' => $user->last_login_on === null,
             ], actor: new Actor('user', $actor->id));
         });

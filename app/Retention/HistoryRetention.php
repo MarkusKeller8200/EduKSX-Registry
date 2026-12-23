@@ -29,6 +29,8 @@ final class HistoryRetention
         'onsite_signatures', 'paper_scans', 'parent_accesses', 'parent_mail_requests', 'parent_preliminary_responses',
         'provisional_placements', 'class_parent_infos', 'conversation_waivers', 'parent_report_items', 'secondary_classes', 'secondary_class_assignments',
         'escola_transfers', 'access_links',
+        // Konten und ihre Rollenanträge (#436, Auflage 1342)
+        'users', 'role_requests',
         'import_runs', 'learners', 'career_events', 'career_class_assignments', 'career_measures',
     ];
 

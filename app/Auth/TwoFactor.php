@@ -2,9 +2,9 @@
 
 namespace App\Auth;
 
+use App\Access\AccountLog;
 use App\Access\Ident\IdentLogin;
 use App\Models\User;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\RecoveryCodes;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
@@ -74,7 +74,7 @@ final class TwoFactor
         }
         ['plain' => $plain, 'hashes' => $hashes] = RecoveryCodes::generate();
         $user->forceFill(['two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => $hashes])->save();
-        LocalLogin::log('mfa.enabled', $user->organization_id, new Actor('user', $user->id), ['user_id' => $user->id]);
+        AccountLog::log('mfa.enabled', $user->organization_id, new Actor('user', $user->id), ['user_id' => $user->id]);
 
         return $plain;
     }
@@ -93,7 +93,7 @@ final class TwoFactor
             return false;
         }
         $user->forceFill(['two_factor_recovery_codes' => $remaining])->save();
-        LocalLogin::log('mfa.recovery_used', $user->organization_id, new Actor('user', $user->id), ['user_id' => $user->id, 'remaining' => count($remaining)]);
+        AccountLog::log('mfa.recovery_used', $user->organization_id, new Actor('user', $user->id), ['user_id' => $user->id, 'remaining' => count($remaining)]);
 
         return true;
     }

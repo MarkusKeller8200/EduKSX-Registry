@@ -2,6 +2,7 @@
 
 namespace App\Access\Ident;
 
+use App\Access\AccountErasure;
 use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Events\IdentAccountEvents;
@@ -32,7 +33,7 @@ final class IdentStatus
             $checks[] = ['name' => 'Gelöscht, hier noch aktiv', ...self::error("Konten: {$active}. In EduKSX-Ident gelöscht, in der Registry aber noch aktiv. Unter Benutzer sperren; ist es das letzte Konto mit Administration, zuerst ein weiteres anlegen.")];
         }
         if (count($deleted) > $active) {
-            $checks[] = ['name' => 'Gemeldete Löschungen', ...self::warning('Konten: '.(count($deleted) - $active).'. In EduKSX-Ident gelöscht, in der Registry gesperrt und nicht gelöscht. Unter Benutzer sind sie bezeichnet; über die Löschung entscheidet die Schule.')];
+            $checks[] = ['name' => 'Gemeldete Löschungen', ...self::warning('Konten: '.(count($deleted) - $active).'. In EduKSX-Ident gelöscht, in der Registry gesperrt und nicht gelöscht. Unter Benutzer sind sie bezeichnet; dort entscheidet die Schule, ob ein Konto gelöscht oder behalten wird (löschen frühestens '.AccountErasure::days().' Tage nach der Sperre).')];
         }
         if (in_array(IdentHeld::LOCK, $held, true)) {
             $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('EduKSX-Ident hat das letzte Konto mit Administration als gesperrt gemeldet, hier blieb es aktiv. Ein weiteres Konto mit Administration anlegen und dieses unter Benutzer sperren; danach lässt es sich bei Bedarf wieder entsperren.')];

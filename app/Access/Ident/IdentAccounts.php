@@ -3,6 +3,7 @@
 namespace App\Access\Ident;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
@@ -169,7 +170,7 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver
             $user->forceFill(['disabled_at' => now()])->save();
             app(AccountAdministration::class)->endSessions($user);
             RoleRequests::expireRequestedBy($user);
-            LocalLogin::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER]);
+            AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER]);
             Mail::to($user->email)->queue((new AccountNoticeMail('ident_disabled', $user->name))->afterCommit());
 
             return true;

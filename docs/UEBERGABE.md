@@ -19,7 +19,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (KONZEPT-ANMELDUNG §4a VK4, #442, freigegeben, Bau mit #432), nötig vor dem Einschalten ausserhalb von test | Offen |
 | Meldungen geplanter Befehle stehen im Protokoll des Containers `scheduler`; Datenbankfehler ohne Werte (#441) | Im Test |
 | Fehlgeschlagene Aufträge ohne Werte aus Datenbankabfragen speichern (#443, `triage`) | Offen |
-| Gemeldete Löschungen nach Prüfung ausführen, Löschfrist (#436, freigegeben, Start nach dem Merge von PR 429; 1296, 1297, 1312) | Offen (Frist entschieden: 30 Tage nach der Sperre, nach Prüfung) |
+| Gesperrte Konten 30 Tage nach der Sperre und nach Prüfung löschen oder behalten (#436; Plan `docs/plan/PLAN-436-KONTEN-LOESCHEN-2026-12.md`; 1296, 1297, 1312, 1339–1346) | Im Test |
 | Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311); im Core seit 0.11.0-beta.3 gelöst, wirkt hier erst mit der Anbieterart `ident` (#432) | Offen |
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
 | Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |

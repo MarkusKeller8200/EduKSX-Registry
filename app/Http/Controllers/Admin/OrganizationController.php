@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
@@ -11,7 +12,6 @@ use App\Support\Organization;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Import\ImportFields;
 use Closure;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -212,7 +212,7 @@ class OrganizationController extends Controller
         foreach ($users as $user) {
             $user->forceFill(['disabled_at' => now()])->save();
             $this->accounts->endSessions($user);
-            LocalLogin::log('account.disabled', $user->organization_id, new Actor('user', $actor instanceof User ? $actor->id : $user->id), [
+            AccountLog::log('account.disabled', $user->organization_id, new Actor('user', $actor instanceof User ? $actor->id : $user->id), [
                 'user_id' => $user->id, 'via' => 'municipality_archived',
             ]);
         }

@@ -29,11 +29,11 @@ final class PasswordLinks
         $events = DB::table(SecurityLog::table())
             ->whereIn('action', [...self::ISSUED, ...self::ISSUED_IF_MARKED, self::USED])
             ->where('occurred_at', '>=', now()->utc()->subHours(AccountAdministration::invitationHours())->toDateTimeString())
-            ->orderBy('id')->get(['action', 'actor_type', 'details']);
+            ->orderBy('id')->get(['action', 'actor_type', 'details', 'erasable_value']);
         foreach ($events as $event) {
             $details = json_decode((string) $event->details, true);
-            $id = is_array($details) ? ($details['user_id'] ?? null) : null;
-            if (! is_string($id)) {
+            $id = AccountLog::accountOf($event);
+            if ($id === null) {
                 continue;
             }
             if ($event->action === self::USED) {

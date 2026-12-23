@@ -41,6 +41,13 @@ final class RegistryDataClasses
                 // Zusatzrolle «Auskunft» (#23, Auflage 949): nur Zeitpunkt der Zuweisung
                 'subject_access_at' => self::I,
                 'protected_until' => self::I,
+                // von Ident gemeldet; Antrag auf Löschung mit Geschäftsnummer (#436)
+                'ident_held' => self::I,
+                'ident_held_at' => self::I,
+                'deletion_requested_at' => self::I,
+                'deletion_requested_by_id' => self::I,
+                'deletion_reference' => self::I,
+                'protected_at' => self::I,
                 'is_test_persona' => self::I,
                 'sending_municipality_id' => self::I,
             ],
@@ -97,6 +104,7 @@ final class RegistryDataClasses
                 'requested_by_id' => self::I,
                 'status' => self::I,
                 'decided_by_id' => self::I,
+                'decider_deleted' => self::I,
                 'decided_at' => self::I,
                 'expires_at' => self::I,
                 'lock_version' => self::I,

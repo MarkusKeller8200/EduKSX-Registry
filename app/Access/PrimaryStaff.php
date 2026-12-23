@@ -12,7 +12,6 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Data\Actor;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -93,7 +92,7 @@ final class PrimaryStaff
             ])->save();
             $profile = new PrimaryOfficeProfile($fields);
             $profile->forceFill(['user_id' => $user->id, 'requested_by_id' => $actor->id])->save();
-            SecurityLog::record('primary_staff.created', $user->organization_id, [
+            AccountLog::record('primary_staff.created', $user->organization_id, [
                 'user_id' => $user->id, 'municipality_id' => $municipality->id,
             ], actor: self::actor($actor));
             $office = RegistrySettings::officeEmail();
@@ -130,7 +129,7 @@ final class PrimaryStaff
                 $target->forceFill(['name' => $name])->save();
             }
             if ($changed !== []) {
-                SecurityLog::record('primary_staff.updated', $target->organization_id, [
+                AccountLog::record('primary_staff.updated', $target->organization_id, [
                     'user_id' => $target->id, 'fields' => $changed,
                 ], actor: self::actor($actor));
             }
@@ -150,7 +149,7 @@ final class PrimaryStaff
         }
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
-        SecurityLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
+        AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
             $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil(),
         ))->signedBy($municipality));
@@ -171,7 +170,7 @@ final class PrimaryStaff
             $this->denyNotPending($locked);
             $locked->forceFill(['disabled_at' => null, 'password' => AccountAdministration::unusablePassword()])->save();
             $locked->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
-            SecurityLog::record('primary_staff.confirmed', $locked->organization_id, [
+            AccountLog::record('primary_staff.confirmed', $locked->organization_id, [
                 'user_id' => $locked->id, 'municipality_id' => $locked->sending_municipality_id,
             ], actor: self::actor($actor));
             // Link zum Passwort erst nach dem Commit (bei einem Rollback keine Einladung)
@@ -206,7 +205,7 @@ final class PrimaryStaff
             return;
         }
         $target->forceFill(['role' => $role, 'role_changed_at' => now()])->save();
-        SecurityLog::record($admin ? 'primary_staff.admin_granted' : 'primary_staff.admin_revoked', $target->organization_id, [
+        AccountLog::record($admin ? 'primary_staff.admin_granted' : 'primary_staff.admin_revoked', $target->organization_id, [
             'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
         ], actor: self::actor($actor));
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
 use App\Auth\TwoFactor;
@@ -93,7 +94,7 @@ final class AdminUsersTest extends TestCase
         $event = DB::table('security_events')->where('action', 'account.created')->first();
         $this->assertNotNull($event);
         $this->assertStringNotContainsString('neu@example.org', (string) $event->details);
-        $this->assertStringContainsString($user->id, (string) $event->details);
+        $this->assertSame($user->id, AccountLog::accountOf($event));
     }
 
     public function test_einladungslink_nach_email_aenderung_ungueltig(): void

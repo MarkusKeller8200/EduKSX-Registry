@@ -9,12 +9,14 @@ import {
     NativeSelect,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import AccountDeletionSection from '@/components/account-deletion-section';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import type {
     Account,
+    DeletionState,
     Option,
     RoleRequestRow,
     SubjectAccessState,
@@ -37,6 +39,7 @@ type Confirm = 'disable' | 'reset' | 'invitation' | 'revoke' | null;
 export default function UserShow({
     account,
     roleRequests,
+    deletion,
     subjectAccess,
     roles,
     escalatingRoles,
@@ -46,6 +49,7 @@ export default function UserShow({
 }: {
     account: Detail;
     roleRequests: RoleRequestRow[];
+    deletion: DeletionState | null;
     subjectAccess: SubjectAccessState;
     roles: Option[];
     escalatingRoles: Option[];
@@ -96,9 +100,15 @@ export default function UserShow({
             />
             <UserAdminTabs />
 
-            {errors.account || errors.invitation || errors.request ? (
+            {errors.account ||
+            errors.invitation ||
+            errors.request ||
+            errors.deletion ? (
                 <Alert variant="destructive">
-                    {errors.account ?? errors.invitation ?? errors.request}
+                    {errors.account ??
+                        errors.invitation ??
+                        errors.request ??
+                        errors.deletion}
                 </Alert>
             ) : null}
             {account.role === 'test_all' ? (
@@ -121,7 +131,7 @@ export default function UserShow({
                 <Alert variant="warning">
                     {account.ident_held === 'delete'
                         ? account.disabled
-                            ? 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Es ist hier gesperrt und nicht gelöscht; über die Löschung entscheidet die Schule.'
+                            ? 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Es ist hier gesperrt und nicht gelöscht. Unter «Löschen» entscheidet die Schule, ob es gelöscht oder behalten wird.'
                             : 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet, hier ist es noch aktiv. Bitte sperren; ist es das letzte Konto mit Administration, zuerst ein weiteres anlegen.'
                         : 'EduKSX-Ident hat dieses Konto als gesperrt gemeldet. Als letztes Konto mit Administration blieb es aktiv: Bitte ein weiteres anlegen und dieses sperren.'}
                 </Alert>
@@ -488,6 +498,14 @@ export default function UserShow({
                         ) : null}
                     </div>
                 </PageSection>
+            ) : null}
+
+            {deletion !== null && !account.is_self ? (
+                <AccountDeletionSection
+                    base={base}
+                    deletion={deletion}
+                    reportedByIdent={account.ident_held === 'delete'}
+                />
             ) : null}
 
             <AlertDialog

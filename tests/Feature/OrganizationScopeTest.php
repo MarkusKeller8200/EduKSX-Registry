@@ -39,6 +39,7 @@ final class OrganizationScopeTest extends TestCase
      * @var array<string, string>
      */
     private const ACROSS = [
+        'Access/AccountDeletion.php' => 'Löschregister nach einer Wiederherstellung: gelöschte Konten aller Schulen erneut löschen, nur über die Kennung',
         'Console/Commands/PruneImportStagingCommand.php' => 'Aufräumen nach Frist über alle Schulen',
         'Console/Commands/PruneRoleRequestsCommand.php' => 'Aufräumen nach Frist über alle Schulen',
         'Http/Controllers/Webhooks/DeepsignWebhookController.php' => 'Suche über das geheime Webhook-Token; die Organisation geht erst daraus hervor',

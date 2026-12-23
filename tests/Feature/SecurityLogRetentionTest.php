@@ -83,6 +83,7 @@ final class SecurityLogRetentionTest extends TestCase
         $long = [
             'roles.requested', 'roles.approved', 'roles.changed', 'roles.rejected', 'roles.request_expired',
             'account.created', 'account.disabled', 'account.enabled',
+            'account.deletion_requested', 'account.deletion_executed', 'account.deletion_rejected', 'account.kept',
             'subject_access.role_granted', 'subject_access.role_revoked',
             'primary_staff.admin_granted', 'primary_staff.admin_revoked', 'primary_staff.confirmed', 'primary_staff.rejected',
         ];

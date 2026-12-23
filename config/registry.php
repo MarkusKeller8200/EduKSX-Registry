@@ -162,6 +162,8 @@ return [
         'approver_role_days' => 7,
         'downgrade_protection_hours' => 24,
         'role_request_retention_days' => 365,
+        // gesperrte Konten der Verwaltung Sek: löschen frühestens so viele Tage nach der Sperre (#436, Entscheid 22.12.2026)
+        'deletion_days_after_lock' => 30,
         // seit #320 unter Administration › Einstellungen «Adressen und Domains»; hier nur die Vorgabe (leer, Tests)
         'school_head_email' => '',
         'allowed_domains' => [],

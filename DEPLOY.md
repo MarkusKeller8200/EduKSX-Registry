@@ -365,7 +365,7 @@ aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlege
 Zustellungen in Ident.
 
 **Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Von Anmeldungen über Ident
-fällt vorerst nur der Abschluss mit dem zweiten Faktor unter einen Halt im Sicherheitsprotokoll (1311, folgt mit #432). `EDUKSX_ERASURE_KEY` vorerst nicht setzen (1312).
+fällt vorerst nur der Abschluss mit dem zweiten Faktor unter einen Halt im Sicherheitsprotokoll (1311, folgt mit #432). `EDUKSX_ERASURE_KEY` erst setzen, wenn #436 auf test geprüft ist (1312); danach löscht die Registry nach einer Wiederherstellung gelöschte Konten erneut, und ohne beschreibbares Register wird kein Konto gelöscht.
 
 **Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
 welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.

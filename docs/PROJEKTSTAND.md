@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Gesperrte Konten der Verwaltung Sek 30 Tage nach der Sperre und nach Prüfung löschen oder behalten (#436, AD32), geschützte Konten zu zweit, Nachweise bleiben ohne Kennung lesbar, Löschregister angeschlossen; Migration `2026_12_23_000300`. Auflagen 1339–1346. Status: Im Test.
+
 > 2026-12-22: Umstieg auf Core 0.11.0 mit allen Migrationen zum Sicherheitsprotokoll (#420) und Anmeldung mit EduKSX-Ident für bestehende Konten, Etappe 1, ab Werk aus (#430, AD31, Auflagen 1295–1312). Status: Im Test; Einrichtung in `DEPLOY.md`.
 
 > 2026-12-22: Halt im Sicherheitsprotokoll bedienen (#415, AD30): Seiten «Halt», «Zuweisungen» und «Überprüfung» des Core unter `/verwaltung/rechte`, Befehl `registry:halt-einrichten`, sieben Migrationen des Core. Auflagen 1286, 1288–1294. Rollen je Schule vor dem Echtbetrieb vergeben (`DEPLOY.md`).

@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Rollen und zweiter Faktor aus EduKSX-Ident, Teil 1 und 2 von 3 (#432): je Sitzung genau eine Quelle, Bestätigung bei Ident, Prüfungen ohne Sitzung. Noch nicht einschaltbar; Teil 3 bringt Hinweise, Zuordnung der Schule und Schalter. Auflagen 1381–1386. Status: In Arbeit.
+>
 > 2026-12-23: Core 0.12.0-beta.2 übernommen als Voraussetzung für Rollen aus EduKSX-Ident (#432); Sperrstand je Quelle, ruhende Zuweisungen vorbereitet, noch ohne Wirkung.
 >
 > 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 3 (#322): Schulpräsidium und Datenverantwortung nur noch mit zweiter Person, Mitteilung an die Schulleitung beim Umschalten und beim Rückweg, Hinweis in der Registry bei Änderungen am Mailversand, nicht verschickte Mitteilungen werden nachgeholt, feste Funktionen für Testpersonen. Auflagen 1354, 1360, 1362, 1368, 1373–1376. Status: Im Test.

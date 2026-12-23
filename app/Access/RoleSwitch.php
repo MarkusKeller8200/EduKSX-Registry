@@ -182,7 +182,7 @@ final class RoleSwitch
     private static function single(User $user): array
     {
         return array_values(DB::table('access_assignments')->where('organization_id', Organization::id())->where('subject', $user->id)
-            ->whereIn('state', [Assignments::ACTIVE, Assignments::SUSPENDED])->whereNull('decided_by_id')->whereNotNull('function_role')
+            ->whereIn('state', [Assignments::ACTIVE, Assignments::SUSPENDED])->whereNull('dormant_at')->whereNull('decided_by_id')->whereNotNull('function_role')
             ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', now()->utc()->toDateTimeString()))
             ->distinct()->orderBy('function_role')->pluck('function_role')->all());
     }

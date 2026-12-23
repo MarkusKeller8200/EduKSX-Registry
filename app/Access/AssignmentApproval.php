@@ -8,6 +8,8 @@ use App\Testing\TestMode;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentAccounts;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +31,7 @@ final class AssignmentApproval
             return 'Wer erst seit weniger als '.$days.' Tagen genehmigen darf, bestätigt noch keine Anträge.';
         }
         $requester = $requesterId !== null ? User::query()->find($requesterId) : null;
-        if (! $requester instanceof User || ! $requester->isActive() || ! AccessAdmin::allows(Organization::id(), $requester->id, $requesterRight)) {
+        if (! $requester instanceof User || ! $requester->isActive() || ! AccountRights::stillHas($requester, AccessAdmin::allows(Organization::id(), $requester->id, $requesterRight))) {
             return 'Die antragstellende Person ist nicht mehr berechtigt. Den Antrag bitte ablehnen und neu stellen.';
         }
 
@@ -42,13 +44,21 @@ final class AssignmentApproval
         return TestMode::denial($actor, $target);
     }
 
+    /**
+     * In einer Sitzung über Ident nennt das Token nicht, seit wann das Recht gilt. Dort zählt, seit wann das Konto verknüpft
+     * ist; die Zuweisung selbst vergeben in Ident zwei Personen (#432, Auflage 1381).
+     */
     private static function approverSince(User $actor, int $days): bool
     {
+        if (RoleModel::viaIdent($actor)) {
+            return DB::table(Federation::TABLE)->where('issuer', IdentAccounts::issuer())->where('account_id', $actor->id)
+                ->where('linked_at', '<=', now()->subDays($days))->exists();
+        }
         $functions = array_values(array_filter(AccessFunctions::assignable(), fn (string $function): bool => AccessAdministration::grants($function, AccessAdministration::APPROVALS_APPROVE)));
         $now = now()->utc();
 
         return DB::table('access_assignments')->where('organization_id', Organization::id())->where('subject', $actor->id)
-            ->whereIn('function_role', $functions)->where('state', Assignments::ACTIVE)
+            ->whereIn('function_role', $functions)->where('state', Assignments::ACTIVE)->whereNull('dormant_at')
             ->where('valid_from', '<=', $now->copy()->subDays($days)->toDateTimeString())
             ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', $now->toDateTimeString()))
             ->where(DB::raw('coalesce(decided_at, created_at)'), '<=', $now->copy()->subDays($days)->toDateTimeString())->exists();

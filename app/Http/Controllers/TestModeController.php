@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccountRights;
+use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Demo\DemoMode;
 use App\Models\AccessLink;
@@ -15,6 +17,7 @@ use App\Transition\Access\AccessToken;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TransitionSession;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -170,6 +173,11 @@ final class TestModeController extends Controller
     /** Konto wechseln: KLP-Sitzung und Rücksprungadresse weg, Bestätigung (Step-up) nicht übernehmen. */
     private function switchSession(Request $request, User $user): void
     {
+        if (IdentRoles::session($request)) {
+            // Rollen und Bestätigung aus Ident gelten nie für ein anderes Konto; zurück geht es mit einer neuen Anmeldung dort (#432)
+            IdentLogin::forget($request);
+            StepUp::forget($request);
+        }
         $confirmed = $request->session()->get(TwoFactor::SESSION_CONFIRMED);
         $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
         Auth::guard('web')->login($user);

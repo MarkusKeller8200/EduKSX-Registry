@@ -106,10 +106,10 @@ final class IdentLinks
     {
         return match (true) {
             ! AccountRights::has($manager, 'users.manage') => 'Dafür fehlt Ihnen das Recht.',
-            $manager->is($target) && $target->isProtectedAccount() => 'Eigenes, geschütztes Konto: Eine neue Verknüpfung gibt nur der Betrieb frei, per Befehl mit Auftragsreferenz (registry:ident-freigeben). Selbst lösen können Sie im Personenmenü.',
+            $manager->is($target) && $target->hasProtectedRights() => 'Eigenes, geschütztes Konto: Eine neue Verknüpfung gibt nur der Betrieb frei, per Befehl mit Auftragsreferenz (registry:ident-freigeben). Selbst lösen können Sie im Personenmenü.',
             $manager->is($target) => 'Beim eigenen Konto löst und gibt frei nur eine andere Person der Administration. Selbst lösen können Sie im Personenmenü.',
             $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde melden sich nicht mit EduKSX-Ident an.',
-            $target->isProtectedAccount() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
+            $target->hasProtectedRights() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
             $target->ident_held === IdentHeld::DELETE => 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Bitte zuerst unter «Löschen» entscheiden.',
             default => TestMode::denial($manager, $target, 'two_factor'),
         };
@@ -185,6 +185,10 @@ final class IdentLinks
                 if (! $own) {
                     IdentityLinks::block((string) $issuer, $user->id);
                 }
+            }
+            if (IdentRoles::enabled()) {
+                // Rechte in Ident unbekannt: Die Löschung braucht weiter eine zweite Person (Auflagen 1340, 1382)
+                User::query()->whereKey($user->id)->toBase()->update(['protected_at' => now()]);
             }
             app(AccountAdministration::class)->endSessions($user, $keepSession);
             AccountLog::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [

@@ -19,6 +19,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Löschung sperrt es und wird unter Administration › System gemeldet, gelöscht wird nichts von selbst (#436). Vier Migrationen
   aus Core, nur neue Tabellen (`2026_11_14_000100`, `2026_12_18_030000`, `2026_12_18_040000`; `2026_12_22_000200` für
   spätere Abmeldungen von Ident ist noch ungenutzt, #434). Auflagen 1295–1312.
+- **Rollen aus EduKSX-Ident vorbereitet (#432):** Mit Ident gelten je Sitzung nur die Rollen und der zweite Faktor von
+  dort. Noch nicht einschaltbar; ohne Ident ändert sich nichts. Auflagen 1381–1383.
 - **Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe (#442):** Löst die Administration eine Verknüpfung, setzt sie den
   zweiten Faktor zurück oder ändert sie die E-Mail-Adresse, verknüpft die Person erst nach einer Freigabe neu (7 Tage
   gültig). Lösen und freigeben unter Administration › Benutzer, nie am eigenen Konto; geschützte Konten mit

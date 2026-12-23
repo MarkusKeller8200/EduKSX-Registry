@@ -4,7 +4,12 @@ namespace App\Access;
 
 use App\Models\User;
 use App\Providers\AppServiceProvider;
+use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\LocalStanding;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentAccounts;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -101,17 +106,29 @@ final class AccountRights
         return array_combine(array_keys($can), array_map(fn (string $ability): bool => $active && $can[$ability] && AppServiceProvider::abilityOffered($ability), array_keys($can)));
     }
 
-    /** @return Builder<User> aktive Konten mit der Funktion Schulleitung, nach Name */
+    /**
+     * Aktive Konten mit der Funktion Schulleitung, nach Name. Neben Ident zählt auch jedes verknüpfte Konto der Verwaltung Sek:
+     * Seine Rolle kennt nur die eigene Sitzung (#432 R15). Darum gibt diese Liste nie ein Recht.
+     *
+     * @return Builder<User>
+     */
     public static function schoolHeads(): Builder
     {
-        $heads = RoleModel::active() ? User::query()->whereKey(AccessFunctions::holders(self::PRINCIPAL)) : self::awake(User::query()->where('role', self::SCHOOL_HEAD));
+        $heads = RoleModel::active() ? User::query()->where(fn (Builder $q) => $q->whereKey(AccessFunctions::holders(self::PRINCIPAL))
+            ->when(AccessState::connected(), fn (Builder $q) => $q->orWhere(fn (Builder $q) => $q->whereIn('id', DB::table(Federation::TABLE)->where('issuer', IdentAccounts::issuer())->pluck('account_id'))
+                ->whereIn('role', User::STAFF_ROLES)->where('is_test_persona', false)))) : self::awake(User::query()->where('role', self::SCHOOL_HEAD));
 
         return $heads->whereNull('disabled_at')->orderBy('name')->orderBy('id');
     }
 
-    /** Funktion Schulleitung; ob das Konto aktiv ist, prüft die aufrufende Stelle. */
+    /** Funktion Schulleitung; ob das Konto aktiv ist, prüft die aufrufende Stelle. Bei einem verknüpften Konto zählt nur dessen eigene Sitzung. */
     public static function isSchoolHead(User $user): bool
     {
+        $roles = RoleModel::identRoles($user);
+        if ($roles !== null) {
+            return in_array(self::SCHOOL_HEAD, $roles, true);
+        }
+
         return RoleModel::active() ? in_array($user->id, AccessFunctions::holders(self::PRINCIPAL), true) : $user->role === self::SCHOOL_HEAD && ! RoleModel::dormant($user);
     }
 
@@ -157,10 +174,29 @@ final class AccountRights
         return in_array($user->role, User::ESCALATING_ROLES, true) || $user->role === User::TEST_ALL;
     }
 
+    /** Führt EduKSX-Ident die Rollen dieses Kontos (#432)? Dann sind sie ausserhalb seiner Sitzung unbekannt. */
+    public static function managedInIdent(User $user): bool
+    {
+        return AccessState::connected() && LocalStanding::isLinked($user->id);
+    }
+
+    /**
+     * Darf die antragstellende Person den Antrag beim Entscheid noch stellen? Bei Rollen aus Ident ist das ausserhalb ihrer Sitzung
+     * nicht erkennbar; geprüft wurde das Recht beim Antrag. Dann genügt ein aktives Konto ohne bekannte Sperre, auch aus Ident;
+     * entscheiden muss die zweite Person.
+     */
+    public static function stillHas(User $user, bool $known): bool
+    {
+        return $known || ($user->isActive() && self::managedInIdent($user) && ! AccessState::isBlocked($user->organization_id, AccessState::ACCOUNT, $user->id));
+    }
+
     /** Bezeichnung der Funktion für die Oberfläche. */
     public static function label(User $user): string
     {
         if (RoleModel::active() && ! $user->is_test_persona) {
+            if (self::managedInIdent($user)) {
+                return 'Rollen in EduKSX-Ident';   // kein Auszug aus Ident, auch nicht für die eigene Sitzung (#432 R13)
+            }
             $functions = array_map(AccessFunctions::label(...), RoleReturn::functions($user));
 
             return $functions !== [] ? implode(', ', $functions) : 'Ohne Funktion';

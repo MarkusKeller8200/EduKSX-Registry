@@ -43,6 +43,7 @@ final class SitemapTest extends TestCase
         '/verwaltung/rechte/rollen/{key}',
         // Verknüpfen mit EduKSX-Ident abbrechen: Weiterleitung (#430)
         '/anmelden/ident/abbrechen',
+        '/anmelden/ziel',   // leitet nur weiter (#432)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung

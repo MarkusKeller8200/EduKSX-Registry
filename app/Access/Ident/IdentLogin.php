@@ -59,6 +59,7 @@ final class IdentLogin
         if ($user instanceof User) {
             return redirect(HomeRoute::for($user))->with('status', 'Sie sind schon angemeldet. Zum Wechseln zuerst abmelden.');
         }
+        IdentRoles::assertLogin($identity);
 
         return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'));
     }

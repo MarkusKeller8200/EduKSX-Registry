@@ -145,7 +145,7 @@ final class AccountErasure
             ! self::isRequested($target) => 'Der Antrag auf Löschung ist erledigt oder verfallen.',
             $actor->is($target) => 'Über das eigene Konto entscheidet eine andere Person.',
             ! AccountRights::has($actor, 'roles.confirm') => 'Für diesen Schritt fehlt das Recht.',
-            ! $requester instanceof User || ! AccountRights::has($requester, 'users.manage') => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte neu beantragen.',
+            ! $requester instanceof User || ! AccountRights::stillHas($requester, AccountRights::has($requester, 'users.manage')) => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte neu beantragen.',
             $actor->is($requester) => 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.',
             RoleModel::active() => AssignmentApproval::blockReason($actor, $requester->id),   // Wartefrist ab der Zuweisung
             default => RoleRequests::secondPersonBlockReason($actor, $requester->id),

@@ -104,6 +104,18 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesI
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
     {
         $user = self::user($account);
+        if (! $request->routeIs('eduksx.federation.link.confirm') && IdentRoles::enabled()) {
+            // Ident hat den zweiten Faktor belegt (IdentRoles::assertLogin). Er gilt nicht als frische Bestätigung in der
+            // Registry: Die Anmeldung dort kann älter sein (#432 R9, R10)
+            app(TwoFactor::class)->forgetPending($request);
+            IdentLogin::completed($request);
+            $request->session()->forget([TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP]);
+            Auth::login($user);
+            $user->forceFill(['last_login_on' => today()])->save();
+
+            // Die Rollen aus dem Token gelten erst ab der nächsten Anfrage: Startziel dort bestimmen
+            return redirect()->intended(route('login.target'));
+        }
         if (! $request->routeIs('eduksx.federation.link.confirm')) {
             // der eigene zweite Faktor gilt weiter: angemeldet erst nach dem Code (TwoFactorController)
             $request->session()->put([TwoFactor::SESSION_PENDING_ID => $user->id, TwoFactor::SESSION_PENDING_AT => now()->getTimestamp()]);
@@ -123,6 +135,10 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesI
         LoginThrottle::clear($user->email, $request->ip());
         TwoFactorThrottle::clear($user, $request->ip());
         Mail::to($user->email)->queue(new AccountNoticeMail('ident_linked', $user->name));
+        if (IdentRoles::enabled()) {
+            // Beim Verknüpfen liegen weder Rollen noch Faktor aus Ident vor: einmal neu über Ident anmelden (#432)
+            return redirect()->route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]);
+        }
         Auth::login($user);
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, now()->getTimestamp());
         $user->forceFill(['last_login_on' => today()])->save();
@@ -152,7 +168,7 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesI
         IdentLinks::notify(self::user($account), $change);
     }
 
-    /** `ident.user.disabled`: sperren wie in der Administration; das letzte Konto der Administration bleibt. */
+    /** `ident.user.disabled`: sperren wie in der Administration; ohne Rollenmodell aus dem Core bleibt das letzte Konto der Administration. */
     public function lock(string $accountId): void
     {
         if (! self::block($accountId)) {

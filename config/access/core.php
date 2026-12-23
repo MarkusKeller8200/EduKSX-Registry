@@ -111,6 +111,7 @@ return [
             'audit' => true, 'elevated' => true,
         ]),
         'transition_students.write_ahv_sensitive' => $sensitive('AHV-Nummer importieren und bearbeiten (K3)'),
+        'transition_students.write_special_details' => $sensitive('Besondere Angaben der Gemeindeliste importieren (K5)'),
         'student_languages.export_protected' => $right('Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
             'audit' => true, 'elevated' => true, 'step_up' => true,
         ]),
@@ -153,7 +154,7 @@ return [
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected',
-            'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
+            'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
         ],
         // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
         'manager' => [

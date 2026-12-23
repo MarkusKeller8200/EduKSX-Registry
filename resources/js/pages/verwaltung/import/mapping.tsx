@@ -154,8 +154,9 @@ export default function ImportMapping({
                     und Spalten mit unklarem Namen wurden nicht gespeichert.
                     Fehlt eine andere Spalte, sie in der Datei eindeutig
                     benennen und die Liste neu hochladen. Sollen auch die
-                    genannten Angaben mitkommen, lädt sie eine Person mit diesem
-                    Recht hoch.
+                    genannten Angaben mitkommen, diesen Import verwerfen und die
+                    Liste von einer Person mit diesem Recht hochladen lassen:
+                    Bei schon erfassten Kindern trägt ein Import nichts nach.
                 </Alert>
             ) : null}
             {openCount > 0 ? (

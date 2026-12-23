@@ -10,7 +10,9 @@
 
 ## Umgesetzt
 
-> 2026-12-23: Sprache und Herkunft der Lernenden haben je ein eigenes Lese- und Exportrecht, nur noch für die Schulverwaltung für Lernende (#322, Pakete 5a bis 5d, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`). Der Import prüft das Schreibrecht je Feldgruppe, die Aufenthaltsbewilligung ist gelöscht und wird nicht mehr erfasst. Die Primarverwaltung sieht nur selbst erfasste, unveränderte Angaben; die Lieferung schliesst 30 Tage nach dem Liefertermin selbsttätig (5c). Im Formular steht keine AHV-Nummer mehr; die Klassenlehrperson trägt nur eine fehlende nach und sieht die Nationalität bis zum Abschluss der Klasse (5d, EduKSX-Architektur RS10, RS11). Auflagen 1419–1441. Status: Im Test.
+> 2026-12-23: Sprache und Herkunft der Lernenden haben je ein eigenes Lese- und Exportrecht, nur noch für die Schulverwaltung für Lernende (#322, Pakete 5a bis 5d, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`). Der Import prüft das Schreibrecht je Feldgruppe, die Aufenthaltsbewilligung ist gelöscht und wird nicht mehr erfasst. Die Primarverwaltung sieht nur selbst erfasste, unveränderte Angaben; die Lieferung schliesst 30 Tage nach dem Liefertermin selbsttätig (5c). Im Formular steht keine AHV-Nummer mehr; die Klassenlehrperson trägt nur eine fehlende nach und sieht die Nationalität bis zum Abschluss der Klasse (5d, EduKSX-Architektur RS10, RS11). Besondere Angaben importiert nur noch das Sekretariat (1432). Auflagen 1419–1441. Status: Im Test.
+>
+> 2026-12-23: Core 0.12.0-beta.6 übernommen, Plan für neue Konten aus EduKSX-Ident geschrieben (#432, C2); gebaut wird nach vier Entscheiden in EduKSX-Architektur. Keine Migration. Status: Offen.
 >
 > 2026-12-23: Core 0.12.0-beta.5 übernommen (#432): Wer ein Konto ändert, gibt dessen neue Verknüpfung nicht selbst frei (1442); Wartefrist der zweiten Person nach dem Tag aus Ident (1381); feste Rolle der Notfallkonten im Core. Zwei Migrationen mit leeren Spalten. Status: Im Test.
 >

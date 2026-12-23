@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Organization;
 use Closure;
 use EduKSX\Core\Access\Assignments;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use stdClass;
@@ -63,7 +64,7 @@ final class AssignmentNotice
     private static function states(): array
     {
         return DB::table('access_assignments')->where('organization_id', Organization::id())->whereIn('function_role', AccessFunctions::elevated())
-            ->get(['id', 'subject', 'function_role', 'state', 'basis'])->keyBy('id')->all();
+            ->get(['id', 'subject', 'function_role', 'state', 'basis', 'valid_from'])->keyBy('id')->all();
     }
 
     /** @param  'requested'|'granted'|'rejected'|'revoked'  $kind */
@@ -73,8 +74,15 @@ final class AssignmentNotice
         if (! $user instanceof User) {
             return;
         }
+        // Beginn eines Tages in UTC, wie ihn die Seite des Core speichert
+        $from = Carbon::parse($row->valid_from, 'UTC');
+        $effective = match (true) {
+            ! AccessFunctions::effective($row->function_role) => null,
+            $from->isFuture() => $from->format('d.m.Y'),
+            default => '',
+        };
         foreach (array_unique(array_filter([$user->email, RoleRequests::schoolHeadAddress()])) as $address) {
-            Mail::to($address)->queue(new AssignmentMail($kind, $user->name, AccessFunctions::label($row->function_role), (string) $row->basis, RoleModel::active()));
+            Mail::to($address)->queue(new AssignmentMail($kind, $user->name, AccessFunctions::label($row->function_role), (string) $row->basis, $effective));
         }
     }
 }

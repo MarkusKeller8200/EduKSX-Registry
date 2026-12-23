@@ -12,13 +12,18 @@ use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Access\RoleMappings;
 use EduKSX\Core\Access\RoleProposals;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 
@@ -142,9 +147,11 @@ final class RoleTakeoverTest extends TestCase
     {
         $this->prepare(released: false);
         config(['eduksx.access_state.local_production' => true]);
-        $this->app['env'] = 'production';
         try {
-            $this->as($this->owner)->withoutMiddleware(PreventRequestForgery::class)->post(self::RELEASE)->assertSessionHasErrors('schritt');
+            foreach (['production', 'prod'] as $name) {   // auch eine falsch benannte Produktion
+                $this->app['env'] = $name;
+                $this->as($this->owner)->withoutMiddleware(PreventRequestForgery::class)->post(self::RELEASE)->assertSessionHasErrors('schritt');
+            }
         } finally {
             $this->app['env'] = 'testing';
         }
@@ -194,7 +201,7 @@ final class RoleTakeoverTest extends TestCase
         $decide($office, ['bereich_typ' => 'school', 'bereich_wert' => 'x', 'grundlage' => 'SP-2026-7'])->assertSessionHasErrors('schritt');
         $decide($office, ['bereich_typ' => 'organization', 'grundlage' => 'SP-2026-7'])->assertSessionHasNoErrors();
         $this->assertSame(Assignments::REQUESTED, $this->state($office, 'administration.pupils'));
-        Mail::assertQueued(AssignmentMail::class, fn (AssignmentMail $mail): bool => $mail->kind === 'requested' && $mail->hasTo($office->email) && ! $mail->effective);
+        Mail::assertQueued(AssignmentMail::class, fn (AssignmentMail $mail): bool => $mail->kind === 'requested' && $mail->hasTo($office->email) && $mail->validFrom === null);
 
         $id = DB::table('access_assignments')->where('subject', $office->id)->value('id');
         $this->as($this->president)->get(self::ASSIGNMENTS)->assertOk()->assertSee($office->name);
@@ -224,9 +231,68 @@ final class RoleTakeoverTest extends TestCase
         $approve($this->president)->assertSessionHasErrors('schritt');
         $this->president->forceFill(['created_by_id' => null])->save();
 
+        // zurück auf «aus»: Anträge aus der Vorbereitung lassen sich nicht an diesen Regeln vorbei genehmigen
+        $this->stage(RoleModel::OFF);
+        $approve($recent)->assertSessionHasErrors('schritt');
+        $this->stage(RoleModel::PREPARE);
+
         $this->granter->forceFill(['disabled_at' => now()])->save();
         $approve($this->president)->assertSessionHasErrors('schritt');
         $this->assertSame(Assignments::REQUESTED, $this->state($target, 'administration.pupils'));
+    }
+
+    /** Auflage 1325: vor der Freigabe wüsste der Core nicht, dass die Funktion eine zweite Person braucht. */
+    public function test_vor_der_freigabe_nur_wer_freigibt(): void
+    {
+        $this->prepare(released: false);
+        [$admin, $owner] = User::factory()->count(2)->role('reader')->withTwoFactor()->create()->all();
+        $this->grant($this->granter, $admin, 'org_admin')->assertSessionHasErrors('schritt');
+        $this->assertNull($this->state($admin, 'org_admin'));
+        $this->grant($this->granter, $owner, 'governance.data_owner')->assertSessionHasNoErrors();
+        $this->assertSame(Assignments::ACTIVE, $this->state($owner, 'governance.data_owner'));
+        Mail::assertQueued(AssignmentMail::class, fn (AssignmentMail $mail): bool => $mail->kind === 'granted' && $mail->hasTo($owner->email) && $mail->validFrom === '');
+        $this->as($owner)->post(self::RELEASE)->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('access_manifest_releases')->where('state', 'requested')->count());
+    }
+
+    /** Auflage 1367: Die Einrichtung gibt nie das neue Manifest ohne zweite Person frei. */
+    public function test_erster_stand_nur_mit_dem_heutigen_manifest(): void
+    {
+        $this->stage(RoleModel::PREPARE);
+        $user = User::factory()->role('reader')->create();
+        $this->assertSame(1, Artisan::call('registry:halt-einrichten', ['kennung' => $user->id, '--auftrag' => 'SP-2026-1']));
+        foreach (['eduksx:erster-admin' => ['organisation' => Organization::id(), 'konto' => $user->id], 'eduksx:manifest-freigeben' => ['organisation' => Organization::id()]] as $command => $arguments) {
+            try {
+                Event::dispatch(new CommandStarting($command, new ArrayInput($arguments), new NullOutput));
+                $this->fail($command);
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('REGISTRY_ACCESS_CORE=aus', $e->getMessage());
+            }
+        }
+        $this->assertFalse(ManifestReleases::installed(Organization::id()));
+    }
+
+    public function test_veralteter_vorschlag_laesst_sich_nur_ablehnen(): void
+    {
+        $this->prepare();
+        $user = User::factory()->role('secretariat')->create();
+        Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7']);
+        $user->forceFill(['role' => 'reader'])->save();
+        $id = DB::table(RoleProposals::TABLE)->where('subject', $user->id)->value('id');
+        $this->as($this->granter)->post(self::PROPOSALS."/$id/bestaetigen", ['bereich_typ' => 'organization', 'grundlage' => 'SP-2026-7'])->assertSessionHasErrors('schritt');
+        $this->assertNull($this->state($user, 'administration.pupils'));
+        $this->as($this->granter)->post(self::PROPOSALS."/$id/ablehnen")->assertSessionHasNoErrors();
+    }
+
+    /** Primar-Funktionen erhalten nur Rollen, deren Rechte an die Gemeinde gebunden sind. */
+    public function test_zuordnung_gibt_primar_konten_keine_schulweiten_rechte(): void
+    {
+        $this->prepare();
+        $save = fn (array $roles) => $this->as($this->owner)->post('/verwaltung/rechte/zuordnung', ['lines' => [['role' => 'transition.administration', 'mode' => 'individual', 'roles' => $roles]]]);
+        $save(['primary_office', 'reader'])->assertRedirect('/verwaltung/rechte/zuordnung')->assertSessionHasErrors('schritt');
+        $this->assertSame(0, DB::table('access_mappings')->count());
+        $save(['primary_office', 'primary_staff_manager'])->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('access_mappings')->count());
     }
 
     /** Auflage 1325: Die Benutzerverwaltung vergibt niemand allein, auch nicht an sich selbst. */

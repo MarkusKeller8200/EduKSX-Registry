@@ -42,7 +42,7 @@ final class AccessReleaseController extends Controller
             'waiting' => AccessFunctions::pending() !== [],
             'functions' => $functions,
             'conditions' => RoleModel::openBeforeRelease(),
-            'blocked' => $this->blocked(),
+            'blocked' => RoleModel::releaseBlocked(),
             'open' => $open,
             'outdated' => $open !== null && ! $this->current($open),
             'requestable' => $allows(AccessAdministration::MAPPINGS_UPDATE),
@@ -53,7 +53,7 @@ final class AccessReleaseController extends Controller
     public function store(Request $request): RedirectResponse
     {
         ['organization' => $organization, 'account' => $account] = AccessAdmin::require($request, [AccessAdministration::MAPPINGS_UPDATE]);
-        if ($this->blocked()) {
+        if (RoleModel::releaseBlocked()) {
             return $this->back()->withErrors(['schritt' => 'Die Freigabe ist erst möglich, wenn die offenen Auflagen erfüllt sind.']);
         }
         try {
@@ -75,7 +75,7 @@ final class AccessReleaseController extends Controller
         abort_unless($user instanceof User, 403);
         if ($step === 'bestaetigen') {
             $problem = match (true) {
-                $this->blocked() => 'Die Freigabe ist erst möglich, wenn die offenen Auflagen erfüllt sind.',
+                RoleModel::releaseBlocked() => 'Die Freigabe ist erst möglich, wenn die offenen Auflagen erfüllt sind.',
                 ! $this->current($open) => 'Die Rechte haben sich seit dem Antrag geändert. Bitte die Freigabe neu beantragen.',
                 default => AssignmentApproval::blockReason($user, $open->requested_by_id, AccessAdministration::MAPPINGS_UPDATE),
             };
@@ -90,11 +90,6 @@ final class AccessReleaseController extends Controller
         }
 
         return $this->back()->with('status', $step === 'bestaetigen' ? 'Die Rechte sind freigegeben.' : 'Der Antrag ist abgelehnt.');
-    }
-
-    private function blocked(): bool
-    {
-        return app()->isProduction() && RoleModel::openBeforeRelease() !== [];
     }
 
     private function open(string $organization): ?stdClass

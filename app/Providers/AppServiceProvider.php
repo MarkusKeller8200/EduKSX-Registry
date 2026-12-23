@@ -32,6 +32,7 @@ use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
@@ -46,6 +47,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
@@ -190,6 +192,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Halt im Sicherheitsprotokoll (#415): wer auf den Seiten des Core handelt und welche Rollen dort wählbar sind
         AuditHoldArea::register();
+        // auch die Befehle des Core halten den ersten Stand des Manifests nur mit REGISTRY_ACCESS_CORE=aus fest (1367)
+        Event::listen(function (CommandStarting $event): void {
+            if (in_array($event->command, ['eduksx:erster-admin', 'eduksx:manifest-freigeben'], true) && ($problem = RoleModel::baselineProblem()) !== null) {
+                throw new RuntimeException($problem);
+            }
+        });
         ErasureRegister::onApply(AccountDeletion::REGISTER_KIND, AccountDeletion::reapply(...));   // #436
 
         // Anmeldung mit EduKSX-Ident, Sperren und Löschungen von dort (#430)

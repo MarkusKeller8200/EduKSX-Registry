@@ -68,7 +68,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und Schulleitung bei Funktionen mit erweiterten Rechten (Mailvorlage «Funktion zugewiesen oder entzogen»). Nach dem
   Entzug bleibt ein Konto 24 Stunden geschützt, neu auch bei den Rollen für den Halt. Es gelten weiter die bisherigen
   Rollen. Zwei Migrationen aus Core (`2026_12_18_001000`, `2026_12_18_002000`), Ablauf in `DEPLOY.md`. Auflagen 1325,
-  1326, 1328, 1364–1366.
+  1326, 1328, 1364–1370. Neue Zuweisungen prüfen jetzt auch den Testmodus: Testpersonen handeln nur für Testpersonen.
 - **Mail bei fälligen Überprüfungen (#425):** Offene jährliche Überprüfungen meldet eine Mail an die Organisations-Admins,
   überfällige Überprüfungen und Halte sowie die Sperre des letzten Organisations-Admins an Schulpräsidium,
   Informationssicherheit und Datenschutz. Offene Überprüfungen kommen höchstens einmal je Woche. Ohne zuständige Person geht sie an die

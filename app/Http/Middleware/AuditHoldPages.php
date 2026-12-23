@@ -6,6 +6,7 @@ use App\Access\AccessFunctions;
 use App\Access\AssignmentApproval;
 use App\Access\AssignmentNotice;
 use App\Access\AuditHoldArea;
+use App\Access\RoleTakeover;
 use App\Auth\TwoFactor;
 use App\Models\User;
 use App\Support\Organization;
@@ -13,6 +14,7 @@ use Closure;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Access\RoleMapping;
 use EduKSX\Core\Access\RoleProposals;
 use EduKSX\Core\Auth\StepUp;
 use Illuminate\Http\RedirectResponse;
@@ -90,12 +92,14 @@ final class AuditHoldPages
             $route === 'eduksx.access.assignments.store' => $this->newProblem($request, $user),
             $route === 'eduksx.access.assignment.step' && $request->route('step') === 'genehmigen' => $this->approvalProblem($request, $user),
             $route === 'eduksx.access.proposal.decide' && $request->route('step') === 'bestaetigen' => $this->proposalProblem($request, $user),
+            $route === 'eduksx.access.mapping.store' => $this->mappingProblem($request),
             $route === 'eduksx.access.version.step' && $request->route('step') === 'freigeben' => $this->versionProblem($request, $user),
             default => null,
         };
         if ($problem !== null) {
             return redirect()->to(match ($route) {
                 'eduksx.access.proposal.decide' => route('eduksx.access.proposals'),
+                'eduksx.access.mapping.store' => route('eduksx.access.mapping'),
                 'eduksx.access.version.step' => route('eduksx.access.version', ['id' => (string) $request->route('id')]),
                 default => route('eduksx.access.assignments'),
             })->withErrors(['schritt' => $problem]);
@@ -150,7 +154,8 @@ final class AuditHoldPages
             return 'Das Konto ist nicht mehr aktiv. Den Antrag bitte ablehnen.';
         }
         if (! AccessFunctions::open()) {
-            return null;
+            // während der Vorbereitung beantragt, danach zurück auf «aus»
+            return in_array($assignment->functionRole, AccessFunctions::assignable(), true) ? null : 'Diese Funktion lässt sich zurzeit nicht zuweisen.';
         }
         $requester = DB::table('access_assignments')->where('id', strtolower($id))->value('requested_by_id');
 
@@ -164,17 +169,32 @@ final class AuditHoldPages
     {
         $id = (string) $request->route('id');
         $proposal = Str::isUuid($id) && RoleProposals::installed()
-            ? DB::table(RoleProposals::TABLE)->where('id', strtolower($id))->where('organization_id', Organization::id())->first(['subject', 'role']) : null;
-        if ($proposal === null) {
-            return null;   // der Core antwortet mit 404
+            ? DB::table(RoleProposals::TABLE)->where('id', strtolower($id))->where('organization_id', Organization::id())->first(['subject', 'role', 'previous_role', 'state']) : null;
+        if ($proposal === null || $proposal->state !== RoleProposals::OPEN) {
+            return null;   // der Core antwortet
         }
         if ($request->input('bereich_typ') !== AuditHoldArea::SCOPE) {
             return 'Dieser Geltungsbereich lässt sich in der Registry nicht zuweisen.';
         }
         $target = $this->account($proposal->subject);
+        $problem = $target !== null && ! in_array($proposal->previous_role, RoleTakeover::previous($target), true)
+            ? 'Die bisherige Rolle hat sich seither geändert. Bitte den Vorschlag ablehnen und die Funktion unter «Zuweisungen» vergeben.'
+            : AccessFunctions::problem($target, (string) $proposal->role, $this->text($request, 'gueltig_bis'), $this->text($request, 'grundlage'))
+                ?? AssignmentApproval::testModeProblem($actor, $target);
 
-        return AccessFunctions::problem($target, (string) $proposal->role, $this->text($request, 'gueltig_bis'), $this->text($request, 'grundlage'))
-            ?? AssignmentApproval::testModeProblem($actor, $target);
+        // die Seite zeigt viele Vorschläge: Die Meldung nennt, welcher gemeint ist (WCAG 3.3.1)
+        return $problem !== null ? ($target->name ?? 'Gelöschtes Konto').', '.AccessFunctions::label((string) $proposal->role).': '.$problem : null;
+    }
+
+    private function mappingProblem(Request $request): ?string
+    {
+        foreach ((array) $request->input('lines') as $line) {
+            if (is_array($line) && is_string($line['role'] ?? null) && ($line['mode'] ?? null) === RoleMapping::INDIVIDUAL && ! AccessFunctions::allowsMapping($line['role'], (array) ($line['roles'] ?? []))) {
+                return '«'.AccessFunctions::label($line['role']).'» erhält nur Rollen für die eigene Primarschulgemeinde.';
+            }
+        }
+
+        return null;
     }
 
     /** Geänderte Zuordnung freigeben: unabhängige zweite Person. */

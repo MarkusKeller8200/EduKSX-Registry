@@ -100,7 +100,7 @@ die heute `read_personal` hat.
 
 | Punkt | Festlegung | Status |
 | --- | --- | --- |
-| Reihenfolge | Funktionen der Registry lassen sich erst nach der Freigabe des Manifests vergeben (1364) | Im Test |
+| Reihenfolge | Funktionen der Registry lassen sich erst nach der Freigabe des Manifests vergeben, auch weitere `org_admin` (1364, 1325) | Im Test |
 | `users.manage` | verlangt eine zweite Person (`approval`), damit `org_admin` niemand allein vergibt (1325) | Im Test |
 | Seite «Freigabe» | eigene Seite der Registry (`/verwaltung/rechte-freigabe`), weil der Core keine hat; «von selbst freigeben» gibt es nicht | Im Test |
 | Datenverantwortung | `governance.data_owner` ist wählbar. Sie darf nicht zugleich `org_admin` oder `ict.system_admin` haben (E47) | Im Test |

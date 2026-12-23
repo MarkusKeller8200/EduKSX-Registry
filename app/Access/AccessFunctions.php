@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Support\SchoolYear;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Access\RoleCatalog;
 use EduKSX\Core\Access\RoleMapping;
@@ -28,6 +29,12 @@ final class AccessFunctions
 
     /** Ohne erweiterte Rechte, wie heute «Bearbeiten» und die Primar-Konten: kein geschütztes Konto, keine Mitteilung. */
     private const PLAIN = ['administration.clerk', ...self::PRIMARY];
+
+    /** Rollen im Modul, deren Rechte an die eigene Gemeinde gebunden sind. */
+    private const PRIMARY_ROLES = ['primary_office', 'primary_staff_manager'];
+
+    /** Vergebbar vor der Freigabe des Manifests. */
+    private const BEFORE_RELEASE = ['board.president', 'governance.data_owner', 'governance.data_protection_officer', 'governance.security_officer'];
 
     private const HINTS = [
         'org_admin' => 'vergibt und entzieht Funktionen, verwaltet Konten',
@@ -151,12 +158,29 @@ final class AccessFunctions
 
     /**
      * Ohne Freigabe kennt der Core die Rechte der Funktion noch nicht und verlangte für heikle keine zweite Person. Darum
-     * zuerst die Freigabe; die Rollen für den Halt braucht es schon vorher.
+     * zuerst die Freigabe, auch für weitere `org_admin` (erhält «Benutzer verwalten», 1325). Schon vorher braucht es nur,
+     * wer die Freigabe beantragt und bestätigt oder einen Halt setzt; das neue Manifest gibt diesen keine Rechte.
      */
     public static function unreleased(string $function): ?string
     {
-        return ! in_array($function, AuditHoldArea::ROLES, true) && self::pending() !== []
+        return self::open() && ! in_array($function, self::BEFORE_RELEASE, true) && self::pending() !== []
             ? 'Zuerst die Rechte der Registry freigeben (Seite «Freigabe»).' : null;
+    }
+
+    /** Wirkt die Funktion schon heute auf den Seiten des Core, auch wenn noch die bisherigen Rollen gelten? */
+    public static function effective(string $function): bool
+    {
+        return RoleModel::active() || $function === Assignments::ORG_ADMIN || in_array($function, self::BEFORE_RELEASE, true);
+    }
+
+    /**
+     * Zuordnung der Schule: Eine Primar-Funktion erhält nur Rollen, deren Rechte an die eigene Gemeinde gebunden sind.
+     *
+     * @param  array<array-key, mixed>  $moduleRoles
+     */
+    public static function allowsMapping(string $function, array $moduleRoles): bool
+    {
+        return ! in_array($function, self::PRIMARY, true) || array_diff($moduleRoles, self::PRIMARY_ROLES) === [];
     }
 
     /** @return array<string, list<string>> Rechte, die auf eine Freigabe warten */

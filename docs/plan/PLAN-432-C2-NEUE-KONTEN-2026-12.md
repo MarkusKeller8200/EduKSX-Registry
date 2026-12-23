@@ -1,7 +1,7 @@
 # Plan: Neue Konten aus EduKSX-Ident (#432, Paket C2)
 
 Stand 2026-12-23. Setzt R7 und R8 aus `PLAN-432-IDENT-ROLLEN-2026-12.md` um (freigegeben), nach EduKSX-Architektur
-KONZEPT-ANMELDUNG FA8, VK1–VK14 und KONZEPT-ROLLEN GR5, GR6, GR11. Voraussetzung: `eduksx/core` 0.12.0-beta.10 (mit der
+KONZEPT-ANMELDUNG FA8, VK1–VK14 und KONZEPT-ROLLEN GR5, GR6, GR11. Voraussetzung: `eduksx/core` 0.12.0-beta.11 (mit der
 Sperre je Identität, EduKSX-Core #497).
 
 **Status:** Im Test, gebaut am 23.12.2026, Schalter aus. Zwei Datenschutzprüfungen vom 23.12.2026: «mit Auflagen» ([DATENSCHUTZ](../DATENSCHUTZ.md), 1442,
@@ -28,7 +28,7 @@ Anmeldung, nach einem Hinweis und eigener Bestätigung. Das Konto hat kein Passw
 | N10 | Rolle am Konto | Die Rolle aus Ident steht nie am Konto (GR11); die Spalte enthält den wirkungslosen Platzhalter `reader` wie beim Anlegen durch die Administration. Rechte kommen nur aus der Sitzung | Im Test |
 | N11 | Nachweis | `account.created` mit `via: ident`, ohne Name, Adresse und Kennung aus Ident; Mitteilung an die Adresse des Kontos. Name und Adresse stehen nie in Protokoll, Meldung oder Fehlertext | Im Test |
 | N12 | Fristen | Nach 12 Monaten ohne Anmeldung gesperrt und zur Prüfung vorgelegt (C1), auch solange sie verknüpft sind (1448). Gelöscht wird nie von selbst, nur nach Prüfung (#436) | Im Test |
-| N13 | Rolle fällt weg | Auslöser: Entzug, Austritt und Bestandsabgleich. Sitzungen enden und der Zugang ruht sofort; beim Abgleich folgt die Sperre nach der Bestätigung, frühestens nach 24 Stunden. Der Grund der Sperre steht am Konto (`users.lock_reason`: Rolle entfallen, ungenutzt; leer = von der Schule oder nach einer gemeldeten Löschung). Der strengere geht vor: Meldet Ident danach eine Löschung, wird der Grund geleert, und es gilt N8. «Rolle entfallen» und «ungenutzt» enden nur durch eine Anmeldung mit gültigem Token und einer Funktion nach N1; `audit_hold` oder eine Primar-Funktion allein genügt nicht, Entsperren von Hand ist abgewiesen. Die Person wird über Sperre, Frist und ihre Rechte benachrichtigt (1451) | Im Test |
+| N13 | Rolle fällt weg | Auslöser: Entzug, Austritt und Bestandsabgleich. Sitzungen enden und der Zugang ruht sofort; beim Abgleich folgt die Sperre nach der Bestätigung, frühestens nach 24 Stunden. Der Grund der Sperre steht am Konto (`users.lock_reason`: Rolle entfallen, ungenutzt; leer = von der Schule oder nach einer gemeldeten Löschung). Der strengere geht vor: Meldet Ident danach eine Löschung, wird der Grund geleert, und es gilt N8. «Rolle entfallen» und «ungenutzt» enden nur durch eine Anmeldung mit gültigem Token und einer Funktion nach N1, «Rolle entfallen» auch durch den Bestandsabgleich (1462); `audit_hold` oder eine Primar-Funktion allein genügt nicht, Entsperren von Hand ist abgewiesen. Die Person wird über Sperre, Frist und ihre Rechte benachrichtigt (1451) | Im Test |
 | N14 | Prüfung innert 90 Tagen | Die Frist zählt ab dem Beginn der Ruhe bzw. Sperre. Die Prüfung endet mit Löschung oder dem Entfernen des Personenbezugs, soweit Löschkonzept und Archivrecht nichts anderes verlangen. Bis dahin werden die Angaben nicht ausgewertet; der Name erscheint nur an Einträgen, die nachvollziehbar bleiben müssen. Danach meldet es die Registry der Schule, dem Betrieb nur als Zahl (1452). Höchstfrist im Konzept ZU PRÜFEN | Im Test |
 | N15 | Freigabe der Angaben | Name und Adresse liefert Ident nur, wenn die Schule die Zuordnung der Modulrollen freigegeben hat und ihr Datenschutzhinweis die Registry nennt; die Mitarbeitenden sind informiert, die Freigabe nennt die Aufgabe der Schule (GR3, GR11; Bedingungen im Konzept ZU PRÜFEN). Weist Ident ab, entsteht kein Konto | Offen |
 | N16 | Lernende | Funktionen der Registry gehen nie an Lernende; die Schule erklärt das mit der Freigabe. Wird ein solches Konto festgestellt: sofort sperren, löschen und die Schule informieren (GR7, 1453) | Offen |
@@ -45,7 +45,8 @@ Anmeldung, nach einem Hinweis und eigener Bestätigung. Das Konto hat kein Passw
 | N9 | Die Zahl nennen der Befehl und «System»; die Seite der Zuordnung gibt es bei zugeordneter Schule nicht | Im Test |
 | N13 | Der Grund steht bei allen Konten der Verwaltung Sek. Von Hand abgewiesen ist das Entsperren nur bei verknüpften Konten und zugeordneter Schule. Löst die Administration vorher die Verknüpfung eines Kontos mit eigenem Passwort, lässt es sich entsperren; es hat dann bis zur freigegebenen neuen Verknüpfung keine Rechte | Im Test |
 | N13 | Die Schule kann ein so gesperrtes Konto «dauerhaft sperren» (1457). Ein offener Löschantrag fällt mit der Rückkehr weg und steht im Protokoll, die antragstellende Person und die Schulleitung erhalten eine Mitteilung (1458) | Im Test |
-| N14 | Die 90 Tage zählen ab dem Beginn des Ruhens (`users.ident_rested_at`, EduKSX-Architektur #380, GR11). Meldet der Bestandsabgleich ein gesperrtes Konto wieder als zugewiesen, öffnet es die Registry noch nicht von selbst, sondern erst mit der nächsten Anmeldung über Ident; GR11 verlangt beides (Auflage 1462). Hält die Notbremse über 60 Tage, ist ein Konto überfällig, bevor es sich löschen lässt | Offen |
+| N14 | Die 90 Tage zählen ab dem Beginn des Ruhens (`users.ident_rested_at`, EduKSX-Architektur #380, GR11). Nennt der Bestandsabgleich eine Person wieder, deren Funktion weggefallen war, öffnet er das gesperrte Konto, und die Frist endet (`IdentReturn::wake()`, Auflage 1462, Core 0.12.0-beta.11); Sperren von Hand, nach 12 Monaten ohne Anmeldung und mit gemeldeter oder beantragter Löschung bleiben. | Im Test |
+| N14 | Hält die Notbremse über 60 Tage, ist ein Konto überfällig, bevor es sich löschen lässt | Offen |
 
 ## Entscheide in EduKSX-Architektur
 
@@ -71,7 +72,8 @@ der Steckbrief der Registry muss sie nennen (Offen).
 | Nach der Freigabe nur das bisherige Konto (VK4 a) | Im Test |
 | Neues Konto oder anderes Konto zu zweit freigeben (VK4 b und d, #477) | Offen |
 | 90 Tage ab dem Beginn des Ruhens (GR11) | Im Test |
-| `active` im Bestandsabgleich öffnet ein gesperrtes Konto und beendet die Prüffrist (GR11, 1462) | Offen |
+| `active` im Bestandsabgleich öffnet ein gesperrtes Konto und beendet die Prüffrist (GR11, 1462) | Im Test |
+| `active` ohne Funktion der Verwaltung Sek: Regel und Frist (1469, EduKSX-Architektur #388) | Offen |
 | ZU PRÜFEN geklärt: 90 Tage, 12 Monate für den Verweis, Bedingungen nach GR3, Gründe für «Behalten» | Offen |
 | Vor echten Daten zusätzlich 1319–1322, 1402, 1417, 1449 und die DSFA bzw. Vorabkontrolle | Offen |
 

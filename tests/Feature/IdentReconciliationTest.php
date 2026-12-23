@@ -3,14 +3,20 @@
 namespace Tests\Feature;
 
 use App\Access\AccountErasure;
+use App\Access\AccountRights;
 use App\Access\Ident\IdentAbsence;
+use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\Ident\IdentStatus;
+use App\Access\RoleRequests;
+use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
@@ -23,6 +29,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 use Tests\WithIdent;
@@ -203,6 +210,88 @@ final class IdentReconciliationTest extends TestCase
         $this->assertFalse($this->user->isActive());
     }
 
+    /** GR11, 1462: Nennt Ident die Person wieder, öffnet sich das Konto, und die Prüfung endet. */
+    public function test_nennt_ident_die_person_wieder_oeffnet_sich_das_gesperrte_konto(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        $this->assertSame([false, IdentReturn::ROLE_ENDED], [$this->user->refresh()->isActive(), $this->user->lock_reason]);
+
+        // Meldung nach Beginn des Laufs geht vor, auch wenn das Konto schon gesperrt war
+        $this->travel(1)->hours();
+        $run = CarbonImmutable::now('UTC');
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        $this->assertSame([], (new IdentAccounts)->wakeMemberships(Organization::id(), [$this->user->id], $run));
+        $this->assertSame([], (new IdentAccounts)->wakeMemberships((string) Str::uuid7(), [$this->user->id], $run->addDay()));
+
+        $this->travel(1)->hours();
+        $this->reconcile();
+        $this->user->refresh();
+        $this->assertSame([true, null, null, null], [$this->user->isActive(), $this->user->lock_reason, $this->user->ident_ended_at, $this->user->ident_rested_at]);
+        $this->assertFalse(AccountErasure::isOverdue($this->user));
+        $this->assertSame('reconciliation', json_decode((string) DB::table('security_events')->where('action', 'account.enabled')->sole()->details, true)['via'] ?? null);
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_role_returned');
+
+        // offen heisst nicht berechtigt: ohne Anmeldung über Ident keine Rechte
+        $this->assertFalse(AccountRights::has($this->user, 'users.manage'));
+        $this->reconcile();
+        Mail::assertQueued(AccountNoticeMail::class, 2);   // gesperrt und geöffnet, je einmal
+    }
+
+    /** @param  array<string, mixed>  $values */
+    #[DataProvider('closedReviews')]
+    public function test_andere_sperren_weckt_der_abgleich_nicht(array $values): void
+    {
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        DB::table('users')->where('id', $this->user->id)->update($values);
+        $this->travel(1)->hours();
+        $this->assertSame(0, IdentReconciliation::run()['pairs']);
+        $this->assertSame([], (new IdentAccounts)->wakeMemberships(Organization::id(), [$this->user->id], CarbonImmutable::now('UTC')));
+        $this->assertFalse($this->user->refresh()->isActive());
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function closedReviews(): array
+    {
+        return [
+            'dauerhaft oder von Hand gesperrt' => [['lock_reason' => null]],
+            '12 Monate ohne Anmeldung' => [['lock_reason' => IdentReturn::UNUSED]],
+            'Löschung gemeldet' => [['ident_held' => IdentHeld::DELETE, 'ident_held_at' => '2026-12-01 08:00:00']],
+            'Löschung beantragt' => [['deletion_requested_at' => now()->toDateTimeString(), 'deletion_reference' => '2026-9']],
+        ];
+    }
+
+    /** 1467: Ein verfallener Antrag auf Löschung beendet die Prüfung nicht; ohne Verknüpfung fragt und weckt niemand. */
+    public function test_verfallener_loeschantrag_haelt_das_konto_nicht_zu(): void
+    {
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        DB::table('users')->where('id', $this->user->id)->update(['deletion_requested_at' => now()->toDateTimeString(), 'deletion_reference' => '2026-9']);
+        $this->travel(RoleRequests::validDays() + 1)->days();
+        $link = (array) DB::table(Federation::TABLE)->sole();
+        DB::table(Federation::TABLE)->delete();
+        $this->assertSame([], (new IdentAccounts)->wakeMemberships(Organization::id(), [$this->user->id], CarbonImmutable::now('UTC')));
+        DB::table(Federation::TABLE)->insert($link);
+        $this->reconcile();
+        $this->assertTrue($this->user->refresh()->isActive());
+        $this->assertNull($this->user->deletion_requested_at);
+    }
+
+    public function test_geloescht_in_ident_gilt_auch_fuer_gesperrte_konten(): void
+    {
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->travel(1)->hours();
+        $this->reconcile();
+        $this->travel(25)->hours();
+        $this->reconcile();
+        $this->assertSame(1, IdentAbsence::reportDeleted());
+        $this->assertSame([IdentHeld::DELETE, null], [$this->user->refresh()->ident_held, $this->user->lock_reason]);
+        $this->status = [];
+        $this->travel(1)->hours();
+        $this->reconcile();
+        $this->assertFalse($this->user->refresh()->isActive());
+    }
+
     public function test_fehlende_zuweisung_ruht_und_sperrt_nach_bestaetigung(): void
     {
         $this->travelTo($rested = now()->startOfSecond());   // angehaltene Uhr: sonst wechselt die Sekunde zwischen Abgleich und Vergleich
@@ -230,9 +319,10 @@ final class IdentReconciliationTest extends TestCase
         $this->assertNull($this->user->ident_held);
         $this->assertDatabaseHas('security_events', ['action' => 'membership.removed_by_ident']);
 
-        // gesperrte Konten fragt der nächste Lauf nicht mehr an
+        // «unassigned» ändert am gesperrten Konto nichts mehr
         $this->travel(1)->days();
-        $this->assertSame(0, IdentReconciliation::run()['pairs']);
+        $this->reconcile();
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
         $this->travel(AccountErasure::days())->days();
         $this->assertTrue(AccountErasure::isDue($this->user));
 

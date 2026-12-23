@@ -58,6 +58,7 @@ use LogicException;
  * @property Carbon|null $created_at
  * @property int|null $emergency_no
  * @property Carbon|null $ident_only_at bei der ersten Anmeldung über Ident entstanden, ohne eigenes Passwort (#432 C2)
+ * @property Carbon|null $ident_ended_at letzte Meldung aus Ident zum Ende der Zugehörigkeit, solange das Konto deswegen gesperrt ist (#432, 1462)
  * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
  * @property 'role_ended'|'unused'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
@@ -167,6 +168,7 @@ class User extends Authenticatable
             'emergency_no' => 'integer',
             'ident_only_at' => 'datetime',
             'ident_rested_at' => 'datetime',
+            'ident_ended_at' => 'datetime',
         ];
     }
 
@@ -281,7 +283,7 @@ class User extends Authenticatable
                 return;
             }
             if ($user->disabled_at === null) {
-                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
+                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
 
                 return;
             }

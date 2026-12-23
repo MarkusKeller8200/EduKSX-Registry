@@ -383,6 +383,15 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
 | Anderes | Rückweg wie oben |
 
+## Update auf `eduksx/core` 0.12.0-beta.11 (#432)
+
+Status: Im Test.
+
+Der Core bringt keine Migration; die Registry ergänzt `2026_12_23_001000_add_ident_ended_at_to_users` (eine leere Spalte, läuft beim
+Start des Containers). Der Bestandsabgleich fragt danach auch Konten an, die gesperrt sind, weil die Funktion in Ident wegfiel, und
+öffnet sie, sobald Ident die Person wieder nennt. Mails mit eigenem Text unter Einstellungen › Mail bleiben unverändert: Bei «Gesperrt,
+weil die Funktion in EduKSX-Ident wegfiel» den Satz zum Wiederöffnen prüfen.
+
 ## Update auf `eduksx/core` 0.12.0-beta.10 (#432)
 
 Status: Im Test.

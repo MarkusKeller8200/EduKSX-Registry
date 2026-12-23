@@ -16,7 +16,6 @@ use Symfony\Component\HttpFoundation\Response;
  * Routen von eduksx/core für die Anmeldung mit EduKSX-Ident, wenn schon jemand angemeldet ist (#430):
  *
  * - Die Bestätigungsseite ist gesperrt: Sonst wechselte die Sitzung auf das dort bestätigte Konto.
- * - Anfragen an die Kontoverwaltung nimmt die Registry noch nicht an, weil sie niemand bearbeiten kann (#477, Auflage 1463).
  * - Scheitert die Rückkehr, führt der Core auf die Anmeldeseite; dorthin kommt eine angemeldete Person nicht. Darum zur
  *   Startseite mit Hinweis.
  * - Abmelden über die Route des Core beendet zuerst die Sitzung bei Escola (Auflage 156), wie `/abmelden`.
@@ -27,7 +26,6 @@ final class IdentSession
 
     public function handle(Request $request, Closure $next): Response
     {
-        abort_if($request->routeIs('eduksx.federation.link.request'), 404);
         $user = $request->user();
         if ($user instanceof User && $request->routeIs('eduksx.federation.link', 'eduksx.federation.link.confirm')) {
             $request->session()->forget(FederatedLogin::SESSION);

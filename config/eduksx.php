@@ -274,6 +274,7 @@ return [
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
         'profile_claims' => [],
+        'link_requests' => false,               // Anfragen an die Kontoverwaltung: erst mit der Seite dazu (#477, Auflage 1463)
         'backchannel_logout' => false,          // Abmeldung von Ident an die Registry: folgt mit #434
         'link_view' => 'auth.ident-link',
         'account_view' => 'auth.ident-konto',

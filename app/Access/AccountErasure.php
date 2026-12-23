@@ -8,6 +8,7 @@ use App\Mail\AccountDeletionMail;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
+use EduKSX\Core\Events\IdentReconciliation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -194,6 +195,7 @@ final class AccountErasure
             }
             $locked->forceFill(['ident_held' => null, 'ident_held_at' => null])->save();
             IdentLinks::dissolve($locked, AccountAdministration::actor($actor), via: 'kept');
+            IdentReconciliation::forgetAccount($locked->id);   // sonst ruhte der Zugang weiter (#431)
             AccountLog::record('account.kept', $locked->organization_id, ['user_id' => $locked->id], $reference, AccountAdministration::actor($actor));
         });
     }

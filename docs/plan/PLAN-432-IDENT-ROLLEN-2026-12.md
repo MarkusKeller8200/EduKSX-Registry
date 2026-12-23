@@ -102,7 +102,7 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 | Anmeldung ohne belegten Faktor abweisen (R9): zulässig nach KONZEPT-ANMELDUNG §4 FA2, erst nach gültiger Anmeldung bei Ident, gleiche Meldung mit und ohne Konto, `login.failed` mit festem Code | EduKSX-Architektur #329 | 🟢 Erledigt |
 | Sekretariat zu `administration.pupils` statt `administration.clerk` (MX20) | EduKSX-Architektur #329 | 🟢 Erledigt |
 | Zuweisungen in Ident auf test durchspielen, Manifest der Registry freigeben | EduKSX-Ident #36 | Im Test |
-| Bestandsabgleich: einziger Auslöser für «keine Zuweisung mehr», dazu verpasste Entzüge | #431 | Offen – vor Paket C |
+| Bestandsabgleich: einziger Auslöser für «keine Zuweisung mehr», dazu verpasste Entzüge | #431 | Im Test (gebaut) |
 | Etappe 1 auf prod nicht allein einschalten: MX5 und MX7 gelten, sobald Ident angeschlossen ist | PR 429, Plan 430 Abschnitt 3 | Offen |
 
 ## 7. Offene Punkte

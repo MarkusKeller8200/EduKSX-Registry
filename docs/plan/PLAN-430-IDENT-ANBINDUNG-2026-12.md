@@ -37,7 +37,7 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 
 | Punkt | Issue | Status |
 | --- | --- | --- |
-| Bestandsabgleich mit Ident (verpasste Sperren, Stand nach einer Wiederherstellung) | #431 | Offen |
+| Bestandsabgleich mit Ident (verpasste Löschungen und Entzüge, Stand nach einer Wiederherstellung) | #431 ([Plan 431](PLAN-431-BESTANDSABGLEICH-2026-12.md)) | Im Test |
 | Rollen, Organisation, neue Konten aus dem Token | #432 | Offen |
 | Konten der Primar-Verwaltung | #433 ([Plan 433](PLAN-433-PRIMAR-IDENT-2026-12.md)) | Im Test |
 | Back-Channel-Logout | #434 | Offen |

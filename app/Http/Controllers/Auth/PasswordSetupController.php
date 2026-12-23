@@ -47,7 +47,7 @@ class PasswordSetupController extends Controller
     {
         abort_unless($request->hasValidSignature(), 403, 'Der Link ist abgelaufen oder ungültig.');
         $account = User::query()->personal()->find($id);
-        if (! $account instanceof User || ! $account->isActive()) {
+        if (! $account instanceof User || ! $account->mayEnter()) {
             abort(403, 'Der Link ist abgelaufen oder ungültig.');
         }
         abort_unless(hash_equals(AccountAdministration::passwordVersion($account), (string) $request->query('v')), 403, 'Der Link wurde schon benutzt.');

@@ -24,6 +24,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Wo es schon freigegeben ist, braucht es eine neue Freigabe. Die Plattform-ID einer Gemeinde ist je Schule eindeutig (Migration
   `2026_12_23_000500`), Änderungen stehen im Sicherheitsprotokoll. Mit echten Daten bleiben diese Konten
   gesperrt (1402). Auflagen 1398–1405.
+- **Bestandsabgleich mit EduKSX-Ident (#431):** Führt Ident die Schule, fragt die Registry täglich nach, ob es verknüpfte Konten dort noch
+  gibt und ob sie eine Funktion in der Registry haben. Wenn nicht, ruht der Zugang sofort; bestätigt es ein späterer Lauf, ist das Konto
+  gesperrt, und die Schule entscheidet über die Löschung. Stand unter System und Benutzer. Ab Werk aus, Einrichtung in
+  `DEPLOY.md`; Migration `2026_12_18_140000`, neue Befehle `registry:ident-geloeschte-melden` und
+  `registry:ident-nach-wiederherstellung`. Auflagen 1410–1417.
 - **Schule EduKSX-Ident zuordnen (#433, Teil 2):** Der Organisations-Admin sieht unter Administration › Benutzer › «Zuordnung zu Ident»,
   welche Konten ihre Rechte verlieren, und bestätigt die Anzahl. Der Betrieb ordnet die Schule danach mit `registry:ident-zuordnung` zu
   oder hebt es wieder auf; beides beendet alle Sitzungen und geht als Mitteilung an die Schulleitung (neue Mailvorlage). Ohne

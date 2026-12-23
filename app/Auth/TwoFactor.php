@@ -136,7 +136,7 @@ final class TwoFactor
         }
         $user = User::query()->find($id);
         // über EduKSX-Ident begonnen (#430): die Verknüpfung muss noch gelten, und Ident allein richtet nie einen Faktor ein
-        if ($user === null || ! $user->isActive() || (IdentLogin::awaiting($request) && ! IdentLogin::accepts($user))) {
+        if ($user === null || ! $user->mayEnter() || (IdentLogin::awaiting($request) && ! IdentLogin::accepts($user))) {
             $this->forgetPending($request);
             IdentLogin::forget($request);
 

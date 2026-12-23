@@ -205,6 +205,11 @@ export default function UsersIndex({
                                                         : 'in Ident gesperrt'}
                                                 </span>
                                             ) : null}
+                                            {user.ident_paused ? (
+                                                <span className="block text-sm text-muted-foreground">
+                                                    Zugang ruht
+                                                </span>
+                                            ) : null}
                                             {user.deletion_due ? (
                                                 <span className="block text-sm text-muted-foreground">
                                                     Löschung prüfen

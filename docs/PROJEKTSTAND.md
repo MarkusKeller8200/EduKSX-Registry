@@ -12,6 +12,8 @@
 
 > 2026-12-23: Core 0.12.0-beta.3 übernommen (#432): eigener Hinweis bei fehlendem zweitem Faktor aus EduKSX-Ident; eine ungültige Einrichtung von Ident fängt der Core nun auch selbst ab. Keine Migration. Status: Im Test.
 >
+> 2026-12-23: Bestandsabgleich mit EduKSX-Ident (#431): verpasste Löschungen und Entzüge werden täglich nachgeholt; der Zugang ruht sofort, gesperrt wird nach Bestätigung, gelöscht nur nach Prüfung durch die Schule. Ab Werk aus. Auflagen 1410–1417. Status: Im Test.
+>
 > 2026-12-23: Schule EduKSX-Ident zuordnen (#433, Teil 2): Liste und Bestätigung durch den Organisations-Admin, Ausführen und Rückweg mit `registry:ident-zuordnung`, Mitteilung an die Schulleitung. Nur ohne echte Daten. Auflagen 1397, 1401, 1406–1409. Status: Im Test.
 >
 > 2026-12-23: Konten der Primar-Verwaltung über EduKSX-Ident (#433, Teil 1): verknüpfen wie die Sek; Funktionen aus Ident gelten nur für die Gemeinde des Kontos (Plattform-ID) und höchstens bis Ende Schuljahr. Das Manifest braucht eine neue Freigabe. Auflagen 1397–1405. Status: Im Test.

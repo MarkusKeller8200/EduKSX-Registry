@@ -416,7 +416,7 @@ Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt
 
 Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung, zusätzlich zum lokalen Login. Konten der
 Primar-Verwaltung sind mit echten Daten noch gesperrt (1402). Vor
-dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen, schon vor dem Einschalten
+dem Echtbetrieb sind die Auflagen 1296, 1306, 1307, 1311, 1414 und 1417 zu erfüllen, schon vor dem Einschalten
 ausserhalb von test 1335 und 1336 (Testliste #442 abgehakt) und 1377 (`docs/DATENSCHUTZ.md`).
 
 1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
@@ -440,7 +440,23 @@ die Verknüpfung, verknüpft die Person erst nach einer Freigabe neu: Administra
 «Anmeldung mit EduKSX-Ident», 7 Tage gültig. Für geschützte Konten per Befehl, mit Auftrag der Schule:
 `registry:ident-freigeben <E-Mail> --auftrag=<Geschäftsnummer>`.
 
-**Wöchentlich prüfen** (Administration, bis #431 steht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
+**Bestandsabgleich (#431):** holt verpasste Löschungen und Entzüge nach, sobald Ident die Schule führt; vorher und für Konten der
+Primar-Verwaltung fragt die Registry nicht nach. Vor der Zuordnung einrichten:
+
+1. In Ident die Schule der Registry zuordnen und den Bestandsabgleich einschalten. Fehlt die Zuordnung dort, gelten alle Konten der
+   Schule als ausgetreten.
+2. In Ident ein eigenes Dienst-Token für die Registry mit dem Scope `ident:accounts.status` ausstellen. Projektverantwortliche:r trägt
+   es selbst ein.
+3. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_RECONCILIATION_TOKEN` und `EDUKSX_IDENT_RECONCILIATION=true` setzen, migrieren, neu starten.
+4. Nach der Zuordnung einmal von Hand: `eduksx:bestandsabgleich`. System zeigt danach den letzten erfolgreichen Lauf.
+
+Meldet «System» ungewöhnlich viele Abweichungen: `eduksx:bestandsabgleich --status` zeigt die Kennung des Laufs. Mit der Schule klären,
+dann `--freigeben` oder `--verwerfen`, je mit `--lauf=… --person=<Konto-ID> --grund=…`. Ruht der Zugang zu Unrecht bei vielen Konten:
+Ursache in Ident beheben und `eduksx:bestandsabgleich` erneut starten; die Ruhe endet mit diesem Lauf (wurde Ident selbst zurückgespielt, mit dem übernächsten). Kommt niemand mehr hinein, helfen
+die Notfallkonten. Dauerhaft ausschalten: Schalter leeren, dann
+`eduksx:bestandsabgleich --vermerke-aufheben --person=… --grund=…`, sonst bleibt der Zugang ruhender Konten zu.
+
+**Wöchentlich prüfen** (Administration; der Bestandsabgleich meldet in Ident gesperrte Konten nicht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
 Zustellungen in Ident.
 
 **Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Von Anmeldungen über Ident
@@ -480,7 +496,7 @@ Status: Im Test, nur ohne echte Daten. Danach vergibt nur noch Ident die Funktio
 
 1. **Vorbereiten, bevor `REGISTRY_IDENT_ROLES` gesetzt ist:** Alle verknüpfen ihr Konto. In Ident Organisations-Admin (die Registry kann es nicht prüfen, ohne ihn verwaltet danach niemand die Konten), zwei Personen
    für den Halt und die genehmigende Stelle zuweisen und die Rechte der Registry freigeben. Zwei Notfallkonten bereitstellen (unten).
-   Funktionsadresse der Schulleitung setzen, offene Anträge auf einen Halt entscheiden.
+   Bestandsabgleich einschalten (oben). Funktionsadresse der Schulleitung setzen, offene Anträge auf einen Halt entscheiden.
 2. **Bestätigen:** Der Organisations-Admin öffnet Administration › Benutzer › «Zuordnung zu Ident», prüft, wer seine Rechte verliert,
    tippt die Anzahl und nennt die Geschäftsnummer. Die Bestätigung gilt 7 Tage und nur, solange die Liste gleich bleibt.
 3. `registry:ident-zuordnung pruefen` auf dem Server. Steht nichts im Weg, `REGISTRY_IDENT_ROLES` einschalten (Abschnitt oben)
@@ -644,6 +660,9 @@ docker compose exec -T app php artisan up
 cd /docker/<instanz>
 docker compose stop app worker scheduler
 docker compose exec -T db pg_restore --clean --if-exists --no-owner -U registry -d registry < <abzug>.dump
+docker compose run --rm --entrypoint php app artisan migrate --force
+docker compose run --rm --entrypoint php app artisan registry:ident-nach-wiederherstellung   # Auflage 1413: Anmeldung über Ident erst nach einem Abgleich
+# mit Anmeldung über Ident: Instanz geschlossen halten, bis der Abgleich von Hand nach docs/BETRIEB-SCHULE.md § 6 erledigt ist
 docker compose up -d
 docker compose exec -T app php artisan registry:loeschfristen     # Auflage 920: Löschfristen sofort anwenden
 ```

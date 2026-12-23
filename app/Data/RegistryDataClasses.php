@@ -72,6 +72,17 @@ final class RegistryDataClasses
                 'released_until' => self::I,
                 'unclear_since' => self::I,
             ],
+            // Vermerke aus dem Bestandsabgleich (#431): keine Kennung aus Ident
+            'ident_reconciliation_marks' => [
+                'id' => self::I,
+                'account_id' => self::I,
+                'organization_id' => self::I,
+                'status' => self::I,
+                'state_id' => self::I,
+                'run_id' => self::I,
+                'first_seen_at' => self::I,
+                'recount' => self::I,
+            ],
             // Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Personendaten Mitarbeitende wie
             // users.name; Notiz ohne Angaben zu Kindern, Gesundheit oder Beurteilungen (Auflage 431)
             'primary_office_profiles' => [

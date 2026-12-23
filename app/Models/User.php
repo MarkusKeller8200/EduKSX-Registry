@@ -6,6 +6,7 @@ use App\Access\AccountLog;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\EmergencyAccounts;
+use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Models\Concerns\BelongsToOrganization;
@@ -171,6 +172,12 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->disabled_at === null;
+    }
+
+    /** Aktiv, und der Zugang ruht nicht nach dem Bestandsabgleich mit EduKSX-Ident (#431). Für jede Anmeldung und jede Anfrage. */
+    public function mayEnter(): bool
+    {
+        return $this->isActive() && ! IdentAbsence::pauses($this);
     }
 
     /** Notfallkonto (#432 R21, {@see EmergencyAccounts}): gehört keiner Person und hat nie Rechte der Schule. */

@@ -1,0 +1,295 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Access\AccountErasure;
+use App\Access\Ident\IdentAbsence;
+use App\Access\Ident\IdentHeld;
+use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentRoles;
+use App\Access\Ident\IdentStatus;
+use App\Models\SendingMunicipality;
+use App\Models\User;
+use App\Support\Organization;
+use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Testing\FakeIdent;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RoleModelFixtures;
+use Tests\TestCase;
+use Tests\WithIdent;
+
+/** Bestandsabgleich mit EduKSX-Ident (#431). */
+final class IdentReconciliationTest extends TestCase
+{
+    use RefreshDatabase, RoleModelFixtures;
+    use WithIdent { setUp as setUpIdent; }
+
+    private const STATE = '019a0000-0000-7000-8000-0000000000f1';
+
+    /** @var array<string, string> Kennung bei Ident → Status, sonst active */
+    private array $status = [];
+
+    private bool $down = false;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        $this->setUpIdent();
+        Mail::fake();
+        config(['session.driver' => 'database', 'eduksx.ident_reconciliation' => [
+            'enabled' => true, 'ident_url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0002', 'hourly' => false, 'delete_unknown' => false,
+        ]]);
+        $this->user = User::factory()->role('editor')->withTwoFactor()->create(['password' => 'Ein-langes-Passwort-xyz']);
+        $this->linkIdent($this->user, 'fake-sub-0001');
+        $this->identAnswers();
+        $this->led();
+    }
+
+    private function identAnswers(): void
+    {
+        Http::fake(['ident.eduksx.invalid/api/v1/accounts/status' => fn (Request $request) => $this->down ? Http::response('', 503) : Http::response([
+            'issuer' => FakeIdent::ISSUER, 'state_id' => self::STATE, 'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'),
+            'accounts' => array_map(fn (array $pair): array => $pair + ['status' => $this->status[$pair['subject']] ?? 'active'], $request->data()['accounts']),
+        ])]);
+    }
+
+    /** Rollenmodell und Ident ein, die Schule ist zugeordnet. */
+    private function led(): void
+    {
+        $this->switchOn();
+        config([IdentRoles::SWITCH => ['enabled' => true, 'url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0001']]);
+        IdentRoles::apply();
+        IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
+    }
+
+    private function reconcile(): void
+    {
+        $this->assertSame('ok', IdentReconciliation::run()['result']);
+    }
+
+    private function passwordLogin(): bool
+    {
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
+        return ! $this->post('/anmelden', ['email' => $this->user->email, 'password' => 'Ein-langes-Passwort-xyz'])->baseResponse->getSession()?->has('errors');
+    }
+
+    public function test_verpasste_loeschung_sperrt_sofort_und_wird_nach_bestaetigung_der_schule_vorgelegt(): void
+    {
+        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+
+        $this->assertDatabaseCount('sessions', 0);
+        $this->assertFalse($this->user->refresh()->mayEnter());
+        $this->assertTrue($this->user->isActive());   // noch keine Sperre des Kontos
+        $this->assertSame([$this->user->id => IdentAbsence::UNKNOWN], IdentAbsence::open());
+        $this->artisan('registry:ident-geloeschte-melden')->assertSuccessful();
+        $this->assertNull($this->user->refresh()->ident_held);
+
+        // 24 Stunden allein genügen nicht, es braucht einen weiteren Lauf
+        $this->travel(25)->hours();
+        $this->artisan('registry:ident-geloeschte-melden')->assertSuccessful();
+        $this->assertNull($this->user->refresh()->ident_held);
+        $this->reconcile();
+        $this->artisan('registry:ident-geloeschte-melden')->expectsOutputToContain('Neu gemeldet: 1')->assertSuccessful();
+        $this->assertSame(IdentHeld::DELETE, $this->user->refresh()->ident_held);
+        $this->assertFalse($this->user->isActive());
+
+        // jeder weitere Lauf bleibt ruhig, gelöscht ist nichts
+        $this->travel(1)->days();
+        $this->reconcile();
+        $this->artisan('registry:ident-geloeschte-melden')->expectsOutputToContain('Neu gemeldet: 0')->assertSuccessful();
+        $this->assertDatabaseHas('users', ['id' => $this->user->id]);
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $this->user->id]);
+    }
+
+    public function test_nennt_ident_die_person_wieder_endet_nur_die_ruhe(): void
+    {
+        $this->assertTrue($this->passwordLogin());
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        $this->assertFalse($this->passwordLogin());
+        $this->actingAs($this->login($this->user))->get('/admin/benutzer')->assertRedirect();
+
+        $this->status = [];
+        $this->travel(1)->days();
+        $this->reconcile();
+        $this->assertTrue($this->user->refresh()->mayEnter());
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+    }
+
+    public function test_eigene_sperre_der_registry_bleibt(): void
+    {
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        $this->user->forceFill(['disabled_at' => now()])->save();
+        $this->status = [];
+        $this->travel(1)->days();
+        $this->reconcile();
+        $this->assertFalse($this->user->refresh()->isActive());
+    }
+
+    public function test_fragt_erst_wenn_ident_die_schule_fuehrt(): void
+    {
+        IdentTransitions::release(Organization::id());
+        $this->status['fake-sub-0001'] = 'removed';
+        $this->assertSame(0, IdentReconciliation::run()['pairs']);
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+        $this->assertDatabaseMissing('security_events', ['action' => 'membership.suspended_by_reconciliation']);
+        $this->assertStringContainsString('sobald EduKSX-Ident die Schule führt', array_column(IdentStatus::checks(), 'text', 'name')['Bestandsabgleich']);
+    }
+
+    public function test_nach_wiederherstellung_ohne_gepruefte_konten_kein_erfolg(): void
+    {
+        IdentTransitions::release(Organization::id());
+        $this->artisan('registry:ident-nach-wiederherstellung')->expectsOutputToContain('Kein Konto geprüft')->assertExitCode(2);
+        Http::assertNothingSent();
+    }
+
+    public function test_befehl_setzt_ein_ruhendes_konto_nicht_zurueck(): void
+    {
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        $this->artisan('registry:konto-anlegen', ['email' => $this->user->email, '--zuruecksetzen' => true, '--auftrag' => '2026-431'])
+            ->expectsOutputToContain('Der Zugang ruht')->assertFailed();
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $this->user->id]);
+    }
+
+    public function test_uebertraegt_nur_kennung_und_schule(): void
+    {
+        $this->reconcile();
+        Http::assertSent(fn (Request $request): bool => $request->data()['accounts'] === [['subject' => 'fake-sub-0001', 'organization_id' => Organization::id()]]);
+        $this->assertSame(0, DB::table('security_events')->where('details', 'like', '%fake-sub-0001%')->count());
+    }
+
+    public function test_von_hand_gesperrtes_konto_wird_ohne_bestaetigung_nicht_als_geloescht_gemeldet(): void
+    {
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        $this->user->forceFill(['disabled_at' => now()])->save();
+        $this->status = [];
+        $this->travel(25)->hours();
+        $this->reconcile();
+        $this->assertSame(0, IdentAbsence::reportDeleted());
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+        $this->assertNull($this->user->refresh()->ident_held);
+    }
+
+    public function test_loesen_der_verknuepfung_waehrend_der_ruhe_sperrt_das_konto(): void
+    {
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        IdentTransitions::release(Organization::id());   // sonst braucht die Administration eine Anmeldung über Ident
+        $admin = $this->account('org_admin');
+        $this->assertStringContainsString('ruht', (string) IdentLinks::managementProblem($admin, $this->user));
+
+        $this->user->refresh()->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->save();
+        $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $this->user->id]);
+        $this->travel(1)->days();
+        $this->reconcile();
+        $this->assertFalse($this->user->refresh()->mayEnter());
+        $this->assertFalse($this->user->isActive());
+    }
+
+    public function test_fehlende_zuweisung_ruht_und_sperrt_nach_bestaetigung(): void
+    {
+        $this->status['fake-sub-0001'] = 'unassigned';
+        $this->reconcile();
+        $this->assertFalse($this->user->refresh()->mayEnter());
+        $this->assertTrue($this->user->isActive());
+        $this->assertSame([$this->user->id => IdentAbsence::UNASSIGNED], IdentAbsence::open());
+
+        $this->travel(25)->hours();
+        $this->reconcile();
+        $this->assertFalse($this->user->refresh()->isActive());
+        $this->assertNull($this->user->ident_held);
+        $this->assertDatabaseHas('security_events', ['action' => 'membership.removed_by_ident']);
+
+        // gesperrte Konten fragt der nächste Lauf nicht mehr an
+        $this->travel(1)->days();
+        $this->assertSame(0, IdentReconciliation::run()['pairs']);
+        $this->travel(AccountErasure::days())->days();
+        $this->assertTrue(AccountErasure::isDue($this->user));
+    }
+
+    public function test_primar_konten_fragt_der_abgleich_nicht_an(): void
+    {
+        $this->user->forceFill(['role' => User::PRIMARY_OFFICE, 'sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
+        $this->linkIdent($this->user, 'fake-sub-0001');   // der Wechsel der Rolle hat die Verknüpfung gelöst
+        $this->status['fake-sub-0001'] = 'removed';
+        $this->assertSame(0, IdentReconciliation::run()['pairs']);
+        $this->assertTrue($this->user->refresh()->mayEnter());
+    }
+
+    public function test_notbremse_haelt_die_meldung_zurueck(): void
+    {
+        for ($i = 2; $i <= 5; $i++) {
+            $this->linkIdent(User::factory()->role('editor')->create(), 'fake-sub-000'.$i);
+            $this->status['fake-sub-000'.$i] = 'unknown';
+        }
+        $this->assertTrue(IdentReconciliation::run()['held']);
+        $this->travel(25)->hours();
+        IdentReconciliation::run();
+        $this->assertSame(0, IdentAbsence::reportDeleted());
+        $this->assertCount(4, IdentAbsence::open());   // der Zugang ruht trotzdem
+    }
+
+    public function test_behalten_beendet_die_ruhe(): void
+    {
+        $admin = User::factory()->role('admin')->withTwoFactor()->create();
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        $this->travel(25)->hours();
+        $this->reconcile();
+        $this->assertSame(1, IdentAbsence::reportDeleted());
+
+        app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-431');
+        $this->user->refresh()->forceFill(['disabled_at' => null])->save();
+        $this->assertTrue($this->user->mayEnter());
+    }
+
+    public function test_nach_dem_zurueckspielen_bleibt_ident_zu_bis_ein_lauf_gelingt(): void
+    {
+        $this->reconcile();
+        $this->down = true;
+        $this->artisan('registry:ident-nach-wiederherstellung')->assertFailed();
+        $this->assertTrue(IdentReconciliation::restorePending());
+        $this->viaIdent()->assertRedirect('/anmelden');
+        $this->assertGuest();
+        $this->assertTrue($this->passwordLogin());   // die eigene Anmeldung bleibt
+
+        $this->down = false;
+        $this->reconcile();
+        $this->assertFalse(IdentReconciliation::restorePending());
+    }
+
+    public function test_system_und_benutzerliste_zeigen_den_stand(): void
+    {
+        $text = fn (): string => array_column(IdentStatus::checks(), 'text', 'name')['Bestandsabgleich'];
+        $this->assertStringContainsString('Noch kein erfolgreicher Lauf', $text());
+        $this->status['fake-sub-0001'] = 'unknown';
+        $this->reconcile();
+        $this->assertStringContainsString('Ruhende Konten: 1.', $text());
+        $this->assertStringNotContainsString($this->user->name, $text());
+
+        IdentTransitions::release(Organization::id());   // sonst braucht die Administration eine Anmeldung über Ident
+        $admin = $this->account('org_admin');
+        $this->actingAs($this->login($admin))->get('/admin/benutzer/'.$this->user->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('account.ident_paused', 'unknown')->where('account.disabled', false));
+
+        config(['eduksx.ident_reconciliation.enabled' => false]);
+        $this->assertStringContainsString('Ausgeschaltet', $text());
+        $this->assertFalse($this->user->refresh()->mayEnter());   // ausgeschaltet hebt nichts auf
+    }
+}

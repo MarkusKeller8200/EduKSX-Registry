@@ -15,7 +15,7 @@ use App\Support\HomeRoute;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Data\Actor;
-use EduKSX\Core\Federation\AccountLifecycle;
+use EduKSX\Core\Federation\AccountReconciliation;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\AuthMode;
 use EduKSX\Core\Federation\FederationFailed;
@@ -37,7 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
  */
-final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks, ModeAccounts
+final class IdentAccounts implements AccountReconciliation, AccountResolver, ManagesIdentityLinks, ModeAccounts
 {
     public function find(string $accountId): ?User
     {
@@ -226,13 +226,66 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesI
         }
     }
 
-    /** Nicht abonniert, solange die Registry die Organisationen selbst führt (#432). */
+    /**
+     * Austritt oder keine Zuweisung mehr, vom Bestandsabgleich bestätigt (#431, #432 R12): sperren. Gelöscht wird frühestens
+     * 30 Tage danach und nur nach Prüfung durch die Schule (#436). Ohne Wirkung, solange die Registry die Funktionen führt.
+     */
     public function removeMembership(string $accountId, string $organizationId): void
     {
-        throw new LogicException('Zugehörigkeiten aus Ident sind noch nicht angebunden.');
+        $user = $this->find($accountId);
+        if ($user !== null && self::here($user, $organizationId) && IdentAbsence::counts($user)) {
+            self::block($accountId);   // im neuen Rollenmodell ohne Ausnahme für das letzte Konto der Administration
+        }
     }
 
-    /** Nicht abonniert, siehe {@see removeMembership()}. */
+    /**
+     * Angefragt werden nur Konten, für die jede Antwort zählt ({@see IdentAbsence::counts()}): Der Core merkt «removed» immer an,
+     * ohne das Modul zu fragen. Mitgezählt wären es falsche Einträge, und die Notbremse hielte echte Löschungen zurück.
+     * Gesperrte Konten haben keinen Zugang und bleiben weg, ausser ein «unknown» ist offen: Es braucht die Bestätigung oder
+     * fällt weg, wenn Ident die Person wieder nennt.
+     *
+     * @return array<string, list<string>>
+     */
+    public function memberships(array $accountIds): array
+    {
+        $out = [];
+        $unknown = array_flip(IdentAbsence::unknown($accountIds));
+        foreach (User::query()->whereKey($accountIds)->get() as $user) {
+            if (isset($unknown[$user->id]) || ($user->isActive() && IdentAbsence::counts($user))) {
+                $out[$user->id] = [(string) $user->organization_id];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Solange die Registry die Funktionen führt, zählt die fehlende Zuweisung in Ident nicht (BA10). */
+    public function hasLocalAssignment(string $accountId, string $organizationId): bool
+    {
+        $user = $this->find($accountId);
+
+        return $user !== null && ! IdentAbsence::counts($user);
+    }
+
+    /** Schritt 1: Sitzungen beenden. Den Zugang hält danach der Vermerk des Core an ({@see IdentAbsence::pauses()}). */
+    public function suspend(string $accountId, ?string $organizationId): void
+    {
+        $user = $this->find($accountId);
+        if ($user !== null && ($organizationId === null || (self::here($user, $organizationId) && IdentAbsence::counts($user)))) {
+            app(AccountAdministration::class)->endSessions($user);
+            RoleRequests::expireRequestedBy($user);
+        }
+    }
+
+    /** Der Vermerk fällt weg, mehr war nicht gesetzt. */
+    public function release(string $accountId, ?string $organizationId): void {}
+
+    private static function here(User $user, string $organizationId): bool
+    {
+        return strtolower((string) $user->organization_id) === strtolower($organizationId);
+    }
+
+    /** Nicht abonniert: Die Registry gehört zu genau einer Schule. */
     public function removeOrganization(string $organizationId): void
     {
         throw new LogicException('Organisationen aus Ident sind noch nicht angebunden.');

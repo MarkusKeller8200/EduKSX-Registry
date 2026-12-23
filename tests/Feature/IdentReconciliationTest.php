@@ -210,10 +210,23 @@ final class IdentReconciliationTest extends TestCase
         $this->assertFalse($this->user->refresh()->mayEnter());
         $this->assertTrue($this->user->isActive());
         $this->assertSame([$this->user->id => IdentAbsence::UNASSIGNED], IdentAbsence::open());
+        $rested = now()->startOfSecond();
 
+        // GR11: Auch das Ruhen ohne Sperre zählt
+        $this->travel(AccountErasure::REVIEW_DAYS - 1)->days();
+        $this->assertSame(0, IdentAbsence::overdue());
+        $this->travel(2)->days();
+        $this->assertSame(1, IdentAbsence::overdue());
+        $this->travelTo($rested);
+
+        // hält die Notbremse oder beginnt die Bestätigung neu, bleibt der Beginn des Ruhens
+        $this->travel(10)->days();
+        DB::table(IdentReconciliation::MARKS)->update(['first_seen_at' => now('UTC')]);
         $this->travel(25)->hours();
         $this->reconcile();
         $this->assertFalse($this->user->refresh()->isActive());
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+        $this->assertTrue($rested->equalTo($this->user->ident_rested_at));
         $this->assertNull($this->user->ident_held);
         $this->assertDatabaseHas('security_events', ['action' => 'membership.removed_by_ident']);
 
@@ -222,6 +235,14 @@ final class IdentReconciliationTest extends TestCase
         $this->assertSame(0, IdentReconciliation::run()['pairs']);
         $this->travel(AccountErasure::days())->days();
         $this->assertTrue(AccountErasure::isDue($this->user));
+
+        // GR11: 90 Tage ab dem Beginn des Ruhens, nicht ab der Sperre
+        $this->travelTo($rested->copy()->addDays(AccountErasure::REVIEW_DAYS)->subHour());
+        $this->assertFalse(AccountErasure::isOverdue($this->user));
+        $this->travel(2)->hours();
+        $this->assertTrue(AccountErasure::isOverdue($this->user));
+        $this->user->forceFill(['disabled_at' => null])->save();
+        $this->assertNull($this->user->refresh()->ident_rested_at);
     }
 
     public function test_primar_konten_fragt_der_abgleich_nicht_an(): void

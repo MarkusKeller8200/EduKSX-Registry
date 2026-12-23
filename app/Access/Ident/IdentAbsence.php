@@ -2,11 +2,13 @@
 
 namespace App\Access\Ident;
 
+use App\Access\AccountErasure;
 use App\Models\User;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Events\IdentReconciliation;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,6 +38,27 @@ final class IdentAbsence
     public static function counts(User $user): bool
     {
         return ! $user->isPrimaryOffice() && IdentRoles::leads();
+    }
+
+    /** Seit wann ruht das Konto? Ein Neubeginn der Bestätigung (`first_seen_at`) verschiebt den Beginn nicht. */
+    public static function since(User $user): ?Carbon
+    {
+        if (! IdentReconciliation::installed()) {
+            return null;
+        }
+        $scopes = [IdentReconciliation::ACCOUNT_SCOPE, ...(self::counts($user) ? [Organization::id()] : [])];
+        $since = DB::table(IdentReconciliation::MARKS)->where('account_id', $user->id)->whereIn('organization_id', $scopes)->min('created_at');
+
+        return is_string($since) ? Carbon::parse($since, 'UTC')->setTimezone(config('app.timezone')) : null;
+    }
+
+    /** Konten, die seit über 90 Tagen ruhen, ohne gesperrt zu sein, z. B. weil die Notbremse hält (GR11, Auflage 1461). */
+    public static function overdue(): int
+    {
+        $open = array_keys(self::open());
+
+        return $open === [] ? 0 : User::query()->whereKey($open)->get()
+            ->filter(fn (User $user): bool => self::since($user)?->addDays(AccountErasure::REVIEW_DAYS)->isPast() ?? false)->count();
     }
 
     /** @return array<string, 'unknown'|'unassigned'> ruhende, nicht gesperrte Konten: Konto-ID → Grund */

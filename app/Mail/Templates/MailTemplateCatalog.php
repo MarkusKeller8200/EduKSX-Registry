@@ -48,7 +48,7 @@ final class MailTemplateCatalog
         'anzahl' => ['Anzahl offene Überprüfungen', '4'],
         'neu_gesperrt' => ['Anzahl in den letzten 7 Tagen gesperrte Konten', '2'],
         'zu_pruefen' => ['Anzahl gesperrte Konten, deren Löschung zu prüfen ist', '3'],
-        'ueberfaellig' => ['Anzahl Konten aus EduKSX-Ident, seit über 90 Tagen gesperrt und nicht geprüft', '1'],
+        'ueberfaellig' => ['Anzahl Konten aus EduKSX-Ident, deren Prüffrist von 90 Tagen abgelaufen ist', '1'],
         'zugang' => ['Persönlicher Link mit Gültigkeit und Hinweis «nicht weiterleiten»', "https://registry.example/zugang/AbC123\n\nDer Link gilt bis 15.06.2027 und nur einmal. Bitte leiten Sie diese E-Mail nicht weiter."],
         'link' => ['Link zur Seite in Registry', 'https://registry.example/seite'],
         'gueltig_bis' => ['Link gültig bis', '15.06.2027, 18:00 Uhr'],
@@ -220,7 +220,7 @@ final class MailTemplateCatalog
             ]),
             'konten-faellig' => self::entry(MailGroup::Account, 'Gesperrte Konten prüfen', 'Schulleitung', 'Wöchentlich, wenn in den letzten 7 Tagen Konten gesperrt wurden oder die Löschung gesperrter Konten zu prüfen ist. Ohne Namen.', 'secondary', ['neu_gesperrt', 'zu_pruefen', 'ueberfaellig'], $one(
                 'Registry: gesperrte Konten prüfen',
-                "Guten Tag\n\nStand der gesperrten Konten der Schulverwaltung in der Registry:\n\nIn den letzten 7 Tagen gesperrt: {neu_gesperrt}\nFrist abgelaufen, Löschung zu prüfen: {zu_pruefen}\nKonten aus EduKSX-Ident, seit über 90 Tagen gesperrt und noch nicht geprüft: {ueberfaellig}\n\nBitte lassen Sie die Administration unter «Benutzer» prüfen, ob diese Konten gelöscht oder entsperrt werden. Konten, deren Funktion in EduKSX-Ident weggefallen ist, öffnen sich nur mit einer neuen Anmeldung dort.\n\nFreundliche Grüsse\n{signatur}",
+                "Guten Tag\n\nStand der gesperrten Konten der Schulverwaltung in der Registry:\n\nIn den letzten 7 Tagen gesperrt: {neu_gesperrt}\nFrist abgelaufen, Löschung zu prüfen: {zu_pruefen}\nKonten aus EduKSX-Ident, Prüffrist von 90 Tagen abgelaufen: {ueberfaellig}\n\nBitte lassen Sie die Administration unter «Benutzer» prüfen, ob diese Konten gelöscht oder entsperrt werden. Konten, deren Funktion in EduKSX-Ident weggefallen ist, öffnen sich nur mit einer neuen Anmeldung dort.\n\nFreundliche Grüsse\n{signatur}",
             )),
             'mailversand-geaendert' => self::entry(MailGroup::Account, 'E-Mail-Versand geändert', 'Schulleitung', 'Wenn die Technik etwas am E-Mail-Versand ändert (nur im neuen Rollenmodell). Der Text ist fest.', 'secondary', [], $one(
                 'E-Mail-Versand der Registry geändert',

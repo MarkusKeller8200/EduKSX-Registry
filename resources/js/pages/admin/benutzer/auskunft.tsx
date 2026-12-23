@@ -77,7 +77,7 @@ export default function AccountDisclosure({
                     {section.entries.map((entry, index) => (
                         <dl
                             key={index}
-                            className="grid gap-x-6 border-t border-border pt-3 first:border-t-0 first:pt-0 gap-y-1 text-sm sm:grid-cols-[minmax(14rem,2fr)_3fr]"
+                            className="grid gap-x-6 gap-y-1 border-t border-border pt-3 text-sm first:border-t-0 first:pt-0 sm:grid-cols-[minmax(14rem,2fr)_3fr]"
                         >
                             {entry.map((row) => (
                                 <div key={row.label} className="contents">

@@ -25,6 +25,7 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use Carbon\CarbonImmutable;
 use Closure;
+use Database\Factories\UserFactory;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Federation\AccountOffer;
@@ -530,7 +531,13 @@ final class IdentNewAccountsTest extends TestCase
 
         $this->ident->subject = 'fake-sub-0001';
         $this->assertTrue(IdentLinks::releaseByCommand($user, null, 'Test'));
-        $this->viaIdent()->assertRedirect(route('eduksx.federation.account'));
+        // nach der Freigabe nur das bisherige Konto (VK4 a): keine Hinweisseite und kein anderes Konto
+        $this->viaIdent()->assertRedirect(route('eduksx.federation.link'));
+        $other = $this->account('administration.pupils');
+        $this->post(route('eduksx.federation.link.confirm'), ['login' => $other->email, 'password' => UserFactory::PASSWORD, 'code' => $this->code($other)])->assertRedirect('/anmelden');
+        $this->assertFalse(IdentityLinks::isLinked($other->id));
+        $this->assertGuest();
+        $this->assertSame(1, DB::table(IdentityLinks::BLOCKED_IDENTITIES)->count());
 
         // Freigabe abgelaufen: wieder zu, auch nach einem Schlüsselwechsel mit dem Vorgänger
         $this->travel(8)->days();
@@ -558,6 +565,12 @@ final class IdentNewAccountsTest extends TestCase
         app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8');
         $this->assertFalse(IdentityLinks::isLinked($user->id));
         $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
+
+        // festgehalten, wer behalten hat, bis zur Löschung des eigenen Kontos (1464)
+        $involved = fn (): mixed => json_decode((string) DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->sole()->involved_ids, true);
+        $this->assertSame([$admin->id], $involved());
+        $admin->delete();
+        $this->assertSame([], $involved());
     }
 
     /** 1458 */

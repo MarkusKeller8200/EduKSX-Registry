@@ -223,6 +223,9 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
 
     public function linkChanged(Authenticatable $account, string $provider, string $change): void
     {
+        if ($change !== 'released' && $change !== 'unlinked') {
+            throw new LogicException('Bestätigen, neues und anderes Konto bietet die Registry noch nicht an (#477).');   // eigene Mitteilung nötig
+        }
         IdentLinks::notify(self::user($account), $change);
     }
 

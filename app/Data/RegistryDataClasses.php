@@ -76,6 +76,20 @@ final class RegistryDataClasses
                 'released_until' => self::I,
                 'unclear_since' => self::I,
                 'triggered_by_ids' => self::P,
+                'involved_ids' => self::P,
+                'released_to_id' => self::I,
+            ],
+            // Anfragen an die Kontoverwaltung (Core #500); leer, bis die Registry den Weg anbietet (#477, Auflage 1463)
+            'identity_link_requests' => [
+                'id' => self::I,
+                'issuer' => self::I,
+                'identity_key' => self::P,
+                'code_key' => self::P,
+                'account_id' => self::I,
+                'target_id' => self::I,
+                'decision' => self::I,
+                'requested_at' => self::P,
+                'expires_at' => self::I,
             ],
             // Gelöste Identitäten zur Sperre (#432, Auflage 1455): nur ein HMAC der Kennung
             'identity_link_block_identities' => [

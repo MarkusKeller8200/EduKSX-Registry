@@ -206,7 +206,7 @@ final class IdentLinks
     public static function noteMandator(User $user, User $person): void
     {
         foreach (array_keys(IdentityLinks::blocks($user->id)) as $issuer) {
-            IdentityLinks::block((string) $issuer, $user->id, $person->id);
+            IdentityLinks::block((string) $issuer, $user->id, $person->id, involved: [$person->id]);
         }
     }
 
@@ -262,17 +262,20 @@ final class IdentLinks
             in_array($via, ['kept', 'converted'], true) => $actor->id,   // «Behalten» und Umstellen sind Anlässe wie eine Änderung (VK14 a, c)
             default => null,
         };
+        // Wer gelöst oder den Anlass gegeben hat, entscheidet später nicht (VK4 b); null = nicht bekannt, dann niemand aus der Administration
+        $by = $changedBy ?? ($actor?->type === 'user' ? $actor->id : null);
+        $involved = $by !== null ? [$by] : null;
         // Ohne Verknüpfung fragt der Bestandsabgleich nicht mehr nach und die Ruhe fiele weg (#431)
         $paused = ! $own && $via !== 'kept' && IdentAbsence::pauses($user);
         // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)
-        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own, $paused, $changedBy): bool {
+        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own, $paused, $changedBy, $involved): bool {
             // nicht IdentityLinks::forgetAccount(): das hebt auch die Sperre auf
             // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
             $withdrawn = $own ? 0 : self::withdrawRelease($user);
             $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->get(['id', 'issuer', 'subject']);
             if ($changedBy !== null) {
                 foreach (array_keys(IdentityLinks::blocks($user->id)) as $issuer) {
-                    IdentityLinks::block((string) $issuer, $user->id, $changedBy);
+                    IdentityLinks::block((string) $issuer, $user->id, $changedBy, involved: $involved);
                 }
             }
             $by = $actor ?? ($changedBy !== null ? new Actor('user', $changedBy) : Actor::system());
@@ -292,8 +295,8 @@ final class IdentLinks
             foreach ($links as $link) {
                 IdentityLinks::drop((string) $link->id);   // meldet es dem Core, der Sperren aus Ident behält (Core #442)
                 if (! $own) {
-                    // mit der Identität: Bis zur Freigabe entsteht für sie auch kein neues Konto (VK4, 1444); gespeichert wird nur ein HMAC
-                    IdentityLinks::block((string) $link->issuer, $user->id, $changedBy, (string) $link->subject);
+                    // mit der Identität: Sie passt danach nur noch zu diesem Konto, auch nach der Freigabe (VK4 a, 1444); gespeichert wird nur ein HMAC
+                    IdentityLinks::block((string) $link->issuer, $user->id, $changedBy, (string) $link->subject, involved: $involved);
                 }
             }
             if (IdentRoles::enabled()) {

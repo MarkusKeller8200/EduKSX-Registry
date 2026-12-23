@@ -489,6 +489,14 @@ final class IdentLoginTest extends TestCase
     }
 
     /** VK14, Auflage 1442: Wer das Konto geändert hat, gibt die neue Verknüpfung nicht selbst frei. */
+    public function test_anfragen_an_die_kontoverwaltung_sind_zu(): void
+    {
+        $this->viaIdent()->assertRedirect(self::LINK);
+        $this->post(route('eduksx.federation.link.request'))->assertNotFound();   // niemand könnte sie bearbeiten (#477, 1463)
+        $this->assertDatabaseEmpty('identity_link_requests');
+        $this->get(self::LINK)->assertOk();
+    }
+
     public function test_wer_das_konto_aendert_gibt_nicht_selbst_frei(): void
     {
         $lea = $this->person();
@@ -498,6 +506,7 @@ final class IdentLoginTest extends TestCase
         $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->assertStringContainsString($admin->id, (string) DB::table(IdentityLinks::BLOCKS)->sole()->triggered_by_ids);
+        $this->assertSame([$admin->id], json_decode((string) DB::table(IdentityLinks::BLOCKS)->sole()->involved_ids, true));   // entscheidet auch später nicht (VK4 b)
 
         $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasErrors(['ident' => IdentLinks::RELEASE_BY_OTHER]);
         $this->get("/admin/benutzer/{$lea->id}")->assertInertia(fn (Assert $p) => $p->where('ident.problem', null)->where('ident.release_problem', IdentLinks::RELEASE_BY_OTHER));

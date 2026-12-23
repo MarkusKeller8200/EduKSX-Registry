@@ -48,14 +48,20 @@ final class Purposes
             ],
             // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336)
             'identity_link_blocks' => [
-                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller, Zeitpunkte und wer das Konto geändert oder nach einer gemeldeten Löschung behalten hat (diese Person gibt nicht frei); keine Kennung aus Ident',
+                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller, Zeitpunkte und wer das Konto geändert oder nach einer gemeldeten Löschung behalten hat (gibt nicht frei); dazu, wer gelöst oder freigegeben hat (entscheidet später nicht über ein neues oder anderes Konto; bis #477 nur festgehalten, weil es sich nicht nachholen lässt); keine Kennung aus Ident',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto; die Konto-ID der ändernden Person zusätzlich mit der Löschung ihres eigenen Kontos',
+                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto; die Konto-ID dieser Personen zusätzlich mit der Löschung ihres eigenen Kontos',
+                'proposal' => true,
+            ],
+            'identity_link_requests' => [
+                'purpose' => 'Anfrage einer Person an die Benutzerverwaltung, wenn sie ihr bisheriges Konto nicht selbst bestätigen kann: Prüfwerte der Kennung aus Ident und des Codes, Konto und Entscheid. Bleibt leer, solange die Registry diesen Weg nicht anbietet (#477)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'bis zur neuen Verknüpfung, mit dem Konto, höchstens 7 Tage (täglicher Lauf)',
                 'proposal' => true,
             ],
             // Gelöste Identitäten zur Sperre (#432, Auflage 1455)
             'identity_link_block_identities' => [
-                'purpose' => 'Für eine gelöste Verknüpfung mit EduKSX-Ident entsteht bis zur Freigabe kein neues Konto: Konto, Aussteller und Verweis auf die Kennung aus Ident, nur als Prüfwert mit eigenem Schlüssel; dient nur dieser Sperre',
+                'purpose' => 'Eine gelöste Anmeldung bei EduKSX-Ident lässt sich nur wieder mit dem bisherigen Konto verknüpfen, auch nach der Freigabe; ein neues oder anderes ist ausgeschlossen, bis das bisherige gelöscht oder die Frist abgelaufen ist: Konto, Aussteller und Verweis auf die Kennung aus Ident, nur als Prüfwert mit eigenem Schlüssel; dient nur dieser Sperre',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'bis zur neuen Verknüpfung nach einer Freigabe, mit dem Konto, spätestens 12 Monate nach dem Lösen (täglicher Lauf; Frist ZU PRÜFEN)',
                 'proposal' => true,

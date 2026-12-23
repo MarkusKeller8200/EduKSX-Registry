@@ -1,7 +1,7 @@
 # Plan: Neue Konten aus EduKSX-Ident (#432, Paket C2)
 
 Stand 2026-12-23. Setzt R7 und R8 aus `PLAN-432-IDENT-ROLLEN-2026-12.md` um (freigegeben), nach EduKSX-Architektur
-KONZEPT-ANMELDUNG FA8, VK1–VK14 und KONZEPT-ROLLEN GR5, GR6, GR11. Voraussetzung: `eduksx/core` 0.12.0-beta.9 (mit der
+KONZEPT-ANMELDUNG FA8, VK1–VK14 und KONZEPT-ROLLEN GR5, GR6, GR11. Voraussetzung: `eduksx/core` 0.12.0-beta.10 (mit der
 Sperre je Identität, EduKSX-Core #497).
 
 **Status:** Im Test, gebaut am 23.12.2026, Schalter aus. Zwei Datenschutzprüfungen vom 23.12.2026: «mit Auflagen» ([DATENSCHUTZ](../DATENSCHUTZ.md), 1442,
@@ -40,7 +40,7 @@ Anmeldung, nach einem Hinweis und eigener Bestätigung. Das Konto hat kein Passw
 | N1 | `reader` zählt zu den Funktionen der Verwaltung Sek; ein Test verlangt, dass jede neue Rolle eingeordnet wird | Im Test |
 | N3 | Angefragt wird `name` statt Vor- und Nachname, weil die Registry nur einen Anzeigenamen führt | Im Test |
 | N8 | Feste Gründe für «Behalten» (1454) fehlen noch | Offen |
-| N3 | Vor dem Update auf Core 0.12.0-beta.9 gelöste Verknüpfungen sperren nur das Konto, nicht die Identität. Nach der Freigabe lässt die Registry noch ein zweites Konto zu; entschieden ist: nur das bisherige, ein neues erst nach Löschung oder ausdrücklicher Freigabe (EduKSX-Architektur #380, VK4 a und b; Baustein im Core fehlt) | Offen |
+| N3 | Vor dem Update auf Core 0.12.0-beta.9 gelöste Verknüpfungen sperren nur das Konto, nicht die Identität. Seit 0.12.0-beta.10 gilt nach der Freigabe nur das bisherige Konto (VK4 a). Neues Konto auf ausdrückliche Freigabe (VK4 b) und falsche Verknüpfung (VK4 d) bietet die Registry noch nicht an (#477); die Bestätigung durch die Administration entfällt, weil gelöste Konten ein eigenes Passwort haben (Ausnahme: nach «Behalten» bis zum Umstellen, siehe #477) | Im Test |
 | N7 | `--person` ist immer nötig, auch wenn es keine zweite Person gibt | Im Test |
 | N9 | Die Zahl nennen der Befehl und «System»; die Seite der Zuordnung gibt es bei zugeordneter Schule nicht | Im Test |
 | N13 | Der Grund steht bei allen Konten der Verwaltung Sek. Von Hand abgewiesen ist das Entsperren nur bei verknüpften Konten und zugeordneter Schule. Löst die Administration vorher die Verknüpfung eines Kontos mit eigenem Passwort, lässt es sich entsperren; es hat dann bis zur freigegebenen neuen Verknüpfung keine Rechte | Im Test |
@@ -68,7 +68,8 @@ der Steckbrief der Registry muss sie nennen (Offen).
 | Core #497 übernommen und getestet (1444) | Im Test |
 | Abweisung durch Ident auf test belegt | Offen |
 | Steckbrief, Liste der Domains, Datenschutzhinweis, Information der Mitarbeitenden (1418), Freigabe der Schule | Offen |
-| Nach der Freigabe nur das bisherige Konto (VK4 a und b, Baustein im Core) | Offen |
+| Nach der Freigabe nur das bisherige Konto (VK4 a) | Im Test |
+| Neues Konto oder anderes Konto zu zweit freigeben (VK4 b und d, #477) | Offen |
 | 90 Tage ab dem Beginn des Ruhens (GR11) | Im Test |
 | `active` im Bestandsabgleich öffnet ein gesperrtes Konto und beendet die Prüffrist (GR11, 1462) | Offen |
 | ZU PRÜFEN geklärt: 90 Tage, 12 Monate für den Verweis, Bedingungen nach GR3, Gründe für «Behalten» | Offen |

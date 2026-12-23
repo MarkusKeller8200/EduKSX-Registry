@@ -383,6 +383,15 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
 | Anderes | Rückweg wie oben |
 
+## Update auf `eduksx/core` 0.12.0-beta.10 (#432)
+
+Status: Im Test.
+
+Die Migration `2026_12_23_000500_create_identity_link_requests_table` läuft beim Start des Containers. Nach der Freigabe einer neuen
+Verknüpfung gilt nur das bisherige Konto; ein neues entsteht erst, wenn das bisherige gelöscht ist oder nach 12 Monaten. Für
+Verknüpfungen, die vor 0.12.0-beta.9 gelöst wurden, gilt das nicht. War eine Anmeldung bei
+EduKSX-Ident mit dem falschen Konto verknüpft, lässt sie sich noch nicht umhängen (#477).
+
 ## Update auf `eduksx/core` 0.12.0-beta.9 (#432)
 
 Status: Im Test.
@@ -559,10 +568,10 @@ Konto hat kein Passwort. Die Migration `2026_12_23_000800` läuft beim Start und
 
 | Punkt | Status |
 | --- | --- |
-| `eduksx/core` ab 0.12.0-beta.9: kein neues Konto für eine gelöste, nicht freigegebene Verknüpfung | Im Test |
+| `eduksx/core` ab 0.12.0-beta.10: kein neues Konto für eine gelöste Verknüpfung, nach der Freigabe nur das bisherige | Im Test |
 | Rollen aus Ident eingeschaltet und Schule zugeordnet (Abschnitte oben) | Offen |
 | Unter Administration › Einstellungen erlaubte Domains und Adresse des Datenschutzhinweises gesetzt | Offen |
-| Auflage 1453 (Lernende) und die Punkte ZU PRÜFEN im Plan geklärt; nach der Freigabe nur das bisherige Konto (EduKSX-Architektur #380, VK4 a) | Offen |
+| Auflage 1453 (Lernende) und die Punkte ZU PRÜFEN im Plan geklärt | Offen |
 | Auf test nur erfundene Personen in Ident; `APP_ENV` allein stellt das nicht sicher | Offen |
 | Mitarbeitende informiert; Freigabe der Schule in Ident; der Datenschutzhinweis nennt die Registry | Offen – Schule |
 

@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Core 0.12.0-beta.10 übernommen (#432): Nach der Freigabe einer neuen Verknüpfung gilt nur das bisherige Konto. Eine Migration; Folgepunkt #477. Status: Im Test.
+>
 > 2026-12-23: Core 0.12.0-beta.9 übernommen (#432): Für eine gelöste Verknüpfung mit EduKSX-Ident entsteht bis zur Freigabe kein neues Konto; damit sind neue Konten aus Ident auf test einschaltbar (Schalter bleibt aus). Zwei Migrationen. Status: Im Test.
 >
 > 2026-12-23: Neue Konten aus EduKSX-Ident gebaut (#432, C2, Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`): Hinweisseite, Konto ohne Passwort, Umstellen auf dem Server, Grund der Sperre, Rückkehr nur über Ident, Meldung nach 90 Tagen. Schalter `REGISTRY_IDENT_NEW_ACCOUNTS` ab Werk aus; mit echtem Ident nicht erprobt. Eine Migration. Status: Im Test.

@@ -95,4 +95,21 @@ final class AppVersionTest extends TestCase
         );
         $this->assertStringContainsString('<div id="neue-version"></div>', $html);
     }
+
+    /** `APP_ENV=prod` ist Betrieb wie im Core (EduKSX-Core #463), nie eine Testumgebung. */
+    public function test_prod_gilt_als_production(): void
+    {
+        $before = getenv('APP_ENV');
+        try {
+            foreach (['prod' => 'production', 'production' => 'production', 'staging' => 'staging'] as $value => $expected) {
+                putenv('APP_ENV='.$value);
+                $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = $value;
+                $this->assertSame($expected, (require config_path('app.php'))['env']);
+            }
+        } finally {
+            putenv('APP_ENV='.$before);
+            $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = $before;
+        }
+        $this->assertStringContainsString("if [ \"\${APP_ENV:-}\" = \"prod\" ]; then\n    export APP_ENV=production", File::get(base_path('docker/entrypoint.sh')));
+    }
 }

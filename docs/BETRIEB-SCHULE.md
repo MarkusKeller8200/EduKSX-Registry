@@ -137,6 +137,8 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
   arbeitet, damit Daten mit abgelaufener Frist nicht zurückkommen (siehe § 6a). Personen der Schullaufbahn löscht der
   Lösch-Job nicht (R9: Knopf); nach einer Wiederherstellung deshalb Schullaufbahn › Löschvorschlag erneut abarbeiten
   (gelöschte IDs: Sicherheitsprotokoll `career.learner_deleted`, Auflage 979);
+- **nach jeder Wiederherstellung vor dem Start alle Sitzungen beenden**, `registry:sitzungen-beenden` (Befehl in `DEPLOY.md`): Der
+  Abzug enthält auch Sitzungen, die seither beendet wurden;
 - **nach jeder Wiederherstellung mit eingeschalteter Anmeldung über EduKSX-Ident** (#430, Auflage 1306): die Instanz
   geschlossen halten, bis Sperren, gemeldete Löschungen und gelöste Verknüpfungen seit der Sicherung von Hand
   nachgezogen sind (Benutzer › sperren; Grundlage ist die Liste der Konten in Ident). Vor dem Start

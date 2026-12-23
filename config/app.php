@@ -26,7 +26,8 @@ return [
     |
     */
 
-    'env' => env('APP_ENV', 'production'),
+    // «prod» gilt als «production», wie im Core (EduKSX-Core #463); sonst liefe der Betrieb mit den Vorgaben der Testumgebung
+    'env' => env('APP_ENV', 'production') === 'prod' ? 'production' : env('APP_ENV', 'production'),
 
     /*
     |--------------------------------------------------------------------------

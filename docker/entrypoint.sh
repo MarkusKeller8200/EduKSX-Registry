@@ -18,6 +18,11 @@ for name in $(env | sed -n 's/^\([A-Z0-9_]*\)_FILE=.*/\1/p' | grep -vx COMPOSE);
     fi
 done
 
+# «prod» gilt als «production», wie im Core und in config/app.php
+if [ "${APP_ENV:-}" = "prod" ]; then
+    export APP_ENV=production
+fi
+
 ROLE="${REGISTRY_ROLE:-web}"
 
 # Ausgerollte Version für den Hinweis «Neue Version verfügbar» (EduKSX-UI DS30): public/version.json mit denselben

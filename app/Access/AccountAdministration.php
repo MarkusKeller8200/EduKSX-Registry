@@ -209,11 +209,16 @@ final class AccountAdministration
                 $this->denyForeignDomain($email);
             }
         }
-        $target->forceFill(['name' => $name, 'email' => $email])->save();
+        // das Speichern löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
+        DB::transaction(function () use ($actor, $target, $name, $email, $previous): void {
+            $target->forceFill(['name' => $name, 'email' => $email])->save();
+            if ($email !== $previous) {
+                $this->endSessions($target);
+                AccountLog::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+            }
+        });
         if ($email !== $previous) {
             Mail::to($previous)->queue(new AccountNoticeMail('email_changed', $target->name));
-            $this->endSessions($target);
-            AccountLog::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         }
     }
 
@@ -324,14 +329,17 @@ final class AccountAdministration
         $this->denyTestMode($actor, $target, 'two_factor');
         $this->denySelf($actor, $target);
         $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
-        $target->forceFill([
-            'two_factor_secret' => null,
-            'two_factor_confirmed_at' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_last_step' => null,
-        ])->save();
-        $this->endSessions($target);
-        AccountLog::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        // löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
+        DB::transaction(function () use ($actor, $target): void {
+            $target->forceFill([
+                'two_factor_secret' => null,
+                'two_factor_confirmed_at' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_last_step' => null,
+            ])->save();
+            $this->endSessions($target);
+            AccountLog::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        });
         Mail::to($target->email)->queue(new AccountNoticeMail('mfa_reset', $target->name));
     }
 

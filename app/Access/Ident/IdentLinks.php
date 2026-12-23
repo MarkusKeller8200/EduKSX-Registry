@@ -30,6 +30,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class IdentLinks
 {
+    /** VK14, Auflage 1442 */
+    public const RELEASE_BY_OTHER = 'Sie haben dieses Konto geändert, darum gibt eine andere Person der Administration die neue Verknüpfung frei. Gibt es keine, geht es per Befehl mit Auftragsreferenz (registry:ident-freigeben).';
+
     /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
     public static function visible(User $user): bool
     {
@@ -115,7 +118,12 @@ final class IdentLinks
             return null;
         }
 
-        return $state + ['problem' => self::managementProblem($manager, $target)];
+        $changed = in_array(strtolower($manager->id), array_map(strtolower(...), self::changedByIds($target)), true);
+
+        return $state + [
+            'problem' => self::managementProblem($manager, $target),
+            'release_problem' => $changed ? self::RELEASE_BY_OTHER : null,
+        ];
     }
 
     /**
@@ -136,14 +144,14 @@ final class IdentLinks
     }
 
     /**
-     * Neue Verknüpfung per Befehl freigeben, für geschützte Konten (#442); false, wenn nichts gesperrt ist. Sonst gilt
+     * Neue Verknüpfung per Befehl freigeben, für geschützte (#442) und von der Administration geänderte Konten (1442); false, wenn nichts gesperrt ist. Sonst gilt
      * der Weg über die Kontoseite.
      */
     public static function releaseByCommand(User $user, string $reason): bool
     {
         $issuer = Federation::provider(IdentLogin::PROVIDER)?->issuer;
         $released = DB::transaction(function () use ($user, $issuer, $reason): bool {
-            if ($issuer === null || ! IdentityLinks::release($issuer, $user->id, CarbonImmutable::now()->addDays(LinkManagement::RELEASE_DAYS))) {
+            if ($issuer === null || ! IdentityLinks::release($issuer, $user->id, CarbonImmutable::now()->addDays(LinkManagement::RELEASE_DAYS), 'console')) {
                 return false;
             }
             AccountLog::log('identity.relink_released', $user->organization_id, null, ['provider' => IdentLogin::PROVIDER, 'user_id' => $user->id, 'via' => 'command'], $reason);
@@ -158,9 +166,9 @@ final class IdentLinks
     }
 
     /** Erteilte Freigabe zurücknehmen; die Sperre bleibt. Auch wenn das Konto gesperrt wird (Auflage 1336). */
-    public static function withdrawRelease(User $user): void
+    public static function withdrawRelease(User $user): int
     {
-        DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->whereNotNull('released_until')->update(['released_until' => null]);
+        return DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->whereNotNull('released_until')->update(['released_until' => null]);
     }
 
     /**
@@ -182,6 +190,9 @@ final class IdentLinks
      * Eine bestehende Sperre bleibt in jedem Fall (Auflage 1336); eine schon erteilte Freigabe verfällt mit einer solchen
      * Änderung, weil sie für den Stand davor galt.
      *
+     * Hat eine andere Person das Konto geändert, gibt sie die neue Verknüpfung nicht selbst frei (VK14, Auflage 1442); das gilt
+     * auch, wenn nur noch die Sperre besteht.
+     *
      * Ruht der Zugang nach dem Bestandsabgleich, wird das Konto dabei gesperrt.
      *
      * @param  Actor|null  $actor  null = Folge einer Änderung am Konto
@@ -191,23 +202,33 @@ final class IdentLinks
     public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null, ?string $via = null): bool
     {
         $own = $actor?->id === $user->id;
+        $changedBy = $actor === null ? self::changedBy($user) : null;
         // Ohne Verknüpfung fragt der Bestandsabgleich nicht mehr nach und die Ruhe fiele weg (#431)
         $paused = ! $own && $via !== 'kept' && IdentAbsence::pauses($user);
         // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)
-        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own, $paused): bool {
+        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own, $paused, $changedBy): bool {
             // nicht IdentityLinks::forgetAccount(): das hebt auch die Sperre auf
-            if (! $own) {
-                // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
-                self::withdrawRelease($user);
-            }
+            // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
+            $withdrawn = $own ? 0 : self::withdrawRelease($user);
             $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->pluck('issuer', 'id');
+            if ($changedBy !== null) {
+                foreach (array_keys(IdentityLinks::blocks($user->id)) as $issuer) {
+                    IdentityLinks::block((string) $issuer, $user->id, $changedBy);
+                }
+            }
+            $by = $actor ?? ($changedBy !== null ? new Actor('user', $changedBy) : Actor::system());
+            $cause = $actor === null ? array_filter(['cause' => self::cause($user)]) : [];
             if ($links->isEmpty()) {
+                if ($withdrawn > 0) {
+                    AccountLog::log('identity.release_withdrawn', $user->organization_id, $by, ['provider' => IdentLogin::PROVIDER, 'user_id' => $user->id, 'via' => 'account_changed'] + $cause);
+                }
+
                 return false;
             }
             foreach ($links as $id => $issuer) {
                 IdentityLinks::drop((string) $id);   // meldet es dem Core, der Sperren aus Ident behält (Core #442)
                 if (! $own) {
-                    IdentityLinks::block((string) $issuer, $user->id);
+                    IdentityLinks::block((string) $issuer, $user->id, $changedBy);
                 }
             }
             if (IdentRoles::enabled()) {
@@ -218,11 +239,11 @@ final class IdentLinks
                 throw ValidationException::withMessages(['account' => 'Der Zugang ruht, und es ist das letzte Konto mit Administration. Bitte zuerst ein weiteres anlegen.']);
             }
             app(AccountAdministration::class)->endSessions($user, $keepSession);
-            AccountLog::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
+            AccountLog::log('identity.unlinked', $user->organization_id, $by, [
                 'provider' => IdentLogin::PROVIDER,
                 'user_id' => $user->id,
                 'via' => $via ?? ($actor === null ? 'account_changed' : 'self'),
-            ]);
+            ] + $cause);
 
             return true;
         });
@@ -233,5 +254,39 @@ final class IdentLinks
         Mail::to((string) $user->getOriginal('email'))->queue((new AccountNoticeMail($own ? 'ident_unlinked' : 'ident_unlinked_by_admin', $user->name))->afterCommit());
 
         return true;
+    }
+
+    /** Besteht eine Sperre, weil eine andere Person das Konto geändert hat (VK14)? */
+    public static function changedByOther(User $user): bool
+    {
+        return self::changedByIds($user) !== [];
+    }
+
+    /** @return list<string> Konten der Personen, die das Konto seit der Sperre oder mit ihr geändert haben */
+    private static function changedByIds(User $user): array
+    {
+        $lists = DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->whereNotNull('triggered_by_ids')->pluck('triggered_by_ids');
+
+        return array_values(array_filter($lists->flatMap(fn (mixed $ids): array => (array) json_decode((string) $ids, true))->all(), is_string(...)));
+    }
+
+    /** Anlass fürs Protokoll (VK14); null = keine Änderung an diesem Modell */
+    private static function cause(User $user): ?string
+    {
+        return match (true) {
+            $user->wasChanged('email') => LinkManagement::EMAIL_CHANGED,
+            $user->wasChanged('two_factor_confirmed_at') => LinkManagement::SECOND_FACTOR_RESET,
+            $user->wasChanged('sending_municipality_id') => 'municipality_changed',
+            $user->wasChanged('role') => 'role_changed',
+            default => null,
+        };
+    }
+
+    /** Andere angemeldete Person, die das Konto gerade ändert; null bei der Person selbst, auf dem Server und im Hintergrund. */
+    private static function changedBy(User $user): ?string
+    {
+        $by = auth()->user();
+
+        return $by instanceof User && ! $by->is($user) ? $by->id : null;
     }
 }

@@ -367,6 +367,19 @@ final class RoleModel
         };
     }
 
+    /**
+     * Gilt eine Funktion mit dem Recht, für die ganze Schule zu genehmigen, in der laufenden Sitzung über Ident seit mindestens so vielen Tagen (1 bis 29)?
+     * null, wenn Ident den Tag bei keiner nennt. Den Tag weder speichern noch protokollieren noch anzeigen (MX22).
+     */
+    public static function approverHeldFor(User $user, int $days): ?bool
+    {
+        $entries = array_filter(self::claim($user, self::secondFactorAt($user))->entries ?? [],
+            fn (ClaimEntry $entry): bool => $entry->validAt(now()) && array_keys($entry->scopes) === ['organization'] && AccessAdministration::grants($entry->sourceRole, AccessAdministration::APPROVALS_APPROVE));
+
+        return array_any($entries, fn (ClaimEntry $entry): bool => $entry->validFrom !== null)
+            ? array_any($entries, fn (ClaimEntry $entry): bool => $entry->heldFor($days, now())) : null;
+    }
+
     /** Claim aus den wirksamen Zuweisungen; ohne aktives Konto dieser Schule keiner (M7). */
     private static function claim(User $user, ?int $secondFactorAt): ?RoleClaim
     {

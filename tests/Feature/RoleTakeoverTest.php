@@ -229,6 +229,10 @@ final class RoleTakeoverTest extends TestCase
         $this->president->forceFill(['created_by_id' => $this->granter->id])->save();
         $approve($this->president)->assertSessionHasErrors('schritt');
         $this->president->forceFill(['created_by_id' => null])->save();
+        // eben entsperrte Zuweisung: Die Frist beginnt neu (EduKSX-Architektur MX22)
+        DB::table('access_assignments')->where('subject', $this->president->id)->update(['resumed_at' => now()->utc()->subDays(3)->toDateTimeString()]);
+        $approve($this->president)->assertSessionHasErrors(['schritt' => 'Wer erst seit weniger als 7 Tagen genehmigen darf, bestätigt noch keine Anträge.']);
+        DB::table('access_assignments')->where('subject', $this->president->id)->update(['resumed_at' => null]);
 
         // zurück auf «aus»: Anträge aus der Vorbereitung lassen sich nicht an diesen Regeln vorbei genehmigen
         $this->stage(RoleModel::OFF);

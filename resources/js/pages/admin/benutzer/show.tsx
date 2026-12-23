@@ -91,7 +91,7 @@ export default function UserShow({
     const escalating = escalatingRoles.some((r) => r.value === account.role);
 
     const identNote = ident?.linked_at
-        ? ' Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue geben Sie danach hier frei.'
+        ? ' Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue gibt danach eine andere Person der Administration hier frei.'
         : '';
 
     const post = (path: string) =>

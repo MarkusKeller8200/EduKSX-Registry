@@ -411,6 +411,15 @@ Start des Containers). Der Bestandsabgleich fragt danach auch Konten an, die ges
 öffnet sie, sobald Ident die Person wieder nennt. Mails mit eigenem Text unter Einstellungen › Mail bleiben unverändert: Bei «Gesperrt,
 weil die Funktion in EduKSX-Ident wegfiel» den Satz zum Wiederöffnen prüfen.
 
+## Behalten mit Grund, Konten von Lernenden (#488)
+
+Status: Im Test.
+
+Die Migration `2026_12_23_001500_add_deletion_learner_to_users` läuft beim Start des Containers (zwei Spalten). Hat die Schule den Mailtext
+«Gesperrte Konten prüfen» angepasst, dort ergänzen, dass die überfälligen Konten auch behaltene nach 12 Monaten enthalten. Stellt die Schule
+ein Konto einer lernenden Person fest: zuerst die Funktion in EduKSX-Ident entziehen, sonst entsteht es bei der nächsten Anmeldung neu, dann
+das Konto sperren und unter «Löschen» als Konto einer lernenden Person beantragen.
+
 ## Randfälle beim Öffnen gesperrter Konten (#484)
 
 Status: Im Test.

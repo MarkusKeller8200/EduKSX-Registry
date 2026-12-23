@@ -45,7 +45,15 @@ export default function DeletionRequestTable({
                 <TableBody>
                     {requests.map((request) => (
                         <TableRow key={request.id}>
-                            <TableHead scope="row">{request.name}</TableHead>
+                            <TableHead scope="row">
+                                {request.name}
+                                {request.learner ? (
+                                    <span className="block text-sm font-normal text-muted-foreground">
+                                        Konto einer lernenden Person, ohne
+                                        Wartezeit
+                                    </span>
+                                ) : null}
+                            </TableHead>
                             <TableCell>{request.role_label}</TableCell>
                             <TableCell>{request.reference}</TableCell>
                             <TableCell>{request.requester_name}</TableCell>
@@ -92,7 +100,7 @@ export default function DeletionRequestTable({
                 open={confirm !== null}
                 onOpenChange={(value) => (value ? null : setConfirm(null))}
                 title="Konto endgültig löschen?"
-                description={`Das Konto von ${confirm?.name ?? ''} wird gelöscht. Das lässt sich nicht rückgängig machen.${confirm?.last_org_admin ? ' Es ist das letzte mit der Verwaltung der Zuweisungen für das Sicherheitsprotokoll. Bitte vorher eine andere Person dafür bestimmen.' : ''}`}
+                description={`Das Konto von ${confirm?.name ?? ''} wird gelöscht. Das lässt sich nicht rückgängig machen.${confirm?.learner ? ' Beantragt als Konto einer lernenden Person; bitte vorher prüfen, dass das zutrifft.' : ''}${confirm?.last_org_admin ? ' Es ist das letzte mit der Verwaltung der Zuweisungen für das Sicherheitsprotokoll. Bitte vorher eine andere Person dafür bestimmen.' : ''}`}
                 confirmLabel="Endgültig löschen"
                 tone="destructive"
                 onConfirm={() => {

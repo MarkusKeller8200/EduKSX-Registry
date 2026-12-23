@@ -91,6 +91,8 @@ export type DeletionRequestRow = {
     name: string;
     role_label: string;
     reference: string;
+    /** ohne Wartezeit beantragt: Konto einer lernenden Person */
+    learner: boolean;
     requester_name: string;
     expires_at: string | null;
     /** letztes Konto mit der Verwaltung der Zuweisungen */
@@ -122,4 +124,8 @@ export type DeletionState = {
     second_person: boolean;
     last_org_admin: boolean;
     request: DeletionRequestRow | null;
+    /** Konto aus EduKSX-Ident: Löschung ohne Wartezeit, wenn es einer lernenden Person gehört (#488) */
+    learner: { block_reason: string | null } | null;
+    /** Gründe zum Behalten; null = Behalten steht nicht an */
+    keep_reasons: Record<string, string> | null;
 };

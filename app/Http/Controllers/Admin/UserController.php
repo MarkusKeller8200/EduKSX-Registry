@@ -118,7 +118,11 @@ class UserController extends Controller
                 'is_protected' => $user->isProtectedAccount(),
                 // Öffnen von Hand nach abgelaufener Frist (#481, 1472)
                 'reopening' => IdentReturn::manualHint($user),
-                'kept' => $user->ident_kept_at !== null,
+                'kept' => $user->ident_kept_at === null ? null : [
+                    'on' => $user->ident_kept_at->copy()->timezone('Europe/Zurich')->toDateString(),
+                    'reason' => AccountErasure::KEEP_REASONS[$user->ident_kept_reason ?? ''] ?? null,
+                    'due' => AccountErasure::isOverdue($user),
+                ],
                 'replaced' => $user->lock_reason === IdentReturn::REPLACED,
                 'never_signed_in' => $user->last_login_on === null,
                 'protected_until' => $user->protected_until !== null && $user->protected_until->isFuture()
@@ -261,7 +265,7 @@ class UserController extends Controller
     /** Gesperrtes Konto löschen (#436); bei geschützten Konten entsteht ein Antrag für eine zweite Person. */
     public function destroy(Request $request, User $user): RedirectResponse
     {
-        $deleted = $this->erasure->delete($this->actor($request), $user, $this->deletionReference($request));
+        $deleted = $this->erasure->delete($this->actor($request), $user, $this->deletionReference($request), $request->boolean('learner'));
 
         return $deleted
             ? redirect()->route('admin.benutzer.index')->with('status', 'Konto gelöscht.')
@@ -271,9 +275,14 @@ class UserController extends Controller
     /** In EduKSX-Ident gelöscht, hier behalten (#436). */
     public function keep(Request $request, User $user): RedirectResponse
     {
-        $this->erasure->keep($this->actor($request), $user, $this->deletionReference($request));
+        $reference = $this->deletionReference($request);
+        $data = $request->validate(['reason' => ['required', 'string', Rule::in(array_keys(AccountErasure::KEEP_REASONS))]], [
+            'reason.required' => 'Bitte wählen, weshalb das Konto bleibt.',
+            'reason.in' => 'Bitte einen Grund aus der Liste wählen.',
+        ]);
+        $this->erasure->keep($this->actor($request), $user, $reference, (string) $data['reason']);
 
-        return back()->with('status', 'Konto behalten. Es bleibt gesperrt, die Verknüpfung mit EduKSX-Ident ist gelöst.');
+        return back()->with('status', 'Konto behalten. Es bleibt gesperrt und wird nach '.AccountErasure::KEPT_MONTHS.' Monaten wieder zur Prüfung vorgelegt.');
     }
 
     public function confirmDeletion(Request $request, User $user): RedirectResponse
@@ -314,6 +323,9 @@ class UserController extends Controller
             'second_person' => AccountErasure::needsSecondPerson($user),
             'last_org_admin' => AuditHoldArea::isLastOrgAdmin($user),
             'request' => AccountErasure::isRequested($user) ? $this->deletionRequestProps($user, $actor) : null,
+            // nur Konten aus Ident: ohne Wartezeit, wenn sie einer lernenden Person gehören (GR7)
+            'learner' => $user->isIdentOnly() ? ['block_reason' => AccountErasure::blockReason($user, true)] : null,
+            'keep_reasons' => AccountErasure::canKeep($user) ? AccountErasure::keepReasons($user) : null,
         ];
     }
 
@@ -325,6 +337,7 @@ class UserController extends Controller
             'name' => $user->name,
             'role_label' => AccountRights::label($user),
             'reference' => (string) $user->deletion_reference,
+            'learner' => $user->deletion_learner,
             'requester_name' => User::query()->whereKey($user->deletion_requested_by_id)->value('name') ?? '–',
             'expires_at' => AccountErasure::requestExpiresAt($user)?->toIso8601String(),
             'last_org_admin' => AuditHoldArea::isLastOrgAdmin($user),
@@ -456,7 +469,7 @@ class UserController extends Controller
             // Kennzeichen und Filter «Auskunft» in der Liste (#261, Nachweis 949); die Seite verlangt users.manage
             'subject_access' => $access,
             // seit der Frist gesperrt: löschen oder entsperren (#436)
-            'deletion_due' => AccountErasure::isDue($user),
+            'deletion_due' => AccountErasure::isDue($user) && ! AccountErasure::isKept($user),
             'last_login_on' => $user->last_login_on?->toDateString(),
         ];
     }

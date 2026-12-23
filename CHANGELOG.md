@@ -71,6 +71,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   12 Monate nicht angemeldet oder enden diese vor der neuen Frist, lässt sich das Konto nach einem Hinweis noch einmal für 90 Tage
   öffnen; danach öffnet es nur noch eine Anmeldung mit passender Funktion. Neue Mailvorlage, Migration `2026_12_23_001200`.
   Sperren und Entsperren hebt die Frist nicht auf. Auflagen 1472, 1475–1480.
+- **Gesperrte Konten behalten nur mit Grund (#488):** Nach einer Löschmeldung aus EduKSX-Ident wählt die Administration einen von drei
+  Gründen. Nach 12 Monaten steht ein behaltenes, gesperrtes Konto wieder zur Prüfung an; vorher zählt es in der wöchentlichen Mitteilung
+  nicht mit. Ein Konto aus EduKSX-Ident, das einer lernenden Person gehört, lässt sich ohne Wartezeit zu zweit löschen. Migration
+  `2026_12_23_001500`. Auflagen 1453, 1454, 1495.
 - **Core 0.12.0-beta.12 übernommen (#432):** Die Bestätigung mit zweitem Faktor auf den Seiten des Core gehört nur noch zum Konto, das bestätigt hat.
   `APP_ENV=prod` gilt jetzt überall wie `production`. Die Anleitung zum Wiederherstellen beendet zuerst alle Sitzungen. Keine Migration, Manifest unverändert.
 - **Gesperrtes Konto öffnet sich wieder (#432, Core 0.12.0-beta.11):** Fiel die Funktion in EduKSX-Ident weg und nennt der

@@ -47,6 +47,7 @@ final class RegistryDataClasses
                 'deletion_requested_at' => self::I,
                 'deletion_requested_by_id' => self::I,
                 'deletion_reference' => self::I,
+                'deletion_learner' => self::I,
                 'protected_at' => self::I,
                 'is_test_persona' => self::I,
                 // Notfallkonto 1 oder 2 (#432): gehört keiner Person
@@ -66,6 +67,7 @@ final class RegistryDataClasses
                 'reopening_requested_by_id' => self::I,
                 'reopening_reason' => self::I,
                 'ident_kept_at' => self::I,
+                'ident_kept_reason' => self::I,
                 'ident_login_paused_days' => self::I,
                 'ident_login_paused_on' => self::I,
                 'sending_municipality_id' => self::I,

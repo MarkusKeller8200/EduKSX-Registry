@@ -156,6 +156,7 @@ final class AccountDisclosure
             'Ende der Zugehörigkeit gemeldet am' => self::time($user->ident_ended_at),
             'Zugang ruhte vor der Sperre seit' => self::time($user->ident_rested_at),
             'Nach einer Löschmeldung behalten am' => self::time($user->ident_kept_at),
+            'Grund zum Behalten' => $user->ident_kept_reason !== null ? AccountErasure::KEEP_REASONS[$user->ident_kept_reason] ?? $user->ident_kept_reason : null,
             'Gilt als Konto mit erweiterten Rechten bis' => self::time($user->protected_until),
             'Anmeldung mit einer Funktion der Schulverwaltung nötig bis' => self::date($user->ident_login_due_on),
             'Tage, an denen diese Frist ruhte' => $user->ident_login_paused_days > 0 ? (string) $user->ident_login_paused_days : null,
@@ -169,6 +170,7 @@ final class AccountDisclosure
             'Löschung beantragt am' => self::time($user->deletion_requested_at),
             'Löschung beantragt durch' => $user->deletion_requested_at !== null ? self::SOMEONE : null,
             'Geschäftsnummer der Löschung' => $user->deletion_reference,
+            'Löschung ohne Wartezeit beantragt' => $user->deletion_learner ? 'ja, als Konto einer lernenden Person' : null,
         ];
     }
 

@@ -349,9 +349,9 @@ final class AccountErasureTest extends TestCase
     {
         $this->signIn();
         $user = $this->locked(days: 1);
-        $this->post("/admin/benutzer/{$user->id}/behalten", self::REFERENCE)->assertSessionHasErrors('deletion');
+        $this->post("/admin/benutzer/{$user->id}/behalten", self::REFERENCE + ['reason' => 'proceeding'])->assertSessionHasErrors('deletion');
         $user->forceFill(['ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()])->save();
-        $this->post("/admin/benutzer/{$user->id}/behalten", self::REFERENCE)->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$user->id}/behalten", self::REFERENCE + ['reason' => 'proceeding'])->assertSessionHasNoErrors();
         $user->refresh();
         $this->assertNull($user->ident_held);
         $this->assertNotNull($user->disabled_at);
@@ -359,7 +359,7 @@ final class AccountErasureTest extends TestCase
         $admin = $this->locked('admin');
         $admin->forceFill(['ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()])->save();
         $this->post("/admin/benutzer/{$admin->id}/loeschen", self::REFERENCE)->assertSessionHasNoErrors();
-        $this->post("/admin/benutzer/{$admin->id}/behalten", self::REFERENCE)->assertSessionHasErrors('deletion');
+        $this->post("/admin/benutzer/{$admin->id}/behalten", self::REFERENCE + ['reason' => 'proceeding'])->assertSessionHasErrors('deletion');
         $event = DB::table('security_events')->where('action', 'account.kept')->sole();
         $this->assertSame($user->id, AccountLog::accountOf($event));
         $this->assertSame('SP 2026-12', $event->reason);
@@ -429,5 +429,85 @@ final class AccountErasureTest extends TestCase
         $migration->up();
         $this->assertEqualsCanonicalizing([$deleted->id => 'delete', $open->id => 'lock'], IdentHeld::open());
         $this->assertNotNull($changed->refresh()->protected_at);
+    }
+
+    /** VK14 c, Auflagen 1454 und 1495 */
+    public function test_behalten_mit_grund_und_nach_12_monaten_wieder_vorgelegt(): void
+    {
+        $this->travelTo('2027-01-11 09:00:00');
+        $this->signIn();
+        $user = $this->locked(days: 40);
+        $user->forceFill(['ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()])->save();
+        $keep = fn (array $data) => $this->post("/admin/benutzer/{$user->id}/behalten", self::REFERENCE + $data);
+        $keep([])->assertSessionHasErrors('reason');
+        $keep(['reason' => 'weil es so ist'])->assertSessionHasErrors('reason');
+        $keep(['reason' => 'report_wrong'])->assertSessionHasNoErrors();
+        $this->assertSame('report_wrong', json_decode((string) DB::table('security_events')->where('action', 'account.kept')->sole()->details, true)['ground']);
+
+        // ein Jahr lang weder fällig gemeldet noch erneut zu behalten
+        $this->travelTo('2027-12-20 09:00:00');
+        $this->assertFalse(AccountErasure::isOverdue($user->refresh()));
+        $this->artisan('registry:faellige-konten-melden')->expectsOutput('Keine neu gesperrten oder fälligen Konten.')->assertSuccessful();
+        $this->as(User::factory()->role('admin')->withTwoFactor()->create());
+        $keep(['reason' => 'proceeding'])->assertSessionHasErrors('deletion');
+
+        $this->travelTo('2028-01-12 09:00:00');
+        $this->assertTrue(AccountErasure::isOverdue($user->refresh()));
+        $this->artisan('registry:faellige-konten-melden')->expectsOutput('Gemeldet: neu gesperrt 0, zu prüfen 1, überfällig 1')->assertSuccessful();
+        $this->as(User::factory()->role('admin')->withTwoFactor()->create());
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('deletion.keep_reasons', array_diff_key(AccountErasure::KEEP_REASONS, ['report_wrong' => true])));
+        $keep(['reason' => 'report_wrong'])->assertSessionHasErrors('reason');
+        $keep(['reason' => 'legal_retention'])->assertSessionHasNoErrors();
+        $this->assertFalse(AccountErasure::isOverdue($user->refresh()));
+        $this->assertTrue($user->ident_kept_at?->isSameDay(now()));
+        $this->assertSame('legal_retention', $user->ident_kept_reason);
+        $this->assertSame(2, DB::table('security_events')->where('action', 'account.kept')->count());
+        $user->forceFill(['disabled_at' => null])->save();
+        $this->assertNull($user->refresh()->ident_kept_reason);
+    }
+
+    /** KONZEPT-ROLLEN GR7, Auflage 1453 */
+    public function test_konto_einer_lernenden_person_ohne_wartezeit_aber_zu_zweit(): void
+    {
+        $actor = $this->signIn();
+        $own = $this->locked(days: 1);
+        $this->post("/admin/benutzer/{$own->id}/loeschen", self::REFERENCE + ['learner' => true])->assertSessionHasErrors('deletion');   // von der Schule angelegt
+        $user = $this->locked(days: 1);
+        DB::table('users')->where('id', $user->id)->update(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null, 'ident_only_at' => now()->subDays(3)]);   // aus Ident entstanden
+        $this->post("/admin/benutzer/{$user->id}/loeschen", self::REFERENCE)->assertSessionHasErrors('deletion');
+        $this->post("/admin/benutzer/{$user->id}/loeschen", self::REFERENCE + ['learner' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($user->refresh()->deletion_learner);
+        Mail::assertQueued(AccountDeletionMail::class, fn (AccountDeletionMail $mail): bool => $mail->kind === 'requested_learner');
+        $this->post("/admin/rollenantraege/loeschung/{$user->id}/bestaetigen")->assertSessionHasErrors('deletion');   // nie allein
+        $this->assertModelExists($user);
+
+        // zurückgezogen: die Wartezeit gilt wieder
+        $this->post("/admin/rollenantraege/loeschung/{$user->id}/ablehnen")->assertSessionHasNoErrors();
+        $this->assertFalse($user->refresh()->deletion_learner);
+        $this->assertNotNull(AccountErasure::blockReason($user));
+
+        $this->post("/admin/benutzer/{$user->id}/loeschen", self::REFERENCE + ['learner' => true])->assertSessionHasNoErrors();
+        // verfallen: gilt nicht mehr, auch nicht für die zweite Person
+        $this->assertNotNull($this->travel(8)->days(fn () => AccountErasure::blockReason($user->refresh())));
+        $second = User::factory()->role('admin')->withTwoFactor()->create();
+        $this->travel(1)->minutes();
+        $this->as($second)->post("/admin/rollenantraege/loeschung/{$user->id}/bestaetigen")->assertSessionHasNoErrors();
+        $this->assertModelMissing($user);
+        $this->assertTrue(json_decode((string) DB::table('security_events')->where('action', 'account.deletion_executed')->sole()->details, true)['without_waiting']);
+        $this->assertNotSame($actor->id, $second->id);
+        Mail::assertQueued(AccountDeletionMail::class, fn (AccountDeletionMail $mail): bool => $mail->kind === 'deleted_learner');
+    }
+
+    public function test_verfallene_antraege_bleiben_nicht_am_konto(): void
+    {
+        $actor = $this->signIn();
+        $values = ['deletion_requested_by_id' => $actor->id, 'deletion_reference' => 'SP 2026-12'];
+        $open = $this->locked('admin');
+        $open->forceFill($values + ['deletion_requested_at' => now()->subDays(6)])->save();
+        $expired = $this->locked();
+        $expired->forceFill($values + ['deletion_requested_at' => now()->subDays(7), 'deletion_learner' => true])->save();
+        $this->assertSame(1, AccountErasure::forgetExpiredRequests());
+        $this->assertNotNull($open->refresh()->deletion_requested_at);
+        $this->assertSame([null, null, null, false], [$expired->refresh()->deletion_requested_at, $expired->deletion_requested_by_id, $expired->deletion_reference, $expired->deletion_learner]);
     }
 }

@@ -38,7 +38,7 @@ type Detail = Account & {
     /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
     reopening: 'last' | 'final' | 'review' | 'never' | null;
     /** nach einer Löschmeldung aus Ident behalten (#484) */
-    kept: boolean;
+    kept: { on: string; reason: string | null; due: boolean } | null;
     /** Die Person hat ein neues Konto; dieses öffnet niemand mehr (#477) */
     replaced: boolean;
     protected_until: string | null;
@@ -200,10 +200,7 @@ export default function UserShow({
             ) : null}
             {account.kept ? (
                 <Alert variant="warning">
-                    EduKSX-Ident hatte dieses Konto als gelöscht gemeldet, die
-                    Schule hat es behalten. Bitte nur entsperren, wenn die
-                    Person wieder eine Aufgabe an der Schule hat. Danach muss
-                    sie sich innert einer Frist mit EduKSX-Ident anmelden.
+                    {`EduKSX-Ident hatte dieses Konto als gelöscht gemeldet, die Schule hat es am ${formatDate(account.kept.on)} behalten${account.kept.reason ? ` (${account.kept.reason})` : ''}. ${account.kept.due ? 'Das ist länger als 12 Monate her: Bitte unter «Löschen» neu entscheiden.' : 'Nach 12 Monaten wird es wieder zur Prüfung vorgelegt.'} Bitte nur entsperren, wenn die Person wieder eine Aufgabe an der Schule hat. Danach muss sie sich innert einer Frist mit EduKSX-Ident anmelden.`}
                 </Alert>
             ) : null}
             {account.reopening === 'never' || account.reopening === 'review' ? (
@@ -657,11 +654,7 @@ export default function UserShow({
             ) : null}
 
             {deletion !== null && !account.is_self ? (
-                <AccountDeletionSection
-                    base={base}
-                    deletion={deletion}
-                    reportedByIdent={account.ident_held === 'delete'}
-                />
+                <AccountDeletionSection base={base} deletion={deletion} />
             ) : null}
 
             {account.disclosable ? (

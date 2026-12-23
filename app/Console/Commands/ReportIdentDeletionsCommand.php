@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Access\AccountErasure;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentReturn;
 use Illuminate\Console\Command;
@@ -19,6 +20,7 @@ class ReportIdentDeletionsCommand extends Command
     public function handle(): int
     {
         $this->info('Neu gemeldet: '.IdentAbsence::reportDeleted());
+        $this->info('Verfallene Anträge auf Löschung entfernt: '.AccountErasure::forgetExpiredRequests());
         $this->info('Frist zur Anmeldung abgelaufen: '.IdentReturn::expire());
 
         return self::SUCCESS;

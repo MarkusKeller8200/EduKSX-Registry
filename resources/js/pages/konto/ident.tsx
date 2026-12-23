@@ -21,6 +21,7 @@ export default function IdentAccount({
     dormant,
     identOnlySince,
     loginDueOn,
+    endsSooner,
 }: {
     enabled: boolean;
     links: Link[];
@@ -36,6 +37,7 @@ export default function IdentAccount({
     identOnlySince: string | null;
     /** Frist zur Anmeldung nach dem Wiederöffnen des Kontos (#432) */
     loginDueOn: string | null;
+    endsSooner: boolean;
 }) {
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(false);
@@ -53,7 +55,7 @@ export default function IdentAccount({
             <PageSection title="Verknüpfung" columns={1}>
                 {loginDueOn ? (
                     <Alert variant="info">
-                        {`Ihr Konto war gesperrt und ist wieder offen. Melden Sie sich bis ${formatDate(loginDueOn)} mit EduKSX-Ident an. Nur eine Anmeldung mit einer Funktion der Schulverwaltung in der Registry beendet diese Frist; sonst wird das Konto danach wieder gesperrt. Nach 12 Monaten ohne Anmeldung kann das früher geschehen.`}
+                        {`Ihr Konto war gesperrt und ist wieder offen. Melden Sie sich bis ${formatDate(loginDueOn)} mit EduKSX-Ident an. Nur eine Anmeldung mit einer Funktion der Schulverwaltung in der Registry beendet diese Frist; sonst wird das Konto danach wieder gesperrt.${endsSooner ? ' Nach 12 Monaten ohne Anmeldung kann das früher geschehen.' : ''}`}
                     </Alert>
                 ) : null}
                 {!enabled ? (

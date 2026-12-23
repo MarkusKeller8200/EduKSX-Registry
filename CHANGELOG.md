@@ -57,6 +57,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   keine Mitteilungen zu Kindern oder Anträgen. Danach sperrt die Registry es wieder und legt es der Schule vor; öffnen kann es die
   Person mit einer solchen Anmeldung oder die Administration, mit neuer Frist. Das Datum steht auf der Seite des Kontos. Migration
   `2026_12_23_001100`. Auflagen 1469, 1471–1474.
+- **Konto nach abgelaufener Frist von Hand öffnen (#481):** Das Sicherheitsprotokoll zählt die Öffnungen in Folge. Hat sich die Person
+  12 Monate nicht angemeldet oder enden diese vor der neuen Frist, lässt sich das Konto nach einem Hinweis noch einmal für 90 Tage
+  öffnen; danach öffnet es nur noch eine Anmeldung mit passender Funktion. Neue Mailvorlage, Migration `2026_12_23_001200`.
+  Sperren und Entsperren hebt die Frist nicht auf. Auflagen 1472, 1475–1480.
 - **Gesperrtes Konto öffnet sich wieder (#432, Core 0.12.0-beta.11):** Fiel die Funktion in EduKSX-Ident weg und nennt der
   Bestandsabgleich die Person wieder, öffnet die Registry das Konto; Prüfung und Frist enden, die Person erhält eine Mail. Andere
   Sperren bleiben. Migration `2026_12_23_001000`. Auflagen 1462, 1466.

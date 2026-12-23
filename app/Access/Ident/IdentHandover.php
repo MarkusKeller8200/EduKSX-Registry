@@ -21,6 +21,7 @@ use EduKSX\Core\Access\IdentAccessClient;
 use EduKSX\Core\Access\IdentAccessFailed;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Data\Actor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use LogicException;
@@ -247,7 +248,8 @@ final class IdentHandover
         return DB::transaction(function () use ($reference): bool {
             $notify = RoleRequests::schoolHeadAddress() !== null;
             IdentTransitions::release(Organization::id());
-            User::query()->whereNotNull('ident_login_due_on')->update(['ident_login_due_on' => null]);   // ohne Ident gilt die Frist nicht (1469)
+            User::query()->where(fn (Builder $q) => $q->whereNotNull('ident_login_due_on')->orWhereNotNull('ident_reopened_count')->orWhere('ident_last_reopening', true))
+                ->update(['ident_login_due_on' => null] + IdentReturn::SETTLED);   // ohne Ident gilt die Frist nicht (1469)
             AccountLog::record('access.ident_handover.released', Organization::id(), ['notified' => $notify ? 1 : 0], $reference);
             if ($notify) {
                 self::notify('released', $reference);

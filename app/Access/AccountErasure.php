@@ -64,7 +64,7 @@ final class AccountErasure
      */
     public static function isOverdue(User $user): bool
     {
-        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED], true) || $user->ident_held !== null)
+        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED], true) || $user->ident_held !== null || $user->ident_reopened_count !== null)
             && $user->disabled_at !== null && ($user->ident_rested_at ?? $user->disabled_at)->copy()->addDays(self::REVIEW_DAYS)->isPast();
     }
 
@@ -219,7 +219,7 @@ final class AccountErasure
             if (self::isRequested($locked)) {
                 $this->deny('Die Löschung ist schon beantragt. Bitte zuerst den Antrag ablehnen oder zurückziehen.');
             }
-            $locked->forceFill(['ident_held' => null, 'ident_held_at' => null])->save();
+            $locked->forceFill(['ident_held' => null, 'ident_held_at' => null] + ($locked->isActive() ? [] : ['ident_login_due_on' => null] + IdentReturn::SETTLED))->save();   // gesperrt: die Prüfung ist abgeschlossen (GR11)
             IdentLinks::dissolve($locked, AccountAdministration::actor($actor), via: 'kept');
             IdentReconciliation::forgetAccount($locked->id);   // sonst ruhte der Zugang weiter (#431)
             AccountLog::record('account.kept', $locked->organization_id, ['user_id' => $locked->id], $reference, AccountAdministration::actor($actor));

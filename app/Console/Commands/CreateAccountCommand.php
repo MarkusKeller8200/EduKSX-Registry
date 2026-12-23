@@ -121,6 +121,11 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
+            if (IdentReturn::exhausted($user) || IdentReturn::reopening($user) !== null) {
+                $this->error(IdentReturn::exhausted($user) ? AccountAdministration::NO_REOPENING : 'Dieses Konto wartet auf eine Anmeldung über EduKSX-Ident. Bitte zuerst unter Administration › Benutzer entsperren; dabei beginnt die Frist.');
+
+                return self::FAILURE;
+            }
             if (IdentAbsence::pauses($user)) {
                 $this->error('Der Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident. Zuerst klären, ob das Konto dort noch besteht: Ein weiterer Abgleich (eduksx:bestandsabgleich) hebt die Ruhe auf, oder die Schule entscheidet unter Benutzer › «Behalten».');
 

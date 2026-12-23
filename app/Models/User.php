@@ -63,6 +63,8 @@ use LogicException;
  * @property Carbon|null $ident_ended_at letzte Meldung aus Ident zum Ende der Zugehörigkeit, solange das Konto deswegen gesperrt ist (#432, 1462)
  * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
+ * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
+ * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)
  * @property 'role_ended'|'unused'|'not_returned'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
 class User extends Authenticatable
@@ -173,6 +175,8 @@ class User extends Authenticatable
             'ident_rested_at' => 'datetime',
             'ident_ended_at' => 'datetime',
             'ident_login_due_on' => 'date',
+            'ident_reopened_count' => 'integer',
+            'ident_last_reopening' => 'boolean',
         ];
     }
 
@@ -294,9 +298,10 @@ class User extends Authenticatable
                 throw new LogicException('Dieses Konto meldet sich nur über EduKSX-Ident an. Umstellen: registry:ident-konto-umstellen.');
             }
         });
-        // Nur eine weggefallene Funktion kann der Bestandsabgleich nochmals wecken; bei jeder anderen Sperre endet seine Frist (1469)
+        // Nur eine weggefallene Funktion kann der Bestandsabgleich nochmals wecken; bei jeder anderen Sperre endet seine Frist (1469).
+        // Sperrt die Schule, bleibt sie stehen: Nimmt sie das zurück, läuft die Frist weiter (1476)
         static::saving(function (User $user): void {
-            if ($user->ident_login_due_on !== null && $user->disabled_at !== null && $user->lock_reason !== IdentReturn::ROLE_ENDED) {
+            if ($user->ident_login_due_on !== null && $user->disabled_at !== null && ! in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, null], true)) {
                 $user->ident_login_due_on = null;
             }
         });

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Lokal im Docker testen mit einem Skript (#501):** `scripts/container-aktualisieren.sh` (Windows: `.cmd`) holt das Repository, baut
+  das Image und ersetzt den Container `eduksx-registry`; Daten bleiben erhalten. Das Ausrollen auf dev, test und Produktion ist
+  unverändert.
 - **Auskunft zeigt zurückgestellte Löschungen (#272):** Sind Angaben trotz abgelaufener Löschfrist noch da, nennt die Auskunft den
   Grund (Verfahren oder Rekursfrist, Signaturdienst oder «steht noch aus»). Hat der Lösch-Job nur die Angaben zur Rückseite
   entfernt, steht die Frist dabei. Zu Rückseite und Verfahren nur mit dem jeweiligen Leserecht. JSON zusätzlich `retention_note`, `deferred_since`, `deferred_reason`, `partially_deleted_on` (optional, Schema v1).

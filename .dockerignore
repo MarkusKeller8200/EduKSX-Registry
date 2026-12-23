@@ -7,6 +7,6 @@ public/build
 public/hot
 storage/logs/*
 storage/app/database/*.sqlite
-.env
+**/.env
 docs
 tests

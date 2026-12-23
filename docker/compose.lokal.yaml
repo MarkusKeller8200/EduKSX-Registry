@@ -1,0 +1,26 @@
+# Nur für lokales Testen im eigenen Docker (#501), Zusatz zu compose.yaml. Start: scripts/container-aktualisieren.sh
+# Dev, test und Produktion nutzen diese Datei nicht; registry-deploy überträgt sie nicht. Nur erfundene Testdaten.
+# Eigenes Compose-Projekt und Volume (eduksx-registry_registry-storage), getrennt von jeder ausgerollten Instanz.
+name: eduksx-registry
+
+x-lokal: &lokal
+    image: ${REGISTRY_LOKAL_IMAGE:-eduksx-registry:local}
+    pull_policy: never
+    environment:
+        APP_URL: http://localhost:${REGISTRY_PORT:-8080}
+
+services:
+    app:
+        <<: *lokal
+        container_name: eduksx-registry
+        # nur auf dem eigenen Rechner erreichbar
+        ports: !override
+            - '127.0.0.1:${REGISTRY_PORT:-8080}:80'
+
+    worker:
+        <<: *lokal
+        container_name: eduksx-registry-worker
+
+    scheduler:
+        <<: *lokal
+        container_name: eduksx-registry-scheduler

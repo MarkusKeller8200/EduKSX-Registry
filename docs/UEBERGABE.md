@@ -12,7 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 ## Nachtrag 2026-12-23: Konten aus Ident, Abmelden, Auskunft, Suchmaschinen
 
 Einzelheiten je Punkt in `CHANGELOG.md` («Unveröffentlicht») und in den Auflagen 1472–1503 (`DATENSCHUTZ.md`). Alles liegt auf `main`; die
-Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1504**.
+Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 
 | Punkt | Status |
 | --- | --- |

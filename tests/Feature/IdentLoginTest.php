@@ -528,6 +528,7 @@ final class IdentLoginTest extends TestCase
         $this->assertNull(DB::table(IdentityLinks::BLOCKS)->sole()->released_until);
 
         // eine andere Person gibt frei; ändert die erste danach nochmals, verfällt die Freigabe auch ohne Verknüpfung
+        $this->flushSession();   // eigene Sitzung: Die Bestätigung gehört zum Konto, das bestätigt hat (Core #435)
         $this->actingAs($other)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasNoErrors();
         $this->assertNotNull(DB::table(IdentityLinks::BLOCKS)->sole()->released_until);

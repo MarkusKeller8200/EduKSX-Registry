@@ -799,6 +799,7 @@ cd /docker/<instanz>
 docker compose stop app worker scheduler
 docker compose exec -T db pg_restore --clean --if-exists --no-owner -U registry -d registry < <abzug>.dump
 docker compose run --rm --entrypoint php app artisan migrate --force
+docker compose run --rm --entrypoint php app artisan registry:sitzungen-beenden --ausfuehren --grund="<Geschäftsnummer>"   # der Abzug enthält alte Sitzungen
 docker compose run --rm --entrypoint php app artisan registry:ident-nach-wiederherstellung   # Auflage 1413: Anmeldung über Ident erst nach einem Abgleich
 # mit Anmeldung über Ident: Instanz geschlossen halten, bis der Abgleich von Hand nach docs/BETRIEB-SCHULE.md § 6 erledigt ist
 docker compose up -d

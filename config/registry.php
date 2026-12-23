@@ -228,7 +228,7 @@ return [
 
         return [
             // Vorgabe: an, ausser in Produktion (Auflage 105); ausdrücklich gesetzter Wert gilt immer
-            'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', env('APP_ENV') !== 'production'),
+            'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', ! in_array(env('APP_ENV'), ['production', 'prod'], true)),
             'origin' => $origin,
             'version' => $version,
             'src' => $origin.'/embed/v'.$version.'/glossary.js',
@@ -304,7 +304,7 @@ return [
         'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),
         'connector_api_key' => (string) env('DEEPSIGN_CONNECTOR_API_KEY', ''),
         'webhook_secret' => (string) env('DEEPSIGN_WEBHOOK_SECRET', ''),
-        'dry_run' => (bool) env('DEEPSIGN_PROBELAUF', env('APP_ENV') !== 'production'),
+        'dry_run' => (bool) env('DEEPSIGN_PROBELAUF', ! in_array(env('APP_ENV'), ['production', 'prod'], true)),
         'test_recipient' => strtolower(trim((string) env('REGISTRY_SIGNATURE_TEST_RECIPIENT', ''))),
         'poll_minutes' => max(1, (int) env('REGISTRY_SIGNATURE_POLL_MINUTES', 15)),
         'timeout_seconds' => 60,

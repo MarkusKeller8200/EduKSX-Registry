@@ -19,9 +19,11 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RoundStatus;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -31,6 +33,21 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /**
+     * Seiten mit Anmeldung nie zwischenspeichern (#492): Verlässt der Browser die Anwendung beim Abmelden, z. B. zu EduKSX-Ident,
+     * zeigte «Zurück» sonst die alte Seite. Dateien setzen ihre Kopfzeilen selbst.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $signedIn = $request->user() !== null;
+        $response = parent::handle($request, $next);
+        if ($signedIn && ($response->headers->has('X-Inertia') || str_starts_with((string) $response->headers->get('Content-Type'), 'text/html'))) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
+
+        return $response;
+    }
 
     /**
      * @return array<string, mixed>

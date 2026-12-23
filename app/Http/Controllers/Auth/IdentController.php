@@ -86,6 +86,7 @@ class IdentController extends Controller
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory();   // wirkt mit der nächsten Seite der Registry: Bei Ident kann sich eine andere Person anmelden (#492)
         LocalLogin::log('session.logout', $user->organization_id, new Actor('user', $user->id));
 
         return Inertia::location(route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]));

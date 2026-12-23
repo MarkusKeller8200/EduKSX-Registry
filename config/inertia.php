@@ -52,6 +52,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | History
+    |--------------------------------------------------------------------------
+    |
+    | Verlauf des Browsers für alle Seiten verschlüsselt (#492, Auflage 1503): Nach dem Abmelden und auf der Anmeldeseite
+    | verwirft der Browser den Schlüssel, «Zurück» zeigt keine Personendaten mehr. Braucht https oder localhost: Über http an einer
+    | anderen Adresse gehen Seitenwechsel nicht. Jeder Tab hat einen eigenen Schlüssel.
+    |
+    */
+
+    'history' => [
+
+        'encrypt' => true,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Testing
     |--------------------------------------------------------------------------
     |

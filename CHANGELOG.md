@@ -119,6 +119,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Verlauf des Browsers verschlüsselt (#492):** gilt jetzt für alle Seiten, nicht nur für Klassenlehrpersonen und Eltern. Nach dem
+  Abmelden führt «Zurück» zur Anmeldung statt zu früheren Seiten; der Browser speichert Seiten
+  mit Anmeldung nicht mehr zwischen. Auflage 1503.
 - **Fehlgeschlagene Aufträge ohne Werte aus Abfragen (#443):** Die Liste speichert bei Datenbankfehlern nur Klasse, SQLSTATE und Stelle
   im Code. Übrige Meldungen sind maskiert, der Ablauf steht ohne die übergebenen Werte. Wiederholen und Aufräumen bleiben gleich;
   ältere Einträge verschwinden nach 30 Tagen. Alle Mails warten neu verschlüsselt in der Warteschlange. Auflage 1338.

@@ -495,7 +495,8 @@ final class IdentRolesTest extends TestCase
         $this->get(route('ident.required'))->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/ident-noetig')->where('reason', 'linked')->where('available', true));
 
-        $this->post(route('ident.switch'))->assertRedirect(route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]));
+        $this->post(route('ident.switch'))->assertRedirect(route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]))
+            ->assertSessionHas('inertia.clear_history', true);
         $this->assertGuest();
         $this->role('school_head', 'pedagogy.principal');
         $this->viaIdent();

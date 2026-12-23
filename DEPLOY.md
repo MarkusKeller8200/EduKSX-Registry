@@ -478,7 +478,8 @@ welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie 
 
 Status: Im Test, ab Werk ausgeschaltet. **Mit echten Daten nicht setzen,** solange Auflagen offen sind (1319–1321,
 1380–1409): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
-ausgeführt und das aktuelle Manifest in der Registry freigegeben.
+ausgeführt und das aktuelle Manifest in der Registry freigegeben. Dazu EduKSX-Ident ab 0.4.0-beta.5 mit freigegebenem Manifest der
+Registry: Rollen aus Ident geben nur Rechte, die die Schule dort freigegeben hat (1450).
 
 1. In der Umgebung setzen: `REGISTRY_IDENT_ROLES=true`, `EDUKSX_IDENT_URL` (https-Adresse von EduKSX-Ident) und
    `EDUKSX_IDENT_TOKEN` (Dienst-Token der Registry für den Sperrstand). Das Token trägt Projektverantwortliche:r selbst ein.
@@ -489,9 +490,10 @@ ausgeführt und das aktuelle Manifest in der Registry freigegeben.
    Primarschulgemeinde die Plattform-ID eintragen («Schulen erfassen») und die Funktion in Ident mit
    dieser Gemeinde und einem Ende bis zum Schuljahresende zuweisen; sonst haben diese Konten keine Rechte (#433).
 4. Administration › Einstellungen › System, Zeile «Rollen und zweiter Faktor»: keine Lücke. «Schule nicht zugeordnet» ist bis zur
-   Zuordnung richtig; bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Darum sofort zuordnen (nächster Abschnitt).
+   Zuordnung richtig, «Kein freigegebener Stand» darf nach der Zuordnung nicht mehr stehen (Schritt unten); bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Darum sofort zuordnen (nächster Abschnitt).
 
-**Wirkung ab Schritt 2:** Lokale Funktionen verknüpfter Konten ruhen. Andere Konten arbeiten weiter wie bisher.
+**Wirkung ab Schritt 2:** Lokale Funktionen verknüpfter Konten ruhen. Andere Konten arbeiten bis zur Zuordnung weiter wie bisher; danach geben auch ihre
+Funktionen nur Rechte, die zusätzlich in Ident freigegeben sind, bis zum ersten Abgleich keine.
 
 **Lücke in der Umgebung:** Fehlt eine Angabe, haben verknüpfte Konten keine Rechte; ihre früheren Rollen gelten nicht still
 wieder. «System» nennt den Grund.
@@ -511,7 +513,11 @@ Status: Im Test, nur ohne echte Daten. Danach vergibt nur noch Ident die Funktio
 3. `registry:ident-zuordnung pruefen` auf dem Server. Steht nichts im Weg, `REGISTRY_IDENT_ROLES` einschalten (Abschnitt oben)
    und gleich danach ausführen:
    `registry:ident-zuordnung ausfuehren --auftrag=<dieselbe Geschäftsnummer>`. Alle Sitzungen enden, die Schulleitung erhält eine Mail.
-4. In Ident `ident.access.changed` für die Registry abonnieren. Mit einem Konto anmelden und die Rechte prüfen.
+4. In Ident `ident.access.changed` für die Registry abonnieren. Unmittelbar nach dem Zuordnen `eduksx:zugriffsstand` starten und mit `eduksx:zugriffsstand --status` prüfen: Steht dort
+   «ohne freigegebenen Stand der Rechte», in Ident das Manifest der Registry freigeben. Vorher in Ident prüfen, dass die Schule eine Fassung veröffentlicht hat. Dann mit einem Konto anmelden und die Rechte prüfen.
+
+**Nach jedem Update mit neuen oder geänderten Rechten:** Die Schule gibt sie in Ident frei. Bis dahin wirken nur diese Rechte nicht; «System»
+nennt die Anzahl.
 
 **Hat sich die Liste nach dem Einschalten geändert,** kann der verknüpfte Organisations-Admin nicht neu bestätigen. Dann den Schalter
 leeren, neu starten, neu bestätigen und nochmals beginnen. Ruht seine Funktion schon (nach 04:10), setzt

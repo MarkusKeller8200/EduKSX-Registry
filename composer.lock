@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5a5a8b68e546dcda84126926313fbf75",
+    "content-hash": "1dc197097e67bcf64d3d3bab452999c6",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.12.0-beta.6",
+            "version": "v0.12.0-beta.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "cc3a04399b9f6c556fc64b7450ca3783aecd5825"
+                "reference": "928027a03d538aae2aa4958c85cefd36adf988d8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/cc3a04399b9f6c556fc64b7450ca3783aecd5825",
-                "reference": "cc3a04399b9f6c556fc64b7450ca3783aecd5825",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/928027a03d538aae2aa4958c85cefd36adf988d8",
+                "reference": "928027a03d538aae2aa4958c85cefd36adf988d8",
                 "shasum": ""
             },
             "require": {
@@ -517,7 +517,7 @@
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
             "support": {
                 "issues": "https://github.com/MarkusKeller8200/EduKSX-Core/issues",
-                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.12.0-beta.6"
+                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.12.0-beta.7"
             },
             "funding": [
                 {
@@ -529,7 +529,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-23T11:21:33+00:00"
+            "time": "2026-12-23T11:48:28+00:00"
         },
         {
             "name": "egulias/email-validator",

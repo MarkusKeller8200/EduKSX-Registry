@@ -33,6 +33,7 @@ use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Testing\ReleasedState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,9 @@ final class IdentRolesTest extends TestCase
 
     private int $security = 0;
 
+    /** @var array<string, mixed>|null freigegebener Stand in Ident; null = alles freigegeben */
+    private ?array $released = null;
+
     /** Rollenmodell und Ident ein; die Schule ist zugeordnet und der Sperrstand frisch. */
     private function rolesFromIdent(bool $led = true): void
     {
@@ -76,7 +80,7 @@ final class IdentRolesTest extends TestCase
     {
         $this->assertTrue(AccessState::applyState([
             'organization_id' => Organization::id(), 'module' => 'registry', 'security_version' => ++$this->security, 'configuration_version' => $this->ident->version,
-            'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'), 'complete' => true,
+            'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'), 'complete' => true, 'released' => $this->released ?? ReleasedState::of(),
             'entries' => array_map(fn (array $entry): array => $entry + ['security_version' => $this->security, 'effective_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')], $entries),
         ]));
     }
@@ -125,6 +129,87 @@ final class IdentRolesTest extends TestCase
         $this->assertSame('Rollen in EduKSX-Ident', AccountRights::label($user));
         // nichts davon steht am Konto
         $this->assertDatabaseMissing('access_assignments', ['subject' => $user->id]);
+    }
+
+    /** RO28: Was die Schule in Ident nicht freigegeben hat, gilt nicht und wird nicht angezeigt; der Entscheid nennt den Grund. */
+    public function test_recht_erst_nach_der_freigabe_in_ident(): void
+    {
+        $this->rolesFromIdent();
+        $before = config('eduksx.access');
+        $before['roles']['school_head'] = array_values(array_diff($before['roles']['school_head'], ['transition_rounds.read']));
+        $this->released = ReleasedState::of($before);
+        $this->ident->version = 'freigabe-2';
+        $this->synced();
+        $user = $this->linked();
+        $this->role('school_head', 'pedagogy.principal');
+        $this->viaIdent();
+        $this->get('/verwaltung/einschulungen')->assertForbidden();
+
+        $this->assertFalse(RoleModel::shows($user, 'transition_rounds.read'));
+        $this->assertFalse(RoleModel::map($user)['transition_rounds.read']);
+        $this->assertContains(true, RoleModel::map($user));
+        $this->assertFalse(RoleModel::unreleased($user));
+        $this->assertStringContainsString('not_released', (string) json_encode(DB::table('security_events')->where('action', 'like', 'access.%')->get()));
+        $this->assertStringContainsString('1 Recht einer Rolle', $this->rolesStatus()['text']);
+        $this->assertSame('warning', $this->rolesStatus()['status']);
+
+        $this->released = null;
+        $this->synced();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->assertTrue(RoleModel::shows($user, 'transition_rounds.read'));
+        $this->assertSame('ok', $this->rolesStatus()['status']);
+    }
+
+    /** RO28: Ohne jede Freigabe erscheint nach der Anmeldung der Grund statt einer leeren Startseite. */
+    public function test_ohne_freigabe_mit_hinweis(): void
+    {
+        $this->released = ['roles' => (object) []];
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->role('school_head', 'pedagogy.principal');
+        $this->viaIdent();
+
+        $this->get(route('login.target'))->assertRedirect(route('ident.required'));
+        $this->assertNotContains(true, RoleModel::map($user));
+        $this->get(route('ident.required'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('auth/ident-noetig')->where('reason', 'unreleased'));
+        $this->post(route('ident.switch'))->assertNotFound();
+        $this->get('/verwaltung/einschulungen')->assertForbidden();
+    }
+
+    /** RO28 FS4: Auch die zweite Person genehmigt erst nach der Freigabe in Ident; mit Rechten des Core braucht sie keinen Hinweis. */
+    public function test_genehmigen_erst_nach_der_freigabe(): void
+    {
+        $this->released = ['roles' => (object) []];
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->role('approver', 'board.president');
+        $this->viaIdent();
+        $this->get('/konto/ident')->assertOk();
+
+        $this->assertFalse(AccountRights::has($user, 'roles.confirm'));
+        $this->assertSame(in_array(true, AuditHoldArea::links($user), true), ! RoleModel::unreleased($user));
+
+        $this->released = null;
+        $this->synced();
+        $this->get('/konto/ident')->assertOk();
+        $this->assertTrue(AccountRights::has($user, 'roles.confirm'));
+    }
+
+    /** Rechte der Plattform fehlen im Stand der Schule und zählen darum nicht als wartend. */
+    public function test_plattformrechte_zaehlen_nicht_als_wartend(): void
+    {
+        $this->rolesFromIdent();
+        $released = ReleasedState::of();
+        unset($released['roles']->emergency);
+        $this->released = $released;
+        $this->synced();
+        $this->assertSame('ok', $this->rolesStatus()['status']);
+    }
+
+    /** @return array{name: string, status: string, text: string} */
+    private function rolesStatus(): array
+    {
+        return array_values(array_filter(IdentStatus::checks(), fn (array $check): bool => $check['name'] === 'Rollen und zweiter Faktor'))[0];
     }
 
     /** R1, R2: Nie beide Quellen, und kein Rückfall auf lokale Rollen. */
@@ -643,6 +728,9 @@ final class IdentRolesTest extends TestCase
         $this->assertSame('warning', $status()['status']);
         IdentTransitions::lead(Organization::id());
         $this->assertSame('error', $status()['status']);
+        $this->synced();
+        DB::table('access_states')->where('source', AccessState::IDENT)->update(['released' => null]);
+        $this->assertStringContainsString('Kein freigegebener Stand', $status()['text']);
         $this->synced();
         $this->assertSame('ok', $status()['status']);
         config([IdentRoles::SWITCH.'.token' => null]);

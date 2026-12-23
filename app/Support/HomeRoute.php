@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Access\AccountRights;
+use App\Access\RoleModel;
 use App\Models\User;
 
 /**
@@ -26,6 +27,7 @@ final class HomeRoute
             return route('primar.index');
         }
 
-        return route('start');
+        // ohne Freigabe in Ident nennt die Seite den Grund (RO28)
+        return route(RoleModel::unreleased($user) ? 'ident.required' : 'start');
     }
 }

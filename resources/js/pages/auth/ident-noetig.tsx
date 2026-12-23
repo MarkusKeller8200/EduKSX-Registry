@@ -9,6 +9,8 @@ const REASONS = {
     setup: 'Ihr Konto ist mit EduKSX-Ident verknüpft. Die Anbindung ist unvollständig eingerichtet; bis das behoben ist, haben Sie in der Registry keine Rechte.',
     municipality:
         'In EduKSX-Ident ist für Sie keine gültige Funktion für Ihre Primarschulgemeinde eingetragen. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule. Danach melden Sie sich neu an.',
+    unreleased:
+        'Die Freigabe Ihrer Rechte in EduKSX-Ident liegt der Registry nicht vor. Bis dahin haben Sie in der Registry keine Rechte. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule.',
 };
 
 /**
@@ -19,12 +21,17 @@ export default function IdentRequired({
     reason,
     available,
 }: {
-    /** renew = Anmeldung über Ident abgelaufen, linked = mit Passwort angemeldet, setup = Einrichtung unvollständig, municipality = keine Funktion für die eigene Gemeinde */
-    reason: 'linked' | 'renew' | 'setup' | 'municipality';
+    /** renew = Anmeldung über Ident abgelaufen, linked = mit Passwort angemeldet, setup = Einrichtung unvollständig, municipality = keine Funktion für die eigene Gemeinde, unreleased = Rechte in Ident nicht freigegeben */
+    reason: 'linked' | 'renew' | 'setup' | 'municipality' | 'unreleased';
     /** false: Ident ist nicht eingerichtet, ungültig oder die Schule nicht zugeordnet */
     available: boolean;
 }) {
+    const renewable = available && reason !== 'unreleased';
     const [busy, setBusy] = useState(false);
+    const title =
+        reason === 'unreleased'
+            ? 'Freigabe Ihrer Rechte fehlt'
+            : 'Mit EduKSX-Ident anmelden';
     const send = (url: string) =>
         router.post(
             url,
@@ -33,17 +40,17 @@ export default function IdentRequired({
         );
 
     return (
-        <AuthLayout title="Mit EduKSX-Ident anmelden" homeLink={false}>
-            <Head title="Mit EduKSX-Ident anmelden" />
+        <AuthLayout title={title} homeLink={false}>
+            <Head title={title} />
             <Alert variant="info">{REASONS[reason]}</Alert>
-            {available ? null : (
+            {available || reason === 'unreleased' ? null : (
                 <Alert variant="warning">
                     Die Anmeldung mit EduKSX-Ident ist zurzeit nicht möglich.
                     Bitte melden Sie sich bei der Fachstelle ICT.
                 </Alert>
             )}
             <div className="flex flex-col gap-3">
-                {available ? (
+                {renewable ? (
                     <Button
                         loading={busy}
                         onClick={() => send('/anmelden/ident/wechseln')}

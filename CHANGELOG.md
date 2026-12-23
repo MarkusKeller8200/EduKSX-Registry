@@ -33,6 +33,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   welche Konten ihre Rechte verlieren, und bestätigt die Anzahl. Der Betrieb ordnet die Schule danach mit `registry:ident-zuordnung` zu
   oder hebt es wieder auf; beides beendet alle Sitzungen und geht als Mitteilung an die Schulleitung (neue Mailvorlage). Ohne
   Bestätigung ordnet auch eine Meldung aus Ident die Schule nicht zu. Auflagen 1397, 1401, 1406–1409.
+- **Rechte aus EduKSX-Ident erst nach der Freigabe der Schule (#432, Core 0.12.0-beta.7):** Neue oder geänderte Rechte einer Rolle aus Ident
+  wirken erst, wenn die Schule sie dort freigegeben hat; Funktionen mit wartendem Recht erscheinen nicht. Fehlt jede Freigabe, nennt
+  eine Seite nach der Anmeldung den Grund. «System» zeigt den fehlenden Stand und die Zahl wartender Rechte. Migration
+  `2026_12_23_000200`; braucht Ident ab 0.4.0-beta.5. Ohne Ident ändert sich nichts. Auflage 1450.
 - **Rollen aus EduKSX-Ident vorbereitet (#432):** Mit Ident gelten je Sitzung nur die Rollen und der zweite Faktor von
   dort. Wer sich trotz Verknüpfung mit dem Passwort anmeldet, sieht den Grund und den Weg zur Anmeldung mit Ident.
   Funktionen vergibt dann nur Ident; ruhende stehen auf der eigenen Seite. Schalter `REGISTRY_IDENT_ROLES`, ab Werk aus und

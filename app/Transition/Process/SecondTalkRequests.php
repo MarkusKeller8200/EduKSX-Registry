@@ -3,6 +3,8 @@
 namespace App\Transition\Process;
 
 use App\Access\AccountRights;
+use App\Access\Ident\IdentRoles;
+use App\Access\RoleRequests;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
@@ -17,6 +19,7 @@ use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\Deadline;
 use App\Transition\RoundLock;
+use EduKSX\Core\Access\LocalStanding;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Collection;
@@ -320,10 +323,17 @@ final class SecondTalkRequests
         foreach ($recipients as $user) {
             SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, $user->id);
         }
-        if ($recipients->isNotEmpty()) {
+        // Rollen aus Ident kennt nur die Sitzung der Person: Hat keine Empfänger:in eine bekannte Rolle, geht die Mitteilung auch an die Adresse der Schulleitung (1386)
+        $known = $recipients->contains(fn (User $user): bool => ! LocalStanding::isLinked($user->id));
+        $address = ! $known && IdentRoles::enabled() ? RoleRequests::schoolHeadAddress() : null;
+        $address = $recipients->contains('email', $address) ? null : $address;
+        if ($address !== null) {
+            SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, null);
+        }
+        if ($recipients->isNotEmpty() || $address !== null) {
             SecondTalkRequest::query()->whereKey($request->id)->toBase()->update(['notified_at' => now()]);
         }
 
-        return $recipients->count();
+        return $recipients->count() + ($address !== null ? 1 : 0);
     }
 }

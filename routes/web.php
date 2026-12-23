@@ -243,6 +243,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
     // Anmeldung mit EduKSX-Ident (#430): eigene Verknüpfung ansehen und lösen, auch bei ausgeschalteter Anbindung
     Route::get('/konto/ident', [IdentController::class, 'show'])->name('ident.show');
+    Route::get('/anmelden/ident/noetig', [IdentController::class, 'required'])->name('ident.required');
+    Route::post('/anmelden/ident/wechseln', [IdentController::class, 'switch'])->middleware('throttle:10,1')->name('ident.switch');
     Route::delete('/konto/ident', [IdentController::class, 'unlink'])->middleware(['two-factor.fresh', 'throttle:10,1'])->name('ident.unlink');
     // Sitemap (#238, EduKSX-Architektur#177 S1–S4): für alle Angemeldeten; Inhalt nach Recht im Browser aus den Menüdaten
     Route::get('/sitemap', fn () => Inertia::render('sitemap'))->name('sitemap');

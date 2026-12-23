@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
 use App\Http\Middleware\UseDemoSandbox;
@@ -54,6 +55,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ResolveIdentClaims::class,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)
             TestModeGuard::class,
+            // ohne Anmeldung über EduKSX-Ident keine Rechte: Grund statt leerer Seiten (#432)
+            RequireIdentLogin::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\SchoolYear;
@@ -181,6 +182,9 @@ final class AccessFunctions
         }
         if ($user === null || ! self::eligible($user)) {
             return 'Zu dieser Kennung gibt es kein aktives Konto der Verwaltung.';
+        }
+        if (IdentRoles::leads() || AccountRights::managedInIdent($user)) {
+            return IdentRoles::GRANTED_THERE;
         }
         if ($user->isPrimaryOffice() !== in_array($function, self::PRIMARY, true)) {
             return $user->isPrimaryOffice()

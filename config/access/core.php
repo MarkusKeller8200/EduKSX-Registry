@@ -149,6 +149,8 @@ return [
             'career_measures.read', 'career_measures.write',
         ],
         'approver' => ['roles.confirm'],
+        // ohne Rechte in der Registry: Nur mit einer Rolle steht die Funktion im Token von Ident, das Recht auf den Halt gibt der Core (#432 R17)
+        'audit_hold' => [],
         'subject_access' => ['subject_access.export'],
         'primary_office_inviter' => ['primary_offices.invite'],
         'primary_office' => ['primary_deliveries.write'],
@@ -163,6 +165,8 @@ return [
         'org_admin' => ['account_manager'],
         'board.president' => ['approver'],
         'governance.data_owner' => ['approver'],
+        'governance.data_protection_officer' => ['audit_hold'],
+        'governance.security_officer' => ['audit_hold'],
         'pedagogy.principal' => ['school_head'],
         'administration.special_needs' => ['special_needs'],
         'pedagogy.special_needs_teacher' => ['special_needs'],

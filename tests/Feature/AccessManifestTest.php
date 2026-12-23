@@ -94,6 +94,8 @@ final class AccessManifestTest extends TestCase
             'org_admin' => ['account_manager'],
             'board.president' => ['approver'],
             'governance.data_owner' => ['approver'],
+            'governance.data_protection_officer' => ['audit_hold'],
+            'governance.security_officer' => ['audit_hold'],
             'pedagogy.principal' => ['school_head'],
             'administration.special_needs' => ['special_needs'],
             'pedagogy.special_needs_teacher' => ['special_needs'],

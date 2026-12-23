@@ -2,13 +2,16 @@
 
 namespace App\Access\Ident;
 
+use App\Access\AccessFunctions;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
+use App\Access\RoleModel;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Testing\TestMode;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\DormantAssignments;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
@@ -26,11 +29,12 @@ use Illuminate\Support\Facades\Mail;
  */
 final class IdentLinks
 {
-    /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung oder Sperre besteht. */
+    /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
     public static function visible(User $user): bool
     {
         return (IdentLogin::enabled() && ! $user->isPrimaryOffice() && ! $user->is_test_persona) || IdentityLinks::isLinked($user->id)
-            || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists();
+            || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists()
+            || (RoleModel::active() && DormantAssignments::of($user->id) !== []);
     }
 
     /**
@@ -80,6 +84,20 @@ final class IdentLinks
             // abgelaufen zählt wie nicht freigegeben
             'released_until' => $released?->isFuture() === true ? $released->format('d.m.Y, H:i') : null,
         ];
+    }
+
+    /**
+     * Ruhende Funktionen des Kontos für die eigene Seite (Auskunft, Auflage 1380).
+     *
+     * @return list<array{label: string, since: string, until: string|null}>
+     */
+    public static function dormant(User $user): array
+    {
+        return array_map(fn (array $row): array => [
+            'label' => AccessFunctions::label((string) $row['role']),
+            'since' => $row['dormant_at']->format('Y-m-d'),
+            'until' => $row['valid_until']?->format('Y-m-d'),
+        ], DormantAssignments::of($user->id));
     }
 
     /**

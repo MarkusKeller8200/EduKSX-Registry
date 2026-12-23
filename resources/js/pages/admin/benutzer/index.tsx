@@ -39,6 +39,8 @@ export default function UsersIndex({
     openRequests,
     roles,
     assignmentsOnly,
+    functionsHint,
+    accountsFromIdent,
     schoolHeadAddressMissing,
     allowedDomains,
     allowedDomainsMissing,
@@ -48,6 +50,10 @@ export default function UsersIndex({
     roles: Option[];
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
+    /** wo Funktionen vergeben werden */
+    functionsHint: string;
+    /** EduKSX-Ident führt die Schule: hier keine neuen Konten (#432) */
+    accountsFromIdent: boolean;
     schoolHeadAddressMissing: boolean;
     allowedDomains: string[];
     allowedDomainsMissing: boolean;
@@ -80,10 +86,22 @@ export default function UsersIndex({
                     </Badge>
                 }
                 actions={
-                    <Button onClick={() => setOpen(true)}>Konto anlegen</Button>
+                    accountsFromIdent ? null : (
+                        <Button onClick={() => setOpen(true)}>
+                            Konto anlegen
+                        </Button>
+                    )
                 }
             />
             <UserAdminTabs />
+
+            {accountsFromIdent ? (
+                <Alert variant="info">
+                    Ihre Schule führt Personen und Funktionen in EduKSX-Ident.
+                    Hier lassen sich Konten ansehen, sperren und löschen, aber
+                    keine neuen anlegen.
+                </Alert>
+            ) : null}
 
             {errors.request ? (
                 <Alert variant="destructive">{errors.request}</Alert>
@@ -210,7 +228,7 @@ export default function UsersIndex({
                 title="Konto anlegen"
                 description={
                     assignmentsOnly
-                        ? 'Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Rechte hat sie erst mit einer Funktion; diese vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».'
+                        ? `Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Rechte hat sie erst mit einer Funktion. ${functionsHint}`
                         : 'Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende werden danach über einen Antrag vergeben.'
                 }
                 footer={

@@ -16,11 +16,17 @@ export default function IdentAccount({
     enabled,
     links,
     state,
+    rolesFromIdent,
+    dormant,
 }: {
     enabled: boolean;
     links: Link[];
     /** Sperre nach dem Lösen durch die Administration (#442) */
     state: State;
+    /** Rollen und zweiter Faktor kommen aus Ident (#432) */
+    rolesFromIdent: boolean;
+    /** Funktionen in der Registry, die seit dem Verknüpfen ruhen */
+    dormant: { label: string; since: string; until: string | null }[];
 }) {
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(false);
@@ -29,9 +35,9 @@ export default function IdentAccount({
         <AdminLayout>
             <Head title="Anmeldung mit EduKSX-Ident" />
             <PageBand title="Anmeldung mit EduKSX-Ident">
-                Mit einer Verknüpfung melden Sie sich auch über EduKSX-Ident an.
-                E-Mail und Passwort bleiben gültig, der Code aus der
-                Authenticator-App bleibt nötig.
+                {rolesFromIdent
+                    ? 'Mit einer Verknüpfung gelten Ihre Rechte aus EduKSX-Ident. Mit E-Mail und Passwort angemeldet haben Sie dann keine Rechte in der Registry.'
+                    : 'Mit einer Verknüpfung melden Sie sich auch über EduKSX-Ident an. E-Mail und Passwort bleiben gültig, der Code aus der Authenticator-App bleibt nötig.'}
             </PageBand>
             <PageSection title="Verknüpfung" columns={1}>
                 {!enabled ? (
@@ -82,6 +88,9 @@ export default function IdentAccount({
                             Weitere Angaben aus EduKSX-Ident speichert die
                             Registry nicht. Nach dem Lösen melden Sie sich mit
                             E-Mail und Passwort an.
+                            {rolesFromIdent
+                                ? ' Bisherige Funktionen in der Registry ruhen weiter; ob sie wieder gelten, entscheidet eine andere Person.'
+                                : null}
                         </p>
                         <div>
                             <Button
@@ -95,6 +104,21 @@ export default function IdentAccount({
                     </>
                 )}
             </PageSection>
+            {dormant.length > 0 ? (
+                <PageSection title="Ruhende Funktionen" columns={1}>
+                    <p>
+                        Diese Funktionen in der Registry gelten zurzeit nicht.
+                        Nach zwölf Monaten Ruhen enden sie.
+                    </p>
+                    <ul className="list-disc pl-6">
+                        {dormant.map((row) => (
+                            <li key={`${row.label}|${row.since}`}>
+                                {`${row.label}, ruht seit ${formatDate(row.since)}${row.until ? `, befristet bis ${formatDate(row.until)}` : ''}`}
+                            </li>
+                        ))}
+                    </ul>
+                </PageSection>
+            ) : null}
             <AlertDialog
                 open={confirm}
                 onOpenChange={setConfirm}

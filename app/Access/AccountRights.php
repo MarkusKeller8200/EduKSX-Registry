@@ -177,7 +177,7 @@ final class AccountRights
     /** Führt EduKSX-Ident die Rollen dieses Kontos (#432)? Dann sind sie ausserhalb seiner Sitzung unbekannt. */
     public static function managedInIdent(User $user): bool
     {
-        return AccessState::connected() && LocalStanding::isLinked($user->id);
+        return RoleModel::withheld($user) || (AccessState::connected() && LocalStanding::isLinked($user->id));
     }
 
     /**

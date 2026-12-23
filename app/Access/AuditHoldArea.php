@@ -78,10 +78,10 @@ final class AuditHoldArea
                 'role' => AccountRights::label($user).($user->municipality !== null ? ' ('.$user->municipality->name.')' : '')])->all());
     }
 
-    /** Aktive Konten der Verwaltung Sek; nie Konten einer Primarschulgemeinde. */
+    /** Aktive Konten der Verwaltung Sek; nie Konten einer Primarschulgemeinde und keine mit gesperrten lokalen Rollen (1384). */
     public static function eligible(User $user): bool
     {
-        return $user->isActive() && ! $user->isPrimaryOffice() && $user->organization_id === Organization::id();
+        return $user->isActive() && ! $user->isPrimaryOffice() && $user->organization_id === Organization::id() && ! RoleModel::withheld($user);
     }
 
     /**

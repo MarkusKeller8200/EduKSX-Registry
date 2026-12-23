@@ -6,8 +6,12 @@ return [
     // Rollenmodell aus dem Core (#322): aus, vorbereiten oder ein (App\Access\RoleModel)
     'access_core' => (string) env('REGISTRY_ACCESS_CORE', 'aus'),
 
-    // Rollen und zweiter Faktor aus EduKSX-Ident (#432, App\Access\Ident\IdentRoles): noch nicht einschaltbar
-    'ident_roles' => ['enabled' => false, 'url' => null, 'token' => null],
+    // Rollen und zweiter Faktor aus EduKSX-Ident (#432, App\Access\Ident\IdentRoles); Adresse und Token für den Sperrstand
+    'ident_roles' => [
+        'enabled' => filter_var(env('REGISTRY_IDENT_ROLES', false), FILTER_VALIDATE_BOOL),
+        'url' => env('EDUKSX_IDENT_URL'),
+        'token' => env('EDUKSX_IDENT_TOKEN'),
+    ],
 
     /*
     | Organisation (Mandant), der alle Daten gehören (DB-Standard: organization_id in jeder Tabelle). Etappe 1 kennt

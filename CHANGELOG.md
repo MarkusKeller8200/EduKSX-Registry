@@ -164,6 +164,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von
+  `eduksx/core`. Neu trägt jede Antwort, die nicht in den Suchindex darf, `X-Robots-Tag: noindex, nofollow`; Adressen mit Parametern
+  bleiben draussen, und eine Produktion ohne `https`-Adresse sperrt alles. Schalter und öffentliche Seiten bleiben gleich.
 - **Rollenmodell der Plattform, Paket 1 (#322):** Das neue Berechtigungsmanifest liegt bereit und wirkt noch nicht. Schon
   jetzt heisst das Recht für die AHV-Nummer `transition_students.read_ahv_sensitive`, und die Importdateien für CMI und
   Escola verlangen zusätzlich `transition_students.export_ahv_sensitive`. Wer was darf, ändert sich nicht.

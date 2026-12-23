@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Demo\DemoMode;
 use App\Models\SendingMunicipality;
 use App\Models\User;
+use EduKSX\Core\Http\SearchIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
@@ -100,7 +102,8 @@ final class SitemapTest extends TestCase
             ->assertSee("Disallow: /\n", false)
             ->assertDontSee('Sitemap:', false);
         $this->get('/sitemap.xml')->assertNotFound();
-        $this->get('/info')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+        $this->get('/info')->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function test_in_produktion_nur_oeffentliche_seiten(): void
@@ -122,8 +125,20 @@ final class SitemapTest extends TestCase
             $this->assertStringNotContainsString('registry.schule.example'.$path, (string) $xml);
         }
 
-        $this->get('/info/eltern')->assertSee('<meta name="robots" content="index, follow">', false);
-        $this->get('/anmelden')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+        $this->get('/info/eltern')->assertSee('<meta name="robots" content="index, follow">', false)->assertHeaderMissing('X-Robots-Tag');
+        // Adressen mit Parametern und alle übrigen Seiten bleiben draussen
+        foreach (['/info/eltern?quelle=mail', '/anmelden'] as $path) {
+            $this->get($path)->assertSee('<meta name="robots" content="noindex, nofollow">', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+    }
+
+    public function test_die_demo_bleibt_gesperrt(): void
+    {
+        config(['app.url' => 'https://demo.schule.example']);
+        foreach (DemoMode::ENVIRONMENTS as $environment) {
+            $this->app->detectEnvironment(fn (): string => $environment);
+            $this->assertFalse(SearchIndex::enabled(), $environment);
+        }
     }
 
     public function test_in_produktion_abschaltbar_ueber_die_einstellungen(): void
@@ -135,6 +150,7 @@ final class SitemapTest extends TestCase
         $this->put('/admin/einstellungen', ['values' => ['search_index.enabled' => 'false']])->assertSessionHasNoErrors();
         auth()->logout();
         $this->app->detectEnvironment(fn (): string => 'production');
+        config(['app.url' => 'https://registry.schule.example']);   // sonst sperrt schon die Adresse
 
         $this->get('/robots.txt')->assertSee("Disallow: /\n", false);
         $this->get('/sitemap.xml')->assertNotFound();

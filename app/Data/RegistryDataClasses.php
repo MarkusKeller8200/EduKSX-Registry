@@ -19,6 +19,17 @@ final class RegistryDataClasses
 
     private const X = DataClass::Secret;
 
+    /**
+     * Spalten aus Tabellen des Core, die dort noch keine Einstufung haben (Core 0.12.0-beta.2). Getrennt von `map()`,
+     * weil Zweck und Frist dieser Tabellen der Core führt. Entfällt, sobald der Core sie nachträgt.
+     *
+     * @return array<string, array<string, DataClass>>
+     */
+    public static function missingInCore(): array
+    {
+        return ['access_rest_register' => ['pending_reason' => self::I]];
+    }
+
     /** @return array<string, array<string, DataClass>> */
     public static function map(): array
     {

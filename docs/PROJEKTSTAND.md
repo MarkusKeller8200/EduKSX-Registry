@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Core 0.12.0-beta.2 übernommen als Voraussetzung für Rollen aus EduKSX-Ident (#432); Sperrstand je Quelle, ruhende Zuweisungen vorbereitet, noch ohne Wirkung.
+>
 > 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 3 (#322): Schulpräsidium und Datenverantwortung nur noch mit zweiter Person, Mitteilung an die Schulleitung beim Umschalten und beim Rückweg, Hinweis in der Registry bei Änderungen am Mailversand, nicht verschickte Mitteilungen werden nachgeholt, feste Funktionen für Testpersonen. Auflagen 1354, 1360, 1362, 1368, 1373–1376. Status: Im Test.
 >
 > 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 2 (#322): Befehl `registry:rollenmodell` zum Prüfen, Umschalten und für den Rückweg (`RoleSwitch`, `RoleReturn`); nach dem Umschalten geben nur Zuweisungen Rechte. Ab Werk ohne Wirkung. Status: Im Test.

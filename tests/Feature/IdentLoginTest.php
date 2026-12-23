@@ -8,6 +8,7 @@ use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use Database\Factories\UserFactory;
+use EduKSX\Core\Federation\Events\IdentityLinkChanged;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
@@ -17,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -492,7 +494,12 @@ final class IdentLoginTest extends TestCase
         $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
 
         $this->linkIdent($lea);
+        $told = 0;   // der Core behält Sperren aus Ident nur, wenn er das Lösen erfährt
+        Event::listen(IdentityLinkChanged::class, function (IdentityLinkChanged $event) use ($lea, &$told): void {
+            $told += $event->accountId === $lea->id && ! $event->linked ? 1 : 0;
+        });
         IdentLinks::dissolve($lea);
+        $this->assertSame(1, $told);
         $this->assertDatabaseCount(IdentityLinks::BLOCKS, 1);
         $this->delete('/konto/ident')->assertNotFound();
         $this->get('/konto/ident')->assertInertia(fn (Assert $p) => $p->where('state.blocked_at', today()->toDateString())->where('state.released_until', null));

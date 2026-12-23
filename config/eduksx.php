@@ -293,6 +293,7 @@ return [
         'enabled' => true,
         'local' => true,
         'local_production' => (bool) env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false),
+        'local_with_ident' => false,            // lokale Zuweisungen neben Rollen aus Ident: folgt mit #432
         'ident_url' => null,
         'token' => null,
         'origin_store' => null,

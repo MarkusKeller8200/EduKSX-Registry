@@ -90,6 +90,8 @@ final class AuditHoldPages
 
         $problem = $this->personaProblem($request, $user) ?? match (true) {
             $route === 'eduksx.access.assignments.store' => $this->newProblem($request, $user),
+            // ruhende Zuweisung (Core 0.12, nur neben Ident): über das Formular, damit alle Regeln der Registry gelten
+            $route === 'eduksx.access.assignment.step' && $request->route('step') === 'neu-vergeben' => 'Bitte die Funktion als neue Zuweisung vergeben.',
             $route === 'eduksx.access.assignment.step' && $request->route('step') === 'genehmigen' => $this->approvalProblem($request, $user),
             $route === 'eduksx.access.proposal.decide' && $request->route('step') === 'bestaetigen' => $this->proposalProblem($request, $user),
             self::changesMapping($route, $request->route('step')) && AccessFunctions::pending() !== [] => 'Zuerst unter «Freigabe» die Rechte der Registry freigeben, danach die Zuordnung ändern.',

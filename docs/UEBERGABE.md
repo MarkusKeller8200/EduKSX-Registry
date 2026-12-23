@@ -26,6 +26,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben (zuerst #322); Auflagen 1313–1322 | Offen |
 | Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`; Testpersonen und Mitteilungen) Im Test. Vor dem Umschalten mit echten Daten offen: 1329 (Schule), 1349, 1352, 1357 (Architektur 355), 1371 und 1376 (Schule); `REGISTRY_ACCESS_CORE` höchstens auf test einschalten; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1376 | In Arbeit |
 | Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
+| Core 0.12.0-beta.2 übernommen (Voraussetzung für #432): zwei Migrationen, sonst keine Änderung für die Bedienung. Eine fertige Version der Registry erst mit der fertigen Core 0.12.0 | Im Test |
 | Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |
 

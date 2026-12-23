@@ -176,13 +176,15 @@ final class IdentLinks
                 // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
                 self::withdrawRelease($user);
             }
-            $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->pluck('issuer');
+            $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->pluck('issuer', 'id');
             if ($links->isEmpty()) {
                 return false;
             }
-            DB::table(Federation::TABLE)->where('account_id', $user->id)->delete();
-            if (! $own) {
-                $links->each(fn (mixed $issuer) => IdentityLinks::block((string) $issuer, $user->id));
+            foreach ($links as $id => $issuer) {
+                IdentityLinks::drop((string) $id);   // meldet es dem Core, der Sperren aus Ident behält (Core #442)
+                if (! $own) {
+                    IdentityLinks::block((string) $issuer, $user->id);
+                }
             }
             app(AccountAdministration::class)->endSessions($user, $keepSession);
             AccountLog::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [

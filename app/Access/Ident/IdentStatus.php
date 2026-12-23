@@ -94,7 +94,8 @@ final class IdentStatus
         }
         $since = IdentTransitions::ledSince(Organization::id());
         if ($since === null) {
-            return self::warning('Eingeschaltet. Anmelden über EduKSX-Ident geht erst, wenn der Betrieb die Schule zuordnet.');
+            return self::warning('Eingeschaltet. Anmelden über EduKSX-Ident geht erst, wenn der Betrieb die Schule zuordnet. '
+                .(IdentHandover::confirmation() === null ? 'Die Bestätigung des Organisations-Admins fehlt.' : 'Die Bestätigung des Organisations-Admins liegt vor.'));
         }
         if (AccessState::isStale(Organization::id(), AccessState::IDENT)) {
             return self::error('Der Sperrstand aus EduKSX-Ident ist veraltet: Rechte auf besonders geschützte Daten sind bis zum nächsten Abgleich verweigert.');

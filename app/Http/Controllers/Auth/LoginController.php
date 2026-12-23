@@ -101,6 +101,7 @@ class LoginController extends Controller
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory();   // verschlüsselte Seiten im Verlauf des Browsers unlesbar machen (#433, Auflage 1407)
         if ($user instanceof User) {
             LocalLogin::log('session.logout', $user->organization_id, new Actor('user', $user->id));
         }

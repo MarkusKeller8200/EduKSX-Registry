@@ -20,6 +20,12 @@ const TABS = [
         recht: 'roles.confirm',
         ready: true,
     },
+    {
+        href: '/admin/benutzer/ident-zuordnung',
+        label: 'Zuordnung zu Ident',
+        recht: 'ident_handover.open',
+        ready: true,
+    },
 ];
 
 export default function UserAdminTabs() {
@@ -31,8 +37,13 @@ export default function UserAdminTabs() {
         <nav aria-label="Benutzer und Rollenanträge">
             <ul className="flex gap-1 border-b border-border text-sm">
                 {TABS.filter((tab) => can?.[tab.recht] === true).map((tab) => {
+                    // die Zuordnung liegt unter «Benutzer», ist aber ein eigener Reiter
                     const current =
-                        path === tab.href || path.startsWith(`${tab.href}/`);
+                        path === tab.href ||
+                        (path.startsWith(`${tab.href}/`) &&
+                            !TABS.some(
+                                (other) => other !== tab && other.href === path,
+                            ));
 
                     return (
                         <li key={tab.href}>

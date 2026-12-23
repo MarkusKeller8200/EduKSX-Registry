@@ -6,6 +6,7 @@ use App\Access\AccessReviewNotice;
 use App\Access\AccountDeletion;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentConnection;
+use App\Access\Ident\IdentHandover;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Access\RoleTakeover;
@@ -26,9 +27,11 @@ use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleTakeoverSource;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
+use EduKSX\Core\Events\PlatformEventReceived;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
@@ -64,6 +67,9 @@ class AppServiceProvider extends ServiceProvider
         RoleModel::apply();   // vor den Routen und dem Zeitplan des Core
         IdentConnection::dropInvalid();
         IdentRoles::apply();
+        // Meldet Ident eine Änderung, bevor die Schule zugeordnet ist, legte der Core einen Stand an und ordnete sie ohne
+        // Bestätigung zu. Darum gilt die Meldung erst danach (#433); muss vor dem Listener des Core stehen.
+        Event::listen('eduksx:'.AccessState::EVENT, fn (PlatformEventReceived $event): ?bool => ($event->data['context'] ?? null) === 'platform' || IdentHandover::led() ? null : false);
         $this->app->bind(RoleTakeoverSource::class, RoleTakeover::class);   // eduksx:rollen-uebernehmen (#322 M10)
 
         // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit
@@ -147,7 +153,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());
-        DataClasses::define(RegistryDataClasses::missingInCore());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
         // Demo-Einstieg (#162, #240, Auflage 827): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 300 je Stunde

@@ -140,6 +140,11 @@ return [
         ],
         'categories' => [
             'access.role_model.' => 'roles',
+            // Zuordnung zu EduKSX-Ident (#433); das Ansehen der Liste (`viewed`) bleibt bei der Grundfrist
+            'access.ident_handover.confirmed' => 'roles',
+            'access.ident_handover.withdrawn' => 'roles',
+            'access.ident_handover.executed' => 'roles',
+            'access.ident_handover.released' => 'roles',
             'account.created' => 'roles',
             'account.disabled' => 'roles',
             'account.enabled' => 'roles',

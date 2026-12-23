@@ -24,6 +24,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Wo es schon freigegeben ist, braucht es eine neue Freigabe. Die Plattform-ID einer Gemeinde ist je Schule eindeutig (Migration
   `2026_12_23_000500`), Änderungen stehen im Sicherheitsprotokoll. Mit echten Daten bleiben diese Konten
   gesperrt (1402). Auflagen 1398–1405.
+- **Schule EduKSX-Ident zuordnen (#433, Teil 2):** Der Organisations-Admin sieht unter Administration › Benutzer › «Zuordnung zu Ident»,
+  welche Konten ihre Rechte verlieren, und bestätigt die Anzahl. Der Betrieb ordnet die Schule danach mit `registry:ident-zuordnung` zu
+  oder hebt es wieder auf; beides beendet alle Sitzungen und geht als Mitteilung an die Schulleitung (neue Mailvorlage). Ohne
+  Bestätigung ordnet auch eine Meldung aus Ident die Schule nicht zu. Auflagen 1397, 1401, 1406–1409.
 - **Rollen aus EduKSX-Ident vorbereitet (#432):** Mit Ident gelten je Sitzung nur die Rollen und der zweite Faktor von
   dort. Wer sich trotz Verknüpfung mit dem Passwort anmeldet, sieht den Grund und den Weg zur Anmeldung mit Ident.
   Funktionen vergibt dann nur Ident; ruhende stehen auf der eigenen Seite. Schalter `REGISTRY_IDENT_ROLES`, ab Werk aus und
@@ -113,10 +117,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
-- **`eduksx/core` 0.12.0-beta.2 (#432):** Voraussetzung für Rollen aus EduKSX-Ident. Zwei Migrationen
+- **`eduksx/core` 0.12.0-beta.3 (#432):** Voraussetzung für Rollen aus EduKSX-Ident. Zwei Migrationen
   (`2026_12_23_000100_add_source…`, `2026_12_23_000200_add_dormancy…`) trennen den Sperrstand nach Herkunft und bereiten
   ruhende Zuweisungen vor; sie müssen mit dem Update laufen. Für die Bedienung ändert sich nichts. Nach dem Update geht es
-  nicht auf ein älteres Image zurück, nur mit der Sicherung davor.
+  nicht auf ein älteres Image zurück, nur mit der Sicherung davor. Wer sich bei EduKSX-Ident ohne zweiten Faktor anmeldet,
+  liest jetzt, was fehlt.
 - **`eduksx/core` 0.11.0 (#420):** Zwei neue Migrationen für das Sicherheitsprotokoll
   (`2026_12_21_000200_add_ref_salts_to_security_events`, `2026_12_22_000100_complete_security_log_columns`), dazu die
   angepassten Fassungen von `2026_12_18_000500` und `000800`; bestehende Einträge und ihre Kette bleiben gleich. Wird ein

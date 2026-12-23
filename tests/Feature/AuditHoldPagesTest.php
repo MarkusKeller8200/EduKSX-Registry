@@ -73,8 +73,9 @@ final class AuditHoldPagesTest extends TestCase
             $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
             // niemand genehmigt den eigenen Antrag
             $this->as($this->admin)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasErrors('schritt');
-            // Core 0.12.0-beta.2: Die Route nimmt keinen Bindestrich. Nimmt sie ihn, weist AuditHoldPages den Schritt ab
-            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/neu-vergeben")->assertNotFound();
+            // den Schritt des Core lässt AuditHoldPages nicht zu: Neu vergeben geht nur über das Formular
+            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/neu-vergeben")->assertSessionHasErrors('schritt');
+            $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
             $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasNoErrors();
             $this->assertSame(Assignments::ACTIVE, Assignments::state($id));
         }

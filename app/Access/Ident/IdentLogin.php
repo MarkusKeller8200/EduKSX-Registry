@@ -144,6 +144,7 @@ final class IdentLogin
     public static function logout(Request $request): Response
     {
         $response = app(FederationController::class)->logout($request);
+        Inertia::clearHistory();   // wirkt mit der nächsten Seite der Registry nach dem Rückweg (Auflage 1407)
 
         return $request->header('X-Inertia') !== null ? Inertia::location((string) $response->headers->get('Location')) : $response;
     }

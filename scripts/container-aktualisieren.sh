@@ -19,6 +19,17 @@ abbruch() { printf '\nAbbruch: %s\n' "$*" >&2; exit 1; }
 
 dc() { docker compose -p "$IMAGE" -f compose.yaml -f compose.lokal.yaml "$@"; }
 
+# Antwortet auf dem eigenen Rechner schon etwas an diesem Port?
+port_belegt() { (exec 3<> "/dev/tcp/127.0.0.1/$1") 2> /dev/null; }
+
+freier_port() {
+    local port
+    for port in $(seq 8080 8099); do
+        port_belegt "$port" || { echo "$port"; return 0; }
+    done
+    abbruch "Kein freier Port zwischen 8080 und 8099. Bitte REGISTRY_PORT in docker/.env setzen."
+}
+
 # Repository holen: klonen oder auf den neusten Stand des Zweigs bringen, ohne eigene Änderungen zu überschreiben
 repo_holen() {
     if [ ! -e "$ordner" ]; then
@@ -44,12 +55,14 @@ repo_holen() {
 
 # Einstellungen für den ersten Start: Anmeldung mit lokalem Konto, Mails nur ins Protokoll (wie dev in DEPLOY.md)
 env_anlegen() {
+    local port
     [ ! -e .env ] || return 0
+    port="${REGISTRY_PORT:-$(freier_port)}"
     meldung "docker/.env für den ersten Start anlegen (nur erfundene Testdaten)"
     (
         umask 077
         cat > .env <<ENV
-REGISTRY_PORT=8080
+REGISTRY_PORT=$port
 APP_ENV=staging
 APP_DEBUG=false
 MAIL_MAILER=log
@@ -62,7 +75,7 @@ ENV
 
 # Vor dem Bauen prüfen: Namen frei und keine Instanz aus compose.yaml allein (Projekt «registry») auf diesem Docker
 schutz_pruefen() {
-    local name besitzer
+    local name besitzer port
     dc config --quiet || abbruch "docker/.env oder die Compose-Dateien sind ungültig."
     if [ -n "$(docker ps -q --filter label=com.docker.compose.project=registry)" ]; then
         abbruch "Es läuft schon eine Registry als Projekt «registry». Ist es ein alter lokaler Test, zuerst beenden mit «docker compose -p registry down» (die Daten bleiben im alten Volume)."
@@ -73,6 +86,11 @@ schutz_pruefen() {
         [ "$besitzer" = "$IMAGE" ] \
             || abbruch "Ein anderer Container heisst schon «$name». Bitte zuerst prüfen und umbenennen («docker rename $name $name-alt»)."
     done
+    # Port belegt, aber nicht vom eigenen Container: vor dem Bauen melden statt beim Ersetzen scheitern
+    port="$(dc config | sed -n 's/^ *published: "\{0,1\}\([0-9]*\)"\{0,1\}$/\1/p' | head -n 1)"
+    if [ "$(dc port app 80 2> /dev/null | sed 's/.*://')" != "$port" ] && port_belegt "$port"; then
+        abbruch "Port $port ist schon belegt. In docker/.env einen anderen eintragen, z. B. REGISTRY_PORT=$(freier_port)."
+    fi
 }
 
 # Laufendes Image als «vorher» merken, damit ein misslungenes Update zurück kann

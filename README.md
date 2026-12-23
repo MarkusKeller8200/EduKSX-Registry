@@ -16,13 +16,14 @@ React und TypeScript, Tailwind CSS mit `@eduksx/ui`, gemeinsame Bausteine aus `e
 composer setup        # Abhängigkeiten, .env, Schlüssel, SQLite, Migrationen, Frontend-Build
 composer dev          # Entwicklungsserver
 composer ci:check     # alle Prüfungen (wie Workflow «ci»)
-bash scripts/container-aktualisieren.sh   # lokaler Test im Docker, http://localhost:8080
+bash scripts/container-aktualisieren.sh   # lokaler Test im Docker, nennt am Ende die Adresse
 ```
 
 **Lokal im Docker testen:** `scripts/container-aktualisieren.sh` holt den neusten Stand von `main` (anderer Zweig mit
 `--zweig <name>`), baut das Image und ersetzt den Container `eduksx-registry` samt `-worker` und `-scheduler`. Unter
 Windows genügt ein Doppelklick auf `scripts\container-aktualisieren.cmd` (Git für Windows und Docker nötig). Ohne Klon
-legt das Skript den Ordner `EduKSX-Registry` an. Daten bleiben im Volume, Einstellungen stehen in `docker/.env`; startet
+legt das Skript den Ordner `EduKSX-Registry` an. Daten bleiben im Volume, Einstellungen stehen in `docker/.env`
+(Port: `REGISTRY_PORT`, beim ersten Start der erste freie ab 8080); startet
 der neue Stand nicht, läuft das vorherige Image wieder (die Datenbank wird nicht zurückgesetzt). Konto für den ersten Test:
 `docker exec eduksx-registry php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin`. Dev, test und
 Produktion sind davon getrennt ([DEPLOY.md](DEPLOY.md)).

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentRoles;
+use App\Access\RoleModel;
 use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireIdentLogin;
@@ -59,7 +60,7 @@ class IdentController extends Controller
     /** Grund, weshalb die Rechte fehlen, mit dem Weg zur Anmeldung ({@see RequireIdentLogin}). */
     public function required(Request $request): Response|RedirectResponse
     {
-        $reason = RequireIdentLogin::reason($request);
+        $reason = RequireIdentLogin::reason($request) ?? (RoleModel::unreleased($this->account($request)) ? 'unreleased' : null);
 
         return $reason === null ? redirect()->route('login.target')
             : Inertia::render('auth/ident-noetig', ['reason' => $reason, 'available' => IdentRoles::loginOpen()]);

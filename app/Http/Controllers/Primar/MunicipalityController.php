@@ -77,7 +77,7 @@ class MunicipalityController extends Controller
                 ->map(fn (MunicipalityDelivery $d): array => [
                     'name' => $d->round->name, 'classes_url' => route('primar.klassen', $d->round, false),
                 ])->values()->all(),
-            'can_manage' => $municipality !== null && $user->isPrimaryOfficeAdmin(),
+            'can_manage' => $municipality !== null && $user->isPrimaryOfficeAdmin() && AccountRights::has($user, 'primary_staff.manage'),
             'pending_days' => PrimaryStaff::PENDING_DAYS,
         ]);
     }

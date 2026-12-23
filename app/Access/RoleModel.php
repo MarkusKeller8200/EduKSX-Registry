@@ -25,6 +25,7 @@ use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\ClaimEntry;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\ManifestReleases;
+use EduKSX\Core\Access\ReleasedRights;
 use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Security\SecurityLog;
@@ -361,7 +362,8 @@ final class RoleModel
             'administration.access' => array_any(self::ADMINISTRATION, fn (string $right): bool => AppServiceProvider::abilityOffered($right) && $has($right)),
             // zweite Person: im neuen Modell die Genehmigung des Core
             'roles.confirm' => self::eligible($user) && ! $user->isPrimaryOffice() && AccessAdmin::available() && (self::viaIdent($user)
-                ? AccessAdmin::allowsAssignments(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)   // aus dem Token (Core MX11)
+                // aus dem Token (Core MX11), und erst nach der Freigabe in Ident (RO28 FS4, 1450)
+                ? self::carries(self::view($user), 'roles.confirm') && AccessAdmin::allowsAssignments(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)
                 : AccessAdmin::allows(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)),
             default => null,
         };
@@ -443,8 +445,8 @@ final class RoleModel
         return $claim === null ? ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true, 'scopes' => []]
             : [
                 'claim' => $claim,
-                // wie AccessCheck: Rollen aus Ident gelten nach dem Manifest, das Ident kennt, lokale nach dem freigegebenen Stand
-                'manifest' => AccessState::sourceOf($claim) === AccessState::LOCAL ? ManifestReleases::effective($claim->organizationId) : (array) config('eduksx.access'),
+                // wie AccessCheck: nur, was die Schule freigegeben hat, für Rollen aus Ident dort (RO28, Core #468)
+                'manifest' => ReleasedRights::forClaim($claim),
                 'entries' => self::fitting($user, $claim),
                 'stale' => AccessState::isStale($claim->organizationId, AccessState::sourceOf($claim)),
                 'scopes' => self::scopes($user),
@@ -560,6 +562,32 @@ final class RoleModel
         ['claim' => $claim, 'entries' => $entries] = self::view($user);
 
         return $entries !== [] ? null : ($claim !== null && AccessState::allowed($claim) !== [] ? 'mismatch' : 'none');
+    }
+
+    /**
+     * Hat dieses Konto in der eigenen Sitzung über Ident nur darum keine Rechte, weil die Schule dort keines der Rechte
+     * seiner Rollen freigegeben hat (RO28)? Rollen ohne eigene Rechte zählen nicht dazu; wer mit Rechten des Core arbeiten
+     * kann (Zuweisungen, Halt), braucht den Hinweis nicht.
+     */
+    public static function unreleased(User $user): bool
+    {
+        if (! self::active() || ! self::viaIdent($user)) {
+            return false;
+        }
+        ['manifest' => $manifest, 'entries' => $entries] = self::view($user);
+        $any = fn (array $manifest): bool => array_any($entries, fn (ClaimEntry $entry): bool => ($manifest['roles'][$entry->role] ?? []) !== []);
+
+        return $any((array) config('eduksx.access')) && ! $any($manifest) && ! in_array(true, AuditHoldArea::links($user), true);
+    }
+
+    /**
+     * Trägt eine Rolle dieser Sitzung das Recht nach dem freigegebenen Stand?
+     *
+     * @param  array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool, scopes: array<string, list<string>>}  $view
+     */
+    private static function carries(array $view, string $ability): bool
+    {
+        return array_any($view['entries'], fn (ClaimEntry $entry): bool => in_array($ability, $view['manifest']['roles'][$entry->role] ?? [], true));
     }
 
     /** Wo Funktionen vergeben werden, seit sie nicht mehr am Konto stehen. */

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Access\ManifestRelease;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\IdentAccountStatusClient;
 use EduKSX\Core\Events\IdentReconciliation;
@@ -105,6 +106,20 @@ final class IdentStatus
         }
         if (AccessState::isStale(Organization::id(), AccessState::IDENT)) {
             return self::error('Der Sperrstand aus EduKSX-Ident ist veraltet: Rechte auf besonders geschützte Daten sind bis zum nächsten Abgleich verweigert.');
+        }
+        $released = AccessState::released(Organization::id());
+        if ($released === null) {
+            return self::error('Kein freigegebener Stand der Rechte aus EduKSX-Ident: Weder Rollen von dort noch die übrigen lokalen Funktionen geben Rechte. Die Schule gibt die Rechte der Registry in EduKSX-Ident frei; danach folgt der nächste Abgleich.');
+        }
+        // Rechte der Plattform gibt nicht die Schule frei; Ident nennt sie in ihrem Stand nicht
+        $manifest = (array) config('eduksx.access');
+        $own = fn (string $ability): bool => ($manifest['abilities'][$ability]['context'] ?? null) !== 'platform';
+        $pending = 0;
+        foreach (ManifestRelease::pending($manifest, $released) as $role => $abilities) {
+            $pending += str_starts_with($role, '@') ? 0 : count(array_filter($abilities, $own));
+        }
+        if ($pending > 0) {
+            return self::warning("In EduKSX-Ident noch nicht freigegeben und darum ohne Wirkung: {$pending} ".($pending === 1 ? 'Recht einer Rolle' : 'Rechte von Rollen').'. Die Schule gibt sie dort frei.');
         }
 
         return self::ok('eingeschaltet; EduKSX-Ident führt die Schule seit '.$since->setTimezone('Europe/Zurich')->format('d.m.Y'));

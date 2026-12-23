@@ -514,7 +514,7 @@ Status: Im Test, nur ohne echte Daten. Danach vergibt nur noch Ident die Funktio
    und gleich danach ausführen:
    `registry:ident-zuordnung ausfuehren --auftrag=<dieselbe Geschäftsnummer>`. Alle Sitzungen enden, die Schulleitung erhält eine Mail.
 4. In Ident `ident.access.changed` für die Registry abonnieren. Unmittelbar nach dem Zuordnen `eduksx:zugriffsstand` starten und mit `eduksx:zugriffsstand --status` prüfen: Steht dort
-   «ohne freigegebenen Stand der Rechte», in Ident das Manifest der Registry freigeben. Vorher in Ident prüfen, dass die Schule eine Fassung veröffentlicht hat. Dann mit einem Konto anmelden und die Rechte prüfen.
+   «ohne freigegebenen Stand der Rechte», in Ident das Manifest der Registry freigeben. Dann mit einem Konto anmelden und die Rechte prüfen.
 
 **Nach jedem Update mit neuen oder geänderten Rechten:** Die Schule gibt sie in Ident frei. Bis dahin wirken nur diese Rechte nicht; «System»
 nennt die Anzahl.

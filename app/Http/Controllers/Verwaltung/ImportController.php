@@ -187,6 +187,17 @@ class ImportController extends Controller
             }
         }
 
+        // ohne Ansicht der besonderen Angaben gehen ihre Spalten nur in ihre Felder, sonst stünden sie in der Vorschau (1432)
+        if ($this->blind($request)) {
+            $special = ImportGroups::fields(['special_details']);
+            $columns = ImportGroups::specialColumns($run->source_columns, $run->municipality->import_column_map);
+            foreach ($map as $key => $index) {
+                if ($index !== null && in_array($index, $columns, true) && ! in_array($key, $special, true)) {
+                    throw ValidationException::withMessages(['map.'.$key => 'Diese Spalte enthält besondere Angaben und lässt sich nur diesen zuordnen.']);
+                }
+            }
+        }
+
         // unsichere Zuordnungen («!», #159 Teil B) nur nach Bestätigung; eine selbst gewählte Spalte gilt als geprüft
         $suggestion = $this->suggestion($run);
         $confirmed = array_map('strval', (array) ($data['confirmed'] ?? []));
@@ -227,6 +238,15 @@ class ImportController extends Controller
             return $this->continueRun($run);
         }
         $rows = $run->rows()->orderBy('line_number')->get();
+        $hidden = false;
+        if ($this->blind($request)) {
+            // Hinweise zu besonderen Angaben nie je Kind, nur dass es solche gibt (1432)
+            foreach ($rows as $row) {
+                $codes = $row->warning_codes ?? [];
+                $row->warning_codes = array_values(array_filter($codes, fn (string $code): bool => ! in_array(explode('.', $code)[0], ImportGroups::fields(['special_details']), true)));
+                $hidden = $hidden || count($row->warning_codes) !== count($codes);
+            }
+        }
         $valid = $rows->filter(fn (ImportRow $row): bool => ! $row->hasErrors() && $row->duplicate_kind === null);
 
         return Inertia::render('verwaltung/import/preview', [
@@ -248,6 +268,7 @@ class ImportController extends Controller
                 // Paket I2: Kinder, die ohne Klasse übernommen werden (Zuteilung danach von Hand)
                 'unassigned' => $valid->filter(fn (ImportRow $row): bool => ! self::withClass($row))->count(),
             ],
+            'hiddenWarnings' => $hidden,
             // ähnliche Namen («!») mit Vorschlag: nur bestätigte Vorschläge werden übernommen (Paket I2)
             'suggestions' => $this->suggestions($run, $valid),
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
@@ -357,6 +378,14 @@ class ImportController extends Controller
 
     /** Verwerfen löscht nur und bleibt darum möglich. */
     protected function authorizeDiscard(Request $request, ImportRun $run): void {}
+
+    /** Ohne Ansicht der besonderen Angaben? Die liefernde Stelle sieht ihre eigene Datei. */
+    protected function blind(Request $request): bool
+    {
+        $user = $request->user();
+
+        return ! $user instanceof User || ImportGroups::blind($user);
+    }
 
     /** @return list<string> Feldgruppen, die beim Einlesen verworfen werden */
     protected function deniedGroups(Request $request): array

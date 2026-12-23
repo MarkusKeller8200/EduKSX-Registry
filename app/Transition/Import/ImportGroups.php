@@ -22,7 +22,7 @@ final class ImportGroups
             'fields' => ['nationality_code', 'place_of_origin', 'origin_country']],
         'social_security_number' => ['label' => 'AHV-Nummer', 'ability' => 'transition_students.write_ahv_sensitive', 'elevated' => false,
             'fields' => ['social_security_number']],
-        // K5, nur Sekretariat wie beim Lesen (1432)
+        // K5: importieren dürfen Sekretariat und Administration, lesen nur das Sekretariat (1432)
         'special_details' => ['label' => 'Besondere Angaben', 'ability' => 'transition_students.write_special_details', 'elevated' => false,
             'fields' => ['isr', 'religion', 'complaints', 'allergies', 'medication', 'remarks', 'diet', 'no_pork', 'food_allergies', 'diet_remarks']],
     ];
@@ -55,6 +55,31 @@ final class ImportGroups
     public static function labels(array $groups): array
     {
         return array_column(array_intersect_key(self::GROUPS, array_flip($groups)), 'label');
+    }
+
+    /**
+     * Importiert diese Person besondere Angaben, ohne sie ansehen zu dürfen (1432)? Dann zeigt die Vorschau nichts, was je
+     * Kind darauf schliessen lässt.
+     */
+    public static function blind(User $user): bool
+    {
+        return ! AccountRights::has($user, 'transition_students.read_special_details');
+    }
+
+    /**
+     * Spalten, die nach ihrem Namen oder dem Profil der Gemeinde besondere Angaben enthalten.
+     *
+     * @param  list<string>  $headers
+     * @param  array<string, string>|null  $profile
+     * @return list<int>
+     */
+    public static function specialColumns(array $headers, ?array $profile): array
+    {
+        $special = array_flip(self::fields(['special_details']));
+        $known = array_map(ImportFields::normalize(...), array_values(array_intersect_key($profile ?? [], $special)));
+
+        return array_keys(array_filter($headers, fn (string $header): bool => in_array(ImportFields::normalize($header), $known, true)
+            || array_filter(array_intersect_key(ImportFields::suggest([$header], null), $special), fn (?int $match): bool => $match !== null) !== []));
     }
 
     /** Darf diese Person den Lauf weiterführen? Er kann Angaben einer Gruppe enthalten, die ihr fehlt. */

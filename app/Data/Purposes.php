@@ -103,7 +103,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_student_details' => [
-                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); K5 besondere Angaben nur Sekretariat',
+                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); K5 besondere Angaben: Ansicht nur Sekretariat, Import auch Administration',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 450–457)',
                 'retention' => 'Stichtag + 6 Monate wie K2, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); früher nach dem Escola-Export ZU PRÜFEN (Auflage 456); sofort bei Nicht-Eintritt',
                 'proposal' => true,

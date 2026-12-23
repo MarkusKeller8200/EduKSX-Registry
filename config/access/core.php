@@ -161,7 +161,7 @@ return [
             ...$editor,
             'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
-            'transition_students.read_protected', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details',
+            'transition_students.read_protected', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'parent_access.write', 'parent_reports.write',
         ],

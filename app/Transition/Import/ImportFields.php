@@ -29,7 +29,7 @@ final class ImportFields
         'guardian1' => 'Erziehungsberechtigte Person 1',
         'guardian2' => 'Erziehungsberechtigte Person 2',
         'emergency' => 'Notfall',
-        'special' => 'Besondere Angaben (nur Sekretariat)',
+        'special' => 'Besondere Angaben (Ansicht nur Sekretariat)',
         'teacher' => 'Klassenlehrperson',
     ];
 
@@ -84,7 +84,7 @@ final class ImportFields
         'emergency1_person' => ['Notfall 1: Person', 'emergency', 'K2', 'text', false, 120, 'personal', ['notfallperson1', 'notfalltelefonperson']],
         'emergency2_phone' => ['Notfall 2: Nummer', 'emergency', 'K2', 'text', false, 40, 'personal', ['notfallnummer2', 'notfalltelefon2nummer']],
         'emergency2_person' => ['Notfall 2: Person', 'emergency', 'K2', 'text', false, 120, 'personal', ['notfallperson2', 'notfalltelefon2person']],
-        // Besondere Angaben (K5, eigener Schlüssel, nur Sekretariat)
+        // Besondere Angaben (K5, eigener Schlüssel, Ansicht nur Sekretariat)
         'isr' => ['ISR (integratives Sonderschulsetting)', 'special', 'K5', 'isr', false, 200, 'isr', ['isr', 'integriertesonderschulung', 'integrativessonderschulsetting', 'sonderschulung']],
         'religion' => ['Konfession', 'special', 'K5', 'text', false, 60, 'special', ['konfession', 'religion', 'bekenntnis']],
         'complaints' => ['Beschwerden', 'special', 'K5', 'text', false, 500, 'special', ['beschwerden']],

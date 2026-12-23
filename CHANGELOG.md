@@ -78,9 +78,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   des Kindes; dort stehen auch eine falsche Prüfziffer und dieselbe Nummer bei einem anderen Kind. Die Prüfziffer sperrt den Abschluss
   des Formulars nicht mehr. Die Nationalität sieht die Klassenlehrperson nur bis zum Abschluss der Klasse. Das Recht auf das Formular
   fehlt neu den Rollen «Bearbeiten» und «Sonderpädagogik»; das Manifest braucht eine neue Freigabe. Auflagen 1422, 1423, 1438–1441.
-- **Besondere Angaben importiert nur das Sekretariat (#322):** Konfession, ISR, Allergien, Medikamente und weitere besondere Angaben der
-  Gemeindeliste haben ein eigenes Schreibrecht. Bei «Bearbeiten» und «Administration» fallen diese Spalten beim Import weg, mit Hinweis.
-  Offene Importe dieser Rollen lassen sich nur noch verwerfen. Das Manifest braucht eine neue Freigabe. Auflage 1432.
+- **Besondere Angaben importieren nur Sekretariat und Administration (#322):** Konfession, ISR, Allergien, Medikamente und weitere
+  besondere Angaben der Gemeindeliste haben ein eigenes Schreibrecht; ansehen kann sie weiterhin nur das Sekretariat. Die Vorschau
+  zeigt der Administration dazu keine Hinweise je Kind. Bei «Bearbeiten» fallen diese Spalten beim Import weg, mit Hinweis; offene
+  Importe dieser Rolle lassen sich nur noch verwerfen. Das Manifest braucht eine neue Freigabe. Auflage 1432.
 - **Import je Feldgruppe (#322):** Sprache, Herkunft und AHV-Nummer importiert nur, wer das Schreibrecht der Gruppe hat: Sekretariat
   alle, Administration ohne AHV-Nummer, «Bearbeiten» keine. Ohne Recht verwirft der Import die Spalten vor dem Speichern
   und nennt sie, ebenso Spalten mit unklarem Namen; die übrigen laufen weiter. Die Aufenthaltsbewilligung wird nicht mehr erfasst.

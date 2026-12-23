@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Auskunft zum Konto einer mitarbeitenden Person, auch gesperrt oder ersetzt (#486): Seite zum Ausdrucken unter Administration › Benutzer. Keine Migration. Status: Im Test.
+>
 > 2026-12-23: Randfälle beim Öffnen gesperrter Konten (#484, GR11, EduKSX-Architektur #401, #403): Öffnen nach Prüfung zu zweit, Frist auch nach 12 Monaten und nach «Behalten», Ruhen bei einem Ausfall. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.
 >
 > 2026-12-23: Gelöste Anmeldung bei EduKSX-Ident zu zweit einem neuen oder dem richtigen anderen Konto zuordnen (#477, KONZEPT-ANMELDUNG §4a VK4 b und d): Code der Person, Entscheid durch eine zweite Person der Administration. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.

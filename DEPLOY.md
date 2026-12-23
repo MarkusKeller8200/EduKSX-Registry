@@ -430,6 +430,10 @@ Zurücknehmen bleiben ersetzte Konten gesperrt, verlieren aber den Sperrgrund un
 War eine Anmeldung mit dem falschen Konto verknüpft, zuerst prüfen, ob die Person über dieses Konto Daten sehen oder ändern konnte: Dann
 gilt der Ablauf für Vorfälle der Schule, bevor die Verknüpfung berichtigt wird (Auflage 1490).
 
+Verlangt die Person Auskunft, gibt es dafür auch beim ersetzten Konto die Seite «Auskunft zum Konto» (#486). Bestreitet sie die Verknüpfung,
+zuerst diese klären (Auflage 1497). Kommen Einträge aus dem
+Sicherheitsprotokoll dazu, die Vorgangsnummer (`case`) weglassen: Sie verbindet beide Konten.
+
 Ablauf unter Administration › Benutzer: Verknüpfung lösen, freigeben (für das bisherige oder ein anderes Konto), Code der Person prüfen,
 entscheiden. Es braucht zwei Personen mit dem Recht, Benutzer zu verwalten: Wer gelöst, freigegeben oder das Konto geändert hat,
 entscheidet nicht. Nach dem Lösen über `registry:konto-anlegen --zuruecksetzen` ist nicht festgehalten, wer beteiligt war; dann entscheidet

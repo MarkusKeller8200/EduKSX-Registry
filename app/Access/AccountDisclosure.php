@@ -1,0 +1,353 @@
+<?php
+
+namespace App\Access;
+
+use App\Access\Ident\IdentAbsence;
+use App\Access\Ident\IdentHeld;
+use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReopening;
+use App\Access\Ident\IdentReplacement;
+use App\Access\Ident\IdentReturn;
+use App\Data\Purposes;
+use App\Models\PrimaryOfficeProfile;
+use App\Models\RoleRequest;
+use App\Models\SecondarySchoolHouseHead;
+use App\Models\User;
+use DateTimeInterface;
+use EduKSX\Core\Access\Assignment;
+use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Federation\LinkRequests;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Auskunft nach § 20 IDG zum Konto einer mitarbeitenden Person, auch wenn es gesperrt oder ersetzt ist (#486, Auflagen 1460, 1474,
+ * 1489). Feste Feldliste, nie `toArray()`; nur Angaben zum Konto selbst: andere Personen heissen «eine andere Person»,
+ * andere Konten «ein anderes Konto». Neue Spalten an `users` gehören hierher oder begründet nach {@see NOT_DISCLOSED}.
+ *
+ * @phpstan-type Section array{key: string, title: string, purpose: string, legal_basis: string, retention: string, entries: list<list<array{label: string, value: string}>>}
+ */
+final class AccountDisclosure
+{
+    /** Spalten von `users`, deren Wert nicht in der Auskunft steht, mit Grund. */
+    public const NOT_DISCLOSED = [
+        'id' => 'interne Kennung ohne Aussage zur Person',
+        'organization_id' => 'gleich für alle Konten dieser Installation',
+        'sending_municipality_id' => 'steht als Name der Gemeinde bei der Rolle',
+        'password' => 'nur als «gesetzt»: Prüfwert der Anmeldung',
+        'two_factor_secret' => 'Geheimnis der Anmeldung; die Einrichtung steht als Datum',
+        'two_factor_recovery_codes' => 'Geheimnis der Anmeldung',
+        'two_factor_last_step' => 'Zeitschritt des letzten Codes, nur gegen dessen Wiederverwendung; genannt wird die letzte Anmeldung',
+        'created_by_id' => 'andere Person; steht als «eine andere Person»',
+        'deletion_requested_by_id' => 'andere Person; steht als «eine andere Person»',
+        'reopening_requested_by_id' => 'andere Person; steht als «eine andere Person»',
+        'emergency_no' => 'Notfallkonten gehören keiner Person',
+        'is_test_persona' => 'Testkonten gehören keiner Person',
+    ];
+
+    private const SECURITY = '§ 7 IDG (Informationssicherheit)';
+
+    /** Für die betroffene Person verständlich, inhaltlich wie {@see Purposes}: Zweck, Grundlage und Aufbewahrung (Fristen sind Vorschläge). */
+    private const PURPOSES = [
+        'account' => ['Anmeldung bei der Registry und Zuordnung Ihrer Rechte.', '§ 7 IDG (Informationssicherheit), § 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis das Konto gelöscht wird. Ungenutzte Konten werden gesperrt. Konten der Schulverwaltung löscht die Schule erst nach einer Prüfung, Konten der Primarschulgemeinden werden 12 Monate nach der letzten Anmeldung gelöscht, unbestätigte ohne Anmeldung nach 30 Tagen.'],
+        'lock' => ['Verhindern, dass ein nicht mehr benötigtes Konto offen bleibt, und nachvollziehen, warum es gesperrt ist und wie es sich wieder öffnen lässt.', self::SECURITY, 'Fristen und Zahl der Öffnungen bis zu Ihrer nächsten Anmeldung mit einer Funktion der Schulverwaltung, Anträge bis zum Entscheid, höchstens 7 Tage, alles andere bis zum Öffnen oder Löschen des Kontos.'],
+        'profile' => ['Kontakt zwischen der Primarschulgemeinde und der Sekundarschule beim Übertritt.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis das Konto gelöscht wird; unbestätigte Personen ohne Anmeldung nach 30 Tagen, samt Konto.'],
+        'house' => ['Anfragen zu Zweitgesprächen an die zuständige Schulleitung weiterleiten.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis die Zuordnung endet, spätestens mit dem Konto.'],
+        'links' => ['Anmeldung über EduKSX-Ident.', '§ 7 IDG (Informationssicherheit), § 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis die Verknüpfung gelöst wird, spätestens mit dem Konto.'],
+        'absence' => ['Den Zugang ruhen lassen, wenn EduKSX-Ident das Konto oder die Funktion nicht mehr bestätigt.', self::SECURITY, 'Bis EduKSX-Ident die Person wieder bestätigt oder die Schule entscheidet, spätestens mit dem Konto.'],
+        'blocks' => ['Verhindern, dass sich eine falsche Person mit dem Konto verknüpft oder ein zweites Konto entsteht.', self::SECURITY, 'Bis zur neuen Verknüpfung, der Prüfwert höchstens 12 Monate, spätestens mit dem Konto.'],
+        'requests' => ['Ihre Anmeldung dem richtigen Konto zuordnen.', self::SECURITY, 'Bis zur neuen Verknüpfung, höchstens 7 Tage.'],
+        'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
+        'role_requests' => ['Erweiterte Rechte nur mit Zustimmung einer zweiten Person vergeben.', self::SECURITY, '1 Jahr nach dem Entscheid, spätestens mit dem Konto.'],
+    ];
+
+    private const SOMEONE = 'eine andere Person';
+
+    /** Weshalb es zu diesem Konto keine Auskunft auf diesem Weg gibt; null = möglich. */
+    public static function blockReason(User $actor, User $target): ?string
+    {
+        return match (true) {
+            $actor->is($target) => 'Auskunft zum eigenen Konto gibt eine andere Person der Administration.',
+            $target->is_test_persona || $target->isEmergency() => 'Dieses Konto gehört keiner Person.',
+            default => null,
+        };
+    }
+
+    /** @return list<Section> nur Gruppen mit Angaben */
+    public static function of(User $user): array
+    {
+        return array_values(array_filter([
+            self::section('account', 'Konto', [self::account($user)]),
+            self::section('lock', 'Sperre, Fristen und offene Anträge', [self::lock($user)]),
+            self::section('profile', 'Angaben zur Schulverwaltung der Primarschulgemeinde', [self::profile($user)]),
+            self::section('house', 'Leitung von Schulhäusern', self::houses($user)),
+            self::section('links', 'Verknüpfung mit EduKSX-Ident', self::links($user)),
+            self::section('absence', 'Vermerk aus dem Bestandsabgleich mit EduKSX-Ident', self::marks($user)),
+            self::section('blocks', 'Gelöste Verknüpfung', self::blocks($user)),
+            self::section('requests', 'Anfrage zur Zuordnung der Anmeldung', self::linkRequests($user)),
+            self::section('functions', 'Funktionen', self::functions($user)),
+            self::section('role_requests', 'Rollenanträge', self::roleRequests($user)),
+        ], fn (?array $section): bool => $section !== null));
+    }
+
+    /**
+     * @param  list<array<string, string|null>>  $entries
+     * @return Section|null
+     */
+    private static function section(string $key, string $title, array $entries): ?array
+    {
+        $rows = [];
+        foreach ($entries as $entry) {
+            $entry = array_filter($entry, fn (?string $value): bool => $value !== null && $value !== '');
+            if ($entry !== []) {
+                $rows[] = array_map(fn (string $label, string $value): array => ['label' => $label, 'value' => $value], array_keys($entry), array_values($entry));
+            }
+        }
+        if ($rows === []) {
+            return null;
+        }
+        [$purpose, $basis, $retention] = self::PURPOSES[$key];
+
+        return ['key' => $key, 'title' => $title, 'purpose' => $purpose, 'legal_basis' => $basis, 'retention' => $retention, 'entries' => $rows];
+    }
+
+    /** @return array<string, string|null> */
+    private static function account(User $user): array
+    {
+        return [
+            'Name' => $user->name,
+            'E-Mail-Adresse' => $user->email,
+            'Rolle' => AccountRights::label($user).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : ''),
+            'Gespeicherte Rolle' => User::ROLE_LABELS[$user->role] ?? $user->role,
+            'Rolle geändert am' => self::time($user->role_changed_at),
+            'Zusatzrolle «Auskunft» seit' => self::time($user->subject_access_at),
+            'Erweiterte Rechte verloren oder Verknüpfung gelöst am' => self::time($user->protected_at),
+            'Angelegt am' => self::time($user->created_at),
+            'Ohne eigenes Passwort seit' => self::time($user->ident_only_at),
+            'Angelegt durch' => $user->isIdentOnly() ? 'erste Anmeldung über EduKSX-Ident' : ($user->created_by_id !== null ? self::SOMEONE : null),
+            'Zuletzt geändert am' => self::time($user->updated_at),
+            'Letzte Anmeldung am' => self::date($user->last_login_on) ?? 'noch nie',
+            'Passwort' => $user->isIdentOnly() ? 'keines, Anmeldung nur über EduKSX-Ident' : 'gesetzt (nur als Prüfwert gespeichert)',
+            'Zweiter Faktor eingerichtet am' => self::time($user->two_factor_confirmed_at),
+            'Offene Sitzungen' => (string) DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->count(),
+        ];
+    }
+
+    /** @return array<string, string|null> */
+    private static function lock(User $user): array
+    {
+        return [
+            'Zugang ruht nach dem Bestandsabgleich' => IdentAbsence::pauses($user) ? 'ja' : null,
+            'Gesperrt seit' => self::time($user->disabled_at),
+            'Grund der Sperre' => $user->isActive() ? null : match ($user->lock_reason) {
+                IdentReturn::ROLE_ENDED => 'Funktion in EduKSX-Ident entfallen',
+                IdentReturn::UNUSED => '12 Monate ohne Anmeldung',
+                IdentReturn::NOT_RETURNED => 'nach dem Öffnen nicht rechtzeitig angemeldet',
+                IdentReturn::REPLACED => 'durch ein neues Konto ersetzt',
+                default => 'von der Schule gesperrt oder nach einer Meldung aus EduKSX-Ident',
+            },
+            'Meldung aus EduKSX-Ident' => match ($user->ident_held) {
+                IdentHeld::DELETE => 'Konto gelöscht',
+                null => null,
+                default => 'Konto gesperrt',
+            },
+            'Gemeldet am' => self::time($user->ident_held_at),
+            'Ende der Zugehörigkeit gemeldet am' => self::time($user->ident_ended_at),
+            'Zugang ruhte vor der Sperre seit' => self::time($user->ident_rested_at),
+            'Nach einer Löschmeldung behalten am' => self::time($user->ident_kept_at),
+            'Gilt als Konto mit erweiterten Rechten bis' => self::time($user->protected_until),
+            'Anmeldung mit einer Funktion der Schulverwaltung nötig bis' => self::date($user->ident_login_due_on),
+            'Tage, an denen diese Frist ruhte' => $user->ident_login_paused_days > 0 ? (string) $user->ident_login_paused_days : null,
+            'Letzter gezählter Ruhetag' => self::date($user->ident_login_paused_on),
+            'Von Hand geöffnet seit der letzten solchen Anmeldung' => $user->ident_reopened_count !== null ? $user->ident_reopened_count.'-mal' : null,
+            'Letztes Öffnen von Hand' => $user->ident_last_reopening ? 'gebraucht' : null,
+            'Öffnen nach Prüfung' => $user->ident_reviewed_reopening ? 'gebraucht' : null,
+            'Öffnen nach Prüfung beantragt am' => self::time($user->reopening_requested_at),
+            'Öffnen beantragt durch' => $user->reopening_requested_at !== null ? self::SOMEONE : null,
+            'Grund des Antrags auf Öffnen' => $user->reopening_reason !== null ? IdentReopening::REASONS[$user->reopening_reason] : null,
+            'Löschung beantragt am' => self::time($user->deletion_requested_at),
+            'Löschung beantragt durch' => $user->deletion_requested_at !== null ? self::SOMEONE : null,
+            'Geschäftsnummer der Löschung' => $user->deletion_reference,
+        ];
+    }
+
+    /** @return array<string, string|null> */
+    private static function profile(User $user): array
+    {
+        $profile = PrimaryOfficeProfile::query()->where('user_id', $user->id)->first();
+
+        return $profile === null ? [] : [
+            'Vorname' => $profile->given_name,
+            'Name' => $profile->family_name,
+            'Funktion' => $profile->function_title,
+            'Zuständig für' => $profile->contact_for,
+            'Telefon direkt' => $profile->phone_direct,
+            'Notiz' => $profile->note,
+            'Beantragt durch' => $profile->requested_by_id !== null ? self::SOMEONE : null,
+            'Bestätigt am' => self::time($profile->confirmed_at),
+            'Bestätigt durch' => $profile->confirmed_by_id !== null ? self::SOMEONE : null,
+        ];
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function houses(User $user): array
+    {
+        return array_values(SecondarySchoolHouseHead::query()->with('house')->where('user_id', $user->id)->orderBy('created_at')->get()
+            ->map(fn (SecondarySchoolHouseHead $head): array => ['Schulhaus' => $head->house->name, 'Seit' => self::time($head->created_at)])->all());
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function links(User $user): array
+    {
+        return array_map(fn (array $link): array => ['Aussteller' => $link['issuer'], 'Kennung der Person bei EduKSX-Ident' => $link['subject'], 'Verknüpft am' => self::date($link['linked_at'])], IdentLinks::of($user));
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function marks(User $user): array
+    {
+        return array_values(DB::table('ident_reconciliation_marks')->where('account_id', $user->id)->orderBy('created_at')->get(['status', 'first_seen_at', 'created_at', 'updated_at'])
+            ->map(fn (object $mark): array => [
+                'Status' => match ((string) $mark->status) {
+                    'unknown' => 'in EduKSX-Ident nicht gefunden',
+                    'removed' => 'Zugehörigkeit zur Schule beendet',
+                    'unassigned' => 'keine Funktion in der Registry mehr',
+                    default => (string) $mark->status,
+                },
+                // der Core speichert diese Zeiten in UTC; `first_seen_at` beginnt mit jeder neuen Bestätigung von vorn
+                'Festgestellt am' => self::utc($mark->created_at),
+                'Bestätigung läuft seit' => self::utc($mark->first_seen_at),
+                'Zuletzt geändert am' => self::utc($mark->updated_at),
+            ])->all());
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function blocks(User $user): array
+    {
+        return array_map(fn (array $block): array => [
+            'Aussteller' => $block['issuer'],
+            'Gelöst oder gesperrt am' => self::time($block['blocked_at']),
+            'Freigegeben, die Zuordnung wird geklärt, bis' => self::time($block['released_until']),
+            'Zuordnung ungeklärt' => $block['unclear'] ? 'ja' : null,
+            'Prüfwert der gelösten Kennung gespeichert bis' => self::time($block['identity_until']),
+        ], IdentityLinks::blocksOf($user->id));
+    }
+
+    /**
+     * Ohne Code, Prüfwerte und Angaben zum anderen Konto (1463).
+     *
+     * @return list<array<string, string|null>>
+     */
+    private static function linkRequests(User $user): array
+    {
+        $decision = IdentReplacement::decision($user);
+        $awaited = IdentReplacement::awaitedUntil($user);
+
+        return array_values(array_filter([
+            $decision === null ? [] : [
+                'Entscheid' => match ($decision['decision']) {
+                    LinkRequests::NEW_ACCOUNT => 'ein neues Konto darf entstehen',
+                    LinkRequests::ACCOUNT => 'das bisherige Konto ist bestätigt',
+                    default => 'die Anmeldung gehört nicht zu diesem Konto',
+                },
+                'Gültig bis' => $decision['until'],
+            ],
+            $awaited === null ? [] : ['Entscheid' => 'dieses Konto ist für die Verknüpfung mit EduKSX-Ident freigegeben', 'Gültig bis' => $awaited],
+        ]));
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function functions(User $user): array
+    {
+        return array_values(DB::table('access_assignments')->where('actor', Assignment::PERSON)->where('subject', $user->id)->orderBy('created_at')
+            ->get()
+            ->map(fn (object $row): array => [
+                'Funktion' => AccessFunctions::label((string) $row->function_role),
+                'Stand' => match ((string) $row->state) {
+                    Assignments::REQUESTED => 'beantragt',
+                    Assignments::ACTIVE => match (true) {
+                        $row->valid_until !== null && self::fromUtc($row->valid_until)->isPast() => 'abgelaufen',
+                        $row->dormant_at !== null => 'ruht',
+                        self::fromUtc($row->valid_from)->isFuture() => 'vergeben, gilt noch nicht',
+                        default => 'gilt',
+                    },
+                    Assignments::SUSPENDED => 'ausgesetzt',
+                    Assignments::REJECTED => 'abgelehnt',
+                    Assignments::REVOKED => 'beendet',
+                    default => (string) $row->state,
+                },
+                'Geltungsbereich' => self::scopes($row->scopes),
+                'Beantragt am' => self::utc($row->created_at),
+                'Entschieden am' => self::utc($row->decided_at),
+                'Gilt ab' => self::utc($row->valid_from),
+                'Gilt bis' => self::utc($row->valid_until),
+                'Grundlage' => is_string($row->basis) ? $row->basis : null,
+                'Ruht seit' => self::utc($row->dormant_at),
+                'Grund des Ruhens' => match ($row->dormant_reason) {
+                    null => null,
+                    'linked' => 'Funktionen kommen aus EduKSX-Ident',
+                    default => 'Umstellung der Rechte',
+                },
+                'Gilt wieder seit' => self::utc($row->resumed_at),
+                'Stellvertretung' => $row->substitute_for !== null ? 'für '.self::SOMEONE : null,
+                'Übertragen' => $row->delegated_from !== null ? 'von '.self::SOMEONE : null,
+                'Überprüft am' => self::utc($row->reviewed_at),
+                'Beendet am' => self::utc($row->ended_at),
+            ])->all());
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function roleRequests(User $user): array
+    {
+        return array_values(RoleRequest::query()->where('target_user_id', $user->id)->orderBy('created_at')->get()
+            ->map(fn (RoleRequest $request): array => [
+                'Beantragte Rolle' => User::ROLE_LABELS[$request->requested_role] ?? $request->requested_role,
+                'Bisherige Rolle' => User::ROLE_LABELS[$request->previous_role] ?? $request->previous_role,
+                'Beantragt am' => self::time($request->created_at),
+                'Beantragt durch' => self::SOMEONE,
+                'Geschäftsnummer' => $request->mandate_reference,
+                'Stand' => match ($request->status) {
+                    'pending' => $request->isOpen() ? 'offen' : 'verfallen',
+                    'approved' => 'bestätigt',
+                    'rejected' => 'abgelehnt',
+                    default => 'verfallen',
+                },
+                'Entschieden am' => self::time($request->decided_at),
+            ])->all());
+    }
+
+    private static function date(mixed $at): ?string
+    {
+        return $at === null ? null : self::parse($at)->format('d.m.Y');
+    }
+
+    private static function time(mixed $at): ?string
+    {
+        return $at === null ? null : self::parse($at)->format('d.m.Y, H:i');
+    }
+
+    /** Die Zeiten der Zuweisungen speichert der Core in UTC. */
+    private static function utc(mixed $at): ?string
+    {
+        return $at === null ? null : self::time(self::fromUtc($at));
+    }
+
+    private static function fromUtc(mixed $at): Carbon
+    {
+        return Carbon::parse(substr((string) $at, 0, 19), 'UTC');
+    }
+
+    private static function scopes(mixed $scopes): string
+    {
+        $types = array_keys((array) json_decode((string) $scopes, true));
+
+        return $types === [] || $types === ['organization'] ? 'ganze Schule' : 'eingeschränkt: '.implode(', ', array_map(fn (int|string $type): string => match ($type) {
+            'organization' => 'Schule', 'municipality' => 'Gemeinde', 'class' => 'Klasse', 'group' => 'Gruppe', 'level' => 'Stufe', 'site' => 'Schulhaus', default => (string) $type,
+        }, $types));
+    }
+
+    private static function parse(mixed $at): Carbon
+    {
+        return ($at instanceof DateTimeInterface ? Carbon::instance($at) : Carbon::parse((string) $at))->timezone((string) config('app.timezone'));
+    }
+}

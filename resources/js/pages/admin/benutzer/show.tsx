@@ -10,6 +10,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import AccountDeletionSection from '@/components/account-deletion-section';
+import AccountDisclosureSection from '@/components/account-disclosure-section';
 import AccountReopeningSection from '@/components/account-reopening-section';
 import IdentLinkSection from '@/components/ident-link-section';
 import RoleRequestTable from '@/components/role-request-table';
@@ -30,6 +31,8 @@ import { formatDate, type SharedProps } from '@/types/shared';
 
 type Detail = Account & {
     is_self: boolean;
+    /** Auskunft zum Konto möglich (#486) */
+    disclosable: boolean;
     is_protected: boolean;
     never_signed_in: boolean;
     /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
@@ -659,6 +662,10 @@ export default function UserShow({
                     deletion={deletion}
                     reportedByIdent={account.ident_held === 'delete'}
                 />
+            ) : null}
+
+            {account.disclosable ? (
+                <AccountDisclosureSection base={base} />
             ) : null}
 
             <AlertDialog

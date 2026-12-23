@@ -30,7 +30,7 @@ use Throwable;
  * danach wie jedes gesperrte Konto, frühestens 30 Tage später und nur nach Prüfung durch die Schule (#436).
  *
  * Nur im neuen Rollenmodell; im bisherigen hat jedes Konto eine Rolle. Nie: Testpersonen, Notfallkonten und Konten, die noch
- * als geschützt gelten. Eine Änderung am Konto, z. B. Entsperren, gibt 30 Tage Zeit für die Anmeldung.
+ * als geschützt gelten, sowie nach dem letzten Öffnen von Hand bis zum Ende der Frist (#481, 1472). Eine Änderung am Konto, z. B. Entsperren, gibt 30 Tage Zeit für die Anmeldung.
  */
 final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
 {
@@ -87,6 +87,9 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
         $before = $asOf->subMonths(RetentionDates::int('staff_lock_months_after_login', 12));
         $query = AccountRights::staffAccounts()->where('organization_id', Organization::id())->whereNull('disabled_at')
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf))
+            // nach Ablauf sperrt IdentReturn::expire() mit der passenden Mitteilung, solange die Anmeldung über Ident geht (1479)
+            ->where(fn (Builder $q) => $q->where('ident_last_reopening', false)->orWhereNull('ident_login_due_on')
+                ->when(! IdentRoles::loginOpen(), fn (Builder $o) => $o->orWhere('ident_login_due_on', '<', $asOf->toDateString())))
             ->where('created_at', '<=', $before)
             ->where('updated_at', '<=', $asOf->subDays(self::GRACE_DAYS))
             ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()))

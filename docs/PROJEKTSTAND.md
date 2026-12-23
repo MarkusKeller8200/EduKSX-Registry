@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Öffnen von Hand nach abgelaufener Frist (#481, 1472, EduKSX-Architektur #397, #399): Öffnungen gezählt, nach 12 Monaten ohne Anmeldung nur noch einmal. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.
+>
 > 2026-12-23: Frist von 90 Tagen nach dem Wiederöffnen eines Kontos durch den Bestandsabgleich (#432, 1469, EduKSX-Architektur #388): ohne Anmeldung mit passender Funktion wieder gesperrt und vorgelegt. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.
 >
 > 2026-12-23: Core 0.12.0-beta.11 übernommen (#432, 1462): Nennt der Bestandsabgleich eine Person wieder, deren Funktion weggefallen war, öffnet sich ihr gesperrtes Konto. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.

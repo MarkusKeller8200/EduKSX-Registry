@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
-use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
@@ -45,6 +44,9 @@ final class AccountAdministration
 
     /** {@see IdentReturn} */
     public const RETURN_BY_LOGIN = 'Dieses Konto ist gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Es öffnet sich nur, wenn sich die Person mit einer gültigen Funktion über EduKSX-Ident anmeldet oder EduKSX-Ident eine weggefallene Funktion wieder meldet.';
+
+    /** {@see IdentReturn::exhausted()} */
+    public const NO_REOPENING = 'Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen. Bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.';
 
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
@@ -313,7 +315,8 @@ final class AccountAdministration
         Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
     }
 
-    public function enable(User $actor, User $target): void
+    /** @param  bool  $lastConfirmed  Die Kontoverwaltung hat bestätigt, dass es das letzte Öffnen von Hand ist (#481, 1472) */
+    public function enable(User $actor, User $target, bool $lastConfirmed = false): void
     {
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target);
@@ -324,23 +327,38 @@ final class AccountAdministration
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
         }
+        if (IdentReturn::exhausted($target)) {
+            $this->deny('account', self::NO_REOPENING);
+        }
         if (IdentReturn::onlyByLogin($target) && ! IdentReturn::reopenable($target)) {
             $this->deny('account', self::RETURN_BY_LOGIN.(IdentRoles::enabled() ? '' : ' Zurzeit geht auch das nicht: Rollen aus EduKSX-Ident sind nicht wirksam (Administration › System).'));
         }
-        $due = DB::transaction(function () use ($target): ?CarbonImmutable {
+        $reopening = DB::transaction(function () use ($target, $lastConfirmed): ?array {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            if (IdentReturn::exhausted($target)) {
+                $this->deny('account', self::NO_REOPENING);
+            }
             // ohne belegte Funktion geöffnet: Es gilt wieder eine Frist bis zur Anmeldung (1469)
-            $due = IdentReturn::reopenable($target) ? IdentReturn::loginDueOn() : null;
-            $target->forceFill(['disabled_at' => null])->save();
-            if ($due !== null) {
-                $target->forceFill(['ident_login_due_on' => $due])->save();   // das Entsperren leert sie
+            $reopening = IdentReturn::reopening($target);
+            if ($reopening !== null && $reopening['last'] && ! $lastConfirmed) {
+                $this->deny('account', 'Die Person hat sich lange nicht angemeldet: Es wäre das letzte Öffnen von Hand. Bitte die Seite neu laden und das bestätigen.');
+            }
+            $count = $target->ident_reopened_count;
+            $target->forceFill(['disabled_at' => null] + IdentReturn::SETTLED)->save();   // ohne Frist geöffnet: die Zählung endet
+            if ($reopening !== null) {
+                $target->forceFill([   // das Entsperren leert die Frist
+                    'ident_login_due_on' => $reopening['due'], 'ident_last_reopening' => $reopening['last'],
+                    'ident_reopened_count' => min(($count ?? 0) + 1, 32767),
+                ])->save();
             }
 
-            return $due;
+            return $reopening;
         });
-        AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($due !== null ? ['login_due_on' => $due->toDateString()] : []));
-        Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail('ident_reopened', $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
+        $due = $reopening['due'] ?? null;
+        $last = $reopening['last'] ?? false;
+        AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($due !== null ? ['login_due_on' => $due->toDateString(), 'reopening' => $target->ident_reopened_count] : []) + ($last ? ['last_reopening' => true] : []));
+        Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail($last ? 'ident_reopened_last' : 'ident_reopened', $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
     }
 
     /** Zweiten Faktor zurücksetzen: nicht bei geschützten Konten, nicht beim eigenen Konto. */

@@ -29,10 +29,12 @@ type Detail = Account & {
     is_self: boolean;
     is_protected: boolean;
     never_signed_in: boolean;
+    /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
+    reopening: 'last' | 'never' | null;
     protected_until: string | null;
 };
 
-type Confirm = 'disable' | 'reset' | 'invitation' | 'revoke' | null;
+type Confirm = 'enable' | 'disable' | 'reset' | 'invitation' | 'revoke' | null;
 
 /**
  * Administration › Benutzer › Konto (#43, Stories A10, A11). Die Oberfläche blendet nur aus, was nicht erlaubt ist;
@@ -95,8 +97,13 @@ export default function UserShow({
         ? ' Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue gibt danach eine andere Person der Administration hier frei.'
         : '';
 
-    const post = (path: string) =>
-        router.post(`${base}/${path}`, {}, { preserveScroll: true });
+    const post = (path: string, data: Record<string, boolean> = {}) =>
+        router.post(`${base}/${path}`, data, { preserveScroll: true });
+    // das letzte Öffnen von Hand erst nach Bestätigung (#481)
+    const enable = () =>
+        account.reopening === 'last'
+            ? setConfirm('enable')
+            : post('entsperren');
 
     return (
         <AdministrationLayout>
@@ -171,16 +178,28 @@ export default function UserShow({
                     der Schule (registry:ident-konto-umstellen).
                 </Alert>
             ) : null}
-            {account.reopenable ? (
+            {account.reopening === 'never' ? (
+                <Alert variant="warning">
+                    {`Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen.${account.returns_by_login ? ' Eine Anmeldung der Person über EduKSX-Ident mit einer Funktion der Schulverwaltung öffnet es weiterhin.' : ''} Bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.`}
+                </Alert>
+            ) : account.reopening === 'last' ? (
+                <Alert variant="warning">
+                    Die Person hat sich lange nicht angemeldet: 12 Monate sind
+                    vorbei oder enden vor einer neuen Frist. Sie können das
+                    Konto noch ein letztes Mal entsperren. Meldet sich die
+                    Person danach nicht rechtzeitig mit einer Funktion der
+                    Schulverwaltung an, wird es wieder gesperrt und lässt sich
+                    von Hand nicht mehr öffnen.
+                </Alert>
+            ) : account.reopenable ? (
                 <Alert variant="info">
                     Gesperrt, weil sich die Person nach dem Wiederöffnen nicht
                     innert 90 Tagen mit einer Funktion der Schulverwaltung
                     angemeldet hat. Eine solche Anmeldung öffnet das Konto
                     wieder. Braucht die Person das Konto noch, können Sie es
-                    auch entsperren; dann gilt wieder eine Frist von 90 Tagen,
-                    bei langer Nichtbenutzung eine kürzere. Sonst bitte unter
-                    «Löschen» entscheiden. Die fehlende Anmeldung allein ist
-                    kein Grund für die Löschung.
+                    auch entsperren; dann gilt wieder eine Frist von 90 Tagen.
+                    Sonst bitte unter «Löschen» entscheiden. Die fehlende
+                    Anmeldung allein ist kein Grund für die Löschung.
                 </Alert>
             ) : account.returns_by_login ? (
                 <Alert variant="info">
@@ -207,7 +226,7 @@ export default function UserShow({
                     </dd>
                     <dt className="text-muted-foreground">Gesperrt</dt>
                     <dd>{account.disabled ? 'ja' : 'nein'}</dd>
-                    {account.ident_login_due_on ? (
+                    {account.ident_login_due_on && !account.disabled ? (
                         <>
                             <dt className="text-muted-foreground">
                                 Anmeldung nötig bis
@@ -540,10 +559,7 @@ export default function UserShow({
                 <PageSection id="zugang" title="Zugang" columns={1}>
                     <div className="flex flex-wrap gap-2">
                         {account.reopenable && account.returns_by_login ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => post('entsperren')}
-                            >
+                            <Button variant="outline" onClick={enable}>
                                 Entsperren
                             </Button>
                         ) : null}
@@ -554,21 +570,18 @@ export default function UserShow({
                             >
                                 Dauerhaft sperren
                             </Button>
-                        ) : account.disabled ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => post('entsperren')}
-                            >
-                                Entsperren
-                            </Button>
-                        ) : (
+                        ) : !account.disabled ? (
                             <Button
                                 variant="destructive"
                                 onClick={() => setConfirm('disable')}
                             >
                                 Sperren
                             </Button>
-                        )}
+                        ) : account.reopening !== 'never' ? (
+                            <Button variant="outline" onClick={enable}>
+                                Entsperren
+                            </Button>
+                        ) : null}
                         {!account.is_protected && account.two_factor ? (
                             <Button
                                 variant="outline"
@@ -613,33 +626,41 @@ export default function UserShow({
                 title={
                     confirm === 'revoke'
                         ? 'Zusatzrolle «Auskunft» entziehen?'
-                        : confirm === 'disable'
-                          ? account.returns_by_login
-                              ? 'Konto dauerhaft sperren?'
-                              : 'Konto sperren?'
-                          : confirm === 'reset'
-                            ? 'Zweiten Faktor zurücksetzen?'
-                            : 'Einladung erneut senden?'
+                        : confirm === 'enable'
+                          ? 'Konto ein letztes Mal entsperren?'
+                          : confirm === 'disable'
+                            ? account.returns_by_login
+                                ? 'Konto dauerhaft sperren?'
+                                : 'Konto sperren?'
+                            : confirm === 'reset'
+                              ? 'Zweiten Faktor zurücksetzen?'
+                              : 'Einladung erneut senden?'
                 }
                 description={
                     confirm === 'revoke'
                         ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
-                        : confirm === 'disable'
-                          ? account.returns_by_login
-                              ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
-                              : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
-                          : confirm === 'reset'
-                            ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
-                            : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
+                        : confirm === 'enable'
+                          ? 'Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und von Hand öffnet es niemand mehr. Die Person erhält eine Mitteilung mit dem Datum.'
+                          : confirm === 'disable'
+                            ? account.returns_by_login
+                                ? account.reopening === 'never'
+                                    ? 'Danach öffnet weder EduKSX-Ident noch die Administration das Konto; es lässt sich nur noch löschen. Die Person erhält eine Mitteilung.'
+                                    : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
+                                : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
+                            : confirm === 'reset'
+                              ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
+                              : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
                 }
                 confirmLabel={
                     confirm === 'revoke'
                         ? 'Entziehen'
-                        : confirm === 'disable'
-                          ? 'Sperren'
-                          : confirm === 'reset'
-                            ? 'Zurücksetzen'
-                            : 'Senden'
+                        : confirm === 'enable'
+                          ? 'Entsperren'
+                          : confirm === 'disable'
+                            ? 'Sperren'
+                            : confirm === 'reset'
+                              ? 'Zurücksetzen'
+                              : 'Senden'
                 }
                 tone={
                     confirm === 'disable' || confirm === 'revoke'
@@ -654,6 +675,11 @@ export default function UserShow({
                             onSuccess: () =>
                                 accessRevoke.reset('mandate_reference'),
                         });
+                        return;
+                    }
+                    if (confirm === 'enable') {
+                        setConfirm(null);
+                        post('entsperren', { letztes: true });
                         return;
                     }
                     const path =

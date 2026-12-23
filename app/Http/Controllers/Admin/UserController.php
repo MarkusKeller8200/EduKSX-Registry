@@ -109,6 +109,8 @@ class UserController extends Controller
             'account' => $this->row($user, IdentHeld::open(), IdentAbsence::open()) + [
                 'is_self' => $actor->is($user),
                 'is_protected' => $user->isProtectedAccount(),
+                // Öffnen von Hand nach abgelaufener Frist (#481, 1472)
+                'reopening' => IdentReturn::manualHint($user),
                 'never_signed_in' => $user->last_login_on === null,
                 'protected_until' => $user->protected_until !== null && $user->protected_until->isFuture()
                     ? $user->protected_until->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')
@@ -156,7 +158,7 @@ class UserController extends Controller
 
     public function enable(Request $request, User $user): RedirectResponse
     {
-        $this->accounts->enable($this->actor($request), $user);
+        $this->accounts->enable($this->actor($request), $user, $request->boolean('letztes'));
 
         return back()->with('status', 'Konto entsperrt.');
     }

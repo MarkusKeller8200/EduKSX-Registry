@@ -383,6 +383,16 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
 | Anderes | Rückweg wie oben |
 
+## Öffnen von Hand nach abgelaufener Frist (#481)
+
+Status: Im Test.
+
+Die Migration `2026_12_23_001200_add_ident_reopening_to_users` läuft beim Start des Containers: zwei Spalten; Konten mit laufender
+oder abgelaufener Frist beginnen bei null Öffnungen. Neue Mailvorlage «Ein letztes Mal entsperrt nach langer Nichtbenutzung» unter
+Einstellungen › Mail. Fehlt nach dem Wiederöffnen die Anmeldung, weist `registry:konto-anlegen --zuruecksetzen` ein gesperrtes Konto
+ab; öffnen geht nur unter Administration › Benutzer. Hat die Schule ein Konto während einer Frist schon vor diesem Stand selbst
+gesperrt, fehlt das Datum: solche Konten vor dem Einschalten der neuen Konten von Hand prüfen.
+
 ## Frist nach dem Wiederöffnen eines Kontos (#432)
 
 Status: Im Test.

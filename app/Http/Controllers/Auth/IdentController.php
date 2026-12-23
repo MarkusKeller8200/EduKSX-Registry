@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Escola\EscolaSession;
@@ -34,7 +35,9 @@ class IdentController extends Controller
         $user = $this->account($request);
         abort_unless(IdentLinks::visible($user), 404);
 
-        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'identityBlockedUntil' => IdentLinks::identityBlockedUntil($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user), 'identOnlySince' => $user->ident_only_at?->toDateString(), 'loginDueOn' => $user->ident_login_due_on?->toDateString()]);
+        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'identityBlockedUntil' => IdentLinks::identityBlockedUntil($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user), 'identOnlySince' => $user->ident_only_at?->toDateString(), 'loginDueOn' => $user->ident_login_due_on?->toDateString(),
+            // die Sperre nach 12 Monaten kann vor der Frist kommen, ausser nach dem letzten Öffnen von Hand (1471, 1472)
+            'endsSooner' => $user->ident_login_due_on !== null && ! $user->ident_last_reopening && IdentReturn::idleBy($user, $user->ident_login_due_on->toImmutable())]);
     }
 
     public function unlink(Request $request, EscolaSession $escola): SymfonyResponse

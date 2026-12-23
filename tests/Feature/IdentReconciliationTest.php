@@ -13,25 +13,31 @@ use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\Ident\IdentStatus;
 use App\Access\RoleRequests;
+use App\Http\Controllers\Admin\UserController;
 use App\Mail\AccountNoticeMail;
 use App\Mail\Templates\MailTemplates;
 use App\Models\SendingMunicipality;
 use App\Models\User;
+use App\Retention\Categories\UnusedStaffAccountCategory;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
+use Closure;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\RoleModelFixtures;
@@ -315,9 +321,201 @@ final class IdentReconciliationTest extends TestCase
         app(AccountAdministration::class)->enable($admin, $this->user->refresh());
         $this->assertSame('2027-09-22', $this->user->refresh()->ident_login_due_on?->toDateString());
 
-        // eine Sperre der Schule beendet die Frist
+        // eine Sperre der Schule hält die Frist nicht an
         app(AccountAdministration::class)->disable($admin, $this->user);
-        $this->assertSame([null, null], [$this->user->refresh()->lock_reason, $this->user->ident_login_due_on]);
+        $this->assertSame([null, '2027-09-22'], [$this->user->refresh()->lock_reason, $this->user->ident_login_due_on?->toDateString()]);
+    }
+
+    /** Vom Abgleich geöffnet, nicht angemeldet, wieder gesperrt. */
+    private function lapsed(?string $lastLogin): User
+    {
+        $this->travelTo('2026-12-23 10:00:00');
+        $this->woken();
+        $this->travelTo('2027-03-24 05:40:00');
+        $this->assertSame(1, IdentReturn::expire());
+        DB::table('users')->where('id', $this->user->id)->update(['last_login_on' => $lastLogin, 'created_at' => '2025-01-10 08:00:00']);
+
+        return $this->user->refresh();
+    }
+
+    /** @return array<string, mixed> */
+    private function opened(): array
+    {
+        $event = DB::table('security_events')->where('action', 'account.enabled')->orderByDesc('id')->first();
+
+        return ['actor' => $event?->actor_id] + (array) json_decode((string) $event?->details, true);
+    }
+
+    /** 1472: Jedes Öffnen von Hand zählt; eine angenommene Anmeldung beginnt von vorn. */
+    public function test_oeffnen_von_hand_zaehlt_im_protokoll(): void
+    {
+        $admin = $this->account('org_admin');
+        $this->lapsed('2027-02-01');
+        $accounts = app(AccountAdministration::class);
+        $this->assertSame(['due' => '2027-06-22', 'last' => false], ['due' => IdentReturn::reopening($this->user)['due']->toDateString(), 'last' => IdentReturn::reopening($this->user)['last']]);
+        $accounts->enable($admin, $this->user);
+        $this->assertSame([$admin->id, 1, '2027-06-22'], [$this->opened()['actor'], $this->opened()['reopening'], $this->opened()['login_due_on']]);
+        $this->assertArrayNotHasKey('last_reopening', $this->opened());
+
+        // die Sperre der Schule umgeht weder Frist noch Zählung
+        $this->travel(20)->days();
+        $accounts->disable($admin, $this->user->refresh());
+        $accounts->enable($admin, $this->user->refresh());
+        $this->assertSame([2, '2027-06-22'], [$this->user->refresh()->ident_reopened_count, $this->user->ident_login_due_on?->toDateString()]);
+        $this->assertSame(2, $this->opened()['reopening']);
+
+        IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['editor']));
+        $this->assertSame([null, false, null], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_login_due_on]);
+    }
+
+    /** 1472: 12 Monate ohne Anmeldung enden vor der neuen Frist: noch einmal 90 Tage, danach nur noch durch eine Anmeldung. */
+    public function test_nach_12_monaten_nur_noch_einmal_von_hand(): void
+    {
+        $admin = $this->account('org_admin');
+        $this->lapsed('2026-06-22');
+        $accounts = app(AccountAdministration::class);
+        $refused = function (Closure $try): void {
+            try {
+                $try();
+                $this->fail('nicht abgelehnt');
+            } catch (ValidationException) {
+                $this->assertFalse($this->user->refresh()->isActive());
+            }
+        };
+        $refused(fn () => $accounts->enable($admin, $this->user));   // zuerst bestätigen, dass es das letzte Öffnen ist
+        $accounts->enable($admin, $this->user, true);
+        $this->assertSame([true, '2027-06-22'], [$this->user->refresh()->ident_last_reopening, $this->user->ident_login_due_on?->toDateString()]);
+        $this->assertTrue($this->opened()['last_reopening']);
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened_last' && str_contains($mail->render(), 'bis 22.06.2027') && str_contains($mail->render(), 'nicht mehr öffnen'));
+
+        // eine irrtümliche Sperre lässt sich bis zum Ende der Frist zurücknehmen, ohne sie zu verlängern
+        $this->travel(10)->days();
+        $accounts->disable($admin, $this->user);
+        $accounts->enable($admin, $this->user->refresh(), true);
+        $this->assertSame('2027-06-22', $this->user->refresh()->ident_login_due_on?->toDateString());
+
+        // die Sperre nach 12 Monaten ruht bis dahin
+        DB::table('users')->where('id', $this->user->id)->update(['ident_only_at' => '2025-01-10 08:00:00', 'updated_at' => '2027-03-24 06:00:00', 'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_step' => null]);
+        $unused = fn (): int => (new UnusedStaffAccountCategory)->process(CarbonImmutable::now(), false)->deleted;
+        $this->travelTo('2027-06-22 12:00:00');
+        $this->assertSame(0, $unused());
+        $this->travelTo('2027-06-23 05:00:00');
+        $this->assertSame(0, $unused());   // expire() sperrt mit der passenden Mitteilung (1479)
+
+        $this->assertSame(1, IdentReturn::expire());
+        $this->assertTrue(IdentReturn::exhausted($this->user->refresh()));
+        $this->assertFalse(IdentReturn::reopenable($this->user));
+        $refused(fn () => $accounts->enable($admin, $this->user, true));
+        DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
+        $refused(fn () => $accounts->enable($admin, $this->user, true));
+        $accounts->disable($admin, $this->user);
+        $refused(fn () => $accounts->enable($admin, $this->user, true));
+    }
+
+    /** 1472: Endet die Zuordnung zu Ident oder die Prüfung, fallen die Angaben weg. */
+    public function test_angaben_zum_oeffnen_enden_mit_der_pruefung(): void
+    {
+        $admin = $this->account('org_admin');
+        $values = ['ident_reopened_count' => 2, 'ident_last_reopening' => true];
+        DB::table('users')->where('id', $this->user->id)->update($values + ['disabled_at' => now(), 'ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()]);
+        app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-9');
+        $this->assertSame([null, false], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
+
+        DB::table('users')->where('id', $this->user->id)->update($values);
+        $this->artisan('registry:ident-zuordnung', ['aktion' => 'aufheben', '--auftrag' => '2026-9', '--no-interaction' => true])->assertSuccessful();
+        $this->assertSame([null, false], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
+    }
+
+    /** 1476: Sperren und Entsperren hebt schon die erste Frist nicht auf; abgelaufen während der Sperre, beginnt eine neue. */
+    public function test_sperren_und_entsperren_hebt_die_frist_nicht_auf(): void
+    {
+        $admin = $this->account('org_admin');
+        $this->travelTo('2026-12-23 10:00:00');
+        $this->woken();
+        $this->user->forceFill(['last_login_on' => '2026-12-20'])->save();
+        $accounts = app(AccountAdministration::class);
+        $this->travel(30)->days();
+        $accounts->disable($admin, $this->user);
+        $accounts->enable($admin, $this->user->refresh());
+        $this->assertSame([false, 1, '2027-03-23'], [$this->user->refresh()->isInUse(), $this->user->ident_reopened_count, $this->user->ident_login_due_on?->toDateString()]);
+
+        $accounts->disable($admin, $this->user);
+        $this->travelTo('2027-03-24 05:40:00');
+        $this->assertSame(0, IdentReturn::expire());
+        $this->assertNull($this->user->refresh()->ident_login_due_on);   // 1480
+        $accounts->enable($admin, $this->user);
+        $this->assertSame('2027-06-22', $this->user->refresh()->ident_login_due_on?->toDateString());
+    }
+
+    /** «Behalten» hebt bei offenem Konto die laufende Frist nicht auf. */
+    public function test_behalten_laesst_die_frist_eines_offenen_kontos(): void
+    {
+        $this->lapsed('2026-06-22');
+        $admin = $this->account('org_admin');
+        app(AccountAdministration::class)->enable($admin, $this->user, true);
+        $this->user->refresh()->forceFill(['ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()])->save();
+        app(AccountErasure::class)->keep($admin, $this->user, '2026-9');
+        $this->assertSame([null, '2027-06-22', 1, true], [$this->user->refresh()->ident_held, $this->user->ident_login_due_on?->toDateString(), $this->user->ident_reopened_count, $this->user->ident_last_reopening]);
+    }
+
+    /** 1475: Der Befehl öffnet kein Konto an Frist und Zählung vorbei. */
+    public function test_befehl_umgeht_die_frist_nicht(): void
+    {
+        $this->lapsed('2026-06-22');
+        DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
+        $reset = ['email' => $this->user->email, '--zuruecksetzen' => true, '--auftrag' => '2026-9'];
+        $this->artisan('registry:konto-anlegen', $reset)->expectsOutputToContain('Administration › Benutzer entsperren')->assertFailed();
+        app(AccountAdministration::class)->enable($this->account('org_admin'), $this->user, true);
+        $this->travelTo('2027-06-23 05:40:00');
+        $this->assertSame(1, IdentReturn::expire());
+        $this->artisan('registry:konto-anlegen', $reset)->expectsOutputToContain('nicht mehr öffnen')->assertFailed();
+        $this->assertFalse($this->user->refresh()->isActive());
+    }
+
+    public function test_hinweis_auf_das_letzte_oeffnen(): void
+    {
+        $this->lapsed('2026-06-22');
+        $this->assertSame('last', IdentReturn::manualHint($this->user));
+        // fiel die Funktion weg, öffnet nur Ident: kein Angebot zum Entsperren
+        $this->assertNull(IdentReturn::manualHint($this->user->replicate()->forceFill(['id' => $this->user->id, 'lock_reason' => IdentReturn::ROLE_ENDED])));
+        app(AccountAdministration::class)->enable($this->account('org_admin'), $this->user, true);
+        $this->assertNull(IdentReturn::manualHint($this->user->refresh()));
+        $this->travelTo('2027-06-23 05:40:00');
+        IdentReturn::expire();
+        $this->assertSame('never', IdentReturn::manualHint($this->user->refresh()));
+        $this->assertFalse(AccountErasure::isOverdue($this->user));
+        $this->travel(91)->days();
+        $this->assertTrue(AccountErasure::isOverdue($this->user));
+    }
+
+    /** Die Kontoseite öffnet ein letztes Mal nur mit der Bestätigung. Direkt am Controller: lokale Konten haben bei geführter Schule keine Rechte. */
+    public function test_letztes_oeffnen_verlangt_die_bestaetigung(): void
+    {
+        $this->lapsed('2026-06-22');
+        $admin = $this->account('org_admin');
+        $enable = function (array $input) use ($admin): void {
+            $request = HttpRequest::create('/', 'POST', $input);
+            $request->setUserResolver(fn (): User => $admin);
+            app(UserController::class)->enable($request, $this->user->refresh());
+        };
+        try {
+            $enable([]);
+            $this->fail('Ohne Bestätigung geöffnet.');
+        } catch (ValidationException) {
+            $this->assertFalse($this->user->refresh()->isActive());
+        }
+        $enable(['letztes' => '1']);
+        $this->assertSame([true, true], [$this->user->refresh()->isActive(), $this->user->ident_last_reopening]);
+    }
+
+    public function test_migration_zum_oeffnen_von_hand(): void
+    {
+        $this->woken();
+        $migration = require database_path('migrations/2026_12_23_001200_add_ident_reopening_to_users.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('users', 'ident_reopened_count'));
+        $migration->up();
+        $this->assertSame([0, false], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
     }
 
     public function test_migration_der_frist_laesst_sich_zuruecknehmen(): void

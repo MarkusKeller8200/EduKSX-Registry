@@ -8,6 +8,7 @@ use App\Access\AccountLog;
 use App\Access\RoleRequests;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
+use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Events\IdentReconciliation;
@@ -25,7 +26,8 @@ use Illuminate\Support\Facades\Mail;
  * verknüpften Konto enden sie nur durch Ident, nie von Hand: durch eine Anmeldung mit gültigem Token und einer Funktion der Verwaltung Sek. Fiel
  * die Rolle weg, öffnet auch der Bestandsabgleich das Konto, sobald Ident die Person wieder nennt (GR11, Auflage 1462). Ident nennt
  * dabei keine Funktion: Meldet sich die Person nicht innert 90 Tagen mit einer passenden an, sperrt die Registry das Konto wieder
- * (Auflage 1469, EduKSX-Architektur #388). Diese Sperre hebt der Abgleich nie auf, die Kontoverwaltung kann es, mit neuer Frist.
+ * (Auflage 1469, EduKSX-Architektur #388). Diese Sperre hebt der Abgleich nie auf, die Kontoverwaltung kann es, mit neuer Frist;
+ * nach 12 Monaten ohne Anmeldung nur noch einmal (#481, Auflage 1472, EduKSX-Architektur #397 und #399).
  * Eine Sperre der Schule und eine gemeldete Löschung haben keinen Grund am Konto und bleiben.
  */
 final class IdentReturn
@@ -40,6 +42,9 @@ final class IdentReturn
     /** Tage für die Anmeldung nach dem Öffnen (GR11, ZU PRÜFEN) */
     public const LOGIN_DAYS = 90;
 
+    /** Angaben zum Öffnen von Hand, geleert mit der angenommenen Anmeldung oder dem Abschluss der Prüfung (1472) */
+    public const SETTLED = ['ident_reopened_count' => null, 'ident_last_reopening' => false];
+
     /** Hat die Registry das verknüpfte Konto selbst gesperrt? Dann öffnet es Ident; von Hand nur {@see reopenable()}. */
     public static function onlyByLogin(User $user): bool
     {
@@ -52,7 +57,52 @@ final class IdentReturn
      */
     public static function reopenable(User $user): bool
     {
-        return ! $user->isActive() && $user->lock_reason === self::NOT_RETURNED && IdentRoles::leads();
+        return ! $user->isActive() && $user->lock_reason === self::NOT_RETURNED && ! self::exhausted($user) && IdentRoles::leads();
+    }
+
+    /**
+     * Mit welcher Frist die Kontoverwaltung ein gesperrtes Konto öffnet, wenn seit dem Öffnen durch den Abgleich die Anmeldung
+     * fehlt (GR11, Nachträge #397 und #399). Auch wenn die Schule es inzwischen selbst gesperrt hat; eine laufende Frist gilt weiter.
+     *
+     * @return array{due: CarbonImmutable, last: bool}|null null = ohne Frist; `last`: danach öffnet es nur noch eine Anmeldung
+     */
+    public static function reopening(User $user): ?array
+    {
+        if ($user->isActive() || ! IdentRoles::leads() || ! ($user->lock_reason === self::NOT_RETURNED || $user->ident_reopened_count !== null)) {
+            return null;
+        }
+        if ($user->ident_login_due_on !== null && $user->ident_login_due_on->toDateString() >= today()->toDateString()) {
+            return ['due' => $user->ident_login_due_on->toImmutable(), 'last' => $user->ident_last_reopening];
+        }
+        $due = self::loginDueOn();
+
+        return ['due' => $due, 'last' => self::idleBy($user, $due)];
+    }
+
+    /** Ist das letzte Öffnen von Hand gebraucht und seine Frist vorbei? Dann öffnet niemand mehr das Konto von Hand. */
+    public static function exhausted(User $user): bool
+    {
+        return ! $user->isActive() && $user->ident_last_reopening && IdentRoles::leads()
+            && ($user->ident_login_due_on === null || $user->ident_login_due_on->toDateString() < today()->toDateString());
+    }
+
+    /** @return 'last'|'never'|null Hinweis für die Kontoverwaltung; null = kein besonderer */
+    public static function manualHint(User $user): ?string
+    {
+        return match (true) {
+            self::exhausted($user) => 'never',
+            self::onlyByLogin($user) && ! self::reopenable($user) => null,   // öffnet ohnehin nur Ident
+            self::reopening($user)['last'] ?? false => 'last',
+            default => null,
+        };
+    }
+
+    /** Sind an diesem Tag 12 Monate ohne Anmeldung vorbei? Gerechnet wie in UnusedStaffAccountCategory. */
+    public static function idleBy(User $user, CarbonImmutable $day): bool
+    {
+        $last = $user->last_login_on ?? $user->created_at;
+
+        return $last === null || $last->toDateString() <= $day->subMonths(RetentionDates::int('staff_lock_months_after_login', 12))->toDateString();
     }
 
     /** Letzter Tag für die Anmeldung, ab heute gerechnet. */
@@ -125,7 +175,7 @@ final class IdentReturn
             $user = User::query()->findOrFail($accountId);
             $due = $user->ident_login_due_on ?? self::loginDueOn();
             $user->forceFill(['disabled_at' => null])->save();
-            $user->forceFill(['ident_login_due_on' => $due])->save();   // das Entsperren leert sie
+            $user->forceFill(['ident_login_due_on' => $due, 'ident_reopened_count' => $user->ident_reopened_count ?? 0])->save();   // das Entsperren leert die Frist
             AccountLog::log('account.enabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => 'reconciliation', 'lock_reason' => self::ROLE_ENDED, 'login_due_on' => $due->toDateString()]);
             Mail::to($user->email)->queue((new AccountNoticeMail('ident_role_returned', $user->name, dueOn: $due->format('d.m.Y')))->afterCommit());
 
@@ -136,8 +186,9 @@ final class IdentReturn
     /** Nach einer angenommenen Anmeldung: Nur eine Funktion der Verwaltung Sek beendet die Frist, nicht z. B. eine nur für den Halt. */
     public static function arrived(User $user, ?ModuleAssignment $assignment): void
     {
-        if ($user->ident_login_due_on !== null && IdentRoles::enabled() && IdentNewAccounts::qualifies($assignment)) {
-            $user->forceFill(['ident_login_due_on' => null])->save();
+        if (($user->ident_login_due_on !== null || $user->ident_reopened_count !== null || $user->ident_last_reopening)
+            && IdentRoles::enabled() && IdentNewAccounts::qualifies($assignment)) {
+            $user->forceFill(['ident_login_due_on' => null] + self::SETTLED)->save();
         }
     }
 
@@ -149,6 +200,9 @@ final class IdentReturn
      */
     public static function expire(): int
     {
+        // von der Schule gesperrt: Es gibt nichts mehr zu sperren, das Datum endet mit der Frist (1480)
+        User::query()->whereNotNull('disabled_at')->whereNull('lock_reason')->where('ident_login_due_on', '<', today()->toDateString())
+            ->update(['ident_login_due_on' => null]);
         // Solange sich niemand über Ident anmelden kann, wartet die Sperre. Nach dem Zurückspielen einer Sicherung können Anmeldungen
         // fehlen: Zuerst muss ein Abgleich gelingen
         if (! IdentRoles::loginOpen() || IdentReconciliation::restorePending()) {
@@ -164,7 +218,7 @@ final class IdentReturn
                     return false;
                 }
                 $previous = $user->lock_reason;
-                $user->forceFill(['disabled_at' => $user->disabled_at ?? now(), 'lock_reason' => self::NOT_RETURNED, 'ident_ended_at' => null])->save();
+                $user->forceFill(['disabled_at' => $user->disabled_at ?? now(), 'lock_reason' => self::NOT_RETURNED, 'ident_ended_at' => null, 'ident_reopened_count' => $user->ident_reopened_count ?? 0])->save();
                 app(AccountAdministration::class)->endSessions($user);
                 RoleRequests::expireRequestedBy($user);
                 AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => 'login_due', 'lock_reason' => self::NOT_RETURNED] + ($previous !== null ? ['previous_lock_reason' => $previous] : []));

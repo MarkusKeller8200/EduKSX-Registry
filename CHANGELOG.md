@@ -45,6 +45,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Excel-Import (OpenSpout 5.16.2):** Eine präparierte Datei konnte beim Einlesen den Speicher füllen (GHSA-84qc-g7hh-cwgg).
 - **Sicherheitsprotokoll mit Fristen je Kategorie (#410):** Einträge zu Rollen, Freigaben, Anlegen und Sperren von
   Konten bleiben 5 Jahre, alle anderen wie bisher 365 Tage. Abgelaufene Einträge werden zur leeren Hülle, die Kette
   bleibt prüfbar. Drei Migrationen aus Core 0.9 (`2026_12_18_000500`, `000800`, `000900`) und

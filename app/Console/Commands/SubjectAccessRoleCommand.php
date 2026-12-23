@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Access\RoleModel;
 use App\Access\SubjectAccessRole;
 use App\Models\RoleRequest;
 use App\Models\User;
@@ -59,7 +60,7 @@ class SubjectAccessRoleCommand extends Command
             return self::SUCCESS;
         }
 
-        if ($user->subject_access_at !== null) {
+        if ($user->subject_access_at !== null && ! RoleModel::active() && ! RoleModel::dormant($user, User::SUBJECT_ACCESS)) {
             $this->info('Das Konto hat die Zusatzrolle «Auskunft» schon.');
 
             return self::SUCCESS;

@@ -200,8 +200,11 @@ final class PrimaryStaff
         if (self::isPending($target)) {
             $this->deny('account', 'Die Person wartet noch auf Bestätigung.');
         }
+        if (RoleModel::active()) {
+            $this->deny('account', RoleModel::MOVED);
+        }
         $role = $admin ? User::PRIMARY_OFFICE_ADMIN : User::PRIMARY_OFFICE;
-        if ($target->role === $role) {
+        if ($target->role === $role && ! RoleModel::dormant($target)) {
             return;
         }
         $target->forceFill(['role' => $role, 'role_changed_at' => now()])->save();

@@ -123,7 +123,7 @@ final class AccountRightsTest extends TestCase
     {
         $allowed = [
             'Access/AccountAdministration.php', 'Access/AccountErasure.php', 'Access/AccountRights.php', 'Access/Ident/IdentAccounts.php',
-            'Access/PrimaryStaff.php', 'Access/RoleRequests.php', 'Access/SubjectAccessRole.php', 'Console/Commands/CreateAccountCommand.php',
+            'Access/PrimaryStaff.php', 'Access/RoleModel.php', 'Access/RoleRequests.php', 'Access/SubjectAccessRole.php', 'Console/Commands/CreateAccountCommand.php',
             'Console/Commands/SubjectAccessRoleCommand.php', 'Http/Controllers/Admin/UserController.php', 'Http/Controllers/TestModeController.php',
             'Models/User.php',
         ];

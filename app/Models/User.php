@@ -175,7 +175,7 @@ class User extends Authenticatable
 
     public function isPrimaryOfficeAdmin(): bool
     {
-        return $this->role === self::PRIMARY_OFFICE_ADMIN;
+        return AccountRights::isPrimaryAdministrator($this);
     }
 
     /** @return HasOne<PrimaryOfficeProfile, $this> */

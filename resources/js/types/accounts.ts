@@ -6,6 +6,8 @@ export type Account = {
     role: string;
     role_label: string;
     role_fixed: boolean;
+    /** Rolle gilt seit dem Rückweg nicht, lässt sich gleich wieder vergeben (#322) */
+    role_dormant: boolean;
     two_factor: boolean;
     disabled: boolean;
     /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */

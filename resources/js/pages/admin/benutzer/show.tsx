@@ -42,6 +42,7 @@ export default function UserShow({
     deletion,
     subjectAccess,
     roles,
+    assignmentsOnly,
     escalatingRoles,
     schoolHeadAddressMissing,
     allowedDomains,
@@ -52,6 +53,8 @@ export default function UserShow({
     deletion: DeletionState | null;
     subjectAccess: SubjectAccessState;
     roles: Option[];
+    /** Rechte geben nur noch die Zuweisungen (#322) */
+    assignmentsOnly: boolean;
     escalatingRoles: Option[];
     schoolHeadAddressMissing: boolean;
     allowedDomains: string[];
@@ -63,9 +66,11 @@ export default function UserShow({
     const [confirm, setConfirm] = useState<Confirm>(null);
     const details = useForm({ name: account.name, email: account.email });
     const role = useForm({ role: account.role });
+    const requestable = escalatingRoles.filter(
+        (r) => account.role_dormant || r.value !== account.role,
+    );
     const request = useForm({
-        role:
-            escalatingRoles.find((r) => r.value !== account.role)?.value ?? '',
+        role: requestable[0]?.value ?? '',
         mandate_reference: '',
     });
     const accessRequest = useForm({
@@ -200,6 +205,16 @@ export default function UserShow({
                 </form>
             </PageSection>
 
+            {assignmentsOnly ? (
+                <PageSection id="funktionen" title="Funktionen" columns={1}>
+                    <p>
+                        {account.role_label}. Funktionen vergibt und entzieht
+                        der Organisations-Admin unter «Sicherheitsprotokoll» ›
+                        «Zuweisungen».
+                    </p>
+                </PageSection>
+            ) : null}
+
             {!account.is_self && !account.role_fixed ? (
                 <PageSection id="rolle" title="Rolle" columns={1}>
                     <form
@@ -277,13 +292,11 @@ export default function UserShow({
                                     request.setData('role', e.target.value)
                                 }
                             >
-                                {escalatingRoles
-                                    .filter((r) => r.value !== account.role)
-                                    .map((r) => (
-                                        <option key={r.value} value={r.value}>
-                                            {r.label}
-                                        </option>
-                                    ))}
+                                {requestable.map((r) => (
+                                    <option key={r.value} value={r.value}>
+                                        {r.label}
+                                    </option>
+                                ))}
                             </NativeSelect>
                         </Field>
                         <Field
@@ -319,7 +332,7 @@ export default function UserShow({
                 </PageSection>
             ) : null}
 
-            {!account.is_self ? (
+            {!account.is_self && !assignmentsOnly ? (
                 <PageSection
                     id="auskunft"
                     title="Zusatzrolle «Auskunft»"

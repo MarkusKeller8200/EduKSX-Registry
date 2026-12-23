@@ -328,7 +328,7 @@ In der Demo sind die Seiten aus.
 
 ## Neues Rollenmodell vorbereiten (#322)
 
-Status: Im Test. Vorerst nur auf test. Umschalten lässt sich noch nicht; es gelten weiter die bisherigen Rollen.
+Status: Im Test. Vorerst nur auf test. Bis zum Umschalten (Abschnitt unten) gelten weiter die bisherigen Rollen.
 
 Voraussetzung: Die Rollen für den Halt sind eingerichtet (Abschnitt oben), die Adresse der Schulleitung ist gesetzt. Die
 Einrichtung geht nur mit `REGISTRY_ACCESS_CORE=aus`; mit `vorbereiten` oder `ein` brechen `registry:halt-einrichten`,
@@ -345,6 +345,33 @@ Umgebungen ohne echte Daten (`APP_ENV` `local`, `testing` oder `staging`).
 | 6 | «Zuweisungen» › Offene Anträge genehmigen | `board.president` oder ein zweites `org_admin` |
 
 Zurück auf `aus`: Die Zuweisungen bleiben stehen und wirken nicht, die drei Seiten verschwinden.
+
+## Auf das neue Rollenmodell umschalten und zurück (#322)
+
+Status: Im Test. Nur auf Umgebungen ohne echte Daten, solange Auflagen offen sind; der Bericht nennt sie.
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | `REGISTRY_ACCESS_CORE=ein` in `.env`, neu ausrollen. Es gelten weiter die bisherigen Rollen | Betrieb |
+| 2 | `docker compose exec -T app php artisan registry:rollenmodell`. Der Bericht nennt Hindernisse und Ausnahmen, Konten nur mit Kennung. Hindernisse beheben | Betrieb |
+| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Mitarbeitende informieren. Schriftlicher Auftrag mit der Prüfzahl am Schluss des Berichts; der Bericht liegt bei | Schule |
+| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Prüfzahl>`. Hat sich eine Ausnahme geändert, lehnt er ab. Wirkt sofort, offene Rollenanträge verfallen | Betrieb |
+
+Zurück, nur mit schriftlichem Auftrag: `REGISTRY_ACCESS_CORE=vorbereiten` (oder `aus`) und neu ausrollen, sofort danach
+`registry:rollenmodell --zurueck --auftrag=<Geschäftsnummer>`. Eine bisherige Rolle gilt dann nur, wenn alle Funktionen
+daraus zugewiesen und wirksam sind; bis zum Abschluss angelegte Konten haben keine Rechte. Ohne den
+Abschluss gälten bei «ein» gleich wieder die Zuweisungen. Ruhende Rollen vergibt die
+Administration nach dem Abschluss neu. Hat niemand mehr die Benutzerverwaltung, hilft
+`registry:konto-anlegen <E-Mail> --rolle=admin --zuruecksetzen --auftrag=<Geschäftsnummer>`.
+
+Kann nach dem Umschalten niemand mehr Funktionen vergeben:
+
+| Fall | Weg |
+| --- | --- |
+| Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>` |
+| Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
+| Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
+| Anderes | Rückweg wie oben |
 
 ## Update auf `eduksx/core` 0.11.0 (#420)
 

@@ -69,6 +69,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Entzug bleibt ein Konto 24 Stunden geschützt, neu auch bei den Rollen für den Halt. Es gelten weiter die bisherigen
   Rollen. Zwei Migrationen aus Core (`2026_12_18_001000`, `2026_12_18_002000`), Ablauf in `DEPLOY.md`. Auflagen 1325,
   1326, 1328, 1364–1370. Neue Zuweisungen prüfen jetzt auch den Testmodus: Testpersonen handeln nur für Testpersonen.
+- **Rollenmodell der Plattform, Paket 4b Teil 2 (#322):** Befehl `registry:rollenmodell` prüft, ob die Registry auf die
+  Zuweisungen umschalten kann, schaltet mit Auftrag um und schliesst den Rückweg ab. Nach dem Umschalten geben nur noch
+  Zuweisungen Rechte: Rollen ändern, Rollenanträge, «Auskunft» und «Admin setzen» bei Primar-Personen sind zu, offene
+  Anträge verfallen. Nach dem Rückweg gelten bisherige Rollen nur, soweit ihre Zuweisungen bestätigt sind. Ab Werk ändert
+  sich nichts. Ablauf in `DEPLOY.md`. Auflagen 1325–1327, 1358, 1368, 1371–1373.
 - **Mail bei fälligen Überprüfungen (#425):** Offene jährliche Überprüfungen meldet eine Mail an die Organisations-Admins,
   überfällige Überprüfungen und Halte sowie die Sperre des letzten Organisations-Admins an Schulpräsidium,
   Informationssicherheit und Datenschutz. Offene Überprüfungen kommen höchstens einmal je Woche. Ohne zuständige Person geht sie an die

@@ -147,6 +147,7 @@ final class AccountErasure
             ! AccountRights::has($actor, 'roles.confirm') => 'Für diesen Schritt fehlt das Recht.',
             ! $requester instanceof User || ! AccountRights::has($requester, 'users.manage') => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte neu beantragen.',
             $actor->is($requester) => 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.',
+            RoleModel::active() => AssignmentApproval::blockReason($actor, $requester->id),   // Wartefrist ab der Zuweisung
             default => RoleRequests::secondPersonBlockReason($actor, $requester->id),
         };
     }
@@ -261,7 +262,7 @@ final class AccountErasure
     {
         $address = RoleRequests::schoolHeadAddress();
         if ($address !== null) {
-            Mail::to($address)->queue(new AccountDeletionMail($kind, $target->name, User::ROLE_LABELS[$target->role] ?? $target->role, $reference));
+            Mail::to($address)->queue(new AccountDeletionMail($kind, $target->name, AccountRights::label($target), $reference));
         }
     }
 

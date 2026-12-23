@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Gate;
  *   angemeldeten Person steht weiter das Gate.
  * - Ein gesperrtes Konto hat keine Rechte (M7).
  *
- * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen bis Paket 4b aus users.role.
+ * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen aus users.role,
+ * nach dem Umschalten aus den Zuweisungen; ein Konto der Primar-Verwaltung erkennt man immer an seiner Gemeinde.
  */
 final class AccountRights
 {
@@ -24,6 +25,10 @@ final class AccountRights
     private const PROTECTED = 'transition_students.read_protected';
 
     private const SCHOOL_HEAD = 'school_head';
+
+    private const PRINCIPAL = 'pedagogy.principal';
+
+    private const PRIMARY_HEAD = 'transition.administration_head';
 
     /** Hat dieses Konto das Recht? */
     public static function has(?User $user, string $ability): bool
@@ -99,13 +104,15 @@ final class AccountRights
     /** @return Builder<User> aktive Konten mit der Funktion Schulleitung, nach Name */
     public static function schoolHeads(): Builder
     {
-        return User::query()->where('role', self::SCHOOL_HEAD)->whereNull('disabled_at')->orderBy('name')->orderBy('id');
+        $heads = RoleModel::active() ? User::query()->whereKey(AccessFunctions::holders(self::PRINCIPAL)) : self::awake(User::query()->where('role', self::SCHOOL_HEAD));
+
+        return $heads->whereNull('disabled_at')->orderBy('name')->orderBy('id');
     }
 
     /** Funktion Schulleitung; ob das Konto aktiv ist, prüft die aufrufende Stelle. */
     public static function isSchoolHead(User $user): bool
     {
-        return $user->role === self::SCHOOL_HEAD;
+        return RoleModel::active() ? in_array($user->id, AccessFunctions::holders(self::PRINCIPAL), true) : $user->role === self::SCHOOL_HEAD && ! RoleModel::dormant($user);
     }
 
     /** @return Builder<User> Konten der Primar-Verwaltung, auch gesperrte */
@@ -117,7 +124,25 @@ final class AccountRights
     /** @return Builder<User> davon jene, die Personen ihrer Gemeinde erfassen */
     public static function primaryAdministrators(): Builder
     {
-        return User::query()->where('role', User::PRIMARY_OFFICE_ADMIN);
+        return RoleModel::active()
+            ? self::primaryOffices()->whereKey(AccessFunctions::holders(self::PRIMARY_HEAD))
+            : self::awake(User::query()->where('role', User::PRIMARY_OFFICE_ADMIN));
+    }
+
+    /**
+     * Ohne Rollen, die seit dem Rückweg ruhen (#322 M12).
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    private static function awake(Builder $query): Builder
+    {
+        return RoleModel::returned() ? $query->whereKeyNot((clone $query)->get()->filter(fn (User $user): bool => RoleModel::dormant($user))->modelKeys()) : $query;
+    }
+
+    public static function isPrimaryAdministrator(User $user): bool
+    {
+        return RoleModel::active() ? $user->isPrimaryOffice() && in_array($user->id, AccessFunctions::holders(self::PRIMARY_HEAD), true) : $user->role === User::PRIMARY_OFFICE_ADMIN && ! RoleModel::dormant($user);
     }
 
     /** Konto der Verwaltung Sek, keine Testperson. */
@@ -135,6 +160,12 @@ final class AccountRights
     /** Bezeichnung der Funktion für die Oberfläche. */
     public static function label(User $user): string
     {
-        return User::ROLE_LABELS[$user->role] ?? $user->role;
+        if (RoleModel::active() && ! $user->is_test_persona) {
+            $functions = array_map(AccessFunctions::label(...), RoleReturn::functions($user));
+
+            return $functions !== [] ? implode(', ', $functions) : 'Ohne Funktion';
+        }
+
+        return (User::ROLE_LABELS[$user->role] ?? $user->role).(RoleModel::dormant($user) ? ' (gilt seit dem Rückweg nicht)' : '');
     }
 }

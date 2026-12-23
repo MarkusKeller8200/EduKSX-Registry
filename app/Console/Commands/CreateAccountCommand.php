@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
+use App\Access\RoleModel;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
@@ -35,6 +36,12 @@ class CreateAccountCommand extends Command
     {
         $email = Str::lower(trim($this->text($this->argument('email'))));
         $role = $this->text($this->option('rolle'));
+        $assigned = RoleModel::active();   // Rechte geben nur die Zuweisungen (#322 M18)
+        if ($assigned && $role !== 'reader') {
+            $this->error('--rolle gibt es nicht mehr. '.RoleModel::MOVED.' Ohne Organisations-Admin siehe DEPLOY.md.');
+
+            return self::FAILURE;
+        }
         $validator = Validator::make(['email' => $email, 'role' => $role], [
             'email' => ['required', 'email', 'max:254'],
             'role' => ['required', 'in:'.implode(',', User::STAFF_ROLES)],
@@ -88,10 +95,12 @@ class CreateAccountCommand extends Command
                 return self::FAILURE;
             }
             $previousRole = $user->role;
+            $role = $assigned ? $previousRole : $role;
+            $renewed = $previousRole !== $role || RoleModel::dormant($user);
             $user->forceFill([
                 'password' => $password,
                 'role' => $role,
-                'role_changed_at' => $previousRole !== $role ? now() : $user->role_changed_at,
+                'role_changed_at' => $renewed ? now() : $user->role_changed_at,
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,
                 'two_factor_recovery_codes' => null,
@@ -100,7 +109,7 @@ class CreateAccountCommand extends Command
             ])->save();
             AccountLog::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
             AccountLog::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
-            if ($previousRole !== $role) {
+            if ($renewed) {
                 AccountLog::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
             }
             $this->info('Konto zurückgesetzt.');
@@ -118,7 +127,7 @@ class CreateAccountCommand extends Command
             $this->info('Konto angelegt.');
         }
 
-        $this->line('Rolle: '.$role);
+        $this->line($assigned ? 'Ohne Rechte, bis eine Funktion zugewiesen ist. '.RoleModel::MOVED : 'Rolle: '.$role);
         $this->line('Einmaliges Passwort (wird nur jetzt angezeigt): '.$password);
         $this->line('Beim ersten Anmelden unter /anmelden richtet die Person den zweiten Faktor (TOTP) ein.');
 

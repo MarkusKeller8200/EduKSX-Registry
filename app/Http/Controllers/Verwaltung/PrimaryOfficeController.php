@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Access\PrimaryStaff;
+use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Primar\MunicipalityController;
 use App\Mail\Templates\MailTemplates;
@@ -46,7 +47,7 @@ class PrimaryOfficeController extends Controller
         // eine Abfrage für alle Konten, nur die nötigen Spalten
         $accounts = AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->with('primaryProfile')
-            ->orderBy('name')->get(['id', 'name', 'email', 'role', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
+            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
             ->groupBy('sending_municipality_id');
 
         // aktive zuerst (Reihenfolge, Name), archivierte am Schluss
@@ -59,6 +60,7 @@ class PrimaryOfficeController extends Controller
                         'name' => $user->name,
                         'status' => $status,
                         'admin' => $user->isPrimaryOfficeAdmin(),
+                        'dormant' => RoleModel::dormant($user),
                     ];
                     // wartet auf Bestätigung: E-Mail und Funktion, um die Identität zu prüfen (Auflage 430)
                     if ($status === 'pending') {
@@ -82,7 +84,7 @@ class PrimaryOfficeController extends Controller
                     'open' => $municipality->archived_at === null
                         && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending'], true)),
                     // Einladung macht die Person zum Admin, solange die Gemeinde keinen aktiven Admin hat (#159)
-                    'will_be_admin' => ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited'], true)),
+                    'will_be_admin' => ! RoleModel::active() && ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited'], true)),
                     'invited_on' => $delivery instanceof MunicipalityDelivery ? $delivery->invited_at->toDateString() : null,
                     'delivered_on' => $delivery instanceof MunicipalityDelivery ? $delivery->delivered_at?->toDateString() : null,
                 ];
@@ -90,6 +92,7 @@ class PrimaryOfficeController extends Controller
         [$subject, $text] = InvitationText::template();
 
         return Inertia::render('verwaltung/schulen/index', [
+            'assignmentsOnly' => RoleModel::active(),
             'round' => $round instanceof TransitionRound ? [
                 'id' => $round->id,
                 'name' => $round->name,

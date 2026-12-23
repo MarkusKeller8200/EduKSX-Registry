@@ -32,13 +32,15 @@ type Account = {
     name: string;
     status: 'active' | 'invited' | 'disabled' | 'pending';
     admin: boolean;
+    /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
+    dormant: boolean;
     // nur bei «wartet auf Bestätigung» (Identität prüfen, Auflage 430)
     email?: string;
     function_title?: string | null;
 };
 
 type AccountAction = {
-    kind: 'confirm' | 'reject' | 'grant' | 'revoke';
+    kind: 'confirm' | 'reject' | 'grant' | 'revoke' | 'renew';
     account: Account;
     municipality: string;
 } | null;
@@ -93,6 +95,12 @@ const ACTION_TEXT: Record<
             'Die Person kann die Personen ihrer Gemeinde danach nur noch ansehen.',
         label: 'Admin entziehen',
     },
+    renew: {
+        title: 'Rolle bestätigen?',
+        description:
+            'Die Person kann danach wieder die Liste ihrer Gemeinde liefern.',
+        label: 'Rolle bestätigen',
+    },
 };
 
 /**
@@ -105,12 +113,15 @@ const ACTION_TEXT: Record<
  * und entziehen; der Einladungsdialog zeigt «wird Admin», solange die Gemeinde keinen aktiven Admin hat.
  */
 export default function PrimaryOffices({
+    assignmentsOnly,
     round,
     municipalities,
     template,
     values,
     limits,
 }: {
+    /** Rechte geben nur noch die Zuweisungen (#322) */
+    assignmentsOnly: boolean;
     round: { id: string; name: string; default_due: string } | null;
     municipalities: Municipality[];
     template: { subject: string; text: string };
@@ -398,32 +409,56 @@ export default function PrimaryOffices({
                                                                             </Button>
                                                                         </>
                                                                     ) : a.status !==
-                                                                      'disabled' ? (
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            aria-label={
-                                                                                a.admin
-                                                                                    ? `${a.name}: Admin entziehen`
-                                                                                    : `${a.name}: Admin setzen`
-                                                                            }
-                                                                            onClick={() =>
-                                                                                setAction(
-                                                                                    {
-                                                                                        kind: a.admin
-                                                                                            ? 'revoke'
-                                                                                            : 'grant',
-                                                                                        account:
-                                                                                            a,
-                                                                                        municipality:
-                                                                                            m.name,
-                                                                                    },
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            {a.admin
-                                                                                ? 'Admin entziehen …'
-                                                                                : 'Admin setzen …'}
-                                                                        </Button>
+                                                                          'disabled' &&
+                                                                      !assignmentsOnly ? (
+                                                                        <>
+                                                                            {a.dormant ? (
+                                                                                <Button
+                                                                                    variant="outline"
+                                                                                    aria-label={`${a.name}: Rolle bestätigen`}
+                                                                                    onClick={() =>
+                                                                                        setAction(
+                                                                                            {
+                                                                                                kind: 'renew',
+                                                                                                account:
+                                                                                                    a,
+                                                                                                municipality:
+                                                                                                    m.name,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                >
+                                                                                    Rolle
+                                                                                    bestätigen
+                                                                                    …
+                                                                                </Button>
+                                                                            ) : null}
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                aria-label={
+                                                                                    a.admin
+                                                                                        ? `${a.name}: Admin entziehen`
+                                                                                        : `${a.name}: Admin setzen`
+                                                                                }
+                                                                                onClick={() =>
+                                                                                    setAction(
+                                                                                        {
+                                                                                            kind: a.admin
+                                                                                                ? 'revoke'
+                                                                                                : 'grant',
+                                                                                            account:
+                                                                                                a,
+                                                                                            municipality:
+                                                                                                m.name,
+                                                                                        },
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                {a.admin
+                                                                                    ? 'Admin entziehen …'
+                                                                                    : 'Admin setzen …'}
+                                                                            </Button>
+                                                                        </>
                                                                     ) : null}
                                                                 </span>
                                                             ) : null}
@@ -544,6 +579,14 @@ export default function PrimaryOffices({
                 }
             >
                 <div className="flex flex-col gap-4">
+                    {assignmentsOnly ? (
+                        <Alert variant="info">
+                            Eine neue Person kann erst liefern, wenn der
+                            Organisations-Admin ihr unter «Sicherheitsprotokoll»
+                            › «Zuweisungen» eine Funktion gibt. Bitte vor der
+                            Einladung absprechen.
+                        </Alert>
+                    ) : null}
                     {inviting?.will_be_admin ? (
                         <Alert variant="info">
                             Die Gemeinde hat noch keine Person mit Admin. Wird

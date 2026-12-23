@@ -18,6 +18,7 @@ use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -33,12 +34,15 @@ class IdentController extends Controller
         $user = $this->account($request);
         abort_unless(IdentLinks::visible($user), 404);
 
-        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user)]);
+        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user), 'identOnlySince' => $user->ident_only_at?->toDateString()]);
     }
 
     public function unlink(Request $request, EscolaSession $escola): SymfonyResponse
     {
         $user = $this->account($request);
+        if ($user->isIdentOnly()) {
+            throw ValidationException::withMessages(['ident' => IdentLinks::ONLY_LOGIN]);
+        }
         $viaIdent = IdentLogin::session($request);
         abort_unless(IdentLinks::dissolve($user, new Actor('user', $user->id), $viaIdent ? null : $request->session()->getId()), 404);
         if ($viaIdent) {

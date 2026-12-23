@@ -18,6 +18,7 @@ export default function IdentAccount({
     state,
     rolesFromIdent,
     dormant,
+    identOnlySince,
 }: {
     enabled: boolean;
     links: Link[];
@@ -27,6 +28,8 @@ export default function IdentAccount({
     rolesFromIdent: boolean;
     /** Funktionen in der Registry, die seit dem Verknüpfen ruhen */
     dormant: { label: string; since: string; until: string | null }[];
+    /** Bei der ersten Anmeldung über Ident entstanden, ohne eigenes Passwort (#432) */
+    identOnlySince: string | null;
 }) {
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(false);
@@ -35,9 +38,11 @@ export default function IdentAccount({
         <AdminLayout>
             <Head title="Anmeldung mit EduKSX-Ident" />
             <PageBand title="Anmeldung mit EduKSX-Ident">
-                {rolesFromIdent
-                    ? 'Mit einer Verknüpfung gelten Ihre Rechte aus EduKSX-Ident. Mit E-Mail und Passwort angemeldet haben Sie dann keine Rechte in der Registry.'
-                    : 'Mit einer Verknüpfung melden Sie sich auch über EduKSX-Ident an. E-Mail und Passwort bleiben gültig, der Code aus der Authenticator-App bleibt nötig.'}
+                {identOnlySince
+                    ? `Ihr Konto entstand am ${formatDate(identOnlySince)} bei der ersten Anmeldung über EduKSX-Ident. Es hat kein eigenes Passwort.`
+                    : rolesFromIdent
+                      ? 'Mit einer Verknüpfung gelten Ihre Rechte aus EduKSX-Ident. Mit E-Mail und Passwort angemeldet haben Sie dann keine Rechte in der Registry.'
+                      : 'Mit einer Verknüpfung melden Sie sich auch über EduKSX-Ident an. E-Mail und Passwort bleiben gültig, der Code aus der Authenticator-App bleibt nötig.'}
             </PageBand>
             <PageSection title="Verknüpfung" columns={1}>
                 {!enabled ? (
@@ -86,21 +91,25 @@ export default function IdentAccount({
                         ))}
                         <p className="text-sm text-muted-foreground">
                             Weitere Angaben aus EduKSX-Ident speichert die
-                            Registry nicht. Nach dem Lösen melden Sie sich mit
-                            E-Mail und Passwort an.
-                            {rolesFromIdent
+                            Registry nicht.
+                            {identOnlySince
+                                ? ' Die Verknüpfung ist Ihre einzige Anmeldung und lässt sich darum hier nicht lösen. Haben Sie den Zugang zu EduKSX-Ident verloren, melden Sie sich bei der Administration der Schule.'
+                                : ' Nach dem Lösen melden Sie sich mit E-Mail und Passwort an.'}
+                            {rolesFromIdent && !identOnlySince
                                 ? ' Bisherige Funktionen in der Registry ruhen weiter; ob sie wieder gelten, entscheidet eine andere Person.'
                                 : null}
                         </p>
-                        <div>
-                            <Button
-                                variant="outline"
-                                loading={busy}
-                                onClick={() => setConfirm(true)}
-                            >
-                                Verknüpfung lösen
-                            </Button>
-                        </div>
+                        {identOnlySince ? null : (
+                            <div>
+                                <Button
+                                    variant="outline"
+                                    loading={busy}
+                                    onClick={() => setConfirm(true)}
+                                >
+                                    Verknüpfung lösen
+                                </Button>
+                            </div>
+                        )}
                     </>
                 )}
             </PageSection>

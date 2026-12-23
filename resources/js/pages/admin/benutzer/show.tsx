@@ -87,7 +87,8 @@ export default function UserShow({
     });
     const accessRevoke = useForm({ mandate_reference: '' });
     const base = `/admin/benutzer/${account.id}`;
-    const emailLocked = account.is_self || account.is_protected;
+    const emailLocked =
+        account.is_self || account.is_protected || account.ident_only;
     const escalating = escalatingRoles.some((r) => r.value === account.role);
 
     const identNote = ident?.linked_at
@@ -148,7 +149,7 @@ export default function UserShow({
                 <Alert variant="warning">
                     {account.ident_paused === 'unknown'
                         ? 'EduKSX-Ident kennt dieses Konto nicht mehr. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt, und die Schule entscheidet über die Löschung.'
-                        : 'In EduKSX-Ident hat diese Person keine Funktion mehr für die Registry. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt. Ist es ein Irrtum, die Funktion in EduKSX-Ident wieder zuweisen und das Konto hier entsperren, falls es schon gesperrt ist.'}
+                        : 'In EduKSX-Ident hat diese Person keine Funktion mehr für die Registry. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt. Ist es ein Irrtum, die Funktion in EduKSX-Ident wieder zuweisen; ein gesperrtes Konto öffnet sich dann mit der nächsten Anmeldung der Person.'}
                 </Alert>
             ) : null}
             {account.ident_held ? (
@@ -161,15 +162,36 @@ export default function UserShow({
                 </Alert>
             ) : null}
 
+            {account.ident_only ? (
+                <Alert variant="info">
+                    Dieses Konto entstand bei der ersten Anmeldung über
+                    EduKSX-Ident und hat kein eigenes Passwort. Verliert die
+                    Person dort den Zugang oder ändert sich ihre E-Mail-Adresse,
+                    stellt der Betrieb das Konto um, mit schriftlichem Auftrag
+                    der Schule (registry:ident-konto-umstellen).
+                </Alert>
+            ) : null}
+            {account.returns_by_login ? (
+                <Alert variant="info">
+                    Gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist
+                    oder das Konto lange nicht benutzt wurde. Weisen Sie die
+                    Funktion dort wieder zu: Das Konto öffnet sich mit der
+                    nächsten Anmeldung der Person. Sonst bitte unter «Löschen»
+                    entscheiden.
+                </Alert>
+            ) : null}
+
             <PageSection id="stand" title="Stand" columns={1}>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                     <dt className="text-muted-foreground">Rolle</dt>
                     <dd>{account.role_label}</dd>
                     <dt className="text-muted-foreground">Zweiter Faktor</dt>
                     <dd>
-                        {account.two_factor
-                            ? 'eingerichtet'
-                            : 'nicht eingerichtet'}
+                        {account.ident_only
+                            ? 'bei EduKSX-Ident'
+                            : account.two_factor
+                              ? 'eingerichtet'
+                              : 'nicht eingerichtet'}
                     </dd>
                     <dt className="text-muted-foreground">Gesperrt</dt>
                     <dd>{account.disabled ? 'ja' : 'nein'}</dd>
@@ -495,7 +517,14 @@ export default function UserShow({
             {!account.is_self ? (
                 <PageSection id="zugang" title="Zugang" columns={1}>
                     <div className="flex flex-wrap gap-2">
-                        {account.disabled ? (
+                        {account.returns_by_login ? (
+                            <Button
+                                variant="destructive"
+                                onClick={() => setConfirm('disable')}
+                            >
+                                Dauerhaft sperren
+                            </Button>
+                        ) : account.disabled ? (
                             <Button
                                 variant="outline"
                                 onClick={() => post('entsperren')}
@@ -518,7 +547,9 @@ export default function UserShow({
                                 Zweiten Faktor zurücksetzen
                             </Button>
                         ) : null}
-                        {!account.is_protected && account.never_signed_in ? (
+                        {!account.is_protected &&
+                        !account.ident_only &&
+                        account.never_signed_in ? (
                             <Button
                                 variant="outline"
                                 onClick={() => setConfirm('invitation')}
@@ -553,7 +584,9 @@ export default function UserShow({
                     confirm === 'revoke'
                         ? 'Zusatzrolle «Auskunft» entziehen?'
                         : confirm === 'disable'
-                          ? 'Konto sperren?'
+                          ? account.returns_by_login
+                              ? 'Konto dauerhaft sperren?'
+                              : 'Konto sperren?'
                           : confirm === 'reset'
                             ? 'Zweiten Faktor zurücksetzen?'
                             : 'Einladung erneut senden?'
@@ -562,7 +595,9 @@ export default function UserShow({
                     confirm === 'revoke'
                         ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
                         : confirm === 'disable'
-                          ? 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
+                          ? account.returns_by_login
+                              ? 'Danach öffnet auch eine Anmeldung mit EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
+                              : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
                           : confirm === 'reset'
                             ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
                             : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'

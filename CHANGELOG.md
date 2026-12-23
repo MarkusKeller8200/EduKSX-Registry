@@ -49,6 +49,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Schuljahrs, auch mit BISTA-Lücken (`registry:lieferungen-abschliessen`, täglich 00:20). Danach sind auch Nachtrag, Klassenzuteilung
   und neue Listen gesperrt, bis die Sekundarschule eine neue Frist setzt. Bestehende Angaben sind nach der Migration
   `2026_12_23_000700` für die Gemeinde nicht mehr sichtbar. Auflagen 1421, 1433–1437.
+- **Neue Konten aus EduKSX-Ident vorbereitet (#432):** Wer in Ident eine Funktion der Verwaltung Sek hat und noch kein Konto, legt es bei
+  der ersten Anmeldung selbst an, nach einem Hinweis zu Zweck, Frist und Rechten. Erst danach holt die Registry Name und dienstliche
+  Adresse. Das Konto hat kein Passwort; umstellen geht nur mit Auftrag der Schule (`registry:ident-konto-umstellen`). Schalter `REGISTRY_IDENT_NEW_ACCOUNTS`, ab Werk aus und bis EduKSX-Core #497 ohne
+  Wirkung. Migration `2026_12_23_000800`. Auflagen 1315, 1316, 1445–1448.
+- **Sperren nach entfallener Funktion oder Nichtgebrauch (#432):** Gilt, sobald Ident die Schule führt, auch für bestehende verknüpfte Konten:
+  Das Konto öffnet sich nur mit einer gültigen Anmeldung über Ident wieder, nicht von Hand. «Dauerhaft sperren» unter Administration ›
+  Benutzer schliesst auch diesen Weg. Nach 90 Tagen ohne Prüfung nennen «System» und die Wochenmeldung die Zahl. Auflagen 1451, 1452, 1457.
 - **Ungenutzte Konten sperren (#432, #436):** Im neuen Rollenmodell sperrt der tägliche Lösch-Job Konten der Verwaltung Sek
   nach 12 Monaten ohne Anmeldung, wenn sie weder mit EduKSX-Ident verknüpft sind noch eine wirksame Zuweisung haben. Die
   Person erhält eine Mitteilung, gelöscht wird weiterhin nur nach Prüfung. In beiden Rollenmodellen nennt eine Mail der

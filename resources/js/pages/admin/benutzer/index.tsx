@@ -189,9 +189,11 @@ export default function UsersIndex({
                                         <TableCell>{user.email}</TableCell>
                                         <TableCell>{user.role_label}</TableCell>
                                         <TableCell>
-                                            {user.two_factor
-                                                ? 'eingerichtet'
-                                                : 'nicht eingerichtet'}
+                                            {user.ident_only
+                                                ? 'bei EduKSX-Ident'
+                                                : user.two_factor
+                                                  ? 'eingerichtet'
+                                                  : 'nicht eingerichtet'}
                                         </TableCell>
                                         <TableCell>
                                             {user.disabled

@@ -51,6 +51,9 @@ final class RegistryDataClasses
                 'is_test_persona' => self::I,
                 // Notfallkonto 1 oder 2 (#432): gehört keiner Person
                 'emergency_no' => self::I,
+                // aus Ident entstanden, ohne eigenes Passwort; Grund einer Sperre durch die Registry (#432 C2)
+                'ident_only_at' => self::I,
+                'lock_reason' => self::I,
                 'sending_municipality_id' => self::I,
             ],
             // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)

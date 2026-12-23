@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Neue Konten aus EduKSX-Ident gebaut (#432, C2, Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`): Hinweisseite, Konto ohne Passwort, Umstellen auf dem Server, Grund der Sperre, Rückkehr nur über Ident, Meldung nach 90 Tagen. Schalter `REGISTRY_IDENT_NEW_ACCOUNTS` ab Werk aus und bis EduKSX-Core #497 ohne Wirkung; mit echtem Ident nicht erprobt. Eine Migration. Status: Im Test.
+>
 > 2026-12-23: Wer ein in EduKSX-Ident gelöschtes Konto behält, gibt dessen neue Verknüpfung nicht selbst frei; `registry:ident-freigeben` und das Zurücksetzen eines verknüpften Kontos per Befehl verlangen die auftraggebende Person (`--person`). Plan für neue Konten aus Ident nach den Entscheiden der Architektur nachgeführt (#432, C2). Keine Migration. Status: Im Test.
 >
 > 2026-12-23: Sprache und Herkunft der Lernenden haben je ein eigenes Lese- und Exportrecht, nur noch für die Schulverwaltung für Lernende (#322, Pakete 5a bis 5d, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`). Der Import prüft das Schreibrecht je Feldgruppe, die Aufenthaltsbewilligung ist gelöscht und wird nicht mehr erfasst. Die Primarverwaltung sieht nur selbst erfasste, unveränderte Angaben; die Lieferung schliesst 30 Tage nach dem Liefertermin selbsttätig (5c). Im Formular steht keine AHV-Nummer mehr; die Klassenlehrperson trägt nur eine fehlende nach und sieht die Nationalität bis zum Abschluss der Klasse (5d, EduKSX-Architektur RS10, RS11). Besondere Angaben importieren nur Sekretariat und Administration (1432). Auflagen 1419–1441. Status: Im Test.

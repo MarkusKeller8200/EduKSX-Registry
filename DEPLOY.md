@@ -533,6 +533,39 @@ kontrollieren, dass die Schule nicht wieder zugeordnet ist (sonst nochmals aufhe
 
 **Meldet der Befehl, dass nicht alle Sitzungen beendet sind:** sofort `registry:sitzungen-beenden --ausfuehren --grund=…`.
 
+## Neue Konten aus EduKSX-Ident (#432)
+
+Status: Im Test, noch nicht einschaltbar. Es fehlt die Sperre für gelöste Identitäten (EduKSX-Core #497); bis dahin bleibt
+`REGISTRY_IDENT_NEW_ACCOUNTS=true` ohne Wirkung, «System» nennt den Grund.
+
+Wer in Ident eine Funktion der Verwaltung Sek hat und hier kein Konto, legt es bei der ersten Anmeldung selbst an, nach einem Hinweis. Das
+Konto hat kein Passwort. Die Migration `2026_12_23_000800` läuft beim Start und ergänzt zwei leere Spalten.
+
+**Vor dem Einschalten** (Einzelheiten im Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`):
+
+| Punkt | Status |
+| --- | --- |
+| EduKSX-Core #497 übernommen | Offen |
+| Rollen aus Ident eingeschaltet und Schule zugeordnet (Abschnitte oben) | Offen |
+| Unter Administration › Einstellungen erlaubte Domains und Adresse des Datenschutzhinweises gesetzt | Offen |
+| Mitarbeitende informiert; Freigabe der Schule in Ident; der Datenschutzhinweis nennt die Registry | Offen – Schule |
+
+**Unabhängig vom Schalter,** sobald Ident die Schule führt: Verknüpfte Konten, die wegen entfallener Funktion oder nach 12 Monaten
+gesperrt wurden, öffnen sich nur mit einer gültigen Anmeldung über Ident; Entsperren von Hand und `registry:konto-anlegen
+--zuruecksetzen` weisen ab. Nach 90 Tagen ohne Prüfung melden es «System» und die Wochenmeldung.
+
+**Umstellen,** wenn sich die Adresse ändert oder die Person sich nicht mehr über Ident anmelden kann: nur mit schriftlichem Auftrag der
+Schule, die die Person geprüft hat.
+
+`registry:ident-konto-umstellen <E-Mail> --auftrag=<Geschäftsnummer> --person=<E-Mail der auftraggebenden Person> [--neue-adresse=<E-Mail>]`
+
+Das löst die Verknüpfung, beendet alle Sitzungen und sendet eine Einladung für Passwort und zweiten Faktor. Führt Ident die Schule, hat das
+Konto bis zur neuen Verknüpfung keine Rechte; diese gibt eine andere Person frei. Ist die Einladung verfallen, denselben Befehl mit der
+aktuellen Adresse nochmals ausführen. Ein gesperrtes Konto stellt der Befehl nicht um.
+
+**Rückweg:** Den Schalter leeren stoppt nur neue Konten. Vor `registry:ident-zuordnung aufheben` nennt der Befehl die Zahl der Konten ohne
+Passwort: Sie können sich danach nicht anmelden, bis sie umgestellt sind.
+
 ## Notfallkonten (#432)
 
 Status: Im Test. Zwei Konten für den Fall, dass EduKSX-Ident ausfällt. Sie gehören keiner Person und sehen nur den Zustand der

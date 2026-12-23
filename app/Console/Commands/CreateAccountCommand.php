@@ -7,6 +7,7 @@ use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Models\RoleRequest;
@@ -102,6 +103,16 @@ class CreateAccountCommand extends Command
         if ($user !== null) {
             if (! $this->option('zuruecksetzen')) {
                 $this->error('Das Konto besteht schon. Mit --zuruecksetzen neues Passwort und zweiten Faktor neu einrichten.');
+
+                return self::FAILURE;
+            }
+            if ($user->isIdentOnly()) {
+                $this->error(IdentLinks::ONLY_LOGIN);
+
+                return self::FAILURE;
+            }
+            if (IdentReturn::onlyByLogin($user)) {
+                $this->error(AccountAdministration::RETURN_BY_LOGIN);
 
                 return self::FAILURE;
             }

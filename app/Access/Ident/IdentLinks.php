@@ -35,6 +35,9 @@ final class IdentLinks
     /** VK14, Auflage 1442 */
     public const RELEASE_BY_OTHER = 'Sie haben dieses Konto geändert oder behalten, darum gibt eine andere Person der Administration die neue Verknüpfung frei. Gibt es keine, geht es per Befehl mit Auftragsreferenz (registry:ident-freigeben).';
 
+    /** VK5: kein anderer Weg zur Anmeldung */
+    public const ONLY_LOGIN = 'Dieses Konto hat kein eigenes Passwort; die Verknüpfung mit EduKSX-Ident ist seine einzige Anmeldung. Umstellen geht nur auf dem Server, mit schriftlichem Auftrag der Schule (registry:ident-konto-umstellen).';
+
     /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
     public static function visible(User $user): bool
     {
@@ -136,6 +139,7 @@ final class IdentLinks
     {
         return match (true) {
             ! AccountRights::has($manager, 'users.manage') => 'Dafür fehlt Ihnen das Recht.',
+            $target->isIdentOnly() => self::ONLY_LOGIN,
             $manager->is($target) && $target->hasProtectedRights() => 'Eigenes, geschütztes Konto: Eine neue Verknüpfung gibt nur der Betrieb frei, per Befehl mit Auftragsreferenz (registry:ident-freigeben). Selbst lösen können Sie im Personenmenü.',
             $manager->is($target) => 'Beim eigenen Konto löst und gibt frei nur eine andere Person der Administration. Selbst lösen können Sie im Personenmenü.',
             $target->hasProtectedRights() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
@@ -245,7 +249,7 @@ final class IdentLinks
         $own = $actor?->id === $user->id;
         $changedBy = match (true) {
             $actor === null => self::changedBy($user),
-            $via === 'kept' => $actor->id,   // «Behalten» ist ein Anlass wie eine Änderung (VK14 c)
+            in_array($via, ['kept', 'converted'], true) => $actor->id,   // «Behalten» und Umstellen sind Anlässe wie eine Änderung (VK14 a, c)
             default => null,
         };
         // Ohne Verknüpfung fragt der Bestandsabgleich nicht mehr nach und die Ruhe fiele weg (#431)

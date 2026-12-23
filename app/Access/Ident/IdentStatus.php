@@ -3,6 +3,7 @@
 namespace App\Access\Ident;
 
 use App\Access\AccountErasure;
+use App\Access\AccountRights;
 use App\Access\EmergencyAccounts;
 use App\Models\User;
 use App\Support\Organization;
@@ -37,6 +38,19 @@ final class IdentStatus
         }
         if (($emergency = EmergencyAccounts::check()) !== null) {
             $checks[] = ['name' => 'Notfallkonten', ...$emergency];
+        }
+        if (IdentNewAccounts::wanted()) {
+            $problems = IdentNewAccounts::problems();
+            $checks[] = ['name' => 'Neue Konten', ...($problems === [] ? self::ok('eingeschaltet') : self::warning('Eingeschaltet, aber es entstehen keine Konten. Grund: '.implode(' ', $problems)))];
+        }
+        $only = User::query()->whereNotNull('ident_only_at')->whereNull('disabled_at')->count();
+        if ($only > 0) {
+            $checks[] = ['name' => 'Konten ohne Passwort', ...(IdentRoles::loginOpen() ? self::ok("Konten: {$only}. Sie melden sich nur über EduKSX-Ident an.")
+                : self::error("Konten: {$only}. Sie melden sich nur über EduKSX-Ident an und haben zurzeit keinen Zugang. Einzeln umstellen: registry:ident-konto-umstellen."))];
+        }
+        $overdue = AccountRights::staffAccounts()->whereNotNull('disabled_at')->get()->filter(AccountErasure::isOverdue(...))->count();
+        if ($overdue > 0) {
+            $checks[] = ['name' => 'Gesperrte Konten aus EduKSX-Ident', ...self::warning('Konten: '.$overdue.'. Seit über '.AccountErasure::REVIEW_DAYS.' Tagen gesperrt; die Schule muss die Löschung prüfen.')];
         }
         $held = IdentHeld::open();
         $deleted = array_keys($held, IdentHeld::DELETE, true);

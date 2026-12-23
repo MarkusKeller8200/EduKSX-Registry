@@ -36,6 +36,7 @@ final class FailedJobsTest extends TestCase
             $text = $this->runFailing($kind);
             $this->assertStringContainsString('SQLSTATE ', $text);
             $this->assertStringContainsString('QueryException', $text);
+            $this->assertMatchesRegularExpression('/SQLSTATE \w{5} \(\d+\), /', $text);   // SQLite unterscheidet nur mit der Nummer
             $this->assertStringNotContainsString('Erika', $text);
             $this->assertStringNotContainsString('gibt_es_nicht', $text);
             $this->assertStringNotContainsString("\n", $text);

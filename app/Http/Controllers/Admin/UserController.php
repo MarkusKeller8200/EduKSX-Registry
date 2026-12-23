@@ -122,6 +122,7 @@ class UserController extends Controller
                     'on' => $user->ident_kept_at->copy()->timezone('Europe/Zurich')->toDateString(),
                     'reason' => AccountErasure::KEEP_REASONS[$user->ident_kept_reason ?? ''] ?? null,
                     'due' => AccountErasure::isOverdue($user),
+                    'deadline' => IdentRoles::leads(),   // nur dann beginnt mit dem Entsperren eine Frist
                 ],
                 'replaced' => $user->lock_reason === IdentReturn::REPLACED,
                 'never_signed_in' => $user->last_login_on === null,
@@ -325,6 +326,7 @@ class UserController extends Controller
             'request' => AccountErasure::isRequested($user) ? $this->deletionRequestProps($user, $actor) : null,
             // nur Konten aus Ident: ohne Wartezeit, wenn sie einer lernenden Person gehören (GR7)
             'learner' => $user->isIdentOnly() ? ['block_reason' => AccountErasure::blockReason($user, true)] : null,
+            'last_reopening' => IdentReturn::lastUsed($user),
             'keep_reasons' => AccountErasure::canKeep($user) ? AccountErasure::keepReasons($user) : null,
         ];
     }

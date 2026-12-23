@@ -38,7 +38,12 @@ type Detail = Account & {
     /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
     reopening: 'last' | 'final' | 'review' | 'never' | null;
     /** nach einer Löschmeldung aus Ident behalten (#484) */
-    kept: { on: string; reason: string | null; due: boolean } | null;
+    kept: {
+        on: string;
+        reason: string | null;
+        due: boolean;
+        deadline: boolean;
+    } | null;
     /** Die Person hat ein neues Konto; dieses öffnet niemand mehr (#477) */
     replaced: boolean;
     protected_until: string | null;
@@ -200,7 +205,7 @@ export default function UserShow({
             ) : null}
             {account.kept ? (
                 <Alert variant="warning">
-                    {`EduKSX-Ident hatte dieses Konto als gelöscht gemeldet, die Schule hat es am ${formatDate(account.kept.on)} behalten${account.kept.reason ? ` (${account.kept.reason})` : ''}. ${account.kept.due ? 'Das ist länger als 12 Monate her: Bitte unter «Löschen» neu entscheiden.' : 'Nach 12 Monaten wird es wieder zur Prüfung vorgelegt.'} Bitte nur entsperren, wenn die Person wieder eine Aufgabe an der Schule hat. Danach muss sie sich innert einer Frist mit EduKSX-Ident anmelden.`}
+                    {`EduKSX-Ident hatte dieses Konto als gelöscht gemeldet, die Schule hat es am ${formatDate(account.kept.on)} behalten${account.kept.reason ? ` (${account.kept.reason})` : ''}. ${account.kept.due ? 'Das ist länger als 12 Monate her: Bitte unter «Löschen» neu entscheiden.' : 'Nach 12 Monaten wird es wieder zur Prüfung vorgelegt.'} Bitte nur entsperren, wenn die Person wieder eine Aufgabe an der Schule hat.${account.kept.deadline ? ' Danach muss sie sich innert einer Frist mit EduKSX-Ident anmelden.' : ''}`}
                 </Alert>
             ) : null}
             {account.reopening === 'never' || account.reopening === 'review' ? (
@@ -686,7 +691,9 @@ export default function UserShow({
                             ? account.returns_by_login
                                 ? account.reopening === 'never'
                                     ? 'Danach öffnet weder EduKSX-Ident noch die Administration das Konto; es lässt sich nur noch löschen. Die Person erhält eine Mitteilung.'
-                                    : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
+                                    : account.reopening === 'review'
+                                      ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr. Von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf, und nur, wenn die Schule es vor dem Ende der letzten Frist gesperrt hatte. Sonst lässt es sich nur noch löschen. Die Person erhält eine Mitteilung.'
+                                      : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
                                 : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
                             : confirm === 'reset'
                               ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`

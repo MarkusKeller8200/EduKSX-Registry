@@ -52,6 +52,9 @@ final class IdentReplacementTest extends TestCase
 
     private User $second;
 
+    /** Tag, seit dem Ident die Funktion nennt */
+    private ?string $since = null;
+
     /** Schule von Ident geführt, neue Konten eingeschaltet, zwei Personen der Administration, ein verknüpftes Konto. */
     private function ready(): void
     {
@@ -94,7 +97,7 @@ final class IdentReplacementTest extends TestCase
 
     private function role(string $role, string $source): void
     {
-        $this->ident->roles = ['registry' => [['role' => $role, 'scopes' => ['organization' => Organization::id()], 'inherited' => false, 'assignment' => (string) Str::uuid7(), 'source_role' => $source]]];
+        $this->ident->roles = ['registry' => [['role' => $role, 'scopes' => ['organization' => Organization::id()], 'inherited' => false, 'assignment' => (string) Str::uuid7(), 'source_role' => $source] + ($this->since !== null ? ['valid_from' => $this->since] : [])]];
     }
 
     private function signOut(): void
@@ -349,6 +352,13 @@ final class IdentReplacementTest extends TestCase
         $this->as($this->first);
         $request();
         $this->as($this->second);
+        $refused('oeffnen-bestaetigen');   // verwaltet Konten erst seit heute
+        DB::table(Federation::TABLE)->where('account_id', $this->second->id)->update(['linked_at' => now()->subDays(8)]);
+        $this->since = today()->subDays(3)->toDateString();   // der Tag aus Ident geht vor
+        $this->as($this->second);
+        $refused('oeffnen-bestaetigen');
+        $this->since = today()->subDays(8)->toDateString();
+        $this->as($this->second);
         $this->post("{$base}/oeffnen-bestaetigen")->assertSessionHasNoErrors();
 
         $due = today()->addDays(90);
@@ -405,6 +415,30 @@ final class IdentReplacementTest extends TestCase
         $this->travelTo('2027-05-03 05:40:00');
         IdentReturn::expire();
         $this->assertSame([null, null], [$reason('locked_by_school'), $reason('link_missing')]);
+
+        // Ruhetage verlängern die Frist, auch wenn sie schon abgelaufen ist: gesperrt am Tag 100 von 120
+        foreach ([null, IdentReturn::ROLE_ENDED] as $lock) {
+            DB::table('security_events')->whereIn('action', ['account.disabled', 'identity.unlinked'])->delete();
+            $this->travelTo('2027-05-12 10:00:00');
+            DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_last_reopening' => true]);
+            $locked();
+            DB::table('users')->where('id', $this->previous->id)->update(['lock_reason' => $lock]);
+            $this->travelTo('2027-06-02 05:40:00');
+            IdentReturn::expire();
+            $this->assertSame([null, 30], [$this->previous->refresh()->ident_login_due_on, $this->previous->ident_login_paused_days]);
+            $this->assertNull($reason('locked_by_school'));
+        }
+
+        // nach dem Öffnen nach Prüfung braucht es die Ruhetage nicht mehr
+        DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_reviewed_reopening' => true]);
+        IdentReturn::expire();
+        $this->assertSame(['never', 0], [IdentReturn::lastUsed($this->previous->refresh()), $this->previous->ident_login_paused_days]);
+        DB::table('users')->where('id', $this->previous->id)->update(['ident_reviewed_reopening' => false]);
+
+        // ein ersetztes Konto öffnet niemand mehr: kein Hinweis auf die Prüfung
+        $this->previous->forceFill(['lock_reason' => IdentReturn::REPLACED]);
+        $this->assertNull(IdentReturn::manualHint($this->previous));
+        $this->previous->refresh();
 
         // verfallene Anträge bleiben nicht stehen
         DB::table('users')->where('id', $this->previous->id)->update(['reopening_requested_at' => now(), 'reopening_requested_by_id' => $this->first->id, 'reopening_reason' => 'locked_by_school']);

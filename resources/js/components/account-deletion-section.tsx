@@ -175,7 +175,13 @@ export default function AccountDeletionSection({
                 }
                 description={
                     confirm === 'behalten'
-                        ? 'Die Verknüpfung mit EduKSX-Ident wird gelöst, falls sie noch besteht; eine neue gibt danach eine andere Person der Administration frei. Das Konto bleibt gesperrt, bis Sie es entsperren. Tun Sie das nur, wenn die Person wieder eine Aufgabe an der Schule hat. Nach 12 Monaten wird es wieder zur Prüfung vorgelegt.'
+                        ? 'Die Verknüpfung mit EduKSX-Ident wird gelöst, falls sie noch besteht; eine neue gibt danach eine andere Person der Administration frei. Das Konto bleibt gesperrt' +
+                          (deletion.last_reopening === 'never'
+                              ? '. Entsperren lässt es sich nicht mehr, weil auch das Öffnen nach Prüfung schon gebraucht ist; später bleibt nur die Löschung.'
+                              : deletion.last_reopening === 'review'
+                                ? '. Einfach entsperren lässt es sich nicht mehr, weil das letzte Öffnen schon gebraucht ist; ohne einen Grund für das Öffnen nach Prüfung bleibt später nur die Löschung.'
+                                : ', bis Sie es entsperren. Tun Sie das nur, wenn die Person wieder eine Aufgabe an der Schule hat.') +
+                          ' Nach 12 Monaten wird es wieder zur Prüfung vorgelegt.'
                         : secondPerson
                           ? 'Eine zweite berechtigte Person muss die Löschung bestätigen. Die Schulleitung erhält eine Mitteilung.'
                           : 'Das lässt sich nicht rückgängig machen. Die Schulleitung erhält eine Mitteilung.'

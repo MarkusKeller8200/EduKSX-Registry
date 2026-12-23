@@ -248,8 +248,10 @@ final class CareerTakeoverTest extends TestCase
             'provider_document_id' => 'doc-erfunden-1', 'initiated_by_type' => 'user', 'created_at' => now(), 'updated_at' => now(),
         ]);
         $untransferred = $this->child('Gymikind', 'Gina', '2015-06-07', null);
+        $appeal = $this->child('Rekurs', 'Rita', '2015-04-03', 'B');
         $this->signIn('admin');
         $this->post('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id);
+        PlacementDecision::factory()->create(['transition_student_id' => $appeal->id, 'stage' => 3, 'division' => null])->forceFill(['referred_on' => '2027-06-01'])->save();
 
         $this->travelTo('2027-08-30 12:00:00');
         $this->flushSession();
@@ -261,7 +263,8 @@ final class CareerTakeoverTest extends TestCase
         $this->flushSession();
         $this->signIn('admin');
         $this->delete('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id.'/uebertrittsdaten')
-            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1') && str_contains($s, 'Zurückgestellt 1'));
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1') && str_contains($s, 'Zurückgestellt 1: Dokument') && str_contains($s, 'Zurückgestellt 1: Verfahren'));
+        $this->assertTrue(TransitionStudent::query()->whereKey($appeal->id)->exists(), 'Rekurs hängig: zurückgestellt (Auflage 91)');
 
         $this->assertFalse(TransitionStudent::query()->whereKey($student->id)->exists());
         $this->assertSame(0, TransitionForm::query()->where('transition_student_id', $student->id)->count());
@@ -269,7 +272,7 @@ final class CareerTakeoverTest extends TestCase
         $this->assertTrue(TransitionStudent::query()->whereKey($pending->id)->exists(), 'Dokument beim Dienst: zurückgestellt');
         $this->assertTrue(TransitionStudent::query()->whereKey($untransferred->id)->exists(), 'nicht übernommen: bleibt');
         // Schullaufbahn bleibt
-        $this->assertSame(2, Learner::query()->count());
+        $this->assertSame(3, Learner::query()->count());
         $this->assertTrue(DB::table('security_events')->where('action', 'career.transition_data_deleted')->exists());
     }
 

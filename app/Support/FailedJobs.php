@@ -35,7 +35,7 @@ final class FailedJobs extends DatabaseUuidFailedJobProvider
     {
         $database = DatabaseErrors::summary($error);
         if ($database !== null) {
-            return sprintf('%s (%s), SQLSTATE %s, %s', $database['exception'], $database['cause'], $database['sqlstate'], $database['at'] ?? 'Stelle unbekannt');
+            return sprintf('%s (%s), SQLSTATE %s%s, %s', $database['exception'], $database['cause'], $database['sqlstate'], $database['code'] !== null ? ' ('.$database['code'].')' : '', $database['at'] ?? 'Stelle unbekannt');
         }
         $parts = [];
         for (; $error !== null; $error = $error->getPrevious()) {

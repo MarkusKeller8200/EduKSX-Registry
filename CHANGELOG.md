@@ -165,7 +165,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Geändert
 
 - **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von
-  `eduksx/core`. Neu trägt jede Antwort, die nicht in den Suchindex darf, `X-Robots-Tag: noindex, nofollow`; Adressen mit Parametern
+  `eduksx/core`. Neu trägt jede Seite und Datei, die nicht in den Suchindex darf, `X-Robots-Tag: noindex, nofollow`; Adressen mit Parametern
   bleiben draussen, und eine Produktion ohne `https`-Adresse sperrt alles. Schalter und öffentliche Seiten bleiben gleich.
 - **Rollenmodell der Plattform, Paket 1 (#322):** Das neue Berechtigungsmanifest liegt bereit und wirkt noch nicht. Schon
   jetzt heisst das Recht für die AHV-Nummer `transition_students.read_ahv_sensitive`, und die Importdateien für CMI und
@@ -259,6 +259,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **«Übertrittsdaten löschen» beachtet Verfahren:** Nach der Übernahme in die Schullaufbahn bleiben Kinder mit hängigem Rekurs oder
+  laufender Rekursfrist zurückgestellt, wie schon beim automatischen Löschen.
+- **Gesperrte Konten:** Wer ein Konto nach Prüfung als zweite Person öffnet, muss Konten seit mindestens 7 Tagen verwalten. Ruhetage zählen
+  auch nach dem Ende der Frist, ein Grund zum Behalten bleibt beim Ende der Zuordnung zu EduKSX-Ident, und die Hinweise sagen, wenn nur
+  noch die Löschung bleibt.
+- **Fehlerlisten:** Datenbankfehler nennen auch die Fehlernummer, damit sich unter SQLite eine Sperre von einem Defekt unterscheiden lässt.
 - **Abmelden zeigt immer eine Seite (#461):** Antwortet EduKSX-Ident nicht, endet die Sitzung der Registry trotzdem, und es folgt die
   Seite «Abgemeldet» mit dem Link zur Abmeldung bei EduKSX-Ident. Vorher konnte die Oberfläche in diesem Fall stehen bleiben.
 - **Demo nach einem Update (#242):** Bringt eine neue Version Änderungen an der Datenbank mit, erzeugt die Demo ihre

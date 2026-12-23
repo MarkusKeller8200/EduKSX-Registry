@@ -433,9 +433,10 @@ final class IdentReconciliationTest extends TestCase
         app(AccountAdministration::class)->enable($admin, $this->user->refresh());
         $this->assertSame([1, today()->addDays(90)->toDateString(), null], [$this->user->refresh()->ident_reopened_count, $this->user->ident_login_due_on?->toDateString(), $this->user->ident_kept_at]);
 
-        DB::table('users')->where('id', $this->user->id)->update($values);
+        DB::table('users')->where('id', $this->user->id)->update($values + ['ident_kept_at' => now(), 'ident_kept_reason' => 'proceeding']);
         $this->artisan('registry:ident-zuordnung', ['aktion' => 'aufheben', '--auftrag' => '2026-9', '--no-interaction' => true])->assertSuccessful();
-        $this->assertSame([null, false], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
+        // der Grund zum Behalten gilt auch ohne Ident weiter
+        $this->assertSame([null, false, 'proceeding'], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_kept_reason]);
     }
 
     /** #484, Punkte 3 und 4: In der Frist zählt nur eine passende Anmeldung; nach 12 Monaten geht es nur mit Frist auf, auch nach erneutem Sperren. */

@@ -128,4 +128,6 @@ export type DeletionState = {
     learner: { block_reason: string | null } | null;
     /** Gründe zum Behalten; null = Behalten steht nicht an */
     keep_reasons: Record<string, string> | null;
+    /** Das letzte Öffnen von Hand ist gebraucht: danach nur noch nach Prüfung oder nie mehr */
+    last_reopening: 'review' | 'never' | null;
 };

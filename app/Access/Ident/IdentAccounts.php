@@ -9,6 +9,7 @@ use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
+use App\Escola\EscolaSession;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Support\HomeRoute;
@@ -19,6 +20,7 @@ use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\AccountNotice;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\AuthMode;
+use EduKSX\Core\Federation\EndsFederatedSessions;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
@@ -44,7 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue entstehen nur nach dem Hinweis ({@see IdentNewAccounts}).
  */
-final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, ModeAccounts, OffersAccount, RedirectsLinks, RetiresAccounts, WakesMemberships
+final class IdentAccounts implements AccountResolver, EndsFederatedSessions, ManagesIdentityLinks, ModeAccounts, OffersAccount, RedirectsLinks, RetiresAccounts, WakesMemberships
 {
     public function find(string $accountId): ?User
     {
@@ -334,6 +336,15 @@ final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, Mode
 
     /** Der Vermerk fällt weg, mehr war nicht gesetzt. */
     public function release(string $accountId, ?string $organizationId): void {}
+
+    /** Ident meldet die Abmeldung (#434): eine offene Anmeldung bei Escola endet mit der Sitzung. */
+    public function endingSession(Request $request, Authenticatable $account): void
+    {
+        app(EscolaSession::class)->end($request, 'ident_logout');
+    }
+
+    /** Nichts ausserhalb der Sitzungen: Jede endet bei ihrer nächsten Anfrage, Anmeldungen bei Escola sonst nach Ablauf. */
+    public function endingAllSessions(string $accountId): void {}
 
     private static function here(User $user, string $organizationId): bool
     {

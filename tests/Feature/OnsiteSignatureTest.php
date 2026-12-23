@@ -320,9 +320,12 @@ final class OnsiteSignatureTest extends TestCase
     {
         // Auflage 648: Inertia-History für /uebertritt/* verschlüsselt, beim Abmelden geleert
         $page = fn (TestResponse $response): array => (array) json_decode((string) json_encode($response->assertOk()->viewData('page')), true);
-        // Verwaltung unverändert (zuerst: die Einstellung gilt im Test für die ganze Anwendung)
+        // Verwaltung seit #492 ebenso; die Anmeldeseite leert immer
         $this->signIn('admin');
-        $this->assertArrayNotHasKey('encryptHistory', $page($this->get('/verwaltung/kinder/'.$this->student->id)));
+        $this->assertTrue($page($this->get('/verwaltung/kinder/'.$this->student->id))['encryptHistory'] ?? false);
+        $this->assertStringContainsString('no-store', (string) $this->get('/verwaltung/kinder/'.$this->student->id)->headers->get('Cache-Control'));
+        $this->post('/abmelden')->assertRedirect('/anmelden');
+        $this->assertTrue($page($this->get('/anmelden'))['clearHistory'] ?? false);
         $this->signInTeacher();
         $this->assertTrue($page($this->get('/uebertritt/klasse'))['encryptHistory'] ?? false);
         $this->assertArrayNotHasKey('clearHistory', $page($this->get('/uebertritt/klasse')));

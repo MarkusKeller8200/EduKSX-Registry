@@ -40,7 +40,7 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | Bestandsabgleich mit Ident (verpasste Löschungen und Entzüge, Stand nach einer Wiederherstellung) | #431 ([Plan 431](PLAN-431-BESTANDSABGLEICH-2026-12.md)) | Im Test |
 | Rollen, Organisation, neue Konten aus dem Token | #432 | Offen |
 | Konten der Primar-Verwaltung | #433 ([Plan 433](PLAN-433-PRIMAR-IDENT-2026-12.md)) | Im Test |
-| Back-Channel-Logout | #434 | Offen |
+| Back-Channel-Logout (Schalter, ab Werk aus) | #434 | Im Test |
 | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (KONZEPT-ANMELDUNG §4a, VK4, VK6) | #442 | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten | #28 | Offen |
 

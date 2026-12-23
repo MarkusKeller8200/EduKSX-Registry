@@ -13,6 +13,7 @@ use EduKSX\Core\Access\ManifestRelease;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\IdentAccountStatusClient;
 use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,9 @@ final class IdentStatus
             ['name' => 'Anmeldung', ...self::login($on)],
             ['name' => 'Sperren und Löschungen', ...self::events($on, $links)],
         ];
+        if (FederatedSessions::enabled()) {
+            $checks[] = ['name' => 'Abmeldung durch EduKSX-Ident', ...self::ok('eingeschaltet; ob Meldungen ankommen, zeigt das Sicherheitsprotokoll')];
+        }
         if (config(IdentRoles::SWITCH.'.enabled') === true) {
             $checks[] = ['name' => 'Rollen und zweiter Faktor', ...self::roles()];
         }

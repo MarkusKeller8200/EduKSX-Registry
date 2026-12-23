@@ -31,7 +31,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Feste Rolle der Notfallkonten: Umgehung entfernt, der Core prüft sie seit 0.12.0-beta.5 (EduKSX-Core #481) | Im Test |
 | Konten der Primar-Verwaltung über Ident (#433): Plan `docs/plan/PLAN-433-PRIMAR-IDENT-2026-12.md`. Teil 1 gebaut: verknüpfen, anmelden, Rechte nur für die eigene Gemeinde (`RoleModel::fitting()`). Teil 2 gebaut: Schule zuordnen und zurück (`IdentHandover`, Seite, `registry:ident-zuordnung`). Auflagen 1397–1409 | Im Test |
 | Core 0.12.0-beta.12 übernommen (Voraussetzung für #432; beta.12 ohne Migration): seit beta.5 sechs weitere Migrationen; Rechte aus Ident gelten erst nach der Freigabe der Schule in Ident ab 0.4.0-beta.5 (1450); neu gibt eine andere Person die Verknüpfung frei (1442). Eine fertige Version der Registry erst mit der fertigen Core 0.12.0 | Im Test |
-| Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
+| Abmeldung durch Ident beendet die Sitzung (#434): gebaut, Schalter `EDUKSX_IDENT_BACKCHANNEL_LOGOUT` ab Werk aus; mit Zitadel auf test erproben (`DEPLOY.md`) | Im Test |
 | «Nur noch Ident» (#28): Modus umschalten und mit einem Notfallkonto zurückstellen | Offen |
 
 ## Nachtrag 2026-12-22 (4): Eine Demo «registry-demo» (#242)

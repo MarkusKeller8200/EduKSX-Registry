@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Abmelden bei EduKSX-Ident beendet auch die Sitzung hier (#434):** Meldet sich eine Person bei Ident oder in einem anderen Modul
+  ab, endet ihre über Ident eröffnete Sitzung bei der nächsten Anfrage, samt offener Anmeldung bei Escola. Sitzungen mit Passwort
+  bleiben. Ab Werk aus (`EDUKSX_IDENT_BACKCHANNEL_LOGOUT`), Einrichtung in `DEPLOY.md`.
 - **Gesperrte Konten löschen (#436):** Ein seit 30 Tagen gesperrtes Konto der Verwaltung Sek lässt sich unter
   Administration › Benutzer nach Prüfung löschen, mit Geschäftsnummer und Mitteilung an die Schulleitung. Konten mit
   erweiterten Rechten löscht nur eine zweite berechtigte Person. In EduKSX-Ident gelöschte Konten lassen sich hier auch
@@ -116,6 +119,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Verlauf des Browsers verschlüsselt (#492):** gilt jetzt für alle Seiten, nicht nur für Klassenlehrpersonen und Eltern. Nach dem
+  Abmelden führt «Zurück» zur Anmeldung statt zu früheren Seiten; der Browser speichert Seiten
+  mit Anmeldung nicht mehr zwischen. Auflage 1503.
 - **Fehlgeschlagene Aufträge ohne Werte aus Abfragen (#443):** Die Liste speichert bei Datenbankfehlern nur Klasse, SQLSTATE und Stelle
   im Code. Übrige Meldungen sind maskiert, der Ablauf steht ohne die übergebenen Werte. Wiederholen und Aufräumen bleiben gleich;
   ältere Einträge verschwinden nach 30 Tagen. Alle Mails warten neu verschlüsselt in der Warteschlange. Auflage 1338.

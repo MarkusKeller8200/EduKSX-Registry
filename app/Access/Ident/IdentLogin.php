@@ -11,6 +11,7 @@ use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\FederatedLogin;
+use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
@@ -148,7 +149,7 @@ final class IdentLogin
      */
     public static function forget(Request $request): void
     {
-        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, self::SESSION_PENDING]);
+        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, FederatedSessions::SESSION, self::SESSION_PENDING]);
     }
 
     /** Ist die laufende Sitzung über Ident angemeldet? */

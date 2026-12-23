@@ -400,7 +400,7 @@ Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt
 
 Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
 dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen, schon vor dem Einschalten
-ausserhalb von test 1335 und 1336 (`docs/DATENSCHUTZ.md`).
+ausserhalb von test 1335 und 1336 (Testliste #442 abgehakt) und 1377 (`docs/DATENSCHUTZ.md`).
 
 1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
    `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.
@@ -415,6 +415,11 @@ ausserhalb von test 1335 und 1336 (`docs/DATENSCHUTZ.md`).
 «System» nennt die Zahl, Administration › Benutzer bezeichnet das Konto. Gelöscht wird erst nach einem Entscheid der Schule
 (1296). Wird es entsperrt, sperrt die nächste Wiederholung von Ident es wieder. Das letzte Konto mit Administration bleibt
 aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlegen, dann sperren.
+
+**Neu verknüpfen (#442):** Setzt die Administration den zweiten Faktor zurück, ändert sie die E-Mail-Adresse oder löst sie
+die Verknüpfung, verknüpft die Person erst nach einer Freigabe neu: Administration › Benutzer › Konto, Abschnitt
+«Anmeldung mit EduKSX-Ident», 7 Tage gültig. Für geschützte Konten per Befehl, mit Auftrag der Schule:
+`registry:ident-freigeben <E-Mail> --auftrag=<Geschäftsnummer>`.
 
 **Wöchentlich prüfen** (Administration, bis #431 steht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
 Zustellungen in Ident.

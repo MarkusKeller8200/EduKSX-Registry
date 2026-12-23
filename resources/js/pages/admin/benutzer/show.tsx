@@ -10,6 +10,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import AccountDeletionSection from '@/components/account-deletion-section';
+import IdentLinkSection from '@/components/ident-link-section';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
@@ -17,6 +18,7 @@ import AdministrationLayout from '@/layouts/administration-layout';
 import type {
     Account,
     DeletionState,
+    IdentLinkState,
     Option,
     RoleRequestRow,
     SubjectAccessState,
@@ -41,6 +43,7 @@ export default function UserShow({
     roleRequests,
     deletion,
     subjectAccess,
+    ident,
     roles,
     assignmentsOnly,
     escalatingRoles,
@@ -52,6 +55,8 @@ export default function UserShow({
     roleRequests: RoleRequestRow[];
     deletion: DeletionState | null;
     subjectAccess: SubjectAccessState;
+    /** null, solange die Anbindung aus ist */
+    ident: IdentLinkState | null;
     roles: Option[];
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
@@ -81,6 +86,10 @@ export default function UserShow({
     const base = `/admin/benutzer/${account.id}`;
     const emailLocked = account.is_self || account.is_protected;
     const escalating = escalatingRoles.some((r) => r.value === account.role);
+
+    const identNote = ident?.linked_at
+        ? ' Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue geben Sie danach hier frei.'
+        : '';
 
     const post = (path: string) =>
         router.post(`${base}/${path}`, {}, { preserveScroll: true });
@@ -184,7 +193,7 @@ export default function UserShow({
                         hint={
                             emailLocked
                                 ? 'Bei diesem Konto wird die E-Mail-Adresse hier nicht geändert.'
-                                : `Nach einer Änderung erhält die bisherige Adresse eine Mitteilung; alle Sitzungen der Person enden.${allowedDomains.length > 0 ? ` Erlaubt: ${allowedDomains.join(', ')}` : ''}`
+                                : `Nach einer Änderung erhält die bisherige Adresse eine Mitteilung; alle Sitzungen der Person enden.${identNote}${allowedDomains.length > 0 ? ` Erlaubt: ${allowedDomains.join(', ')}` : ''}`
                         }
                         required
                     >
@@ -513,6 +522,14 @@ export default function UserShow({
                 </PageSection>
             ) : null}
 
+            {ident !== null ? (
+                <IdentLinkSection
+                    base={base}
+                    ident={ident}
+                    disabled={account.disabled}
+                />
+            ) : null}
+
             {deletion !== null && !account.is_self ? (
                 <AccountDeletionSection
                     base={base}
@@ -539,7 +556,7 @@ export default function UserShow({
                         : confirm === 'disable'
                           ? 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
                           : confirm === 'reset'
-                            ? 'Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.'
+                            ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
                             : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
                 }
                 confirmLabel={

@@ -82,7 +82,7 @@ Massgebend ist [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md), Abschnitt 4; hier s
 | A | Rechte je Sitzung aus dem Token, Ruhen, Sperrstand, Prüfungen ohne Sitzung (R1–R6, R11, R13–R20) | 0, veröffentlichter Core mit #442, #439, #379 und #431, PR 429 gemergt. Vorher auch nicht in Teilen | Offen |
 | B | Zweiter Faktor von Ident (R9, R10) | Erprobung mit echtem Ident auf test (EduKSX-Core #402) | Offen |
 | C | Neues Konto, Austritt und fehlende Zuweisung (R7, R8, R12) | A, B, #431, #436 | Offen |
-| E | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (#442, KONZEPT-ANMELDUNG §4a VK4 und VK6, Auflagen 1335 und 1336); freigegeben am 23.12.2026. Vor dem Einschalten ausserhalb von test | A | Offen |
+| E | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (#442, KONZEPT-ANMELDUNG §4a VK4 und VK6, Auflagen 1335 und 1336); freigegeben am 23.12.2026. Vor dem Einschalten ausserhalb von test. Vorgezogen: braucht A nicht | – | Im Test |
 | D | Zwei Notfallkonten (R21) | Teil von #28; vor der Zuordnung der Schule | Offen |
 
 **Reihenfolge auf test:** 0 bauen und einschalten, Manifest in Ident freigeben, Zuweisungen dort erfassen, Notfallkonten

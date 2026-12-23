@@ -86,7 +86,7 @@ final class AuditHoldPages
 
             return EnsureRecentTwoFactor::stepUp($request);
         }
-        $request->session()->put(StepUp::SESSION, TwoFactor::freshUntil($request, $minutes) - $minutes * 60);
+        TwoFactor::shareWithCore($request);
 
         $problem = $this->personaProblem($request, $user) ?? match (true) {
             $route === 'eduksx.access.assignments.store' => $this->newProblem($request, $user),

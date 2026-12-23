@@ -4,25 +4,33 @@ namespace App\Access\Ident;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Access\AccountRights;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
+use App\Testing\TestMode;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Verknüpfungen der Konten mit EduKSX-Ident (#430): anzeigen und lösen. Angelegt werden sie nur im Ablauf des Core
- * (FederatedLogin), nach Passwort und zweitem Faktor.
+ * Verknüpfungen der Konten mit EduKSX-Ident (#430): anzeigen, lösen und nach dem Lösen durch die Verwaltung wieder
+ * freigeben (#442, KONZEPT-ANMELDUNG §4a VK4). Angelegt werden sie nur im Ablauf des Core (FederatedLogin), nach
+ * Passwort und zweitem Faktor. Auf der Kontoseite löst und gibt frei: LinkManagement des Core, mit den Regeln aus
+ * {@see managementProblem()}.
  */
 final class IdentLinks
 {
-    /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung besteht. */
+    /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung oder Sperre besteht. */
     public static function visible(User $user): bool
     {
-        return (IdentLogin::enabled() && ! $user->isPrimaryOffice() && ! $user->is_test_persona) || IdentityLinks::isLinked($user->id);
+        return (IdentLogin::enabled() && ! $user->isPrimaryOffice() && ! $user->is_test_persona) || IdentityLinks::isLinked($user->id)
+            || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists();
     }
 
     /**
@@ -53,9 +61,106 @@ final class IdentLinks
     }
 
     /**
+     * Stand der Verknüpfung, ohne Kennung aus Ident: beim eingerichteten Anbieter, bei ausgeschalteter Anbindung was noch
+     * gespeichert ist.
+     *
+     * @return array{linked_at: string|null, blocked_at: string|null, released_until: string|null}
+     */
+    public static function state(User $user): array
+    {
+        $issuer = IdentLogin::enabled() ? Federation::provider(IdentLogin::PROVIDER)?->issuer : null;
+        $rows = fn (string $table): Builder => DB::table($table)->where('account_id', $user->id)->when($issuer !== null, fn (Builder $q) => $q->where('issuer', $issuer));
+        $linked = $rows(Federation::TABLE)->orderByDesc('linked_at')->value('linked_at');
+        $block = $rows(IdentityLinks::BLOCKS)->orderByDesc('blocked_at')->first(['blocked_at', 'released_until']);
+        $released = $block?->released_until !== null ? Carbon::parse((string) $block->released_until) : null;
+
+        return [
+            'linked_at' => is_string($linked) ? Carbon::parse($linked)->toDateString() : null,
+            'blocked_at' => $block !== null ? Carbon::parse((string) $block->blocked_at)->toDateString() : null,
+            // abgelaufen zählt wie nicht freigegeben
+            'released_until' => $released?->isFuture() === true ? $released->format('d.m.Y, H:i') : null,
+        ];
+    }
+
+    /**
+     * Stand für die Kontoseite der Administration; null bei ausgeschalteter Anbindung und bei Konten, die sich nie mit
+     * Ident anmelden, solange nichts gespeichert ist.
+     *
+     * @return array{linked_at: string|null, blocked_at: string|null, released_until: string|null, problem: string|null}|null
+     */
+    public static function managed(User $manager, User $target): ?array
+    {
+        $state = self::state($target);
+        if (! IdentLogin::enabled() || (($target->isPrimaryOffice() || $target->is_test_persona) && $state['linked_at'] === null && $state['blocked_at'] === null)) {
+            return null;
+        }
+
+        return $state + ['problem' => self::managementProblem($manager, $target)];
+    }
+
+    /**
+     * Warum darf diese Person die Verknüpfung des Kontos nicht lösen oder freigeben (VK6)? null = sie darf. Die frische
+     * Bestätigung mit dem zweiten Faktor prüfen Route und Core.
+     */
+    public static function managementProblem(User $manager, User $target): ?string
+    {
+        return match (true) {
+            ! AccountRights::has($manager, 'users.manage') => 'Dafür fehlt Ihnen das Recht.',
+            $manager->is($target) && $target->isProtectedAccount() => 'Eigenes, geschütztes Konto: Eine neue Verknüpfung gibt nur der Betrieb frei, per Befehl mit Auftragsreferenz (registry:ident-freigeben). Selbst lösen können Sie im Personenmenü.',
+            $manager->is($target) => 'Beim eigenen Konto löst und gibt frei nur eine andere Person der Administration. Selbst lösen können Sie im Personenmenü.',
+            $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde melden sich nicht mit EduKSX-Ident an.',
+            $target->isProtectedAccount() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
+            $target->ident_held === IdentHeld::DELETE => 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Bitte zuerst unter «Löschen» entscheiden.',
+            default => TestMode::denial($manager, $target, 'two_factor'),
+        };
+    }
+
+    /**
+     * Neue Verknüpfung per Befehl freigeben, für geschützte Konten (#442); false, wenn nichts gesperrt ist. Sonst gilt
+     * der Weg über die Kontoseite.
+     */
+    public static function releaseByCommand(User $user, string $reason): bool
+    {
+        $issuer = Federation::provider(IdentLogin::PROVIDER)?->issuer;
+        $released = DB::transaction(function () use ($user, $issuer, $reason): bool {
+            if ($issuer === null || ! IdentityLinks::release($issuer, $user->id, CarbonImmutable::now()->addDays(LinkManagement::RELEASE_DAYS))) {
+                return false;
+            }
+            AccountLog::log('identity.relink_released', $user->organization_id, null, ['provider' => IdentLogin::PROVIDER, 'user_id' => $user->id, 'via' => 'command'], $reason);
+
+            return true;
+        });
+        if ($released) {
+            self::notify($user, 'released');
+        }
+
+        return $released;
+    }
+
+    /** Erteilte Freigabe zurücknehmen; die Sperre bleibt. Auch wenn das Konto gesperrt wird (Auflage 1336). */
+    public static function withdrawRelease(User $user): void
+    {
+        DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->whereNotNull('released_until')->update(['released_until' => null]);
+    }
+
+    /**
+     * Person benachrichtigen (VK4), wenn die Verwaltung gelöst oder freigegeben hat.
+     *
+     * @param  'unlinked'|'released'  $change
+     */
+    public static function notify(User $user, string $change): void
+    {
+        Mail::to($user->email)->queue(new AccountNoticeMail($change === 'released' ? 'ident_released' : 'ident_unlinked_by_admin', $user->name));
+    }
+
+    /**
      * Alle Verknüpfungen des Kontos lösen, festhalten und der Person melden; ohne Verknüpfung geschieht nichts. Die
      * Sitzungen enden sofort (KONZEPT-ANMELDUNG §4a, VK5): alle des Kontos, weil gespeichert nicht erkennbar ist, welche
      * über Ident begonnen haben.
+     *
+     * Löst nicht die Person selbst, ist das Neuverknüpfen gesperrt, bis die Verwaltung es freigibt (VK4, Auflage 1335).
+     * Eine bestehende Sperre bleibt in jedem Fall (Auflage 1336); eine schon erteilte Freigabe verfällt mit einer solchen
+     * Änderung, weil sie für den Stand davor galt.
      *
      * @param  Actor|null  $actor  null = Folge einer Änderung am Konto
      * @param  string|null  $via  Anlass fürs Protokoll; null = nach der handelnden Person
@@ -63,10 +168,21 @@ final class IdentLinks
      */
     public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null, ?string $via = null): bool
     {
+        $own = $actor?->id === $user->id;
         // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)
-        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via): bool {
-            if (IdentityLinks::forgetAccount($user->id) === 0) {
+        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own): bool {
+            // nicht IdentityLinks::forgetAccount(): das hebt auch die Sperre auf
+            if (! $own) {
+                // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
+                self::withdrawRelease($user);
+            }
+            $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->pluck('issuer');
+            if ($links->isEmpty()) {
                 return false;
+            }
+            DB::table(Federation::TABLE)->where('account_id', $user->id)->delete();
+            if (! $own) {
+                $links->each(fn (mixed $issuer) => IdentityLinks::block((string) $issuer, $user->id));
             }
             app(AccountAdministration::class)->endSessions($user, $keepSession);
             AccountLog::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
@@ -81,7 +197,7 @@ final class IdentLinks
             return false;
         }
         // bei einer neuen E-Mail-Adresse an die bisherige, die noch zur verknüpften Person gehört
-        Mail::to((string) $user->getOriginal('email'))->queue((new AccountNoticeMail('ident_unlinked', $user->name))->afterCommit());
+        Mail::to((string) $user->getOriginal('email'))->queue((new AccountNoticeMail($own ? 'ident_unlinked' : 'ident_unlinked_by_admin', $user->name))->afterCommit());
 
         return true;
     }

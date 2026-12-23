@@ -16,7 +16,10 @@ use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\AccountLifecycle;
 use EduKSX\Core\Federation\AccountResolver;
+use EduKSX\Core\Federation\AuthMode;
+use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\ManagesIdentityLinks;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
  */
-final class IdentAccounts implements AccountLifecycle, AccountResolver
+final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks
 {
     public function find(string $accountId): ?User
     {
@@ -108,6 +111,14 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver
 
             return redirect()->route('login.code');
         }
+        // zwischen Prüfung und Verknüpfen geändert, z. B. zweiter Faktor zurückgesetzt: gilt wie danach geändert (#442)
+        $current = $this->find($user->id);
+        if ($current === null || ! IdentLogin::eligible($current) || $current->email !== $user->email || $current->password !== $user->password) {
+            if ($current !== null) {
+                IdentLinks::dissolve($current);
+            }
+            throw FederationFailed::because('account_locked');
+        }
         // eben mit Passwort und zweitem Faktor verknüpft: der Code wird nicht nochmals verlangt
         LoginThrottle::clear($user->email, $request->ip());
         TwoFactorThrottle::clear($user, $request->ip());
@@ -117,6 +128,28 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver
         $user->forceFill(['last_login_on' => today()])->save();
 
         return redirect()->intended(HomeRoute::for($user));
+    }
+
+    /** Das Passwort bleibt immer als Anmeldung; lokale Anmeldungen sperrt die Registry noch nicht (#28). */
+    public function hasOtherLogin(Authenticatable $account, string $provider): bool
+    {
+        return AuthMode::current() === 'local';
+    }
+
+    public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
+    {
+        return IdentLinks::managementProblem(self::user($manager), self::user($account)) === null;
+    }
+
+    /** Alle Sitzungen: Gespeichert ist nicht erkennbar, welche über Ident begonnen haben. */
+    public function endingLink(string $accountId, string $provider): void
+    {
+        app(AccountAdministration::class)->endSessions($this->find($accountId) ?? throw new LogicException('Konto nicht gefunden.'));
+    }
+
+    public function linkChanged(Authenticatable $account, string $provider, string $change): void
+    {
+        IdentLinks::notify(self::user($account), $change);
     }
 
     /** `ident.user.disabled`: sperren wie in der Administration; das letzte Konto der Administration bleibt. */

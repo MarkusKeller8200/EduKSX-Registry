@@ -5,6 +5,7 @@ use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\EnvironmentController;
+use App\Http\Controllers\Admin\IdentLinkController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -696,6 +697,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
                 Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
+                // Verknüpfung mit EduKSX-Ident lösen und eine neue freigeben (#442)
+                Route::post('/{user}/ident-loesen', [IdentLinkController::class, 'unlink'])->name('ident.unlink');
+                Route::post('/{user}/ident-freigeben', [IdentLinkController::class, 'release'])->name('ident.release');
             });
         });
         // Primarschulgemeinden (#44) seit #158 unter /verwaltung/schulen; frühere Pfade leiten dauerhaft weiter

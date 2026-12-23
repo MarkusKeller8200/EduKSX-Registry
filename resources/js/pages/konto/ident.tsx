@@ -5,6 +5,7 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
+type State = { blocked_at: string | null; released_until: string | null };
 type Link = { issuer: string; subject: string; linked_at: string };
 
 /**
@@ -14,9 +15,12 @@ type Link = { issuer: string; subject: string; linked_at: string };
 export default function IdentAccount({
     enabled,
     links,
+    state,
 }: {
     enabled: boolean;
     links: Link[];
+    /** Sperre nach dem Lösen durch die Administration (#442) */
+    state: State;
 }) {
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(false);
@@ -36,13 +40,23 @@ export default function IdentAccount({
                         ausgeschaltet.
                     </Alert>
                 ) : null}
+                {links.length === 0 && state.blocked_at ? (
+                    <Alert variant="info">
+                        {`Ihre Verknüpfung wurde am ${formatDate(state.blocked_at)} durch die Administration oder wegen einer Änderung an Ihrem Konto gelöst. `}
+                        {state.released_until
+                            ? `Neu verknüpfen können Sie bis ${state.released_until} Uhr.`
+                            : 'Neu verknüpfen können Sie erst, wenn die Administration es freigibt.'}
+                    </Alert>
+                ) : null}
                 {links.length === 0 ? (
-                    <p>
-                        Ihr Konto ist nicht verknüpft. So verknüpfen Sie es:
-                        abmelden, auf der Anmeldeseite «Mit EduKSX-Ident
-                        anmelden» wählen und dieses Konto einmal mit Passwort
-                        und Code bestätigen.
-                    </p>
+                    state.blocked_at && !state.released_until ? null : (
+                        <p>
+                            Ihr Konto ist nicht verknüpft. So verknüpfen Sie es:
+                            abmelden, auf der Anmeldeseite «Mit EduKSX-Ident
+                            anmelden» wählen und dieses Konto einmal mit
+                            Passwort und Code bestätigen.
+                        </p>
+                    )
                 ) : (
                     <>
                         {links.map((link) => (

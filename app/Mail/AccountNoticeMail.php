@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailable;
 /**
  * Hinweis an die Kontoinhaberin bzw. den Kontoinhaber nach einer Änderung durch die Administration (Auflage 85):
  * E-Mail geändert (an die bisherige Adresse), zweiter Faktor zurückgesetzt, Rolle geändert, gesperrt, entsperrt; dazu
- * Verknüpfung mit EduKSX-Ident entstanden oder gelöst und Sperre aus EduKSX-Ident (#430).
+ * Verknüpfung mit EduKSX-Ident entstanden oder gelöst, neue freigegeben (#442) und Sperre aus EduKSX-Ident (#430).
  * Ohne Links.
  */
 final class AccountNoticeMail extends Mailable implements ShouldQueue
@@ -27,6 +27,8 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         'enabled' => 'Ihr Konto wurde entsperrt',
         'ident_linked' => 'Ihr Konto wurde mit EduKSX-Ident verknüpft',
         'ident_unlinked' => 'Die Verknüpfung mit EduKSX-Ident wurde gelöst',
+        'ident_unlinked_by_admin' => 'Die Verknüpfung mit EduKSX-Ident wurde gelöst',
+        'ident_released' => 'Sie können Ihr Konto neu mit EduKSX-Ident verknüpfen',
         'ident_disabled' => 'Ihr Konto wurde gesperrt',
     ];
 

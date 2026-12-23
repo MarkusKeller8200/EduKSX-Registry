@@ -286,7 +286,7 @@ final class IdentNewAccountsTest extends TestCase
         $this->assertTrue(IdentityLinks::isLinked($user->id));
     }
 
-    public function test_datenbank_verweigert_faktor_und_grund_ohne_sperre(): void
+    public function test_datenbank_verweigert_faktor_und_unbekannten_grund(): void
     {
         $this->ready();
         $user = $this->createdAccount();

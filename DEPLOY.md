@@ -566,6 +566,9 @@ aktuellen Adresse nochmals ausführen. Ein gesperrtes Konto stellt der Befehl ni
 **Rückweg:** Den Schalter leeren stoppt nur neue Konten. Vor `registry:ident-zuordnung aufheben` nennt der Befehl die Zahl der Konten ohne
 Passwort: Sie können sich danach nicht anmelden, bis sie umgestellt sind.
 
+**Lief zwischendurch ein früherer Stand der Registry,** vor dem erneuten Update `users.lock_reason` bei allen Konten leeren: Der frühere Stand
+pflegt den Grund nicht. Diese Konten entsperrt danach die Schule von Hand.
+
 ## Notfallkonten (#432)
 
 Status: Im Test. Zwei Konten für den Fall, dass EduKSX-Ident ausfällt. Sie gehören keiner Person und sehen nur den Zustand der

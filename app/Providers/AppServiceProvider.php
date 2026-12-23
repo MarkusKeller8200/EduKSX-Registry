@@ -53,6 +53,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit
+        // gelesen, nicht aus dem Zwischenspeicher der Einstellungen
+        $stream = getenv('LOG_STDERR_STREAM');
+        if (is_string($stream) && preg_match('#^php://fd/[3-9]$#', $stream) === 1) {
+            config(['logging.channels.stderr.handler_with.stream' => $stream]);
+        }
+
         // PDF-Schriften für TCPDF 7 (tc-lib-pdf) aus dem Repository, damit kein Schriften-Build nötig ist (#174)
         if (! defined('K_PATH_FONTS')) {
             define('K_PATH_FONTS', resource_path('fonts/pdf').DIRECTORY_SEPARATOR);

@@ -111,6 +111,13 @@ done
 # Rolle des Containers: «web» (Standard) sichert und migriert; «worker»/«scheduler» nur Konfiguration
 if [ "$ROLE" != "web" ]; then
     php artisan optimize --no-ansi
+    # Geplante Befehle laufen als eigene Prozesse, deren Ausgabe Laravel samt stderr verwirft. Ihre Protokollmeldungen gehen
+    # darum über einen eigenen, vererbten Kanal (Dateideskriptor 9) ins Protokoll des Containers (#441). Erst nach
+    # «optimize»: Der Kanal darf nicht in den Zwischenspeicher der Einstellungen, denn `docker exec` hat ihn nicht.
+    if [ "$ROLE" = "scheduler" ]; then
+        exec 9>&2
+        export LOG_STDERR_STREAM=php://fd/9
+    fi
     exec "$@"
 fi
 

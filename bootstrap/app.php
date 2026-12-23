@@ -11,6 +11,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
 use App\Http\Middleware\UseDemoSandbox;
+use App\Support\DatabaseErrors;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
@@ -79,6 +80,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // API: Fehler als application/problem+json mit code und request_id aus eduksx/core (API-Standard A6)
         Problem::register($exceptions);
+        $exceptions->report(DatabaseErrors::report(...));   // nie die Werte aus der Abfrage (#441)
 
         // Falsche Adresse (#308): freundliche Seite mit Weiterleitung zur Startseite statt der nackten 404-Seite
         $exceptions->respond(NotFoundPage::respond(...));

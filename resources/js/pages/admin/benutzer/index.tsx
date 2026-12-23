@@ -38,6 +38,9 @@ export default function UsersIndex({
     users,
     openRequests,
     roles,
+    assignmentsOnly,
+    functionsHint,
+    accountsFromIdent,
     schoolHeadAddressMissing,
     allowedDomains,
     allowedDomainsMissing,
@@ -45,6 +48,12 @@ export default function UsersIndex({
     users: Account[];
     openRequests: RoleRequestRow[];
     roles: Option[];
+    /** Rechte geben nur noch die Zuweisungen (#322) */
+    assignmentsOnly: boolean;
+    /** wo Funktionen vergeben werden */
+    functionsHint: string;
+    /** EduKSX-Ident führt die Schule: hier keine neuen Konten (#432) */
+    accountsFromIdent: boolean;
     schoolHeadAddressMissing: boolean;
     allowedDomains: string[];
     allowedDomainsMissing: boolean;
@@ -77,10 +86,22 @@ export default function UsersIndex({
                     </Badge>
                 }
                 actions={
-                    <Button onClick={() => setOpen(true)}>Konto anlegen</Button>
+                    accountsFromIdent ? null : (
+                        <Button onClick={() => setOpen(true)}>
+                            Konto anlegen
+                        </Button>
+                    )
                 }
             />
             <UserAdminTabs />
+
+            {accountsFromIdent ? (
+                <Alert variant="info">
+                    Ihre Schule führt Personen und Funktionen in EduKSX-Ident.
+                    Hier lassen sich Konten ansehen, sperren und löschen, aber
+                    keine neuen anlegen.
+                </Alert>
+            ) : null}
 
             {errors.request ? (
                 <Alert variant="destructive">{errors.request}</Alert>
@@ -176,6 +197,19 @@ export default function UsersIndex({
                                             {user.disabled
                                                 ? 'gesperrt'
                                                 : 'nein'}
+                                            {user.ident_held ? (
+                                                <span className="block text-sm text-muted-foreground">
+                                                    {user.ident_held ===
+                                                    'delete'
+                                                        ? 'in Ident gelöscht'
+                                                        : 'in Ident gesperrt'}
+                                                </span>
+                                            ) : null}
+                                            {user.deletion_due ? (
+                                                <span className="block text-sm text-muted-foreground">
+                                                    Löschung prüfen
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                         <TableCell>
                                             {formatDate(user.last_login_on)}
@@ -192,7 +226,11 @@ export default function UsersIndex({
                 open={open}
                 onOpenChange={setOpen}
                 title="Konto anlegen"
-                description="Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende werden danach über einen Antrag vergeben."
+                description={
+                    assignmentsOnly
+                        ? `Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Rechte hat sie erst mit einer Funktion. ${functionsHint}`
+                        : 'Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende werden danach über einen Antrag vergeben.'
+                }
                 footer={
                     <>
                         <Button
@@ -236,25 +274,27 @@ export default function UsersIndex({
                             }
                         />
                     </Field>
-                    <Field
-                        label="Rolle"
-                        error={form.errors.role}
-                        hint="Administration und sensible Rollen nach dem Anlegen über einen Antrag (Vier-Augen)."
-                        required
-                    >
-                        <NativeSelect
-                            value={form.data.role}
-                            onChange={(e) =>
-                                form.setData('role', e.target.value)
-                            }
+                    {assignmentsOnly ? null : (
+                        <Field
+                            label="Rolle"
+                            error={form.errors.role}
+                            hint="Administration und sensible Rollen nach dem Anlegen über einen Antrag (Vier-Augen)."
+                            required
                         >
-                            {roles.map((role) => (
-                                <option key={role.value} value={role.value}>
-                                    {role.label}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    </Field>
+                            <NativeSelect
+                                value={form.data.role}
+                                onChange={(e) =>
+                                    form.setData('role', e.target.value)
+                                }
+                            >
+                                {roles.map((role) => (
+                                    <option key={role.value} value={role.value}>
+                                        {role.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                    )}
                 </div>
             </Dialog>
         </AdministrationLayout>

@@ -115,6 +115,16 @@ return [
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
             'processors' => [PsrLogMessageProcessor::class],
+            // Kanal des Images: maskieren wie «stack» (#441)
+            'tap' => [UseEduksxFormat::class],
+        ],
+
+        // Nur dev mit erfundenen Daten (MAIL_MAILER=log): Einladungslink und Code müssen lesbar bleiben, siehe config/mail.php
+        'mail' => [
+            'driver' => 'monolog',
+            'level' => 'debug',
+            'handler' => StreamHandler::class,
+            'handler_with' => ['stream' => 'php://stderr'],
         ],
 
         'syslog' => [

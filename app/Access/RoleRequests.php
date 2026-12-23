@@ -7,11 +7,9 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +37,7 @@ final class RoleRequests
 {
     public function request(User $actor, User $target, string $role, string $reference): RoleRequest
     {
+        $this->denyMoved('role');
         if (! in_array($role, User::REQUESTABLE_ROLES, true)) {
             $this->deny('role', 'Ein Antrag ist nur für die Rollen Administration, Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende sowie für die Zusatzrolle «Auskunft» nötig.');
         }
@@ -60,7 +59,7 @@ final class RoleRequests
             if ($reason !== null) {
                 $this->deny('role', $reason);
             }
-        } elseif ($target->role === $role) {
+        } elseif ($target->role === $role && ! RoleModel::dormant($target)) {
             $this->deny('role', 'Das Konto hat diese Rolle bereits.');
         }
         if (! $target->isActive()) {
@@ -91,7 +90,7 @@ final class RoleRequests
             // gleichzeitiger zweiter Antrag: der teilweise Index role_requests_pending_unique lässt nur einen zu
             $this->deny('role', 'Für dieses Konto ist bereits ein Antrag offen.');
         }
-        LocalLogin::log('roles.requested', $target->organization_id, AccountAdministration::actor($actor), [
+        AccountLog::log('roles.requested', $target->organization_id, AccountAdministration::actor($actor), [
             'user_id' => $target->id, 'role_request_id' => $request->id, 'role' => $role,
         ], $request->mandate_reference);
         $this->notify('requested', $target, $request);
@@ -101,6 +100,7 @@ final class RoleRequests
 
     public function approve(User $actor, RoleRequest $request): void
     {
+        $this->denyMoved('request');
         $this->denyTestMode($actor, User::query()->find($request->target_user_id));
         $this->assertDecider($actor, $request, allowRequester: false);
         try {
@@ -117,7 +117,7 @@ final class RoleRequests
                     $this->deny('request', 'Die Rolle des Kontos hat sich seit dem Antrag geändert. Bitte den Antrag neu stellen.');
                 }
                 $requester = $locked->requested_by_id !== null ? User::query()->find($locked->requested_by_id) : null;
-                if (! $requester instanceof User || ! $requester->isActive() || ! Gate::forUser($requester)->allows('users.manage')) {
+                if (! $requester instanceof User || ! AccountRights::has($requester, 'users.manage')) {
                     $this->deny('request', 'Die antragstellende Person ist nicht mehr berechtigt; der Antrag lässt sich nicht bestätigen.');
                 }
 
@@ -128,8 +128,8 @@ final class RoleRequests
                         $this->deny('request', $reason.' Der Antrag lässt sich nicht bestätigen.');
                     }
                     $locked->forceFill(['status' => 'approved', 'decided_by_id' => $actor->id, 'decided_at' => now()])->save();
-                    LocalLogin::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
-                        'user_id' => $target->id, 'role_request_id' => $locked->id, 'requested_by_id' => $locked->requested_by_id,
+                    AccountLog::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
+                        'user_id' => $target->id, 'role_request_id' => $locked->id, 'second_person' => true,
                     ], $locked->mandate_reference);
                     SubjectAccessRole::grant($target, 'role_request', $locked->mandate_reference, AccountAdministration::actor($actor), $locked->id);
 
@@ -139,10 +139,10 @@ final class RoleRequests
                 $previous = $target->role;
                 $target->forceFill(['role' => $locked->requested_role, 'role_changed_at' => now()])->save();
                 $locked->forceFill(['status' => 'approved', 'decided_by_id' => $actor->id, 'decided_at' => now()])->save();
-                LocalLogin::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
-                    'user_id' => $target->id, 'role_request_id' => $locked->id, 'requested_by_id' => $locked->requested_by_id,
+                AccountLog::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
+                    'user_id' => $target->id, 'role_request_id' => $locked->id, 'second_person' => true,
                 ], $locked->mandate_reference);
-                LocalLogin::log('roles.changed', $locked->organization_id, AccountAdministration::actor($actor), [
+                AccountLog::log('roles.changed', $locked->organization_id, AccountAdministration::actor($actor), [
                     'user_id' => $target->id, 'from' => $previous, 'to' => $locked->requested_role, 'role_request_id' => $locked->id,
                 ], $locked->mandate_reference);
 
@@ -169,7 +169,7 @@ final class RoleRequests
                     'decided_by_id' => $withdrawn ? null : $actor->id,
                     'decided_at' => now(),
                 ])->save();
-                LocalLogin::log('roles.rejected', $locked->organization_id, AccountAdministration::actor($actor), [
+                AccountLog::log('roles.rejected', $locked->organization_id, AccountAdministration::actor($actor), [
                     'user_id' => $locked->target_user_id, 'role_request_id' => $locked->id, 'withdrawn' => $withdrawn,
                 ], $locked->mandate_reference);
 
@@ -197,6 +197,19 @@ final class RoleRequests
         self::expire(RoleRequest::query()->where('requested_by_id', $requester->id)->where('status', 'pending')->get()->all(), 'requester');
     }
 
+    /** Beim Umschalten auf die Zuweisungen verfallen alle offenen Anträge (#322 M13). */
+    public static function expireAll(string $reason): void
+    {
+        self::expire(RoleRequest::query()->where('status', 'pending')->get()->all(), $reason);
+    }
+
+    private function denyMoved(string $field): void
+    {
+        if (RoleModel::active()) {
+            $this->deny($field, RoleModel::moved());
+        }
+    }
+
     /** Ist die Funktionsadresse der Schulleitung gesetzt? Sonst warnt die Oberfläche. */
     public static function schoolHeadAddress(): ?string
     {
@@ -217,11 +230,17 @@ final class RoleRequests
      */
     public static function approverBlockReason(User $actor, RoleRequest $request): ?string
     {
+        return self::secondPersonBlockReason($actor, $request->requested_by_id);
+    }
+
+    /** Dieselbe Regel für jeden Schritt zu zweit, z. B. die Löschung eines geschützten Kontos (#436). */
+    public static function secondPersonBlockReason(User $actor, ?string $requesterId): ?string
+    {
         $days = max(0, (int) config('registry.accounts.approver_role_days', 7));
         if ($actor->role_changed_at !== null && $actor->role_changed_at->greaterThan(now()->subDays($days))) {
             return 'Wer die eigene Rolle in den letzten '.$days.' Tagen erhalten hat, bestätigt keine Anträge.';
         }
-        if ($request->requested_by_id !== null && $actor->created_by_id === $request->requested_by_id) {
+        if ($requesterId !== null && $actor->created_by_id === $requesterId) {
             return 'Wer von der antragstellenden Person angelegt wurde, bestätigt deren Anträge nicht.';
         }
 
@@ -233,7 +252,7 @@ final class RoleRequests
     {
         foreach ($requests as $request) {
             $request->forceFill(['status' => 'expired', 'decided_at' => now()])->save();
-            LocalLogin::log('roles.request_expired', $request->organization_id, null, [
+            AccountLog::log('roles.request_expired', $request->organization_id, null, [
                 'user_id' => $request->target_user_id, 'role_request_id' => $request->id, 'reason' => $reason,
             ]);
         }
@@ -270,8 +289,8 @@ final class RoleRequests
             $this->deny('request', 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.');
         }
         // Entscheid S4: bestätigen und ablehnen mit roles.confirm; zurückziehen auch die antragstellende Person mit users.manage
-        $allowed = Gate::forUser($actor)->allows('roles.confirm')
-            || ($isRequester && Gate::forUser($actor)->allows('users.manage'));
+        $allowed = AccountRights::has($actor, 'roles.confirm')
+            || ($isRequester && AccountRights::has($actor, 'users.manage'));
         if (! $actor->isActive() || ! $allowed) {
             $this->deny('request', 'Für diesen Schritt fehlt das Recht.');
         }

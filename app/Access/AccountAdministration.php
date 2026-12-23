@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
@@ -11,8 +12,9 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -36,9 +38,17 @@ use Illuminate\Validation\ValidationException;
  */
 final class AccountAdministration
 {
+    private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
+
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
     {
+        if (IdentRoles::leads()) {
+            $this->deny('email', self::NOT_HERE);
+        }
+        if (RoleModel::active()) {
+            $role = 'reader';   // ohne Wirkung: Rechte gibt nur eine Zuweisung (#322 M20)
+        }
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.');
         }
@@ -56,7 +66,7 @@ final class AccountAdministration
             'role' => $role,
             'created_by_id' => $actor->id,
         ])->save();
-        LocalLogin::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role]);
+        AccountLog::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role]);
         $this->sendInvitation($user);
 
         return $user;
@@ -98,6 +108,9 @@ final class AccountAdministration
 
             return [$existing, false];
         }
+        if (IdentRoles::leads()) {
+            $this->deny('email', self::NOT_HERE);   // MX19: keine Ausnahme für Primar-Konten
+        }
         // erste Person ohne aktiven Admin der Gemeinde wird Admin (#159 Teil A); die Sek lädt ein, also bestätigt
         $role = PrimaryStaff::hasActiveAdmin($municipality) ? User::PRIMARY_OFFICE : User::PRIMARY_OFFICE_ADMIN;
         $user = new User;
@@ -116,7 +129,7 @@ final class AccountAdministration
             'confirmed_at' => now(),
             'confirmed_by_id' => $actor->id,
         ])->save();
-        LocalLogin::log('account.created', $user->organization_id, self::actor($actor), [
+        AccountLog::log('account.created', $user->organization_id, self::actor($actor), [
             'user_id' => $user->id, 'role' => $role, 'municipality_id' => $municipality->id, 'via' => 'delivery_invitation',
         ]);
 
@@ -172,7 +185,7 @@ final class AccountAdministration
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
         }
         $target->forceFill(['password' => self::unusablePassword()])->save();
-        LocalLogin::log('password.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'via' => 'invitation']);
+        AccountLog::log('password.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'via' => 'invitation']);
         $this->sendInvitation($target);
     }
 
@@ -200,7 +213,7 @@ final class AccountAdministration
         if ($email !== $previous) {
             Mail::to($previous)->queue(new AccountNoticeMail('email_changed', $target->name));
             $this->endSessions($target);
-            LocalLogin::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+            AccountLog::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         }
     }
 
@@ -211,6 +224,9 @@ final class AccountAdministration
      */
     public function changeRole(User $actor, User $target, string $role): void
     {
+        if (RoleModel::active()) {
+            $this->deny('role', RoleModel::moved($target));
+        }
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');
         if (in_array($role, User::ESCALATING_ROLES, true)) {
@@ -225,22 +241,29 @@ final class AccountAdministration
             $this->deny('role', 'Testmodus: Die Testperson «Alle Rollen» behält ihre Rolle.');
         }
         $previous = $target->role;
-        if ($previous === $role) {
+        if ($previous === $role && ! RoleModel::dormant($target)) {
             return;
-        }
-        if ($previous === 'admin') {
-            $this->denyLastAdmin($target, 'role', 'Das letzte aktive Konto mit Administration lässt sich nicht herabstufen.');
         }
         $changes = ['role' => $role, 'role_changed_at' => now()];
         if (in_array($previous, User::ESCALATING_ROLES, true)) {
             $changes['protected_until'] = now()->addHours(max(1, (int) config('registry.accounts.downgrade_protection_hours', 24)));
         }
-        $target->forceFill($changes)->save();
+        // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
+        DB::transaction(function () use ($target, $previous, $changes): void {
+            if ($previous === 'admin') {
+                $this->denyLastAdmin($target, 'role', 'Das letzte aktive Konto mit Administration lässt sich nicht herabstufen.');
+            }
+            // gleichzeitig bestätigter Rollenantrag: nicht mit der alten Rolle weiterrechnen (#436, Auflage 1340)
+            if (User::query()->whereKey($target->id)->lockForUpdate()->value('role') !== $previous) {
+                $this->deny('role', 'Die Rolle hat sich inzwischen geändert. Bitte die Seite neu laden.');
+            }
+            $target->forceFill($changes)->save();
+        });
         RoleRequests::expireOpenFor($target);
         if ($previous === 'admin') {
             RoleRequests::expireRequestedBy($target);
         }
-        LocalLogin::log('roles.changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'from' => $previous, 'to' => $role]);
+        AccountLog::log('roles.changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'from' => $previous, 'to' => $role]);
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role] ?? $role));
         $schoolHead = RoleRequests::schoolHeadAddress();
         if (in_array($previous, User::SENSITIVE_ROLES, true) && $schoolHead !== null && $schoolHead !== $target->email) {
@@ -255,13 +278,23 @@ final class AccountAdministration
         if (! $target->isActive()) {
             return;
         }
-        if ($target->role === 'admin') {
-            $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
+        // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
+        $disabled = DB::transaction(function () use ($target): bool {
+            if ($target->role === 'admin') {
+                $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
+            }
+            if (User::query()->whereKey($target->id)->lockForUpdate()->value('disabled_at') !== null) {
+                return false;   // inzwischen schon gesperrt, z. B. aus Ident
+            }
+
+            return $target->forceFill(['disabled_at' => now()])->save();
+        });
+        if (! $disabled) {
+            return;
         }
-        $target->forceFill(['disabled_at' => now()])->save();
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
-        LocalLogin::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
     }
 
@@ -276,8 +309,12 @@ final class AccountAdministration
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
         }
-        $target->forceFill(['disabled_at' => null])->save();
-        LocalLogin::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        DB::transaction(function () use ($target): void {
+            // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            $target->forceFill(['disabled_at' => null])->save();
+        });
+        AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('enabled', $target->name));
     }
 
@@ -294,15 +331,20 @@ final class AccountAdministration
             'two_factor_last_step' => null,
         ])->save();
         $this->endSessions($target);
-        LocalLogin::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        AccountLog::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('mfa_reset', $target->name));
     }
 
-    /** Alle Sitzungen der Person beenden (Sitzungen in der Datenbank, SESSION_DRIVER=database). */
-    public function endSessions(User $target): void
+    /**
+     * Alle Sitzungen der Person beenden (Sitzungen in der Datenbank, SESSION_DRIVER=database).
+     *
+     * @param  string|null  $except  diese Sitzung bleibt
+     */
+    public function endSessions(User $target, ?string $except = null): void
     {
         if (config('session.driver') === 'database') {
-            DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)->delete();
+            DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)
+                ->when($except !== null, fn (Builder $q) => $q->where('id', '!=', $except))->delete();
         }
     }
 
@@ -393,13 +435,33 @@ final class AccountAdministration
         }
     }
 
-    /** Bleibt nach der Aktion noch ein anderes aktives Konto mit Administration? */
     private function denyLastAdmin(User $target, string $field, string $message): void
     {
-        $others = User::query()->where('role', 'admin')->whereNull('disabled_at')->whereKeyNot($target->id)->exists();
-        if (! $others) {
+        // im neuen Modell zählt der letzte Organisations-Admin; sein Ausfall wird gemeldet (Core E69)
+        if (! RoleModel::active() && ! self::hasOtherAdministrator(self::lockAdministrators($target->id), $target)) {
             $this->deny($field, $message);
         }
+    }
+
+    /**
+     * Alle Konten mit Administration und das betroffene in fester Reihenfolge sperren, in einer Transaktion: Zwei
+     * Änderungen zugleich, auch eine Meldung aus Ident (#430), nehmen nie beide letzten Konten weg.
+     *
+     * @return Collection<int, User>
+     */
+    public static function lockAdministrators(string $accountId): Collection
+    {
+        return User::query()->where(fn ($q) => $q->where('role', 'admin')->orWhere('id', $accountId))->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /**
+     * Bleibt ohne dieses Konto ein aktives mit Administration?
+     *
+     * @param  Collection<int, User>  $locked  aus lockAdministrators
+     */
+    public static function hasOtherAdministrator(Collection $locked, User $user): bool
+    {
+        return $locked->contains(fn (User $other): bool => $other->role === 'admin' && ! RoleModel::dormant($other) && $other->isActive() && ! $other->is($user));
     }
 
     private function denyProtected(User $target, string $message, string $field = 'account'): void

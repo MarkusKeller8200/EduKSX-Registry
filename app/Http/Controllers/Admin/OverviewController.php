@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
@@ -15,7 +16,6 @@ use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,13 +29,16 @@ class OverviewController extends Controller
 {
     public function __invoke(): Response
     {
-        $round = CurrentRound::find();
+        // Zahlen zu Klassen und Kindern nur mit Fachrecht: Technik und Benutzerverwaltung sehen sie nicht (#322, Auflage 1330)
+        $visible = AccountRights::granted(request()->user(), 'transition_rounds.read');
+        $round = $visible ? CurrentRound::find() : null;
 
         return Inertia::render('admin/uebersicht', [
+            'rounds_visible' => $visible,
             'round' => $round !== null ? $this->roundProps($round) : null,
             ...$this->countsByMunicipality($round),
             'counts' => $round !== null ? $this->counts($round) : null,
-            'system' => Gate::allows('system.read') ? $this->system() : null,
+            'system' => AccountRights::granted(request()->user(), 'system.read') ? $this->system() : null,
         ]);
     }
 

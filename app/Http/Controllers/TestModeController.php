@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\AccountRights;
+use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Demo\DemoMode;
 use App\Models\AccessLink;
@@ -14,12 +17,12 @@ use App\Transition\Access\AccessToken;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TransitionSession;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -72,13 +75,12 @@ final class TestModeController extends Controller
         } catch (HttpExceptionInterface) {
             return null;
         }
-        $gate = Gate::forUser($persona);
         foreach ($route->gatherMiddleware() as $middleware) {
             if (! is_string($middleware) || ! str_starts_with($middleware, 'can:')) {
                 continue;
             }
             $ability = substr($middleware, 4);
-            if (str_contains($ability, ',') || ! $gate->allows($ability)) {
+            if (str_contains($ability, ',') || ! AccountRights::has($persona, $ability)) {
                 return null;
             }
         }
@@ -171,6 +173,11 @@ final class TestModeController extends Controller
     /** Konto wechseln: KLP-Sitzung und Rücksprungadresse weg, Bestätigung (Step-up) nicht übernehmen. */
     private function switchSession(Request $request, User $user): void
     {
+        if (IdentRoles::session($request)) {
+            // Rollen und Bestätigung aus Ident gelten nie für ein anderes Konto; zurück geht es mit einer neuen Anmeldung dort (#432)
+            IdentLogin::forget($request);
+            StepUp::forget($request);
+        }
         $confirmed = $request->session()->get(TwoFactor::SESSION_CONFIRMED);
         $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
         Auth::guard('web')->login($user);

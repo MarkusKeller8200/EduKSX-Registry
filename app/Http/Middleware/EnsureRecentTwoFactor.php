@@ -2,10 +2,14 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\AccountRights;
+use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,6 +27,21 @@ final class EnsureRecentTwoFactor
         if (TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10)))) {
             return $next($request);
         }
+
+        return self::stepUp($request);
+    }
+
+    /** Bestätigung bei EduKSX-Ident (#432 R10): neue Anmeldung dort, geprüft vom Core; der eigene Code gilt nicht. */
+    public static function viaIdent(Request $request): Response
+    {
+        $target = route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]);
+
+        return $request->header('X-Inertia') ? Inertia::location($target) : redirect($target);
+    }
+
+    /** Zur Bestätigung und danach zurück zur Seite; die Aktion wird nicht nachgeholt. */
+    public static function stepUp(Request $request): Response
+    {
         $back = $request->isMethod('GET') ? $request->fullUrl() : url()->previous();
         $request->session()->put('url.intended', $back);
 
@@ -30,8 +49,12 @@ final class EnsureRecentTwoFactor
             return response()->json(['message' => 'Bitte mit dem zweiten Faktor bestätigen.'], 423);
         }
 
+        if (IdentRoles::session($request)) {
+            return self::viaIdent($request);
+        }
+
         // Verwaltung ohne Administration (z. B. editor beim Einladen der Primar-Verwaltung, #111, Auflage 252)
-        $route = $request->user() !== null && Gate::forUser($request->user())->allows('administration.access') ? 'admin.step-up' : 'step-up';
+        $route = $request->user() instanceof User && AccountRights::has($request->user(), 'administration.access') ? 'admin.step-up' : 'step-up';
 
         return redirect()->route($route)
             ->with('status', 'Bitte bestätigen Sie diese Aktion mit dem Code aus der Authenticator-App und wiederholen Sie sie danach.');

@@ -3,6 +3,16 @@
 // Einstellungen des Moduls registry (ausser eduksx/core). Übertritt Primar → Sek: docs/KONZEPT-UEBERTRITT.md.
 
 return [
+    // Rollenmodell aus dem Core (#322): aus, vorbereiten oder ein (App\Access\RoleModel)
+    'access_core' => (string) env('REGISTRY_ACCESS_CORE', 'aus'),
+
+    // Rollen und zweiter Faktor aus EduKSX-Ident (#432, App\Access\Ident\IdentRoles); Adresse und Token für den Sperrstand
+    'ident_roles' => [
+        'enabled' => filter_var(env('REGISTRY_IDENT_ROLES', false), FILTER_VALIDATE_BOOL),
+        'url' => env('EDUKSX_IDENT_URL'),
+        'token' => env('EDUKSX_IDENT_TOKEN'),
+    ],
+
     /*
     | Organisation (Mandant), der alle Daten gehören (DB-Standard: organization_id in jeder Tabelle). Etappe 1 kennt
     | genau eine Organisation, die Sekundarschule; die UUID kommt aus der Umgebung. Der feste Vorgabewert gilt nur
@@ -162,6 +172,8 @@ return [
         'approver_role_days' => 7,
         'downgrade_protection_hours' => 24,
         'role_request_retention_days' => 365,
+        // gesperrte Konten der Verwaltung Sek: löschen frühestens so viele Tage nach der Sperre (#436, Entscheid 22.12.2026)
+        'deletion_days_after_lock' => 30,
         // seit #320 unter Administration › Einstellungen «Adressen und Domains»; hier nur die Vorgabe (leer, Tests)
         'school_head_email' => '',
         'allowed_domains' => [],

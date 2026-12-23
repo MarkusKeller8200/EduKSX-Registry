@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Mail\AccountNoticeMail;
 use App\Mail\PrimaryPasswordResetMail;
 use App\Mail\PrimaryStaffPendingMail;
@@ -12,7 +13,6 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Data\Actor;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -58,7 +58,7 @@ final class PrimaryStaff
     /** Hat die Gemeinde ein aktives Konto mit Admin? */
     public static function hasActiveAdmin(SendingMunicipality $municipality): bool
     {
-        return User::query()->where('role', User::PRIMARY_OFFICE_ADMIN)
+        return AccountRights::primaryAdministrators()
             ->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->exists();
     }
 
@@ -72,6 +72,9 @@ final class PrimaryStaff
         $municipality = $this->municipalityOfAdmin($actor);
         $email = Str::lower(trim((string) ($data['email'] ?? '')));
         $this->denyTestMode($actor, null, $email);
+        if (IdentRoles::leads()) {
+            $this->deny('email', IdentRoles::GRANTED_THERE);   // auch keine Primar-Konten (MX19)
+        }
         if (! AccountAdministration::isAllowedPrimaryEmail($municipality, $email)) {
             $this->deny('email', 'Bitte eine Adresse in der Domain Ihrer Gemeinde verwenden (keine private Adresse).');
         }
@@ -93,7 +96,7 @@ final class PrimaryStaff
             ])->save();
             $profile = new PrimaryOfficeProfile($fields);
             $profile->forceFill(['user_id' => $user->id, 'requested_by_id' => $actor->id])->save();
-            SecurityLog::record('primary_staff.created', $user->organization_id, [
+            AccountLog::record('primary_staff.created', $user->organization_id, [
                 'user_id' => $user->id, 'municipality_id' => $municipality->id,
             ], actor: self::actor($actor));
             $office = RegistrySettings::officeEmail();
@@ -130,7 +133,7 @@ final class PrimaryStaff
                 $target->forceFill(['name' => $name])->save();
             }
             if ($changed !== []) {
-                SecurityLog::record('primary_staff.updated', $target->organization_id, [
+                AccountLog::record('primary_staff.updated', $target->organization_id, [
                     'user_id' => $target->id, 'fields' => $changed,
                 ], actor: self::actor($actor));
             }
@@ -150,7 +153,7 @@ final class PrimaryStaff
         }
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
-        SecurityLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
+        AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
             $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil(),
         ))->signedBy($municipality));
@@ -163,6 +166,9 @@ final class PrimaryStaff
     public function confirm(User $actor, User $target): void
     {
         $this->denyTestMode($actor, $target);
+        if (IdentRoles::leads()) {
+            $this->deny('email', IdentRoles::GRANTED_THERE);   // auch keine Primar-Konten (MX19)
+        }
         DB::transaction(function () use ($actor, $target): void {
             $locked = User::query()->lockForUpdate()->find($target->id);
             if (! $locked instanceof User) {
@@ -171,7 +177,7 @@ final class PrimaryStaff
             $this->denyNotPending($locked);
             $locked->forceFill(['disabled_at' => null, 'password' => AccountAdministration::unusablePassword()])->save();
             $locked->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
-            SecurityLog::record('primary_staff.confirmed', $locked->organization_id, [
+            AccountLog::record('primary_staff.confirmed', $locked->organization_id, [
                 'user_id' => $locked->id, 'municipality_id' => $locked->sending_municipality_id,
             ], actor: self::actor($actor));
             // Link zum Passwort erst nach dem Commit (bei einem Rollback keine Einladung)
@@ -201,12 +207,15 @@ final class PrimaryStaff
         if (self::isPending($target)) {
             $this->deny('account', 'Die Person wartet noch auf Bestätigung.');
         }
+        if (RoleModel::active()) {
+            $this->deny('account', RoleModel::moved());
+        }
         $role = $admin ? User::PRIMARY_OFFICE_ADMIN : User::PRIMARY_OFFICE;
-        if ($target->role === $role) {
+        if ($target->role === $role && ! RoleModel::dormant($target)) {
             return;
         }
         $target->forceFill(['role' => $role, 'role_changed_at' => now()])->save();
-        SecurityLog::record($admin ? 'primary_staff.admin_granted' : 'primary_staff.admin_revoked', $target->organization_id, [
+        AccountLog::record($admin ? 'primary_staff.admin_granted' : 'primary_staff.admin_revoked', $target->organization_id, [
             'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
         ], actor: self::actor($actor));
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));
@@ -222,8 +231,7 @@ final class PrimaryStaff
     {
         $limit = now()->subDays(self::PENDING_DAYS);
         // je Schule über den Zeitplan (eachTenant): nur die aktuelle Organisation
-        $due = fn (): Builder => User::query()
-            ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNull('last_login_on')
+        $due = fn (): Builder => AccountRights::primaryOffices()->whereNull('last_login_on')
             ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit));
         $deleted = 0;
         $failed = 0;

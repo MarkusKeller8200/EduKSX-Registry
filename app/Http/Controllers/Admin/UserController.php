@@ -3,6 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountErasure;
+use App\Access\AccountRights;
+use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentHeld;
+use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentRoles;
+use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
 use App\Http\Controllers\Controller;
@@ -13,7 +20,6 @@ use App\Testing\TestMode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -27,11 +33,12 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly AccountAdministration $accounts, private readonly RoleRequests $roleRequests) {}
+    public function __construct(private readonly AccountAdministration $accounts, private readonly RoleRequests $roleRequests, private readonly AccountErasure $erasure) {}
 
     public function index(Request $request): Response
     {
-        $users = User::query()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user))->values()->all();
+        $held = IdentHeld::open();
+        $users = User::query()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user, $held))->values()->all();
         $open = RoleRequest::query()->with(['target', 'requester'])->where('status', 'pending')
             ->where('expires_at', '>', now())->orderBy('expires_at')->get()
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
@@ -41,6 +48,9 @@ class UserController extends Controller
             'users' => $users,
             'openRequests' => $open,
             'roles' => $this->roleOptions(),
+            'assignmentsOnly' => RoleModel::active(),
+            'functionsHint' => RoleModel::moved(),
+            'accountsFromIdent' => IdentRoles::leads(),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
             'allowedDomains' => AccountAdministration::allowedDomains(),
             'allowedDomainsMissing' => app()->isProduction() && AccountAdministration::allowedDomains() === [],
@@ -58,8 +68,14 @@ class UserController extends Controller
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
             ->values()->all();
 
+        $actor = $this->actor($request);
+        $deletions = User::query()->whereNotNull('deletion_requested_at')->orderBy('deletion_requested_at')->get()
+            ->filter(AccountErasure::isRequested(...))
+            ->map(fn (User $user): array => $this->deletionRequestProps($user, $actor))->values()->all();
+
         return Inertia::render('admin/rollenantraege', [
             'openRequests' => $open,
+            'deletionRequests' => $deletions,
             'requestDays' => RoleRequests::validDays(),
         ]);
     }
@@ -87,7 +103,7 @@ class UserController extends Controller
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $actor))->values()->all();
 
         return Inertia::render('admin/benutzer/show', [
-            'account' => $this->row($user) + [
+            'account' => $this->row($user, IdentHeld::open()) + [
                 'is_self' => $actor->is($user),
                 'is_protected' => $user->isProtectedAccount(),
                 'never_signed_in' => $user->last_login_on === null,
@@ -96,8 +112,12 @@ class UserController extends Controller
                     : null,
             ],
             'roleRequests' => $requests,
+            'deletion' => $this->deletionProps($user, $actor),
             'subjectAccess' => $this->subjectAccessProps($user),
+            'ident' => IdentLinks::managed($actor, $user),
             'roles' => $this->roleOptions(),
+            'assignmentsOnly' => RoleModel::active(),
+            'functionsHint' => RoleModel::moved($user),
             'escalatingRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::ESCALATING_ROLES),
             'schoolHeadAddressMissing' => RoleRequests::schoolHeadAddress() === null,
             'allowedDomains' => AccountAdministration::allowedDomains(),
@@ -136,6 +156,83 @@ class UserController extends Controller
         $this->accounts->enable($this->actor($request), $user);
 
         return back()->with('status', 'Konto entsperrt.');
+    }
+
+    /** Gesperrtes Konto löschen (#436); bei geschützten Konten entsteht ein Antrag für eine zweite Person. */
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $deleted = $this->erasure->delete($this->actor($request), $user, $this->deletionReference($request));
+
+        return $deleted
+            ? redirect()->route('admin.benutzer.index')->with('status', 'Konto gelöscht.')
+            : back()->with('status', 'Löschung beantragt. Eine zweite berechtigte Person muss sie bestätigen.');
+    }
+
+    /** In EduKSX-Ident gelöscht, hier behalten (#436). */
+    public function keep(Request $request, User $user): RedirectResponse
+    {
+        $this->erasure->keep($this->actor($request), $user, $this->deletionReference($request));
+
+        return back()->with('status', 'Konto behalten. Es bleibt gesperrt, die Verknüpfung mit EduKSX-Ident ist gelöst.');
+    }
+
+    public function confirmDeletion(Request $request, User $user): RedirectResponse
+    {
+        $this->erasure->confirm($this->actor($request), $user);
+
+        return redirect()->route('admin.rollenantraege.index')->with('status', 'Löschung bestätigt. Das Konto ist gelöscht.');
+    }
+
+    public function rejectDeletion(Request $request, User $user): RedirectResponse
+    {
+        $this->erasure->reject($this->actor($request), $user);
+
+        return back()->with('status', 'Löschung abgelehnt bzw. zurückgezogen. Das Konto bleibt gesperrt.');
+    }
+
+    private function deletionReference(Request $request): string
+    {
+        $data = $request->validate(['reference' => ['required', 'string', 'max:50']], [
+            'reference.required' => 'Bitte die Geschäfts- oder Beschlussnummer angeben.',
+            'reference.max' => 'Die Geschäftsnummer hat höchstens 50 Zeichen.',
+        ]);
+
+        return (string) $data['reference'];
+    }
+
+    /** @return array<string, mixed>|null null, solange das Konto aktiv ist oder nicht dazugehört */
+    private function deletionProps(User $user, User $actor): ?array
+    {
+        $due = AccountErasure::dueAt($user);
+        if ($due === null) {
+            return null;
+        }
+
+        return [
+            'due_on' => $due->copy()->timezone('Europe/Zurich')->toDateString(),
+            'block_reason' => AccountErasure::blockReason($user),
+            'second_person' => AccountErasure::needsSecondPerson($user),
+            'last_org_admin' => AuditHoldArea::isLastOrgAdmin($user),
+            'request' => AccountErasure::isRequested($user) ? $this->deletionRequestProps($user, $actor) : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function deletionRequestProps(User $user, User $actor): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'role_label' => AccountRights::label($user),
+            'reference' => (string) $user->deletion_reference,
+            'requester_name' => User::query()->whereKey($user->deletion_requested_by_id)->value('name') ?? '–',
+            'expires_at' => AccountErasure::requestExpiresAt($user)?->toIso8601String(),
+            'last_org_admin' => AuditHoldArea::isLastOrgAdmin($user),
+            'block_reason' => $reason = AccountErasure::blockReason($user) ?? AccountErasure::confirmBlockReason($actor, $user),
+            'can_confirm' => $reason === null,
+            'is_own' => $actor->id === $user->deletion_requested_by_id,
+            'can_reject' => AccountErasure::canReject($actor, $user),
+        ];
     }
 
     public function resetTwoFactor(Request $request, User $user): RedirectResponse
@@ -222,24 +319,35 @@ class UserController extends Controller
         return $user;
     }
 
-    /** @return array<string, mixed> */
-    private function row(User $user): array
+    /**
+     * @param  array<string, 'delete'|'lock'>  $held  offene Meldungen aus Ident
+     * @return array<string, mixed>
+     */
+    private function row(User $user, array $held): array
     {
+        $access = self::subjectAccess($user);
+
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
+            // ruht seit dem Rückweg: lässt sich wieder gleich vergeben (#322 M12)
+            'role_dormant' => RoleModel::dormant($user),
             // Primar-Verwaltung mit ihrer Gemeinde (#111); die Rolle ändert sich nur über die Einladung (Auflage 253)
             // Zusatzrolle «Auskunft» (#23, Auflage 949) sichtbar; vergeben per Vier-Augen-Antrag (#261), Befehl nur Notweg
-            'role_label' => (User::ROLE_LABELS[$user->role] ?? $user->role).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : '')
-                .($user->hasSubjectAccess() ? ' + '.User::ROLE_LABELS[User::SUBJECT_ACCESS] : ''),
+            'role_label' => AccountRights::label($user).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : '')
+                .($access ? ' + '.User::ROLE_LABELS[User::SUBJECT_ACCESS] : ''),
             // Super-Testperson (Auflage 412): Rolle ebenfalls fest
-            'role_fixed' => $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
+            'role_fixed' => RoleModel::active() || $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
             'two_factor' => $user->hasTwoFactor(),
             'disabled' => ! $user->isActive(),
+            // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
+            'ident_held' => $held[$user->id] ?? null,
             // Kennzeichen und Filter «Auskunft» in der Liste (#261, Nachweis 949); die Seite verlangt users.manage
-            'subject_access' => $user->hasSubjectAccess(),
+            'subject_access' => $access,
+            // seit der Frist gesperrt: löschen oder entsperren (#436)
+            'deletion_due' => AccountErasure::isDue($user),
             'last_login_on' => $user->last_login_on?->toDateString(),
         ];
     }
@@ -250,7 +358,7 @@ class UserController extends Controller
         $actorId = $actor instanceof User ? $actor->id : null;
         $open = $roleRequest->isOpen();
         $blocked = $actor instanceof User && RoleRequests::approverBlockReason($actor, $roleRequest) !== null;
-        $confirms = $actor instanceof User && Gate::forUser($actor)->allows('roles.confirm');
+        $confirms = $actor instanceof User && AccountRights::has($actor, 'roles.confirm');
         $isRequester = $actorId !== null && $actorId === $roleRequest->requested_by_id;
         $status = $roleRequest->status === 'pending' && ! $open ? 'expired' : $roleRequest->status;
         $subjectAccess = $roleRequest->requested_role === User::SUBJECT_ACCESS;
@@ -282,11 +390,17 @@ class UserController extends Controller
     {
         return [
             'since' => $user->subject_access_at?->copy()->timezone('Europe/Zurich')->format('d.m.Y'),
-            'effective' => $user->hasSubjectAccess(),
+            'effective' => self::subjectAccess($user),
             'denial' => SubjectAccessRole::denialReason($user),
             'pending_request' => RoleRequest::query()->where('target_user_id', $user->id)->where('status', 'pending')
                 ->where('expires_at', '>', now())->exists(),
         ];
+    }
+
+    /** Wirkt die Zusatzrolle «Auskunft»? */
+    private static function subjectAccess(User $user): bool
+    {
+        return ! RoleModel::active() && $user->hasSubjectAccess() && ! RoleModel::dormant($user, User::SUBJECT_ACCESS);
     }
 
     private function date(?Carbon $value): ?string

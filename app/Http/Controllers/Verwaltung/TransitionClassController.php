@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
@@ -51,7 +52,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -74,7 +74,7 @@ class TransitionClassController extends Controller
     public function index(Request $request, TransitionRound $round): Response
     {
         // Notiz der Primar zur Lehrperson (#180) nur mit Verwaltungsrecht, nicht mit placement_decisions.read allein (Auflage 506)
-        $withNote = Gate::forUser($this->user($request))->allows('invitations.write');
+        $withNote = AccountRights::granted($this->user($request), 'invitations.write');
         $classes = $round->classes()->with(['school.municipality', 'teachers', 'students.form', 'students.placementDecisions'])
             ->orderBy('name')->get();
         $links = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))->orderByDesc('created_at')->get()
@@ -133,9 +133,9 @@ class TransitionClassController extends Controller
             // Unterschrift vor Ort (#201): nur Stand, ohne Bild und Name
             'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])->orderBy('family_name')->orderBy('given_name')->get();
         // Ergebnis (Elternerklärung, ZE2) nur mit read_sensitive, sonst nur offen / in Arbeit / abgeschlossen
-        $withResult = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        $withResult = AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
         // Zusatzformular (Z7, #202, Auflage 632): schon «erforderlich» ist K4 – Stand der Rückseite nur mit dem Recht dafür
-        $withSpecialNeeds = Gate::forUser($this->user($request))->allows('transition_students.read_special_needs');
+        $withSpecialNeeds = AccountRights::granted($this->user($request), 'transition_students.read_special_needs');
         if ($withResult) {
             ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
         }
@@ -317,9 +317,9 @@ class TransitionClassController extends Controller
         $user = $this->user($request);
         $student->load(['round', 'form', 'placementDecisions', 'signatureRequests.signees', 'guardians',
             'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)]);
-        $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
         // Zusatzformular (Z7, #202, Auflage 632): Stand der Rückseite (auch ob sie erforderlich ist) nur mit dem Recht dafür
-        $specialNeeds = Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student);
+        $specialNeeds = SchoolModel::specialNeedsRequiredFor($student) && AccountRights::granted($user, 'transition_students.read_special_needs');
         $schoolForm = SchoolModel::schoolFormFor($student);
         $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
@@ -375,16 +375,16 @@ class TransitionClassController extends Controller
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => self::signatureSummary($student, $specialNeeds),
             'signature_downloads' => [
-                'form' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
-                'ze2' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
+                'form' => $sensitive,
+                'ze2' => $sensitive,
                 'special_needs' => $specialNeeds,
             ],
             // Zurückziehen, erneut senden, Papier bestätigen je Dokument (Z7, #202, Auflage 650): Rückseite auch mit
             // signature_requests.write_special_needs, nur wenn sie für das Kind erforderlich ist und das Recht dafür besteht
             'signature_control' => [
-                'form' => SignatureController::mayControl($user, SignatureRequest::KIND_FORM),
-                'ze2' => SignatureController::mayControl($user, SignatureRequest::KIND_SECOND_DECISION),
-                'special_needs' => $specialNeeds && SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS),
+                'form' => SignatureController::showsControl($user, SignatureRequest::KIND_FORM),
+                'ze2' => SignatureController::showsControl($user, SignatureRequest::KIND_SECOND_DECISION),
+                'special_needs' => $specialNeeds && SignatureController::showsControl($user, SignatureRequest::KIND_SPECIAL_NEEDS),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
@@ -408,7 +408,7 @@ class TransitionClassController extends Controller
             // Einteilungswünsche (#115): nur mit placement_wishes.write, Grund nur mit read_sensitive (Auflage 266)
             // Auswahl (#204, Z9): «nicht mit Kind» nur mit read_sensitive (Auflage 642); Listen nur mit dem Abschnitt
             'wishes' => $wishes = PlacementWishController::forStudent($user, $student),
-            'wish_kinds' => WishKind::options(Gate::forUser($user)->allows('placement_decisions.read_sensitive')),
+            'wish_kinds' => WishKind::options($sensitive),
             'wish_houses' => $wishes === null ? [] : PlacementWishes::houseOptions(),
             'wish_students' => $wishes === null ? [] : PlacementWishes::studentOptions(
                 PlacementWishes::targets($student)->with('transitionClass')->orderBy('family_name')->orderBy('given_name')->get()
@@ -418,7 +418,7 @@ class TransitionClassController extends Controller
             // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)
             'class_assignment' => $this->classAssignmentProps($user, $student),
             // Auskunft nach § 20 IDG (#23): Abschnitt nur mit der Zusatzrolle «Auskunft» (Auflage 949)
-            'subject_access' => Gate::forUser($user)->allows('subject_access.export'),
+            'subject_access' => AccountRights::has($user, 'subject_access.export'),
         ]);
     }
 
@@ -430,8 +430,7 @@ class TransitionClassController extends Controller
      */
     private function classAssignmentProps(User $user, TransitionStudent $student): ?array
     {
-        $gate = Gate::forUser($user);
-        if (! Features::classAssignment() || $student->not_entering_at !== null || ! $gate->allows('class_assignments.write') || ! $gate->allows('placement_decisions.read_sensitive')) {
+        if (! Features::classAssignment() || $student->not_entering_at !== null || ! AccountRights::granted($user, 'class_assignments.write') || ! AccountRights::granted($user, 'placement_decisions.read_sensitive')) {
             return null;
         }
         $assignment = $student->classAssignment()->with(['house', 'secondaryClass'])->first();
@@ -455,10 +454,10 @@ class TransitionClassController extends Controller
      */
     private function notEnteringProps(User $user, TransitionStudent $student, NotEnteringService $service): array
     {
-        $canMark = Gate::forUser($user)->allows('transition_students.mark_not_entering');
+        $canMark = AccountRights::granted($user, 'transition_students.mark_not_entering');
         $marked = $student->not_entering_at !== null;
         // Zahlen ohne Recht für die Rückseite ohne die Rückseite: schon dass es sie gibt, ist K4 (Z7, #202, Auflage 632)
-        $withSpecialNeeds = Gate::forUser($user)->allows('transition_students.read_special_needs');
+        $withSpecialNeeds = AccountRights::granted($user, 'transition_students.read_special_needs');
 
         return [
             'at' => $student->not_entering_at?->toIso8601String(),
@@ -484,7 +483,7 @@ class TransitionClassController extends Controller
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332).
         // Auf der Seite des Kindes nur mit dem Recht für die Rückseite (Z7, #202, Auflage 632); sonst über «Papier zuordnen»
         $user = $this->user($request);
-        abort_unless(Gate::forUser($user)->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student), 404);
+        abort_unless($user->can('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student), 404);
         // signature_requests.write_special_needs oder signature_requests.write (Z7, #202, Auflage 650)
         abort_unless(SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS), 403);
         RoundLock::assertWritable($student->round, 'form');
@@ -502,15 +501,18 @@ class TransitionClassController extends Controller
             abort(404);
         }
         $user = $this->user($request);
-        $withSsn = Gate::forUser($user)->allows('transition_students.read_ahv');
-        $withPersonal = Gate::forUser($user)->allows('transition_students.read_personal');
+        // nur prüfen, was im PDF steht: Jede erlaubte Prüfung zählt als Zugriff (#322)
+        $withSsn = $student->social_security_number !== null && AccountRights::grantedOrFail($user, 'transition_students.read_ahv_sensitive');
+        $withPersonal = AccountRights::grantedOrFail($user, 'transition_students.read_personal');
+        $withProtected = $withPersonal && ($student->nationality_code !== null || $student->first_language_code !== null)
+            && AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id]);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
-        if ($withSsn && $student->social_security_number !== null) {
+        if ($withSsn) {
             ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
         }
 
         // Unterschriften vor Ort (#201, Auflage 607) nur mit denselben Rechten wie die Personalien im PDF
-        return $pdf->form($student, $withSsn, $withPersonal, $withPersonal, true);
+        return $pdf->form($student, $withSsn, $withPersonal, $withPersonal, true, $withProtected);
     }
 
     /**
@@ -554,7 +556,7 @@ class TransitionClassController extends Controller
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_personal wie die Personalien im Formular-PDF
-        $withOnsite = Gate::forUser($this->user($request))->allows('transition_students.read_personal');
+        $withOnsite = AccountRights::granted($this->user($request), 'transition_students.read_personal');
 
         return $pdf->placementDecision($student, (int) $stage, $withOnsite, true);
     }

@@ -1,0 +1,246 @@
+<?php
+
+namespace App\Access\Ident;
+
+use App\Access\AccountAdministration;
+use App\Access\AccountLog;
+use App\Access\RoleModel;
+use App\Access\RoleRequests;
+use App\Auth\TwoFactor;
+use App\Auth\TwoFactorThrottle;
+use App\Mail\AccountNoticeMail;
+use App\Models\User;
+use App\Support\HomeRoute;
+use EduKSX\Core\Auth\LocalLogin;
+use EduKSX\Core\Auth\LoginThrottle;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\AccountLifecycle;
+use EduKSX\Core\Federation\AccountResolver;
+use EduKSX\Core\Federation\AuthMode;
+use EduKSX\Core\Federation\FederationFailed;
+use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\ManagesIdentityLinks;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use LogicException;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
+ * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
+ */
+final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks
+{
+    public function find(string $accountId): ?User
+    {
+        return Str::isUuid($accountId) ? User::query()->find($accountId) : null;
+    }
+
+    public function findByLogin(string $login): ?User
+    {
+        return User::query()->where('email', Str::lower(trim($login)))->first();
+    }
+
+    /** Auch Konten, die sich nicht über Ident anmelden dürfen: gleiche Antwort wie bei einem gesperrten Konto. */
+    public function isLocked(Authenticatable $account): bool
+    {
+        return ! IdentLogin::eligible(self::user($account));
+    }
+
+    /** TOTP-Pflicht (Entscheid U6): Verknüpfen verlangt bei jedem Konto den zweiten Faktor. */
+    public function isPrivileged(Authenticatable $account): bool
+    {
+        return true;
+    }
+
+    /** Mit den Grenzen der Anmeldeseite (Auflage 1300): Fehlversuche zählen auf beiden Wegen gemeinsam. */
+    public function verifyPassword(Authenticatable $account, #[\SensitiveParameter] string $password): bool
+    {
+        $user = self::user($account);
+        $address = request()->ip();
+        $ok = Hash::check($password, $user->password);   // immer rechnen, damit die Antwortzeit nichts verrät
+        if (LoginThrottle::blockedFor($user->email, $address) > 0) {
+            LocalLogin::log('login.locked', $user->organization_id, new Actor('user', $user->id), ['step' => 'ident_link']);
+
+            return false;
+        }
+        if (! $ok) {
+            LoginThrottle::hit($user->email, $address);
+        }
+
+        return $ok;
+    }
+
+    public function verifySecondFactor(Authenticatable $account, #[\SensitiveParameter] string $code): bool
+    {
+        $user = self::user($account);
+        $address = request()->ip();
+        if (TwoFactorThrottle::blockedFor($user, $address) > 0) {
+            LocalLogin::log('login.locked', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
+
+            return false;
+        }
+        if (! app(TwoFactor::class)->check($user, $code)) {
+            TwoFactorThrottle::hit($user, $address);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Kein neues Konto: Ohne Zuweisung in Ident entsteht kein Datensatz (KONZEPT-ANMELDUNG §4, #432). */
+    public function provision(Identity $identity): ?Authenticatable
+    {
+        return null;
+    }
+
+    public function login(Request $request, Authenticatable $account, Identity $identity): Response
+    {
+        $user = self::user($account);
+        if (! $request->routeIs('eduksx.federation.link.confirm') && IdentRoles::enabled()) {
+            // Ident hat den zweiten Faktor belegt (IdentRoles::assertLogin). Er gilt nicht als frische Bestätigung in der
+            // Registry: Die Anmeldung dort kann älter sein (#432 R9, R10)
+            app(TwoFactor::class)->forgetPending($request);
+            IdentLogin::completed($request);
+            $request->session()->forget([TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP]);
+            Auth::login($user);
+            $user->forceFill(['last_login_on' => today()])->save();
+
+            // Die Rollen aus dem Token gelten erst ab der nächsten Anfrage: Startziel dort bestimmen
+            return redirect()->intended(route('login.target'));
+        }
+        if (! $request->routeIs('eduksx.federation.link.confirm')) {
+            // der eigene zweite Faktor gilt weiter: angemeldet erst nach dem Code (TwoFactorController)
+            $request->session()->put([TwoFactor::SESSION_PENDING_ID => $user->id, TwoFactor::SESSION_PENDING_AT => now()->getTimestamp()]);
+            IdentLogin::awaitSecondFactor($request);
+
+            return redirect()->route('login.code');
+        }
+        // zwischen Prüfung und Verknüpfen geändert, z. B. zweiter Faktor zurückgesetzt: gilt wie danach geändert (#442)
+        $current = $this->find($user->id);
+        if ($current === null || ! IdentLogin::eligible($current) || $current->email !== $user->email || $current->password !== $user->password) {
+            if ($current !== null) {
+                IdentLinks::dissolve($current);
+            }
+            throw FederationFailed::because('account_locked');
+        }
+        // eben mit Passwort und zweitem Faktor verknüpft: der Code wird nicht nochmals verlangt
+        LoginThrottle::clear($user->email, $request->ip());
+        TwoFactorThrottle::clear($user, $request->ip());
+        Mail::to($user->email)->queue(new AccountNoticeMail('ident_linked', $user->name));
+        if (IdentRoles::enabled()) {
+            // Beim Verknüpfen liegen weder Rollen noch Faktor aus Ident vor: einmal neu über Ident anmelden (#432)
+            return redirect()->route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]);
+        }
+        Auth::login($user);
+        $request->session()->put(TwoFactor::SESSION_CONFIRMED, now()->getTimestamp());
+        $user->forceFill(['last_login_on' => today()])->save();
+
+        return redirect()->intended(HomeRoute::for($user));
+    }
+
+    /** Das Passwort bleibt immer als Anmeldung; lokale Anmeldungen sperrt die Registry noch nicht (#28). */
+    public function hasOtherLogin(Authenticatable $account, string $provider): bool
+    {
+        return AuthMode::current() === 'local';
+    }
+
+    public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
+    {
+        return IdentLinks::managementProblem(self::user($manager), self::user($account)) === null;
+    }
+
+    /** Alle Sitzungen: Gespeichert ist nicht erkennbar, welche über Ident begonnen haben. */
+    public function endingLink(string $accountId, string $provider): void
+    {
+        app(AccountAdministration::class)->endSessions($this->find($accountId) ?? throw new LogicException('Konto nicht gefunden.'));
+    }
+
+    public function linkChanged(Authenticatable $account, string $provider, string $change): void
+    {
+        IdentLinks::notify(self::user($account), $change);
+    }
+
+    /** `ident.user.disabled`: sperren wie in der Administration; ohne Rollenmodell aus dem Core bleibt das letzte Konto der Administration. */
+    public function lock(string $accountId): void
+    {
+        if (! self::block($accountId)) {
+            self::hold($accountId, IdentHeld::LOCK);
+        }
+    }
+
+    /**
+     * `ident.user.deleted`: sperren und die Löschung zurückhalten (Auflage 1295). Endgültig löschen würde Nachweise zu
+     * Freigaben anderer Personen leeren; darüber entscheidet die Schule. Der Fehler ist nötig, weil der Core sonst
+     * Verknüpfung und Bezug im Protokoll sofort entfernt.
+     */
+    public function delete(string $accountId): void
+    {
+        if ($this->find($accountId) !== null) {
+            self::hold($accountId, IdentHeld::DELETE);
+        }
+    }
+
+    /** Nicht abonniert, solange die Registry die Organisationen selbst führt (#432). */
+    public function removeMembership(string $accountId, string $organizationId): void
+    {
+        throw new LogicException('Zugehörigkeiten aus Ident sind noch nicht angebunden.');
+    }
+
+    /** Nicht abonniert, siehe {@see removeMembership()}. */
+    public function removeOrganization(string $organizationId): void
+    {
+        throw new LogicException('Organisationen aus Ident sind noch nicht angebunden.');
+    }
+
+    /**
+     * Konto sperren, Sitzungen beenden, gestellte Rollenanträge verfallen lassen; Zuweisungen für den Halt und die
+     * Zusatzrolle «Auskunft» folgen über das Modell. Wiederholbar: Ein gesperrtes Konto bleibt unverändert.
+     *
+     * @return bool false, wenn es das letzte aktive Konto mit Administration ist
+     */
+    public static function block(string $accountId): bool
+    {
+        return DB::transaction(function () use ($accountId): bool {
+            $rows = AccountAdministration::lockAdministrators($accountId);
+            $user = $rows->firstWhere('id', $accountId);
+            if (! $user instanceof User || ! $user->isActive()) {
+                return true;
+            }
+            // im neuen Modell sperrt es sofort; den Ausfall des letzten Organisations-Admins meldet das Modell (Core E69)
+            if (! RoleModel::active() && $user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
+                return false;
+            }
+            $user->forceFill(['disabled_at' => now()])->save();
+            app(AccountAdministration::class)->endSessions($user);
+            RoleRequests::expireRequestedBy($user);
+            AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER]);
+            Mail::to($user->email)->queue((new AccountNoticeMail('ident_disabled', $user->name))->afterCommit());
+
+            return true;
+        });
+    }
+
+    /**
+     * Meldung zurückhalten. Der Fehler sorgt dafür, dass Ident es erneut versucht; er rollt die Transaktion des Empfangs
+     * zurück, darum folgen Sperre und Vermerk erst nach der Antwort (Auflage 1298).
+     */
+    private static function hold(string $accountId, string $kind): never
+    {
+        app()->terminating(fn () => IdentHeld::report($accountId, $kind));
+
+        throw new RuntimeException('Schutzregel hält die Meldung von Ident zurück.');
+    }
+
+    private static function user(Authenticatable $account): User
+    {
+        return $account instanceof User ? $account : throw new LogicException('Kein Konto der Registry.');
+    }
+}

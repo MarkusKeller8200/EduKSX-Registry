@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
+use App\Escola\EscolaSession;
+use App\Http\Controllers\Controller;
+use App\Http\Middleware\RequireIdentLogin;
+use App\Models\User;
+use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Auth\LocalLogin;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\FederatedLogin;
+use EduKSX\Core\Federation\Federation;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+
+/**
+ * Eigene Verknüpfung mit EduKSX-Ident (#430): ansehen und lösen. Anmeldung, Rückkehr und Bestätigung sind Routen von
+ * eduksx/core. Lösen geht auch bei ausgeschalteter Anbindung; das Passwort bleibt immer als Anmeldung.
+ */
+class IdentController extends Controller
+{
+    public function show(Request $request): Response
+    {
+        $user = $this->account($request);
+        abort_unless(IdentLinks::visible($user), 404);
+
+        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user), 'rolesFromIdent' => IdentRoles::enabled() || IdentRoles::broken(), 'dormant' => IdentLinks::dormant($user)]);
+    }
+
+    public function unlink(Request $request, EscolaSession $escola): SymfonyResponse
+    {
+        $user = $this->account($request);
+        $viaIdent = IdentLogin::session($request);
+        abort_unless(IdentLinks::dissolve($user, new Actor('user', $user->id), $viaIdent ? null : $request->session()->getId()), 404);
+        if ($viaIdent) {
+            // die laufende Sitzung stammt aus der gelösten Verknüpfung (KONZEPT-ANMELDUNG §4a, VK5)
+            $escola->end($request, 'registry_logout');
+            $response = IdentLogin::logout($request);
+            if (! $request->session()->has('status')) {
+                $request->session()->flash('status', 'Verknüpfung mit EduKSX-Ident gelöst. Sie sind abgemeldet.');
+            }
+
+            return $response;
+        }
+
+        // ohne Verknüpfung und Anbindung gibt es die Seite nicht mehr
+        return (IdentLinks::visible($user) ? redirect()->route('ident.show') : redirect()->route('start'))
+            ->with('status', 'Verknüpfung mit EduKSX-Ident gelöst.');
+    }
+
+    /** Grund, weshalb die Rechte fehlen, mit dem Weg zur Anmeldung ({@see RequireIdentLogin}). */
+    public function required(Request $request): Response|RedirectResponse
+    {
+        $reason = RequireIdentLogin::reason($request);
+
+        return $reason === null ? redirect()->route('login.target')
+            : Inertia::render('auth/ident-noetig', ['reason' => $reason, 'available' => IdentRoles::loginOpen()]);
+    }
+
+    /** Zur Anmeldung bei Ident wechseln: Die laufende Sitzung endet zuerst, eine angemeldete Sitzung wechselt nie die Quelle. */
+    public function switch(Request $request, EscolaSession $escola): SymfonyResponse
+    {
+        $user = $this->account($request);
+        abort_unless(IdentRoles::loginOpen() && RequireIdentLogin::reason($request) !== null, 404);
+        $escola->end($request, 'registry_logout');
+        IdentClaims::forget($request);
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        LocalLogin::log('session.logout', $user->organization_id, new Actor('user', $user->id));
+
+        return Inertia::location(route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]));
+    }
+
+    /** Auf der Bestätigungsseite abbrechen: nichts verknüpfen und bei Ident abmelden (geteiltes Gerät). */
+    public function abort(Request $request): SymfonyResponse
+    {
+        if (FederatedLogin::pending($request) === null) {
+            return redirect()->route('login');
+        }
+        $request->session()->put(Federation::SESSION_PROVIDER, IdentLogin::PROVIDER);
+
+        return IdentLogin::logout($request);
+    }
+
+    private function account(Request $request): User
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user : abort(403);
+    }
+}

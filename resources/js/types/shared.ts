@@ -4,8 +4,10 @@ import type { AppFooterProps } from '@eduksx/ui';
 export type SharedProps = {
     name: string;
     auth: {
-        user: { name: string; role: string };
+        user: { name: string };
         can: Record<string, boolean>;
+        /** Seite «Anmeldung mit EduKSX-Ident» im Personenmenü (#430) */
+        ident?: boolean;
     } | null;
     flash: { status: string | null };
     /** Fusszeile (#93): Angaben für `AppFooter` aus `@eduksx/ui`, ohne Personendaten. */
@@ -18,6 +20,8 @@ export type SharedProps = {
         build: string | null;
         roleLabel: string;
     } | null;
+    /** Änderung am E-Mail-Versand (#322): nur für die zweite Stelle, sonst null */
+    mailNotice?: string | null;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
     testMode?: {
         tester: string;

@@ -278,7 +278,7 @@ final class RegistrySettings
         $settings->define(self::SCHOOL_HEAD_EMAIL, [
             'type' => 'email', 'label' => 'Funktionsadresse der Schulleitung', 'group' => self::GROUP_ADDRESSES,
             'default' => fn (): string => (string) config('registry.accounts.school_head_email', ''),
-            'hint' => 'Erhält eine Mitteilung, wenn jemand eine sensible Rolle (z. B. Administration, Schulleitung) beantragt oder erhält. Nur Funktionsadresse. Leer = nur die betroffene Person erhält eine Mail, die Oberfläche warnt. Früher REGISTRY_SCHOOL_HEAD_EMAIL.',
+            'hint' => 'Erhält eine Mitteilung, wenn jemand eine sensible Rolle (z. B. Administration, Schulleitung) beantragt oder erhält; mit Rollen aus EduKSX-Ident auch Anfragen für ein Zweitgespräch, wenn niemand sonst sicher zuständig ist. Nur Funktionsadresse. Leer = nur die betroffene Person erhält eine Mail, die Oberfläche warnt. Früher REGISTRY_SCHOOL_HEAD_EMAIL.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [

@@ -2,6 +2,13 @@
 
 namespace App\Providers;
 
+use App\Access\AccessReviewNotice;
+use App\Access\AccountDeletion;
+use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentConnection;
+use App\Access\Ident\IdentRoles;
+use App\Access\RoleModel;
+use App\Access\RoleTakeover;
 use App\Data\RegistryDataClasses;
 use App\Demo\DemoMode;
 use App\Demo\DemoRateLimiter;
@@ -19,12 +26,14 @@ use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
-use EduKSX\Core\Access\Abilities;
+use EduKSX\Core\Access\RoleTakeoverSource;
 use EduKSX\Core\Data\DataClasses;
+use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
@@ -39,6 +48,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
@@ -51,6 +61,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        RoleModel::apply();   // vor den Routen und dem Zeitplan des Core
+        IdentConnection::dropInvalid();
+        IdentRoles::apply();
+        $this->app->bind(RoleTakeoverSource::class, RoleTakeover::class);   // eduksx:rollen-uebernehmen (#322 M10)
+
+        // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit
+        // gelesen, nicht aus dem Zwischenspeicher der Einstellungen
+        $stream = getenv('LOG_STDERR_STREAM');
+        if (is_string($stream) && preg_match('#^php://fd/[3-9]$#', $stream) === 1) {
+            config(['logging.channels.stderr.handler_with.stream' => $stream]);
+        }
+
         // PDF-Schriften für TCPDF 7 (tc-lib-pdf) aus dem Repository, damit kein Schriften-Build nötig ist (#174)
         if (! defined('K_PATH_FONTS')) {
             define('K_PATH_FONTS', resource_path('fonts/pdf').DIRECTORY_SEPARATOR);
@@ -121,8 +143,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(fn (JobExceptionOccurred $event) => JobOrganization::leave($event->job));
         Event::listen(fn (JobFailed $event) => JobOrganization::leave($event->job));
 
+        AccessReviewNotice::register();
+
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());
+        DataClasses::define(RegistryDataClasses::missingInCore());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
         // Demo-Einstieg (#162, #240, Auflage 827): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 300 je Stunde
@@ -166,12 +191,25 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(600)->by('parent-access-all'),
         ]);
 
-        // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
-        Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
+        // Rechte (#322): heutige Rollen aus users.role oder Zuweisungen des Core, je nach REGISTRY_ACCESS_CORE
+        RoleModel::register();
+
+        // Halt im Sicherheitsprotokoll (#415): wer auf den Seiten des Core handelt und welche Rollen dort wählbar sind
+        AuditHoldArea::register();
+        // auch die Befehle des Core halten den ersten Stand des Manifests nur mit REGISTRY_ACCESS_CORE=aus fest (1367)
+        Event::listen(function (CommandStarting $event): void {
+            if (in_array($event->command, ['eduksx:erster-admin', 'eduksx:manifest-freigeben'], true) && ($problem = RoleModel::baselineProblem()) !== null) {
+                throw new RuntimeException($problem);
+            }
+        });
+        ErasureRegister::onApply(AccountDeletion::REGISTER_KIND, AccountDeletion::reapply(...));   // #436
+
+        // Anmeldung mit EduKSX-Ident, Sperren und Löschungen von dort (#430)
+        IdentConnection::register();
 
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
-        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
+        Gate::before(fn (mixed $user, string $ability): ?bool => self::abilityOffered($ability) ? null : false);
 
         // E-Mail-Versand (#107, #108): eine Standard-Verbindung versendet erst, wenn sie mit einer Testmail geprüft ist;
         // bis dahin bleibt der Mailer aus MAIL_* massgebend (MailRouting). Nach dem Übernehmen durch eduksx/core – vor
@@ -244,5 +282,11 @@ class AppServiceProvider extends ServiceProvider
         }
 
         return array_values(array_unique($paths));
+    }
+
+    /** Gibt es dieses Recht in dieser Umgebung? developer.read nie in Produktion (AD12). */
+    public static function abilityOffered(string $ability): bool
+    {
+        return $ability !== 'developer.read' || app()->environment(self::DEVELOPER_ENVIRONMENTS);
     }
 }

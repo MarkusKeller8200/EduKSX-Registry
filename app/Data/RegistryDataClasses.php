@@ -19,6 +19,17 @@ final class RegistryDataClasses
 
     private const X = DataClass::Secret;
 
+    /**
+     * Spalten aus Tabellen des Core, die dort noch keine Einstufung haben (Core 0.12.0-beta.2). Getrennt von `map()`,
+     * weil Zweck und Frist dieser Tabellen der Core führt. Entfällt, sobald der Core sie nachträgt.
+     *
+     * @return array<string, array<string, DataClass>>
+     */
+    public static function missingInCore(): array
+    {
+        return ['access_rest_register' => ['pending_reason' => self::I]];
+    }
+
     /** @return array<string, array<string, DataClass>> */
     public static function map(): array
     {
@@ -41,8 +52,34 @@ final class RegistryDataClasses
                 // Zusatzrolle «Auskunft» (#23, Auflage 949): nur Zeitpunkt der Zuweisung
                 'subject_access_at' => self::I,
                 'protected_until' => self::I,
+                // von Ident gemeldet; Antrag auf Löschung mit Geschäftsnummer (#436)
+                'ident_held' => self::I,
+                'ident_held_at' => self::I,
+                'deletion_requested_at' => self::I,
+                'deletion_requested_by_id' => self::I,
+                'deletion_reference' => self::I,
+                'protected_at' => self::I,
                 'is_test_persona' => self::I,
                 'sending_municipality_id' => self::I,
+            ],
+            // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)
+            'identity_links' => [
+                'id' => self::I,
+                'issuer' => self::I,
+                'subject' => self::P,
+                'account_id' => self::I,
+                'tenant_id' => self::P,
+                'object_id' => self::P,
+                'linked_at' => self::I,
+            ],
+            // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336): keine Kennung aus Ident
+            'identity_link_blocks' => [
+                'id' => self::I,
+                'account_id' => self::I,
+                'issuer' => self::I,
+                'blocked_at' => self::I,
+                'released_until' => self::I,
+                'unclear_since' => self::I,
             ],
             // Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Personendaten Mitarbeitende wie
             // users.name; Notiz ohne Angaben zu Kindern, Gesundheit oder Beurteilungen (Auflage 431)
@@ -87,6 +124,7 @@ final class RegistryDataClasses
                 'requested_by_id' => self::I,
                 'status' => self::I,
                 'decided_by_id' => self::I,
+                'decider_deleted' => self::I,
                 'decided_at' => self::I,
                 'expires_at' => self::I,
                 'lock_version' => self::I,

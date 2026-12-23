@@ -136,11 +136,11 @@ final class SchoolFormSettingTest extends TestCase
             /** @var list<string> */
             public array $calls = [];
 
-            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): string
+            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true): string
             {
                 $this->calls[] = 'form:'.($withSocialSecurityNumber ? 'ahv' : 'ohne-ahv');
 
-                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite);
+                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite, $withProtected);
             }
 
             public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true, ?string $password = null): string

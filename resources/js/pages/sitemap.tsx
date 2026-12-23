@@ -36,9 +36,9 @@ export default function Sitemap() {
     const sections = useMemo(
         () => [
             ...buildSitemap(primary ? primaryNav() : sekNav(can, features)),
-            ...extraSections(can),
+            ...extraSections(can, auth?.ident),
         ],
-        [can, primary, features],
+        [can, primary, features, auth?.ident],
     );
     const counts = countSitemap(sections);
     const [query, setQuery] = useState('');

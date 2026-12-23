@@ -3,10 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
+use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentRoles;
+use App\Access\RoleModel;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +19,7 @@ use Illuminate\Support\Str;
  * Lokales Konto der Verwaltung Sek anlegen bzw. zurücksetzen (Entscheid U6). Gibt ein einmaliges Passwort aus; den
  * zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Keine Registrierung über die Oberfläche.
  * Sensible Rollen (school_head, special_needs, secretariat) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
- * Geschäftsnummer, keine Namen); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
+ * Geschäftsnummer, keine Namen), ebenso Konten mit einer Zuweisung für den Halt im Sicherheitsprotokoll (#415); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
  * (Administration › Einstellungen «Erlaubte Domains der Schule», #320). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
  */
 class CreateAccountCommand extends Command
@@ -26,7 +29,7 @@ class CreateAccountCommand extends Command
         {--name= : Anzeigename (Vorgabe: Teil vor dem @)}
         {--rolle=reader : reader, editor, admin, school_head, special_needs oder secretariat}
         {--zuruecksetzen : Bestehendes Konto: neues Passwort, zweiten Faktor neu einrichten}
-        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs und secretariat)}';
+        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs, secretariat und Konten mit Zuweisung für den Halt)}';
 
     protected $description = 'Lokales Konto der Verwaltung anlegen oder zurücksetzen (einmaliges Passwort, TOTP beim ersten Anmelden)';
 
@@ -34,6 +37,12 @@ class CreateAccountCommand extends Command
     {
         $email = Str::lower(trim($this->text($this->argument('email'))));
         $role = $this->text($this->option('rolle'));
+        $assigned = RoleModel::active();   // Rechte geben nur die Zuweisungen (#322 M18)
+        if ($assigned && $role !== 'reader') {
+            $this->error('--rolle gibt es nicht mehr. '.RoleModel::moved().' Ohne Organisations-Admin siehe DEPLOY.md.');
+
+            return self::FAILURE;
+        }
         $validator = Validator::make(['email' => $email, 'role' => $role], [
             'email' => ['required', 'email', 'max:254'],
             'role' => ['required', 'in:'.implode(',', User::STAFF_ROLES)],
@@ -72,8 +81,13 @@ class CreateAccountCommand extends Command
             return self::FAILURE;
         }
 
-        $password = $this->newPassword();
         $user = User::query()->where('email', $email)->first();
+        if ($user === null && IdentRoles::leads()) {
+            $this->error(IdentRoles::GRANTED_THERE);   // Ausnahme für die Notfallkonten folgt mit Paket D (#432 R21)
+
+            return self::FAILURE;
+        }
+        $password = $this->newPassword();
 
         if ($user !== null) {
             if (! $this->option('zuruecksetzen')) {
@@ -81,21 +95,28 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
+            if (mb_strlen($mandate) < 3 && AuditHoldArea::assigned($user)) {
+                $this->error('Dieses Konto hat eine Zuweisung für den Halt im Sicherheitsprotokoll. Dafür ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
+
+                return self::FAILURE;
+            }
             $previousRole = $user->role;
+            $role = $assigned ? $previousRole : $role;
+            $renewed = $previousRole !== $role || RoleModel::dormant($user);
             $user->forceFill([
                 'password' => $password,
                 'role' => $role,
-                'role_changed_at' => $previousRole !== $role ? now() : $user->role_changed_at,
+                'role_changed_at' => $renewed ? now() : $user->role_changed_at,
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,
                 'two_factor_recovery_codes' => null,
                 'two_factor_last_step' => null,
                 'disabled_at' => null,
             ])->save();
-            LocalLogin::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], 'registry:konto-anlegen');
-            LocalLogin::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], 'registry:konto-anlegen');
-            if ($previousRole !== $role) {
-                LocalLogin::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
+            AccountLog::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
+            AccountLog::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
+            if ($renewed) {
+                AccountLog::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
             }
             $this->info('Konto zurückgesetzt.');
         } else {
@@ -108,11 +129,11 @@ class CreateAccountCommand extends Command
                 'role' => $role,
                 'role_changed_at' => now(),
             ])->save();
-            LocalLogin::log('account.created', $user->organization_id, null, ['user_id' => $user->id, 'role' => $role], $this->reason($mandate));
+            AccountLog::log('account.created', $user->organization_id, null, ['user_id' => $user->id, 'role' => $role], $this->reason($mandate));
             $this->info('Konto angelegt.');
         }
 
-        $this->line('Rolle: '.$role);
+        $this->line($assigned ? 'Ohne Rechte, bis eine Funktion zugewiesen ist. '.RoleModel::moved() : 'Rolle: '.$role);
         $this->line('Einmaliges Passwort (wird nur jetzt angezeigt): '.$password);
         $this->line('Beim ersten Anmelden unter /anmelden richtet die Person den zweiten Faktor (TOTP) ein.');
 

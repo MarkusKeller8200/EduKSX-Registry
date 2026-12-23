@@ -124,7 +124,7 @@ final class AdminOverviewTest extends TestCase
         $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('auth.can', fn ($can): bool => ($can['administration.access'] ?? null) === true
                 && ($can['users.manage'] ?? null) === true
-                && ($can['transition_students.read_ahv'] ?? null) === false
+                && ($can['transition_students.read_ahv_sensitive'] ?? null) === false
                 && ($can['transition_students.read_special_needs'] ?? null) === false));
     }
 

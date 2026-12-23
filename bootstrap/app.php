@@ -8,9 +8,12 @@ use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
 use App\Http\Middleware\UseDemoSandbox;
+use App\Support\DatabaseErrors;
+use EduKSX\Core\Http\Middleware\ResolveIdentClaims;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
@@ -48,8 +51,12 @@ return Application::configure(basePath: dirname(__DIR__))
             UseDemoSandbox::class,
             // Sitzungsdauer nach AN5: Verwaltung 30 Minuten Leerlauf, absolut 12 Stunden (eduksx.auth.admin_paths)
             SessionTimeout::class,
+            // Rechte aus dem Token von EduKSX-Ident (#432): ohne eine solche Sitzung ohne Wirkung
+            ResolveIdentClaims::class,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)
             TestModeGuard::class,
+            // ohne Anmeldung über EduKSX-Ident keine Rechte: Grund statt leerer Seiten (#432)
+            RequireIdentLogin::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
@@ -79,6 +86,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // API: Fehler als application/problem+json mit code und request_id aus eduksx/core (API-Standard A6)
         Problem::register($exceptions);
+        $exceptions->report(DatabaseErrors::report(...));   // nie die Werte aus der Abfrage (#441)
 
         // Falsche Adresse (#308): freundliche Seite mit Weiterleitung zur Startseite statt der nackten 404-Seite
         $exceptions->respond(NotFoundPage::respond(...));

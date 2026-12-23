@@ -364,6 +364,19 @@ final class EscolaBatchTest extends TestCase
         $this->assertSame(2, $this->realUploads());
     }
 
+    /** Ohne Recht auf Nationalität und Erstsprache bleibt das Kind übersprungen (#322, Auflage 1357). */
+    public function test_ohne_recht_fuer_das_formular_uebersprungen(): void
+    {
+        $this->twoReady();
+        $this->signIn('admin');
+        $this->escolaLogin();
+        $batch = $this->start();
+        $roles = (array) config('eduksx.access.roles');
+        config(['eduksx.access.roles' => array_map(fn (mixed $rights): array => array_values(array_diff((array) $rights, ['transition_students.read_protected'])), $roles)]);
+        $this->step($batch, $this->student)->assertOk()->assertJsonPath('outcome', 'skipped')->assertJsonPath('error_code', 'form_right_missing')->assertJsonPath('fatal', false);
+        $this->assertSame([], $this->fake->uploads);
+    }
+
     public function test_teilweise_uebertragen_wenn_zweites_dokument_scheitert(): void
     {
         $this->twoReady();

@@ -1,10 +1,11 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Alert } from '@eduksx/ui';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import DeletionRequestTable from '@/components/deletion-request-table';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
-import type { RoleRequestRow } from '@/types/accounts';
+import type { DeletionRequestRow, RoleRequestRow } from '@/types/accounts';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -15,9 +16,11 @@ import type { SharedProps } from '@/types/shared';
  */
 export default function RoleRequests({
     openRequests,
+    deletionRequests,
     requestDays,
 }: {
     openRequests: RoleRequestRow[];
+    deletionRequests: DeletionRequestRow[];
     requestDays: number;
 }) {
     const { errors } = usePage<
@@ -33,6 +36,9 @@ export default function RoleRequests({
             {errors.request ? (
                 <Alert variant="destructive">{errors.request}</Alert>
             ) : null}
+            {errors.deletion ? (
+                <Alert variant="destructive">{errors.deletion}</Alert>
+            ) : null}
             <PageSection
                 title="Offene Anträge"
                 description={`Anträge auf Administration und sensible Rollen gelten erst, wenn eine zweite berechtigte Person sie innert ${requestDays} Tagen bestätigt. Bestätigen und Ablehnen verlangen eine frische Bestätigung mit dem zweiten Faktor.`}
@@ -45,6 +51,17 @@ export default function RoleRequests({
                     />
                 </TablePanel>
             </PageSection>
+            {deletionRequests.length > 0 ? (
+                <PageSection
+                    title="Löschung von Konten"
+                    description={`Gesperrte Konten mit erweiterten Rechten werden erst gelöscht, wenn eine zweite berechtigte Person es innert ${requestDays} Tagen bestätigt.`}
+                    panel={false}
+                >
+                    <TablePanel>
+                        <DeletionRequestTable requests={deletionRequests} />
+                    </TablePanel>
+                </PageSection>
+            ) : null}
         </AdministrationLayout>
     );
 }

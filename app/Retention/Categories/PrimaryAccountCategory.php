@@ -3,6 +3,8 @@
 namespace App\Retention\Categories;
 
 use App\Access\AccountDeletion;
+use App\Access\AccountLog;
+use App\Access\AccountRights;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\OrganizationRetentionCategory;
@@ -10,7 +12,6 @@ use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -85,8 +86,8 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     private function candidates(CarbonImmutable $asOf): ?Builder
     {
         // ausdrücklich nur die eigene Schule, nicht nur über den globalen Scope
-        $query = User::query()->where('organization_id', Organization::id())
-            ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->where('is_test_persona', false)
+        $query = AccountRights::primaryOffices()->where('organization_id', Organization::id())
+            ->where('is_test_persona', false)
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf));
         if (! $this->lock) {
             $before = $asOf->subMonths(RetentionDates::int('primary_delete_months_after_login', 12));
@@ -111,7 +112,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
      */
     private static function shielded(User $user, CarbonImmutable $asOf): bool
     {
-        return in_array($user->role, User::ESCALATING_ROLES, true) || $user->role === User::TEST_ALL
+        return AccountRights::isElevated($user)
             || ($user->protected_until !== null && $user->protected_until->gt($asOf));
     }
 
@@ -135,7 +136,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     {
         $user->forceFill(['disabled_at' => now()])->save();
         self::endSessions($user);
-        SecurityLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention']);
+        AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention']);
     }
 
     private function erase(User $user): void

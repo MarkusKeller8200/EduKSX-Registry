@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
@@ -15,7 +16,6 @@ use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -120,7 +120,7 @@ class AllocationController extends Controller
             'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round),
             // fehlende Unterschriften der Eltern je Klasse (#326, U69): nur Zahlen, keine Namen
             'signatures' => $round === null ? null : $this->signatureProps($round, $reminders),
-            'can_remind' => Gate::forUser($user)->allows('invitations.write'),
+            'can_remind' => AccountRights::has($user, 'invitations.write'),
         ]);
     }
 

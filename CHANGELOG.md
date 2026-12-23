@@ -8,6 +8,32 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Gesperrte Konten löschen (#436):** Ein seit 30 Tagen gesperrtes Konto der Verwaltung Sek lässt sich unter
+  Administration › Benutzer nach Prüfung löschen, mit Geschäftsnummer und Mitteilung an die Schulleitung. Konten mit
+  erweiterten Rechten löscht nur eine zweite berechtigte Person. In EduKSX-Ident gelöschte Konten lassen sich hier auch
+  behalten. Nachweise im Sicherheitsprotokoll bleiben ohne Kennung lesbar. Neue Mailvorlage «Löschung eines Kontos»,
+  Migration `2026_12_23_000300`. Auflagen 1296, 1297, 1312, 1339–1346.
+- **Anmeldung mit EduKSX-Ident für bestehende Konten (#430):** ab Werk ausgeschaltet, Einrichtung in `DEPLOY.md`. Konten
+  der Verwaltung Sek verknüpfen sich einmal mit Passwort und Code; danach gilt die Anmeldung über Ident, der eigene zweite
+  Faktor bleibt Pflicht. Verknüpfung ansehen und lösen im Personenmenü. Eine Sperre aus Ident sperrt das Konto; eine
+  Löschung sperrt es und wird unter Administration › System gemeldet, gelöscht wird nichts von selbst (#436). Vier Migrationen
+  aus Core, nur neue Tabellen (`2026_11_14_000100`, `2026_12_18_030000`, `2026_12_18_040000`; `2026_12_22_000200` für
+  spätere Abmeldungen von Ident ist noch ungenutzt, #434). Auflagen 1295–1312.
+- **Rollen aus EduKSX-Ident vorbereitet (#432):** Mit Ident gelten je Sitzung nur die Rollen und der zweite Faktor von
+  dort. Wer sich trotz Verknüpfung mit dem Passwort anmeldet, sieht den Grund und den Weg zur Anmeldung mit Ident.
+  Funktionen vergibt dann nur Ident; ruhende stehen auf der eigenen Seite. Schalter `REGISTRY_IDENT_ROLES`, ab Werk aus und
+  mit echten Daten noch gesperrt; ohne Ident ändert sich an den Rechten nichts. Das Manifest erhält die Rolle `audit_hold` ohne
+  Rechte: Wo das neue Rollenmodell schon freigegeben ist, lassen sich die meisten Funktionen erst nach einer neuen Freigabe
+  wieder vergeben; bestehende bleiben. Auflagen 1380–1387.
+- **Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe (#442):** Löst die Administration eine Verknüpfung, setzt sie den
+  zweiten Faktor zurück oder ändert sie die E-Mail-Adresse, verknüpft die Person erst nach einer Freigabe neu (7 Tage
+  gültig). Lösen und freigeben unter Administration › Benutzer, nie am eigenen Konto; geschützte Konten mit
+  `registry:ident-freigeben`. Die Person erhält je eine Mitteilung. Auflagen 1335, 1336.
+- **Halt im Sicherheitsprotokoll (#415):** Bei Vorfall, Gesuch oder Verfahren nehmen zwei Personen der Schule benannte
+  Einträge von der Löschung aus. Neues Menü «Sicherheitsprotokoll» mit «Halt», «Zuweisungen» und «Überprüfung» (Seiten
+  aus Core), sichtbar nur mit einer Zuweisung; bestehende Rollen bleiben unverändert. Sieben Migrationen aus Core 0.9/0.10
+  (`2026_12_18_000100` bis `000400`, `000600`, `000700`, `004000`). In Produktion erst mit
+  `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; Einrichtung in `DEPLOY.md`. Auflagen 1286, 1288–1294.
 - **Alle Sitzungen beenden (#408):** Notfallbefehl `registry:sitzungen-beenden`. Ohne `--ausfuehren` nur Vorschau mit
   Anzahlen, ausführen mit Vorfallnummer (`--grund`). Offene Passwort-Links und Einmalcodes der Klassenlehrpersonen
   gelten danach nicht mehr. Ablauf in `DEPLOY.md` «Alle Sitzungen beenden».
@@ -29,12 +55,64 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Rollenmodell der Plattform, Paket 1 (#322):** Das neue Berechtigungsmanifest liegt bereit und wirkt noch nicht. Schon
+  jetzt heisst das Recht für die AHV-Nummer `transition_students.read_ahv_sensitive`, und die Importdateien für CMI und
+  Escola verlangen zusätzlich `transition_students.export_ahv_sensitive`. Wer was darf, ändert sich nicht.
+- **Rollenmodell der Plattform, Paket 2 (#322):** Eine einzige Stelle beantwortet, welche Rechte ein anderes Konto hat und
+  welche Menüpunkte und Knöpfe erscheinen. Gesperrte Konten haben dort keine Rechte. An den Seiten ändert sich nichts.
+- **Rollenmodell der Plattform, Paket 3 (#322):** Neuer Schalter `REGISTRY_ACCESS_CORE` mit den Stellungen `aus` (Vorgabe),
+  `vorbereiten` und `ein`; Administration › System zeigt Stellung und fehlende Voraussetzungen. Im neuen Modell steht
+  jeder Zugriff auf heikle Angaben im Sicherheitsprotokoll. Es startet erst mit dem Umschalten (Paket 4), bis dahin gelten
+  in jeder Stellung die bisherigen Rollen. Nationalität und Erstsprache haben ein eigenes Recht, die Importdateien für CMI
+  und Escola verlangen eigene Rechte für besondere Angaben, Nationalität und Erstsprache. Wer was darf, ändert sich nicht.
+  Auflagen 1351, 1354–1359.
+- **Rollenmodell der Plattform, Paket 4a (#322):** Signierte und eingescannte Formulare, ihre Kopien in der Auskunft und die
+  Übertragung nach Escola (auch der Probelauf) verlangen zusätzlich das Recht «Nationalität und Erstsprache lesen»; wer
+  es heute für die Formulare braucht, hat es schon. Im neuen Modell sehen Technik und Benutzerverwaltung keine Zahlen zu
+  Klassen und Kindern und im Mail-Protokoll weder Empfänger noch Art und Uhrzeit. Änderungen am Mailversand (auch
+  Vorlagen, Signatur, erlaubte Domains und die Adresse selbst) gehen per Mail an die Funktionsadresse der Schulleitung. Lässt sich ein Zugriff nicht festhalten, brechen Auskunft und Formular-PDF mit einer
+  Meldung ab. Auflagen 1330, 1354, 1357, 1359, 1361–1363.
+- **Rollenmodell der Plattform, Paket 4b Teil 1 (#322):** Mit `REGISTRY_ACCESS_CORE=vorbereiten` lassen sich die neuen
+  Funktionen vor dem Umschalten vergeben: neue Seiten «Vorschläge», «Zuordnung» und «Freigabe» im Menü
+  «Sicherheitsprotokoll», Befehl `eduksx:rollen-uebernehmen` für Vorschläge aus den bisherigen Rollen, Mitteilung an Person
+  und Schulleitung bei Funktionen mit erweiterten Rechten (Mailvorlage «Funktion zugewiesen oder entzogen»). Nach dem
+  Entzug bleibt ein Konto 24 Stunden geschützt, neu auch bei den Rollen für den Halt. Es gelten weiter die bisherigen
+  Rollen. Zwei Migrationen aus Core (`2026_12_18_001000`, `2026_12_18_002000`), Ablauf in `DEPLOY.md`. Auflagen 1325,
+  1326, 1328, 1364–1370. Neue Zuweisungen prüfen jetzt auch den Testmodus: Testpersonen handeln nur für Testpersonen.
+- **Rollenmodell der Plattform, Paket 4b Teil 2 (#322):** Befehl `registry:rollenmodell` prüft, ob die Registry auf die
+  Zuweisungen umschalten kann, schaltet mit Auftrag um und schliesst den Rückweg ab. Nach dem Umschalten geben nur noch
+  Zuweisungen Rechte: Rollen ändern, Rollenanträge, «Auskunft» und «Admin setzen» bei Primar-Personen sind zu, offene
+  Anträge verfallen. Nach dem Rückweg gelten bisherige Rollen nur, soweit ihre Zuweisungen bestätigt sind. Ab Werk ändert
+  sich nichts. Ablauf in `DEPLOY.md`. Auflagen 1325–1327, 1358, 1368, 1371–1373.
+- **Rollenmodell der Plattform, Paket 4b Teil 3 (#322):** Schulpräsidium und Datenverantwortung vergibt nach der Freigabe
+  der Rechte niemand mehr allein. Die Schulleitung erhält beim Umschalten und beim Rückweg eine Mail. Ändert die Technik
+  den E-Mail-Versand, steht das 30 Tage lang auch als Hinweis in der Registry. Nicht verschickte Mitteilungen zu
+  überfälligen Zuweisungen holt `registry:mitteilungen-nachholen` täglich nach. Testpersonen haben feste Funktionen.
+  Eine Rückstellung ohne Abschluss meldet die Registry der Schulleitung, und bis zum Abschluss vergibt niemand Funktionen.
+  Unabhängig von `REGISTRY_ACCESS_CORE` gilt: Die Scan-Liste prüft das Recht für das Formular ZE2 bei jedem Öffnen neu,
+  Mitteilungen zu den Zuweisungen für den Halt werden nachgeholt, und Testpersonen ändern keine Zuweisungen echter Konten.
+  Auflagen 1354, 1360, 1362, 1368, 1373–1376.
+- **Mail bei fälligen Überprüfungen (#425):** Offene jährliche Überprüfungen meldet eine Mail an die Organisations-Admins,
+  überfällige Überprüfungen und Halte sowie die Sperre des letzten Organisations-Admins an Schulpräsidium,
+  Informationssicherheit und Datenschutz. Offene Überprüfungen kommen höchstens einmal je Woche. Ohne zuständige Person geht sie an die
+  Funktionsadresse der Schulleitung. Sie nennt weder Namen noch Kennung oder Geschäftsnummer. Auflagen 1294, 1360.
 - **Eine Demo statt Schulungs-Instanz (#242, KONZEPT-ADMIN AD29):** `registry-demo.eduksx.ch` ersetzt
   `registry-schulung` und `registry-demo-test`. Demo-Modus und geführter Rundgang bleiben gleich, am Code ändert sich
   nichts. Ablauf in `DEPLOY.md`.
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **`eduksx/core` 0.12.0-beta.2 (#432):** Voraussetzung für Rollen aus EduKSX-Ident. Zwei Migrationen
+  (`2026_12_23_000100_add_source…`, `2026_12_23_000200_add_dormancy…`) trennen den Sperrstand nach Herkunft und bereiten
+  ruhende Zuweisungen vor; sie müssen mit dem Update laufen. Für die Bedienung ändert sich nichts. Nach dem Update geht es
+  nicht auf ein älteres Image zurück, nur mit der Sicherung davor.
+- **`eduksx/core` 0.11.0 (#420):** Zwei neue Migrationen für das Sicherheitsprotokoll
+  (`2026_12_21_000200_add_ref_salts_to_security_events`, `2026_12_22_000100_complete_security_log_columns`), dazu die
+  angepassten Fassungen von `2026_12_18_000500` und `000800`; bestehende Einträge und ihre Kette bleiben gleich. Wird ein
+  Konto gelöscht, lässt sich sein Pseudonym im Protokoll nicht mehr nachrechnen. Die täglichen Löschläufe des Core (Sicherheitsprotokoll, Mail-Protokoll)
+  brechen nicht mehr ab und holen beim ersten Lauf nach, was inzwischen fällig ist. Ein Konto hat höchstens eine
+  Verknüpfung mit EduKSX-Ident (`2026_12_23_000100`, `2026_12_23_000200`); nach dem Einspielen alle
+  Sitzungen beenden (`DEPLOY.md`).
 - **`eduksx/core` 0.10.0 (#407):** Neue Migration `2026_12_19_000100_add_erasable_to_security_events` aus Core: zwei
   leere Spalten in `security_events`, bestehende Einträge und ihre Kette bleiben unverändert. Am Baustein für
   Sicherungen ändert sich nichts (Auflage 1277 geprüft).
@@ -58,6 +136,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Meldungen geplanter Befehle im Protokoll (#441):** Was geplante Befehle protokollieren, steht jetzt im Protokoll des
+  Containers `scheduler`. Laravel verwarf es bisher. Gemeldete Datenbankfehler stehen im Protokoll nur noch mit Klasse, SQLSTATE und
+  Stelle im Code, nicht mit den Werten der Abfrage. Das Protokoll der Container ist jetzt JSON und maskiert
+  Personendaten, wie die übrigen Kanäle.
 - **Wartende Konten der Primar-Verwaltung (#417):** Klicken zwei Personen fast gleichzeitig auf «Bestätigen» und
   «Ablehnen», zählt der erste Entscheid; ein eben bestätigtes Konto wird nicht mehr gelöscht. Der tägliche Löschlauf
   prüft jedes Konto vor dem Löschen nochmals, läuft nach einem Fehler weiter und meldet ihn.

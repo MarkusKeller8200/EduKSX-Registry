@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
+use App\Escola\EscolaBatch;
 use App\Escola\EscolaClient;
 use App\Escola\EscolaException;
 use App\Escola\FakeEscolaClient;
@@ -441,6 +442,25 @@ final class EscolaTransferTest extends TestCase
         $this->assertFalse($this->fake->isActive($token));
         $this->from($this->page())->post($this->page().'/probelauf')->assertSessionHasErrors('username');
         $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.transferred', 1));
+    }
+
+    /** Das Formular zeigt Nationalität und Erstsprache: ohne deren Recht keine Übertragung (#322, Auflage 1357). */
+    public function test_formular_nur_mit_recht_auf_nationalitaet_und_erstsprache(): void
+    {
+        $this->storedDocuments();
+        $this->signIn('admin');
+        $this->linked();
+        $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk();   // gültiger Probelauf, danach fällt das Recht weg
+        /** @var array<string, list<string>> $roles */
+        $roles = config('eduksx.access.roles');
+        config(['eduksx.access.roles' => array_map(fn (array $rights): array => array_values(array_diff($rights, ['transition_students.read_protected'])), $roles)]);
+        $this->from($this->page())->post($this->page().'/uebertragen', ['confirm' => true])
+            ->assertSessionHasErrors(['transfer' => EscolaBatch::LABELS['form_right_missing']]);
+        $this->escolaLogin();
+        $this->from($this->page())->post($this->page().'/probelauf')->assertSessionHasErrors();
+        $this->assertSame([], array_filter($this->fake->uploads, fn (array $upload): bool => ! $upload['dry_run']));
+        $this->assertSame(0, EscolaTransfer::query()->where('dry_run', false)->count());
     }
 
     /** Auflage 342: abgelegter ZE2 (eigenes Dokument, #124) geht mit neutralem Dateinamen in den Ordner des Formulars. */

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Access\RoleRequests;
 use App\Jobs\Middleware\InOrganization;
 use App\Mail\SecondTalkRequestMail;
 use App\Models\EmailDispatch;
@@ -19,7 +20,7 @@ use Throwable;
 /**
  * Mitteilung über eine neue Anfrage für ein Zweitgespräch an ein Konto (#229, Auflagen 717, 719). Der Auftrag trägt nur
  * IDs. Vor dem Versand prüft er: Anfrage besteht und ist nicht erledigt, Konto aktiv und noch zuständig bzw. berechtigt
- * (SecondTalkRequests::visibleTo) – sonst wird nichts gesendet (second_talk_request.notice_skipped, nur IDs).
+ * (SecondTalkRequests::notifies) – sonst wird nichts gesendet (second_talk_request.notice_skipped, nur IDs).
  * Versandprotokoll email_dispatches «second_talk_request»: dienstliche Adresse, Zeit, Status, Versandweg, ohne Bezug
  * zum Kind.
  */
@@ -34,7 +35,8 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
     public function __construct(
         public readonly string $requestId,
         public readonly string $organizationId,
-        public readonly string $userId,
+        /** null = Adresse der Schulleitung, wenn mit Rollen aus Ident niemand bekannt ist (#432) */
+        public readonly ?string $userId,
     ) {}
 
     /** @return list<object> */
@@ -49,25 +51,27 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
         if ($request === null) {
             return;   // inzwischen gelöscht (nicht eintretend, Einschulung gelöscht)
         }
-        $user = User::query()->find($this->userId);
-        if ($request->done_at !== null || $user === null || ! SecondTalkRequests::visibleTo($user, $request->student)) {
+        $user = $this->userId !== null ? User::query()->find($this->userId) : null;
+        $email = $this->userId === null ? RoleRequests::schoolHeadAddress()
+            : ($user !== null && SecondTalkRequests::notifies($user, $request->student) ? $user->email : null);
+        if ($request->done_at !== null || $email === null) {
             $this->skip($request->done_at !== null ? 'done' : 'recipient');
 
             return;
         }
         $mail = new SecondTalkRequestMail(url('/verwaltung/zuteilung/ze2-anfragen'));
-        Mail::to($user->email)->send($mail);
-        $this->protocol($request, $user->email, 'sent', mailer: MailRouting::currentMailer($mail));
+        Mail::to($email)->send($mail);
+        $this->protocol($request, $email, 'sent', mailer: MailRouting::currentMailer($mail));
     }
 
     public function failed(?Throwable $exception): void
     {
         $request = SecondTalkRequest::query()->inOrganization($this->organizationId)->find($this->requestId);
-        $user = User::query()->inOrganization($this->organizationId)->find($this->userId);
-        if ($request === null || $user === null) {
+        $email = $this->userId !== null ? User::query()->inOrganization($this->organizationId)->find($this->userId)?->email : RoleRequests::schoolHeadAddress();
+        if ($request === null || $email === null) {
             return;
         }
-        $this->protocol($request, $user->email, 'failed', $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown');
+        $this->protocol($request, $email, 'failed', $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown');
     }
 
     private function protocol(SecondTalkRequest $request, string $email, string $status, ?string $error = null, ?string $mailer = null): void

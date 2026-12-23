@@ -9,6 +9,27 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-22 (5): Anmeldung mit EduKSX-Ident (#430)
+
+Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), Einrichtung in `DEPLOY.md`, KONZEPT-ADMIN AD31.
+
+| Punkt | Status |
+| --- | --- |
+| Etappe 1 für bestehende Konten, ab Werk aus (#430) | Im Test |
+| Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (KONZEPT-ANMELDUNG §4a VK4, #442), nötig vor dem Einschalten ausserhalb von test | Im Test |
+| Meldungen geplanter Befehle stehen im Protokoll des Containers `scheduler`; Datenbankfehler ohne Werte (#441) | Im Test |
+| Fehlgeschlagene Aufträge ohne Werte aus Datenbankabfragen speichern (#443, `triage`) | Offen |
+| Gesperrte Konten 30 Tage nach der Sperre und nach Prüfung löschen oder behalten (#436; Plan `docs/plan/PLAN-436-KONTEN-LOESCHEN-2026-12.md`; 1296, 1297, 1312, 1339–1346) | Im Test |
+| Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311); im Core seit 0.11.0-beta.3 gelöst, wirkt hier erst mit der Anbieterart `ident` (#432) | Offen |
+| Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
+| Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
+| Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben. Pakete A und B gebaut (`App\Access\Ident\IdentRoles`), Schalter `REGISTRY_IDENT_ROLES` ab Werk aus und mit echten Daten gesperrt. Ohne Zuordnung der Schule meldet sich niemand über Ident an; es fehlen der Befehl dafür mit den Notfallkonten (D) und neue Konten (C). Zuordnen erst, wenn die Primar-Konten über Ident laufen (#433). Auflagen 1313–1322, 1380–1387 | In Arbeit |
+| Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`; Testpersonen und Mitteilungen) Im Test. Vor dem Umschalten mit echten Daten offen: 1329 (Schule), 1349, 1352, 1357 (Architektur 355), 1371 und 1376 (Schule); `REGISTRY_ACCESS_CORE` höchstens auf test einschalten; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1376 | In Arbeit |
+| Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
+| Core 0.12.0-beta.2 übernommen (Voraussetzung für #432): zwei Migrationen, sonst keine Änderung für die Bedienung. Eine fertige Version der Registry erst mit der fertigen Core 0.12.0 | Im Test |
+| Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
+| «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |
+
 ## Nachtrag 2026-12-22 (4): Eine Demo «registry-demo» (#242)
 
 Entscheid Markus 22.12.2026 (AD29): Eine Demo reicht, eine Schulungsplattform braucht es nicht. `registry-demo` ersetzt
@@ -21,9 +42,11 @@ dort nicht). `registry-test` bleibt.
 | Stack und Adresse `registry-demo` (MarKusSX-Operation), gleicher Stand wie `registry-test` (Commit 1267980) | Erledigt (geprüft 22.12.2026) |
 | Im Browser geprüft: Link ab `registry-test`, Einstieg ohne Konto, erfundene Daten, Rollenwechsel, Mail im Demo-Postfach mit funktionierendem Link | Erledigt (geprüft 22.12.2026) |
 | `registry-schulung` und `registry-demo-test` samt Daten gelöscht (Freigabe durch Projektverantwortliche:r); beide Adressen antworten nicht mehr | Erledigt (22.12.2026) |
-| Sofort-Ausrollen nur noch für `eduksx-test-registry`: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS`; die Demo holt neue Images innert 10 Minuten selbst. | Erledigt (22.12.2026) |
-| Absender der Demo-Mails «EduKSX-Registry Demo» statt «Laravel»: im Stack gesetzt, auf dem Server noch nicht wirksam (Mail vom 22.12.2026, 20:03) | Im Test |
-| Rest der Testliste in #242: zweiter Browser, neue Daten nach Mitternacht, neues Test-Image kommt innert 10 Minuten auf die Demo | Offen |
+| Sofort-Ausrollen nur noch für `eduksx-test-registry`: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS` | Erledigt (22.12.2026) |
+| Absender der Demo-Mails «EduKSX-Registry Demo» statt «Laravel»: im Demo-Postfach geprüft | Erledigt (23.12.2026) |
+| Nach Mitternacht sind Eingaben weg und neue Zufallsdaten da | Erledigt (geprüft 23.12.2026) |
+| Neues Test-Image kommt innert 10 Minuten auf die Demo: **geht noch nicht.** Am 23.12.2026, 09:25 lief die Demo auf 1267980, `registry-test` auf 9e79533, obwohl `test-freigeben` um 03:39 und 04:13 lief. Ursache in MarKusSX-Operation klären | Offen |
+| Rest der Testliste in #242: zweiter Browser | Offen |
 | Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), **blockierend vor dem Echtbetrieb**; Start der Demo bis dahin befristet zugelassen (Entscheid Markus 22.12.2026); Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
 | Container-Logs der Demo höchstens 7 Tage (986): eingerichtet, erster Lauf am 24.12.2026 prüfen | Im Test |
 | Link ab Produktion, Formular «Ich habe Interesse» und Frist der Interesse-Mails (832): erst mit einer produktiven Registry | Offen |
@@ -38,8 +61,11 @@ dort nicht). `registry-test` bleibt.
 | Befehl `registry:sitzungen-beenden`, Ablauf in `DEPLOY.md` (1287) | Erledigt |
 | Auf test (Commit 1267980): Kette vor und nach der Migration gültig (29 bzw. 32 Einträge), Befehl geübt, 8 Sitzungen beendet, Browser verlangte die Anmeldung | Erledigt (22.12.2026) |
 | Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 (Operation #303) | Offen |
-| Halt im Sicherheitsprotokoll: wer setzt ihn wie, solange die Seite des Core aus ist (1286, #415) | Offen |
-| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417) | Im Test |
+| Halt im Sicherheitsprotokoll: Seiten «Halt», «Zuweisungen», «Überprüfung» des Core unter `/verwaltung/rechte`, Ablauf in `docs/DATENSCHUTZ.md`, Einrichtung in `DEPLOY.md` (AD30, 1286, 1288–1294, #415) | Erledigt (22.12.2026, von Hand auf dev noch nicht bedient) |
+| Fällige Überprüfungen von Halt und Zuweisungen per Mail melden (1294, #425), mit Paket 4a gebaut | Im Test |
+| Rollen für den Halt je Schule vergeben, in Produktion `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` (1286, 1291, #45) | Offen (vor Echtbetrieb) |
+| Bei jedem Core-Update: Positivliste in `AuditHoldPages` und Rahmen `resources/views/vendor/eduksx/access/layout.blade.php` mit dem Core abgleichen | Offen (Daueraufgabe) |
+| Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417, PR 423) | Erledigt (22.12.2026) |
 | Rechtsgrundlage der 5 Jahre mit der Datenschutzberatung (1284, #45) | Offen |
 
 ## Nachtrag 2026-12-22 (2): Core-Updates über Dependabot (#405)
@@ -49,7 +75,7 @@ dort nicht). `registry-test` bleibt.
 | Renovate entfernt, Dependabot schlägt `eduksx/core` als eigenen PR ohne Wartezeit vor (Entscheid Markus 22.12.2026) | Erledigt (22.12.2026) |
 | `eduksx/core` 0.10.0 mit Migration `2026_12_19_000100` für `security_events` (nur neue, leere Spalten; die Registry nutzt sie noch nicht), `league/commonmark` 2.11.1 (Sicherheitslücke) (#407) | Erledigt (auf test geprüft 22.12.2026) |
 | Drei Migrationen zum Sicherheitsprotokoll aus Core 0.9.0 (Auflage 1284, #410): siehe Nachtrag (3) | Erledigt |
-| Umstieg auf Core 0.11.0: Migrationen zum Sicherheitsprotokoll von Hand kopieren, `vendor:publish` legt sie sonst doppelt an (#420, wartet auf Freigabe) | Offen |
+| Umstieg auf Core 0.11.0 (#420): `^0.11.0` mit allen Migrationen der Tags Sicherheitsprotokoll und Federation. Nach dem Ausrollen auf test alle Sitzungen beenden und die Protokollkette prüfen; was der Core auf test noch nicht nachgewiesen hat, steht in EduKSX-Core #465 | Im Test |
 | Vor dem Merge eines Core-PR die Versionshinweise von Core auf Brüche und neue Migrationen prüfen, nie automatisch mergen | Offen (Daueraufgabe) |
 | Renovate-App (laut bisheriger `blueprint.toml` installiert): Zugriff entzogen, App deinstalliert (Projektverantwortliche:r) | Erledigt (22.12.2026) |
 | Sofort-Ausrollen auf test (`test-freigeben`) endete mit HTTP 403; behoben im Blueprint 0.16.0-beta.4 (my-github-blueprint #222). Lauf vom 22.12.2026: beide Stacks HTTP 200 und auf dem neuen Stand | Erledigt |

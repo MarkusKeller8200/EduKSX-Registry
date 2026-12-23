@@ -18,6 +18,9 @@ $perSchool('registry:import-aufraeumen')->hourly()->name('registry-import-stagin
 // Entschiedene Rollenanträge 1 Jahr nach Entscheid löschen (#43, Datenschutz-Register Nr. 98)
 $perSchool('registry:rollenantraege-aufraeumen')->dailyAt('03:17')->name('registry-role-requests-prune')->withoutOverlapping();
 
+// Mitteilungen zu überfälligen Zuweisungen nachholen (#322, Auflage 1360)
+$perSchool('registry:mitteilungen-nachholen', true)->dailyAt('08:05')->name('registry-review-notices-retry')->withoutOverlapping();
+
 // Unbestätigte Personen der Primar-Verwaltung nach 30 Tagen löschen (#159 Teil A, Auflage 436)
 $perSchool('registry:primar-personen-aufraeumen', true)->dailyAt('03:23')->name('registry-primary-staff-prune')->withoutOverlapping();
 

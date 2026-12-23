@@ -5,7 +5,6 @@ namespace App\Access;
 use App\Mail\RoleRequestMail;
 use App\Models\User;
 use EduKSX\Core\Data\Actor;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -23,11 +22,12 @@ final class SubjectAccessRole
     public static function denialReason(User $target): ?string
     {
         return match (true) {
+            RoleModel::active() => RoleModel::moved(),
             $target->is_test_persona || $target->role === User::TEST_ALL => 'Testpersonen erhalten die Zusatzrolle «Auskunft» nicht.',
             $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde erhalten die Zusatzrolle «Auskunft» nicht.',
             ! in_array($target->role, User::SUBJECT_ACCESS_BASE_ROLES, true) => 'Die Zusatzrolle «Auskunft» gibt es nur zusammen mit einer Rolle der Verwaltung Sek.',
             ! $target->isActive() => 'Das Konto ist gesperrt.',
-            $target->subject_access_at !== null => 'Das Konto hat die Zusatzrolle «Auskunft» schon.',
+            $target->subject_access_at !== null && ! RoleModel::dormant($target, User::SUBJECT_ACCESS) => 'Das Konto hat die Zusatzrolle «Auskunft» schon.',
             default => null,
         };
     }
@@ -36,7 +36,7 @@ final class SubjectAccessRole
     public static function grant(User $target, string $via, string $reference, ?Actor $actor = null, ?string $roleRequestId = null): void
     {
         $target->forceFill(['subject_access_at' => now()])->save();
-        SecurityLog::record('subject_access.role_granted', $target->organization_id, array_filter([
+        AccountLog::record('subject_access.role_granted', $target->organization_id, array_filter([
             'user_id' => $target->id, 'role' => $target->role, 'via' => $via, 'role_request_id' => $roleRequestId,
         ], fn (?string $value): bool => $value !== null), $reference !== '' ? $reference : null, $actor);
     }
@@ -54,7 +54,7 @@ final class SubjectAccessRole
                 return false;
             }
             $locked->forceFill(['subject_access_at' => null])->save();
-            SecurityLog::record('subject_access.role_revoked', $locked->organization_id, [
+            AccountLog::record('subject_access.role_revoked', $locked->organization_id, [
                 'user_id' => $locked->id, 'via' => $via,
             ], $reference !== '' ? $reference : null, $actor);
 

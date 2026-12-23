@@ -9,12 +9,16 @@ import {
     NativeSelect,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import AccountDeletionSection from '@/components/account-deletion-section';
+import IdentLinkSection from '@/components/ident-link-section';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import type {
     Account,
+    DeletionState,
+    IdentLinkState,
     Option,
     RoleRequestRow,
     SubjectAccessState,
@@ -37,8 +41,12 @@ type Confirm = 'disable' | 'reset' | 'invitation' | 'revoke' | null;
 export default function UserShow({
     account,
     roleRequests,
+    deletion,
     subjectAccess,
+    ident,
     roles,
+    assignmentsOnly,
+    functionsHint,
     escalatingRoles,
     schoolHeadAddressMissing,
     allowedDomains,
@@ -46,8 +54,15 @@ export default function UserShow({
 }: {
     account: Detail;
     roleRequests: RoleRequestRow[];
+    deletion: DeletionState | null;
     subjectAccess: SubjectAccessState;
+    /** null, solange die Anbindung aus ist */
+    ident: IdentLinkState | null;
     roles: Option[];
+    /** Rechte geben nur noch die Zuweisungen (#322) */
+    assignmentsOnly: boolean;
+    /** wo Funktionen vergeben werden */
+    functionsHint: string;
     escalatingRoles: Option[];
     schoolHeadAddressMissing: boolean;
     allowedDomains: string[];
@@ -59,9 +74,11 @@ export default function UserShow({
     const [confirm, setConfirm] = useState<Confirm>(null);
     const details = useForm({ name: account.name, email: account.email });
     const role = useForm({ role: account.role });
+    const requestable = escalatingRoles.filter(
+        (r) => account.role_dormant || r.value !== account.role,
+    );
     const request = useForm({
-        role:
-            escalatingRoles.find((r) => r.value !== account.role)?.value ?? '',
+        role: requestable[0]?.value ?? '',
         mandate_reference: '',
     });
     const accessRequest = useForm({
@@ -72,6 +89,10 @@ export default function UserShow({
     const base = `/admin/benutzer/${account.id}`;
     const emailLocked = account.is_self || account.is_protected;
     const escalating = escalatingRoles.some((r) => r.value === account.role);
+
+    const identNote = ident?.linked_at
+        ? ' Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue geben Sie danach hier frei.'
+        : '';
 
     const post = (path: string) =>
         router.post(`${base}/${path}`, {}, { preserveScroll: true });
@@ -96,9 +117,15 @@ export default function UserShow({
             />
             <UserAdminTabs />
 
-            {errors.account || errors.invitation || errors.request ? (
+            {errors.account ||
+            errors.invitation ||
+            errors.request ||
+            errors.deletion ? (
                 <Alert variant="destructive">
-                    {errors.account ?? errors.invitation ?? errors.request}
+                    {errors.account ??
+                        errors.invitation ??
+                        errors.request ??
+                        errors.deletion}
                 </Alert>
             ) : null}
             {account.role === 'test_all' ? (
@@ -111,9 +138,19 @@ export default function UserShow({
                 <Alert variant="info">
                     {account.protected_until && !escalating
                         ? `Geschütztes Konto bis ${account.protected_until} Uhr (Rolle mit erweiterten Rechten kürzlich entzogen): `
-                        : 'Geschütztes Konto (Administration oder sensible Rolle): '}
+                        : 'Geschütztes Konto (Administration, sensible Rolle oder Zuweisung für den Halt im Sicherheitsprotokoll): '}
                     E-Mail, Passwort und zweiter Faktor werden hier nicht
                     geändert, nur per Befehl mit Auftragsreferenz.
+                </Alert>
+            ) : null}
+
+            {account.ident_held ? (
+                <Alert variant="warning">
+                    {account.ident_held === 'delete'
+                        ? account.disabled
+                            ? 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Es ist hier gesperrt und nicht gelöscht. Unter «Löschen» entscheidet die Schule, ob es gelöscht oder behalten wird.'
+                            : 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet, hier ist es noch aktiv. Bitte sperren; ist es das letzte Konto mit Administration, zuerst ein weiteres anlegen.'
+                        : 'EduKSX-Ident hat dieses Konto als gesperrt gemeldet. Als letztes Konto mit Administration blieb es aktiv: Bitte ein weiteres anlegen und dieses sperren.'}
                 </Alert>
             ) : null}
 
@@ -131,6 +168,9 @@ export default function UserShow({
                     <dd>{account.disabled ? 'ja' : 'nein'}</dd>
                     <dt className="text-muted-foreground">Letzte Anmeldung</dt>
                     <dd>{formatDate(account.last_login_on)}</dd>
+                    {/* für Halt und Zuweisungen (#415): dort stehen Konten nur mit Kennung */}
+                    <dt className="text-muted-foreground">Kennung</dt>
+                    <dd className="break-all">{account.id}</dd>
                 </dl>
             </PageSection>
 
@@ -156,7 +196,7 @@ export default function UserShow({
                         hint={
                             emailLocked
                                 ? 'Bei diesem Konto wird die E-Mail-Adresse hier nicht geändert.'
-                                : `Nach einer Änderung erhält die bisherige Adresse eine Mitteilung; alle Sitzungen der Person enden.${allowedDomains.length > 0 ? ` Erlaubt: ${allowedDomains.join(', ')}` : ''}`
+                                : `Nach einer Änderung erhält die bisherige Adresse eine Mitteilung; alle Sitzungen der Person enden.${identNote}${allowedDomains.length > 0 ? ` Erlaubt: ${allowedDomains.join(', ')}` : ''}`
                         }
                         required
                     >
@@ -176,6 +216,14 @@ export default function UserShow({
                     </div>
                 </form>
             </PageSection>
+
+            {assignmentsOnly ? (
+                <PageSection id="funktionen" title="Funktionen" columns={1}>
+                    <p>
+                        {account.role_label}. {functionsHint}
+                    </p>
+                </PageSection>
+            ) : null}
 
             {!account.is_self && !account.role_fixed ? (
                 <PageSection id="rolle" title="Rolle" columns={1}>
@@ -254,13 +302,11 @@ export default function UserShow({
                                     request.setData('role', e.target.value)
                                 }
                             >
-                                {escalatingRoles
-                                    .filter((r) => r.value !== account.role)
-                                    .map((r) => (
-                                        <option key={r.value} value={r.value}>
-                                            {r.label}
-                                        </option>
-                                    ))}
+                                {requestable.map((r) => (
+                                    <option key={r.value} value={r.value}>
+                                        {r.label}
+                                    </option>
+                                ))}
                             </NativeSelect>
                         </Field>
                         <Field
@@ -296,7 +342,7 @@ export default function UserShow({
                 </PageSection>
             ) : null}
 
-            {!account.is_self ? (
+            {!account.is_self && !assignmentsOnly ? (
                 <PageSection
                     id="auskunft"
                     title="Zusatzrolle «Auskunft»"
@@ -477,6 +523,22 @@ export default function UserShow({
                 </PageSection>
             ) : null}
 
+            {ident !== null ? (
+                <IdentLinkSection
+                    base={base}
+                    ident={ident}
+                    disabled={account.disabled}
+                />
+            ) : null}
+
+            {deletion !== null && !account.is_self ? (
+                <AccountDeletionSection
+                    base={base}
+                    deletion={deletion}
+                    reportedByIdent={account.ident_held === 'delete'}
+                />
+            ) : null}
+
             <AlertDialog
                 open={confirm !== null}
                 onOpenChange={(value) => (value ? null : setConfirm(null))}
@@ -495,7 +557,7 @@ export default function UserShow({
                         : confirm === 'disable'
                           ? 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
                           : confirm === 'reset'
-                            ? 'Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.'
+                            ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
                             : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
                 }
                 confirmLabel={

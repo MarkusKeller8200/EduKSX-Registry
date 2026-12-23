@@ -2,6 +2,7 @@
 
 namespace App\Transition\Assistant;
 
+use App\Access\AccountRights;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
 use App\Models\PlacementDecision;
@@ -14,7 +15,6 @@ use App\Transition\ClassStatus;
 use App\Transition\ImportStatus;
 use Closure;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Zahlen einer Einschulung für den Assistenten (#110, Plan P1): feste Zahl gruppierter Abfragen, unabhängig von der
@@ -50,14 +50,20 @@ final class RoundSnapshot
         return $this->memo[$key];
     }
 
+    /** Nur für Links und Hinweise, ohne Eintrag im Protokoll (Plan 322 M6); Zahlen: granted() und sensitive(). */
     public function can(string $ability): bool
     {
-        return Gate::forUser($this->user)->allows($ability);
+        return AccountRights::has($this->user, $ability);
+    }
+
+    public function granted(string $ability): bool
+    {
+        return $this->remember('granted_'.$ability, fn (): bool => AccountRights::granted($this->user, $ability));
     }
 
     public function sensitive(): bool
     {
-        return $this->remember('sensitive', fn (): bool => $this->can('placement_decisions.read_sensitive'));
+        return $this->granted('placement_decisions.read_sensitive');
     }
 
     public function closed(): bool

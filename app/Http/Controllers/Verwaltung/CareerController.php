@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\CareerTimeline;
@@ -27,7 +28,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -109,7 +109,7 @@ class CareerController extends Controller
 
     public function show(Request $request, Learner $learner): Response
     {
-        $sensitive = Gate::allows('career_events.read_sensitive');
+        $sensitive = AccountRights::granted(request()->user(), 'career_events.read_sensitive');
         $events = $learner->timeline()->get();
         if ($sensitive && $events->isNotEmpty()) {
             CareerReadLog::sensitive('detail', [$learner->id]);
@@ -137,11 +137,11 @@ class CareerController extends Controller
                     'class_name' => $a->class_name,
                 ])->values()->all(),
             // Löschvorschlag (#256, R9): nur mit learners.delete; null, solange die Person nicht ausgetreten ist
-            'deletion' => Gate::allows('learners.delete') ? $this->deletionState($learner) : null,
+            'deletion' => AccountRights::granted(request()->user(), 'learners.delete') ? $this->deletionState($learner) : null,
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
-            'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
+            'measures' => AccountRights::granted(request()->user(), 'career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
             // Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft»
-            'subject_access' => Gate::allows('subject_access.export'),
+            'subject_access' => AccountRights::has($request->user(), 'subject_access.export'),
         ]);
     }
 
@@ -160,7 +160,7 @@ class CareerController extends Controller
 
         return [
             ...$state,
-            'held' => Gate::allows('placement_decisions.read_sensitive') ? $state['held'] : null,
+            'held' => AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive') ? $state['held'] : null,
             'deletable' => $state['due'] && ! $state['held'],
         ];
     }
@@ -291,7 +291,7 @@ class CareerController extends Controller
      */
     private function validatedEvent(Request $request, ?CareerEvent $existing = null, ?CareerEventType $fixedType = null): array
     {
-        $sensitive = Gate::allows('career_events.read_sensitive');
+        $sensitive = AccountRights::granted(request()->user(), 'career_events.read_sensitive');
         $data = $request->validate([
             'event_type' => $fixedType !== null ? ['nullable'] : ['required', Rule::enum(CareerEventType::class)],
             'occurred_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-08-01', 'before:2100-01-01'],

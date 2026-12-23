@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Access\Ident;
+
+use App\Access\AccountErasure;
+use App\Models\User;
+use App\Support\Organization;
+use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Events\IdentAccountEvents;
+use EduKSX\Core\Federation\Federation;
+use Illuminate\Support\Facades\DB;
+
+/** Zustand der Anbindung an EduKSX-Ident für Administration › System (#430): nur Status und Zahlen, nie Werte. */
+final class IdentStatus
+{
+    /** @return list<array{name: string, status: 'ok'|'warning'|'error', text: string}> */
+    public static function checks(): array
+    {
+        $on = Federation::enabled();
+        $links = DB::table(Federation::TABLE)->exists();
+
+        $checks = [
+            ['name' => 'Anmeldung', ...self::login($on)],
+            ['name' => 'Sperren und Löschungen', ...self::events($on, $links)],
+        ];
+        if (config(IdentRoles::SWITCH.'.enabled') === true) {
+            $checks[] = ['name' => 'Rollen und zweiter Faktor', ...self::roles()];
+        }
+        $issuer = config('eduksx.federation.providers.'.IdentLogin::PROVIDER.'.issuer');
+        if ($on && DB::table(Federation::TABLE)->where('issuer', '!=', rtrim(trim((string) $issuer), '/'))->exists()) {
+            $checks[] = ['name' => 'Verknüpfungen', ...self::error('Es bestehen Verknüpfungen mit einem anderen Aussteller: Für diese Konten wirken Sperren und Löschungen nicht. EDUKSX_IDENT_ISSUER prüfen.')];
+        }
+        $held = IdentHeld::open();
+        $deleted = array_keys($held, IdentHeld::DELETE, true);
+        $active = $deleted === [] ? 0 : User::query()->whereIn('id', $deleted)->whereNull('disabled_at')->count();
+        if ($active > 0) {
+            $checks[] = ['name' => 'Gelöscht, hier noch aktiv', ...self::error("Konten: {$active}. In EduKSX-Ident gelöscht, in der Registry aber noch aktiv. Unter Benutzer sperren; ist es das letzte Konto mit Administration, zuerst ein weiteres anlegen.")];
+        }
+        if (count($deleted) > $active) {
+            $checks[] = ['name' => 'Gemeldete Löschungen', ...self::warning('Konten: '.(count($deleted) - $active).'. In EduKSX-Ident gelöscht, in der Registry gesperrt und nicht gelöscht. Unter Benutzer sind sie bezeichnet; dort entscheidet die Schule, ob ein Konto gelöscht oder behalten wird (löschen frühestens '.AccountErasure::days().' Tage nach der Sperre).')];
+        }
+        if (in_array(IdentHeld::LOCK, $held, true)) {
+            $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('EduKSX-Ident hat das letzte Konto mit Administration als gesperrt gemeldet, hier blieb es aktiv. Ein weiteres Konto mit Administration anlegen und dieses unter Benutzer sperren; danach lässt es sich bei Bedarf wieder entsperren.')];
+        }
+
+        return $checks;
+    }
+
+    /** @return array{status: 'ok'|'warning'|'error', text: string} */
+    private static function login(bool $on): array
+    {
+        if (config(IdentConnection::INVALID) === true) {
+            return self::error('Ungültig eingerichtet und darum ausgeschaltet: Aussteller (https-Adresse) und Client-ID prüfen.');
+        }
+        if (! $on) {
+            return count(Organization::tenants()) > 1 ? self::ok('ausgeschaltet; mit mehreren Schulen in einer Datenbank nicht möglich') : self::ok('ausgeschaltet');
+        }
+        if (! IdentLogin::hasSecret()) {
+            return self::warning('Es fehlt: EDUKSX_FEDERATION_IDENT_SECRET.');
+        }
+
+        return IdentAccountEvents::misconfiguration() === null
+            ? self::ok('eingeschaltet')
+            : self::error('Ungültig eingerichtet: Aussteller (https-Adresse) und Client-ID prüfen.');
+    }
+
+    /** @return array{status: 'ok'|'warning'|'error', text: string} */
+    private static function roles(): array
+    {
+        $problems = IdentRoles::problems();
+        if ($problems !== []) {
+            // ohne Wirkung heisst: Verknüpfte Konten haben keine Rechte, andere ihre lokalen (Auflage 1384)
+            return self::error('Eingeschaltet, aber ohne Wirkung; verknüpfte Konten haben keine Rechte. Grund: '.implode(' ', $problems));
+        }
+        $since = IdentTransitions::ledSince(Organization::id());
+        if ($since === null) {
+            return self::warning('Eingeschaltet. Anmelden über EduKSX-Ident geht erst, wenn der Betrieb die Schule zuordnet.');
+        }
+        if (AccessState::isStale(Organization::id(), AccessState::IDENT)) {
+            return self::error('Der Sperrstand aus EduKSX-Ident ist veraltet: Rechte auf besonders geschützte Daten sind bis zum nächsten Abgleich verweigert.');
+        }
+
+        return self::ok('eingeschaltet; EduKSX-Ident führt die Schule seit '.$since->setTimezone('Europe/Zurich')->format('d.m.Y'));
+    }
+
+    /** @return array{status: 'ok'|'warning'|'error', text: string} */
+    private static function events(bool $on, bool $links): array
+    {
+        if (! $on) {
+            return $links
+                ? self::error('Es bestehen Verknüpfungen, aber die Anbindung ist ausgeschaltet: Sperren und Löschungen werden abgewiesen.')
+                : self::ok('ausgeschaltet');
+        }
+
+        return config('eduksx.events.keys', []) !== [] && config('eduksx.events.sources', []) !== []
+            ? self::ok('eingeschaltet')
+            : self::warning('Kommen nicht an: EDUKSX_EVENTS_KEYS und EDUKSX_EVENTS_SOURCES setzen.');
+    }
+
+    /** @return array{status: 'ok', text: string} */
+    private static function ok(string $text): array
+    {
+        return ['status' => 'ok', 'text' => $text];
+    }
+
+    /** @return array{status: 'warning', text: string} */
+    private static function warning(string $text): array
+    {
+        return ['status' => 'warning', 'text' => $text];
+    }
+
+    /** @return array{status: 'error', text: string} */
+    private static function error(string $text): array
+    {
+        return ['status' => 'error', 'text' => $text];
+    }
+}

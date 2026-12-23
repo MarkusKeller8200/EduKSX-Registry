@@ -72,7 +72,8 @@ return [
 
         'log' => [
             'transport' => 'log',
-            'channel' => env('MAIL_LOG_CHANNEL'),
+            // «stderr» maskiert (config/logging.php); die Mails auf dev brauchen Link und Code lesbar
+            'channel' => env('MAIL_LOG_CHANNEL') === 'stderr' ? 'mail' : env('MAIL_LOG_CHANNEL'),
         ],
 
         'array' => [

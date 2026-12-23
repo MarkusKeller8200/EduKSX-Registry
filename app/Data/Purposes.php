@@ -29,7 +29,21 @@ final class Purposes
             'users' => [
                 'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde bzw. 3 Monate nach dem Stichtag der neuesten Einschulung (Konto 3 Monate unverändert), gelöscht 12 Monate nach der letzten Anmeldung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 258, 960, 961; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; gesperrte Konten der Verwaltung Sek löscht die Schule nach Prüfung frühestens 30 Tage nach der Sperre (#436, Auflage 1296); Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde bzw. 3 Monate nach dem Stichtag der neuesten Einschulung (Konto 3 Monate unverändert), gelöscht 12 Monate nach der letzten Anmeldung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 258, 960, 961; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'proposal' => true,
+            ],
+            // Anmeldung mit EduKSX-Ident (#430, Auflage 1303)
+            'identity_links' => [
+                'purpose' => 'Anmeldung bestehender Konten der Verwaltung Sek über EduKSX-Ident: Aussteller, Kennung der Person bei Ident und Zeitpunkt der Verknüpfung; keine E-Mail-Adresse, kein Name, kein Token',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit); § 8 IDG, gesetzliche Aufgabe der Schule (Übertritt, § 32 VSG, § 39 VSV) – ZU PRÜFEN',
+                'retention' => 'bis zum Lösen durch die Person oder die Benutzerverwaltung, bis zur Änderung der E-Mail-Adresse, zum Zurücksetzen des zweiten Faktors oder zum Wechsel in eine Rolle der Primar-Verwaltung, spätestens mit dem Konto',
+                'proposal' => true,
+            ],
+            // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336)
+            'identity_link_blocks' => [
+                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller und Zeitpunkte; keine Kennung aus Ident',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto',
                 'proposal' => true,
             ],
             // Personen der Primar-Verwaltung (#159 Teil A, Auflagen 430–436)

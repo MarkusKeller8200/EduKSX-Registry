@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Access\AccountLog;
+use App\Access\AccountRights;
+use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentHeld;
+use App\Access\Ident\IdentLinks;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
-use EduKSX\Core\Security\SecurityLog;
+use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,6 +43,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $role_changed_at
  * @property Carbon|null $subject_access_at Zusatzrolle «Auskunft» seit (#23, Auflage 949)
  * @property Carbon|null $protected_until
+ * @property string|null $ident_held von EduKSX-Ident gemeldet und zurückgehalten: lock, delete (#436)
+ * @property Carbon|null $ident_held_at
+ * @property Carbon|null $deletion_requested_at Antrag auf Löschung, den eine zweite Person bestätigt (#436)
+ * @property string|null $deletion_requested_by_id
+ * @property string|null $deletion_reference
+ * @property Carbon|null $protected_at zuletzt eine geschützte Rolle verloren (#436, Auflage 1340)
  * @property bool $is_test_persona
  * @property Carbon|null $created_at
  */
@@ -139,6 +150,9 @@ class User extends Authenticatable
             'role_changed_at' => 'datetime',
             'subject_access_at' => 'datetime',
             'protected_until' => 'datetime',
+            'ident_held_at' => 'datetime',
+            'deletion_requested_at' => 'datetime',
+            'protected_at' => 'datetime',
             'is_test_persona' => 'boolean',
         ];
     }
@@ -161,7 +175,7 @@ class User extends Authenticatable
 
     public function isPrimaryOfficeAdmin(): bool
     {
-        return $this->role === self::PRIMARY_OFFICE_ADMIN;
+        return AccountRights::isPrimaryAdministrator($this);
     }
 
     /** @return HasOne<PrimaryOfficeProfile, $this> */
@@ -183,17 +197,38 @@ class User extends Authenticatable
 
     /**
      * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration, dazu während der Schutzfrist nach dem Entzug
-     * einer solchen Rolle (protected_until). Hier ändert die Administration weder E-Mail noch setzt sie Passwort oder
-     * zweiten Faktor zurück – nur per Befehl.
+     * einer solchen Rolle (protected_until) oder eine Zuweisung mit erweiterten Rechten (#415, #322). Hier ändert
+     * die Administration weder E-Mail noch setzt sie Passwort oder zweiten Faktor zurück – nur per Befehl.
      */
     public function isProtectedAccount(): bool
     {
-        return in_array($this->role, self::ESCALATING_ROLES, true) || $this->role === self::TEST_ALL
-            || ($this->protected_until !== null && $this->protected_until->isFuture());
+        return $this->hasProtectedRights() || AccountRights::managedInIdent($this);   // Rechte unbekannt (#432 R14)
+    }
+
+    /** Wie {@see isProtectedAccount()}, ohne die Verknüpfung mit Ident: Sonst liesse sich diese nie lösen (#442). */
+    public function hasProtectedRights(): bool
+    {
+        return AccountRights::isElevated($this)
+            || ($this->protected_until !== null && $this->protected_until->isFuture())
+            || AuditHoldArea::protects($this);
     }
 
     protected static function booted(): void
     {
+        // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).
+        static::saving(function (User $user): void {
+            if ($user->exists && $user->isDirty('role') && in_array($user->getOriginal('role'), self::ESCALATING_ROLES, true)) {
+                $user->protected_at = now();
+            }
+            if (! $user->exists || ! $user->isDirty('disabled_at')) {
+                return;
+            }
+            if ($user->disabled_at === null) {
+                $user->forceFill(['deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
+            } elseif ($user->ident_held === IdentHeld::LOCK) {
+                $user->forceFill(['ident_held' => null, 'ident_held_at' => null]);
+            }
+        });
         // Wechsel der Hauptrolle oder Deaktivieren entzieht die Zusatzrolle «Auskunft» (Auflage 949): sie gilt für eine
         // Funktion. Protokolliert erst nach erfolgreichem Speichern.
         static::saving(function (User $user): void {
@@ -210,9 +245,17 @@ class User extends Authenticatable
                 $user->subjectAccessRevokedVia = $via;
             }
         });
+        static::deleted(fn (User $user): int => IdentityLinks::forgetAccount($user->id));   // Verknüpfung mit Ident (#430)
         static::saved(function (User $user): void {
+            if ($user->wasChanged('disabled_at') && $user->disabled_at !== null) {
+                AuditHoldArea::lock($user);
+                IdentLinks::withdrawRelease($user);
+            }
+            if (IdentLinks::outdated($user)) {
+                IdentLinks::dissolve($user);
+            }
             if ($user->subjectAccessRevokedVia !== null) {
-                SecurityLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => $user->subjectAccessRevokedVia]);
+                AccountLog::record('subject_access.role_revoked', $user->organization_id, ['user_id' => $user->id, 'via' => $user->subjectAccessRevokedVia]);
                 $user->subjectAccessRevokedVia = null;
             }
         });

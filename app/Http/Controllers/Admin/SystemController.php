@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountRights;
+use App\Access\Ident\IdentStatus;
+use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
 use App\Retention\RetentionDates;
 use App\Retention\RetentionPreview;
@@ -18,7 +21,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -54,6 +56,9 @@ class SystemController extends Controller
             $checks[] = ['name' => (string) $name, 'status' => (string) ($check['status'] ?? 'fail')];
         }
 
+        // Kinder je Einschulung und Frist: nur mit Fachrecht (#322, Auflage 1330)
+        $retentionVisible = AccountRights::granted(request()->user(), 'transition_rounds.read');
+
         return Inertia::render('admin/einstellungen/system', [
             'health' => ['status' => $report['status'], 'version' => Module::version(), 'checks' => $checks],
             'queue' => [
@@ -62,9 +67,12 @@ class SystemController extends Controller
                 'failed' => $this->count((string) config('queue.failed.table', 'failed_jobs')),
             ],
             'backups' => $this->backups(),
+            'ident' => IdentStatus::checks(),
+            'roleModel' => RoleModel::checks(),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
-            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: Gate::allows('placement_decisions.read_sensitive')), 'retention', rescue: true),
-            'canWrite' => Gate::allows('system.write'),
+            ...($retentionVisible ? ['retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')), 'retention', rescue: true)] : []),
+            'retentionVisible' => $retentionVisible,
+            'canWrite' => AccountRights::has(request()->user(), 'system.write'),
         ]);
     }
 

@@ -41,6 +41,8 @@
         <env name="ESCOLA_FOLDER_TRANSITION" value="Übertritt"/>
         <env name="ESCOLA_FOLDER_SPECIAL_NEEDS" value="Schulleitung und SHP"/>
         <env name="EDUKSX_ORGANIZATION_ID" value="01937a00-0000-7000-8000-000000000001"/>
+        <env name="EDUKSX_EVENTS_KEYS" value="test-schluessel-nur-fuer-phpunit-0123456789"/>
+        <env name="EDUKSX_EVENTS_SOURCES" value="https://ident.eduksx.example"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionClass;
@@ -16,7 +17,6 @@ use App\Transition\RoundLock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,9 +53,9 @@ class ClassReviewController extends Controller
         }
         $names = $municipalities->pluck('name', 'id');
 
-        $canInvite = Gate::forUser($user)->allows('invitations.write');
+        $canInvite = AccountRights::granted($user, 'invitations.write');
         // Elternadressen (#327, Auflagen 1223, 1238): Namen der Kinder nur mit read_personal, sonst nur die Zahl
-        $parentNames = Gate::forUser($user)->allows('transition_students.read_personal');
+        $parentNames = AccountRights::granted($user, 'transition_students.read_personal');
         $parentIssues = ParentAddressCheck::byMunicipality($round);
         $closed = $round->isClosed();
         $pending = $canInvite && ! $closed ? $invitations->pending($round) : null;

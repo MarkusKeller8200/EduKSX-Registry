@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Access\AccountAdministration;
+use App\Mail\MailSettingsChangedMail;
 use App\Support\MailFailureReason;
 use App\Support\MailHostGuard;
 use App\Support\MailRoutes;
@@ -91,6 +92,9 @@ final class MailConnectionAudit
         }
         // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
         $this->restartWorkers();
+        if ($action !== 'tested') {
+            MailSettingsChangedMail::notify();
+        }
 
         return $response;
     }

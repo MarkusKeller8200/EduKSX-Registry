@@ -34,6 +34,12 @@ type Backups = {
     items: { date: string; size: number; status: string }[];
 };
 
+type StatusCheck = {
+    name: string;
+    status: 'ok' | 'warning' | 'error';
+    text: string;
+};
+
 type RetentionRow = {
     round: string;
     category: string;
@@ -96,6 +102,38 @@ function formatTime(value: string | null): string {
     });
 }
 
+/** Zustände: was in Ordnung ist als Liste, alles andere als Hinweis. */
+function CheckList({ checks }: { checks: StatusCheck[] }) {
+    return (
+        <>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                {checks
+                    .filter((check) => check.status === 'ok')
+                    .map((check) => (
+                        <div key={check.text} className="contents">
+                            <dt className="text-muted-foreground">
+                                {check.name}
+                            </dt>
+                            <dd>{check.text}</dd>
+                        </div>
+                    ))}
+            </dl>
+            {checks
+                .filter((check) => check.status !== 'ok')
+                .map((check) => (
+                    <Alert
+                        key={check.text}
+                        variant={
+                            check.status === 'error' ? 'destructive' : 'warning'
+                        }
+                    >
+                        <strong>{check.name}:</strong> {check.text}
+                    </Alert>
+                ))}
+        </>
+    );
+}
+
 /**
  * Administration › System (#63, KONZEPT-ADMIN AD11, AD13): Zustand, Warteschlange, Sicherungen nur als Liste (kein
  * Download, kein Wiederherstellen). Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation.
@@ -104,14 +142,23 @@ export default function SystemPage({
     health,
     queue,
     backups,
+    ident,
+    roleModel,
     retention,
+    retentionVisible,
     canWrite,
 }: {
     health: Health;
     queue: Queue;
     backups: Backups;
+    /** Anbindung an EduKSX-Ident (#430): Zustand ohne Werte */
+    ident: StatusCheck[];
+    /** Rollenmodell aus dem Core (#322) */
+    roleModel: StatusCheck[];
     /** erst nach dem Laden der Seite (Inertia::defer) */
     retention?: Retention;
+    /** nur mit Fachrecht (#322): die Vorschau zählt Kinder */
+    retentionVisible: boolean;
     canWrite: boolean;
 }) {
     return (
@@ -237,33 +284,55 @@ export default function SystemPage({
             </PageSection>
 
             <PageSection
-                id="loeschfristen"
+                id="ident"
                 number={4}
-                title="Löschfristen – Vorschau"
-                description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
-                panel={false}
+                title="EduKSX-Ident"
+                description="Anmeldung bestehender Konten und Meldungen zu gesperrten oder gelöschten Konten."
+                columns={1}
             >
-                <Deferred
-                    data="retention"
-                    fallback={
-                        <p
-                            className="text-sm text-muted-foreground"
-                            role="status"
-                        >
-                            Vorschau wird berechnet …
-                        </p>
-                    }
-                    rescue={
-                        <Alert variant="warning">
-                            Die Vorschau konnte nicht berechnet werden.
-                        </Alert>
-                    }
-                >
-                    {retention ? (
-                        <RetentionTable retention={retention} />
-                    ) : null}
-                </Deferred>
+                <CheckList checks={ident} />
             </PageSection>
+
+            <PageSection
+                id="rollenmodell"
+                number={5}
+                title="Rollen und Rechte"
+                description="Welches Rollenmodell gilt und was zum Umschalten fehlt."
+                columns={1}
+            >
+                <CheckList checks={roleModel} />
+            </PageSection>
+
+            {retentionVisible ? (
+                <PageSection
+                    id="loeschfristen"
+                    number={6}
+                    title="Löschfristen – Vorschau"
+                    description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
+                    panel={false}
+                >
+                    <Deferred
+                        data="retention"
+                        fallback={
+                            <p
+                                className="text-sm text-muted-foreground"
+                                role="status"
+                            >
+                                Vorschau wird berechnet …
+                            </p>
+                        }
+                        rescue={
+                            <Alert variant="warning">
+                                Die Vorschau konnte nicht berechnet werden.
+                            </Alert>
+                        }
+                    >
+                        {retention ? (
+                            <RetentionTable retention={retention} />
+                        ) : null}
+                    </Deferred>
+                </PageSection>
+            ) : null}
         </AdministrationLayout>
     );
 }

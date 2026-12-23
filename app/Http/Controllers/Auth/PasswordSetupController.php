@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\PasswordRules;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +37,7 @@ class PasswordSetupController extends Controller
             'password' => ['required', 'string', 'confirmed', PasswordRules::rule(true)],
         ]);
         $account->forceFill(['password' => (string) $data['password']])->save();
-        LocalLogin::log('password.set', $account->organization_id, new Actor('user', $account->id), ['user_id' => $account->id]);
+        AccountLog::log('password.set', $account->organization_id, new Actor('user', $account->id), ['user_id' => $account->id]);
 
         return redirect()->route('login')->with('status', 'Passwort gesetzt. Bitte melden Sie sich an.');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Escola;
 
+use App\Access\AccountRights;
 use App\Models\EscolaTransfer;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
@@ -194,6 +195,11 @@ final class EscolaTransfers
         $documents = array_filter($this->documents($student), fn (SignedDocument $d): bool => $d->transferred_at === null);
         if ($documents === []) {
             throw new InvalidArgumentException('Es gibt keine signierten Dokumente, die noch zu übertragen sind.');
+        }
+        // das Formular zeigt Nationalität und Erstsprache: eigenes Recht, Eintrag mit dem Kind (#322, Auflage 1357);
+        // auch im Probelauf, denn schon er schickt das Dokument an die Connectors-API
+        if (isset($documents[SignatureRequest::KIND_FORM]) && ! AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id])) {
+            throw new FormRightMissingException;
         }
         $items = [];
         foreach ($documents as $kind => $document) {

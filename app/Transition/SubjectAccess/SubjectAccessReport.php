@@ -2,6 +2,7 @@
 
 namespace App\Transition\SubjectAccess;
 
+use App\Access\AccountRights;
 use App\Career\CareerReadLog;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
@@ -62,7 +63,6 @@ use DateTimeInterface;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Auskunft nach § 20 IDG über ein Kind bzw. eine erziehungsberechtigte Person (#23, Entscheide U60–U63, Auflagen
@@ -160,6 +160,9 @@ final class SubjectAccessReport
     /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 1006, wie U61) */
     public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen» (K4): nicht enthalten – separat durch eine berechtigte Person.';
 
+    /** Das Formular zeigt Nationalität und Erstsprache (#322, Auflage 1357) */
+    public const COPIES_FORM_OMITTED = 'Kopien des Formulars: nicht enthalten, weil es Nationalität und Erstsprache zeigt – separat durch eine berechtigte Person.';
+
     /** Kopien sind die Originale ohne Schwärzung (Auflage 1007) */
     public const COPIES_NOTICE = 'Die Kopien im Ordner «Kopien» sind die gespeicherten Originale ohne Schwärzung. Sie können Angaben Dritter enthalten (z. B. die andere erziehungsberechtigte Person, Freitexte, Unterschriften); signierte PDF können zudem ein Signaturprotokoll mit E-Mail- und IP-Adressen anderer Personen enthalten (weitere Unterzeichnende). Vor der Übergabe prüfen und nötigenfalls schwärzen.';
 
@@ -170,8 +173,11 @@ final class SubjectAccessReport
         SignatureRequest::KIND_SPECIAL_NEEDS => 'rueckseite',
     ];
 
+    /** @var list<string> Nationalität und Erstsprache im Wortlaut der Gemeindeliste */
+    private const PROTECTED_DETAILS = ['nationality_text', 'first_language_text'];
+
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
-    private const DELETED_ON_NOT_ENTERING = ['personal', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
+    private const DELETED_ON_NOT_ENTERING = ['personal', 'protected', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
         'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
         'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional', 'waiver'];
 
@@ -185,6 +191,7 @@ final class SubjectAccessReport
      */
     private const RETENTION_OF = [
         'personal' => ['personal', true],
+        'protected' => ['personal', true],
         'details' => ['personal', true],
         'ahv' => ['personal', true],
         'special_details' => ['personal', true],
@@ -248,6 +255,9 @@ final class SubjectAccessReport
 
     /** @var array<string, bool> Lauf des Lösch-Jobs seit der Fälligkeit (UTC) */
     private array $runCache = [];
+
+    /** @var array<string, bool> Antworten des Gates in dieser Auskunft */
+    private array $granted = [];
 
     /**
      * @param  string  $requester  student, guardian_1 oder guardian_2
@@ -322,10 +332,9 @@ final class SubjectAccessReport
      */
     public static function omittedFor(User $user): array
     {
-        $gate = Gate::forUser($user);
         $titles = [];
         foreach (self::RIGHTS as $title => $ability) {
-            if (! $gate->allows($ability)) {
+            if (! AccountRights::has($user, $ability)) {
                 $titles[] = $title;
             }
         }
@@ -340,9 +349,7 @@ final class SubjectAccessReport
      */
     public static function omittedForLearner(User $user): array
     {
-        $gate = Gate::forUser($user);
-
-        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! $gate->allows($ability)));
+        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! AccountRights::has($user, $ability)));
     }
 
     /** @var array<string, string> Recht je Kategorie der Auskunft aus der Schullaufbahn (Vorschau, #267) */
@@ -355,7 +362,8 @@ final class SubjectAccessReport
     /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
     private const RIGHTS = [
         'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang (K2)' => 'transition_students.read_personal',
-        'AHV-Nummer (K3)' => 'transition_students.read_ahv',
+        'Nationalität und Erstsprache' => 'transition_students.read_protected',
+        'AHV-Nummer (K3)' => 'transition_students.read_ahv_sensitive',
         'Rückseite «Sonderpädagogische Massnahmen» (K4)' => 'transition_students.read_special_needs',
         'Besondere Angaben der Gemeindeliste (K5)' => 'transition_students.read_special_details',
         'Formular, Zuteilung, Stufe 3, Gespräche, Wünsche und Klasseneinteilung' => 'placement_decisions.read_sensitive',
@@ -424,6 +432,7 @@ final class SubjectAccessReport
                 $this->retentionDeleted ? self::RETENTION_NOTICE : null,
                 $this->copies ? 'Kopien beigelegt: '.count($this->copyList).' Datei'.(count($this->copyList) === 1 ? '' : 'en').' im Ordner «'.self::COPIES_FOLDER.'» (Verweis «Kopie» bei den Scans und signierten Dokumenten).' : null,
                 $this->copies ? self::COPIES_NOTICE : null,
+                $this->copies && ! AccountRights::has($this->user, 'transition_students.read_protected') ? self::COPIES_FORM_OMITTED : null,
                 $this->copies && ! $this->can('transition_students.read_special_needs') ? self::COPIES_SPECIAL_OMITTED : null,
                 $subject['type'] === 'learner' ? self::LEARNER_PART_NOTICE : null,
                 $subject['type'] === 'learner' && $this->linkedStudent() ? self::LEARNER_TRANSITION_NOTICE : null,
@@ -477,8 +486,6 @@ final class SubjectAccessReport
 
         $categories[] = $this->category('personal', 'Erweiterte Personalien (K2)', 'transition_students', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
             $this->fields([
-                'Nationalität' => $s->nationality_code,
-                'Erstsprache' => $s->first_language_code,
                 'Strasse' => $s->street_address,
                 'PLZ' => $s->postal_code,
                 'Ort' => $s->locality,
@@ -489,11 +496,17 @@ final class SubjectAccessReport
             ]),
         ]));
 
-        $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
-            $this->detailFields(array_merge($s->details->personal ?? [], $s->details->schooling ?? [])),
+        $listed = $s->details->personal ?? [];
+        $categories[] = $this->category('protected', 'Nationalität und Erstsprache', 'transition_students', 'transition_students.read_protected', fn (): array => $this->nonEmpty([
+            [...$this->fields(['Nationalität' => $s->nationality_code, 'Erstsprache' => $s->first_language_code]),
+                ...$this->detailFields(array_intersect_key($listed, array_flip(self::PROTECTED_DETAILS)))],
         ]));
 
-        $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv', function () use ($s): array {
+        $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
+            $this->detailFields(array_merge(array_diff_key($listed, array_flip(self::PROTECTED_DETAILS)), $s->details->schooling ?? [])),
+        ]));
+
+        $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv_sensitive', function () use ($s): array {
             if ($s->social_security_number === null) {
                 return [];
             }
@@ -1025,10 +1038,15 @@ final class SubjectAccessReport
             'legal_basis' => $purpose['legal_basis'],
             'retention' => $purpose['retention'].($purpose['proposal'] ? ' (Vorschlag)' : ''),
         ];
-        if ($ability !== null && ! $this->can($ability)) {
+        // erhöhter Schutz: Ein Zugriff zählt erst mit Angaben, darum hier still und unten mit Eintrag (Auflage 1359)
+        $elevated = $ability === 'transition_students.read_protected';
+        if ($ability !== null && ! ($elevated ? AccountRights::has($this->user, $ability) : $this->can($ability))) {
             return $category + ['status' => 'omitted', 'status_label' => self::OMITTED_NOTE, 'entries' => []];
         }
         $data = array_values(array_filter($entries(), fn (array $entry): bool => $entry !== []));
+        if ($elevated && $data !== []) {
+            $this->can($ability);   // bricht ab, wenn sich der Zugriff nicht festhalten lässt
+        }
         // Angaben fehlen erst, wenn auch die Quelltabelle leer ist, nicht schon die gefilterten Einträge
         $missing = $data === [] && ($stored === null || ! $stored());
         if ($missing && $this->student?->not_entering_at !== null && in_array($key, self::DELETED_ON_NOT_ENTERING, true)) {
@@ -1126,7 +1144,8 @@ final class SubjectAccessReport
      */
     private function addCopy(string $type, string $id, string $base, mixed $date, bool $special): ?string
     {
-        if (! $this->copies) {
+        // das Formular zeigt Nationalität und Erstsprache (1357)
+        if (! $this->copies || (str_ends_with($base, '-formular') && ! $this->can('transition_students.read_protected'))) {
             return null;
         }
         $stem = $base.($date instanceof DateTimeInterface ? '-'.Carbon::instance($date)->setTimezone('Europe/Zurich')->format('Y-m-d') : '');
@@ -1433,7 +1452,10 @@ final class SubjectAccessReport
 
     private function can(string $ability): bool
     {
-        return Gate::forUser($this->user)->allows($ability);
+        // je Auskunft ein Eintrag; ein fehlendes Recht nennt schon die Auskunft. Erhöhter Schutz: Das Protokoll nennt das Kind (#322)
+        return $this->granted[$ability] ??= $ability === 'transition_students.read_protected'
+            ? AccountRights::grantedOrFail($this->user, $ability, [$this->student()->id])
+            : AccountRights::grantedOrFail($this->user, $ability);
     }
 
     /** Freitext (Auflage 951): ohne Bestätigung nur der Hinweis, dass einer vorhanden ist. */

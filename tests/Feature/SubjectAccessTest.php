@@ -27,6 +27,7 @@ use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\Abilities;
+use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 use Tests\Unit\MemoryZipTest;
@@ -45,7 +47,7 @@ use Tests\Unit\MemoryZipTest;
  */
 final class SubjectAccessTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     private const REMARK = 'ERFUNDENE-GESPRAECHSBEMERKUNG';
 
@@ -760,6 +762,49 @@ final class SubjectAccessTest extends TestCase
         $json = json_decode($files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($json);
         $this->assertContains(SubjectAccessReport::COPIES_SPECIAL_OMITTED, $json['notices']);
+    }
+
+    /** Das Formular zeigt Nationalität und Erstsprache: ohne deren Recht keine Kopie, aber ein Hinweis (#322, Auflage 1357). */
+    public function test_kopie_des_formulars_nur_mit_recht_auf_nationalitaet_und_erstsprache(): void
+    {
+        $this->storeCopies();
+        /** @var array<string, list<string>> $roles */
+        $roles = config('eduksx.access.roles');
+        config(['eduksx.access.roles' => array_map(fn (array $rights): array => array_values(array_diff($rights, ['transition_students.read_protected'])), $roles)]);
+        $this->signInWithSubjectAccess('school_head');
+        $files = MemoryZipTest::unzip((string) $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))->assertOk()->getContent());
+        $this->assertSame([], array_filter(array_keys($files), fn (string $name): bool => str_contains($name, 'formular')));
+        $this->assertCount(3, $files);   // Auskunft und zwei Kopien der Rückseite
+        $json = json_decode($files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($json);
+        $this->assertContains(SubjectAccessReport::COPIES_FORM_OMITTED, $json['notices']);
+    }
+
+    /** Neues Rollenmodell (Auflage 1359): Ohne Angaben kein Eintrag; ohne Protokoll keine Auskunft statt einer unvollständigen. */
+    public function test_neues_rollenmodell_auskunft_vollstaendig_oder_gar_nicht(): void
+    {
+        $this->switchOn();
+        $this->login($this->account('pedagogy.principal', 'governance.subject_access'));
+        $rights = fn (): array => array_column($this->entries(), 'ability');
+        $this->student->forceFill(['nationality_code' => null, 'first_language_code' => null])->save();
+        $this->post($this->url(), $this->valid())->assertOk();
+        $this->assertContains('subject_access.export', $rights());
+        $this->assertNotContains('transition_students.read_protected', $rights());
+        $this->student->forceFill(['nationality_code' => 'CH'])->save();
+        $this->post($this->url(), $this->valid())->assertOk();
+        $this->assertContains('transition_students.read_protected', $rights());
+
+        AccessAudit::using(function (mixed ...$arguments): void {
+            // nur dieser Eintrag scheitert: die Auskunft bricht ab, statt die Angaben wegzulassen
+            if (str_contains((string) json_encode($arguments), 'read_protected')) {
+                throw new \RuntimeException('nicht schreibbar');
+            }
+        });
+        try {
+            $this->post($this->url(), $this->valid())->assertStatus(503);
+        } finally {
+            AccessAudit::using(null);
+        }
     }
 
     public function test_kopien_nur_mit_option_und_bestaetigung(): void

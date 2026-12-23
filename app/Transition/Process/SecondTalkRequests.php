@@ -2,6 +2,9 @@
 
 namespace App\Transition\Process;
 
+use App\Access\AccountRights;
+use App\Access\Ident\IdentRoles;
+use App\Access\RoleRequests;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
@@ -16,13 +19,13 @@ use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\Deadline;
 use App\Transition\RoundLock;
+use EduKSX\Core\Access\LocalStanding;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -66,9 +69,7 @@ final class SecondTalkRequests
         $houses = SecondarySchoolHouse::query()->active()->get()->keyBy('id')->all();
         $links = SecondarySchoolHouseHead::query()->whereIn('secondary_school_house_id', array_keys($houses))
             ->get(['secondary_school_house_id', 'user_id']);
-        $users = User::query()->whereIn('id', $links->pluck('user_id')->unique()->values()->all())
-            ->where('role', SecondarySchoolHouseHeads::ROLE)->whereNull('disabled_at')
-            ->orderBy('name')->orderBy('id')->get();
+        $users = AccountRights::schoolHeads()->whereIn('id', $links->pluck('user_id')->unique()->values()->all())->get();
         $heads = [];
         foreach ($links->groupBy('secondary_school_house_id') as $house => $rows) {
             $ids = $rows->pluck('user_id')->all();
@@ -145,9 +146,18 @@ final class SecondTalkRequests
 
     public static function canHandle(User $user): bool
     {
-        return $user->disabled_at === null
-            && Gate::forUser($user)->allows('second_talks.write')
-            && Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        return AccountRights::has($user, 'second_talks.write') && AccountRights::has($user, 'placement_decisions.read_sensitive');
+    }
+
+    /**
+     * Erhält dieses Konto die Mitteilung noch? Rollen aus Ident sind ausserhalb der eigenen Sitzung unbekannt: Dann genügt,
+     * dass die Schulleitung noch zuständig und nicht gesperrt ist. Die Mail enthält nur einen Link (#432 R15).
+     */
+    public static function notifies(User $user, TransitionStudent $student): bool
+    {
+        return AccountRights::managedInIdent($user)
+            ? AccountRights::stillHas($user, false) && self::heads($student)->contains('id', $user->id)
+            : self::visibleTo($user, $student);
     }
 
     /** @return Collection<int, User> Empfänger:innen: zuständige Schulleitungen, sonst Verwaltung Sek */
@@ -170,7 +180,7 @@ final class SecondTalkRequests
         if (! self::canHandle($user)) {
             return false;
         }
-        if ($user->role !== SecondarySchoolHouseHeads::ROLE) {
+        if (! AccountRights::isSchoolHead($user)) {
             return true;
         }
         $heads = self::heads($student, $context);
@@ -313,10 +323,17 @@ final class SecondTalkRequests
         foreach ($recipients as $user) {
             SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, $user->id);
         }
-        if ($recipients->isNotEmpty()) {
+        // Rollen aus Ident kennt nur die Sitzung der Person: Hat keine Empfänger:in eine bekannte Rolle, geht die Mitteilung auch an die Adresse der Schulleitung (1386)
+        $known = $recipients->contains(fn (User $user): bool => ! LocalStanding::isLinked($user->id));
+        $address = ! $known && IdentRoles::enabled() ? RoleRequests::schoolHeadAddress() : null;
+        $address = $recipients->contains('email', $address) ? null : $address;
+        if ($address !== null) {
+            SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, null);
+        }
+        if ($recipients->isNotEmpty() || $address !== null) {
             SecondTalkRequest::query()->whereKey($request->id)->toBase()->update(['notified_at' => now()]);
         }
 
-        return $recipients->count();
+        return $recipients->count() + ($address !== null ? 1 : 0);
     }
 }

@@ -1,0 +1,177 @@
+<?php
+
+/*
+| Berechtigungsmanifest nach dem Rollenmodell der Plattform (Schema 2, #322, Plan docs/plan/PLAN-322-ROLLENMODELL-2026-12.md
+| Abschnitte 3 und 4). Wirkt noch nicht: Es gilt config/access/today.php, bis der Schalter umgelegt ist (Paket 3 und 4).
+| tests/Feature/AccessManifestTest hält fest, dass jede heutige Rolle dieselben Rechte behält, Ausnahmen einzeln.
+|
+| Für alle Rechte gilt: nur Personen, ganze Organisation, nicht vererbbar, nicht delegierbar. Kein `step_up`: Die frische
+| Bestätigung prüft die Route und führt zur Bestätigung statt zu «Kein Zugriff» (M5). Ohne `scope_action`: Dienste
+| erreichen kein Recht (#438). Nicht im Manifest steht administration.access (wird abgeleitet).
+*/
+
+$right = fn (string $label, string $category = 'functional', string $protection = 'normal', array $more = []): array => [
+    'label' => $label,
+    'category' => $category,
+    'protection' => $protection,
+    'actors' => ['person'],
+    'scope_types' => ['organization'],
+    'inheritable' => false,
+    'delegable' => false,
+    'sensitive' => false,
+    'approval' => false,
+    'step_up' => false,
+    'expiry_required' => false,
+    'audit' => false,
+    ...$more,
+];
+
+// besonders schützenswert: Vergabe nur zu zweit, jeder Zugriff im Sicherheitsprotokoll (M6)
+$sensitive = fn (string $label, string $protection = 'normal', string $category = 'functional'): array => $right($label, $category, $protection, ['sensitive' => true, 'approval' => true, 'audit' => true]);
+
+$reader = ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'];
+$editor = [
+    ...$reader,
+    'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'transition_students.read_protected',
+    'signature_requests.write', 'career_events.write', 'organizations.write',
+];
+
+return [
+    'schema' => 2,
+    'mode' => 'organization',
+    'abilities' => [
+        // Lesen ohne besondere Angaben
+        'transition_rounds.read' => $right('Einschulungen lesen'),
+        'placement_decisions.read' => $right('Stand der Zuteilungsentscheide lesen'),
+        'transition_students.read_personal' => $right('Erweiterte Personalien und Eltern lesen (K2), ohne Nationalität und Erstsprache'),
+        'career_events.read' => $right('Schullaufbahn lesen (ohne Abteilung und Bemerkungen)'),
+
+        // Tägliche Arbeit
+        'transition_rounds.write' => $right('Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen'),
+        'imports.write' => $right('Schülerlisten importieren'),
+        'invitations.write' => $right('Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden'),
+        'signature_requests.write' => $right('Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'),
+        'career_events.write' => $right('Schullaufbahn erfassen und korrigieren'),
+        'placement_wishes.write' => $right('Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'),
+        'parent_access.write' => $right('Elternzugänge einsehen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen'),
+        'parent_reports.write' => $right('Meldungen der Eltern zu den Personalien übernehmen oder verwerfen', more: ['audit' => true]),
+        'second_talks.write' => $right('Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'),
+        'second_talk_teachers.write' => $right('Lehrpersonen der Sekundarschule für Zweitgespräche melden'),
+        // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage
+        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true]),
+
+        // Erhöhter Schutz (E77, DB-Standard B2b RS1/RS2). Vorerst ein Recht für beide
+        // Felder, vergeben wie heute; der Bedarf je Rolle ist vor der Freigabe des Manifests zu belegen (1349)
+        'transition_students.read_protected' => $right('Nationalität und Erstsprache lesen', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true, 'base_ability' => 'transition_students.read_personal',
+        ]),
+
+        // Folgenreich
+        'transition_rounds.admin' => $right('Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern', protection: 'privileged'),
+        'transition_students.mark_not_entering' => $right('Kind als nicht eintretend markieren (löscht K2–K5 endgültig)', protection: 'privileged'),
+        'career_events.admin' => $right('Ereignisse der Schullaufbahn löschen', protection: 'privileged'),
+        'learners.delete' => $right('Ausgetretene Personen der Schullaufbahn nach Ablauf der Frist löschen (mit Ereignissen, Klassen und Massnahmen)', protection: 'privileged'),
+        'organizations.write' => $right('Primarschulgemeinden pflegen', protection: 'privileged'),
+        'statistics.read' => $right('Statistik lesen (Aggregate, Kleinzahlregel)', protection: 'privileged'),
+
+        // Besondere Angaben
+        'placement_decisions.read_sensitive' => $sensitive('Zuteilung, Elternerklärung und Bemerkungen lesen'),
+        // Eigenes Recht, nie zusammen mit anderen besonderen Angaben (DB-Standard SE1, SE5)
+        'transition_students.read_ahv_sensitive' => $sensitive('AHV-Nummer lesen (K3)'),
+        'transition_students.read_special_needs' => $sensitive('Sonderpädagogische Massnahmen lesen (K4)'),
+        'transition_students.read_special_details' => $sensitive('Besondere Angaben der Gemeindeliste lesen (K5)'),
+        'signature_requests.write_special_needs' => $sensitive('Unterschrift der Rückseite zurückziehen, erneut senden oder auf Papier bestätigen'),
+        'career_events.read_sensitive' => $sensitive('Abteilung und Bemerkungen der Schullaufbahn lesen'),
+        'career_measures.read' => $sensitive('Sonderpädagogische Massnahmen der Schullaufbahn lesen'),
+        'career_measures.write' => $sensitive('Sonderpädagogische Massnahmen der Schullaufbahn erfassen'),
+        'class_assignments.write' => $sensitive('Sek-Schulhäuser und Sek-Klassen erfassen, Kinder einteilen und die Einteilung abschliessen'),
+        'placement_decisions.board_write' => $sensitive('Überweisung und Entscheid der Schulpflege erfassen'),
+
+        // Weitergabe und Auswertung
+        'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola herunterladen (mit besonderen Angaben)', 'privileged'),
+        // Die Importdateien enthalten auch die AHV-Nummer und verlangen darum zusätzlich dieses Recht (SE1)
+        'transition_students.export_ahv_sensitive' => $sensitive('AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'privileged'),
+        'transition_students.export_special_details' => $sensitive('Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'privileged'),
+        // «step_up» verlangt der Core für jeden Export mit erhöhtem Schutz (E77 d); die Route hat die Bestätigung schon geprüft
+        'transition_students.export_protected' => $right('Nationalität und Erstsprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true, 'step_up' => true, 'base_ability' => 'transition_students.read_protected',
+        ]),
+        'escola_transfers.write' => $sensitive('Signierte Dokumente ins Escola-Dossier übertragen (mit Rückseite)', 'privileged'),
+        'statistics.read_sensitive' => $sensitive('Statistik mit Verteilung der Abteilungen lesen', 'privileged'),
+
+        // Auskunft: Inhalt nach den eigenen Leserechten, nur zusammen mit einer Fachrolle
+        'subject_access.export' => $sensitive('Auskunft nach § 20 IDG erstellen (Inhalt nach den eigenen Leserechten)', 'privileged', 'governance'),
+
+        // Konten
+        // Vergabe nur zu zweit (1325). Bestehende `org_admin` ohne zweite Person prüft der Umschalt-Befehl
+        'users.manage' => $right('Benutzer verwalten', 'access', 'privileged', ['approval' => true]),
+        // Wer genehmigt, wird nicht von einer Person allein bestimmt (1368). Ob jemand genehmigen darf, entscheidet weiter der
+        // Core (access.approvals.approve); dieses Recht sorgt dafür, dass er für die Vergabe eine zweite Person verlangt
+        'roles.confirm' => $right('Als zweite Person genehmigen', 'access', 'privileged', ['approval' => true]),
+        'primary_offices.invite' => $right('Schulverwaltung einer Primarschulgemeinde einladen und erinnern', 'access', 'privileged'),
+        'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true]),
+
+        // Technik: keine Daten und keine Anzahl von Lernenden (Auflage 1330)
+        'settings.write' => $right('Einstellungen ändern', 'technical', 'privileged'),
+        'system.read' => $right('Systemzustand und Sicherungen ansehen', 'technical', 'privileged'),
+        'system.write' => $right('System bedienen (Warteschlange, Wartung)', 'technical', 'privileged'),
+        'service_accounts.manage' => $right('Servicekonten und Token verwalten', 'technical', 'privileged'),
+        'developer.read' => $right('Technische Angaben ansehen (Entwickler, nicht in Produktion)', 'technical', 'privileged'),
+    ],
+    // Jede Rolle nennt ihre Rechte einzeln; Fachliches, Technik und Rechteverwaltung sind getrennt (E21)
+    'roles' => [
+        'reader' => $reader,
+        'editor' => $editor,
+        'secretariat' => [
+            ...$editor,
+            'transition_students.read_ahv_sensitive', 'transition_students.read_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
+        ],
+        // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
+        'manager' => [
+            ...$editor,
+            'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
+            'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
+            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
+            'class_assignments.write', 'parent_access.write', 'parent_reports.write',
+        ],
+        'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],
+        'account_manager' => ['users.manage'],
+        'school_head' => [
+            ...$reader,
+            'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'transition_students.read_special_needs',
+            'signature_requests.write_special_needs', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'career_events.read_sensitive',
+            'career_measures.read', 'career_measures.write', 'transition_students.mark_not_entering', 'second_talks.write', 'second_talk_teachers.write',
+            'placement_wishes.write', 'class_assignments.write',
+        ],
+        'special_needs' => [
+            ...$reader,
+            'transition_students.read_personal', 'transition_students.read_protected', 'transition_students.read_special_needs', 'signature_requests.write_special_needs',
+            'career_measures.read', 'career_measures.write',
+        ],
+        'approver' => ['roles.confirm'],
+        // ohne Rechte in der Registry: Nur mit einer Rolle steht die Funktion im Token von Ident, das Recht auf den Halt gibt der Core (#432 R17)
+        'audit_hold' => [],
+        'subject_access' => ['subject_access.export'],
+        'primary_office_inviter' => ['primary_offices.invite'],
+        'primary_office' => ['primary_deliveries.write'],
+        'primary_staff_manager' => ['primary_staff.manage'],
+    ],
+    // Vorlage; die Schule passt sie auf der Seite «Zuordnung» an. «reader» hat keine Vorgabe
+    'function_roles' => [
+        'administration.clerk' => ['editor', 'primary_office_inviter'],
+        'administration.pupils' => ['secretariat', 'primary_office_inviter'],
+        'administration.pupils_head' => ['manager', 'primary_office_inviter'],
+        'ict.system_admin' => ['technician'],
+        'org_admin' => ['account_manager'],
+        'board.president' => ['approver'],
+        'governance.data_owner' => ['approver'],
+        'governance.data_protection_officer' => ['audit_hold'],
+        'governance.security_officer' => ['audit_hold'],
+        'pedagogy.principal' => ['school_head'],
+        'administration.special_needs' => ['special_needs'],
+        'pedagogy.special_needs_teacher' => ['special_needs'],
+        'governance.subject_access' => ['subject_access'],
+        'transition.administration' => ['primary_office'],
+        'transition.administration_head' => ['primary_office', 'primary_staff_manager'],
+    ],
+];

@@ -6,10 +6,16 @@ export type Account = {
     role: string;
     role_label: string;
     role_fixed: boolean;
+    /** Rolle gilt seit dem Rückweg nicht, lässt sich gleich wieder vergeben (#322) */
+    role_dormant: boolean;
     two_factor: boolean;
     disabled: boolean;
+    /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
+    ident_held: 'delete' | 'lock' | null;
     /** Zusatzrolle «Auskunft» wirksam (#261) */
     subject_access: boolean;
+    /** Seit der Frist gesperrt: löschen oder entsperren (#436) */
+    deletion_due: boolean;
     last_login_on: string | null;
 };
 
@@ -19,6 +25,14 @@ export type SubjectAccessState = {
     effective: boolean;
     denial: string | null;
     pending_request: boolean;
+};
+
+/** Verknüpfung mit EduKSX-Ident (#442), ohne Kennung; `problem` = warum lösen und freigeben hier nicht geht. */
+export type IdentLinkState = {
+    linked_at: string | null;
+    blocked_at: string | null;
+    released_until: string | null;
+    problem: string | null;
 };
 
 export type RoleRequestRow = {
@@ -41,4 +55,30 @@ export const REQUEST_STATUS: Record<RoleRequestRow['status'], string> = {
     approved: 'bestätigt',
     rejected: 'abgelehnt',
     expired: 'verfallen',
+};
+
+/** Offener Antrag auf Löschung eines geschützten Kontos (#436). */
+export type DeletionRequestRow = {
+    id: string;
+    name: string;
+    role_label: string;
+    reference: string;
+    requester_name: string;
+    expires_at: string | null;
+    /** letztes Konto mit der Verwaltung der Zuweisungen */
+    last_org_admin: boolean;
+    /** weshalb diese Person nicht bestätigen kann */
+    block_reason: string | null;
+    can_confirm: boolean;
+    is_own: boolean;
+    can_reject: boolean;
+};
+
+/** Löschung eines gesperrten Kontos auf der Kontoseite (#436). */
+export type DeletionState = {
+    due_on: string;
+    block_reason: string | null;
+    second_person: boolean;
+    last_org_admin: boolean;
+    request: DeletionRequestRow | null;
 };

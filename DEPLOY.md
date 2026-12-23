@@ -287,6 +287,191 @@ Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 
 Die Demo-Instanz speichert Sitzungen in Dateien; dort bricht der Befehl ohne Änderung ab.
 
+## Halt im Sicherheitsprotokoll (#415)
+
+Status: Im Test.
+
+Ein Halt nimmt benannte Einträge des Sicherheitsprotokolls von der Löschung aus, solange ein Vorfall, ein Gesuch oder ein
+Verfahren läuft. Ihn setzt die Schule, nie der Betrieb; Zuständigkeit und Ablauf stehen in `docs/DATENSCHUTZ.md`
+«Halt im Sicherheitsprotokoll». Nötig sind vier Personen mit eigenem Konto der Verwaltung und zweitem Faktor:
+
+| Rolle | Aufgabe |
+| --- | --- |
+| `org_admin` | vergibt die Zuweisungen; hat selbst kein Recht auf den Halt. Möglichst zwei Personen: Fällt die einzige aus, kann niemand mehr Rollen vergeben |
+| `board.president` oder ein zweites `org_admin` | genehmigt als zweite Person |
+| `governance.data_protection_officer` | setzt und bestätigt einen Halt (Datenschutz) |
+| `governance.security_officer` | setzt und bestätigt einen Halt (Informationssicherheit) |
+
+Einmal je Instanz, vor dem Echtbetrieb:
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | Nur Produktion: `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` in `.env`, dann neu ausrollen. Der Wert bestätigt den Betrieb ohne Ident; ohne ihn gibt es die Seiten nicht (404) | Betrieb, auf Auftrag der Schule |
+| 2 | Kennung des Kontos für `org_admin` ablesen: Administration › Benutzer › Konto, «Kennung» | Schule |
+| 3 | Im Ordner der Instanz: `docker compose exec -T app php artisan registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>`. Erwartet: «Organisations-Admin gesetzt, Zuweisung …». Geht nur einmal je Schule; der Befehl prüft zuerst das Konto. `eduksx:erster-admin` nicht direkt verwenden | Betrieb, mit schriftlichem Auftrag |
+| 4 | Menü «Sicherheitsprotokoll» › Zuweisungen: `board.president` vergeben (sofort wirksam), danach die beiden `governance`-Rollen beantragen | `org_admin` |
+| 5 | Dieselbe Seite, «Offene Anträge»: beide Anträge genehmigen | `board.president` |
+| 6 | Prüfen: Beide Personen sehen im Menü «Halt» | Datenschutz und Informationssicherheit |
+
+Zuweisungen ohne Enddatum bestätigt `org_admin` jedes Jahr ab 1. Juni unter «Überprüfung»; sonst sperrt sie der tägliche Lauf
+30 Tage nach Beginn des Schuljahres. Offene Überprüfungen meldet eine Mail den Konten mit `org_admin`, höchstens einmal je
+Woche. Überfällige Überprüfungen und Halte meldet sie dem Schulpräsidium, der Informationssicherheit und dem Datenschutz.
+Hat niemand die Funktion, geht sie an die Funktionsadresse der Schulleitung; diese muss unter Administration ›
+Einstellungen gesetzt sein. Die Termine trotzdem im Kalender der Schule eintragen, ebenso das Datum der Überprüfung jedes
+Halts (Auflage 1360).
+Verlässt eine Person die Schule, zuerst ihre Zuweisung entziehen, dann das Konto sperren.
+Wird ein Konto gesperrt, ruhen seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre
+unter «Zuweisungen» auf. Voraussetzung: Das Konto ist in der Registry wieder aktiv.
+Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` oder als letzter Weg der Betrieb mit
+`eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
+In der Demo sind die Seiten aus.
+
+## Neues Rollenmodell vorbereiten (#322)
+
+Status: Im Test. Vorerst nur auf test. Bis zum Umschalten (Abschnitt unten) gelten weiter die bisherigen Rollen.
+
+Voraussetzung: Die Rollen für den Halt sind eingerichtet (Abschnitt oben), die Adresse der Schulleitung ist gesetzt. Die
+Einrichtung geht nur mit `REGISTRY_ACCESS_CORE=aus`; mit `vorbereiten` oder `ein` brechen `registry:halt-einrichten`,
+`eduksx:erster-admin` und `eduksx:manifest-freigeben` auf einer neuen Instanz ab. Die Freigabe (Nr. 3) geht vorerst nur auf
+Umgebungen ohne echte Daten (`APP_ENV` `local`, `testing` oder `staging`).
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | `REGISTRY_ACCESS_CORE=vorbereiten` in `.env`, neu ausrollen. Im Menü «Sicherheitsprotokoll» erscheinen «Vorschläge», «Zuordnung» und «Freigabe» | Betrieb, auf Auftrag der Schule |
+| 2 | Zuweisungen: `governance.data_owner` (Datenverantwortung) vergeben, an eine Person ohne `org_admin` und ohne `ict.system_admin`. Genehmigen darf nur, wer das Recht dazu seit 7 Tagen hat. Vor der Freigabe vergibt eine Person diese Funktion und `board.president` allein, danach nur zu zweit. Weitere Funktionen, auch `org_admin`, und Änderungen unter «Zuordnung» erst nach der Freigabe | `org_admin` |
+| 3 | «Freigabe»: Rechte ansehen, Freigabe beantragen; danach bestätigt eine zweite Person | Datenverantwortung, dann `board.president` |
+| 4 | `docker compose exec -T app php artisan eduksx:rollen-uebernehmen --auftrag=<Geschäftsnummer> --probe`, dann ohne `--probe`. Zeigt nur Anzahlen. Vorschläge verfallen nach 30 Tagen, der Befehl lässt sich wiederholen | Betrieb, mit schriftlichem Auftrag |
+| 5 | «Vorschläge»: jeden einzeln bestätigen oder ablehnen; für «Lesen» und «Sonderpädagogik» die Funktion unter «Zuweisungen» wählen | `org_admin` |
+| 6 | «Zuweisungen» › Offene Anträge genehmigen | `board.president` oder ein zweites `org_admin` |
+
+Waren die Rechte schon vor Paket 4b Teil 3 freigegeben, fehlt das Recht «Als zweite Person genehmigen»: Nr. 3 wiederholen.
+Bis dahin vergibt eine Person `board.president` und `governance.data_owner` weiter allein, und umschalten geht nicht.
+
+Zurück auf `aus`: Die Zuweisungen bleiben stehen und wirken nicht, die drei Seiten verschwinden.
+
+## Auf das neue Rollenmodell umschalten und zurück (#322)
+
+Status: Im Test. Nur auf Umgebungen ohne echte Daten, solange Auflagen offen sind; der Bericht nennt sie.
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | `REGISTRY_ACCESS_CORE=ein` in `.env`, neu ausrollen. Es gelten weiter die bisherigen Rollen | Betrieb |
+| 2 | `docker compose exec -T app php artisan registry:rollenmodell`. Der Bericht nennt Hindernisse und Ausnahmen, Konten nur mit Kennung. Hindernisse beheben | Betrieb |
+| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Mitarbeitende informieren. Prüfen, dass der E-Mail-Versand stimmt (Verbindung, Absender, Adresse der Schulleitung), und das im Auftrag festhalten. Schriftlicher Auftrag mit der Prüfzahl am Schluss des Berichts; der Bericht liegt bei | Schule |
+| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Prüfzahl>`. Hat sich eine Ausnahme geändert, lehnt er ab. Wirkt sofort, offene Rollenanträge verfallen. Die Schulleitung erhält eine Mail; warnt der Befehl, dass sie nicht hinausging, selbst informieren | Betrieb |
+
+Zurück, nur mit schriftlichem Auftrag: `REGISTRY_ACCESS_CORE=vorbereiten` (oder `aus`) und neu ausrollen, sofort danach
+`registry:rollenmodell --zurueck --auftrag=<Geschäftsnummer>`. Eine bisherige Rolle gilt dann nur, wenn alle Funktionen
+daraus zugewiesen und wirksam sind; bis zum Abschluss angelegte Konten haben keine Rechte. Vergisst der Betrieb den Abschluss, meldet es
+die Registry am nächsten Morgen der Schulleitung; Funktionen lassen sich bis dahin nicht vergeben. Ohne den
+Abschluss gälten bei «ein» gleich wieder die Zuweisungen. Ruhende Rollen vergibt die
+Administration nach dem Abschluss neu. Hat niemand mehr die Benutzerverwaltung, hilft
+`registry:konto-anlegen <E-Mail> --rolle=admin --zuruecksetzen --auftrag=<Geschäftsnummer>`.
+
+Kann nach dem Umschalten niemand mehr Funktionen vergeben:
+
+| Fall | Weg |
+| --- | --- |
+| Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>` |
+| Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
+| Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
+| Anderes | Rückweg wie oben |
+
+## Update auf `eduksx/core` 0.12.0-beta.2 (#432)
+
+Status: Im Test.
+
+Die Migrationen `2026_12_23_000100_add_source_to_access_state_tables` und
+`2026_12_23_000200_add_dormancy_to_access_assignments` laufen beim Start des Containers. Weitere Schritte braucht es nicht.
+Zurück auf ein älteres Image geht es danach nur mit der Sicherung von vor dem Update: Der Sperrstand hat neue Schlüssel.
+Danach sofort `registry:loeschfristen` ausführen und Kontosperren, Kontolöschungen, gelöste Verknüpfungen und entzogene
+Zuweisungen seit der Sicherung nachführen.
+
+Bis #432 nicht verwenden: `eduksx:sperre-aufheben` (umgeht «Konto zuerst entsperren») und `eduksx:ruheregister` mit
+`--alles-ruhen` (legt alle lokalen Zuweisungen still, auch ohne Ident).
+
+Eine fertige Version der Registry erst veröffentlichen, wenn Core 0.12.0 fertig ist.
+
+## Update auf `eduksx/core` 0.11.0 (#420)
+
+Status: Im Test.
+
+Die Migrationen laufen beim Start des Containers. Danach einmal alle Sitzungen beenden, wie unter «Alle Sitzungen
+beenden»: Vorschau mit `registry:sitzungen-beenden`, dann `--ausfuehren --grund="Update 420"`. Die Demo-Instanz braucht
+das nicht; dort bleibt die Anmeldung mit EduKSX-Ident aus. Offene Links zum Setzen des Passworts und offene Einmalcodes
+verfallen dabei. Der Core empfiehlt, die Sitzungen vor den Migrationen zu beenden; hier geht es danach, solange noch
+niemand über EduKSX-Ident angemeldet ist.
+
+Bricht die Migration `2026_12_23_000200` ab, ist ein Konto mehrfach mit EduKSX-Ident verknüpft, und der
+Container startet nicht. Zu erwarten ist das nur auf einer Instanz, auf der die Anmeldung mit EduKSX-Ident schon an war.
+Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt):
+`docker compose run --rm --entrypoint php app artisan …`
+
+1. `registry:sitzungen-beenden --ausfuehren --grund="Update 420"`
+2. `eduksx:verknuepfungen-pruefen` nennt die Konten. Mit der Person klären, welche Verknüpfung gilt.
+3. `eduksx:verknuepfungen-pruefen --loesen=<ID> --sitzungen-beendet --bestaetigt`, danach neu starten.
+
+## Anmeldung mit EduKSX-Ident (#430)
+
+Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
+dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen, schon vor dem Einschalten
+ausserhalb von test 1335 und 1336 (Testliste #442 abgehakt) und 1377 (`docs/DATENSCHUTZ.md`).
+
+1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
+   `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.
+2. In der Umgebung setzen: `EDUKSX_IDENT_ISSUER` (https-Adresse des Ausstellers), `EDUKSX_IDENT_CLIENT_ID` und
+   `EDUKSX_FEDERATION_IDENT_SECRET`. Das Geheimnis trägt Projektverantwortliche:r selbst ein.
+3. Ident als Absender der Ereignisse eintragen: `EDUKSX_EVENTS_KEYS`, `EDUKSX_EVENTS_SOURCES`; abonniert sind nur
+   `ident.user.disabled` und `ident.user.deleted`, Adresse `https://<adresse>/api/v1/platform-events`.
+   `ident.access.changed` erst mit den Rollen aus Ident abonnieren (nächster Abschnitt): Vorher liesse sich eine Sperre
+   daraus in der Registry nicht aufheben (1379).
+4. Administration › Einstellungen › System, Abschnitt «EduKSX-Ident»: beide Zeilen «eingeschaltet».
+5. Im Protokoll des vorgelagerten Proxys prüfen, dass `/anmelden/extern/ident/rueck` ohne Abfrage steht.
+
+**Gemeldete Löschung:** Ident meldet die Zustellung als gescheitert, das ist gewollt. Das Konto ist gesperrt, die Seite
+«System» nennt die Zahl, Administration › Benutzer bezeichnet das Konto. Gelöscht wird erst nach einem Entscheid der Schule
+(1296). Wird es entsperrt, sperrt die nächste Wiederholung von Ident es wieder. Das letzte Konto mit Administration bleibt
+aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlegen, dann sperren.
+
+**Neu verknüpfen (#442):** Setzt die Administration den zweiten Faktor zurück, ändert sie die E-Mail-Adresse oder löst sie
+die Verknüpfung, verknüpft die Person erst nach einer Freigabe neu: Administration › Benutzer › Konto, Abschnitt
+«Anmeldung mit EduKSX-Ident», 7 Tage gültig. Für geschützte Konten per Befehl, mit Auftrag der Schule:
+`registry:ident-freigeben <E-Mail> --auftrag=<Geschäftsnummer>`.
+
+**Wöchentlich prüfen** (Administration, bis #431 steht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
+Zustellungen in Ident.
+
+**Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Von Anmeldungen über Ident
+fällt vorerst nur der Abschluss mit dem zweiten Faktor unter einen Halt im Sicherheitsprotokoll (1311, folgt mit #432). `EDUKSX_ERASURE_KEY` erst setzen, wenn #436 auf test geprüft ist (1312); danach löscht die Registry nach einer Wiederherstellung gelöschte Konten erneut, und ohne beschreibbares Register wird kein Konto gelöscht.
+
+**Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
+welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.
+
+## Rollen aus EduKSX-Ident (#432)
+
+Status: Im Test, ab Werk ausgeschaltet. **Mit echten Daten nicht setzen,** solange Auflagen offen sind (1319–1321,
+1380–1387): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
+ausgeführt und das aktuelle Manifest in der Registry freigegeben.
+
+1. In der Umgebung setzen: `REGISTRY_IDENT_ROLES=true`, `EDUKSX_IDENT_URL` (https-Adresse von EduKSX-Ident) und
+   `EDUKSX_IDENT_TOKEN` (Dienst-Token der Registry für den Sperrstand). Das Token trägt Projektverantwortliche:r selbst ein.
+2. Neu starten, dann alle Sitzungen beenden: `registry:sitzungen-beenden --ausfuehren --grund="Rollen aus Ident 432"`.
+   Laufende Sitzungen über Ident tragen noch keine Rollen. Danach sofort `eduksx:zuweisungen-pruefen` ausführen: Erst
+   damit ist festgehalten, dass die lokalen Funktionen schon verknüpfter Konten ruhen (sonst täglich um 04:10). Ohne
+   diesen Schritt lebten sie beim Ausschalten ohne Bestätigung wieder auf.
+3. In Ident für die Registry zusätzlich `ident.access.changed` abonnieren.
+4. Administration › Einstellungen › System, Zeile «Rollen und zweiter Faktor»: keine Lücke. «Schule nicht zugeordnet» ist bis zur
+   Zuordnung richtig; bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Den Befehl zum
+   Zuordnen gibt es noch nicht (Paket D, nach #433).
+
+**Wirkung ab Schritt 2:** Lokale Funktionen verknüpfter Konten ruhen. Andere Konten arbeiten weiter wie bisher.
+
+**Lücke in der Umgebung:** Fehlt eine Angabe, haben verknüpfte Konten keine Rechte; ihre früheren Rollen gelten nicht still
+wieder. «System» nennt den Grund.
+
+**Ausschalten:** Zuerst `ident.access.changed` in Ident abbestellen, dann `REGISTRY_IDENT_ROLES` leeren und alle Sitzungen beenden. Ruhende Funktionen
+werden erst nach dem Lösen der Verknüpfung und der Bestätigung durch eine andere Person wieder wirksam.
+
 ## PostgreSQL im Betrieb (#333)
 
 Module mit Personendaten laufen im Betrieb auf **PostgreSQL 18** (EduKSX-Architektur #184). SQLite bleibt für lokale
@@ -422,7 +607,9 @@ Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). Kont
 ## Testen auf dev (nur erfundene Daten)
 
 - Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im
-  Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`.
+  Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`. Meldungen geplanter Befehle
+  stehen auf jeder Instanz im Protokoll von `scheduler` (#441), als JSON und maskiert; ihre übrige Ausgabe verwirft Laravel.
+  Nur die Mails selbst (`MAIL_MAILER=log`) erscheinen ungekürzt, darum nur mit erfundenen Daten.
 - Produktion: `MAIL_MAILER` nie `log` (schreibt ganze Mails mit Zugangslinks und Codes ins Server-Log, Auflage 290).
 - E-Mail-Versand (#107, #108): Auf dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true` – Administration › Einstellungen zeigt
   «Über die Umgebung eingestellt», Verbindungen lassen sich nicht anlegen. Zum Ausprobieren der Verwaltung kurz
@@ -561,8 +748,8 @@ Es gibt **eine** Demo: `registry-demo.eduksx.ch`, für alle, die Registry anscha
 | Alten Stack aus dem Sofort-Ausrollen nehmen: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS` der Umgebung «test» nennen nur noch `eduksx-test-registry` | Erledigt (22.12.2026) |
 | `registry-schulung` und `registry-demo-test` abschalten, samt Daten löschen | Erledigt (22.12.2026) |
 
-Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. Komodo holt neue
-Images für die Demo innert 10 Minuten selbst, ohne Webhook. **Nur
+Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. Komodo soll neue
+Images für die Demo innert 10 Minuten selbst holen, ohne Webhook (Stand 23.12.2026: geht noch nicht, Offen). **Nur
 Demo-Daten**: eigener `APP_KEY`, eigenes Volume und kein Zugriff auf die Datenbank von `registry-test` (Auflage 984).
 
 - Stack in MarKusSX-Operation neben `eduksx-test/registry`, mit den Werten aus `docker/compose.demo.yaml`, aber

@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use InvalidArgumentException;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -31,7 +32,7 @@ use Tests\TestCase;
  */
 final class PaperScanTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     private const URL = '/verwaltung/zuteilung/scan';
 
@@ -216,6 +217,28 @@ final class PaperScanTest extends TestCase
             ->where('entries.0.document', null));
         $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasErrors(['scan' => PaperScanController::NOT_READY]);
         $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
+    }
+
+    /** Auflage 1354: Ein Stapel mit mehreren ZE2 ist ein Zugriff; wer das Recht verliert, sieht das Kind nicht mehr. */
+    public function test_ze2_im_neuen_rollenmodell_ein_eintrag_und_beim_oeffnen_neu_geprueft(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->placementDecisionBytes($student, 2);
+        $second = $this->code('ze2');
+        app(FormPdf::class)->specialNeedsBytes($student);
+        $this->switchOn();
+        $head = $this->login($this->account('administration.pupils_head'));
+        DB::table('security_events')->delete();
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $second], ['page' => 2, 'code' => $this->code('rueckseite')], ['page' => 3, 'code' => $second]]])->assertSessionHasNoErrors();
+        $this->assertCount(1, array_filter($this->entries(), fn (array $entry): bool => $entry['ability'] === 'placement_decisions.read_sensitive'));
+
+        DB::table('security_events')->delete();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.student.id', $student->id));
+        $this->assertCount(1, array_filter($this->entries(), fn (array $entry): bool => $entry['ability'] === 'placement_decisions.read_sensitive'));
+
+        DB::table('access_assignments')->where('subject', $head->id)->delete();
+        $this->assign($head, 'administration.clerk');
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.status', 'no_right')->where('entries.0.student', null)->where('entries.0.document', null));
     }
 
     public function test_aelterer_stand_und_nicht_abgeschlossen_in_der_pruefliste(): void

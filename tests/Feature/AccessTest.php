@@ -89,9 +89,9 @@ final class AccessTest extends TestCase
 
         // U15: admin ohne K3/K4; K3 nur Sekretariat (Entscheid #27, 2026-12-06), K4 Schulleitung und SHP
         foreach (['reader', 'editor', 'admin', 'school_head', 'special_needs'] as $role) {
-            $this->assertNotContains('transition_students.read_ahv', $roles[$role], $role);
+            $this->assertNotContains('transition_students.read_ahv_sensitive', $roles[$role], $role);
         }
-        $this->assertContains('transition_students.read_ahv', $roles['secretariat']);
+        $this->assertContains('transition_students.read_ahv_sensitive', $roles['secretariat']);
         $this->assertNotContains('transition_students.read_special_needs', $roles['secretariat']);
         $this->assertNotContains('placement_decisions.read_sensitive', $roles['secretariat']);
         $this->assertContains('imports.write', $roles['secretariat']);

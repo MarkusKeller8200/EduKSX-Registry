@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\AccountRights;
+use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentLinks;
+use App\Access\MailSettingsNotice;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
@@ -14,7 +18,6 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RoundStatus;
-use EduKSX\Core\Access\Abilities;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
@@ -40,12 +43,17 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             // Nur Anzeigename und Rechte; keine weiteren Kontodaten an die Oberfläche
             'auth' => $user instanceof User ? [
-                'user' => ['name' => $user->name, 'role' => $user->role],
+                'user' => ['name' => $user->name],
                 'can' => $this->abilities($user),
+                // Seite «Anmeldung mit EduKSX-Ident» im Personenmenü (#430)
+                'ident' => IdentLinks::visible($user),
             ] : null,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): nur für festgelegte Tester:innen, sonst null
             'testMode' => $this->testMode($request),
             'demo' => $this->demo($request),
+            // Änderung am E-Mail-Versand (#322, Auflage 1362): nur für die zweite Stelle, sonst null; im Elternzugang fehlt
+            // die Angabe ganz
+            ...($user instanceof User ? ['mailNotice' => fn (): ?string => MailSettingsNotice::for($user)] : []),
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],
@@ -117,22 +125,22 @@ class HandleInertiaRequests extends Middleware
         return [
             'organization' => RegistrySettings::school()['name'],
             'build' => preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? substr($build, 0, 7) : null,
-            'roleLabel' => User::ROLE_LABELS[$user->role] ?? $user->role,
+            'roleLabel' => AccountRights::label($user),
         ];
     }
 
     /** @return array<string, bool> */
     private function abilities(User $user): array
     {
-        $can = [];
-        foreach (array_keys(Abilities::all()) as $ability) {
-            $can[$ability] = Gate::forUser($user)->allows($ability);
-        }
+        $can = AccountRights::map($user);
         // Elternzugang aus (#224, Auflage 730): kein Menüeintrag, obwohl die Rolle das Recht hat
         if (! ParentAccessService::enabled()) {
             $can['parent_access.write'] = false;
             $can['parent_reports.write'] = false;
         }
+
+        // Halt im Sicherheitsprotokoll (#415): Menüpunkte nach den Zuweisungen des Core, nicht nach der Rolle
+        $can += AuditHoldArea::links($user);
 
         // Ruhende Bereiche (#345, #346): kein Menüpunkt; das Gate bleibt (Auskunft)
         return Features::hide($can);
@@ -179,11 +187,11 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'tester' => $tester->name,
-            'persona' => $persona !== null ? ['id' => $persona->id, 'name' => $persona->name, 'role' => User::ROLE_LABELS[$persona->role] ?? $persona->role] : null,
+            'persona' => $persona !== null ? ['id' => $persona->id, 'name' => $persona->name, 'role' => AccountRights::label($persona)] : null,
             'personas' => array_map(fn (User $p): array => [
                 'id' => $p->id,
                 'name' => $p->name,
-                'role' => User::ROLE_LABELS[$p->role] ?? $p->role,
+                'role' => AccountRights::label($p),
                 'active' => $p->isActive(),
             ], TestMode::existingPersonas()),
             'classes' => TransitionClass::query()

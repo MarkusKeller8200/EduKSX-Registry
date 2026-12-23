@@ -2,6 +2,7 @@
 
 namespace App\Transition\Scan;
 
+use App\Access\AccountRights;
 use App\Models\DocumentCode;
 use App\Models\PaperScan;
 use App\Models\TransitionRound;
@@ -11,6 +12,7 @@ use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\SchoolModel;
+use Closure;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -110,12 +112,17 @@ final class PaperScans
      */
     public static function mayView(User $user, TransitionStudent $student, string $document): bool
     {
-        $gate = Gate::forUser($user);
+        return self::visible($student, $document, fn (string $ability): bool => Gate::forUser($user)->allows($ability));
+    }
+
+    /** @param  Closure(string): bool  $allows */
+    private static function visible(TransitionStudent $student, string $document, Closure $allows): bool
+    {
         if ($document === DocumentCodes::SPECIAL_NEEDS) {
-            return $gate->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student);
+            return $allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student);
         }
 
-        return $gate->allows('placement_decisions.read_sensitive');
+        return $allows('placement_decisions.read_sensitive');
     }
 
     /**
@@ -128,7 +135,8 @@ final class PaperScans
         $scans = [];
         $rows = PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->orderBy('document')->get();
         foreach ($rows as $row) {
-            if (! self::mayView($user, $student, $row->document)) {
+            // schon dass es ein Blatt gibt, ist eine Angabe: Gate, ohne Recht still
+            if (! self::visible($student, $row->document, fn (string $ability): bool => AccountRights::granted($user, $ability))) {
                 continue;
             }
             $scans[] = [

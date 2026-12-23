@@ -898,7 +898,7 @@
                     "Stand"
                 ],
                 "summary": "Kind im Detail",
-                "description": "Grunddaten (K1) für alle mit Leserecht; weitere Teile nur mit dem jeweiligen Recht (Kategorien in `StudentView`): `personal` (K2) mit `transition_students.read_personal`, `social_security_number` (K3) mit `transition_students.read_ahv`, `special_needs` (K4) mit `transition_students.read_special_needs` und erst nach bestätigter Unterschrift, `decisions` mit `placement_decisions.read_sensitive` und erst nach dem Abschluss durch die Klassenlehrperson. Fehlt ein Recht, fehlt das Feld.",
+                "description": "Grunddaten (K1) für alle mit Leserecht; weitere Teile nur mit dem jeweiligen Recht (Kategorien in `StudentView`): `personal` (K2) mit `transition_students.read_personal`, `social_security_number` (K3) mit `transition_students.read_ahv_sensitive`, `special_needs` (K4) mit `transition_students.read_special_needs` und erst nach bestätigter Unterschrift, `decisions` mit `placement_decisions.read_sensitive` und erst nach dem Abschluss durch die Klassenlehrperson. Fehlt ein Recht, fehlt das Feld.",
                 "security": [
                     {
                         "oidc": []
@@ -911,7 +911,7 @@
                         "when": "Feld `student.personal` (K2)"
                     },
                     {
-                        "ability": "transition_students.read_ahv",
+                        "ability": "transition_students.read_ahv_sensitive",
                         "when": "Feld `student.social_security_number` (K3)"
                     },
                     {
@@ -1044,7 +1044,7 @@
                     "Stand"
                 ],
                 "summary": "Übertrittsformular als PDF",
-                "description": "Vorderseite des Formulars (Overlay auf die Vorlage, U26). Nur abgeschlossene Formulare, sonst 404 (Auflage 26). AHV-Nummer nur mit `transition_students.read_ahv`, erweiterte Personalien nur mit `transition_students.read_personal`.",
+                "description": "Vorderseite des Formulars (Overlay auf die Vorlage, U26). Nur abgeschlossene Formulare, sonst 404 (Auflage 26). AHV-Nummer nur mit `transition_students.read_ahv_sensitive`, erweiterte Personalien nur mit `transition_students.read_personal`.",
                 "security": [
                     {
                         "oidc": []
@@ -1053,7 +1053,7 @@
                 "x-eduksx-ability": "placement_decisions.read_sensitive",
                 "x-registry-additional-abilities": [
                     {
-                        "ability": "transition_students.read_ahv",
+                        "ability": "transition_students.read_ahv_sensitive",
                         "when": "AHV-Nummer im PDF (K3)"
                     },
                     {
@@ -5083,7 +5083,7 @@
                             },
                             "social_security_number": {
                                 "type": "string",
-                                "description": "K3, nur mit `transition_students.read_ahv`; Lesen wird protokolliert.",
+                                "description": "K3, nur mit `transition_students.read_ahv_sensitive`; Lesen wird protokolliert.",
                                 "example": "756.0000.0000.00"
                             },
                             "special_needs": {

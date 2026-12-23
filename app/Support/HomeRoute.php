@@ -2,8 +2,8 @@
 
 namespace App\Support;
 
+use App\Access\AccountRights;
 use App\Models\User;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Startziel nach Anmeldung, Testmodus-Wechsel und Wiederherstellungscodes – nach Recht, nicht nach Rollenname (RO1–RO3):
@@ -16,11 +16,10 @@ final class HomeRoute
         if ($user === null) {
             return route('start');
         }
-        $gate = Gate::forUser($user);
-        if ($gate->allows('transition_rounds.read')) {
+        if (AccountRights::has($user, 'transition_rounds.read')) {
             return route('verwaltung.runden.index');
         }
-        if ($gate->allows('primary_deliveries.write')) {
+        if (AccountRights::has($user, 'primary_deliveries.write')) {
             return route('primar.index');
         }
 

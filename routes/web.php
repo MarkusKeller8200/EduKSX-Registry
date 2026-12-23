@@ -1,8 +1,11 @@
 <?php
 
 use App\Demo\DemoMode;
+use App\Http\Controllers\AccessReleaseController;
+use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\EnvironmentController;
+use App\Http\Controllers\Admin\IdentLinkController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -11,6 +14,7 @@ use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\IdentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -83,6 +87,7 @@ use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
+use App\Http\Middleware\AuditHoldPages;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureParentAccessEnabled;
 use App\Http\Middleware\EnsureParentSession;
@@ -91,11 +96,13 @@ use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Http\Middleware\TransitionHeaders;
 use App\Support\Features;
+use App\Support\HomeRoute;
 use App\Support\RegistrySettings;
 use App\Support\SearchIndex;
 use App\Transition\Parents\Info\SignatureInfo;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
@@ -180,6 +187,8 @@ if (config('eduksx.auth.local')) {
         Route::post('/anmelden/code/abbrechen', [TwoFactorController::class, 'cancel'])->name('login.code.cancel');
         Route::get('/anmelden/zwei-faktor', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
         Route::post('/anmelden/zwei-faktor', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+        // Verknüpfen mit EduKSX-Ident abbrechen und dort abmelden (#430); Anmeldung und Rückkehr sind Routen von eduksx/core
+        Route::get('/anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middleware('throttle:20,1')->name('ident.abort');
     });
 
     // Passwort über den Link aus der Einladung setzen (#43): signiert, befristet, nur einmal gültig
@@ -227,9 +236,16 @@ Route::middleware(['demo', 'test-mode', 'auth', 'two-factor', 'throttle:60,1'])-
 Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/anmelden/zwei-faktor/codes', [TwoFactorController::class, 'codes'])->name('two-factor.codes');
+    // Startziel nach der Anmeldung über Ident: Rollen aus dem Token gelten ab dieser Anfrage (#432)
+    Route::get('/anmelden/ziel', fn (Request $request) => redirect(HomeRoute::for($request->user())))->name('login.target');
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Anmeldung mit EduKSX-Ident (#430): eigene Verknüpfung ansehen und lösen, auch bei ausgeschalteter Anbindung
+    Route::get('/konto/ident', [IdentController::class, 'show'])->name('ident.show');
+    Route::get('/anmelden/ident/noetig', [IdentController::class, 'required'])->name('ident.required');
+    Route::post('/anmelden/ident/wechseln', [IdentController::class, 'switch'])->middleware('throttle:10,1')->name('ident.switch');
+    Route::delete('/konto/ident', [IdentController::class, 'unlink'])->middleware(['two-factor.fresh', 'throttle:10,1'])->name('ident.unlink');
     // Sitemap (#238, EduKSX-Architektur#177 S1–S4): für alle Angemeldeten; Inhalt nach Recht im Browser aus den Menüdaten
     Route::get('/sitemap', fn () => Inertia::render('sitemap'))->name('sitemap');
     Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');
@@ -301,6 +317,16 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('verwaltung')->name('verwaltung.')->group(function (): void {
         Route::redirect('/', '/verwaltung/einschulungen');
+
+        // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
+        Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');
+
+        // Rechte der Registry freigeben (#322 M14): Seite neben denen des Core, mit denselben Prüfungen
+        Route::prefix('rechte-freigabe')->name('rechte.')->middleware(['two-factor', AuditHoldPages::class])->controller(AccessReleaseController::class)->group(function (): void {
+            Route::get('/', 'index')->name('freigabe');
+            Route::post('/', 'store')->middleware('throttle:30,1')->name('freigabe.store');
+            Route::post('/{id}/{step}', 'decide')->whereUuid('id')->whereIn('step', ['bestaetigen', 'ablehnen'])->middleware('throttle:30,1')->name('freigabe.decide');
+        });
 
         // Leere Vorlagen als Hilfestellung (Auflagen 82, 83): nur angemeldet, feste Allowlist
         Route::get('/vorlagen/{template}', TemplateController::class)->name('vorlagen');
@@ -532,7 +558,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785, 850–853): wie
         // oben, dazu Lesen von K2; AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
         Route::get('/einschulungen/{round}/export/{format}-import.csv', EscolaImportFileController::class)
-            ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
+            ->middleware(['can:transition_students.export', 'can:transition_students.export_ahv_sensitive', 'can:transition_students.export_special_details', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->whereIn('format', ['escola', 'cmi'])->name('runden.escola-datei');
         /*
         | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
@@ -667,6 +693,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', [UserController::class, 'store'])->name('store');
                 Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
                 Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
+                // Gesperrtes Konto löschen bzw. nach einer Meldung aus Ident behalten (#436)
+                Route::post('/{user}/loeschen', [UserController::class, 'destroy'])->name('destroy');
+                Route::post('/{user}/behalten', [UserController::class, 'keep'])->name('keep');
                 Route::post('/{user}/rollenantrag', [UserController::class, 'requestRole'])->name('role-request');
                 // Zusatzrolle «Auskunft» entziehen (#261): ohne zweite Person, mit Geschäftsnummer
                 Route::post('/{user}/auskunft-entziehen', [UserController::class, 'revokeSubjectAccess'])->name('subject-access.revoke');
@@ -674,6 +703,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
                 Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
+                // Verknüpfung mit EduKSX-Ident lösen und eine neue freigeben (#442)
+                Route::post('/{user}/ident-loesen', [IdentLinkController::class, 'unlink'])->name('ident.unlink');
+                Route::post('/{user}/ident-freigeben', [IdentLinkController::class, 'release'])->name('ident.release');
             });
         });
         // Primarschulgemeinden (#44) seit #158 unter /verwaltung/schulen; frühere Pfade leiten dauerhaft weiter
@@ -735,6 +767,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->name('approve');
                 Route::post('/{roleRequest}/ablehnen', [UserController::class, 'reject'])->name('reject');
+                // Löschung eines geschützten Kontos: zweite Person (#436, Auflage 1340)
+                Route::post('/loeschung/{user}/bestaetigen', [UserController::class, 'confirmDeletion'])->name('deletion.confirm');
+                Route::post('/loeschung/{user}/ablehnen', [UserController::class, 'rejectDeletion'])->name('deletion.reject');
             });
         });
     });

@@ -1,0 +1,528 @@
+<?php
+
+namespace App\Access;
+
+use App\Access\Ident\IdentRoles;
+use App\Auth\TwoFactor;
+use App\Models\User;
+use App\Providers\AppServiceProvider;
+use App\Support\Organization;
+use App\Testing\TestMode;
+use Closure;
+use EduKSX\Core\Access\Abilities;
+use EduKSX\Core\Access\AccessAdmin;
+use EduKSX\Core\Access\AccessAdministration;
+use EduKSX\Core\Access\AccessAudit;
+use EduKSX\Core\Access\AccessCheck;
+use EduKSX\Core\Access\AccessGates;
+use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\AccessRequest;
+use EduKSX\Core\Access\AccessResolver;
+use EduKSX\Core\Access\AccessSession;
+use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\ClaimEntry;
+use EduKSX\Core\Access\LocalClaim;
+use EduKSX\Core\Access\ManifestReleases;
+use EduKSX\Core\Access\RoleClaim;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Throwable;
+
+/**
+ * Welches Rollenmodell gilt (#322, Plan 322 M1)? Einzige Stelle der Entscheidung. Schalter `REGISTRY_ACCESS_CORE`:
+ *
+ * - **aus** (ab Werk): Rechte aus `users.role` nach config/access/today.php; der Core kennt nur diese Matrix.
+ * - **vorbereiten:** Es gelten dieselben Rechte wie bei «aus». Der Core kennt aber schon das neue Manifest
+ *   (config/access/core.php) und verlangt für heikle Funktionen eine zweite Person; Zuweisungen wirken noch nicht.
+ * - **ein:** nur noch die Zuweisungen des Core, jeder heikle Zugriff im Sicherheitsprotokoll (M6). Das neue Modell startet
+ *   erst mit dem Vermerk des Umschalt-Befehls ({@see self::SINCE}, Paket 4b). Bis dahin verhält sich «ein» wie «vorbereiten».
+ */
+final class RoleModel
+{
+    public const OFF = 'aus';
+
+    public const PREPARE = 'vorbereiten';
+
+    public const ON = 'ein';
+
+    /** Vermerk in `settings`: Zeitpunkt des Umschaltens. Keine Einstellung der Oberfläche; setzt nur der Befehl. */
+    public const SINCE = 'access.core_since';
+
+    /** Vermerk des Rückwegs: Danach vergebene Rollen gelten wieder (M12). Gilt nur zusammen mit {@see self::SINCE}. */
+    public const ENDED = 'access.core_ended_at';
+
+    /** Hinweis, wo Funktionen vergeben werden, sobald die Zuweisungen gelten. */
+    private const MOVED = 'Funktionen vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».';
+
+    /** Rechte, die eine Seite der Administration öffnen; daraus folgt `administration.access` (M3). */
+    public const ADMINISTRATION = ['users.manage', 'settings.write', 'system.read', 'service_accounts.manage', 'statistics.read', 'developer.read'];
+
+    /** Referenz für die Anzeige eines Rechts mit erhöhtem Schutz ohne bestimmten Datensatz; steht nie im Protokoll. */
+    private const NO_RECORD = '00000000-0000-7000-8000-000000000000';
+
+    /**
+     * Auflagen, die vor der Freigabe des Manifests erfüllt sein müssen (docs/DATENSCHUTZ.md). Bis dahin gibt
+     * es eine Freigabe nur auf Umgebungen ohne echte Daten ({@see self::releaseBlocked()}); dort steht der Hinweis.
+     */
+    private const OPEN_BEFORE_RELEASE = [
+        '1349' => 'Nationalität und Erstsprache: Bedarf je Rolle belegen oder in zwei Rechte teilen.',
+        '1352' => 'Import: eigene Rechte für die AHV-Nummer und die Felder mit erhöhtem Schutz oder eine begründete Ausnahme.',
+        '1357' => 'Primar-Maske: Nationalität und Erstsprache regeln.',
+    ];
+
+    private const MEMO = 'registry.role_model.marks';
+
+    /** Rechte, über die nie das Manifest entscheidet (M3); `roles.confirm` steht dort nur, damit die Vergabe zwei Personen braucht. */
+    private const DERIVED = ['administration.access', 'roles.confirm'];
+
+    private const BEFORE = 'nicht umgeschaltet';
+
+    private const SWITCHED = 'umgeschaltet';
+
+    private const UNREADABLE = 'nicht lesbar';
+
+    /** @var array<string, list<string>> heutige Rolle → Rechte, aufgelöst */
+    private static array $today = [];
+
+    public static function stage(): string
+    {
+        $value = strtolower(trim((string) config('registry.access_core', self::OFF)));
+
+        return in_array($value, [self::PREPARE, self::ON], true) ? $value : self::OFF;
+    }
+
+    /** Matrix des heutigen Modells festhalten und dem Core das Manifest der Stellung geben. Im `register()`. */
+    public static function apply(): void
+    {
+        config(['eduksx.access' => config('access.today')]);
+        self::$today = Abilities::roles();
+        if (self::stage() !== self::OFF) {
+            config(['eduksx.access' => config('access.core')]);
+        }
+        app()->forgetScopedInstances();
+        app()->scoped(self::MEMO, fn (): array => self::marks());
+    }
+
+    /** Nach dem Umschalten oder Rückweg in derselben Anfrage neu lesen. */
+    public static function forgetMarks(): void
+    {
+        app()->forgetInstance(self::MEMO);
+    }
+
+    /** Gates für alle Rechte und das Zugriffsprotokoll anmelden. Im `boot()`. */
+    public static function register(): void
+    {
+        AccessAudit::toSecurityLog();
+        foreach (self::abilities() as $ability) {
+            Gate::define($ability, fn (mixed $user, mixed $subject = null): bool => self::decide($user, $ability, $subject));
+        }
+    }
+
+    /** Gelten die Zuweisungen des Core? Auch wahr, wenn der Vermerk nicht lesbar ist: Dann hat niemand Rechte (R34). */
+    public static function active(): bool
+    {
+        return self::stage() === self::ON && self::state() !== self::BEFORE;
+    }
+
+    /** Einmal umgeschaltet und wieder zurück? Dann gelten die bisherigen Rollen nur, soweit sie bestätigt sind (M12). */
+    public static function returned(): bool
+    {
+        return ! self::active() && app(self::MEMO)['since'] !== null;
+    }
+
+    /** Ist der Rückweg abgeschlossen? */
+    public static function ended(): bool
+    {
+        return app(self::MEMO)['ended'] !== null;
+    }
+
+    /** Ruht die Rolle dieses Kontos (ohne Angabe die Hauptrolle) seit dem Rückweg? */
+    public static function dormant(User $user, ?string $role = null): bool
+    {
+        return self::returned() && $user->role !== User::TEST_ALL && ! in_array($role ?? $user->role, self::roles($user), true);
+    }
+
+    /** @return list<string> bisherige Rollen des Kontos, die gelten */
+    private static function roles(User $user): array
+    {
+        $roles = $user->roleNames();
+        ['since' => $since, 'ended' => $ended, 'readable' => $readable] = app(self::MEMO);
+        if (! $readable) {
+            return [];   // vielleicht nach einem Rückweg: im Zweifel keine Rechte
+        }
+
+        return $since === null || self::stage() === self::ON && $ended === null ? $roles : RoleReturn::kept($user, $roles, $since, $ended);
+    }
+
+    /** @return list<string> alle Rechte der Registry */
+    public static function abilities(): array
+    {
+        return array_keys((array) config('access.today.abilities', []));
+    }
+
+    /**
+     * Rechte eines Kontos im heutigen Modell.
+     *
+     * @return list<string>
+     */
+    public static function today(User $user): array
+    {
+        if (self::withheld($user)) {
+            return [];
+        }
+        $roles = self::stage() === self::OFF ? Abilities::roles() : self::$today;
+
+        return array_values(array_unique(array_merge(...array_map(fn (string $role): array => $roles[$role] ?? [], self::roles($user)))));
+    }
+
+    /**
+     * Voraussichtliche Antwort ohne Eintrag im Protokoll, auch für andere Konten. Gibt nichts frei; dafür steht das Gate.
+     */
+    public static function shows(User $user, string $ability): bool
+    {
+        if (! self::active()) {
+            return in_array($ability, self::today($user), true);
+        }
+
+        return self::derived($user, $ability, fn (string $right): bool => self::shows($user, $right)) ?? self::allows(self::view($user), $ability);
+    }
+
+    /**
+     * Wie {@see shows()} für alle Rechte; liest die Zuweisungen nur einmal.
+     *
+     * @return array<string, bool> Recht → vorhanden, ohne Rücksicht auf ausgeschaltete Bereiche
+     */
+    public static function map(User $user): array
+    {
+        if (! self::active()) {
+            $today = self::today($user);
+
+            return array_combine(self::abilities(), array_map(fn (string $ability): bool => in_array($ability, $today, true), self::abilities()));
+        }
+        $view = self::view($user);
+        $can = [];
+        foreach (self::abilities() as $ability) {
+            $can[$ability] = self::derived($user, $ability, fn (string $right): bool => self::allows($view, $right)) ?? self::allows($view, $ability);
+        }
+
+        return $can;
+    }
+
+    /** @param array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} $view */
+    private static function allows(array $view, string $ability): bool
+    {
+        ['claim' => $claim, 'manifest' => $manifest, 'entries' => $entries, 'stale' => $stale] = $view;
+        if ($claim === null || $entries === []) {
+            return false;
+        }
+        $records = AccessManifest::elevated($manifest, $ability) ? [self::NO_RECORD] : [];
+
+        // der zweite Faktor zeigt sich erst bei der Aktion (wie AccessGates::shows)
+        return AccessResolver::decide($manifest, $entries, new AccessRequest($ability, $claim->organizationId, [], $records), $claim->actor, $stale, true, $claim->secondFactor)->allowed;
+    }
+
+    /**
+     * Zugriff der angemeldeten Person auf bestimmte Datensätze; Rechte mit erhöhtem Schutz gelten im neuen Modell nur so.
+     * Das Protokoll nennt die Datensätze, je Eintrag höchstens so viele, wie der Core annimmt.
+     *
+     * @param  list<string>  $records  IDs
+     */
+    public static function allowsRecords(User $user, string $ability, array $records): bool
+    {
+        if (! self::active()) {
+            return in_array($ability, self::today($user), true);
+        }
+        $claim = self::claim($user, self::secondFactorAt($user));
+
+        return $claim !== null && $records !== [] && array_all(array_chunk(array_values(array_unique($records)), AccessCheck::MAX_RECORDS),
+            fn (array $chunk): bool => AccessCheck::decide($claim, new AccessRequest($ability, $claim->organizationId, [], $chunk))->allowed);
+    }
+
+    /**
+     * Zustand für Administration › System und die Prüfung vor dem Umschalten (M21).
+     *
+     * @return list<array{name: string, status: 'ok'|'warning'|'error', text: string}>
+     */
+    public static function checks(): array
+    {
+        $raw = strtolower(trim((string) config('registry.access_core', self::OFF)));
+        $checks = [match (true) {
+            ! in_array($raw, [self::OFF, self::PREPARE, self::ON, ''], true) => ['name' => 'Stellung', 'status' => 'error', 'text' => 'REGISTRY_ACCESS_CORE hat keinen gültigen Wert (aus, vorbereiten, ein). Es gilt «aus».'],
+            self::active() => ['name' => 'Stellung', 'status' => 'ok', 'text' => 'ein: Es gelten die Zuweisungen.'],
+            self::stage() === self::ON => ['name' => 'Stellung', 'status' => 'warning', 'text' => 'ein, aber noch nicht umgeschaltet: Es gelten weiter die bisherigen Rollen.'],
+            self::stage() === self::PREPARE => ['name' => 'Stellung', 'status' => 'ok', 'text' => 'vorbereiten: Es gelten die bisherigen Rollen, Zuweisungen wirken noch nicht.'],
+            default => ['name' => 'Stellung', 'status' => 'ok', 'text' => 'aus: Es gelten die bisherigen Rollen.'],
+        }];
+        if (self::returned()) {
+            $checks[] = ['name' => 'Rückweg', 'status' => 'warning', 'text' => 'Nach dem Umschalten zurückgestellt: Bisherige Rollen gelten nur, soweit ihre Zuweisungen bestätigt sind.'];
+        }
+        if (self::stage() !== self::OFF) {
+            foreach (self::blockers() as $text) {
+                $checks[] = ['name' => 'Voraussetzung', 'status' => 'error', 'text' => $text];
+            }
+        }
+
+        return $checks;
+    }
+
+    /** @return list<string> Gründe, aus denen das neue Modell nicht starten darf (M21) */
+    public static function blockers(): array
+    {
+        return array_values(array_filter([
+            AccessManifest::problems((array) config('access.core')) !== [] ? 'Das Berechtigungsmanifest ist ungültig.' : null,
+            ! AccessState::enabled() ? 'Der Sperrstand des Core ist ausgeschaltet.' : null,
+            AccessState::localUnconfirmed() ? 'In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.' : null,
+            RoleRequests::schoolHeadAddress() === null ? 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).' : null,
+            self::releaseBlocked() ? 'Auflagen vor der Freigabe der Rechte sind offen ('.implode(', ', array_keys(self::openBeforeRelease())).').' : null,
+            ! SecurityLog::installed() ? 'Das Sicherheitsprotokoll ist nicht eingerichtet.' : null,
+        ]));
+    }
+
+    /** @return array<int, string> Nummer → offene Auflage vor der Freigabe des Manifests */
+    public static function openBeforeRelease(): array
+    {
+        return self::OPEN_BEFORE_RELEASE;
+    }
+
+    /**
+     * Sperren die offenen Auflagen die Freigabe? Nur auf Umgebungen ohne echte Daten nicht; ein unbekannter Name der
+     * Umgebung sperrt.
+     */
+    public static function releaseBlocked(): bool
+    {
+        return self::openBeforeRelease() !== [] && ! self::withoutRealData();
+    }
+
+    /** Umgebung ohne echte Daten? Ein unbekannter Name zählt nicht dazu. */
+    public static function withoutRealData(): bool
+    {
+        return app()->environment(AppServiceProvider::DEVELOPER_ENVIRONMENTS);
+    }
+
+    /**
+     * Den ersten Stand hält die Einrichtung ohne zweite Person fest. Darum nur mit dem heutigen Manifest («aus»); sonst
+     * gälte das neue ungeprüft als freigegeben (1367).
+     */
+    public static function baselineProblem(): ?string
+    {
+        return self::stage() !== self::OFF && ! ManifestReleases::installed(Organization::id())
+            ? 'Die erste Einrichtung geht nur mit REGISTRY_ACCESS_CORE=aus. Danach auf «vorbereiten» stellen.' : null;
+    }
+
+    private static function decide(mixed $user, string $ability, mixed $subject): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+        if (! self::active()) {
+            return in_array($ability, self::today($user), true);
+        }
+
+        $derived = self::derived($user, $ability, fn (string $right): bool => self::shows($user, $right));
+        if ($derived !== null) {
+            return $derived;
+        }
+        // Route und Seite fragen nach demselben Recht: Beim Aufbau einer Seite zählt ein erlaubter Zugriff einmal
+        $page = $subject === null && self::eligible($user) ? self::page() : null;
+        $key = 'registry.granted.'.$user->id.'.'.$ability;
+        if ($page?->attributes->get($key) === true) {
+            return true;
+        }
+        $allowed = AccessGates::decide(fn (mixed $user): ?RoleClaim => $user instanceof User ? self::claim($user, self::secondFactorAt($user)) : null, $user, $ability, $subject)->allowed;
+        if ($allowed) {
+            $page?->attributes->set($key, true);
+        }
+
+        return $allowed;
+    }
+
+    /**
+     * Rechte, über die nicht das Manifest entscheidet: aus anderen abgeleitet, ohne eigene Daten und darum ohne Eintrag (M3).
+     *
+     * @param  Closure(string): bool  $has
+     */
+    private static function derived(User $user, string $ability, Closure $has): ?bool
+    {
+        return match ($ability) {
+            'administration.access' => array_any(self::ADMINISTRATION, fn (string $right): bool => AppServiceProvider::abilityOffered($right) && $has($right)),
+            // zweite Person: im neuen Modell die Genehmigung des Core
+            'roles.confirm' => self::eligible($user) && AccessAdmin::available() && (self::viaIdent($user)
+                ? AccessAdmin::allowsAssignments(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)   // aus dem Token (Core MX11)
+                : AccessAdmin::allows(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)),
+            default => null,
+        };
+    }
+
+    /** Claim aus den wirksamen Zuweisungen; ohne aktives Konto dieser Schule keiner (M7). */
+    private static function claim(User $user, ?int $secondFactorAt): ?RoleClaim
+    {
+        try {
+            if (! self::eligible($user)) {
+                return null;
+            }
+
+            // Eigene Sitzung neben Ident: Den Claim wählt der Core nach der Anmeldung, nie beide Quellen (#432 R1, R2). Von
+            // anderen Konten sind nur lokale Rollen bekannt; ein verknüpftes hat keine (R14).
+            return AccessState::connected() && self::ownSession($user)
+                ? AccessSession::roleClaim(request(), Organization::id(), $user->id, $secondFactorAt)
+                : LocalClaim::forAccount(Organization::id(), $user->id, $secondFactorAt);
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;   // im Zweifel keine Rechte (R34)
+        }
+    }
+
+    /** Rollen aus Ident eingeschaltet, aber unvollständig: kein Rückfall auf lokale Rollen, auch nicht auf die bisherigen (1384). */
+    public static function withheld(User $user): bool
+    {
+        // jede Verknüpfung zählt: Fehlt der Aussteller in der Umgebung, kennt der Core ihn nicht
+        return IdentRoles::broken() && DB::table(Federation::TABLE)->where('account_id', $user->id)->exists();
+    }
+
+    private static function eligible(User $user): bool
+    {
+        return self::state() === self::SWITCHED && self::present($user) && ! self::withheld($user);
+    }
+
+    private static function present(User $user): bool
+    {
+        return $user->isActive() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
+    }
+
+    /**
+     * Stand eines Kontos für die Anzeige: Zuweisungen, freigegebenes Manifest und Sperrstand, beim Aufbau einer Seite einmal gelesen.
+     *
+     * @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool}
+     */
+    private static function view(User $user): array
+    {
+        $request = self::page();
+        $key = 'registry.role_view.'.$user->id.'.'.$user->organization_id.'.'.(self::eligible($user) ? 1 : 0).(self::ownSession($user) ? '.eigene' : '');
+        $view = $request?->attributes->get($key);
+        if (is_array($view)) {
+            /** @var array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} $view */
+            return $view;
+        }
+        $view = self::viewOf(AccessState::enabled() && ! AccessState::localUnconfirmed() ? self::claim($user, now()->getTimestamp()) : null);
+        $request?->attributes->set($key, $view);
+
+        return $view;
+    }
+
+    /** @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} */
+    private static function viewOf(?RoleClaim $claim): array
+    {
+        return $claim === null ? ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true]
+            : [
+                'claim' => $claim,
+                // wie AccessCheck: Rollen aus Ident gelten nach dem Manifest, das Ident kennt, lokale nach dem freigegebenen Stand
+                'manifest' => AccessState::sourceOf($claim) === AccessState::LOCAL ? ManifestReleases::effective($claim->organizationId) : (array) config('eduksx.access'),
+                'entries' => AccessState::allowed($claim),
+                'stale' => AccessState::isStale($claim->organizationId, AccessState::sourceOf($claim)),
+            ];
+    }
+
+    /**
+     * Rechte aus den Zuweisungen, auch vor dem Umschalten: für die Prüfung davor. Ohne die abgeleiteten Rechte.
+     *
+     * @return list<string>
+     */
+    public static function assigned(User $user): array
+    {
+        $view = self::viewOf(self::present($user) ? LocalClaim::forAccount(Organization::id(), $user->id, now()->getTimestamp()) : null);
+
+        return array_values(array_filter(self::abilities(), fn (string $ability): bool => ! in_array($ability, self::DERIVED, true) && self::allows($view, $ability)));
+    }
+
+    /**
+     * Rollen der Registry in der eigenen Sitzung über Ident, nach dem Sperrstand erlaubt; null, wenn diese Sitzung nicht
+     * über Ident läuft oder das Konto ein anderes ist (#432 R2, R15). Die Rolle, nicht die Funktion: Welche Funktion eine
+     * Rolle erhält, passt die Schule in Ident an (R6).
+     *
+     * @return list<string>|null
+     */
+    public static function identRoles(User $user): ?array
+    {
+        if (! self::active() || ! self::viaIdent($user)) {
+            return null;
+        }
+        $view = self::view($user);
+
+        return array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->role, $view['stale'] ? [] : $view['entries'])));
+    }
+
+    /** Wo Funktionen vergeben werden, seit sie nicht mehr am Konto stehen. */
+    public static function moved(?User $user = null): string
+    {
+        return IdentRoles::leads() || ($user !== null && AccountRights::managedInIdent($user)) ? IdentRoles::GRANTED_THERE : self::MOVED;
+    }
+
+    /** Bezeichnung eines Rechts. */
+    public static function label(string $ability): string
+    {
+        return ((array) config('access.core.abilities'))[$ability]['label'] ?? $ability;
+    }
+
+    /** Anfrage, die eine Seite aufbaut. Nur dort merken: Aktionen prüfen unter der Sperre neu, Befehle und Warteschlange laufen lange. */
+    private static function page(): ?Request
+    {
+        return app()->bound('request') && request()->route() !== null && request()->isMethodSafe() ? request() : null;
+    }
+
+    /** Gehört die laufende Sitzung diesem Konto? In Befehlen und in der Warteschlange nie. */
+    private static function ownSession(User $user): bool
+    {
+        return app()->bound('request') && request()->hasSession() && auth()->id() === $user->id;
+    }
+
+    /** Ist dieses Konto in der laufenden Sitzung über Ident angemeldet, mit Rollen von dort? */
+    public static function viaIdent(User $user): bool
+    {
+        return AccessState::beside() && self::ownSession($user) && AccessSession::source(request()) === AccessState::IDENT;
+    }
+
+    /** Bestätigung mit dem zweiten Faktor in der Sitzung der angemeldeten Person; für andere Konten nie. */
+    private static function secondFactorAt(User $user): ?int
+    {
+        if (! app()->bound('session') || auth()->id() !== $user->id) {
+            return null;
+        }
+        $at = max((int) session(TwoFactor::SESSION_CONFIRMED, 0), (int) session(TwoFactor::SESSION_STEP_UP, 0));
+
+        return $at > 0 ? $at : null;
+    }
+
+    private static function state(): string
+    {
+        ['since' => $since, 'ended' => $ended, 'readable' => $readable] = app(self::MEMO);
+
+        return match (true) {
+            ! $readable => self::UNREADABLE,
+            $since !== null && $ended === null => self::SWITCHED,
+            default => self::BEFORE,
+        };
+    }
+
+    /**
+     * Vermerke lesen. Schlägt das fehl, gilt weder das eine noch das andere Modell: Niemand hat Rechte.
+     *
+     * @return array{since: string|null, ended: string|null, readable: bool}
+     */
+    private static function marks(): array
+    {
+        try {
+            $rows = DB::table('settings')->whereIn('key', [self::SINCE, self::ENDED])->pluck('value', 'key');
+            $value = fn (string $key): ?string => $rows->has($key) ? (string) json_decode((string) $rows->get($key)) : null;
+
+            return ['since' => $value(self::SINCE), 'ended' => $value(self::ENDED), 'readable' => true];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['since' => null, 'ended' => null, 'readable' => false];
+        }
+    }
+}

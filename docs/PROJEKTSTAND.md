@@ -10,7 +10,37 @@
 
 ## Umgesetzt
 
-> 2026-12-22: Eine Demo «registry-demo» ersetzt `registry-schulung` und `registry-demo-test` (#242, AD29). Stack läuft, alte Instanzen samt Daten gelöscht; Rest der Testliste offen.
+> 2026-12-23: Rollen und zweiter Faktor aus EduKSX-Ident, Teil 3 (#432): Hinweisseite nach der Anmeldung mit Passwort, Vergabe nur in Ident, Stand unter «System», Meldung beim Entzug, Rolle für den Halt, Schalter `REGISTRY_IDENT_ROLES` (ab Werk aus, mit echten Daten gesperrt). Es fehlen die Zuordnung der Schule mit den Notfallkonten (Paket D) und neue Konten (Paket C). Status: Im Test.
+>
+> 2026-12-23: Rollen und zweiter Faktor aus EduKSX-Ident, Teil 1 und 2 von 3 (#432): je Sitzung genau eine Quelle, Bestätigung bei Ident, Prüfungen ohne Sitzung. Noch nicht einschaltbar; Teil 3 bringt Hinweise, Zuordnung der Schule und Schalter. Auflagen 1381–1386. Status: In Arbeit.
+>
+> 2026-12-23: Core 0.12.0-beta.2 übernommen als Voraussetzung für Rollen aus EduKSX-Ident (#432); Sperrstand je Quelle, ruhende Zuweisungen vorbereitet, noch ohne Wirkung.
+>
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 3 (#322): Schulpräsidium und Datenverantwortung nur noch mit zweiter Person, Mitteilung an die Schulleitung beim Umschalten und beim Rückweg, Hinweis in der Registry bei Änderungen am Mailversand, nicht verschickte Mitteilungen werden nachgeholt, feste Funktionen für Testpersonen. Auflagen 1354, 1360, 1362, 1368, 1373–1376. Status: Im Test.
+>
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 2 (#322): Befehl `registry:rollenmodell` zum Prüfen, Umschalten und für den Rückweg (`RoleSwitch`, `RoleReturn`); nach dem Umschalten geben nur Zuweisungen Rechte. Ab Werk ohne Wirkung. Status: Im Test.
+>
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 1 (#322): Mit `REGISTRY_ACCESS_CORE=vorbereiten` Rechte freigeben, bisherige Rollen als Vorschläge übernehmen und Funktionen vergeben (`AccessFunctions`, `AssignmentApproval`, `AssignmentNotice`, Seite «Freigabe»). Es gelten weiter die bisherigen Rollen. Auflagen 1325, 1326, 1328, 1364–1366. Status: Im Test.
+
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4a (#322) und Mail bei fälligen Überprüfungen (#425): Formulare nur mit dem Recht auf Nationalität und Erstsprache, Technik ohne Zahlen zu Kindern und ohne Empfänger im Mail-Protokoll, Mitteilung an die Schulleitung bei Änderungen am Mailversand, Abbruch statt stiller Lücken ohne Protokoll. Auflagen 1294, 1330, 1354, 1357, 1359–1363. Umschalten folgt mit Paket 4b. Status: Im Test.
+>
+> 2026-12-23: Rollenmodell aus dem Core, Paket 3 (#322): Schalter `REGISTRY_ACCESS_CORE` (`App\Access\RoleModel`), Zugriffsprotokoll und eigene Rechte für Nationalität, Erstsprache und die besonderen Angaben in den Importdateien. Umschalten folgt mit Paket 4; bis dahin gelten die bisherigen Rollen. Auflagen 1351, 1354–1359. Status: Im Test.
+>
+> 2026-12-23: Rollenmodell aus dem Core, Paket 2 (#322): `App\Access\AccountRights` beantwortet still und ohne Sitzung Fragen zu Rechten anderer Konten und zur Anzeige; das Gate bleibt vor jeder Aktion und jeder Ausgabe von Daten, auch von Zahlen und Meldungen daraus. Auflagen 1353, 1354. Status: Im Test.
+>
+> 2026-12-23: Rollenmodell aus dem Core, Paket 1 (#322): Berechtigungsmanifest nach Schema 2 in `config/access/core.php`, noch ohne Wirkung; heutige Matrix in `config/access/today.php`. Eigenes Recht für die AHV-Nummer in den Importdateien. Auflagen 1347–1352. Status: Im Test.
+>
+> 2026-12-23: Gesperrte Konten der Verwaltung Sek 30 Tage nach der Sperre und nach Prüfung löschen oder behalten (#436, AD32), geschützte Konten zu zweit, Nachweise bleiben ohne Kennung lesbar, Löschregister angeschlossen; Migration `2026_12_23_000300`. Auflagen 1339–1346. Status: Im Test.
+
+> 2026-12-23: Neue Verknüpfung mit EduKSX-Ident nach dem Lösen durch die Verwaltung erst nach Freigabe (#442, AD31, Auflagen 1335, 1336, 1377). Status: Im Test.
+
+> 2026-12-22: Umstieg auf Core 0.11.0 mit allen Migrationen zum Sicherheitsprotokoll (#420) und Anmeldung mit EduKSX-Ident für bestehende Konten, Etappe 1, ab Werk aus (#430, AD31, Auflagen 1295–1312). Status: Im Test; Einrichtung in `DEPLOY.md`.
+
+> 2026-12-22: Halt im Sicherheitsprotokoll bedienen (#415, AD30): Seiten «Halt», «Zuweisungen» und «Überprüfung» des Core unter `/verwaltung/rechte`, Befehl `registry:halt-einrichten`, sieben Migrationen des Core. Auflagen 1286, 1288–1294. Rollen je Schule vor dem Echtbetrieb vergeben (`DEPLOY.md`).
+
+> 2026-12-22: Wartende Primar-Konten: Status nach der Sperre geprüft, Löschlauf läuft nach einem Fehler weiter (#417, PR #423).
+
+> 2026-12-22: Eine Demo «registry-demo» ersetzt `registry-schulung` und `registry-demo-test` (#242, AD29). Stack läuft, alte Instanzen samt Daten gelöscht. Offen: neue Test-Images kommen noch nicht von selbst auf die Demo; Rest der Testliste.
 
 > 2026-12-22: Sicherheitsprotokoll mit Fristen je Kategorie, leerer Hülle und Halt (#410, vier Migrationen), Kontolöschung ohne Rest im Protokoll, Notfallbefehl `registry:sitzungen-beenden` (#408). Auflagen 1284–1287.
 

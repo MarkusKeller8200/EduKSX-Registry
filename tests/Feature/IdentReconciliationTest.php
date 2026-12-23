@@ -14,6 +14,7 @@ use App\Support\Organization;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -255,8 +256,11 @@ final class IdentReconciliationTest extends TestCase
         $this->assertSame(1, IdentAbsence::reportDeleted());
 
         app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-431');
+        // wer «Behalten» entscheidet, gibt die neue Verknüpfung nicht selbst frei (VK14 c)
+        $this->assertSame([$admin->id], json_decode((string) DB::table(IdentityLinks::BLOCKS)->where('account_id', $this->user->id)->value('triggered_by_ids'), true));
         $this->user->refresh()->forceFill(['disabled_at' => null])->save();
         $this->assertTrue($this->user->mayEnter());
+        $this->assertSame(IdentLinks::RELEASE_BY_OTHER, IdentLinks::managed($admin, $this->user)['release_problem'] ?? null);
     }
 
     public function test_nach_dem_zurueckspielen_bleibt_ident_zu_bis_ein_lauf_gelingt(): void

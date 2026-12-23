@@ -375,7 +375,7 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | --- | --- |
 | Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>` |
 | Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
-| Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
+| Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
 | Anderes | Rückweg wie oben |
 
 ## Update auf `eduksx/core` 0.12.0-beta.5 (#432)
@@ -445,9 +445,11 @@ aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlege
 
 **Neu verknüpfen (#442):** Setzt die Administration den zweiten Faktor zurück, ändert sie die E-Mail-Adresse oder löst sie
 die Verknüpfung, verknüpft die Person erst nach einer Freigabe neu: Administration › Benutzer › Konto, Abschnitt
-«Anmeldung mit EduKSX-Ident», 7 Tage gültig. Wer das Konto geändert hat, gibt nicht selbst frei, sondern eine andere Person der Administration (1442). Gibt es
-keine, und für geschützte Konten, per Befehl mit Auftrag der Schule; den Auftrag erteilt nicht die Person, die das Konto geändert hat:
-`registry:ident-freigeben <E-Mail> --auftrag=<Geschäftsnummer>`.
+«Anmeldung mit EduKSX-Ident», 7 Tage gültig. Wer das Konto geändert oder nach einer gemeldeten Löschung behalten hat, gibt nicht selbst frei, sondern eine andere Person der Administration (1442). Gibt es
+keine, und für geschützte Konten, per Befehl mit Auftrag der Schule; den Auftrag erteilt eine
+Person mit aktivem Konto der Verwaltung Sek, nie die betroffene und nie jene, die das Konto geändert hat; der Befehl prüft das:
+`registry:ident-freigeben <E-Mail> --auftrag=<Geschäftsnummer> --person=<E-Mail der auftraggebenden Person>`. Ob sie für die Konten zuständig ist, prüft
+der Betrieb am schriftlichen Auftrag (1456). Gibt es kein anderes Konto, geht es ohne `--person`.
 
 **Bestandsabgleich (#431):** holt verpasste Löschungen und Entzüge nach, sobald Ident die Schule führt; vorher und für Konten der
 Primar-Verwaltung fragt die Registry nicht nach. Vor der Zuordnung einrichten:

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
+use App\Access\PasswordLinks;
 use App\Auth\TwoFactor;
 use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
@@ -511,12 +512,43 @@ final class IdentLoginTest extends TestCase
         $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasErrors('ident');
         $this->assertSame(1, $this->events('identity.release_withdrawn'));
 
-        // beide haben geändert: der Befehl mit Auftragsreferenz bleibt
-        $this->artisan('registry:ident-freigeben', ['email' => $lea->email, '--auftrag' => 'GR 2026-18'])->assertSuccessful();
+        // beide haben geändert: der Befehl mit Auftrag einer dritten Person bleibt
+        $release = fn (User $person) => $this->artisan('registry:ident-freigeben', ['email' => $lea->email, '--auftrag' => 'GR 2026-18', '--person' => $person->email]);
+        $release($admin)->assertFailed();
+        $release($other)->assertFailed();
+        $head = $this->person('leitung@schule.example', 'school_head');
+        $release($head)->assertSuccessful();
+        $this->assertSame(1, DB::table('security_events')->where('action', 'identity.relink_released')->where('actor_id', $head->id)->count());
 
         // mit dem Konto einer dieser Personen verschwindet ihre ID, die Sperre bleibt
         $admin->delete();
         $this->assertSame([$other->id], json_decode((string) DB::table(IdentityLinks::BLOCKS)->sole()->triggered_by_ids, true));
+    }
+
+    /** VK14 a, Auflage 1456 */
+    public function test_wer_auf_dem_server_zuruecksetzen_laesst_gibt_nicht_frei(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $head = $this->person('leitung@schule.example', 'school_head');
+        $reset = fn (array $options = []) => $this->artisan('registry:konto-anlegen', ['email' => $lea->email, '--rolle' => 'editor', '--zuruecksetzen' => true] + $options);
+        $release = fn (array $options = []) => $this->artisan('registry:ident-freigeben', ['email' => $lea->email, '--auftrag' => 'GR 2026-19'] + $options);
+        $reset()->assertFailed();
+        $reset(['--person' => $lea->email])->assertFailed();
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        $reset(['--person' => $head->email])->assertSuccessful();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertSame($head->id, DB::table('security_events')->where('action', 'mfa.reset')->sole()->actor_id);
+
+        $this->assertSame([], PasswordLinks::open());   // der Befehl setzt ein Passwort, er sendet keinen Link
+
+        $release(['--person' => $head->email])->assertFailed();
+        $other = $this->person('zweite.leitung@schule.example', 'school_head');
+        $release()->assertFailed();
+        $this->assertNull(DB::table(IdentityLinks::BLOCKS)->sole()->released_until);
+        // gibt es niemand anderen, bleibt der Auftrag ohne Person
+        $other->delete();
+        $release()->assertSuccessful();
     }
 
     /** VK14: Scheitert das Lösen, bleibt auch der zweite Faktor, wie er war. */
@@ -585,13 +617,19 @@ final class IdentLoginTest extends TestCase
     {
         $head = $this->person('leitung@schule.example', 'school_head');
         $lea = $this->person();
-        $command = fn (User $user, array $options = ['--auftrag' => 'GR 2026-17']) => $this->artisan('registry:ident-freigeben', ['email' => $user->email] + $options);
+        $command = fn (User $user, array $options = ['--auftrag' => 'GR 2026-17', '--person' => 'zweite.leitung@schule.example']) => $this->artisan('registry:ident-freigeben', ['email' => $user->email] + $options);
+        $other = $this->person('zweite.leitung@schule.example', 'school_head');
         $command($head)->assertFailed();   // nichts gesperrt
         $this->linkIdent($head);
         IdentLinks::dissolve($head);
         Mail::fake();
 
         $command($head, [])->assertFailed();
+        $command($head, ['--auftrag' => 'GR 2026-17'])->assertFailed();
+        $command($head, ['--auftrag' => 'GR 2026-17', '--person' => $head->email])->assertFailed();   // nie das betroffene Konto
+        $other->forceFill(['disabled_at' => now()])->save();
+        $command($head)->assertFailed();
+        $other->forceFill(['disabled_at' => null])->save();
         $command($lea)->assertFailed();
         $head->forceFill(['ident_held' => 'delete', 'ident_held_at' => now()])->saveQuietly();
         $command($head)->assertFailed();   // die Schule hat noch nicht entschieden

@@ -8,19 +8,21 @@ use App\Access\Ident\IdentLogin;
 use App\Models\RoleRequest;
 use App\Models\User;
 use EduKSX\Core\Access\LinkManagement;
+use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
  * Neue Verknüpfung mit EduKSX-Ident freigeben, für geschützte Konten (#442): Sie lassen sich in der Administration nicht
  * freigeben, wie schon das Zurücksetzen (registry:konto-anlegen). Dazu für Konten, die eine Person der Administration geändert hat (1442); der Auftrag stammt dann
- * von einer anderen Person. Immer mit Auftragsreferenz; sie steht im Protokoll.
+ * von einer anderen Person. Immer mit Auftragsreferenz und der Person der Schule, die ihn erteilt; beide stehen im Protokoll.
  */
 class ReleaseIdentLinkCommand extends Command
 {
     protected $signature = 'registry:ident-freigeben
         {email : Dienstliche E-Mail-Adresse des Kontos}
-        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht)}';
+        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht)}
+        {--person= : E-Mail-Adresse der Person der Schule, die den Auftrag erteilt (Pflicht, solange es eine zweite gibt)}';
 
     protected $description = 'Neue Verknüpfung eines geschützten oder von der Administration geänderten Kontos mit EduKSX-Ident befristet freigeben';
 
@@ -41,8 +43,9 @@ class ReleaseIdentLinkCommand extends Command
         if (! $user->hasProtectedRights() && ! IdentLinks::changedByOther($user)) {
             return $this->refuse('Dieses Konto ist nicht geschützt. Bitte unter Administration › Benutzer freigeben.');
         }
-        if (IdentLinks::changedByOther($user)) {
-            $this->warn('Eine Person der Administration hat dieses Konto geändert. Der Auftrag muss von einer anderen Person stammen.');
+        $person = IdentLinks::mandators($user)->where('email', Str::lower(trim((string) $this->option('person'))))->first();
+        if (! $person instanceof User && IdentLinks::releasers($user)->exists()) {
+            return $this->refuse('--person mit der E-Mail-Adresse eines anderen, aktiven Kontos der Verwaltung Sek angeben: die Person, die den Auftrag erteilt.');
         }
         if ($user->ident_held === IdentHeld::DELETE) {
             return $this->refuse('EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Zuerst entscheidet die Schule in der Administration, ob es bleibt.');
@@ -50,8 +53,20 @@ class ReleaseIdentLinkCommand extends Command
         if (! $user->isActive()) {
             return $this->refuse('Das Konto ist gesperrt.');
         }
-        if (! IdentLinks::releaseByCommand($user, 'registry:ident-freigeben, Auftrag '.$mandate)) {
+        try {
+            $released = IdentLinks::releaseByCommand($user, $person, 'registry:ident-freigeben, Auftrag '.$mandate);
+        } catch (FederationFailed $e) {
+            if ($e->reason !== 'release_by_other') {
+                throw $e;
+            }
+
+            return $this->refuse('Diese Person hat das Konto geändert oder behalten. Der Auftrag muss von einer anderen Person stammen.');
+        }
+        if (! $released) {
             return $this->refuse('Für dieses Konto ist nichts gesperrt.');
+        }
+        if ($person === null) {
+            $this->warn('Es gibt kein anderes Konto, das den Auftrag erteilen könnte. Er darf nicht von der Person stammen, die das Konto geändert hat.');
         }
         $this->info('Freigegeben für '.LinkManagement::RELEASE_DAYS.' Tage. Die Person ist benachrichtigt.');
 

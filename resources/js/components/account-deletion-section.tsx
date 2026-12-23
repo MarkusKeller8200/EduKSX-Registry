@@ -131,7 +131,7 @@ export default function AccountDeletionSection({
                 }
                 description={
                     confirm === 'behalten'
-                        ? 'Die Verknüpfung mit EduKSX-Ident wird gelöst. Das Konto bleibt gesperrt, bis Sie es entsperren.'
+                        ? 'Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue gibt danach eine andere Person der Administration frei. Das Konto bleibt gesperrt, bis Sie es entsperren.'
                         : deletion.second_person
                           ? 'Eine zweite berechtigte Person muss die Löschung bestätigen. Die Schulleitung erhält eine Mitteilung.'
                           : 'Das lässt sich nicht rückgängig machen. Die Schulleitung erhält eine Mitteilung.'

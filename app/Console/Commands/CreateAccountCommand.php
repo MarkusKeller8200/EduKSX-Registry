@@ -6,13 +6,16 @@ use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
+use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
 use EduKSX\Core\Auth\PasswordRules;
+use EduKSX\Core\Data\Actor;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -30,7 +33,8 @@ class CreateAccountCommand extends Command
         {--name= : Anzeigename (Vorgabe: Teil vor dem @)}
         {--rolle=reader : reader, editor, admin, school_head, special_needs oder secretariat}
         {--zuruecksetzen : Bestehendes Konto: neues Passwort, zweiten Faktor neu einrichten}
-        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs, secretariat und Konten mit Zuweisung für den Halt)}';
+        {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs, secretariat und Konten mit Zuweisung für den Halt)}
+        {--person= : E-Mail-Adresse der Person der Schule, die das Zurücksetzen beauftragt (Pflicht, wenn das Konto mit EduKSX-Ident verknüpft ist oder war)}';
 
     protected $description = 'Lokales Konto der Verwaltung anlegen oder zurücksetzen (einmaliges Passwort, TOTP beim ersten Anmelden)';
 
@@ -111,6 +115,13 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
+            $person = IdentLinks::mandators($user)->where('email', Str::lower(trim($this->text($this->option('person')))))->first();
+            if (! $person instanceof User && (trim($this->text($this->option('person'))) !== '' || (IdentLinks::needsMandator($user) && IdentLinks::mandators($user)->exists()))) {
+                $this->error('--person mit der E-Mail-Adresse eines anderen, aktiven Kontos der Verwaltung Sek angeben: die Person, die den Auftrag erteilt. Sie gibt eine neue Verknüpfung mit EduKSX-Ident nicht frei.');
+
+                return self::FAILURE;
+            }
+            $actor = $person !== null ? new Actor('user', $person->id) : null;
             $previousRole = $user->role;
             $role = $assigned ? $previousRole : $role;
             $renewed = $previousRole !== $role || RoleModel::dormant($user);
@@ -123,11 +134,18 @@ class CreateAccountCommand extends Command
                 'two_factor_recovery_codes' => null,
                 'two_factor_last_step' => null,
                 'disabled_at' => null,
-            ])->save();
+            ]);
+            DB::transaction(function () use ($user, $person): void {
+                $user->save();
+                if ($person !== null) {
+                    IdentLinks::noteMandator($user, $person);
+                }
+            });
+            // ohne Person: PasswordLinks erkennt daran, dass kein Link zum Setzen offen ist
             AccountLog::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
-            AccountLog::log('mfa.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
+            AccountLog::log('mfa.reset', $user->organization_id, $actor, ['user_id' => $user->id], $this->reason($mandate));
             if ($renewed) {
-                AccountLog::log('roles.changed', $user->organization_id, null, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
+                AccountLog::log('roles.changed', $user->organization_id, $actor, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
             }
             $this->info('Konto zurückgesetzt.');
         } else {

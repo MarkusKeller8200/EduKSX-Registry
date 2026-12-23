@@ -15,8 +15,10 @@ use EduKSX\Core\Access\DormantAssignments;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\IdentityLinks;
-use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -31,7 +33,7 @@ use Illuminate\Validation\ValidationException;
 final class IdentLinks
 {
     /** VK14, Auflage 1442 */
-    public const RELEASE_BY_OTHER = 'Sie haben dieses Konto geändert, darum gibt eine andere Person der Administration die neue Verknüpfung frei. Gibt es keine, geht es per Befehl mit Auftragsreferenz (registry:ident-freigeben).';
+    public const RELEASE_BY_OTHER = 'Sie haben dieses Konto geändert oder behalten, darum gibt eine andere Person der Administration die neue Verknüpfung frei. Gibt es keine, geht es per Befehl mit Auftragsreferenz (registry:ident-freigeben).';
 
     /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
     public static function visible(User $user): bool
@@ -78,7 +80,7 @@ final class IdentLinks
     public static function state(User $user): array
     {
         $issuer = IdentLogin::enabled() ? Federation::provider(IdentLogin::PROVIDER)?->issuer : null;
-        $rows = fn (string $table): Builder => DB::table($table)->where('account_id', $user->id)->when($issuer !== null, fn (Builder $q) => $q->where('issuer', $issuer));
+        $rows = fn (string $table): QueryBuilder => DB::table($table)->where('account_id', $user->id)->when($issuer !== null, fn (QueryBuilder $q) => $q->where('issuer', $issuer));
         $linked = $rows(Federation::TABLE)->orderByDesc('linked_at')->value('linked_at');
         $block = $rows(IdentityLinks::BLOCKS)->orderByDesc('blocked_at')->first(['blocked_at', 'released_until']);
         $released = $block?->released_until !== null ? Carbon::parse((string) $block->released_until) : null;
@@ -146,15 +148,19 @@ final class IdentLinks
     /**
      * Neue Verknüpfung per Befehl freigeben, für geschützte (#442) und von der Administration geänderte Konten (1442); false, wenn nichts gesperrt ist. Sonst gilt
      * der Weg über die Kontoseite.
+     *
+     * @param  User|null  $person  erteilt den Auftrag und steht im Protokoll; null nur, wenn es keine solche Person gibt ({@see mandators()})
+     *
+     * @throws FederationFailed `release_by_other`, wenn diese Person das Konto geändert hat (VK14)
      */
-    public static function releaseByCommand(User $user, string $reason): bool
+    public static function releaseByCommand(User $user, ?User $person, string $reason): bool
     {
         $issuer = Federation::provider(IdentLogin::PROVIDER)?->issuer;
-        $released = DB::transaction(function () use ($user, $issuer, $reason): bool {
-            if ($issuer === null || ! IdentityLinks::release($issuer, $user->id, CarbonImmutable::now()->addDays(LinkManagement::RELEASE_DAYS), 'console')) {
+        $released = DB::transaction(function () use ($user, $person, $issuer, $reason): bool {
+            if ($issuer === null || ! IdentityLinks::release($issuer, $user->id, CarbonImmutable::now()->addDays(LinkManagement::RELEASE_DAYS), $person->id ?? 'console')) {
                 return false;
             }
-            AccountLog::log('identity.relink_released', $user->organization_id, null, ['provider' => IdentLogin::PROVIDER, 'user_id' => $user->id, 'via' => 'command'], $reason);
+            AccountLog::log('identity.relink_released', $user->organization_id, $person !== null ? new Actor('user', $person->id) : null, ['provider' => IdentLogin::PROVIDER, 'user_id' => $user->id, 'via' => 'command'], $reason);
 
             return true;
         });
@@ -163,6 +169,41 @@ final class IdentLinks
         }
 
         return $released;
+    }
+
+    /**
+     * Wer auf dem Server den Auftrag zu diesem Konto erteilen kann (VK14): andere aktive Konten der Verwaltung Sek. Ob die Person dafür
+     * zuständig ist, prüft der Betrieb am schriftlichen Auftrag: Funktionen aus Ident sind auf dem Server nicht bekannt.
+     *
+     * @return Builder<User>
+     */
+    public static function mandators(User $target): Builder
+    {
+        return AccountRights::staffAccounts()->whereNull('disabled_at')->whereKeyNot($target->id);
+    }
+
+    /** Ist das Konto verknüpft oder eine neue Verknüpfung gesperrt? Dann nennt auch der Server, wer eine Änderung beauftragt (VK14). */
+    public static function needsMandator(User $user): bool
+    {
+        return IdentityLinks::isLinked($user->id) || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists();
+    }
+
+    /** Auf dem Server geändert: Wer es beauftragt hat, gibt die neue Verknüpfung nicht frei (VK14 a). In der Transaktion der Änderung. */
+    public static function noteMandator(User $user, User $person): void
+    {
+        foreach (array_keys(IdentityLinks::blocks($user->id)) as $issuer) {
+            IdentityLinks::block((string) $issuer, $user->id, $person->id);
+        }
+    }
+
+    /**
+     * Personen, die das Konto geändert haben, fallen für die Freigabe weg.
+     *
+     * @return Builder<User>
+     */
+    public static function releasers(User $target): Builder
+    {
+        return self::mandators($target)->whereKeyNot(self::changedByIds($target));
     }
 
     /** Erteilte Freigabe zurücknehmen; die Sperre bleibt. Auch wenn das Konto gesperrt wird (Auflage 1336). */
@@ -191,7 +232,7 @@ final class IdentLinks
      * Änderung, weil sie für den Stand davor galt.
      *
      * Hat eine andere Person das Konto geändert, gibt sie die neue Verknüpfung nicht selbst frei (VK14, Auflage 1442); das gilt
-     * auch, wenn nur noch die Sperre besteht.
+     * auch, wenn nur noch die Sperre besteht. Ebenso, wer nach einer gemeldeten Löschung «Behalten» entscheidet (VK14 c).
      *
      * Ruht der Zugang nach dem Bestandsabgleich, wird das Konto dabei gesperrt.
      *
@@ -202,7 +243,11 @@ final class IdentLinks
     public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null, ?string $via = null): bool
     {
         $own = $actor?->id === $user->id;
-        $changedBy = $actor === null ? self::changedBy($user) : null;
+        $changedBy = match (true) {
+            $actor === null => self::changedBy($user),
+            $via === 'kept' => $actor->id,   // «Behalten» ist ein Anlass wie eine Änderung (VK14 c)
+            default => null,
+        };
         // Ohne Verknüpfung fragt der Bestandsabgleich nicht mehr nach und die Ruhe fiele weg (#431)
         $paused = ! $own && $via !== 'kept' && IdentAbsence::pauses($user);
         // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)

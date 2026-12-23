@@ -107,8 +107,7 @@ final class AccountRightsTest extends TestCase
     public function test_gate_ausserhalb_der_seiten_nur_an_bekannten_stellen(): void
     {
         $allowed = [
-            'Access/AccountRights.php', 'Providers/AppServiceProvider.php', 'Transition/Process/ExitOutcomes.php',
-            'Transition/Scan/PaperScans.php', 'Transition/StudentView.php', 'Transition/SubjectAccess/SubjectAccessReport.php',
+            'Access/AccountRights.php', 'Access/RoleModel.php', 'Providers/AppServiceProvider.php', 'Transition/Scan/PaperScans.php',
         ];
         $found = [];
         foreach (Finder::create()->files()->in(app_path())->notPath('Http/Controllers')->name('*.php') as $file) {

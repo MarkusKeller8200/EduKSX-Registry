@@ -45,9 +45,12 @@
 | `transition_rounds.write` | Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `transition_students.export` | Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola herunterladen (mit AHV und besonderen Angaben); nur Administration (Rolle admin, Auflage 854) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
 | `transition_students.export_ahv_sensitive` | AHV-Nummer in den Importdateien für CMI und Escola weitergeben | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
+| `transition_students.export_protected` | Nationalität und Erstsprache in den Importdateien für CMI und Escola weitergeben | `registry:transition_students.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
+| `transition_students.export_special_details` | Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
 | `transition_students.mark_not_entering` | Kind als nicht eintretend markieren (löscht K2–K5 endgültig) | `registry:transition_students.write` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `transition_students.read_ahv_sensitive` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |
 | `transition_students.read_personal` | Erweiterte Personalien und Eltern lesen (K2) | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
+| `transition_students.read_protected` | Nationalität und Erstsprache lesen | `registry:transition_students.read` | normal |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
 | `transition_students.read_special_details` | Besondere Angaben der Gemeindeliste lesen (K5) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |
 | `transition_students.read_special_needs` | Sonderpädagogische Massnahmen lesen (K4) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  |  |  |  | – |
 | `users.manage` | Benutzer und Rollen verwalten | `registry:users.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |

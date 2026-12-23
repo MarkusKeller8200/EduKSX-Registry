@@ -2,6 +2,7 @@
 
 namespace App\Transition\Process;
 
+use App\Access\AccountRights;
 use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -10,7 +11,6 @@ use App\Transition\ExitOutcome;
 use App\Transition\ReadLog;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
@@ -31,7 +31,7 @@ final class ExitOutcomes
     /** Darf die Person den Wert sehen (Auflage 1233)? */
     public static function mayRead(User $user): bool
     {
-        return Gate::forUser($user)->any(['transition_rounds.write', 'placement_decisions.read_sensitive']);
+        return AccountRights::granted($user, 'transition_rounds.write') || AccountRights::granted($user, 'placement_decisions.read_sensitive');
     }
 
     /**
@@ -42,7 +42,7 @@ final class ExitOutcomes
     public static function props(User $user, TransitionStudent $student): ?array
     {
         $outcome = $student->exitOutcome();
-        $editable = Gate::forUser($user)->allows('transition_rounds.write') && self::lockReason($student) === null;
+        $editable = AccountRights::granted($user, 'transition_rounds.write') && self::lockReason($student) === null;
         if ($outcome === null && ! $editable) {
             return null;
         }

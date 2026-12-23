@@ -128,14 +128,17 @@ type StudentView = {
     born_on: string;
     class: string;
     personal?: {
-        nationality_code: string | null;
-        first_language_code: string | null;
         street_address: string | null;
         postal_code: string | null;
         locality: string | null;
         phone: string | null;
         reviewed_at: string | null;
         guardians: Guardian[];
+    };
+    /** Nationalität und Erstsprache: eigenes Recht (#322) */
+    protected?: {
+        nationality_code: string | null;
+        first_language_code: string | null;
     };
     social_security_number?: string;
     special_needs?: {
@@ -597,6 +600,17 @@ export default function AdminStudentShow(props: Props) {
                             <dd>{student.social_security_number}</dd>
                         </>
                     ) : null}
+                    {student.protected ? (
+                        <>
+                            <dt className="font-medium">
+                                Nationalität / Erstsprache
+                            </dt>
+                            <dd>
+                                {student.protected.nationality_code ?? '–'} /{' '}
+                                {student.protected.first_language_code ?? '–'}
+                            </dd>
+                        </>
+                    ) : null}
                     {student.personal ? (
                         <>
                             <dt className="font-medium">Adresse</dt>
@@ -604,13 +618,6 @@ export default function AdminStudentShow(props: Props) {
                                 {student.personal.street_address ?? '–'},{' '}
                                 {student.personal.postal_code ?? ''}{' '}
                                 {student.personal.locality ?? ''}
-                            </dd>
-                            <dt className="font-medium">
-                                Nationalität / Erstsprache
-                            </dt>
-                            <dd>
-                                {student.personal.nationality_code ?? '–'} /{' '}
-                                {student.personal.first_language_code ?? '–'}
                             </dd>
                             <dt className="font-medium">Telefon</dt>
                             <dd>{student.personal.phone ?? '–'}</dd>

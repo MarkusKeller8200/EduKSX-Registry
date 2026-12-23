@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountRights;
 use App\Access\Ident\IdentStatus;
+use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
 use App\Retention\RetentionDates;
 use App\Retention\RetentionPreview;
@@ -20,7 +21,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -65,8 +65,9 @@ class SystemController extends Controller
             ],
             'backups' => $this->backups(),
             'ident' => IdentStatus::checks(),
+            'roleModel' => RoleModel::checks(),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
-            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: Gate::allows('placement_decisions.read_sensitive')), 'retention', rescue: true),
+            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')), 'retention', rescue: true),
             'canWrite' => AccountRights::has(request()->user(), 'system.write'),
         ]);
     }

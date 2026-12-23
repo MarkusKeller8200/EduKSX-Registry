@@ -2,31 +2,38 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\CsvDownload;
 use App\Support\Organization;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\ReadLog;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Importdateien für CMI und Escola als CSV (#142, Auflagen 780–785): nur mit transition_students.export,
- * transition_students.export_ahv_sensitive, placement_decisions.read_sensitive und transition_students.read_personal sowie frischem zweitem Faktor (Route), erst
+ * transition_students.export_ahv_sensitive, transition_students.export_special_details, transition_students.export_protected, placement_decisions.read_sensitive und transition_students.read_personal sowie frischem zweitem Faktor (Route), erst
  * nach Abschluss der Klasseneinteilung; ruht die Klasseneinteilung (#344), sofort und mit leeren Klassenspalten. Enthält AHV (K3) und K5 (Entscheid Markus 11.12.2026, Auflage 780). Jeder
  * Download steht im Leseprotokoll (Zuteilung, AHV, K5, Klasseneinteilung; Zusammenhang «export») und als eigenes
  * Sicherheitsereignis (nur Einschulung, Format und Anzahl). Dateiname ohne Namen.
  */
 class EscolaImportFileController extends Controller
 {
-    public function __invoke(TransitionRound $round, string $format): StreamedResponse
+    public function __invoke(Request $request, TransitionRound $round, string $format): StreamedResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User && AccountRights::has($user, 'transition_students.export_protected'), 403);
         abort_unless(in_array($format, EscolaImportFile::FORMATS, true), 404);
         abort_unless(EscolaImportFile::available($round), 409, 'Die Klasseneinteilung ist noch nicht abgeschlossen.');
 
         $rows = EscolaImportFile::rows($round, $format);
         $ids = array_map(fn (array $r): string => $r['student']->id, $rows);
+        // Nationalität und Erstsprache (Auflage 1351): Das Protokoll nennt die Kinder
+        abort_unless($ids === [] || AccountRights::grantedFor($user, 'transition_students.export_protected', $ids), 403);
         ReadLog::placementDecisions('export', $ids, $round->id);
         ReadLog::classAssignments('export', $ids, $round->id);
         ReadLog::socialSecurityNumbers('export', $ids, $round->id);

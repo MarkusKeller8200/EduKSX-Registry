@@ -1149,10 +1149,12 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1348 | Neues Berechtigungsmanifest wirkt erst nach Freigabe und Umschalten; bis dahin gilt die heutige Matrix, Abweichungen stehen einzeln im Test | `config/access/core.php`; `AccessManifestTest` | Im Test |
 | 1349 | Nationalität und Erstsprache: Bedarf je Rolle und Feld belegen (DB-Standard B2b, RS2) oder in zwei Rechte teilen; prüfen, ob weitere Felder aus `transition_students.read_personal` erhöhten Schutz brauchen, das Sorgerecht getrennt | Plan 322 Abschnitt 3 | OFFEN – vor der Freigabe des Manifests |
 | 1350 | Eingescannte Formulare: AHV-Nummer nicht auf das Unterschriftsblatt drucken, Einsicht in bestehende Blätter und ihre Kopien wie bei der AHV-Nummer selbst regeln | #446 | OFFEN – blockierend vor Echtbetrieb |
-| 1351 | Importdateien CMI und Escola: Rechte auch für besondere Angaben (K5) und Felder mit erhöhtem Schutz | Plan 322 Paket 3; ergänzt 780 | OFFEN – vor dem Umschalten |
+| 1351 | Importdateien CMI und Escola: Rechte auch für besondere Angaben (K5) und Felder mit erhöhtem Schutz | `transition_students.export_special_details`, `transition_students.export_protected`, `EscolaImportFileController`; `RoleModelTest`, `AccessManifestTest`; ergänzt 780 | Im Test |
 | 1352 | Erfassen der AHV-Nummer und der Felder mit erhöhtem Schutz über `imports.write`: eigene Rechte oder begründete Ausnahme in EduKSX-Architektur | Plan 322 Paket 3 | OFFEN – vor der Freigabe des Manifests |
 | 1353 | Stille Rechteprüfung nur für Anzeige ohne Aussage über Kinder und für fremde Konten; Meldungen, Zahlen und Listen aus besonderen Angaben gehen über das Gate | `AccountRights::granted`; `AccountRightsTest` | Im Test |
-| 1354 | Mit dem Zugriffsprotokoll je heikler Ausgabe nachweisen, dass ein Eintrag entsteht (auch Scan-Liste, Downloads, Wünsche, Ablauf), und dass Menü und Knöpfe keinen erzeugen | Plan 322 Paket 3 | OFFEN – vor dem Umschalten |
+| 1354 | Mit dem Zugriffsprotokoll je heikler Ausgabe nachweisen, dass ein Eintrag entsteht (auch Scan-Liste, Downloads, Wünsche, Ablauf), und dass Menü und Knöpfe keinen erzeugen | `RoleModel::decide`, `AccountRights::granted`; `RoleModelTest::test_seiten_schreiben_nur_echte_zugriffe` (Seiten); Downloads und Scan-Liste folgen mit Paket 4 | teilweise Im Test; Rest OFFEN – vor dem Umschalten |
+| 1355 | Schalter `REGISTRY_ACCESS_CORE`: Ohne den Vermerk des Umschalt-Befehls gelten in jeder Stellung die bisherigen Rollen. Lässt sich der Vermerk nicht lesen, gibt es keine Rechte statt der früheren | `RoleModel::active`, `RoleModel::switched`; `RoleModelTest` | Im Test |
+| 1356 | Ohne schreibbares Sicherheitsprotokoll kein Zugriff auf heikle Angaben; bei erhöhtem Schutz nennt der Eintrag die Kinder, nie Werte oder Namen | `RoleModel::allowsRecords`; `RoleModelTest::test_ohne_protokoll_kein_heikler_zugriff` | Im Test |
 
 ## Entscheide
 

@@ -50,6 +50,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Escola verlangen zusätzlich `transition_students.export_ahv_sensitive`. Wer was darf, ändert sich nicht.
 - **Rollenmodell der Plattform, Paket 2 (#322):** Eine einzige Stelle beantwortet, welche Rechte ein anderes Konto hat und
   welche Menüpunkte und Knöpfe erscheinen. Gesperrte Konten haben dort keine Rechte. An den Seiten ändert sich nichts.
+- **Rollenmodell der Plattform, Paket 3 (#322):** Neuer Schalter `REGISTRY_ACCESS_CORE` mit den Stellungen `aus` (Vorgabe),
+  `vorbereiten` und `ein`; Administration › System zeigt Stellung und fehlende Voraussetzungen. Im neuen Modell steht
+  jeder Zugriff auf heikle Angaben im Sicherheitsprotokoll. Es startet erst mit dem Umschalten (Paket 4), bis dahin gelten
+  in jeder Stellung die bisherigen Rollen. Nationalität und Erstsprache haben ein eigenes Recht, die Importdateien für CMI
+  und Escola verlangen eigene Rechte für besondere Angaben, Nationalität und Erstsprache. Wer was darf, ändert sich nicht.
+  Auflagen 1351, 1354–1356.
 - **Eine Demo statt Schulungs-Instanz (#242, KONZEPT-ADMIN AD29):** `registry-demo.eduksx.ch` ersetzt
   `registry-schulung` und `registry-demo-test`. Demo-Modus und geführter Rundgang bleiben gleich, am Code ändert sich
   nichts. Ablauf in `DEPLOY.md`.

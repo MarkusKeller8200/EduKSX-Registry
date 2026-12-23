@@ -2,16 +2,17 @@
 
 namespace App\Transition;
 
+use App\Access\AccountRights;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Angaben eines Kindes für die Verwaltung Sek nach Kategorie (Datenschutz-Auflagen 33 ff.): K1 Grunddaten immer
- * (transition_rounds.read), K2 erweiterte Personalien und Eltern nur mit transition_students.read_personal, K3
+ * (transition_rounds.read), K2 erweiterte Personalien und Eltern nur mit transition_students.read_personal, davon Nationalität und
+ * Erstsprache nur mit transition_students.read_protected, K3
  * AHV-Nummer nur mit transition_students.read_ahv_sensitive, K4 Rückseite nur mit transition_students.read_special_needs und
  * erst nach Abschluss durch die Klassenlehrperson und digital abgelegter bzw. auf Papier bestätigter Elternunterschrift (Auflage 37, #16). K3- und
  * K4-Zugriffe kommen ins Leseprotokoll. Einzige Stelle, an der die Verwaltung diese Felder liest.
@@ -21,7 +22,6 @@ final class StudentView
     /** @return array<string, mixed> */
     public static function forUser(User $user, TransitionStudent $student, string $context = 'detail'): array
     {
-        $gate = Gate::forUser($user);
         $view = [
             'id' => $student->id,
             'family_name' => $student->family_name,
@@ -30,10 +30,8 @@ final class StudentView
             'class' => $student->className(),
         ];
 
-        if ($gate->allows('transition_students.read_personal')) {
+        if (AccountRights::granted($user, 'transition_students.read_personal')) {
             $view['personal'] = [
-                'nationality_code' => $student->nationality_code,
-                'first_language_code' => $student->first_language_code,
                 'street_address' => $student->street_address,
                 'postal_code' => $student->postal_code,
                 'locality' => $student->locality,
@@ -52,17 +50,26 @@ final class StudentView
             ];
         }
 
-        if ($gate->allows('transition_students.read_ahv_sensitive') && $student->social_security_number !== null) {
+        // erhöhter Schutz (#322): ohne Angaben kein Zugriff, also auch kein Eintrag
+        if (AccountRights::has($user, 'transition_students.read_protected')) {
+            $recorded = $student->nationality_code !== null || $student->first_language_code !== null;
+            if (! $recorded || AccountRights::grantedFor($user, 'transition_students.read_protected', [$student->id])) {
+                $view['protected'] = ['nationality_code' => $student->nationality_code, 'first_language_code' => $student->first_language_code];
+            }
+        }
+
+        if ($student->social_security_number !== null && AccountRights::granted($user, 'transition_students.read_ahv_sensitive')) {
             $view['social_security_number'] = $student->social_security_number;
             ReadLog::socialSecurityNumbers($context, [$student->id], $student->transition_round_id);
         }
 
         // ohne Rückseite K4 in der Einschulung (#124, M6, Entscheid B, Auflage 338) bzw. ohne «erforderlich» (Z7, #202):
         // Schlüssel fehlt ganz
-        if ($gate->allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student)) {
+        if (SchoolModel::specialNeedsRequiredFor($student) && AccountRights::has($user, 'transition_students.read_special_needs')) {
             $form = $student->form;
             // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16, Auflage 37)
-            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)) {
+            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)
+                && AccountRights::granted($user, 'transition_students.read_special_needs')) {
                 $view['special_needs'] = [
                     'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
                         'type' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,

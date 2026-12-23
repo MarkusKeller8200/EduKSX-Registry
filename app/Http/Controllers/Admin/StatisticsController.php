@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Statistics\RoundStatistics;
 use App\Statistics\SmallCounts;
 use App\Transition\CurrentRound;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,7 +27,7 @@ class StatisticsController extends Controller
         $round = is_string($selectedId) ? $rounds->firstWhere('id', $selectedId) : null;
         $round ??= CurrentRound::find();
 
-        $sensitive = Gate::allows('statistics.read_sensitive');
+        $sensitive = AccountRights::granted(request()->user(), 'statistics.read_sensitive');
 
         return Inertia::render('admin/statistik', [
             'rounds' => $rounds->map(fn (TransitionRound $r): array => [

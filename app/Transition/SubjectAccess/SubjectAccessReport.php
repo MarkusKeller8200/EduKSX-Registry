@@ -63,7 +63,6 @@ use DateTimeInterface;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Auskunft nach § 20 IDG über ein Kind bzw. eine erziehungsberechtigte Person (#23, Entscheide U60–U63, Auflagen
@@ -171,8 +170,11 @@ final class SubjectAccessReport
         SignatureRequest::KIND_SPECIAL_NEEDS => 'rueckseite',
     ];
 
+    /** @var list<string> Nationalität und Erstsprache im Wortlaut der Gemeindeliste */
+    private const PROTECTED_DETAILS = ['nationality_text', 'first_language_text'];
+
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
-    private const DELETED_ON_NOT_ENTERING = ['personal', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
+    private const DELETED_ON_NOT_ENTERING = ['personal', 'protected', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
         'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
         'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional', 'waiver'];
 
@@ -186,6 +188,7 @@ final class SubjectAccessReport
      */
     private const RETENTION_OF = [
         'personal' => ['personal', true],
+        'protected' => ['personal', true],
         'details' => ['personal', true],
         'ahv' => ['personal', true],
         'special_details' => ['personal', true],
@@ -253,6 +256,9 @@ final class SubjectAccessReport
     /**
      * @param  string  $requester  student, guardian_1 oder guardian_2
      */
+    /** @var array<string, bool> */
+    private array $granted = [];
+
     private function __construct(
         private readonly User $user,
         private readonly ?TransitionStudent $student,
@@ -353,6 +359,7 @@ final class SubjectAccessReport
     /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
     private const RIGHTS = [
         'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang (K2)' => 'transition_students.read_personal',
+        'Nationalität und Erstsprache' => 'transition_students.read_protected',
         'AHV-Nummer (K3)' => 'transition_students.read_ahv_sensitive',
         'Rückseite «Sonderpädagogische Massnahmen» (K4)' => 'transition_students.read_special_needs',
         'Besondere Angaben der Gemeindeliste (K5)' => 'transition_students.read_special_details',
@@ -475,8 +482,6 @@ final class SubjectAccessReport
 
         $categories[] = $this->category('personal', 'Erweiterte Personalien (K2)', 'transition_students', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
             $this->fields([
-                'Nationalität' => $s->nationality_code,
-                'Erstsprache' => $s->first_language_code,
                 'Strasse' => $s->street_address,
                 'PLZ' => $s->postal_code,
                 'Ort' => $s->locality,
@@ -487,8 +492,14 @@ final class SubjectAccessReport
             ]),
         ]));
 
+        $listed = $s->details->personal ?? [];
+        $categories[] = $this->category('protected', 'Nationalität und Erstsprache', 'transition_students', 'transition_students.read_protected', fn (): array => $this->nonEmpty([
+            [...$this->fields(['Nationalität' => $s->nationality_code, 'Erstsprache' => $s->first_language_code]),
+                ...$this->detailFields(array_intersect_key($listed, array_flip(self::PROTECTED_DETAILS)))],
+        ]));
+
         $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
-            $this->detailFields(array_merge($s->details->personal ?? [], $s->details->schooling ?? [])),
+            $this->detailFields(array_merge(array_diff_key($listed, array_flip(self::PROTECTED_DETAILS)), $s->details->schooling ?? [])),
         ]));
 
         $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv_sensitive', function () use ($s): array {
@@ -1431,7 +1442,10 @@ final class SubjectAccessReport
 
     private function can(string $ability): bool
     {
-        return Gate::forUser($this->user)->allows($ability);
+        // je Auskunft ein Eintrag; ein fehlendes Recht nennt schon die Auskunft. Erhöhter Schutz: Das Protokoll nennt das Kind (#322)
+        return $this->granted[$ability] ??= $ability === 'transition_students.read_protected'
+            ? AccountRights::grantedFor($this->user, $ability, [$this->student()->id])
+            : AccountRights::granted($this->user, $ability);
     }
 
     /** Freitext (Auflage 951): ohne Bestätigung nur der Hinweis, dass einer vorhanden ist. */

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Access\AccountDeletion;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentConnection;
+use App\Access\RoleModel;
 use App\Data\RegistryDataClasses;
 use App\Demo\DemoMode;
 use App\Demo\DemoRateLimiter;
@@ -22,7 +23,6 @@ use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
-use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Mail\MailConnections;
@@ -55,6 +55,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        RoleModel::apply();   // vor den Routen und dem Zeitplan des Core
+
         // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit
         // gelesen, nicht aus dem Zwischenspeicher der Einstellungen
         $stream = getenv('LOG_STDERR_STREAM');
@@ -177,8 +179,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(600)->by('parent-access-all'),
         ]);
 
-        // Rechte aus config/eduksx.php (access); Rollen der lokalen Konten aus der Spalte users.role
-        Abilities::registerGates(fn (mixed $user): array => $user instanceof User ? $user->roleNames() : []);
+        // Rechte (#322): heutige Rollen aus users.role oder Zuweisungen des Core, je nach REGISTRY_ACCESS_CORE
+        RoleModel::register();
 
         // Halt im Sicherheitsprotokoll (#415): wer auf den Seiten des Core handelt und welche Rollen dort wählbar sind
         AuditHoldArea::register();

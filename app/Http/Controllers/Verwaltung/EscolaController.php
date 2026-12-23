@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Escola\DryRunMarker;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
@@ -384,7 +385,7 @@ class EscolaController extends Controller
      */
     private static function visibleKinds(Request $request): array
     {
-        $withSpecialNeeds = $request->user()?->can('transition_students.read_special_needs') ?? false;
+        $withSpecialNeeds = AccountRights::granted($request->user(), 'transition_students.read_special_needs');
 
         return $withSpecialNeeds ? SignatureRequest::KINDS : [SignatureRequest::KIND_FORM, SignatureRequest::KIND_SECOND_DECISION];
     }

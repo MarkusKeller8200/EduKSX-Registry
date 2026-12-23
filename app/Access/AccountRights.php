@@ -4,7 +4,6 @@ namespace App\Access;
 
 use App\Models\User;
 use App\Providers\AppServiceProvider;
-use EduKSX\Core\Access\Abilities;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 
@@ -16,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
  *   angemeldeten Person steht weiter das Gate.
  * - Ein gesperrtes Konto hat keine Rechte (M7).
  *
- * Heute aus users.role; das Rollenmodell des Core schliesst hier an (Paket 3).
+ * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen bis Paket 4 aus users.role.
  */
 final class AccountRights
 {
@@ -29,7 +28,7 @@ final class AccountRights
             return false;
         }
 
-        return in_array($ability, Abilities::forRoles($user->roleNames()), true);
+        return RoleModel::shows($user, $ability);
     }
 
     /**
@@ -38,8 +37,18 @@ final class AccountRights
      */
     public static function granted(?User $user, string ...$abilities): bool
     {
-        return array_all($abilities, fn (string $ability): bool => self::has($user, $ability))
+        return $user instanceof User && array_all($abilities, fn (string $ability): bool => self::has($user, $ability))
             && array_all($abilities, fn (string $ability): bool => Gate::forUser($user)->allows($ability));
+    }
+
+    /**
+     * Wie {@see granted()}, für ein Recht mit erhöhtem Schutz: Der Eintrag im Protokoll nennt die Datensätze.
+     *
+     * @param  list<string>  $records  IDs der Kinder
+     */
+    public static function grantedFor(User $user, string $ability, array $records): bool
+    {
+        return self::has($user, $ability) && RoleModel::allowsRecords($user, $ability, $records);
     }
 
     /**
@@ -49,13 +58,10 @@ final class AccountRights
      */
     public static function map(User $user): array
     {
-        $granted = $user->isActive() ? array_flip(Abilities::forRoles($user->roleNames())) : [];
-        $can = [];
-        foreach (array_keys(Abilities::all()) as $ability) {
-            $can[$ability] = isset($granted[$ability]) && AppServiceProvider::abilityOffered($ability);
-        }
+        $active = $user->isActive();
+        $can = RoleModel::map($user);
 
-        return $can;
+        return array_combine(array_keys($can), array_map(fn (string $ability): bool => $active && $can[$ability] && AppServiceProvider::abilityOffered($ability), array_keys($can)));
     }
 
     /** @return Builder<User> aktive Konten mit der Funktion Schulleitung, nach Name */

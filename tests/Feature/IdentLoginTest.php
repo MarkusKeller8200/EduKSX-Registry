@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
@@ -9,7 +10,9 @@ use App\Models\User;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Testing\FakeIdent;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
@@ -348,7 +351,7 @@ final class IdentLoginTest extends TestCase
             $user->forceFill(['name' => 'Noch ein Name'])->save();
         }
         $this->assertSame(3, $this->events('identity.unlinked'));
-        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked' && $m->hasTo('person0@schule.example'));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked_by_admin' && $m->hasTo('person0@schule.example'));
     }
 
     public function test_kontoloeschung_entfernt_die_verknuepfung(): void
@@ -392,5 +395,174 @@ final class IdentLoginTest extends TestCase
         $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('ident', false));
         $this->signIn('admin');
         $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.0.status', 'warning'));
+    }
+
+    /** Auflagen 1335, 1336 (#442, VK4): Nach dem Lösen durch die Verwaltung verknüpft die Person erst nach der Freigabe. */
+    public function test_nach_dem_zuruecksetzen_erst_nach_freigabe_neu_verknuepfen(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $this->signIn('admin');
+        Mail::fake();
+        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->get("/admin/benutzer/{$lea->id}")->assertInertia(fn (Assert $p) => $p->where('ident.linked_at', null)->where('ident.blocked_at', today()->toDateString())->where('ident.released_until', null)->where('ident.problem', null));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked_by_admin' && $m->hasTo($lea->email));
+
+        // die Person richtet den Faktor neu ein; ohne Freigabe weist der Core ab und nennt den Grund
+        $this->post('/abmelden');
+        $secret = User::factory()->withTwoFactor()->make();
+        $lea->refresh()->forceFill(['two_factor_secret' => $secret->two_factor_secret, 'two_factor_confirmed_at' => now(), 'two_factor_last_step' => null])->save();
+        $this->viaIdent()->assertRedirect(self::LINK);
+        $this->confirmLink($lea);
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identReason', __('eduksx::auth.federation_relink_not_released')));
+
+        $this->signIn('admin');
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->events('identity.relink_released'));
+        $this->assertStringNotContainsString('fake-sub-0001', (string) json_encode(DB::table('security_events')->get()));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_released' && $m->hasTo($lea->email));
+
+        $this->post('/abmelden');
+        $lea->refresh()->forceFill(['two_factor_last_step' => null])->save();   // derselbe Code nochmals
+        $this->viaIdent()->assertRedirect(self::LINK);
+        $this->confirmLink($lea);
+        $this->assertAuthenticatedAs($lea);
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+    }
+
+    public function test_verwaltung_loest_und_gibt_frei(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $this->signIn('admin');
+        Mail::fake();
+
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasErrors('ident');   // nichts gesperrt
+        $this->post("/admin/benutzer/{$lea->id}/ident-loesen")->assertSessionHasNoErrors();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertSame(1, $this->events('identity.unlinked'));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked_by_admin');
+        $this->post("/admin/benutzer/{$lea->id}/ident-loesen")->assertSessionHasErrors('ident');
+
+        $lea->forceFill(['disabled_at' => now()])->save();
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasErrors('ident');
+        $lea->forceFill(['disabled_at' => null])->save();
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasNoErrors();
+        $this->get("/admin/benutzer/{$lea->id}")->assertInertia(fn (Assert $p) => $p->where('ident.released_until', now()->addDays(7)->format('d.m.Y, H:i')));
+
+        // die Freigabe galt für den Stand vor dieser Änderung; die Sperre bleibt
+        $lea->forceFill(['email' => 'andere@schule.example'])->save();
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $lea->id, 'released_until' => null]);
+    }
+
+    /** VK6: nie am eigenen Konto, nicht bei geschützten Konten, nur mit frischer Bestätigung und mit dem Recht. */
+    public function test_wer_nicht_loesen_und_freigeben_darf(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $head = $this->person('leitung@schule.example', 'school_head');
+        $this->linkIdent($head, 'fake-sub-0002');
+        $admin = $this->signIn('admin');
+        $this->linkIdent($admin, 'fake-sub-0003');
+        foreach ([$admin, $head] as $target) {
+            foreach (['loesen', 'freigeben'] as $step) {
+                $this->post("/admin/benutzer/{$target->id}/ident-{$step}")->assertSessionHasErrors('ident');
+            }
+            $this->get("/admin/benutzer/{$target->id}")->assertInertia(fn (Assert $p) => $p->whereNot('ident.problem', null));
+        }
+        $this->assertSame(4, $this->events('identity.unlink_refused'));
+
+        $this->travel(11)->minutes();
+        $this->post("/admin/benutzer/{$lea->id}/ident-loesen")->assertRedirect('/admin/bestaetigen');
+        $this->signIn('editor');
+        $this->post("/admin/benutzer/{$lea->id}/ident-loesen")->assertForbidden();
+        $this->assertDatabaseCount(Federation::TABLE, 3);
+    }
+
+    /** Auflage 1336: Eigenes Lösen sperrt nicht und hebt eine Sperre nicht auf; mit dem Konto fällt sie weg. */
+    public function test_eigenes_loesen_hebt_die_sperre_nicht_auf(): void
+    {
+        $lea = $this->signIn('editor');
+        $this->linkIdent($lea);
+        $this->delete('/konto/ident')->assertRedirect('/konto/ident');
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+
+        $this->linkIdent($lea);
+        IdentLinks::dissolve($lea);
+        $this->assertDatabaseCount(IdentityLinks::BLOCKS, 1);
+        $this->delete('/konto/ident')->assertNotFound();
+        $this->get('/konto/ident')->assertInertia(fn (Assert $p) => $p->where('state.blocked_at', today()->toDateString())->where('state.released_until', null));
+        $this->assertDatabaseCount(IdentityLinks::BLOCKS, 1);
+
+        $lea->delete();
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+    }
+
+    public function test_geschuetztes_konto_nur_per_befehl_freigeben(): void
+    {
+        $head = $this->person('leitung@schule.example', 'school_head');
+        $lea = $this->person();
+        $command = fn (User $user, array $options = ['--auftrag' => 'GR 2026-17']) => $this->artisan('registry:ident-freigeben', ['email' => $user->email] + $options);
+        $command($head)->assertFailed();   // nichts gesperrt
+        $this->linkIdent($head);
+        IdentLinks::dissolve($head);
+        Mail::fake();
+
+        $command($head, [])->assertFailed();
+        $command($lea)->assertFailed();
+        $head->forceFill(['ident_held' => 'delete', 'ident_held_at' => now()])->saveQuietly();
+        $command($head)->assertFailed();   // die Schule hat noch nicht entschieden
+        $head->forceFill(['ident_held' => null, 'ident_held_at' => null])->saveQuietly();
+        $command($head)->assertSuccessful();
+
+        $this->assertNotNull(DB::table(IdentityLinks::BLOCKS)->where('account_id', $head->id)->value('released_until'));
+        $this->assertSame(1, $this->events('identity.relink_released'));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_released' && $m->hasTo($head->email));
+    }
+
+    /** Auflage 1336: Die Freigabe endet nach 7 Tagen und mit einer Sperre des Kontos; danach braucht es eine neue. */
+    public function test_freigabe_verfaellt(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        IdentLinks::dissolve($lea);
+        $this->signIn('admin');
+        $release = fn () => $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasNoErrors();
+        $release();
+        IdentAccounts::block($lea->id);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $lea->id, 'released_until' => null]);
+
+        $lea->refresh()->forceFill(['disabled_at' => null])->save();
+        $release();
+        $this->assertNotNull(IdentLinks::state($lea)['released_until']);
+        $this->post('/abmelden');
+        $this->travel(8)->days();
+        $this->assertNull(IdentLinks::state($lea)['released_until']);
+        $this->viaIdent();
+        $this->confirmLink($lea);
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+    }
+
+    /** Zweiter Faktor zurückgesetzt, während die Person verknüpft: Die Verknüpfung bleibt nicht. */
+    public function test_aenderung_waehrend_des_verknuepfens(): void
+    {
+        $lea = $this->person();
+        DB::listen(function (QueryExecuted $query) use ($lea): void {
+            if (str_starts_with($query->sql, 'insert into "'.Federation::TABLE.'"')) {
+                DB::table('users')->where('id', $lea->id)->update(['two_factor_confirmed_at' => null, 'two_factor_secret' => null]);
+            }
+        });
+        $this->viaIdent();
+
+        $this->confirmLink($lea);
+
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $lea->id]);
     }
 }

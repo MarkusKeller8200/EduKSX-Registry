@@ -27,6 +27,14 @@ export type SubjectAccessState = {
     pending_request: boolean;
 };
 
+/** Verknüpfung mit EduKSX-Ident (#442), ohne Kennung; `problem` = warum lösen und freigeben hier nicht geht. */
+export type IdentLinkState = {
+    linked_at: string | null;
+    blocked_at: string | null;
+    released_until: string | null;
+    problem: string | null;
+};
+
 export type RoleRequestRow = {
     id: string;
     target_id: string;

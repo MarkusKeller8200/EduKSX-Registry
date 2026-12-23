@@ -6,6 +6,7 @@ use App\Access\AccountLog;
 use App\Access\Ident\IdentLogin;
 use App\Models\User;
 use EduKSX\Core\Auth\RecoveryCodes;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Http\Request;
@@ -38,6 +39,12 @@ final class TwoFactor
         $at = max((int) $session->get(self::SESSION_CONFIRMED, 0), (int) $session->get(self::SESSION_STEP_UP, 0));
 
         return $at > 0 ? $at + $minutes * 60 : 0;
+    }
+
+    /** Zeitpunkt der eigenen Bestätigung für den Core übernehmen, unverändert: Er prüft die Frische mit seiner Frist selbst. */
+    public static function shareWithCore(Request $request): void
+    {
+        $request->session()->put(StepUp::SESSION, self::freshUntil($request, 0));
     }
 
     /** Sitzung: Passwort richtig, zweiter Schritt offen (Konto-ID und Zeitpunkt). */

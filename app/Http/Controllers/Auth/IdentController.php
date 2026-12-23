@@ -26,7 +26,7 @@ class IdentController extends Controller
         $user = $this->account($request);
         abort_unless(IdentLinks::visible($user), 404);
 
-        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user)]);
+        return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user), 'state' => IdentLinks::state($user)]);
     }
 
     public function unlink(Request $request, EscolaSession $escola): SymfonyResponse

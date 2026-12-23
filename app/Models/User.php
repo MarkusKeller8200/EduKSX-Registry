@@ -243,6 +243,7 @@ class User extends Authenticatable
         static::saved(function (User $user): void {
             if ($user->wasChanged('disabled_at') && $user->disabled_at !== null) {
                 AuditHoldArea::lock($user);
+                IdentLinks::withdrawRelease($user);
             }
             if (IdentLinks::outdated($user)) {
                 IdentLinks::dissolve($user);

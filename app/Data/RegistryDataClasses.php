@@ -61,6 +61,15 @@ final class RegistryDataClasses
                 'object_id' => self::P,
                 'linked_at' => self::I,
             ],
+            // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336): keine Kennung aus Ident
+            'identity_link_blocks' => [
+                'id' => self::I,
+                'account_id' => self::I,
+                'issuer' => self::I,
+                'blocked_at' => self::I,
+                'released_until' => self::I,
+                'unclear_since' => self::I,
+            ],
             // Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Personendaten Mitarbeitende wie
             // users.name; Notiz ohne Angaben zu Kindern, Gesundheit oder Beurteilungen (Auflage 431)
             'primary_office_profiles' => [

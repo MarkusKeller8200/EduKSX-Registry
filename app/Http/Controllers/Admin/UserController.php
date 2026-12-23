@@ -7,6 +7,7 @@ use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentHeld;
+use App\Access\Ident\IdentLinks;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
@@ -110,6 +111,7 @@ class UserController extends Controller
             'roleRequests' => $requests,
             'deletion' => $this->deletionProps($user, $actor),
             'subjectAccess' => $this->subjectAccessProps($user),
+            'ident' => IdentLinks::managed($actor, $user),
             'roles' => $this->roleOptions(),
             'assignmentsOnly' => RoleModel::active(),
             'escalatingRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::ESCALATING_ROLES),

@@ -15,12 +15,16 @@ return new class extends Migration
     {
         foreach (['transition_students', 'transition_guardians'] as $table) {
             if (! Schema::hasColumn($table, 'delivery_fields')) {
-                StrictSchema::addColumns($table, fn (Blueprint $t) => $t->json('delivery_fields')->nullable());
+                StrictSchema::addColumns($table, function (Blueprint $t): void {
+                    $t->json('delivery_fields')->nullable();
+                });
             }
         }
         // selbsttätig nach Ablauf der Frist geschlossen; completed_by_id wird auch leer, wenn das Konto gelöscht ist
         if (! Schema::hasColumn('municipality_deliveries', 'completed_automatically')) {
-            StrictSchema::addColumns('municipality_deliveries', fn (Blueprint $t) => $t->boolean('completed_automatically')->default(false));
+            StrictSchema::addColumns('municipality_deliveries', function (Blueprint $t): void {
+                $t->boolean('completed_automatically')->default(false);
+            });
         }
     }
 

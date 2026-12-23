@@ -405,7 +405,7 @@ final class IdentLoginTest extends TestCase
     {
         $this->signIn('admin');
         $this->get('/admin/system')->assertOk()->assertDontSee('fake-secret')->assertDontSee('fake-client')
-            ->assertInertia(fn (Assert $p) => $p->where('ident.0.text', 'eingeschaltet')->where('ident.1.text', 'eingeschaltet')->has('ident', 2));
+            ->assertInertia(fn (Assert $p) => $p->where('ident.0.text', 'eingeschaltet')->where('ident.1.text', 'eingeschaltet')->where('ident.2.name', 'Bestandsabgleich')->where('ident.2.status', 'warning')->has('ident', 3));
 
         config(['eduksx.events.keys' => []]);
         $this->linkIdent($this->person(), issuer: 'https://frueher.example');

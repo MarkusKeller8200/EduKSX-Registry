@@ -139,7 +139,8 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
   (gelöschte IDs: Sicherheitsprotokoll `career.learner_deleted`, Auflage 979);
 - **nach jeder Wiederherstellung mit eingeschalteter Anmeldung über EduKSX-Ident** (#430, Auflage 1306): die Instanz
   geschlossen halten, bis Sperren, gemeldete Löschungen und gelöste Verknüpfungen seit der Sicherung von Hand
-  nachgezogen sind (Benutzer › sperren; Grundlage ist die Liste der Konten in Ident). Der Abgleich folgt mit #431.
+  nachgezogen sind (Benutzer › sperren; Grundlage ist die Liste der Konten in Ident). Vor dem Start
+  `registry:ident-nach-wiederherstellung` (Auflage 1413); der Abgleich holt nur Löschungen und Entzüge nach.
 
 Beispiel (täglich per cron als root; Pfade anpassen):
 

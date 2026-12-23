@@ -9,6 +9,8 @@ use App\Support\Organization;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentAccountEvents;
+use EduKSX\Core\Events\IdentAccountStatusClient;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +48,10 @@ final class IdentStatus
         }
         if (in_array(IdentHeld::LOCK, $held, true)) {
             $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('EduKSX-Ident hat das letzte Konto mit Administration als gesperrt gemeldet, hier blieb es aktiv. Ein weiteres Konto mit Administration anlegen und dieses unter Benutzer sperren; danach lässt es sich bei Bedarf wieder entsperren.')];
+        }
+
+        if (($reconciliation = self::reconciliation()) !== null) {
+            $checks[] = ['name' => 'Bestandsabgleich', ...$reconciliation];
         }
 
         return $checks;
@@ -102,6 +108,48 @@ final class IdentStatus
         }
 
         return self::ok('eingeschaltet; EduKSX-Ident führt die Schule seit '.$since->setTimezone('Europe/Zurich')->format('d.m.Y'));
+    }
+
+    /**
+     * Letzter Abgleich und ruhende Konten (#431). Die Texte des Core sprechen vom Betrieb; hier stehen nur die Fälle, in denen
+     * die Schule oder der Betrieb etwas tun muss.
+     *
+     * @return array{status: 'ok'|'warning'|'error', text: string}|null
+     */
+    private static function reconciliation(): ?array
+    {
+        if (! IdentAccountEvents::enabled() && ! IdentReconciliation::enabled()) {
+            return null;
+        }
+        if (! IdentReconciliation::enabled()) {
+            return self::warning('Ausgeschaltet: Verpasste Löschungen und Entzüge aus EduKSX-Ident werden nicht nachgeholt (EDUKSX_IDENT_RECONCILIATION).'.(IdentAbsence::open() === [] ? '' : ' Weiter ruhende Konten: '.count(IdentAbsence::open()).'.'));
+        }
+        if (IdentReconciliation::misconfiguration() !== null || IdentAccountStatusClient::tokenSource() !== 'own') {
+            return self::error('Unvollständig eingerichtet: Adresse und eigenes Token prüfen (EDUKSX_IDENT_URL, EDUKSX_IDENT_RECONCILIATION_TOKEN).');
+        }
+        if (IdentReconciliation::restorePending()) {
+            return self::error('Nach dem Zurückspielen einer Sicherung steht der erste Abgleich noch aus. Bis dahin ist die Anmeldung über EduKSX-Ident gesperrt.');
+        }
+        if (! IdentRoles::leads()) {
+            return self::ok('eingerichtet; fragt nach, sobald EduKSX-Ident die Schule führt');
+        }
+        $last = IdentReconciliation::lastSuccess();
+        if ($last === null) {
+            return self::warning('Noch kein erfolgreicher Lauf.');
+        }
+        $paused = count(IdentAbsence::open());
+        $text = 'Letzter erfolgreicher Lauf: '.$last->setTimezone('Europe/Zurich')->format('d.m.Y H:i').'. Ruhende Konten: '.$paused.'.';
+        if ($last->lessThan(now()->subDays(IdentReconciliation::ESCALATE_DAYS))) {
+            return self::error($text.' Seit mehr als '.IdentReconciliation::ESCALATE_DAYS.' Tagen gelang keiner; bitte dem Betrieb melden.');
+        }
+        if (IdentReconciliation::holds() !== []) {
+            return self::warning($text.' Ungewöhnlich viele Abweichungen: Weitere Schritte sind angehalten, bis der Betrieb sie mit der Schule geklärt hat.');
+        }
+        if ($last->lessThan(now()->subDays(IdentReconciliation::WARN_DAYS))) {
+            return self::warning($text.' Seit mehr als '.IdentReconciliation::WARN_DAYS.' Tagen gelang keiner.');
+        }
+
+        return self::ok($text);
     }
 
     /** @return array{status: 'ok'|'warning'|'error', text: string} */

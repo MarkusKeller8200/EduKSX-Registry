@@ -303,6 +303,19 @@ return [
         'token' => null,
         'origin_store' => null,
     ],
+
+    /*
+    | Bestandsabgleich mit EduKSX-Ident (#431): holt verpasste Löschungen und Entzüge nach, täglich zwischen 01:00 und 05:00 Uhr.
+    | Nur mit der Anmeldung über Ident. `delete_unknown` bleibt aus: Gelöscht wird erst nach Prüfung durch die Schule (#436);
+    | bestätigte Löschungen meldet registry:ident-geloeschte-melden. Tabellen: Migration 2026_12_18_140000.
+    */
+    'ident_reconciliation' => [
+        'enabled' => $ident && (bool) env('EDUKSX_IDENT_RECONCILIATION', false),
+        'ident_url' => env('EDUKSX_IDENT_URL'),
+        'token' => env('EDUKSX_IDENT_RECONCILIATION_TOKEN'),   // eigenes Dienst-Token mit Scope ident:accounts.status
+        'hourly' => false,
+        'delete_unknown' => false,
+    ],
     'access_mappings' => [
         'enabled' => true,
     ],

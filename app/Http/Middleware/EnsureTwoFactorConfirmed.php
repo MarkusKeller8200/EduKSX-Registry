@@ -18,7 +18,7 @@ final class EnsureTwoFactorConfirmed
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user instanceof User || ! $user->hasTwoFactor() || ! $user->isActive() || ! TwoFactor::proven($request)) {
+        if (! $user instanceof User || ! $user->hasTwoFactor() || ! $user->mayEnter() || ! TwoFactor::proven($request)) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

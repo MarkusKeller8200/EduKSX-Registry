@@ -75,12 +75,12 @@ final class IdentEventsTest extends TestCase
         $this->assertSame(1, $this->held(), 'ein Eintrag je Konto, Art und Tag');
         $this->assertSame([$user->id => IdentHeld::DELETE], IdentHeld::open());
         $this->signIn('admin');
-        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gemeldete Löschungen')->has('ident', 3));
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gemeldete Löschungen')->has('ident', 4));
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('account.ident_held', 'delete'));
 
         // wieder entsperrt: die Anzeige sagt nicht mehr «gesperrt»
         $user->forceFill(['disabled_at' => null])->save();
-        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gelöscht, hier noch aktiv')->has('ident', 3));
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gelöscht, hier noch aktiv')->has('ident', 4));
     }
 
     public function test_unbekannte_kennung_hat_keine_wirkung(): void
@@ -121,7 +121,7 @@ final class IdentEventsTest extends TestCase
 
         $this->assertTrue($admin->fresh()?->isActive());
         $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
-        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gelöscht, hier noch aktiv')->where('ident.2.status', 'error')->has('ident', 3));
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('ident.2.name', 'Gelöscht, hier noch aktiv')->where('ident.2.status', 'error')->has('ident', 4));
     }
 
     /** Sperren wirken auch bei Konten, die sich nicht mehr über Ident anmelden dürfen (Auflage 1302). */

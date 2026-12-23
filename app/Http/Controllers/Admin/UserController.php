@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentRoles;
@@ -38,7 +39,8 @@ class UserController extends Controller
     public function index(Request $request): Response
     {
         $held = IdentHeld::open();
-        $users = User::query()->personal()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user, $held))->values()->all();
+        $paused = IdentAbsence::open();
+        $users = User::query()->personal()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user, $held, $paused))->values()->all();
         $open = RoleRequest::query()->with(['target', 'requester'])->where('status', 'pending')
             ->where('expires_at', '>', now())->orderBy('expires_at')->get()
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
@@ -103,7 +105,7 @@ class UserController extends Controller
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $actor))->values()->all();
 
         return Inertia::render('admin/benutzer/show', [
-            'account' => $this->row($user, IdentHeld::open()) + [
+            'account' => $this->row($user, IdentHeld::open(), IdentAbsence::open()) + [
                 'is_self' => $actor->is($user),
                 'is_protected' => $user->isProtectedAccount(),
                 'never_signed_in' => $user->last_login_on === null,
@@ -321,9 +323,10 @@ class UserController extends Controller
 
     /**
      * @param  array<string, 'delete'|'lock'>  $held  offene Meldungen aus Ident
+     * @param  array<string, 'unknown'|'unassigned'>  $paused  Zugang ruht nach dem Bestandsabgleich
      * @return array<string, mixed>
      */
-    private function row(User $user, array $held): array
+    private function row(User $user, array $held, array $paused): array
     {
         $access = self::subjectAccess($user);
 
@@ -344,6 +347,8 @@ class UserController extends Controller
             'disabled' => ! $user->isActive(),
             // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
             'ident_held' => $held[$user->id] ?? null,
+            // Zugang ruht, bis der Abgleich es bestätigt oder aufhebt (#431)
+            'ident_paused' => $user->isActive() ? $paused[$user->id] ?? null : null,
             // Kennzeichen und Filter «Auskunft» in der Liste (#261, Nachweis 949); die Seite verlangt users.manage
             'subject_access' => $access,
             // seit der Frist gesperrt: löschen oder entsperren (#436)

@@ -21,6 +21,9 @@ $perSchool('registry:rollenantraege-aufraeumen')->dailyAt('03:17')->name('regist
 // Mitteilungen zu überfälligen Zuweisungen nachholen (#322, Auflage 1360)
 $perSchool('registry:mitteilungen-nachholen', true)->dailyAt('08:05')->name('registry-review-notices-retry')->withoutOverlapping();
 
+// Bestätigte Löschungen aus dem Bestandsabgleich mit EduKSX-Ident sperren und melden (#431); der Abgleich läuft bis 05:00 Uhr
+Schedule::command('registry:ident-geloeschte-melden')->dailyAt('05:40')->name('registry-ident-deletions')->withoutOverlapping();
+
 // Unbestätigte Personen der Primar-Verwaltung nach 30 Tagen löschen (#159 Teil A, Auflage 436)
 $perSchool('registry:primar-personen-aufraeumen', true)->dailyAt('03:23')->name('registry-primary-staff-prune')->withoutOverlapping();
 

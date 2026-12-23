@@ -144,6 +144,13 @@ export default function UserShow({
                 </Alert>
             ) : null}
 
+            {account.ident_paused ? (
+                <Alert variant="warning">
+                    {account.ident_paused === 'unknown'
+                        ? 'EduKSX-Ident kennt dieses Konto nicht mehr. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt, und die Schule entscheidet über die Löschung.'
+                        : 'In EduKSX-Ident hat diese Person keine Funktion mehr für die Registry. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt. Ist es ein Irrtum, die Funktion in EduKSX-Ident wieder zuweisen und das Konto hier entsperren, falls es schon gesperrt ist.'}
+                </Alert>
+            ) : null}
             {account.ident_held ? (
                 <Alert variant="warning">
                     {account.ident_held === 'delete'

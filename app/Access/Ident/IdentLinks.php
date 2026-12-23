@@ -20,6 +20,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Verknüpfungen der Konten mit EduKSX-Ident (#430): anzeigen, lösen und nach dem Lösen durch die Verwaltung wieder
@@ -128,6 +129,7 @@ final class IdentLinks
             $manager->is($target) && $target->hasProtectedRights() => 'Eigenes, geschütztes Konto: Eine neue Verknüpfung gibt nur der Betrieb frei, per Befehl mit Auftragsreferenz (registry:ident-freigeben). Selbst lösen können Sie im Personenmenü.',
             $manager->is($target) => 'Beim eigenen Konto löst und gibt frei nur eine andere Person der Administration. Selbst lösen können Sie im Personenmenü.',
             $target->hasProtectedRights() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
+            IdentAbsence::pauses($target) => 'Der Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident. Bitte zuerst klären, ob das Konto dort noch besteht; ein weiterer Abgleich hebt die Ruhe auf oder bestätigt sie.',
             $target->ident_held === IdentHeld::DELETE => 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Bitte zuerst unter «Löschen» entscheiden.',
             default => TestMode::denial($manager, $target, 'two_factor'),
         };
@@ -180,6 +182,8 @@ final class IdentLinks
      * Eine bestehende Sperre bleibt in jedem Fall (Auflage 1336); eine schon erteilte Freigabe verfällt mit einer solchen
      * Änderung, weil sie für den Stand davor galt.
      *
+     * Ruht der Zugang nach dem Bestandsabgleich, wird das Konto dabei gesperrt.
+     *
      * @param  Actor|null  $actor  null = Folge einer Änderung am Konto
      * @param  string|null  $via  Anlass fürs Protokoll; null = nach der handelnden Person
      * @param  string|null  $keepSession  laufende Sitzung der Person, wenn sie mit dem Passwort begonnen hat
@@ -187,8 +191,10 @@ final class IdentLinks
     public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null, ?string $via = null): bool
     {
         $own = $actor?->id === $user->id;
+        // Ohne Verknüpfung fragt der Bestandsabgleich nicht mehr nach und die Ruhe fiele weg (#431)
+        $paused = ! $own && $via !== 'kept' && IdentAbsence::pauses($user);
         // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)
-        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own): bool {
+        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via, $own, $paused): bool {
             // nicht IdentityLinks::forgetAccount(): das hebt auch die Sperre auf
             if (! $own) {
                 // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
@@ -207,6 +213,9 @@ final class IdentLinks
             if (IdentRoles::enabled()) {
                 // Rechte in Ident unbekannt: Die Löschung braucht weiter eine zweite Person (Auflagen 1340, 1382)
                 User::query()->whereKey($user->id)->toBase()->update(['protected_at' => now()]);
+            }
+            if ($paused && ! IdentAccounts::block($user->id)) {
+                throw ValidationException::withMessages(['account' => 'Der Zugang ruht, und es ist das letzte Konto mit Administration. Bitte zuerst ein weiteres anlegen.']);
             }
             app(AccountAdministration::class)->endSessions($user, $keepSession);
             AccountLog::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [

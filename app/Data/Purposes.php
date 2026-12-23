@@ -39,6 +39,13 @@ final class Purposes
                 'retention' => 'bis zum Lösen durch die Person oder die Benutzerverwaltung, bis zur Änderung der E-Mail-Adresse, zum Zurücksetzen des zweiten Faktors, zum Wechsel zwischen Verwaltung Sek und Primar-Verwaltung oder zum Wechsel der Gemeinde, spätestens mit dem Konto',
                 'proposal' => true,
             ],
+            // Bestandsabgleich mit EduKSX-Ident (#431)
+            'ident_reconciliation_marks' => [
+                'purpose' => 'Verpasste Löschungen und Entzüge aus EduKSX-Ident nachholen und den Zugang bis zur Klärung ruhen lassen: Konto, Schule, Status und Zeitpunkte; keine Kennung aus Ident',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'bis Ident die Person wieder nennt, bis zum bestätigten Austritt, zum Entscheid der Schule oder zum Lösen der Verknüpfung, spätestens mit dem Konto; bei ausgeschaltetem Abgleich bis zum Aufheben durch den Betrieb',
+                'proposal' => true,
+            ],
             // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336)
             'identity_link_blocks' => [
                 'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller und Zeitpunkte; keine Kennung aus Ident',

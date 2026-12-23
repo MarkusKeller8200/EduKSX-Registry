@@ -9,6 +9,7 @@ use App\Support\HomeRoute;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
@@ -74,7 +75,8 @@ final class IdentLogin
      */
     public static function eligible(User $user): bool
     {
-        return $user->isActive() && ! $user->isEmergency() && $user->hasTwoFactor() && ! $user->is_test_persona
+        // nach dem Zurückspielen einer Sicherung erst, wenn ein Abgleich gelungen ist (KONZEPT-BESTANDSABGLEICH §4.2)
+        return $user->mayEnter() && ! IdentReconciliation::restorePending() && ! $user->isEmergency() && $user->hasTwoFactor() && ! $user->is_test_persona
             && (! $user->isPrimaryOffice() || (RoleModel::withoutRealData() && MunicipalityDeliveries::municipalityOf($user) !== null && ! PrimaryStaff::isPending($user)));
     }
 

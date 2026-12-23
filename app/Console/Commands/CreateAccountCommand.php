@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Models\RoleRequest;
@@ -102,6 +103,11 @@ class CreateAccountCommand extends Command
             }
             if (mb_strlen($mandate) < 3 && AuditHoldArea::assigned($user)) {
                 $this->error('Dieses Konto hat eine Zuweisung für den Halt im Sicherheitsprotokoll. Dafür ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
+
+                return self::FAILURE;
+            }
+            if (IdentAbsence::pauses($user)) {
+                $this->error('Der Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident. Zuerst klären, ob das Konto dort noch besteht: Ein weiterer Abgleich (eduksx:bestandsabgleich) hebt die Ruhe auf, oder die Schule entscheidet unter Benutzer › «Behalten».');
 
                 return self::FAILURE;
             }

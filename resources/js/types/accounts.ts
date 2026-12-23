@@ -12,6 +12,8 @@ export type Account = {
     disabled: boolean;
     /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
     ident_held: 'delete' | 'lock' | null;
+    /** Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident (#431) */
+    ident_paused: 'unknown' | 'unassigned' | null;
     /** Zusatzrolle «Auskunft» wirksam (#261) */
     subject_access: boolean;
     /** Seit der Frist gesperrt: löschen oder entsperren (#436) */

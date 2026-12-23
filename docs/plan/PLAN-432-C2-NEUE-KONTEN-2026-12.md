@@ -45,7 +45,7 @@ Anmeldung, nach einem Hinweis und eigener Bestätigung. Das Konto hat kein Passw
 | N9 | Die Zahl nennen der Befehl und «System»; die Seite der Zuordnung gibt es bei zugeordneter Schule nicht | Im Test |
 | N13 | Der Grund steht bei allen Konten der Verwaltung Sek. Von Hand abgewiesen ist das Entsperren nur bei verknüpften Konten und zugeordneter Schule. Löst die Administration vorher die Verknüpfung eines Kontos mit eigenem Passwort, lässt es sich entsperren; es hat dann bis zur freigegebenen neuen Verknüpfung keine Rechte | Im Test |
 | N13 | Die Schule kann ein so gesperrtes Konto «dauerhaft sperren» (1457). Ein offener Löschantrag fällt mit der Rückkehr weg und steht im Protokoll, die antragstellende Person und die Schulleitung erhalten eine Mitteilung (1458) | Im Test |
-| N14 | Die 90 Tage zählen ab der Sperre; der Beginn der Ruhe davor (meist rund 24 Stunden) wird nicht gespeichert. Entschieden ist: ab dem Beginn des Ruhens (EduKSX-Architektur #380, GR11); folgt in einem eigenen Schritt | Offen |
+| N14 | Die 90 Tage zählen ab dem Beginn des Ruhens (`users.ident_rested_at`, EduKSX-Architektur #380, GR11). Meldet der Bestandsabgleich ein gesperrtes Konto wieder als zugewiesen, öffnet es die Registry noch nicht von selbst, sondern erst mit der nächsten Anmeldung über Ident; GR11 verlangt beides (Auflage 1462). Hält die Notbremse über 60 Tage, ist ein Konto überfällig, bevor es sich löschen lässt | Offen |
 
 ## Entscheide in EduKSX-Architektur
 
@@ -69,7 +69,8 @@ der Steckbrief der Registry muss sie nennen (Offen).
 | Abweisung durch Ident auf test belegt | Offen |
 | Steckbrief, Liste der Domains, Datenschutzhinweis, Information der Mitarbeitenden (1418), Freigabe der Schule | Offen |
 | Nach der Freigabe nur das bisherige Konto (VK4 a und b, Baustein im Core) | Offen |
-| 90 Tage ab dem Beginn des Ruhens (GR11) | Offen |
+| 90 Tage ab dem Beginn des Ruhens (GR11) | Im Test |
+| `active` im Bestandsabgleich öffnet ein gesperrtes Konto und beendet die Prüffrist (GR11, 1462) | Offen |
 | ZU PRÜFEN geklärt: 90 Tage, 12 Monate für den Verweis, Bedingungen nach GR3, Gründe für «Behalten» | Offen |
 | Vor echten Daten zusätzlich 1319–1322, 1402, 1417, 1449 und die DSFA bzw. Vorabkontrolle | Offen |
 

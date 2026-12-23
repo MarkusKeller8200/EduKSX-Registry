@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
@@ -57,13 +58,14 @@ final class AccountErasure
     }
 
     /**
-     * Konto aus Ident, dessen Prüfung nach der Sperre überfällig ist (GR11, #432 C2 N14). Auch mit offenem Antrag: Die Frist endet
+     * Gesperrtes Konto aus Ident, dessen Prüfung überfällig ist: 90 Tage ab dem Beginn des Ruhens, sonst ab der Sperre
+     * (GR11, #432 C2 N14). Ruhende, noch nicht gesperrte Konten zählt {@see IdentAbsence::overdue()}. Auch mit offenem Antrag: Die Frist endet
      * erst mit der Löschung.
      */
     public static function isOverdue(User $user): bool
     {
         return self::applies($user) && ($user->isIdentOnly() || $user->lock_reason === IdentReturn::ROLE_ENDED || $user->ident_held !== null)
-            && ($user->disabled_at?->copy()->addDays(self::REVIEW_DAYS)->isPast() ?? false);
+            && $user->disabled_at !== null && ($user->ident_rested_at ?? $user->disabled_at)->copy()->addDays(self::REVIEW_DAYS)->isPast();
     }
 
     public static function needsSecondPerson(User $user): bool

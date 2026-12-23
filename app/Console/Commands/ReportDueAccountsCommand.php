@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Access\AccountErasure;
 use App\Access\AccountRights;
+use App\Access\Ident\IdentAbsence;
 use App\Access\RoleRequests;
 use App\Mail\DueAccountsMail;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Der Schule wöchentlich melden, wie viele Konten neu gesperrt sind (#432 O2) und bei wie vielen die Löschung zu prüfen ist
  * (R12, Auflage 1313). An die Funktionsadresse der Schulleitung, nur mit Zahlen. Ein offener Antrag auf Löschung zählt nicht;
- * ein behaltenes Konto zählt, bis es jemand entsperrt oder löscht. Überfällig: Konten aus Ident, 90 Tage nach der Sperre (#432 C2 N14).
+ * ein behaltenes Konto zählt, bis es jemand entsperrt oder löscht. Überfällig: Konten aus Ident, 90 Tage nach dem Beginn von Ruhen oder Sperre (N14).
  */
 class ReportDueAccountsCommand extends Command
 {
@@ -27,7 +28,7 @@ class ReportDueAccountsCommand extends Command
         $locked = AccountRights::staffAccounts()->where('organization_id', Organization::id())->whereNotNull('disabled_at')->get();
         $new = $locked->filter(fn (User $user): bool => $user->disabled_at?->gt(now()->subWeek()) ?? false)->count();
         $due = $locked->filter(fn (User $user): bool => AccountErasure::isDue($user) && ! AccountErasure::isRequested($user))->count();
-        $overdue = $locked->filter(AccountErasure::isOverdue(...))->count();
+        $overdue = $locked->filter(AccountErasure::isOverdue(...))->count() + IdentAbsence::overdue();
         if ($new + $due + $overdue === 0) {
             $this->info('Keine neu gesperrten oder fälligen Konten.');
 

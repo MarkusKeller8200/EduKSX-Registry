@@ -568,7 +568,7 @@ Konto hat kein Passwort. Die Migration `2026_12_23_000800` läuft beim Start und
 
 **Unabhängig vom Schalter,** sobald Ident die Schule führt: Verknüpfte Konten, die wegen entfallener Funktion oder nach 12 Monaten
 gesperrt wurden, öffnen sich nur mit einer gültigen Anmeldung über Ident; Entsperren von Hand und `registry:konto-anlegen
---zuruecksetzen` weisen ab. Nach 90 Tagen ohne Prüfung melden es «System» und die Wochenmeldung.
+--zuruecksetzen` weisen ab. Nach 90 Tagen ohne Prüfung, gezählt ab dem Beginn des Ruhens, melden es «System» und die Wochenmeldung.
 
 **Umstellen,** wenn sich die Adresse ändert oder die Person sich nicht mehr über Ident anmelden kann: nur mit schriftlichem Auftrag der
 Schule, die die Person geprüft hat.

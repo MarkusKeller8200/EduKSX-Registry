@@ -48,9 +48,9 @@ final class IdentStatus
             $checks[] = ['name' => 'Konten ohne Passwort', ...(IdentRoles::loginOpen() ? self::ok("Konten: {$only}. Sie melden sich nur über EduKSX-Ident an.")
                 : self::error("Konten: {$only}. Sie melden sich nur über EduKSX-Ident an und haben zurzeit keinen Zugang. Einzeln umstellen: registry:ident-konto-umstellen."))];
         }
-        $overdue = AccountRights::staffAccounts()->whereNotNull('disabled_at')->get()->filter(AccountErasure::isOverdue(...))->count();
+        $overdue = AccountRights::staffAccounts()->whereNotNull('disabled_at')->get()->filter(AccountErasure::isOverdue(...))->count() + IdentAbsence::overdue();
         if ($overdue > 0) {
-            $checks[] = ['name' => 'Gesperrte Konten aus EduKSX-Ident', ...self::warning('Konten: '.$overdue.'. Seit über '.AccountErasure::REVIEW_DAYS.' Tagen gesperrt; die Schule muss die Löschung prüfen.')];
+            $checks[] = ['name' => 'Gesperrte Konten aus EduKSX-Ident', ...self::warning('Konten: '.$overdue.'. Prüffrist von '.AccountErasure::REVIEW_DAYS.' Tagen abgelaufen; die Schule muss die Löschung prüfen.')];
         }
         $held = IdentHeld::open();
         $deleted = array_keys($held, IdentHeld::DELETE, true);

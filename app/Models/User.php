@@ -58,6 +58,7 @@ use LogicException;
  * @property Carbon|null $created_at
  * @property int|null $emergency_no
  * @property Carbon|null $ident_only_at bei der ersten Anmeldung über Ident entstanden, ohne eigenes Passwort (#432 C2)
+ * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
  * @property 'role_ended'|'unused'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
 class User extends Authenticatable
@@ -165,6 +166,7 @@ class User extends Authenticatable
             'is_test_persona' => 'boolean',
             'emergency_no' => 'integer',
             'ident_only_at' => 'datetime',
+            'ident_rested_at' => 'datetime',
         ];
     }
 
@@ -279,8 +281,13 @@ class User extends Authenticatable
                 return;
             }
             if ($user->disabled_at === null) {
-                $user->forceFill(['lock_reason' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
-            } elseif ($user->ident_held === IdentHeld::LOCK) {
+                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
+
+                return;
+            }
+            // Der Core entfernt den Vermerk nach der Sperre; die Frist zur Prüfung zählt ab seinem Beginn (GR11)
+            $user->ident_rested_at ??= IdentAbsence::since($user);
+            if ($user->ident_held === IdentHeld::LOCK) {
                 $user->forceFill(['ident_held' => null, 'ident_held_at' => null]);
             }
         });

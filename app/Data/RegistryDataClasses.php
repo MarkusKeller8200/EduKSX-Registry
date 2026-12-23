@@ -76,6 +76,14 @@ final class RegistryDataClasses
                 'unclear_since' => self::I,
                 'triggered_by_ids' => self::P,
             ],
+            // Gelöste Identitäten zur Sperre (#432, Auflage 1455): nur ein HMAC der Kennung
+            'identity_link_block_identities' => [
+                'id' => self::I,
+                'account_id' => self::I,
+                'issuer' => self::I,
+                'identity_key' => self::P,
+                'expires_at' => self::I,
+            ],
             // Vermerke aus dem Bestandsabgleich (#431): keine Kennung aus Ident
             'ident_reconciliation_marks' => [
                 'id' => self::I,
@@ -86,6 +94,7 @@ final class RegistryDataClasses
                 'run_id' => self::I,
                 'first_seen_at' => self::I,
                 'recount' => self::I,
+                'confirmed_by_ids' => self::P,
             ],
             // Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Personendaten Mitarbeitende wie
             // users.name; Notiz ohne Angaben zu Kindern, Gesundheit oder Beurteilungen (Auflage 431)

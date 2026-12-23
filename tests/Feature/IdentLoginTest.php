@@ -474,6 +474,7 @@ final class IdentLoginTest extends TestCase
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->assertSame(1, $this->events('identity.unlinked'));
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked_by_admin');
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $lea->id]);
         $this->post("/admin/benutzer/{$lea->id}/ident-loesen")->assertSessionHasErrors('ident');
 
         $lea->forceFill(['disabled_at' => now()])->save();
@@ -538,6 +539,7 @@ final class IdentLoginTest extends TestCase
         $this->assertDatabaseCount(Federation::TABLE, 1);
         $reset(['--person' => $head->email])->assertSuccessful();
         $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $lea->id]);
         $this->assertSame($head->id, DB::table('security_events')->where('action', 'mfa.reset')->sole()->actor_id);
 
         $this->assertSame([], PasswordLinks::open());   // der Befehl setzt ein Passwort, er sendet keinen Link

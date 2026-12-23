@@ -10,7 +10,9 @@
 
 ## Umgesetzt
 
-> 2026-12-23: Neue Konten aus EduKSX-Ident gebaut (#432, C2, Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`): Hinweisseite, Konto ohne Passwort, Umstellen auf dem Server, Grund der Sperre, Rückkehr nur über Ident, Meldung nach 90 Tagen. Schalter `REGISTRY_IDENT_NEW_ACCOUNTS` ab Werk aus und bis EduKSX-Core #497 ohne Wirkung; mit echtem Ident nicht erprobt. Eine Migration. Status: Im Test.
+> 2026-12-23: Core 0.12.0-beta.9 übernommen (#432): Für eine gelöste Verknüpfung mit EduKSX-Ident entsteht bis zur Freigabe kein neues Konto; damit sind neue Konten aus Ident auf test einschaltbar (Schalter bleibt aus). Zwei Migrationen. Status: Im Test.
+>
+> 2026-12-23: Neue Konten aus EduKSX-Ident gebaut (#432, C2, Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`): Hinweisseite, Konto ohne Passwort, Umstellen auf dem Server, Grund der Sperre, Rückkehr nur über Ident, Meldung nach 90 Tagen. Schalter `REGISTRY_IDENT_NEW_ACCOUNTS` ab Werk aus; mit echtem Ident nicht erprobt. Eine Migration. Status: Im Test.
 >
 > 2026-12-23: Wer ein in EduKSX-Ident gelöschtes Konto behält, gibt dessen neue Verknüpfung nicht selbst frei; `registry:ident-freigeben` und das Zurücksetzen eines verknüpften Kontos per Befehl verlangen die auftraggebende Person (`--person`). Plan für neue Konten aus Ident nach den Entscheiden der Architektur nachgeführt (#432, C2). Keine Migration. Status: Im Test.
 >

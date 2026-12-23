@@ -15,6 +15,7 @@ use App\Access\Ident\IdentStatus;
 use App\Access\PasswordLinks;
 use App\Access\RoleModel;
 use App\Http\Middleware\EnsureRecentTwoFactor;
+use App\Mail\AccountDeletionMail;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\DueAccountsMail;
@@ -28,6 +29,7 @@ use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Federation\AccountOffer;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\ReleasedState;
@@ -57,12 +59,12 @@ final class IdentNewAccountsTest extends TestCase
 
     private int $security = 0;
 
-    /** Alles bereit, auch die Sperre je Identität, die erst mit EduKSX-Core #497 kommt. */
+    /** Alles bereit und eingeschaltet. */
     private function ready(string ...$roles): void
     {
         Mail::fake();
         $this->switchOn();
-        config([IdentRoles::SWITCH => ['enabled' => true, 'url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0001', 'new_accounts' => true, 'identity_block' => true]]);
+        config([IdentRoles::SWITCH => ['enabled' => true, 'url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0001', 'new_accounts' => true]]);
         app(Settings::class)->set([RegistrySettings::ALLOWED_DOMAINS => 'schule.example', RegistrySettings::PRIVACY_URL => 'https://schule.example/datenschutz']);
         IdentRoles::apply();
         $this->ident->organization = Organization::id();
@@ -119,14 +121,7 @@ final class IdentNewAccountsTest extends TestCase
         config([IdentRoles::SWITCH.'.new_accounts' => false]);
         $this->viaIdent()->assertRedirect(route('eduksx.federation.link'));
         $this->assertSame(0, User::query()->count());
-
-        // auch eingeschaltet nicht, solange der Core gelöste Identitäten nicht sperrt
-        $shipped = require config_path('registry.php');
-        $this->assertFalse($shipped['ident_roles']['new_accounts']);
-        $this->assertFalse($shipped['ident_roles']['identity_block']);
-        config([IdentRoles::SWITCH.'.new_accounts' => true, IdentRoles::SWITCH.'.identity_block' => false]);
-        $this->viaIdent()->assertRedirect(route('eduksx.federation.link'));
-        $this->assertSame(0, User::query()->count());
+        $this->assertFalse((require config_path('registry.php'))['ident_roles']['new_accounts']);
     }
 
     public function test_konto_erst_nach_hinweis_und_bestaetigung(): void
@@ -354,6 +349,7 @@ final class IdentNewAccountsTest extends TestCase
         $this->assertFalse($user->isIdentOnly());
         $this->assertSame('geheiratet@schule.example', $user->email);
         $this->assertFalse(IdentityLinks::isLinked($user->id));
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
         $this->assertSame([$user->id], PasswordLinks::open());
         Mail::assertQueued(AccountInvitationMail::class, fn (AccountInvitationMail $mail): bool => $mail->hasTo('geheiratet@schule.example'));
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'email_changed' && $mail->hasTo(self::EMAIL));
@@ -505,6 +501,78 @@ final class IdentNewAccountsTest extends TestCase
         $this->artisan('registry:ident-konto-umstellen', ['email' => $user->email, '--auftrag' => '2026-7', '--person' => $person->email])
             ->expectsOutputToContain('eigenes Passwort')->assertFailed();
         $this->assertSame($before, $user->refresh()->password);
+    }
+
+    /** 1444, 1455: Bis zur Freigabe weder Verknüpfung noch neues Konto, danach wieder. */
+    public function test_geloeste_identitaet_erhaelt_kein_neues_konto(): void
+    {
+        $this->ready();
+        $user = $this->account();
+        $this->linkIdent($user);
+        $user->forceFill(['email' => 'andere@schule.example'])->save();   // löst die Verknüpfung (VK14)
+        $row = DB::table(IdentityLinks::BLOCKED_IDENTITIES)->sole();
+        $this->assertSame($user->id, $row->account_id);
+        $this->assertStringNotContainsString($this->ident->subject, (string) json_encode($row));
+        $this->assertSame(now()->addMonthsNoOverflow(12)->toDateString(), IdentLinks::identityBlockedUntil($user));
+
+        $this->viaIdent()->assertRedirect('/anmelden');
+        $this->assertSame(1, User::query()->count());
+        $this->assertGuest();
+
+        // eine andere Person ist nicht betroffen
+        $this->ident->subject = 'fake-sub-0002';
+        $this->viaIdent()->assertRedirect(route('eduksx.federation.account'));
+
+        // die Person sieht die Frist
+        $this->login($user);
+        $this->get('/konto/ident')->assertInertia(fn (AssertableInertia $page) => $page->where('identityBlockedUntil', now()->addMonthsNoOverflow(12)->toDateString()));
+        $this->signOut();
+
+        $this->ident->subject = 'fake-sub-0001';
+        $this->assertTrue(IdentLinks::releaseByCommand($user, null, 'Test'));
+        $this->viaIdent()->assertRedirect(route('eduksx.federation.account'));
+
+        // Freigabe abgelaufen: wieder zu, auch nach einem Schlüsselwechsel mit dem Vorgänger
+        $this->travel(8)->days();
+        $this->viaIdent()->assertRedirect('/anmelden');
+        config(['app.previous_keys' => [config('app.key')], 'app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        $this->assertSame('blocked', IdentityLinks::identityBlock(new Identity('ident', (string) $row->issuer, 'fake-sub-0001')));
+        $this->assertSame(null, IdentityLinks::identityBlock(new Identity('ident', (string) $row->issuer, 'fake-sub-0002')));
+
+        // mit dem Konto oder nach der Frist gelöscht
+        $this->travel(13)->months();
+        $this->assertSame(1, IdentityLinks::pruneIdentities());
+        IdentityLinks::block((string) $row->issuer, $user->id, null, 'fake-sub-0001');
+        $user->delete();
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKED_IDENTITIES);
+    }
+
+    /** 1444: Auch «Behalten» sperrt die Identität. */
+    public function test_behalten_sperrt_die_identitaet(): void
+    {
+        $this->ready();
+        $admin = $this->account('org_admin');
+        $user = $this->account('administration.pupils');
+        $this->linkIdent($user);
+        IdentHeld::report($user->id, IdentHeld::DELETE);
+        app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8');
+        $this->assertFalse(IdentityLinks::isLinked($user->id));
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
+    }
+
+    /** 1458 */
+    public function test_rueckkehr_mit_offenem_loeschantrag_wird_gemeldet(): void
+    {
+        $this->ready();
+        config(['registry.accounts.school_head_email' => 'schulleitung@schule.example']);
+        $user = $this->createdAccount();
+        $this->signOut();
+        (new IdentAccounts)->removeMembership($user->id, Organization::id());
+        $user->refresh()->forceFill(['deletion_requested_at' => now(), 'deletion_requested_by_id' => ($requester = $this->account('org_admin'))->id, 'deletion_reference' => '2026-9'])->save();
+        $this->viaIdent()->assertRedirect(route('login.target'));
+        $this->assertNull($user->refresh()->deletion_requested_at);
+        Mail::assertQueued(AccountDeletionMail::class, fn (AccountDeletionMail $mail): bool => $mail->kind === 'returned' && $mail->reference === '2026-9' && $mail->hasTo('schulleitung@schule.example'));
+        Mail::assertQueued(AccountDeletionMail::class, fn (AccountDeletionMail $mail): bool => $mail->kind === 'returned' && $mail->hasTo($requester->email));
     }
 
     public function test_rueckbau_nur_ohne_solche_konten(): void

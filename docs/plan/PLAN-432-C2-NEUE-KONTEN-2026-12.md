@@ -1,8 +1,8 @@
 # Plan: Neue Konten aus EduKSX-Ident (#432, Paket C2)
 
 Stand 2026-12-23. Setzt R7 und R8 aus `PLAN-432-IDENT-ROLLEN-2026-12.md` um (freigegeben), nach EduKSX-Architektur
-KONZEPT-ANMELDUNG FA8, VK1–VK14 und KONZEPT-ROLLEN GR5, GR6, GR11. Voraussetzung: `eduksx/core` 0.12.0-beta.7; zum Einschalten
-zusätzlich die Sperre je Identität (EduKSX-Core #497).
+KONZEPT-ANMELDUNG FA8, VK1–VK14 und KONZEPT-ROLLEN GR5, GR6, GR11. Voraussetzung: `eduksx/core` 0.12.0-beta.9 (mit der
+Sperre je Identität, EduKSX-Core #497).
 
 **Status:** Im Test, gebaut am 23.12.2026, Schalter aus. Zwei Datenschutzprüfungen vom 23.12.2026: «mit Auflagen» ([DATENSCHUTZ](../DATENSCHUTZ.md), 1442,
 1444–1449, 1451–1454), unten eingearbeitet. Die vier offenen Punkte sind in EduKSX-Architektur entschieden (#376, #377, PR 379, 23.12.2026).
@@ -39,12 +39,13 @@ Anmeldung, nach einem Hinweis und eigener Bestätigung. Das Konto hat kein Passw
 | --- | --- | --- |
 | N1 | `reader` zählt zu den Funktionen der Verwaltung Sek; ein Test verlangt, dass jede neue Rolle eingeordnet wird | Im Test |
 | N3 | Angefragt wird `name` statt Vor- und Nachname, weil die Registry nur einen Anzeigenamen führt | Im Test |
-| N3, N8 | Sperre je Identität (Core #497) und feste Gründe für «Behalten» (1454) fehlen noch | Offen |
+| N8 | Feste Gründe für «Behalten» (1454) fehlen noch | Offen |
+| N3 | Vor dem Update auf Core 0.12.0-beta.9 gelöste Verknüpfungen sperren nur das Konto, nicht die Identität. Nach der Freigabe lässt die Registry noch ein zweites Konto zu; entschieden ist: nur das bisherige, ein neues erst nach Löschung oder ausdrücklicher Freigabe (EduKSX-Architektur #380, VK4 a und b; Baustein im Core fehlt) | Offen |
 | N7 | `--person` ist immer nötig, auch wenn es keine zweite Person gibt | Im Test |
 | N9 | Die Zahl nennen der Befehl und «System»; die Seite der Zuordnung gibt es bei zugeordneter Schule nicht | Im Test |
 | N13 | Der Grund steht bei allen Konten der Verwaltung Sek. Von Hand abgewiesen ist das Entsperren nur bei verknüpften Konten und zugeordneter Schule. Löst die Administration vorher die Verknüpfung eines Kontos mit eigenem Passwort, lässt es sich entsperren; es hat dann bis zur freigegebenen neuen Verknüpfung keine Rechte | Im Test |
-| N13 | Die Schule kann ein so gesperrtes Konto «dauerhaft sperren» (1457). Ein offener Löschantrag fällt mit der Rückkehr weg und steht im Protokoll; die Meldung an die antragstellende Person fehlt noch (1458) | In Arbeit |
-| N14 | Die 90 Tage zählen ab der Sperre; der Beginn der Ruhe davor (meist rund 24 Stunden) wird nicht gespeichert | Im Test |
+| N13 | Die Schule kann ein so gesperrtes Konto «dauerhaft sperren» (1457). Ein offener Löschantrag fällt mit der Rückkehr weg und steht im Protokoll, die antragstellende Person und die Schulleitung erhalten eine Mitteilung (1458) | Im Test |
+| N14 | Die 90 Tage zählen ab der Sperre; der Beginn der Ruhe davor (meist rund 24 Stunden) wird nicht gespeichert. Entschieden ist: ab dem Beginn des Ruhens (EduKSX-Architektur #380, GR11); folgt in einem eigenen Schritt | Offen |
 
 ## Entscheide in EduKSX-Architektur
 
@@ -52,10 +53,10 @@ Entschieden am 23.12.2026 per Kachel (#377, PR 379).
 
 | Nr. | Frage | Entscheid | Status |
 | --- | --- | --- | --- |
-| K1 | Neues Konto für eine gelöste Identität (1444) | Die Sperre nach VK4 gilt auch je Identität; Verweis mit Schlüssel, spätestens nach 12 Monaten gelöscht. Baustein im Core (EduKSX-Core #497), bis dahin bleibt C2 ausgeschaltet. Mit dem Baustein folgen Verzeichnis und Datenklasse, Auskunft, Löschen bei genutzter Freigabe oder Kontolöschung und ein Test zum Ablauf (1455) | Offen – Core #497 |
+| K1 | Neues Konto für eine gelöste Identität (1444) | Die Sperre nach VK4 gilt auch je Identität; Verweis mit Schlüssel, spätestens nach 12 Monaten gelöscht. Baustein im Core (EduKSX-Core #497), mit 0.12.0-beta.9 übernommen. Dazu gehören Verzeichnis und Datenklasse, Auskunft, Löschen bei genutzter Freigabe oder Kontolöschung und ein Test zum Ablauf (1455) | Im Test |
 | K2 | Umstellen als Anlass (1446) | VK14 a, mit handelnder Person und Geschäftsnummer; ohne anderen zulässigen Anmeldeweg löst auch die Kontoverwaltung nicht direkt (VK5) | Offen – Steckbrief |
 | K3 | Konto ohne E-Mail-Adresse | FA8: Die Registry darf die bestätigte Adresse voraussetzen, wenn der Steckbrief den Zweck nennt. Fehlt sie, werden gelieferte Angaben sofort verworfen; die Adresse kommt nie aus anderer Quelle | Offen – Steckbrief |
-| K4 | Module ohne Zugangsrolle | GR11: Schule am Konto, Rolle nie; Sperre statt Löschung, Prüfung innert 90 Tagen (N12–N14). Ob das Ruhen bis zur Bestätigung des Abgleichs als «sofort gesperrt» gilt, bestätigt EduKSX-Architektur | Offen – Rückfrage |
+| K4 | Module ohne Zugangsrolle | GR11: Schule am Konto, Rolle nie; Sperre statt Löschung, Prüfung innert 90 Tagen (N12–N14). Das Ruhen bis zur Bestätigung des Abgleichs gilt als «sofort gesperrt» (BA6, Rückmeldung aus EduKSX-Architektur vom 23.12.2026); Beginn der 90 Tage: #380 | Offen – #380 |
 
 Auch der Gemeindewechsel, der Wechsel in die oder aus der Primar-Verwaltung und «Behalten» sind zugelassene Anlässe (VK14 b und c, #376);
 der Steckbrief der Registry muss sie nennen (Offen).
@@ -64,8 +65,11 @@ der Steckbrief der Registry muss sie nennen (Offen).
 
 | Punkt | Status |
 | --- | --- |
-| Core #497 übernommen und getestet (1444); Abweisung durch Ident auf test belegt | Offen |
+| Core #497 übernommen und getestet (1444) | Im Test |
+| Abweisung durch Ident auf test belegt | Offen |
 | Steckbrief, Liste der Domains, Datenschutzhinweis, Information der Mitarbeitenden (1418), Freigabe der Schule | Offen |
+| Nach der Freigabe nur das bisherige Konto (VK4 a und b, Baustein im Core) | Offen |
+| 90 Tage ab dem Beginn des Ruhens (GR11) | Offen |
 | ZU PRÜFEN geklärt: 90 Tage, 12 Monate für den Verweis, Bedingungen nach GR3, Gründe für «Behalten» | Offen |
 | Vor echten Daten zusätzlich 1319–1322, 1402, 1417, 1449 und die DSFA bzw. Vorabkontrolle | Offen |
 

@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  * Neue Konten der Verwaltung Sek bei der ersten Anmeldung über EduKSX-Ident (#432, Plan C2 N1 bis N3). Ab Werk aus
  * (`REGISTRY_IDENT_NEW_ACCOUNTS`). Name und Adresse kommen erst nach der bestätigten Hinweisseite; das Konto hat weder ein
  * bekanntes Passwort noch einen eigenen zweiten Faktor ({@see User::isIdentOnly()}). Rechte gibt nur das Token je Sitzung.
+ * Für eine gelöste, nicht freigegebene Verknüpfung weist der Core vorher ab (VK4, 1444).
  */
 final class IdentNewAccounts
 {
@@ -39,19 +40,10 @@ final class IdentNewAccounts
         return config(IdentRoles::SWITCH.'.enabled') === true && config(IdentRoles::SWITCH.'.new_accounts') === true;
     }
 
-    /**
-     * Verhindert der Core ein neues Konto für eine gelöste Identität (VK4, EduKSX-Core #497)? Ohne diese Sperre bleibt der Weg zu.
-     */
-    public static function blocksDissolved(): bool
-    {
-        return config(IdentRoles::SWITCH.'.identity_block') === true;
-    }
-
     /** @return list<string> was zum Einschalten fehlt */
     public static function problems(): array
     {
         return array_values(array_filter([
-            self::blocksDissolved() ? null : 'Die Sperre für gelöste Identitäten fehlt noch (EduKSX-Core #497).',
             IdentRoles::enabled() ? null : 'Rollen aus EduKSX-Ident sind nicht wirksam.',
             IdentRoles::leads() ? null : 'Die Schule ist EduKSX-Ident nicht zugeordnet.',
             AccountAdministration::allowedDomains() === [] ? 'Die erlaubten Domains der Schule fehlen (Administration › Einstellungen).' : null,

@@ -191,6 +191,16 @@ final class AccountErasure
         });
     }
 
+    /** Eine Anmeldung über Ident hat das Konto wieder geöffnet; der offene Antrag ist hinfällig (1458). */
+    public function droppedByLogin(User $target, string $reference, ?string $requesterId): void
+    {
+        $this->notify('returned', $target, $reference);
+        $requester = $requesterId !== null ? User::query()->find($requesterId) : null;
+        if ($requester instanceof User && $requester->isActive() && $requester->email !== RoleRequests::schoolHeadAddress()) {
+            Mail::to($requester->email)->queue(new AccountDeletionMail('returned', $target->name, AccountRights::label($target), $reference));
+        }
+    }
+
     /**
      * In Ident gelöscht, hier behalten: Die Verknüpfung ist gelöst, die Meldung erledigt. Das Konto bleibt gesperrt, bis
      * es jemand entsperrt; nach der Frist steht es wieder zur Löschung.
@@ -273,7 +283,7 @@ final class AccountErasure
         return $reference;
     }
 
-    /** @param  'requested'|'deleted'|'deleted_last_org_admin'|'rejected'  $kind */
+    /** @param  'requested'|'deleted'|'deleted_last_org_admin'|'rejected'|'returned'  $kind */
     private function notify(string $kind, User $target, string $reference): void
     {
         $address = RoleRequests::schoolHeadAddress();

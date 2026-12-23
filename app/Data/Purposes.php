@@ -41,7 +41,7 @@ final class Purposes
             ],
             // Bestandsabgleich mit EduKSX-Ident (#431)
             'ident_reconciliation_marks' => [
-                'purpose' => 'Verpasste Löschungen und Entzüge aus EduKSX-Ident nachholen und den Zugang bis zur Klärung ruhen lassen: Konto, Schule, Status und Zeitpunkte; keine Kennung aus Ident',
+                'purpose' => 'Verpasste Löschungen und Entzüge aus EduKSX-Ident nachholen und den Zugang bis zur Klärung ruhen lassen: Konto, Schule, Status und Zeitpunkte, dazu beim Abgleich je Konto, wer freigegeben hat (hier ungenutzt, bleibt leer); keine Kennung aus Ident',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'bis Ident die Person wieder nennt, bis zum bestätigten Austritt, zum Entscheid der Schule oder zum Lösen der Verknüpfung, spätestens mit dem Konto; bei ausgeschaltetem Abgleich bis zum Aufheben durch den Betrieb',
                 'proposal' => true,
@@ -51,6 +51,13 @@ final class Purposes
                 'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller, Zeitpunkte und wer das Konto geändert oder nach einer gemeldeten Löschung behalten hat (diese Person gibt nicht frei); keine Kennung aus Ident',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto; die Konto-ID der ändernden Person zusätzlich mit der Löschung ihres eigenen Kontos',
+                'proposal' => true,
+            ],
+            // Gelöste Identitäten zur Sperre (#432, Auflage 1455)
+            'identity_link_block_identities' => [
+                'purpose' => 'Für eine gelöste Verknüpfung mit EduKSX-Ident entsteht bis zur Freigabe kein neues Konto: Konto, Aussteller und Verweis auf die Kennung aus Ident, nur als Prüfwert mit eigenem Schlüssel; dient nur dieser Sperre',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit)',
+                'retention' => 'bis zur neuen Verknüpfung nach einer Freigabe, mit dem Konto, spätestens 12 Monate nach dem Lösen (täglicher Lauf; Frist ZU PRÜFEN)',
                 'proposal' => true,
             ],
             // Personen der Primar-Verwaltung (#159 Teil A, Auflagen 430–436)

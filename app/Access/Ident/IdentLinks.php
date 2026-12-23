@@ -97,6 +97,16 @@ final class IdentLinks
     }
 
     /**
+     * Bis wann entsteht für eine gelöste Identität kein neues Konto? Für die Person selbst (Auskunft, VK4, 1455); null ohne Verweis.
+     */
+    public static function identityBlockedUntil(User $user): ?string
+    {
+        $until = array_filter(array_column(IdentityLinks::blocksOf($user->id), 'identity_until'));
+
+        return $until === [] ? null : Carbon::parse(max($until))->toDateString();
+    }
+
+    /**
      * Ruhende Funktionen des Kontos für die eigene Seite (Auskunft, Auflage 1380).
      *
      * @return list<array{label: string, since: string, until: string|null}>
@@ -259,14 +269,19 @@ final class IdentLinks
             // nicht IdentityLinks::forgetAccount(): das hebt auch die Sperre auf
             // zuerst: wartet auf ein gleichzeitiges Verknüpfen mit dieser Freigabe, dessen Zeile danach sichtbar ist
             $withdrawn = $own ? 0 : self::withdrawRelease($user);
-            $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->pluck('issuer', 'id');
+            $links = DB::table(Federation::TABLE)->where('account_id', $user->id)->lockForUpdate()->get(['id', 'issuer', 'subject']);
             if ($changedBy !== null) {
                 foreach (array_keys(IdentityLinks::blocks($user->id)) as $issuer) {
                     IdentityLinks::block((string) $issuer, $user->id, $changedBy);
                 }
             }
             $by = $actor ?? ($changedBy !== null ? new Actor('user', $changedBy) : Actor::system());
-            $cause = $actor === null ? array_filter(['cause' => self::cause($user)]) : [];
+            $cause = array_filter(['cause' => match (true) {
+                $actor === null => self::cause($user),
+                $via === 'kept' => LinkManagement::KEPT,
+                $via === 'converted' => LinkManagement::PASSWORD_LOGIN,
+                default => null,
+            }]);
             if ($links->isEmpty()) {
                 if ($withdrawn > 0) {
                     AccountLog::log('identity.release_withdrawn', $user->organization_id, $by, ['provider' => IdentLogin::PROVIDER, 'user_id' => $user->id, 'via' => 'account_changed'] + $cause);
@@ -274,10 +289,11 @@ final class IdentLinks
 
                 return false;
             }
-            foreach ($links as $id => $issuer) {
-                IdentityLinks::drop((string) $id);   // meldet es dem Core, der Sperren aus Ident behält (Core #442)
+            foreach ($links as $link) {
+                IdentityLinks::drop((string) $link->id);   // meldet es dem Core, der Sperren aus Ident behält (Core #442)
                 if (! $own) {
-                    IdentityLinks::block((string) $issuer, $user->id, $changedBy);
+                    // mit der Identität: Bis zur Freigabe entsteht für sie auch kein neues Konto (VK4, 1444); gespeichert wird nur ein HMAC
+                    IdentityLinks::block((string) $link->issuer, $user->id, $changedBy, (string) $link->subject);
                 }
             }
             if (IdentRoles::enabled()) {
@@ -326,7 +342,7 @@ final class IdentLinks
             $user->wasChanged('email') => LinkManagement::EMAIL_CHANGED,
             $user->wasChanged('two_factor_confirmed_at') => LinkManagement::SECOND_FACTOR_RESET,
             $user->wasChanged('sending_municipality_id') => 'municipality_changed',
-            $user->wasChanged('role') => 'role_changed',
+            $user->wasChanged('role') => 'primary_administration_changed',
             default => null,
         };
     }

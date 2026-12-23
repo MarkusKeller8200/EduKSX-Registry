@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Access\Ident;
+
+use App\Models\User;
+use App\Support\HomeRoute;
+use EduKSX\Core\Auth\LocalLogin;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\FederatedLogin;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationFailed;
+use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Http\Controllers\FederationController;
+use EduKSX\Core\Settings\Settings;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Anmeldung mit EduKSX-Ident (#430, docs/plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md). Ablauf, Prüfung des ID-Tokens und
+ * Verknüpfung führt eduksx/core (Federation); hier stehen Schalter, Zustand der Sitzung und Abmelden.
+ */
+final class IdentLogin
+{
+    /** Schlüssel des Anbieters in `eduksx.federation.providers` */
+    public const PROVIDER = 'ident';
+
+    /** Anmeldung mit Ident wartet auf den eigenen zweiten Faktor */
+    private const SESSION_PENDING = 'ident.pending';
+
+    /** Eingeschaltet und gültig eingerichtet? Eine ungültige Einrichtung blendet den Weg aus (IdentStatus nennt den Grund). */
+    public static function enabled(): bool
+    {
+        if (! Federation::enabled() || ! self::hasSecret()) {
+            return false;
+        }
+        try {
+            return Federation::provider(self::PROVIDER) !== null;
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+
+    /** Ohne Client-Geheimnis scheitert die Anmeldung erst nach dem Weg über Ident; darum kein Knopf. */
+    public static function hasSecret(): bool
+    {
+        return (string) app(Settings::class)->get('federation.'.self::PROVIDER.'.client_secret') !== '';
+    }
+
+    /**
+     * Abschluss nach geprüfter Identität (Federation::completeUsing). Eine angemeldete Sitzung wechselt nie das Konto und
+     * verknüpft nie; ohne Anmeldung gilt der Ablauf des Core.
+     */
+    public static function complete(Request $request, Identity $identity): Response
+    {
+        $user = $request->user();
+        if ($user instanceof User) {
+            return redirect(HomeRoute::for($user))->with('status', 'Sie sind schon angemeldet. Zum Wechseln zuerst abmelden.');
+        }
+
+        return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'));
+    }
+
+    /**
+     * Darf sich dieses Konto über Ident anmelden? Nur aktive Konten der Verwaltung Sek mit eingerichtetem zweitem Faktor:
+     * Ident allein richtet nie einen neuen Faktor ein (Auflage 1299). Primar-Verwaltung folgt mit #433.
+     */
+    public static function eligible(User $user): bool
+    {
+        return $user->isActive() && $user->hasTwoFactor() && ! $user->isPrimaryOffice() && ! $user->is_test_persona;
+    }
+
+    /** Wie {@see eligible()}, und die Verknüpfung besteht noch (Prüfung beim Code-Schritt, Auflage 1302). */
+    public static function accepts(User $user): bool
+    {
+        return self::eligible($user) && IdentityLinks::isLinked($user->id);
+    }
+
+    /** Der eigene zweite Faktor steht noch aus: Core hat `login.succeeded` geschrieben, angemeldet ist noch niemand. */
+    public static function awaitSecondFactor(Request $request): void
+    {
+        $request->session()->put(self::SESSION_PENDING, true);
+    }
+
+    public static function awaiting(Request $request): bool
+    {
+        return $request->session()->get(self::SESSION_PENDING) === true;
+    }
+
+    /** Zweiter Faktor bestätigt: War es eine Anmeldung mit Ident? Eine offene Verknüpfung verfällt. */
+    public static function completed(Request $request): bool
+    {
+        $request->session()->forget(FederatedLogin::SESSION);
+
+        return $request->session()->pull(self::SESSION_PENDING) === true;
+    }
+
+    /**
+     * Code-Abfrage abgebrochen: festhalten. Nach einer Anmeldung mit Ident auch dort abmelden, sonst führt der Knopf auf
+     * einem geteilten Gerät wieder zum vorigen Konto.
+     *
+     * @return Response|null null = keine Anmeldung mit Ident
+     */
+    public static function aborted(Request $request, ?User $user, bool $viaIdent): ?Response
+    {
+        if (! $viaIdent) {
+            self::forget($request);
+
+            return null;
+        }
+        if ($user !== null) {
+            LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp', 'provider' => self::PROVIDER, 'aborted' => true]);
+        }
+
+        $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
+
+        return self::enabled() ? self::logout($request) : null;
+    }
+
+    /**
+     * Zustand einer Anmeldung mit Ident aus der Sitzung nehmen: vor jeder anderen Anmeldung, damit das Abmelden nicht zu
+     * Ident führt und eine offene Verknüpfung nicht im nächsten Konto landet.
+     */
+    public static function forget(Request $request): void
+    {
+        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, self::SESSION_PENDING]);
+    }
+
+    /** Ist die laufende Sitzung über Ident angemeldet? */
+    public static function session(Request $request): bool
+    {
+        return $request->session()->get(Federation::SESSION_PROVIDER) === self::PROVIDER;
+    }
+
+    /** Abmelden: Core beendet die Sitzung der Registry, danach folgt die Abmeldung bei Ident (auch bei Aufrufen von Inertia). */
+    public static function logout(Request $request): Response
+    {
+        $response = app(FederationController::class)->logout($request);
+
+        return $request->header('X-Inertia') !== null ? Inertia::location((string) $response->headers->get('Location')) : $response;
+    }
+}

@@ -8,6 +8,8 @@ export type Account = {
     role_fixed: boolean;
     two_factor: boolean;
     disabled: boolean;
+    /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
+    ident_held: 'delete' | 'lock' | null;
     /** Zusatzrolle «Auskunft» wirksam (#261) */
     subject_access: boolean;
     last_login_on: string | null;

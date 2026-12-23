@@ -141,6 +141,18 @@ export default function SidebarShell({
                                         onSelect: () =>
                                             router.visit('/sitemap'),
                                     },
+                                    ...(auth.ident
+                                        ? [
+                                              {
+                                                  id: 'ident',
+                                                  label: 'EduKSX-Ident',
+                                                  onSelect: () =>
+                                                      router.visit(
+                                                          '/konto/ident',
+                                                      ),
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         id: 'abmelden',
                                         label: 'Abmelden',

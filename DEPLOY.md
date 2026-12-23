@@ -322,6 +322,54 @@ Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` o
 `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
 In der Demo sind die Seiten aus.
 
+## Update auf `eduksx/core` 0.11.0 (#420)
+
+Status: Im Test.
+
+Die Migrationen laufen beim Start des Containers. Danach einmal alle Sitzungen beenden, wie unter «Alle Sitzungen
+beenden»: Vorschau mit `registry:sitzungen-beenden`, dann `--ausfuehren --grund="Update 420"`. Die Demo-Instanz braucht
+das nicht; dort bleibt die Anmeldung mit EduKSX-Ident aus. Offene Links zum Setzen des Passworts und offene Einmalcodes
+verfallen dabei. Der Core empfiehlt, die Sitzungen vor den Migrationen zu beenden; hier geht es danach, solange noch
+niemand über EduKSX-Ident angemeldet ist.
+
+Bricht die Migration `2026_12_23_000200` ab, ist ein Konto mehrfach mit EduKSX-Ident verknüpft, und der
+Container startet nicht. Zu erwarten ist das nur auf einer Instanz, auf der die Anmeldung mit EduKSX-Ident schon an war.
+Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt):
+`docker compose run --rm --entrypoint php app artisan …`
+
+1. `registry:sitzungen-beenden --ausfuehren --grund="Update 420"`
+2. `eduksx:verknuepfungen-pruefen` nennt die Konten. Mit der Person klären, welche Verknüpfung gilt.
+3. `eduksx:verknuepfungen-pruefen --loesen=<ID> --sitzungen-beendet --bestaetigt`, danach neu starten.
+
+## Anmeldung mit EduKSX-Ident (#430)
+
+Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
+dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen, schon vor dem Einschalten
+ausserhalb von test 1335 und 1336 (`docs/DATENSCHUTZ.md`).
+
+1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
+   `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.
+2. In der Umgebung setzen: `EDUKSX_IDENT_ISSUER` (https-Adresse des Ausstellers), `EDUKSX_IDENT_CLIENT_ID` und
+   `EDUKSX_FEDERATION_IDENT_SECRET`. Das Geheimnis trägt Projektverantwortliche:r selbst ein.
+3. Ident als Absender der Ereignisse eintragen: `EDUKSX_EVENTS_KEYS`, `EDUKSX_EVENTS_SOURCES`; abonniert sind nur
+   `ident.user.disabled` und `ident.user.deleted`, Adresse `https://<adresse>/api/v1/platform-events`.
+4. Administration › Einstellungen › System, Abschnitt «EduKSX-Ident»: beide Zeilen «eingeschaltet».
+5. Im Protokoll des vorgelagerten Proxys prüfen, dass `/anmelden/extern/ident/rueck` ohne Abfrage steht.
+
+**Gemeldete Löschung:** Ident meldet die Zustellung als gescheitert, das ist gewollt. Das Konto ist gesperrt, die Seite
+«System» nennt die Zahl, Administration › Benutzer bezeichnet das Konto. Gelöscht wird erst nach einem Entscheid der Schule
+(1296). Wird es entsperrt, sperrt die nächste Wiederholung von Ident es wieder. Das letzte Konto mit Administration bleibt
+aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlegen, dann sperren.
+
+**Wöchentlich prüfen** (Administration, bis #431 steht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
+Zustellungen in Ident.
+
+**Grenzen:** Mit mehreren Domains in `REGISTRY_TENANTS` bleibt die Anbindung aus. Von Anmeldungen über Ident
+fällt vorerst nur der Abschluss mit dem zweiten Faktor unter einen Halt im Sicherheitsprotokoll (1311, folgt mit #432). `EDUKSX_ERASURE_KEY` vorerst nicht setzen (1312).
+
+**Ausschalten:** Umgebungsvariablen leeren. Bestehende Verknüpfungen bleiben und lassen sich weiter lösen; solange es
+welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie nicht still verloren gehen.
+
 ## PostgreSQL im Betrieb (#333)
 
 Module mit Personendaten laufen im Betrieb auf **PostgreSQL 18** (EduKSX-Architektur #184). SQLite bleibt für lokale

@@ -117,6 +117,16 @@ export default function UserShow({
                 </Alert>
             ) : null}
 
+            {account.ident_held ? (
+                <Alert variant="warning">
+                    {account.ident_held === 'delete'
+                        ? account.disabled
+                            ? 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Es ist hier gesperrt und nicht gelöscht; über die Löschung entscheidet die Schule.'
+                            : 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet, hier ist es noch aktiv. Bitte sperren; ist es das letzte Konto mit Administration, zuerst ein weiteres anlegen.'
+                        : 'EduKSX-Ident hat dieses Konto als gesperrt gemeldet. Als letztes Konto mit Administration blieb es aktiv: Bitte ein weiteres anlegen und dieses sperren.'}
+                </Alert>
+            ) : null}
+
             <PageSection id="stand" title="Stand" columns={1}>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
                     <dt className="text-muted-foreground">Rolle</dt>

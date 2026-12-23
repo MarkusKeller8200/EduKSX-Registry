@@ -9,7 +9,8 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Hinweis an die Kontoinhaberin bzw. den Kontoinhaber nach einer Änderung durch die Administration (Auflage 85):
- * E-Mail geändert (an die bisherige Adresse), zweiter Faktor zurückgesetzt, Rolle geändert, gesperrt, entsperrt.
+ * E-Mail geändert (an die bisherige Adresse), zweiter Faktor zurückgesetzt, Rolle geändert, gesperrt, entsperrt; dazu
+ * Verknüpfung mit EduKSX-Ident entstanden oder gelöst und Sperre aus EduKSX-Ident (#430).
  * Ohne Links.
  */
 final class AccountNoticeMail extends Mailable implements ShouldQueue
@@ -24,6 +25,9 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         'role_changed' => 'Die Rolle Ihres Kontos wurde geändert',
         'disabled' => 'Ihr Konto wurde gesperrt',
         'enabled' => 'Ihr Konto wurde entsperrt',
+        'ident_linked' => 'Ihr Konto wurde mit EduKSX-Ident verknüpft',
+        'ident_unlinked' => 'Die Verknüpfung mit EduKSX-Ident wurde gelöst',
+        'ident_disabled' => 'Ihr Konto wurde gesperrt',
     ];
 
     public function __construct(

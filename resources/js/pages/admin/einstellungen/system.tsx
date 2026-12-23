@@ -34,6 +34,12 @@ type Backups = {
     items: { date: string; size: number; status: string }[];
 };
 
+type IdentCheck = {
+    name: string;
+    status: 'ok' | 'warning' | 'error';
+    text: string;
+};
+
 type RetentionRow = {
     round: string;
     category: string;
@@ -104,12 +110,15 @@ export default function SystemPage({
     health,
     queue,
     backups,
+    ident,
     retention,
     canWrite,
 }: {
     health: Health;
     queue: Queue;
     backups: Backups;
+    /** Anbindung an EduKSX-Ident (#430): Zustand ohne Werte */
+    ident: IdentCheck[];
     /** erst nach dem Laden der Seite (Inertia::defer) */
     retention?: Retention;
     canWrite: boolean;
@@ -237,8 +246,43 @@ export default function SystemPage({
             </PageSection>
 
             <PageSection
-                id="loeschfristen"
+                id="ident"
                 number={4}
+                title="EduKSX-Ident"
+                description="Anmeldung bestehender Konten und Meldungen zu gesperrten oder gelöschten Konten."
+                columns={1}
+            >
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                    {ident
+                        .filter((check) => check.status === 'ok')
+                        .map((check) => (
+                            <div key={check.name} className="contents">
+                                <dt className="text-muted-foreground">
+                                    {check.name}
+                                </dt>
+                                <dd>{check.text}</dd>
+                            </div>
+                        ))}
+                </dl>
+                {ident
+                    .filter((check) => check.status !== 'ok')
+                    .map((check) => (
+                        <Alert
+                            key={check.name}
+                            variant={
+                                check.status === 'error'
+                                    ? 'destructive'
+                                    : 'warning'
+                            }
+                        >
+                            <strong>{check.name}:</strong> {check.text}
+                        </Alert>
+                    ))}
+            </PageSection>
+
+            <PageSection
+                id="loeschfristen"
+                number={5}
                 title="Löschfristen – Vorschau"
                 description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
                 panel={false}

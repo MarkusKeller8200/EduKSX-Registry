@@ -44,6 +44,16 @@ final class RegistryDataClasses
                 'is_test_persona' => self::I,
                 'sending_municipality_id' => self::I,
             ],
+            // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)
+            'identity_links' => [
+                'id' => self::I,
+                'issuer' => self::I,
+                'subject' => self::P,
+                'account_id' => self::I,
+                'tenant_id' => self::P,
+                'object_id' => self::P,
+                'linked_at' => self::I,
+            ],
             // Personen der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Personendaten Mitarbeitende wie
             // users.name; Notiz ohne Angaben zu Kindern, Gesundheit oder Beurteilungen (Auflage 431)
             'primary_office_profiles' => [

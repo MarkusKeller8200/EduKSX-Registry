@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Anmeldung mit EduKSX-Ident für bestehende Konten (#430):** ab Werk ausgeschaltet, Einrichtung in `DEPLOY.md`. Konten
+  der Verwaltung Sek verknüpfen sich einmal mit Passwort und Code; danach gilt die Anmeldung über Ident, der eigene zweite
+  Faktor bleibt Pflicht. Verknüpfung ansehen und lösen im Personenmenü. Eine Sperre aus Ident sperrt das Konto; eine
+  Löschung sperrt es und wird unter Administration › System gemeldet, gelöscht wird nichts. Vier Migrationen
+  aus Core, nur neue Tabellen (`2026_11_14_000100`, `2026_12_18_030000`, `2026_12_18_040000`; `2026_12_22_000200` für
+  spätere Abmeldungen von Ident ist noch ungenutzt, #434). Auflagen 1295–1312.
 - **Halt im Sicherheitsprotokoll (#415):** Bei Vorfall, Gesuch oder Verfahren nehmen zwei Personen der Schule benannte
   Einträge von der Löschung aus. Neues Menü «Sicherheitsprotokoll» mit «Halt», «Zuweisungen» und «Überprüfung» (Seiten
   aus Core), sichtbar nur mit einer Zuweisung; bestehende Rollen bleiben unverändert. Sieben Migrationen aus Core 0.9/0.10
@@ -40,6 +46,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **`eduksx/core` 0.11.0 (#420):** Zwei neue Migrationen für das Sicherheitsprotokoll
+  (`2026_12_21_000200_add_ref_salts_to_security_events`, `2026_12_22_000100_complete_security_log_columns`), dazu die
+  angepassten Fassungen von `2026_12_18_000500` und `000800`; bestehende Einträge und ihre Kette bleiben gleich. Wird ein
+  Konto gelöscht, lässt sich sein Pseudonym im Protokoll nicht mehr nachrechnen. Die täglichen Löschläufe des Core (Sicherheitsprotokoll, Mail-Protokoll)
+  brechen nicht mehr ab und holen beim ersten Lauf nach, was inzwischen fällig ist. Ein Konto hat höchstens eine
+  Verknüpfung mit EduKSX-Ident (`2026_12_23_000100`, `2026_12_23_000200`); nach dem Einspielen alle
+  Sitzungen beenden (`DEPLOY.md`).
 - **`eduksx/core` 0.10.0 (#407):** Neue Migration `2026_12_19_000100_add_erasable_to_security_events` aus Core: zwei
   leere Spalten in `security_events`, bestehende Einträge und ihre Kette bleiben unverändert. Am Baustein für
   Sicherungen ändert sich nichts (Auflage 1277 geprüft).

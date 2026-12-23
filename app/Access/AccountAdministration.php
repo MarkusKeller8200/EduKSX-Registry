@@ -13,6 +13,8 @@ use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -228,14 +230,17 @@ final class AccountAdministration
         if ($previous === $role) {
             return;
         }
-        if ($previous === 'admin') {
-            $this->denyLastAdmin($target, 'role', 'Das letzte aktive Konto mit Administration lässt sich nicht herabstufen.');
-        }
         $changes = ['role' => $role, 'role_changed_at' => now()];
         if (in_array($previous, User::ESCALATING_ROLES, true)) {
             $changes['protected_until'] = now()->addHours(max(1, (int) config('registry.accounts.downgrade_protection_hours', 24)));
         }
-        $target->forceFill($changes)->save();
+        // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
+        DB::transaction(function () use ($target, $previous, $changes): void {
+            if ($previous === 'admin') {
+                $this->denyLastAdmin($target, 'role', 'Das letzte aktive Konto mit Administration lässt sich nicht herabstufen.');
+            }
+            $target->forceFill($changes)->save();
+        });
         RoleRequests::expireOpenFor($target);
         if ($previous === 'admin') {
             RoleRequests::expireRequestedBy($target);
@@ -255,10 +260,20 @@ final class AccountAdministration
         if (! $target->isActive()) {
             return;
         }
-        if ($target->role === 'admin') {
-            $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
+        // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
+        $disabled = DB::transaction(function () use ($target): bool {
+            if ($target->role === 'admin') {
+                $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
+            }
+            if (User::query()->whereKey($target->id)->lockForUpdate()->value('disabled_at') !== null) {
+                return false;   // inzwischen schon gesperrt, z. B. aus Ident
+            }
+
+            return $target->forceFill(['disabled_at' => now()])->save();
+        });
+        if (! $disabled) {
+            return;
         }
-        $target->forceFill(['disabled_at' => now()])->save();
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
         LocalLogin::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
@@ -298,11 +313,16 @@ final class AccountAdministration
         Mail::to($target->email)->queue(new AccountNoticeMail('mfa_reset', $target->name));
     }
 
-    /** Alle Sitzungen der Person beenden (Sitzungen in der Datenbank, SESSION_DRIVER=database). */
-    public function endSessions(User $target): void
+    /**
+     * Alle Sitzungen der Person beenden (Sitzungen in der Datenbank, SESSION_DRIVER=database).
+     *
+     * @param  string|null  $except  diese Sitzung bleibt
+     */
+    public function endSessions(User $target, ?string $except = null): void
     {
         if (config('session.driver') === 'database') {
-            DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)->delete();
+            DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)
+                ->when($except !== null, fn (Builder $q) => $q->where('id', '!=', $except))->delete();
         }
     }
 
@@ -393,13 +413,22 @@ final class AccountAdministration
         }
     }
 
-    /** Bleibt nach der Aktion noch ein anderes aktives Konto mit Administration? */
     private function denyLastAdmin(User $target, string $field, string $message): void
     {
-        $others = User::query()->where('role', 'admin')->whereNull('disabled_at')->whereKeyNot($target->id)->exists();
-        if (! $others) {
+        if (! self::lockAdministrators($target->id)->contains(fn (User $other): bool => $other->role === 'admin' && $other->isActive() && ! $other->is($target))) {
             $this->deny($field, $message);
         }
+    }
+
+    /**
+     * Alle Konten mit Administration und das betroffene in fester Reihenfolge sperren, in einer Transaktion: Zwei
+     * Änderungen zugleich, auch eine Meldung aus Ident (#430), nehmen nie beide letzten Konten weg.
+     *
+     * @return Collection<int, User>
+     */
+    public static function lockAdministrators(string $accountId): Collection
+    {
+        return User::query()->where(fn ($q) => $q->where('role', 'admin')->orWhere('id', $accountId))->orderBy('id')->lockForUpdate()->get();
     }
 
     private function denyProtected(User $target, string $message, string $field = 'account'): void

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentConnection;
 use App\Data\RegistryDataClasses;
 use App\Demo\DemoMode;
 use App\Demo\DemoRateLimiter;
@@ -172,6 +173,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Halt im Sicherheitsprotokoll (#415): wer auf den Seiten des Core handelt und welche Rollen dort wählbar sind
         AuditHoldArea::register();
+
+        // Anmeldung mit EduKSX-Ident, Sperren und Löschungen von dort (#430)
+        IdentConnection::register();
 
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt

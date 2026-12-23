@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\Ident\IdentStatus;
 use App\Http\Controllers\Controller;
 use App\Retention\RetentionDates;
 use App\Retention\RetentionPreview;
@@ -62,6 +63,7 @@ class SystemController extends Controller
                 'failed' => $this->count((string) config('queue.failed.table', 'failed_jobs')),
             ],
             'backups' => $this->backups(),
+            'ident' => IdentStatus::checks(),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
             'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: Gate::allows('placement_decisions.read_sensitive')), 'retention', rescue: true),
             'canWrite' => Gate::allows('system.write'),

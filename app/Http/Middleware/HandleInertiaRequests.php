@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentLinks;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
@@ -43,6 +44,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => $user instanceof User ? [
                 'user' => ['name' => $user->name, 'role' => $user->role],
                 'can' => $this->abilities($user),
+                // Seite «Anmeldung mit EduKSX-Ident» im Personenmenü (#430)
+                'ident' => IdentLinks::visible($user),
             ] : null,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): nur für festgelegte Tester:innen, sonst null
             'testMode' => $this->testMode($request),

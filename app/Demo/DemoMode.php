@@ -112,6 +112,10 @@ final class DemoMode
             // Halt im Sicherheitsprotokoll (#415): in der Demo aus, dort gibt es nur erfundene Konten je Spielwiese
             'eduksx.access_admin.enabled' => false,
             'eduksx.access_state.enabled' => false,
+            // Anmeldung mit EduKSX-Ident (#430): in der Demo gibt es keine eigenen Konten
+            'eduksx.federation.routes' => false,
+            'eduksx.federation.ident_provider' => null,
+            'eduksx.federation.providers' => [],
             'eduksx.mail.environment' => true,
             'queue.default' => 'sync',
             'registry.school.name' => 'Sekundarschule Beispiel',

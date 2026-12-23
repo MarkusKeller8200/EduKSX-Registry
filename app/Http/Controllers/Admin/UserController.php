@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
+use App\Access\Ident\IdentHeld;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
 use App\Http\Controllers\Controller;
@@ -31,7 +32,8 @@ class UserController extends Controller
 
     public function index(Request $request): Response
     {
-        $users = User::query()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user))->values()->all();
+        $held = IdentHeld::open();
+        $users = User::query()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user, $held))->values()->all();
         $open = RoleRequest::query()->with(['target', 'requester'])->where('status', 'pending')
             ->where('expires_at', '>', now())->orderBy('expires_at')->get()
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
@@ -87,7 +89,7 @@ class UserController extends Controller
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $actor))->values()->all();
 
         return Inertia::render('admin/benutzer/show', [
-            'account' => $this->row($user) + [
+            'account' => $this->row($user, IdentHeld::open()) + [
                 'is_self' => $actor->is($user),
                 'is_protected' => $user->isProtectedAccount(),
                 'never_signed_in' => $user->last_login_on === null,
@@ -222,8 +224,11 @@ class UserController extends Controller
         return $user;
     }
 
-    /** @return array<string, mixed> */
-    private function row(User $user): array
+    /**
+     * @param  array<string, 'delete'|'lock'>  $held  offene Meldungen aus Ident
+     * @return array<string, mixed>
+     */
+    private function row(User $user, array $held): array
     {
         return [
             'id' => $user->id,
@@ -238,6 +243,8 @@ class UserController extends Controller
             'role_fixed' => $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
             'two_factor' => $user->hasTwoFactor(),
             'disabled' => ! $user->isActive(),
+            // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
+            'ident_held' => $held[$user->id] ?? null,
             // Kennzeichen und Filter «Auskunft» in der Liste (#261, Nachweis 949); die Seite verlangt users.manage
             'subject_access' => $user->hasSubjectAccess(),
             'last_login_on' => $user->last_login_on?->toDateString(),

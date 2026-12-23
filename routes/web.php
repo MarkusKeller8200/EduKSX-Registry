@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\IdentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -181,6 +182,8 @@ if (config('eduksx.auth.local')) {
         Route::post('/anmelden/code/abbrechen', [TwoFactorController::class, 'cancel'])->name('login.code.cancel');
         Route::get('/anmelden/zwei-faktor', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
         Route::post('/anmelden/zwei-faktor', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+        // Verknüpfen mit EduKSX-Ident abbrechen und dort abmelden (#430); Anmeldung und Rückkehr sind Routen von eduksx/core
+        Route::get('/anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middleware('throttle:20,1')->name('ident.abort');
     });
 
     // Passwort über den Link aus der Einladung setzen (#43): signiert, befristet, nur einmal gültig
@@ -231,6 +234,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Anmeldung mit EduKSX-Ident (#430): eigene Verknüpfung ansehen und lösen, auch bei ausgeschalteter Anbindung
+    Route::get('/konto/ident', [IdentController::class, 'show'])->name('ident.show');
+    Route::delete('/konto/ident', [IdentController::class, 'unlink'])->middleware(['two-factor.fresh', 'throttle:10,1'])->name('ident.unlink');
     // Sitemap (#238, EduKSX-Architektur#177 S1–S4): für alle Angemeldeten; Inhalt nach Recht im Browser aus den Menüdaten
     Route::get('/sitemap', fn () => Inertia::render('sitemap'))->name('sitemap');
     Route::get('/info/verwaltung', fn () => Inertia::render('info/verwaltung'))->middleware('can:transition_rounds.read')->name('info.verwaltung');

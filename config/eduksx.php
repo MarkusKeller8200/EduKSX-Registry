@@ -139,6 +139,7 @@ return [
             'holds' => 365,
         ],
         'categories' => [
+            'access.role_model.' => 'roles',
             'account.created' => 'roles',
             'account.disabled' => 'roles',
             'account.enabled' => 'roles',

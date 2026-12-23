@@ -66,9 +66,11 @@ export default function UserShow({
     const [confirm, setConfirm] = useState<Confirm>(null);
     const details = useForm({ name: account.name, email: account.email });
     const role = useForm({ role: account.role });
+    const requestable = escalatingRoles.filter(
+        (r) => account.role_dormant || r.value !== account.role,
+    );
     const request = useForm({
-        role:
-            escalatingRoles.find((r) => r.value !== account.role)?.value ?? '',
+        role: requestable[0]?.value ?? '',
         mandate_reference: '',
     });
     const accessRequest = useForm({
@@ -290,13 +292,11 @@ export default function UserShow({
                                     request.setData('role', e.target.value)
                                 }
                             >
-                                {escalatingRoles
-                                    .filter((r) => r.value !== account.role)
-                                    .map((r) => (
-                                        <option key={r.value} value={r.value}>
-                                            {r.label}
-                                        </option>
-                                    ))}
+                                {requestable.map((r) => (
+                                    <option key={r.value} value={r.value}>
+                                        {r.label}
+                                    </option>
+                                ))}
                             </NativeSelect>
                         </Field>
                         <Field

@@ -354,14 +354,24 @@ Status: Im Test. Nur auf Umgebungen ohne echte Daten, solange Auflagen offen sin
 | --- | --- | --- |
 | 1 | `REGISTRY_ACCESS_CORE=ein` in `.env`, neu ausrollen. Es gelten weiter die bisherigen Rollen | Betrieb |
 | 2 | `docker compose exec -T app php artisan registry:rollenmodell`. Der Bericht nennt Hindernisse und Ausnahmen, Konten nur mit Kennung. Hindernisse beheben | Betrieb |
-| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Schriftlicher Auftrag mit der Zahl der Ausnahmen | Schule |
-| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Zahl>`. Wirkt sofort, offene Rollenanträge verfallen | Betrieb |
+| 3 | Jede Ausnahme prüfen: Konten ohne Funktion, zusätzliche Rechte, allein vergebene Funktionen. Mitarbeitende informieren. Schriftlicher Auftrag mit der Prüfzahl am Schluss des Berichts; der Bericht liegt bei | Schule |
+| 4 | Derselbe Befehl mit `--umschalten --auftrag=<Geschäftsnummer> --ausnahmen=<Prüfzahl>`. Hat sich eine Ausnahme geändert, lehnt er ab. Wirkt sofort, offene Rollenanträge verfallen | Betrieb |
 
-Zurück: `REGISTRY_ACCESS_CORE=vorbereiten` (oder `aus`) und neu ausrollen, danach
+Zurück, nur mit schriftlichem Auftrag: `REGISTRY_ACCESS_CORE=vorbereiten` (oder `aus`) und neu ausrollen, sofort danach
 `registry:rollenmodell --zurueck --auftrag=<Geschäftsnummer>`. Eine bisherige Rolle gilt dann nur, wenn alle Funktionen
-daraus zugewiesen und wirksam sind; seither angelegte Konten haben keine Rechte. Ruhende Rollen vergibt die
+daraus zugewiesen und wirksam sind; bis zum Abschluss angelegte Konten haben keine Rechte. Ohne den
+Abschluss gälten bei «ein» gleich wieder die Zuweisungen. Ruhende Rollen vergibt die
 Administration nach dem Abschluss neu. Hat niemand mehr die Benutzerverwaltung, hilft
 `registry:konto-anlegen <E-Mail> --rolle=admin --zuruecksetzen --auftrag=<Geschäftsnummer>`.
+
+Kann nach dem Umschalten niemand mehr Funktionen vergeben:
+
+| Fall | Weg |
+| --- | --- |
+| Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>` |
+| Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
+| Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
+| Anderes | Rückweg wie oben |
 
 ## Update auf `eduksx/core` 0.11.0 (#420)
 

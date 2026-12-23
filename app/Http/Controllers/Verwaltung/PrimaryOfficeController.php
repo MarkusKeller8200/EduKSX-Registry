@@ -47,7 +47,7 @@ class PrimaryOfficeController extends Controller
         // eine Abfrage für alle Konten, nur die nötigen Spalten
         $accounts = AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->with('primaryProfile')
-            ->orderBy('name')->get(['id', 'name', 'email', 'role', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
+            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
             ->groupBy('sending_municipality_id');
 
         // aktive zuerst (Reihenfolge, Name), archivierte am Schluss
@@ -60,6 +60,7 @@ class PrimaryOfficeController extends Controller
                         'name' => $user->name,
                         'status' => $status,
                         'admin' => $user->isPrimaryOfficeAdmin(),
+                        'dormant' => RoleModel::dormant($user),
                     ];
                     // wartet auf Bestätigung: E-Mail und Funktion, um die Identität zu prüfen (Auflage 430)
                     if ($status === 'pending') {

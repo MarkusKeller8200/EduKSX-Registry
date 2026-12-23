@@ -6,12 +6,12 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Support\SchoolYear;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Access\RoleCatalog;
 use EduKSX\Core\Access\RoleMapping;
 use EduKSX\Core\Access\RoleMappings;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -129,13 +129,11 @@ final class AccessFunctions
         });
     }
 
-    /** @return list<string> Kennungen der Konten mit einer wirksamen Zuweisung dieser Funktionen; gesperrte Konten prüft die aufrufende Stelle */
-    public static function holders(string ...$functions): array
+    /** @return list<string> Kennungen der Konten mit einer wirksamen Zuweisung dieser Funktion; ohne gesperrte Konten, Zuweisungen und Funktionen */
+    public static function holders(string $function): array
     {
-        $now = now()->utc()->toDateTimeString();
-
-        return array_values(DB::table('access_assignments')->where('organization_id', Organization::id())->whereIn('function_role', $functions)->where('state', Assignments::ACTIVE)
-            ->where('valid_from', '<=', $now)->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', $now))->distinct()->pluck('subject')->all());
+        return array_values(DB::table('access_assignments')->where('organization_id', Organization::id())->where('function_role', $function)->where('state', Assignments::ACTIVE)
+            ->distinct()->pluck('subject')->filter(fn (string $subject): bool => array_any(Assignments::effective(Organization::id(), $subject), fn (Assignment $assignment): bool => $assignment->functionRole === $function))->all());
     }
 
     /** Letzter Tag des laufenden Schuljahrs; länger gilt keine Zuweisung eines Primar-Kontos. */

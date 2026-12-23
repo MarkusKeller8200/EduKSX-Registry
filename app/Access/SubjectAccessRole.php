@@ -27,7 +27,7 @@ final class SubjectAccessRole
             $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde erhalten die Zusatzrolle «Auskunft» nicht.',
             ! in_array($target->role, User::SUBJECT_ACCESS_BASE_ROLES, true) => 'Die Zusatzrolle «Auskunft» gibt es nur zusammen mit einer Rolle der Verwaltung Sek.',
             ! $target->isActive() => 'Das Konto ist gesperrt.',
-            $target->subject_access_at !== null => 'Das Konto hat die Zusatzrolle «Auskunft» schon.',
+            $target->subject_access_at !== null && ! RoleModel::dormant($target, User::SUBJECT_ACCESS) => 'Das Konto hat die Zusatzrolle «Auskunft» schon.',
             default => null,
         };
     }

@@ -3,13 +3,16 @@
 namespace Tests\Feature;
 
 use App\Access\AccessFunctions;
+use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Access\RoleModel;
 use App\Models\RoleRequest;
+use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
+use EduKSX\Core\Security\SecurityRetention;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -70,9 +73,9 @@ final class RoleSwitchTest extends TestCase
         return $code;
     }
 
-    private function switch(int $exceptions = 0): void
+    private function switch(string $exceptions = '0'): void
     {
-        $this->assertSame(0, $this->run322(['--umschalten' => true, '--auftrag' => 'SP-2026-9', '--ausnahmen' => (string) $exceptions]), Artisan::output());
+        $this->assertSame(0, $this->run322(['--umschalten' => true, '--auftrag' => 'SP-2026-9', '--ausnahmen' => $exceptions]), Artisan::output());
     }
 
     public function test_bericht_nennt_hindernisse_und_schaltet_nicht_um(): void
@@ -90,6 +93,26 @@ final class RoleSwitchTest extends TestCase
         $this->assertStringContainsString('mindestens zwei Organisations-Admins', $output);
         $this->assertStringNotContainsString('Erfundene Person', $output);
         $this->assertFalse(DB::table('settings')->where('key', RoleModel::SINCE)->exists());
+    }
+
+    /** Auflagen 1325 und 1368: Gesperrte und künftige Zuweisungen und gesperrte Konten wirken später ohne neue Prüfung. */
+    public function test_bericht_nennt_auch_gesperrte_und_kuenftige_zuweisungen(): void
+    {
+        $this->ready();
+        $locked = User::factory()->role('reader')->create(['disabled_at' => now()]);
+        $this->assign($locked, 'org_admin');
+        $suspended = User::factory()->role('reader')->create();
+        $this->assign($suspended, 'org_admin');
+        DB::table('access_assignments')->where('subject', $suspended->id)->update(['state' => Assignments::SUSPENDED]);
+        $future = User::factory()->role('reader')->create();
+        $this->assign($future, 'board.president');
+        DB::table('access_assignments')->where('subject', $future->id)->update(['valid_from' => now()->addMonth()]);
+        $this->assertSame(1, $this->run322());
+        $output = Artisan::output();
+        foreach ([$locked, $suspended] as $user) {
+            $this->assertStringContainsString($user->id.': «'.AccessFunctions::label('org_admin').'» hat keine zweite Person bestätigt', $output);
+        }
+        $this->assertStringContainsString($future->id.': «'.AccessFunctions::label('board.president').'» hat eine Person allein vergeben', $output);
     }
 
     /** Auflage 1358: ausserhalb der Umgebungen ohne echte Daten sperrt jede offene Auflage. */
@@ -115,29 +138,35 @@ final class RoleSwitchTest extends TestCase
         $output = Artisan::output();
         $this->assertStringContainsString($without->id.': ohne Funktion', $output);
         $this->assertMatchesRegularExpression('/'.$office->id.': erhält zusätzlich .*AHV-Nummer/', $output);
-        preg_match('/--ausnahmen=(\d+)/', $output, $match);
-        $count = (int) ($match[1] ?? 0);
-        $this->assertGreaterThan(1, $count);
+        $code = $this->exceptions();
+        $this->assertMatchesRegularExpression('/^\d+-[0-9a-f]{10}$/', $code);
+        // eine andere Ausnahme bei gleicher Zahl: Der Auftrag gilt nicht mehr
+        $without->forceFill(['disabled_at' => now()])->save();
+        $other = User::factory()->role('editor')->create();
+        $this->assertSame(1, $this->run322(['--umschalten' => true, '--auftrag' => 'SP-2026-9', '--ausnahmen' => $code]));
+        $other->delete();
+        $without->forceFill(['disabled_at' => null])->save();
 
         $this->assertSame(1, $this->run322(['--umschalten' => true, '--auftrag' => 'SP-2026-9']));
-        $this->assertSame(1, $this->run322(['--umschalten' => true, '--ausnahmen' => (string) $count]));
+        $this->assertSame(1, $this->run322(['--umschalten' => true, '--ausnahmen' => $code]));
         $this->assertFalse(RoleModel::active());
         $request = RoleRequest::query()->forceCreate(['target_user_id' => $without->id, 'requested_role' => 'secretariat', 'previous_role' => 'editor', 'mandate_reference' => 'SP-1',
             'requested_by_id' => $admin->id, 'status' => 'pending', 'expires_at' => now()->addWeek()]);
-        $this->switch($count);
+        $this->switch($code);
         $this->assertTrue(RoleModel::active());
         $this->assertSame('expired', $request->refresh()->status);
         $this->assertTrue(AccountRights::has($office, 'transition_students.read_ahv_sensitive'));
         $this->assertNotContains(true, AccountRights::map($without));
         $this->assertSame(1, DB::table('security_events')->where('action', 'access.role_model.switched')->where('reason', 'SP-2026-9')->count());
+        $this->assertSame('roles', SecurityRetention::category('access.role_model.switched'));
         $this->assertSame(1, $this->run322(['--umschalten' => true, '--auftrag' => 'SP-2026-9']), 'nur einmal');
     }
 
-    private function exceptions(): int
+    private function exceptions(): string
     {
         $this->run322();
 
-        return preg_match('/--ausnahmen=(\d+)/', Artisan::output(), $match) === 1 ? (int) $match[1] : 0;
+        return preg_match('/--ausnahmen=([\w-]+)/', Artisan::output(), $match) === 1 ? $match[1] : '0';
     }
 
     /** Nach dem Umschalten gibt es Rechte nur über Zuweisungen; die bisherigen Wege sind zu. */
@@ -201,9 +230,59 @@ final class RoleSwitchTest extends TestCase
         $this->put("/admin/benutzer/{$new->id}/rolle", ['role' => 'editor'])->assertSessionHasNoErrors();
         $this->assertTrue(AccountRights::has($new->refresh(), 'career_events.write'));
 
+        // neu angelegt gilt sofort, ohne Umweg
+        $this->post('/admin/benutzer', ['name' => 'Neue Person', 'email' => 'neu@schule.example', 'role' => 'editor'])->assertSessionHasNoErrors();
+        $this->assertTrue(AccountRights::has(User::query()->where('email', 'neu@schule.example')->firstOrFail(), 'career_events.write'));
+
         // «ein» allein schaltet nicht wieder um
         $this->stage(RoleModel::ON);
         $this->assertFalse(RoleModel::active());
         $this->assertNotContains(true, AccountRights::map($revoked->refresh()));
+    }
+
+    /** Auflage 1327: Auch nach einem zweiten Umschalten wacht nichts auf, was vorher nicht galt. */
+    public function test_zweites_umschalten_weckt_nichts(): void
+    {
+        $this->ready();
+        User::query()->update(['created_at' => now()->subMonth()]);
+        $this->switch($this->exceptions());
+        $this->travel(1)->days();
+        $new = $this->confirmed(User::factory()->role('reader')->create(), 'administration.clerk');
+        $this->stage(RoleModel::OFF);
+        $this->assertSame(0, $this->run322(['--zurueck' => true, '--auftrag' => 'SP-2026-10']));
+        $this->travel(1)->days();
+        $this->stage(RoleModel::ON);
+        $this->switch($this->exceptions());
+        $this->assertTrue(AccountRights::has($new, 'career_events.write'));
+        $this->stage(RoleModel::OFF);
+        $this->assertNotContains(true, AccountRights::map($new->refresh()));
+    }
+
+    /** Nach dem Rückweg zählt eine ruhende Rolle nirgends und lässt sich über die Oberfläche gleich wieder vergeben. */
+    public function test_ruhende_rollen_nach_dem_rueckweg(): void
+    {
+        [$admin, $second, $head] = $this->ready();
+        $primary = User::factory()->create(['role' => 'primary_office_admin', 'sending_municipality_id' => SendingMunicipality::factory()->create()->id]);
+        $office = $this->confirmed(User::factory()->role('secretariat')->create(), 'administration.pupils');
+        $office->forceFill(['subject_access_at' => now()->subMonth()])->save();
+        User::query()->update(['created_at' => now()->subMonth()]);
+        $this->switch($this->exceptions());
+        DB::table('access_assignments')->whereIn('subject', [$head->id, $second->id])->update(['state' => Assignments::REVOKED, 'ended_at' => now()]);
+        $this->assertFalse(AccountRights::isSchoolHead($head));
+        $this->stage(RoleModel::OFF);
+        $this->assertSame(0, $this->run322(['--zurueck' => true, '--auftrag' => 'SP-2026-10']));
+        $this->assertFalse(AccountRights::isSchoolHead($head));
+        $this->assertSame([], AccountRights::schoolHeads()->pluck('id')->all());
+        $this->assertSame([], AccountRights::primaryAdministrators()->pluck('id')->all());
+        $this->assertFalse(AccountAdministration::hasOtherAdministrator(User::query()->get(), $admin), 'ruhende Administration zählt nicht');
+
+        $this->login($admin->refresh());
+        $this->get("/admin/benutzer/{$head->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('account.role_dormant', true));
+        $this->get("/admin/benutzer/{$office->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('account.role_dormant', false)->where('subjectAccess.effective', false)->where('subjectAccess.denial', null));
+        $this->post("/admin/benutzer/{$head->id}/rollenantrag", ['role' => 'school_head', 'mandate_reference' => 'SP-2026-11'])->assertSessionHasNoErrors();
+        $this->travel(1)->minutes();
+        $this->get('/verwaltung/schulen')->assertOk();
+        $this->put("/verwaltung/schulen/konten/{$primary->id}/admin", ['admin' => false])->assertSessionHasNoErrors();
+        $this->assertFalse(RoleModel::dormant($primary->refresh()));
     }
 }

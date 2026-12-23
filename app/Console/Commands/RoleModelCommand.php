@@ -17,7 +17,7 @@ final class RoleModelCommand extends Command
     protected $signature = 'registry:rollenmodell
         {--umschalten : Ab jetzt gelten die Zuweisungen statt der bisherigen Rollen}
         {--zurueck : Rückweg abschliessen, nachdem REGISTRY_ACCESS_CORE zurückgestellt ist}
-        {--ausnahmen=0 : Zahl der Ausnahmen aus dem Bericht, die der Auftrag zulässt}
+        {--ausnahmen=0 : Prüfzahl der Ausnahmen aus dem Bericht, die der Auftrag zulässt}
         {--auftrag= : Geschäftsnummer des schriftlichen Auftrags der Schule}';
 
     protected $description = 'Neues Rollenmodell prüfen, einschalten oder zurücknehmen';
@@ -44,19 +44,19 @@ final class RoleModelCommand extends Command
             $this->section('Hinweise', $report['notes']);
             $this->section('Hindernisse', $report['problems']);
             $this->section('Ausnahmen', $report['exceptions']);
-            $count = count($report['exceptions']);
+            $code = RoleSwitch::code($report['exceptions']);
             if ($report['problems'] !== []) {
                 return RoleModel::active() && ! $switch ? self::SUCCESS : self::FAILURE;
             }
             if (! $switch) {
-                $this->info('Bereit zum Umschalten'.($count > 0 ? ' mit --ausnahmen='.$count.', wenn der Auftrag jede einzeln zulässt.' : '.'));
+                $this->info('Bereit zum Umschalten'.($code !== '0' ? ' mit --ausnahmen='.$code.', wenn der Auftrag jede einzeln zulässt.' : '.'));
 
                 return self::SUCCESS;
             }
-            if ((string) $count !== trim((string) $this->option('ausnahmen'))) {
-                return $this->refuse('Der Bericht nennt '.$count.' Ausnahmen. Lässt der Auftrag jede zu, --ausnahmen='.$count.' angeben.');
+            if ($code !== trim((string) $this->option('ausnahmen'))) {
+                return $this->refuse('Der Bericht nennt Ausnahmen. Lässt der Auftrag jede zu, --ausnahmen='.$code.' angeben.');
             }
-            RoleSwitch::switch($reference, $count);
+            RoleSwitch::switch($reference, $code);
         } catch (LogicException $e) {
             return $this->refuse($e->getMessage());
         }

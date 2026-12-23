@@ -452,7 +452,7 @@ final class AccountAdministration
      */
     public static function hasOtherAdministrator(Collection $locked, User $user): bool
     {
-        return $locked->contains(fn (User $other): bool => $other->role === 'admin' && $other->isActive() && ! $other->is($user));
+        return $locked->contains(fn (User $other): bool => $other->role === 'admin' && ! RoleModel::dormant($other) && $other->isActive() && ! $other->is($user));
     }
 
     private function denyProtected(User $target, string $message, string $field = 'account'): void

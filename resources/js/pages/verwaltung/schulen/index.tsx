@@ -32,13 +32,15 @@ type Account = {
     name: string;
     status: 'active' | 'invited' | 'disabled' | 'pending';
     admin: boolean;
+    /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
+    dormant: boolean;
     // nur bei «wartet auf Bestätigung» (Identität prüfen, Auflage 430)
     email?: string;
     function_title?: string | null;
 };
 
 type AccountAction = {
-    kind: 'confirm' | 'reject' | 'grant' | 'revoke';
+    kind: 'confirm' | 'reject' | 'grant' | 'revoke' | 'renew';
     account: Account;
     municipality: string;
 } | null;
@@ -92,6 +94,12 @@ const ACTION_TEXT: Record<
         description:
             'Die Person kann die Personen ihrer Gemeinde danach nur noch ansehen.',
         label: 'Admin entziehen',
+    },
+    renew: {
+        title: 'Rolle bestätigen?',
+        description:
+            'Die Person kann danach wieder die Liste ihrer Gemeinde liefern.',
+        label: 'Rolle bestätigen',
     },
 };
 
@@ -403,31 +411,54 @@ export default function PrimaryOffices({
                                                                     ) : a.status !==
                                                                           'disabled' &&
                                                                       !assignmentsOnly ? (
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            aria-label={
-                                                                                a.admin
-                                                                                    ? `${a.name}: Admin entziehen`
-                                                                                    : `${a.name}: Admin setzen`
-                                                                            }
-                                                                            onClick={() =>
-                                                                                setAction(
-                                                                                    {
-                                                                                        kind: a.admin
-                                                                                            ? 'revoke'
-                                                                                            : 'grant',
-                                                                                        account:
-                                                                                            a,
-                                                                                        municipality:
-                                                                                            m.name,
-                                                                                    },
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            {a.admin
-                                                                                ? 'Admin entziehen …'
-                                                                                : 'Admin setzen …'}
-                                                                        </Button>
+                                                                        <>
+                                                                            {a.dormant ? (
+                                                                                <Button
+                                                                                    variant="outline"
+                                                                                    aria-label={`${a.name}: Rolle bestätigen`}
+                                                                                    onClick={() =>
+                                                                                        setAction(
+                                                                                            {
+                                                                                                kind: 'renew',
+                                                                                                account:
+                                                                                                    a,
+                                                                                                municipality:
+                                                                                                    m.name,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                >
+                                                                                    Rolle
+                                                                                    bestätigen
+                                                                                    …
+                                                                                </Button>
+                                                                            ) : null}
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                aria-label={
+                                                                                    a.admin
+                                                                                        ? `${a.name}: Admin entziehen`
+                                                                                        : `${a.name}: Admin setzen`
+                                                                                }
+                                                                                onClick={() =>
+                                                                                    setAction(
+                                                                                        {
+                                                                                            kind: a.admin
+                                                                                                ? 'revoke'
+                                                                                                : 'grant',
+                                                                                            account:
+                                                                                                a,
+                                                                                            municipality:
+                                                                                                m.name,
+                                                                                        },
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                {a.admin
+                                                                                    ? 'Admin entziehen …'
+                                                                                    : 'Admin setzen …'}
+                                                                            </Button>
+                                                                        </>
                                                                     ) : null}
                                                                 </span>
                                                             ) : null}

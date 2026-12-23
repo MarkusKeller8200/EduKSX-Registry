@@ -38,7 +38,7 @@ class CreateAccountCommand extends Command
         $role = $this->text($this->option('rolle'));
         $assigned = RoleModel::active();   // Rechte geben nur die Zuweisungen (#322 M18)
         if ($assigned && $role !== 'reader') {
-            $this->error('--rolle gibt es nicht mehr. '.RoleModel::MOVED.' Die erste Person setzt eduksx:erster-admin.');
+            $this->error('--rolle gibt es nicht mehr. '.RoleModel::MOVED.' Ohne Organisations-Admin siehe DEPLOY.md.');
 
             return self::FAILURE;
         }

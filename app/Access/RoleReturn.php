@@ -13,7 +13,7 @@ use Throwable;
  * dem Umschalten galt und seither bestätigt blieb:
  *
  * - Eine bisherige Rolle gilt nur, wenn alle Funktionen, die daraus entstanden, zugewiesen und wirksam sind.
- * - Konten, die seit dem Umschalten angelegt wurden, haben keine Rechte.
+ * - Konten, die zwischen dem ersten Umschalten und dem Abschluss des Rückwegs angelegt wurden, haben keine Rechte.
  * - Was nach dem Vermerk des Rückwegs ({@see RoleModel::ENDED}) neu vergeben wird, gilt wie früher.
  */
 final class RoleReturn
@@ -37,6 +37,9 @@ final class RoleReturn
             return $roles;
         }
         try {
+            if ($ended !== null && $user->created_at?->greaterThan(Carbon::parse($ended)) === true) {
+                return $roles;   // nach dem Rückweg angelegt
+            }
             $functions = self::functions($user);
             $created = $user->created_at === null || $user->created_at->greaterThanOrEqualTo(Carbon::parse($since));
 

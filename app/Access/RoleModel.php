@@ -136,10 +136,10 @@ final class RoleModel
         return app(self::MEMO)['ended'] !== null;
     }
 
-    /** Ruht die Rolle dieses Kontos seit dem Rückweg? */
-    public static function dormant(User $user): bool
+    /** Ruht die Rolle dieses Kontos (ohne Angabe die Hauptrolle) seit dem Rückweg? */
+    public static function dormant(User $user, ?string $role = null): bool
     {
-        return self::returned() && ! in_array($user->role, self::roles($user), true) && $user->role !== User::TEST_ALL;
+        return self::returned() && $user->role !== User::TEST_ALL && ! in_array($role ?? $user->role, self::roles($user), true);
     }
 
     /** @return list<string> bisherige Rollen des Kontos, die gelten */

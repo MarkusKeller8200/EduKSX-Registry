@@ -4,6 +4,7 @@ namespace App\Access\Ident;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
@@ -164,7 +165,8 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver
             if (! $user instanceof User || ! $user->isActive()) {
                 return true;
             }
-            if ($user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
+            // im neuen Modell sperrt es sofort; den Ausfall des letzten Organisations-Admins meldet das Modell (Core E69)
+            if (! RoleModel::active() && $user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
                 return false;
             }
             $user->forceFill(['disabled_at' => now()])->save();

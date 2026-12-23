@@ -104,7 +104,7 @@ final class AccountRights
     /** @return Builder<User> aktive Konten mit der Funktion Schulleitung, nach Name */
     public static function schoolHeads(): Builder
     {
-        $heads = RoleModel::active() ? User::query()->whereKey(AccessFunctions::holders(self::PRINCIPAL)) : User::query()->where('role', self::SCHOOL_HEAD);
+        $heads = RoleModel::active() ? User::query()->whereKey(AccessFunctions::holders(self::PRINCIPAL)) : self::awake(User::query()->where('role', self::SCHOOL_HEAD));
 
         return $heads->whereNull('disabled_at')->orderBy('name')->orderBy('id');
     }
@@ -112,7 +112,7 @@ final class AccountRights
     /** Funktion Schulleitung; ob das Konto aktiv ist, prüft die aufrufende Stelle. */
     public static function isSchoolHead(User $user): bool
     {
-        return RoleModel::active() ? in_array($user->id, AccessFunctions::holders(self::PRINCIPAL), true) : $user->role === self::SCHOOL_HEAD;
+        return RoleModel::active() ? in_array($user->id, AccessFunctions::holders(self::PRINCIPAL), true) : $user->role === self::SCHOOL_HEAD && ! RoleModel::dormant($user);
     }
 
     /** @return Builder<User> Konten der Primar-Verwaltung, auch gesperrte */
@@ -126,12 +126,23 @@ final class AccountRights
     {
         return RoleModel::active()
             ? self::primaryOffices()->whereKey(AccessFunctions::holders(self::PRIMARY_HEAD))
-            : User::query()->where('role', User::PRIMARY_OFFICE_ADMIN);
+            : self::awake(User::query()->where('role', User::PRIMARY_OFFICE_ADMIN));
+    }
+
+    /**
+     * Ohne Rollen, die seit dem Rückweg ruhen (#322 M12).
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    private static function awake(Builder $query): Builder
+    {
+        return RoleModel::returned() ? $query->whereKeyNot((clone $query)->get()->filter(fn (User $user): bool => RoleModel::dormant($user))->modelKeys()) : $query;
     }
 
     public static function isPrimaryAdministrator(User $user): bool
     {
-        return RoleModel::active() ? $user->isPrimaryOffice() && in_array($user->id, AccessFunctions::holders(self::PRIMARY_HEAD), true) : $user->role === User::PRIMARY_OFFICE_ADMIN;
+        return RoleModel::active() ? $user->isPrimaryOffice() && in_array($user->id, AccessFunctions::holders(self::PRIMARY_HEAD), true) : $user->role === User::PRIMARY_OFFICE_ADMIN && ! RoleModel::dormant($user);
     }
 
     /** Konto der Verwaltung Sek, keine Testperson. */

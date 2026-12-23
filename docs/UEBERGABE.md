@@ -9,6 +9,25 @@ Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Upd
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-23: Konten aus Ident, Abmelden, Auskunft, Suchmaschinen
+
+Einzelheiten je Punkt in `CHANGELOG.md` («Unveröffentlicht») und in den Auflagen 1472–1503 (`DATENSCHUTZ.md`). Alles liegt auf `main`; die
+Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1504**.
+
+| Punkt | Status |
+| --- | --- |
+| Konto von Hand öffnen, Öffnungen zählen (#481); Randfälle dazu (#484) | Im Test |
+| Neues Konto freigeben, falsche Verknüpfung berichtigen (#477) | Im Test |
+| Auskunft zum Konto, auch gesperrt oder ersetzt (#486) | Im Test |
+| Browserverlauf verschlüsselt, Seiten mit Anmeldung ohne Zwischenspeicher (#492) | Im Test |
+| Auskunft nennt zurückgestellte Löschungen und den gelöschten Anteil der Rückseite (#272) | Im Test |
+| `robots.txt`, `sitemap.xml`, `X-Robots-Tag` aus dem Core (#394) | Im Test |
+| Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497) | Offen |
+| Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
+| Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |
+| Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |
+| AHV-Nummer auf dem Unterschriftsblatt (#446): seit Auflage 1423 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |
+
 ## Nachtrag 2026-12-22 (5): Anmeldung mit EduKSX-Ident (#430)
 
 Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), Einrichtung in `DEPLOY.md`, KONZEPT-ADMIN AD31.

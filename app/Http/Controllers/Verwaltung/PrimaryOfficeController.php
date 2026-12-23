@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountRights;
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Primar\MunicipalityController;
@@ -43,7 +44,7 @@ class PrimaryOfficeController extends Controller
             ? MunicipalityDelivery::query()->where('transition_round_id', $round->id)->get()->keyBy('sending_municipality_id')
             : collect();
         // eine Abfrage für alle Konten, nur die nötigen Spalten
-        $accounts = User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNotNull('sending_municipality_id')
+        $accounts = AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->with('primaryProfile')
             ->orderBy('name')->get(['id', 'name', 'email', 'role', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
             ->groupBy('sending_municipality_id');
@@ -134,7 +135,7 @@ class PrimaryOfficeController extends Controller
 
     private function account(string $id): User
     {
-        return User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNotNull('sending_municipality_id')
+        return AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->whereKey($id)->firstOrFail();
     }
 

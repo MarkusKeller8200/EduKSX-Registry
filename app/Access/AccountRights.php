@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Access;
+
+use App\Models\User;
+use App\Providers\AppServiceProvider;
+use EduKSX\Core\Access\Abilities;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Einzige Stelle für Fragen zu Rechten und Funktionen eines Kontos ausserhalb des Gates (#322, Plan 322 M6 und M8):
+ * andere Personen, Konten ohne Sitzung (Mail, Befehl, Warteschlange) und Anzeige (Menü, Knopf, Startseite).
+ *
+ * - Still: nie ein Eintrag im Sicherheitsprotokoll. Gibt nichts frei: Vor jeder Aktion und jeder Ausgabe von Daten der
+ *   angemeldeten Person steht weiter das Gate.
+ * - Ein gesperrtes Konto hat keine Rechte (M7).
+ *
+ * Heute aus users.role; das Rollenmodell des Core schliesst hier an (Paket 3).
+ */
+final class AccountRights
+{
+    private const SCHOOL_HEAD = 'school_head';
+
+    /** Hat dieses Konto das Recht? */
+    public static function has(?User $user, string $ability): bool
+    {
+        if (! $user instanceof User || ! $user->isActive() || ! AppServiceProvider::abilityOffered($ability)) {
+            return false;
+        }
+
+        return in_array($ability, Abilities::forRoles($user->roleNames()), true);
+    }
+
+    /**
+     * Gate für Daten auf einer Seite, die auch ohne diese Rechte offen ist: Fehlt eines, bleibt es still. Sonst entscheidet
+     * das Gate, und die Ausgabe zählt als Zugriff. Nur für die angemeldete Person.
+     */
+    public static function granted(?User $user, string ...$abilities): bool
+    {
+        return array_all($abilities, fn (string $ability): bool => self::has($user, $ability))
+            && array_all($abilities, fn (string $ability): bool => Gate::forUser($user)->allows($ability));
+    }
+
+    /**
+     * Alle Rechte des Kontos für die Anzeige.
+     *
+     * @return array<string, bool> Recht → vorhanden, für jedes bekannte Recht
+     */
+    public static function map(User $user): array
+    {
+        $granted = $user->isActive() ? array_flip(Abilities::forRoles($user->roleNames())) : [];
+        $can = [];
+        foreach (array_keys(Abilities::all()) as $ability) {
+            $can[$ability] = isset($granted[$ability]) && AppServiceProvider::abilityOffered($ability);
+        }
+
+        return $can;
+    }
+
+    /** @return Builder<User> aktive Konten mit der Funktion Schulleitung, nach Name */
+    public static function schoolHeads(): Builder
+    {
+        return User::query()->where('role', self::SCHOOL_HEAD)->whereNull('disabled_at')->orderBy('name')->orderBy('id');
+    }
+
+    /** Funktion Schulleitung; ob das Konto aktiv ist, prüft die aufrufende Stelle. */
+    public static function isSchoolHead(User $user): bool
+    {
+        return $user->role === self::SCHOOL_HEAD;
+    }
+
+    /** @return Builder<User> Konten der Primar-Verwaltung, auch gesperrte */
+    public static function primaryOffices(): Builder
+    {
+        return User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES);
+    }
+
+    /** @return Builder<User> davon jene, die Personen ihrer Gemeinde erfassen */
+    public static function primaryAdministrators(): Builder
+    {
+        return User::query()->where('role', User::PRIMARY_OFFICE_ADMIN);
+    }
+
+    /** Konto der Verwaltung Sek, keine Testperson. */
+    public static function isStaff(User $user): bool
+    {
+        return in_array($user->role, User::STAFF_ROLES, true) && ! $user->is_test_persona;
+    }
+
+    /** Erweiterte Rechte: dieses Konto ändert die Benutzerverwaltung nicht allein (Auflage 85). */
+    public static function isElevated(User $user): bool
+    {
+        return in_array($user->role, User::ESCALATING_ROLES, true) || $user->role === User::TEST_ALL;
+    }
+
+    /** Bezeichnung der Funktion für die Oberfläche. */
+    public static function label(User $user): string
+    {
+        return User::ROLE_LABELS[$user->role] ?? $user->role;
+    }
+}

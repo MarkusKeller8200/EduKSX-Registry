@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Demo\DemoMode;
 use App\Models\AccessLink;
@@ -19,7 +20,6 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -72,13 +72,12 @@ final class TestModeController extends Controller
         } catch (HttpExceptionInterface) {
             return null;
         }
-        $gate = Gate::forUser($persona);
         foreach ($route->gatherMiddleware() as $middleware) {
             if (! is_string($middleware) || ! str_starts_with($middleware, 'can:')) {
                 continue;
             }
             $ability = substr($middleware, 4);
-            if (str_contains($ability, ',') || ! $gate->allows($ability)) {
+            if (str_contains($ability, ',') || ! AccountRights::has($persona, $ability)) {
                 return null;
             }
         }

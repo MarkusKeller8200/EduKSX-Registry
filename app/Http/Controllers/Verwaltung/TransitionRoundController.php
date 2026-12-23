@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
@@ -90,6 +91,7 @@ class TransitionRoundController extends Controller
         // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
         $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
             ->keyBy('sending_municipality_id');
+        $shows = fn (string $ability): bool => AccountRights::has($request->user(), $ability);
         $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $unassigned, $deliveries): array {
             $delivery = $deliveries->get($municipality->id);
 
@@ -141,16 +143,16 @@ class TransitionRoundController extends Controller
             'municipalities' => $municipalities,
             'imports' => $imports,
             // Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit beiden Rechten (Auflage 275)
-            'export' => Gate::allows('transition_students.export') && Gate::allows('placement_decisions.read_sensitive')
+            'export' => AccountRights::granted($request->user(), 'transition_students.export', 'placement_decisions.read_sensitive')
                 ? PlacementExport::count($round)
                 : null,
             // Importdateien für CMI und Escola (#142): nur ob verfügbar (Klasseneinteilung abgeschlossen), nur mit allen vier Rechten
-            'escola_file' => Gate::allows('transition_students.export') && Gate::allows('transition_students.export_ahv_sensitive') && Gate::allows('placement_decisions.read_sensitive') && Gate::allows('transition_students.read_personal')
+            'escola_file' => $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
                 ? ['available' => EscolaImportFile::available($round)]
                 : null,
             // Löschvorschlag ohne Schullaufbahn (#363, Auflage 1251): nur Datum und Zahl, nur mit «Einschulungen verwalten»; fällig erst
             // bei abgeschlossener Einschulung
-            'data_deletion' => RoundDataDeletion::offered() && Gate::allows('transition_rounds.admin')
+            'data_deletion' => RoundDataDeletion::offered() && AccountRights::granted($request->user(), 'transition_rounds.admin')
                 ? [
                     'proposed_on' => RoundDataDeletion::proposedOn($round)->toDateString(),
                     'due' => RoundDataDeletion::due($round),

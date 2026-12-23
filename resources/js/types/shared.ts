@@ -4,7 +4,7 @@ import type { AppFooterProps } from '@eduksx/ui';
 export type SharedProps = {
     name: string;
     auth: {
-        user: { name: string; role: string };
+        user: { name: string };
         can: Record<string, boolean>;
         /** Seite «Anmeldung mit EduKSX-Ident» im Personenmenü (#430) */
         ident?: boolean;

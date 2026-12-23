@@ -4,6 +4,7 @@ namespace App\Retention\Categories;
 
 use App\Access\AccountDeletion;
 use App\Access\AccountLog;
+use App\Access\AccountRights;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\OrganizationRetentionCategory;
@@ -85,8 +86,8 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     private function candidates(CarbonImmutable $asOf): ?Builder
     {
         // ausdrücklich nur die eigene Schule, nicht nur über den globalen Scope
-        $query = User::query()->where('organization_id', Organization::id())
-            ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->where('is_test_persona', false)
+        $query = AccountRights::primaryOffices()->where('organization_id', Organization::id())
+            ->where('is_test_persona', false)
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf));
         if (! $this->lock) {
             $before = $asOf->subMonths(RetentionDates::int('primary_delete_months_after_login', 12));
@@ -111,7 +112,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
      */
     private static function shielded(User $user, CarbonImmutable $asOf): bool
     {
-        return in_array($user->role, User::ESCALATING_ROLES, true) || $user->role === User::TEST_ALL
+        return AccountRights::isElevated($user)
             || ($user->protected_until !== null && $user->protected_until->gt($asOf));
     }
 

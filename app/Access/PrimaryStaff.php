@@ -57,7 +57,7 @@ final class PrimaryStaff
     /** Hat die Gemeinde ein aktives Konto mit Admin? */
     public static function hasActiveAdmin(SendingMunicipality $municipality): bool
     {
-        return User::query()->where('role', User::PRIMARY_OFFICE_ADMIN)
+        return AccountRights::primaryAdministrators()
             ->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->exists();
     }
 
@@ -221,8 +221,7 @@ final class PrimaryStaff
     {
         $limit = now()->subDays(self::PENDING_DAYS);
         // je Schule über den Zeitplan (eachTenant): nur die aktuelle Organisation
-        $due = fn (): Builder => User::query()
-            ->whereIn('role', User::PRIMARY_OFFICE_ROLES)->whereNull('last_login_on')
+        $due = fn (): Builder => AccountRights::primaryOffices()->whereNull('last_login_on')
             ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit));
         $deleted = 0;
         $failed = 0;

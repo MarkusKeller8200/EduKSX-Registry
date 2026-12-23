@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -11,7 +12,6 @@ use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -35,7 +35,7 @@ class StepUpController extends Controller
 
     private function isAdministration(Request $request): bool
     {
-        return $request->user() !== null && Gate::forUser($request->user())->allows('administration.access');
+        return $request->user() instanceof User && AccountRights::has($request->user(), 'administration.access');
     }
 
     public function verify(Request $request, TwoFactor $twoFactor): RedirectResponse

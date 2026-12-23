@@ -422,7 +422,7 @@ final class AccountAdministration
 
     private function denyLastAdmin(User $target, string $field, string $message): void
     {
-        if (! self::lockAdministrators($target->id)->contains(fn (User $other): bool => $other->role === 'admin' && $other->isActive() && ! $other->is($target))) {
+        if (! self::hasOtherAdministrator(self::lockAdministrators($target->id), $target)) {
             $this->deny($field, $message);
         }
     }
@@ -436,6 +436,16 @@ final class AccountAdministration
     public static function lockAdministrators(string $accountId): Collection
     {
         return User::query()->where(fn ($q) => $q->where('role', 'admin')->orWhere('id', $accountId))->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /**
+     * Bleibt ohne dieses Konto ein aktives mit Administration?
+     *
+     * @param  Collection<int, User>  $locked  aus lockAdministrators
+     */
+    public static function hasOtherAdministrator(Collection $locked, User $user): bool
+    {
+        return $locked->contains(fn (User $other): bool => $other->role === 'admin' && $other->isActive() && ! $other->is($user));
     }
 
     private function denyProtected(User $target, string $message, string $field = 'account'): void

@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Testing\TestMode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -38,7 +37,7 @@ final class AccountErasure
     /** Gehört das Konto zu denen, die dieser Weg löscht? */
     public static function applies(User $user): bool
     {
-        return in_array($user->role, User::STAFF_ROLES, true) && ! $user->is_test_persona;
+        return AccountRights::isStaff($user);
     }
 
     /** Ab wann sich das Konto löschen lässt; null, wenn es aktiv ist oder nicht dazugehört. */
@@ -145,8 +144,8 @@ final class AccountErasure
         return match (true) {
             ! self::isRequested($target) => 'Der Antrag auf Löschung ist erledigt oder verfallen.',
             $actor->is($target) => 'Über das eigene Konto entscheidet eine andere Person.',
-            ! $actor->isActive() || ! Gate::forUser($actor)->allows('roles.confirm') => 'Für diesen Schritt fehlt das Recht.',
-            ! $requester instanceof User || ! $requester->isActive() || ! Gate::forUser($requester)->allows('users.manage') => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte neu beantragen.',
+            ! AccountRights::has($actor, 'roles.confirm') => 'Für diesen Schritt fehlt das Recht.',
+            ! $requester instanceof User || ! AccountRights::has($requester, 'users.manage') => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte neu beantragen.',
             $actor->is($requester) => 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.',
             default => RoleRequests::secondPersonBlockReason($actor, $requester->id),
         };
@@ -154,9 +153,9 @@ final class AccountErasure
 
     public static function canReject(User $actor, User $target): bool
     {
-        return self::isRequested($target) && ! $actor->is($target) && $actor->isActive()
-            && (Gate::forUser($actor)->allows('roles.confirm')
-                || ($actor->id === $target->deletion_requested_by_id && Gate::forUser($actor)->allows('users.manage')));
+        return self::isRequested($target) && ! $actor->is($target)
+            && (AccountRights::has($actor, 'roles.confirm')
+                || ($actor->id === $target->deletion_requested_by_id && AccountRights::has($actor, 'users.manage')));
     }
 
     /** Antrag ablehnen oder zurückziehen: Das Konto bleibt gesperrt. */

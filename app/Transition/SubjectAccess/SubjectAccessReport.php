@@ -2,6 +2,7 @@
 
 namespace App\Transition\SubjectAccess;
 
+use App\Access\AccountRights;
 use App\Career\CareerReadLog;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
@@ -322,10 +323,9 @@ final class SubjectAccessReport
      */
     public static function omittedFor(User $user): array
     {
-        $gate = Gate::forUser($user);
         $titles = [];
         foreach (self::RIGHTS as $title => $ability) {
-            if (! $gate->allows($ability)) {
+            if (! AccountRights::has($user, $ability)) {
                 $titles[] = $title;
             }
         }
@@ -340,9 +340,7 @@ final class SubjectAccessReport
      */
     public static function omittedForLearner(User $user): array
     {
-        $gate = Gate::forUser($user);
-
-        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! $gate->allows($ability)));
+        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! AccountRights::has($user, $ability)));
     }
 
     /** @var array<string, string> Recht je Kategorie der Auskunft aus der Schullaufbahn (Vorschau, #267) */

@@ -189,7 +189,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
-        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'developer.read' && ! app()->environment(self::DEVELOPER_ENVIRONMENTS) ? false : null);
+        Gate::before(fn (mixed $user, string $ability): ?bool => self::abilityOffered($ability) ? null : false);
 
         // E-Mail-Versand (#107, #108): eine Standard-Verbindung versendet erst, wenn sie mit einer Testmail geprüft ist;
         // bis dahin bleibt der Mailer aus MAIL_* massgebend (MailRouting). Nach dem Übernehmen durch eduksx/core – vor
@@ -262,5 +262,11 @@ class AppServiceProvider extends ServiceProvider
         }
 
         return array_values(array_unique($paths));
+    }
+
+    /** Gibt es dieses Recht in dieser Umgebung? developer.read nie in Produktion (AD12). */
+    public static function abilityOffered(string $ability): bool
+    {
+        return $ability !== 'developer.read' || app()->environment(self::DEVELOPER_ENVIRONMENTS);
     }
 }

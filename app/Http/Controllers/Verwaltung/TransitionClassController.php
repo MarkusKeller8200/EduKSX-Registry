@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
@@ -375,16 +376,16 @@ class TransitionClassController extends Controller
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => self::signatureSummary($student, $specialNeeds),
             'signature_downloads' => [
-                'form' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
-                'ze2' => Gate::forUser($user)->allows('placement_decisions.read_sensitive'),
+                'form' => $sensitive,
+                'ze2' => $sensitive,
                 'special_needs' => $specialNeeds,
             ],
             // Zurückziehen, erneut senden, Papier bestätigen je Dokument (Z7, #202, Auflage 650): Rückseite auch mit
             // signature_requests.write_special_needs, nur wenn sie für das Kind erforderlich ist und das Recht dafür besteht
             'signature_control' => [
-                'form' => SignatureController::mayControl($user, SignatureRequest::KIND_FORM),
-                'ze2' => SignatureController::mayControl($user, SignatureRequest::KIND_SECOND_DECISION),
-                'special_needs' => $specialNeeds && SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS),
+                'form' => SignatureController::showsControl($user, SignatureRequest::KIND_FORM),
+                'ze2' => SignatureController::showsControl($user, SignatureRequest::KIND_SECOND_DECISION),
+                'special_needs' => $specialNeeds && SignatureController::showsControl($user, SignatureRequest::KIND_SPECIAL_NEEDS),
             ],
             'reopened_at' => $student->form?->reopened_at?->toIso8601String(),
             // Grund nur mit read_sensitive: «Elternentscheid geändert» verrät die Elternerklärung (Auflagen 14, 26, 171)
@@ -408,7 +409,7 @@ class TransitionClassController extends Controller
             // Einteilungswünsche (#115): nur mit placement_wishes.write, Grund nur mit read_sensitive (Auflage 266)
             // Auswahl (#204, Z9): «nicht mit Kind» nur mit read_sensitive (Auflage 642); Listen nur mit dem Abschnitt
             'wishes' => $wishes = PlacementWishController::forStudent($user, $student),
-            'wish_kinds' => WishKind::options(Gate::forUser($user)->allows('placement_decisions.read_sensitive')),
+            'wish_kinds' => WishKind::options($sensitive),
             'wish_houses' => $wishes === null ? [] : PlacementWishes::houseOptions(),
             'wish_students' => $wishes === null ? [] : PlacementWishes::studentOptions(
                 PlacementWishes::targets($student)->with('transitionClass')->orderBy('family_name')->orderBy('given_name')->get()
@@ -418,7 +419,7 @@ class TransitionClassController extends Controller
             // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)
             'class_assignment' => $this->classAssignmentProps($user, $student),
             // Auskunft nach § 20 IDG (#23): Abschnitt nur mit der Zusatzrolle «Auskunft» (Auflage 949)
-            'subject_access' => Gate::forUser($user)->allows('subject_access.export'),
+            'subject_access' => AccountRights::has($user, 'subject_access.export'),
         ]);
     }
 

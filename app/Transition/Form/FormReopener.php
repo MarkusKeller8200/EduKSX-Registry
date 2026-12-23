@@ -2,6 +2,7 @@
 
 namespace App\Transition\Form;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -12,7 +13,6 @@ use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -52,7 +52,7 @@ final class FormReopener
         // Stufe 3 erfasst (#66, Plan P8): nicht wieder öffnen. Ohne read_sensitive ohne Hinweis auf die Schulpflege, weil
         // er die Uneinigkeit der Eltern verriete (Auflagen 14, 26, 196)
         if (BoardDecisionService::exists($student)) {
-            throw ValidationException::withMessages([$field => Gate::forUser($user)->allows('placement_decisions.read_sensitive')
+            throw ValidationException::withMessages([$field => AccountRights::granted($user, 'placement_decisions.read_sensitive')
                 ? TransitionFormService::REOPEN_BOARD
                 : self::BOARD_NEUTRAL]);
         }

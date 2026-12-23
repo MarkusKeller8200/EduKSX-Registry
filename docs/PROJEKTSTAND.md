@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Rollenmodell aus dem Core, Paket 2 (#322): `App\Access\AccountRights` beantwortet still und ohne Sitzung Fragen zu Rechten anderer Konten und zur Anzeige; das Gate bleibt vor jeder Aktion und jeder Ausgabe von Daten, auch von Zahlen und Meldungen daraus. Auflagen 1353, 1354. Status: Im Test.
+>
 > 2026-12-23: Rollenmodell aus dem Core, Paket 1 (#322): Berechtigungsmanifest nach Schema 2 in `config/access/core.php`, noch ohne Wirkung; heutige Matrix in `config/access/today.php`. Eigenes Recht für die AHV-Nummer in den Importdateien. Auflagen 1347–1352. Status: Im Test.
 >
 > 2026-12-23: Gesperrte Konten der Verwaltung Sek 30 Tage nach der Sperre und nach Prüfung löschen oder behalten (#436, AD32), geschützte Konten zu zweit, Nachweise bleiben ohne Kennung lesbar, Löschregister angeschlossen; Migration `2026_12_23_000300`. Auflagen 1339–1346. Status: Im Test.

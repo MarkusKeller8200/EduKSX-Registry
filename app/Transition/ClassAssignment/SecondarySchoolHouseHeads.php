@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\AccountRights;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\User;
@@ -21,23 +22,19 @@ use Illuminate\Validation\ValidationException;
  */
 final class SecondarySchoolHouseHeads
 {
-    public const ROLE = 'school_head';
-
     public const ARCHIVED = 'Einem archivierten Schulhaus lässt sich keine Schulleitung zuordnen.';
 
     /** @return Collection<int, User> wählbare Konten: Rolle Schulleitung, nicht gesperrt */
     public static function candidates(): Collection
     {
-        return User::query()->where('role', self::ROLE)->whereNull('disabled_at')->orderBy('name')->orderBy('id')->get();
+        return AccountRights::schoolHeads()->get();
     }
 
     /** @return Collection<int, User> zuständige Schulleitungen des Schulhauses (nur aktive mit Rolle) */
     public static function for(SecondarySchoolHouse $house): Collection
     {
-        return User::query()
-            ->whereIn('id', SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $house->id)->select('user_id'))
-            ->where('role', self::ROLE)->whereNull('disabled_at')
-            ->orderBy('name')->orderBy('id')->get();
+        return AccountRights::schoolHeads()
+            ->whereIn('id', SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $house->id)->select('user_id'))->get();
     }
 
     /**

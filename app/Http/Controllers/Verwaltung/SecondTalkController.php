@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
 use App\Models\SecondarySchoolHouse;
@@ -84,7 +85,7 @@ class SecondTalkController extends Controller
             'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail))->values()->all(),
             'pending' => SecondTalkPlanning::pendingCount($students),
             'teachers' => $listed->concat($used)->values()->all(),
-            'can_manage_teachers' => request()->user()?->can('second_talk_teachers.write') ?? false,
+            'can_manage_teachers' => AccountRights::has(request()->user(), 'second_talk_teachers.write'),
             'allowed_domains' => SecondTalkPlanning::allowedDomains(),
             // Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail (Auflage 725)
             'parent_mail' => $parentMail,

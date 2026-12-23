@@ -164,7 +164,7 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver
             if (! $user instanceof User || ! $user->isActive()) {
                 return true;
             }
-            if ($user->role === 'admin' && ! $rows->contains(fn (User $other): bool => $other->role === 'admin' && $other->isActive() && ! $other->is($user))) {
+            if ($user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
                 return false;
             }
             $user->forceFill(['disabled_at' => now()])->save();

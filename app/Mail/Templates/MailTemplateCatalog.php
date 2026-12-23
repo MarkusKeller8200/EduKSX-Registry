@@ -138,6 +138,7 @@ final class MailTemplateCatalog
 
         $accountClosing = "Haben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
         $noticeClosing = "War Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
+        $deletionClosing = "War das nicht vorgesehen, klären Sie es bitte sofort mit der Administration.\n\nFreundliche Grüsse\n{signatur}";
         $roleClosing = "Diese Mitteilung geht an die Person und an die Schulleitung der Sekundarschule. War die Änderung nicht vereinbart, melden Sie sich bitte sofort bei der Schulleitung.\n\nFreundliche Grüsse\n{signatur}";
         $parentAsk = 'Bei Fragen wenden Sie sich bitte an die Klassenlehrperson.';
 
@@ -183,6 +184,13 @@ final class MailTemplateCatalog
                 'rejected_additional' => ['label' => 'Antrag Zusatzrolle abgelehnt', 'subject' => 'Antrag auf Zusatzrolle abgelehnt: {rolle}', 'body' => "Guten Tag\n\nDer Antrag auf die Zusatzrolle «{rolle}» für das Konto {name} wurde abgelehnt bzw. zurückgezogen (Auftrag {auftrag}).\n\n".$roleClosing],
                 'withdrawn' => ['label' => 'Zusatzrolle entzogen', 'subject' => 'Zusatzrolle entzogen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Zusatzrolle «{rolle}» entzogen{auftrag_hinweis}.\n\n".$roleClosing],
                 'revoked' => ['label' => 'Rolle entzogen (an Schulleitung)', 'subject' => 'Rolle entzogen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Rolle «{rolle}» durch die Administration entzogen.\n\nDiese Mitteilung geht an die Schulleitung der Sekundarschule; die Person erhält eine eigene Mitteilung.\n\nFreundliche Grüsse\n{signatur}"],
+            ]),
+            // Löschung gesperrter Konten (#436): nur an die Schulleitung, die Person hat keinen Zugang mehr
+            'konto-loeschung' => self::entry(MailGroup::Account, 'Löschung eines Kontos', 'Schulleitung', 'Wenn die Löschung eines gesperrten Kontos beantragt, ausgeführt oder abgelehnt wird.', 'secondary', ['name', 'rolle', 'auftrag', 'tage'], [
+                'requested' => ['label' => 'Löschung beantragt', 'subject' => 'Löschung eines Kontos beantragt', 'body' => "Guten Tag\n\nFür das gesperrte Konto {name} (Rolle «{rolle}») wurde die Löschung beantragt (Geschäft {auftrag}). Eine zweite berechtigte Person muss sie innert {tage} Tagen unter Administration › Rollenanträge bestätigen.\n\n".$deletionClosing],
+                'deleted' => ['label' => 'Konto gelöscht', 'subject' => 'Ein Konto wurde gelöscht', 'body' => "Guten Tag\n\nDas gesperrte Konto {name} (Rolle «{rolle}») wurde gelöscht (Geschäft {auftrag}).\n\n".$deletionClosing],
+                'deleted_last_org_admin' => ['label' => 'Konto gelöscht, Zuweisungen ohne Verwaltung', 'subject' => 'Ein Konto wurde gelöscht', 'body' => "Guten Tag\n\nDas gesperrte Konto {name} (Rolle «{rolle}») wurde gelöscht (Geschäft {auftrag}). Es war das letzte mit der Verwaltung der Zuweisungen für das Sicherheitsprotokoll. Bitte bestimmen Sie dafür eine andere Person.\n\n".$deletionClosing],
+                'rejected' => ['label' => 'Löschung abgelehnt', 'subject' => 'Löschung eines Kontos abgelehnt', 'body' => "Guten Tag\n\nDie Löschung des gesperrten Kontos {name} (Rolle «{rolle}») wurde abgelehnt bzw. zurückgezogen (Geschäft {auftrag}). Das Konto bleibt gesperrt.\n\n".$deletionClosing],
             ]),
             'klp-adresse' => self::entry(MailGroup::Account, 'Adresse der Klassenlehrperson geändert', 'Klassenlehrperson bzw. Schulverwaltung Sek', 'Wenn die Verwaltung die E-Mail-Adresse einer Klassenlehrperson ändert.', 'municipality', ['name', 'klassen_hinweis', 'geaendert_von', 'hinweis_neuer_link'], [
                 'teacher' => ['label' => 'An die Klassenlehrperson (bisherige Adresse)', 'subject' => 'Übertritt in die Sekundarstufe: Ihre E-Mail-Adresse wurde geändert', 'body' => "Guten Tag {name}\n\nDie E-Mail-Adresse, unter der Sie die Übertrittsformulare{klassen_hinweis} bearbeiten, wurde durch die Schulverwaltung geändert. Diese Mitteilung geht an Ihre bisherige Adresse. Links an diese Adresse gelten nicht mehr.\n\nWar Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}"],

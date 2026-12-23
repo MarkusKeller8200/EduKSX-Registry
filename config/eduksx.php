@@ -270,7 +270,7 @@ return [
     | Auflage 1284). Nach Ablauf wird ein Eintrag zur leeren Hülle (DB-Standard A7a). Ohne Zuordnung gilt die Grundfrist,
     | auch für Leseprotokolle, Exporte und Auskünfte.
     | - categories: Aktionen der Registry zu Rollen, Freigaben und Konten; `roles.*` ordnet Core selbst zu
-    | - Diese Aktionen ohne Ziel schreiben (SecurityLog::record): Mit einem Ziel ohne Ende gälte `max_days` statt der Frist
+    | - Diese Aktionen ohne Ziel schreiben (SecurityLog::record, AccountLog): Mit einem Ziel ohne Ende gälte `max_days` statt der Frist
     | - end_actions bleibt leer: sonst stünde die Kennung gelöschter Konten in `security_target_ends` (Auflage 1285)
     */
     'security_log' => [
@@ -287,6 +287,9 @@ return [
             'account.created' => 'roles',
             'account.disabled' => 'roles',
             'account.enabled' => 'roles',
+            // Löschung gesperrter Konten (#436): beantragt, ausgeführt, abgelehnt, behalten
+            'account.deletion_' => 'roles',
+            'account.kept' => 'roles',
             'subject_access.role_' => 'roles',
             'primary_staff.admin_' => 'roles',
             'primary_staff.confirmed' => 'roles',

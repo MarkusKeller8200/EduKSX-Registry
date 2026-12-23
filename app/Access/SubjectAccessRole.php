@@ -5,7 +5,6 @@ namespace App\Access;
 use App\Mail\RoleRequestMail;
 use App\Models\User;
 use EduKSX\Core\Data\Actor;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -36,7 +35,7 @@ final class SubjectAccessRole
     public static function grant(User $target, string $via, string $reference, ?Actor $actor = null, ?string $roleRequestId = null): void
     {
         $target->forceFill(['subject_access_at' => now()])->save();
-        SecurityLog::record('subject_access.role_granted', $target->organization_id, array_filter([
+        AccountLog::record('subject_access.role_granted', $target->organization_id, array_filter([
             'user_id' => $target->id, 'role' => $target->role, 'via' => $via, 'role_request_id' => $roleRequestId,
         ], fn (?string $value): bool => $value !== null), $reference !== '' ? $reference : null, $actor);
     }
@@ -54,7 +53,7 @@ final class SubjectAccessRole
                 return false;
             }
             $locked->forceFill(['subject_access_at' => null])->save();
-            SecurityLog::record('subject_access.role_revoked', $locked->organization_id, [
+            AccountLog::record('subject_access.role_revoked', $locked->organization_id, [
                 'user_id' => $locked->id, 'via' => $via,
             ], $reference !== '' ? $reference : null, $actor);
 

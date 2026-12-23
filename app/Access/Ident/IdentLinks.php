@@ -3,9 +3,9 @@
 namespace App\Access\Ident;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
@@ -58,20 +58,21 @@ final class IdentLinks
      * über Ident begonnen haben.
      *
      * @param  Actor|null  $actor  null = Folge einer Änderung am Konto
+     * @param  string|null  $via  Anlass fürs Protokoll; null = nach der handelnden Person
      * @param  string|null  $keepSession  laufende Sitzung der Person, wenn sie mit dem Passwort begonnen hat
      */
-    public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null): bool
+    public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null, ?string $via = null): bool
     {
         // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)
-        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession): bool {
+        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession, $via): bool {
             if (IdentityLinks::forgetAccount($user->id) === 0) {
                 return false;
             }
             app(AccountAdministration::class)->endSessions($user, $keepSession);
-            LocalLogin::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
+            AccountLog::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
                 'provider' => IdentLogin::PROVIDER,
                 'user_id' => $user->id,
-                'via' => $actor === null ? 'account_changed' : 'self',
+                'via' => $via ?? ($actor === null ? 'account_changed' : 'self'),
             ]);
 
             return true;

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccountLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -70,7 +71,7 @@ final class CreateAccountCommandTest extends TestCase
         $event = DB::table('security_events')->where('action', 'roles.changed')->first();
         $this->assertNotNull($event);
         $this->assertStringContainsString('SB-2026-19', (string) $event->reason);
-        $this->assertStringContainsString($user->id, (string) $event->details);
+        $this->assertSame($user->id, AccountLog::accountOf($event));
         $this->assertStringNotContainsString('konto@example.org', (string) $event->details);
     }
 

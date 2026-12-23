@@ -7,7 +7,6 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -91,7 +90,7 @@ final class RoleRequests
             // gleichzeitiger zweiter Antrag: der teilweise Index role_requests_pending_unique lässt nur einen zu
             $this->deny('role', 'Für dieses Konto ist bereits ein Antrag offen.');
         }
-        LocalLogin::log('roles.requested', $target->organization_id, AccountAdministration::actor($actor), [
+        AccountLog::log('roles.requested', $target->organization_id, AccountAdministration::actor($actor), [
             'user_id' => $target->id, 'role_request_id' => $request->id, 'role' => $role,
         ], $request->mandate_reference);
         $this->notify('requested', $target, $request);
@@ -128,8 +127,8 @@ final class RoleRequests
                         $this->deny('request', $reason.' Der Antrag lässt sich nicht bestätigen.');
                     }
                     $locked->forceFill(['status' => 'approved', 'decided_by_id' => $actor->id, 'decided_at' => now()])->save();
-                    LocalLogin::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
-                        'user_id' => $target->id, 'role_request_id' => $locked->id, 'requested_by_id' => $locked->requested_by_id,
+                    AccountLog::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
+                        'user_id' => $target->id, 'role_request_id' => $locked->id, 'second_person' => true,
                     ], $locked->mandate_reference);
                     SubjectAccessRole::grant($target, 'role_request', $locked->mandate_reference, AccountAdministration::actor($actor), $locked->id);
 
@@ -139,10 +138,10 @@ final class RoleRequests
                 $previous = $target->role;
                 $target->forceFill(['role' => $locked->requested_role, 'role_changed_at' => now()])->save();
                 $locked->forceFill(['status' => 'approved', 'decided_by_id' => $actor->id, 'decided_at' => now()])->save();
-                LocalLogin::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
-                    'user_id' => $target->id, 'role_request_id' => $locked->id, 'requested_by_id' => $locked->requested_by_id,
+                AccountLog::log('roles.approved', $locked->organization_id, AccountAdministration::actor($actor), [
+                    'user_id' => $target->id, 'role_request_id' => $locked->id, 'second_person' => true,
                 ], $locked->mandate_reference);
-                LocalLogin::log('roles.changed', $locked->organization_id, AccountAdministration::actor($actor), [
+                AccountLog::log('roles.changed', $locked->organization_id, AccountAdministration::actor($actor), [
                     'user_id' => $target->id, 'from' => $previous, 'to' => $locked->requested_role, 'role_request_id' => $locked->id,
                 ], $locked->mandate_reference);
 
@@ -169,7 +168,7 @@ final class RoleRequests
                     'decided_by_id' => $withdrawn ? null : $actor->id,
                     'decided_at' => now(),
                 ])->save();
-                LocalLogin::log('roles.rejected', $locked->organization_id, AccountAdministration::actor($actor), [
+                AccountLog::log('roles.rejected', $locked->organization_id, AccountAdministration::actor($actor), [
                     'user_id' => $locked->target_user_id, 'role_request_id' => $locked->id, 'withdrawn' => $withdrawn,
                 ], $locked->mandate_reference);
 
@@ -217,11 +216,17 @@ final class RoleRequests
      */
     public static function approverBlockReason(User $actor, RoleRequest $request): ?string
     {
+        return self::secondPersonBlockReason($actor, $request->requested_by_id);
+    }
+
+    /** Dieselbe Regel für jeden Schritt zu zweit, z. B. die Löschung eines geschützten Kontos (#436). */
+    public static function secondPersonBlockReason(User $actor, ?string $requesterId): ?string
+    {
         $days = max(0, (int) config('registry.accounts.approver_role_days', 7));
         if ($actor->role_changed_at !== null && $actor->role_changed_at->greaterThan(now()->subDays($days))) {
             return 'Wer die eigene Rolle in den letzten '.$days.' Tagen erhalten hat, bestätigt keine Anträge.';
         }
-        if ($request->requested_by_id !== null && $actor->created_by_id === $request->requested_by_id) {
+        if ($requesterId !== null && $actor->created_by_id === $requesterId) {
             return 'Wer von der antragstellenden Person angelegt wurde, bestätigt deren Anträge nicht.';
         }
 
@@ -233,7 +238,7 @@ final class RoleRequests
     {
         foreach ($requests as $request) {
             $request->forceFill(['status' => 'expired', 'decided_at' => now()])->save();
-            LocalLogin::log('roles.request_expired', $request->organization_id, null, [
+            AccountLog::log('roles.request_expired', $request->organization_id, null, [
                 'user_id' => $request->target_user_id, 'role_request_id' => $request->id, 'reason' => $reason,
             ]);
         }

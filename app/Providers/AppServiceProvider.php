@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Access\AccountDeletion;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentConnection;
 use App\Data\RegistryDataClasses;
@@ -23,6 +24,7 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Data\DataClasses;
+use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
@@ -180,6 +182,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Halt im Sicherheitsprotokoll (#415): wer auf den Seiten des Core handelt und welche Rollen dort wählbar sind
         AuditHoldArea::register();
+        ErasureRegister::onApply(AccountDeletion::REGISTER_KIND, AccountDeletion::reapply(...));   // #436
 
         // Anmeldung mit EduKSX-Ident, Sperren und Löschungen von dort (#430)
         IdentConnection::register();

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountErasure;
+use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentHeld;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
@@ -28,7 +30,7 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly AccountAdministration $accounts, private readonly RoleRequests $roleRequests) {}
+    public function __construct(private readonly AccountAdministration $accounts, private readonly RoleRequests $roleRequests, private readonly AccountErasure $erasure) {}
 
     public function index(Request $request): Response
     {
@@ -60,8 +62,14 @@ class UserController extends Controller
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))
             ->values()->all();
 
+        $actor = $this->actor($request);
+        $deletions = User::query()->whereNotNull('deletion_requested_at')->orderBy('deletion_requested_at')->get()
+            ->filter(AccountErasure::isRequested(...))
+            ->map(fn (User $user): array => $this->deletionRequestProps($user, $actor))->values()->all();
+
         return Inertia::render('admin/rollenantraege', [
             'openRequests' => $open,
+            'deletionRequests' => $deletions,
             'requestDays' => RoleRequests::validDays(),
         ]);
     }
@@ -98,6 +106,7 @@ class UserController extends Controller
                     : null,
             ],
             'roleRequests' => $requests,
+            'deletion' => $this->deletionProps($user, $actor),
             'subjectAccess' => $this->subjectAccessProps($user),
             'roles' => $this->roleOptions(),
             'escalatingRoles' => array_map(fn (string $role): array => ['value' => $role, 'label' => User::ROLE_LABELS[$role]], User::ESCALATING_ROLES),
@@ -138,6 +147,83 @@ class UserController extends Controller
         $this->accounts->enable($this->actor($request), $user);
 
         return back()->with('status', 'Konto entsperrt.');
+    }
+
+    /** Gesperrtes Konto löschen (#436); bei geschützten Konten entsteht ein Antrag für eine zweite Person. */
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $deleted = $this->erasure->delete($this->actor($request), $user, $this->deletionReference($request));
+
+        return $deleted
+            ? redirect()->route('admin.benutzer.index')->with('status', 'Konto gelöscht.')
+            : back()->with('status', 'Löschung beantragt. Eine zweite berechtigte Person muss sie bestätigen.');
+    }
+
+    /** In EduKSX-Ident gelöscht, hier behalten (#436). */
+    public function keep(Request $request, User $user): RedirectResponse
+    {
+        $this->erasure->keep($this->actor($request), $user, $this->deletionReference($request));
+
+        return back()->with('status', 'Konto behalten. Es bleibt gesperrt, die Verknüpfung mit EduKSX-Ident ist gelöst.');
+    }
+
+    public function confirmDeletion(Request $request, User $user): RedirectResponse
+    {
+        $this->erasure->confirm($this->actor($request), $user);
+
+        return redirect()->route('admin.rollenantraege.index')->with('status', 'Löschung bestätigt. Das Konto ist gelöscht.');
+    }
+
+    public function rejectDeletion(Request $request, User $user): RedirectResponse
+    {
+        $this->erasure->reject($this->actor($request), $user);
+
+        return back()->with('status', 'Löschung abgelehnt bzw. zurückgezogen. Das Konto bleibt gesperrt.');
+    }
+
+    private function deletionReference(Request $request): string
+    {
+        $data = $request->validate(['reference' => ['required', 'string', 'max:50']], [
+            'reference.required' => 'Bitte die Geschäfts- oder Beschlussnummer angeben.',
+            'reference.max' => 'Die Geschäftsnummer hat höchstens 50 Zeichen.',
+        ]);
+
+        return (string) $data['reference'];
+    }
+
+    /** @return array<string, mixed>|null null, solange das Konto aktiv ist oder nicht dazugehört */
+    private function deletionProps(User $user, User $actor): ?array
+    {
+        $due = AccountErasure::dueAt($user);
+        if ($due === null) {
+            return null;
+        }
+
+        return [
+            'due_on' => $due->copy()->timezone('Europe/Zurich')->toDateString(),
+            'block_reason' => AccountErasure::blockReason($user),
+            'second_person' => AccountErasure::needsSecondPerson($user),
+            'last_org_admin' => AuditHoldArea::isLastOrgAdmin($user),
+            'request' => AccountErasure::isRequested($user) ? $this->deletionRequestProps($user, $actor) : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function deletionRequestProps(User $user, User $actor): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'role_label' => User::ROLE_LABELS[$user->role] ?? $user->role,
+            'reference' => (string) $user->deletion_reference,
+            'requester_name' => User::query()->whereKey($user->deletion_requested_by_id)->value('name') ?? '–',
+            'expires_at' => AccountErasure::requestExpiresAt($user)?->toIso8601String(),
+            'last_org_admin' => AuditHoldArea::isLastOrgAdmin($user),
+            'block_reason' => $reason = AccountErasure::blockReason($user) ?? AccountErasure::confirmBlockReason($actor, $user),
+            'can_confirm' => $reason === null,
+            'is_own' => $actor->id === $user->deletion_requested_by_id,
+            'can_reject' => AccountErasure::canReject($actor, $user),
+        ];
     }
 
     public function resetTwoFactor(Request $request, User $user): RedirectResponse
@@ -247,6 +333,8 @@ class UserController extends Controller
             'ident_held' => $held[$user->id] ?? null,
             // Kennzeichen und Filter «Auskunft» in der Liste (#261, Nachweis 949); die Seite verlangt users.manage
             'subject_access' => $user->hasSubjectAccess(),
+            // seit der Frist gesperrt: löschen oder entsperren (#436)
+            'deletion_due' => AccountErasure::isDue($user),
             'last_login_on' => $user->last_login_on?->toDateString(),
         ];
     }

@@ -184,6 +184,11 @@ export default function UsersIndex({
                                                         : 'in Ident gesperrt'}
                                                 </span>
                                             ) : null}
+                                            {user.deletion_due ? (
+                                                <span className="block text-sm text-muted-foreground">
+                                                    Löschung prüfen
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                         <TableCell>
                                             {formatDate(user.last_login_on)}

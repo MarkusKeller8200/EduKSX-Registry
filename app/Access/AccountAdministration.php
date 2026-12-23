@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
-use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
@@ -58,7 +57,7 @@ final class AccountAdministration
             'role' => $role,
             'created_by_id' => $actor->id,
         ])->save();
-        LocalLogin::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role]);
+        AccountLog::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role]);
         $this->sendInvitation($user);
 
         return $user;
@@ -118,7 +117,7 @@ final class AccountAdministration
             'confirmed_at' => now(),
             'confirmed_by_id' => $actor->id,
         ])->save();
-        LocalLogin::log('account.created', $user->organization_id, self::actor($actor), [
+        AccountLog::log('account.created', $user->organization_id, self::actor($actor), [
             'user_id' => $user->id, 'role' => $role, 'municipality_id' => $municipality->id, 'via' => 'delivery_invitation',
         ]);
 
@@ -174,7 +173,7 @@ final class AccountAdministration
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
         }
         $target->forceFill(['password' => self::unusablePassword()])->save();
-        LocalLogin::log('password.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'via' => 'invitation']);
+        AccountLog::log('password.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'via' => 'invitation']);
         $this->sendInvitation($target);
     }
 
@@ -202,7 +201,7 @@ final class AccountAdministration
         if ($email !== $previous) {
             Mail::to($previous)->queue(new AccountNoticeMail('email_changed', $target->name));
             $this->endSessions($target);
-            LocalLogin::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+            AccountLog::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         }
     }
 
@@ -239,13 +238,17 @@ final class AccountAdministration
             if ($previous === 'admin') {
                 $this->denyLastAdmin($target, 'role', 'Das letzte aktive Konto mit Administration lässt sich nicht herabstufen.');
             }
+            // gleichzeitig bestätigter Rollenantrag: nicht mit der alten Rolle weiterrechnen (#436, Auflage 1340)
+            if (User::query()->whereKey($target->id)->lockForUpdate()->value('role') !== $previous) {
+                $this->deny('role', 'Die Rolle hat sich inzwischen geändert. Bitte die Seite neu laden.');
+            }
             $target->forceFill($changes)->save();
         });
         RoleRequests::expireOpenFor($target);
         if ($previous === 'admin') {
             RoleRequests::expireRequestedBy($target);
         }
-        LocalLogin::log('roles.changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'from' => $previous, 'to' => $role]);
+        AccountLog::log('roles.changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'from' => $previous, 'to' => $role]);
         Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role] ?? $role));
         $schoolHead = RoleRequests::schoolHeadAddress();
         if (in_array($previous, User::SENSITIVE_ROLES, true) && $schoolHead !== null && $schoolHead !== $target->email) {
@@ -276,7 +279,7 @@ final class AccountAdministration
         }
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
-        LocalLogin::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
     }
 
@@ -291,8 +294,12 @@ final class AccountAdministration
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
         }
-        $target->forceFill(['disabled_at' => null])->save();
-        LocalLogin::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        DB::transaction(function () use ($target): void {
+            // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            $target->forceFill(['disabled_at' => null])->save();
+        });
+        AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('enabled', $target->name));
     }
 
@@ -309,7 +316,7 @@ final class AccountAdministration
             'two_factor_last_step' => null,
         ])->save();
         $this->endSessions($target);
-        LocalLogin::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        AccountLog::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
         Mail::to($target->email)->queue(new AccountNoticeMail('mfa_reset', $target->name));
     }
 

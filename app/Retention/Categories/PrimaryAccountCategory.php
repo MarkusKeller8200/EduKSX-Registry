@@ -3,6 +3,7 @@
 namespace App\Retention\Categories;
 
 use App\Access\AccountDeletion;
+use App\Access\AccountLog;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\OrganizationRetentionCategory;
@@ -10,7 +11,6 @@ use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -135,7 +135,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     {
         $user->forceFill(['disabled_at' => now()])->save();
         self::endSessions($user);
-        SecurityLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention']);
+        AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention']);
     }
 
     private function erase(User $user): void

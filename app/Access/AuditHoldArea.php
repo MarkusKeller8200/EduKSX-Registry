@@ -8,9 +8,12 @@ use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Access\AuditHolds;
 use EduKSX\Core\Access\LastOrgAdminSuspended;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View as ViewFactory;
 use Illuminate\View\View;
@@ -64,6 +67,39 @@ final class AuditHoldArea
             ->whereIn('state', [Assignments::REQUESTED, Assignments::ACTIVE, Assignments::SUSPENDED])->exists();
     }
 
+    /** Hatte das Konto seit diesem Zeitpunkt eine wirksame oder beantragte Zuweisung, auch eine inzwischen beendete? (#436) */
+    public static function assignedSince(User $user, Carbon $since): bool
+    {
+        $before = $since->copy()->utc()->toDateTimeString();
+
+        return config('eduksx.access_admin.enabled') === true && DB::table('access_assignments')
+            ->where('organization_id', $user->organization_id)->where('subject', $user->id)->where('state', '!=', Assignments::REJECTED)
+            ->where(fn (Builder $q) => $q->whereNull('ended_at')->orWhere('ended_at', '>=', $before))
+            ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $before))->exists();
+    }
+
+    /** Hatte dieses Konto als einziges die Verwaltung der Zuweisungen (`org_admin`)? Vor der Löschung melden (#436, 1297). */
+    public static function isLastOrgAdmin(User $user): bool
+    {
+        if (! AccessAdmin::available()) {
+            return false;
+        }
+
+        return DB::table('access_assignments')->where('organization_id', $user->organization_id)->where('subject', $user->id)
+            ->where('function_role', Assignments::ORG_ADMIN)->whereIn('state', [Assignments::ACTIVE, Assignments::SUSPENDED])->exists()
+            && DB::transaction(fn (): int => Assignments::others($user->organization_id, '', [Assignments::ORG_ADMIN])) === 0;
+    }
+
+    /**
+     * Offener Antrag auf einen Halt, den das Konto gestellt hat oder der es nennt: Die Löschung würde ihn verwerfen (#436).
+     * Anträge auf Verlängern oder Aufheben nennen nur den Halt; dessen Einträge bleiben ohnehin geschützt (1285).
+     */
+    public static function hasOpenHoldRequest(User $user): bool
+    {
+        return DB::table(AuditHolds::TABLE)->where('state', 'open')->get(['requested_by_id', 'payload'])
+            ->contains(fn (object $row): bool => str_contains(strtolower($row->requested_by_id.' '.$row->payload), strtolower($user->id)));
+    }
+
     /**
      * Konto gesperrt: Seine Zuweisungen ruhen ab sofort, offene Anträge dieser Person lassen sich nicht mehr bestätigen.
      * Das Entsperren in der Registry hebt das nicht auf; das tut eine andere berechtigte Person unter «Zuweisungen».
@@ -82,7 +118,7 @@ final class AuditHoldArea
                 }
             }
             AccessState::record($user->organization_id, AccessState::ACCOUNT, 'locked', $user->id);
-            SecurityLog::record('access.account.suspended', $user->organization_id, ['account' => $user->id, 'via' => 'account_disabled']);
+            AccountLog::record('access.account.suspended', $user->organization_id, ['user_id' => $user->id, 'via' => 'account_disabled']);
             if ($last !== null) {
                 SecurityLog::record('access.assignment.last_admin_suspended', $user->organization_id, ['assignment_id' => $last]);
             }

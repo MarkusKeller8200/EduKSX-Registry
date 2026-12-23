@@ -67,7 +67,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Herkunftsland andererseits haben je ein eigenes Lese- und Exportrecht. Nur Sekretariat und Administration bzw. die
   Schulverwaltung für Lernende sehen sie; «Bearbeiten», Schulleitung, Sonderpädagogik und «Lesen» verlieren sie sofort, auch im
   bisherigen Rollenmodell. Die Auskunft nennt, was fehlt. Das Übertrittsformular bleibt vorerst wie bisher
-  (EduKSX-Architektur #368). Wo das Manifest freigegeben ist, braucht es eine neue Freigabe. Keine Migration. Auflage 1419.
+  (EduKSX-Architektur #368). Die Aufenthaltsbewilligung steht in den Importdateien nicht mehr und in der Auskunft vorerst unter
+  «Herkunft». Wo das Manifest freigegeben ist, braucht es eine neue Freigabe. Keine Migration. Auflagen 1419, 1425–1427.
 - **Excel-Import (OpenSpout 5.16.2):** Eine präparierte Datei konnte beim Einlesen den Speicher füllen (GHSA-84qc-g7hh-cwgg).
 - **Sicherheitsprotokoll mit Fristen je Kategorie (#410):** Einträge zu Rollen, Freigaben, Anlegen und Sperren von
   Konten bleiben 5 Jahre, alle anderen wie bisher 365 Tage. Abgelaufene Einträge werden zur leeren Hülle, die Kette

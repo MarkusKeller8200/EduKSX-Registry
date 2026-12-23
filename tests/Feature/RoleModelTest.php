@@ -307,7 +307,7 @@ final class RoleModelTest extends TestCase
         config(['registry.accounts.school_head_email' => 'schulleitung@schule.example']);
         $this->assertSame([], RoleModel::blockers());
         app()->detectEnvironment(fn (): string => 'production');
-        $this->assertSame(['In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.', 'Auflagen vor der Freigabe der Rechte sind offen (1349, 1352, 1357).'], RoleModel::blockers());
+        $this->assertSame(['In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.', 'Auflagen vor der Freigabe der Rechte sind offen (1349, 1352, 1357, 1420, 1421, 1422, 1423, 1424).'], RoleModel::blockers());
         $this->assertFalse(Gate::forUser($user)->allows('transition_rounds.read'));
         $this->assertContains('error', array_column(RoleModel::checks(), 'status'));
     }

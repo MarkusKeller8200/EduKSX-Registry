@@ -21,6 +21,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
@@ -778,6 +779,35 @@ final class SubjectAccessTest extends TestCase
         $json = json_decode($files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($json);
         $this->assertContains(SubjectAccessReport::COPIES_FORM_OMITTED, $json['notices']);
+    }
+
+    /** RS7 (1419, 1425): Sprache und Herkunft stehen je in ihrer Gruppe; ohne Recht fehlen sie, und die Auskunft nennt das. */
+    public function test_sprache_und_herkunft_je_gruppe_nur_mit_recht(): void
+    {
+        $this->student->forceFill(['nationality_code' => 'PT', 'first_language_code' => 'pt'])->save();
+        $detail = TransitionStudentDetail::query()->firstOrNew(['transition_student_id' => $this->student->id]);
+        $detail->forceFill(['personal' => ['colloquial_language' => 'MERK-UMGANG', 'first_language_text' => 'MERK-ERST', 'nationality_text' => 'MERK-NATION',
+            'place_of_origin' => 'MERK-HEIMAT', 'origin_country' => 'MERK-LAND', 'residence_permit' => 'MERK-AUFENTHALT', 'image_use' => 'MERK-BILD']])->save();
+        $groups = ['languages' => ['MERK-UMGANG', 'MERK-ERST'], 'origins' => ['MERK-NATION', 'MERK-HEIMAT', 'MERK-LAND', 'MERK-AUFENTHALT']];
+
+        $this->signInWithSubjectAccess('secretariat');
+        $full = $this->decode($this->post($this->url(), $this->valid())->assertOk());
+        foreach ($groups as $group => $marks) {
+            foreach ($marks as $mark) {
+                $holders = array_column(array_filter($full['categories'], fn (array $category): bool => str_contains((string) json_encode($category), $mark)), 'key');
+                $this->assertSame([$group], $holders, $mark);
+            }
+        }
+
+        $this->signInWithSubjectAccess('school_head');
+        $json = $this->decode($this->post($this->url(), $this->valid())->assertOk());
+        $text = (string) json_encode($json);
+        $this->assertStringContainsString('MERK-BILD', $text);
+        foreach (array_merge(...array_values($groups)) as $mark) {
+            $this->assertStringNotContainsString($mark, $text);
+        }
+        $status = array_column($json['categories'], 'status', 'key');
+        $this->assertSame(['omitted', 'omitted'], [$status['languages'], $status['origins']]);
     }
 
     /** Neues Rollenmodell (Auflage 1359): Ohne Angaben kein Eintrag; ohne Protokoll keine Auskunft statt einer unvollständigen. */

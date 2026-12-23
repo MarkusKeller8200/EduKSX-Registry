@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
@@ -49,7 +50,7 @@ final class EscolaImportFileTest extends TestCase
             'transition_student_id' => $this->student->id,
             'gender' => 'female',
             'isr' => 'no',
-            'personal' => ['nationality_text' => 'Schweiz', 'call_name' => 'Zoe', 'emergency1_phone' => '000 000 00 01', 'emergency1_person' => 'Erfunden Gotte', 'moved_in_on' => '2020-08-01', 'unbekannt' => 'GEHEIM-NICHT-EXPORTIEREN'],
+            'personal' => ['nationality_text' => 'Schweiz', 'call_name' => 'Zoe', 'emergency1_phone' => '000 000 00 01', 'emergency1_person' => 'Erfunden Gotte', 'moved_in_on' => '2020-08-01', 'residence_permit' => 'GEHEIM-AUFENTHALT', 'unbekannt' => 'GEHEIM-NICHT-EXPORTIEREN'],
             'schooling' => ['curriculum' => 'Lehrplan 21', 'division' => 'PRIMAR-ABTEILUNG'],
             'special' => ['religion' => 'erfunden-konfession', 'allergies' => 'Erfundene Allergie', 'medication' => 'Erfundenes Medikament', 'remarks' => 'Erfundene K5-Bemerkung', 'no_pork' => 'yes', 'complaints' => '=SUMME(A1)'],
         ]);
@@ -157,11 +158,14 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame(0, DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->count());
     }
 
-    /** Auflage 1347: der Export allein genügt nicht, die Dateien enthalten die AHV-Nummer. */
-    public function test_ohne_eigenes_recht_fuer_die_ahv_nummer_keine_datei(): void
+    /** Auflagen 1347 und 1351: der Export allein genügt nicht, die Dateien enthalten AHV-Nummer, Sprache und Herkunft. */
+    #[TestWith(['transition_students.export_ahv_sensitive'])]
+    #[TestWith(['student_languages.export_protected'])]
+    #[TestWith(['student_origins.export_protected'])]
+    public function test_ohne_eigenes_recht_keine_datei(string $missing): void
     {
         $roles = (array) config('eduksx.access.roles.admin');
-        config(['eduksx.access.roles.admin' => array_values(array_diff($roles, ['transition_students.export_ahv_sensitive']))]);
+        config(['eduksx.access.roles.admin' => array_values(array_diff($roles, [$missing]))]);
         $this->signIn('admin');
         $this->get($this->url('escola'))->assertForbidden();
         $this->get($this->url('cmi'))->assertForbidden();
@@ -246,7 +250,7 @@ final class EscolaImportFileTest extends TestCase
         $this->assertNotSame($z['Registry-ID'], $rows[0]['Registry-ID']);
 
         // nie: Bemerkung der Zuteilung, unbekannte Felder der Details, Abteilung der Primar, nicht eintretend
-        foreach ([self::REMARK, 'GEHEIM-NICHT-EXPORTIEREN', 'PRIMAR-ABTEILUNG', 'Weggezogen', 'Fremdklasse'] as $marker) {
+        foreach ([self::REMARK, 'GEHEIM-NICHT-EXPORTIEREN', 'GEHEIM-AUFENTHALT', 'PRIMAR-ABTEILUNG', 'Weggezogen', 'Fremdklasse'] as $marker) {
             $this->assertStringNotContainsString($marker, $content);
         }
     }

@@ -58,7 +58,7 @@ final class EscolaBatch
         'nothing_planned' => 'Kein Kind ist für den Sammellauf bereit.',
         'nothing_to_transfer' => 'Der Probelauf ist für kein Kind gelungen. Es gibt nichts zu übertragen.',
         'busy' => 'Für dieses Kind läuft gerade eine Übertragung.',
-        'form_right_missing' => 'Für das Formular fehlt das Recht «Nationalität und Erstsprache lesen» – nicht übertragen.',
+        'form_right_missing' => 'Für das Formular fehlt das Recht «Übertrittsformular mit Nationalität und Erstsprache öffnen» – nicht übertragen.',
     ];
 
     /** Zähler je Phase (nur Zahlen, für das Sicherheitsprotokoll). */

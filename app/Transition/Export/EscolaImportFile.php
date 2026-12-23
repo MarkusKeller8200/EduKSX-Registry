@@ -254,7 +254,7 @@ final class EscolaImportFile
             'colloquial_language' => $p('colloquial_language'),
             'origin_country' => $p('origin_country'),
             'place_of_origin' => $p('place_of_origin'),
-            'residence_permit' => $p('residence_permit'),
+            'residence_permit' => null,   // wird nicht weitergegeben (RS7, 1427): die Spalte der Vorlage bleibt leer
             'moved_in_on' => self::date($p('moved_in_on')),
             'image_use' => $p('image_use'),
             'emergency1_phone' => $p('emergency1_phone'),

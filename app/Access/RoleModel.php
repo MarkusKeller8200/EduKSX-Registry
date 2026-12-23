@@ -70,9 +70,14 @@ final class RoleModel
      * es eine Freigabe nur auf Umgebungen ohne echte Daten ({@see self::releaseBlocked()}); dort steht der Hinweis.
      */
     private const OPEN_BEFORE_RELEASE = [
-        '1349' => 'Nationalität und Erstsprache: Bedarf je Rolle belegen oder in zwei Rechte teilen.',
+        '1349' => 'Sprache und Herkunft nach Zweck trennen (Lesen und Ausgeben umgesetzt, Import und Formular offen).',
         '1352' => 'Import: eigene Rechte für die AHV-Nummer und die Felder mit erhöhtem Schutz oder eine begründete Ausnahme.',
         '1357' => 'Primar-Maske: Nationalität und Erstsprache regeln.',
+        '1420' => 'Import: Spalten ohne Schreibrecht vor dem Speichern verwerfen.',
+        '1421' => 'Primarverwaltung: nur selbst erfasste Werte, nur bis zum Abschluss der Lieferung.',
+        '1422' => 'Übertrittsformular mit Nationalität und Erstsprache: Ausnahme in EduKSX-Architektur (#368).',
+        '1423' => 'AHV-Nummer bei der Klassenlehrperson: Zweck, Anzeige und Protokoll regeln.',
+        '1424' => 'Aufenthaltsbewilligung: gespeicherte Werte zählen und löschen.',
     ];
 
     /** Geltungsbereich «Abgebende Schulgemeinde» des Core */

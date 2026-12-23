@@ -340,8 +340,9 @@ export default function ImportPreview({
             {summary.warnings > 0 ? (
                 <Alert variant="warning">
                     {summary.warnings} Zeilen mit Hinweisen (z. B. Prüfziffer
-                    der AHV-Nummer). Sie werden übernommen; die
-                    Klassenlehrperson prüft die Personalien.
+                    der AHV-Nummer). Sie werden übernommen. Die
+                    Klassenlehrperson prüft die Personalien, die AHV-Nummer das
+                    Sekretariat auf der Seite des Kindes.
                 </Alert>
             ) : null}
             {summary.bista_incomplete > 0 ? (

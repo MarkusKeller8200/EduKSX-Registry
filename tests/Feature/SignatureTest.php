@@ -162,14 +162,14 @@ final class SignatureTest extends TestCase
     {
         $spy = new class extends FormPdf
         {
-            /** @var list<bool> */
+            /** @var list<string|null> */
             public array $ssn = [];
 
-            public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true): string
+            public function formBytes(TransitionStudent $student, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true, bool $withOrigin = true): string
             {
-                $this->ssn[] = $withSocialSecurityNumber;
+                $this->ssn[] = $this->formValues($student)['social_security_number'];
 
-                return parent::formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite, $withProtected);
+                return parent::formBytes($student, $withPersonal, $withOnsite, $withProtected, $withOrigin);
             }
         };
         $this->app->instance(FormPdf::class, $spy);
@@ -178,7 +178,7 @@ final class SignatureTest extends TestCase
         $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
 
         // Auflage 148: Formular ohne AHV-Nummer, Titel neutral, Referenz ist Zufall und nicht die ID des Kindes
-        $this->assertSame([false], $spy->ssn);
+        $this->assertSame([null], $spy->ssn);
         foreach ($this->fake->created as $document) {
             $this->assertStringStartsWith('%PDF-', $document->pdf);
             $this->assertStringNotContainsString('Bärtschi', $document->title);

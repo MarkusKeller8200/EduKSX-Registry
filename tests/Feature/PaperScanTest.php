@@ -179,7 +179,7 @@ final class PaperScanTest extends TestCase
     {
         $student = $this->prepared();
         $pdf = app(FormPdf::class);
-        $pdf->formBytes($student, true);
+        $pdf->formBytes($student);
         $pdf->placementDecisionBytes($student, 1);
         $form = $this->code('formular');
         $first = $this->code('ze1');
@@ -295,7 +295,7 @@ final class PaperScanTest extends TestCase
         $student = $this->prepared();
         $pdf = app(FormPdf::class);
         $pdf->specialNeedsBytes($student);
-        $pdf->formBytes($student, true);
+        $pdf->formBytes($student);
         $this->signIn('admin');
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('rueckseite')], ['page' => 2, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
         $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
@@ -324,7 +324,7 @@ final class PaperScanTest extends TestCase
     {
         $student = $this->prepared();
         $pdf = app(FormPdf::class);
-        $pdf->formBytes($student, true);
+        $pdf->formBytes($student);
         $this->signIn('admin');
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
         $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();

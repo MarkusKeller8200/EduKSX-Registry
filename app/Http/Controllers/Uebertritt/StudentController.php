@@ -33,12 +33,14 @@ use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\SchoolModel;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
-use EduKSX\Core\Data\SocialSecurityNumberRule;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -66,9 +68,7 @@ class StudentController extends Controller
         $form = $student->form;
         $deadline = Deadline::forStudent($student);
         $model = SchoolModel::fromRound($student->round);
-        if ($student->social_security_number !== null) {
-            ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
-        }
+        $origin = TransitionFormService::originOpen($student);
         ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
 
         return Inertia::render('uebertritt/kind', [
@@ -108,14 +108,20 @@ class StudentController extends Controller
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'born_on' => $student->born_on->toDateString(),
-                'social_security_number' => $student->social_security_number ?? '',
-                'nationality_code' => $student->nationality_code ?? '',
+                // Herkunft nur bis zum Abschluss der Klasse (DB-Standard RS10, Auflage 1422)
+                'nationality_code' => $origin ? ($student->nationality_code ?? '') : '',
                 'first_language_code' => $student->first_language_code ?? '',
                 'street_address' => $student->street_address ?? '',
                 'postal_code' => $student->postal_code ?? '',
                 'locality' => $student->locality ?? '',
                 'phone' => $student->phone ?? '',
                 'reviewed' => $student->personal_data_reviewed_at !== null,
+            ],
+            'origin_visible' => $origin,
+            // AHV-Nummer (DB-Standard RS11, Auflage 1423): nur ob sie fehlt, nie der Wert
+            'social_security_number' => [
+                'recorded' => self::hasSocialSecurityNumber($student),
+                'editable' => ! self::hasSocialSecurityNumber($student) && self::socialSecurityNumberOpen($student),
             ],
             // Schritt «Daten prüfen» (#193): Vermerk «Mit den Eltern geprüft», nur Zeitpunkt (Auflage 602)
             'data_checked' => $form?->data_checked_at !== null,
@@ -227,11 +233,11 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round)), [], ['personal.social_security_number' => 'AHV-Nummer']);
+        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round)));
         $personal = (array) ($data['personal'] ?? []);
-        if (is_string($personal['social_security_number'] ?? null) && $personal['social_security_number'] !== '') {
-            // Schreibweise 756.1234.5678.97; eine falsche Prüfziffer wird gespeichert, sperrt aber den Abschluss (#161)
-            $personal['social_security_number'] = SocialSecurityNumber::format($personal['social_security_number']);
+        if (! TransitionFormService::originOpen($student)) {
+            // nicht angezeigt, also auch nicht überschreiben
+            unset($personal['nationality_code']);
         }
         $data['personal'] = $personal;
         try {
@@ -241,6 +247,44 @@ class StudentController extends Controller
         }
 
         return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.');
+    }
+
+    /**
+     * Fehlende AHV-Nummer nachtragen (DB-Standard RS11, Auflage 1423): eigene Klasse, nur in ein leeres Feld, bis zum Abschluss der
+     * Klasse. Antwort, Meldung und Protokoll nennen weder den Wert noch, ob er schon bei einem anderen Kind steht.
+     */
+    public function recordSocialSecurityNumber(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $this->authorizeStudent($request, $student);
+        $value = $request->input('social_security_number');
+        if (! is_string($value) || mb_strlen($value) > 40 || SocialSecurityNumber::problem(trim($value)) !== null) {
+            throw ValidationException::withMessages(['social_security_number' => 'Die AHV-Nummer ist ungültig. Bitte die Eingabe kontrollieren.']);
+        }
+        DB::transaction(function () use ($request, $student, $value): void {
+            $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->firstOrFail();
+            $this->authorizeStudent($request, $fresh);
+            if (! self::socialSecurityNumberOpen($fresh)) {
+                throw ValidationException::withMessages(['social_security_number' => 'Die Erfassung ist abgeschlossen. Die AHV-Nummer ergänzt die Schulverwaltung.']);
+            }
+            if (self::hasSocialSecurityNumber($fresh)) {
+                throw ValidationException::withMessages(['social_security_number' => 'Die AHV-Nummer ist schon erfasst. Eine Korrektur macht die Schulverwaltung.']);
+            }
+            $fresh->forceFill(['social_security_number' => SocialSecurityNumber::format(trim($value))])->save();
+            SecurityLog::record('social_security_numbers.recorded', $fresh->organization_id, ['student_id' => $fresh->id],
+                actor: new Actor('access_link', TransitionSession::link($request)->id));
+        });
+
+        return back()->with('status', 'AHV-Nummer gespeichert. Sie wird hier nicht mehr angezeigt.');
+    }
+
+    private static function hasSocialSecurityNumber(TransitionStudent $student): bool
+    {
+        return trim((string) $student->social_security_number) !== '';
+    }
+
+    private static function socialSecurityNumberOpen(TransitionStudent $student): bool
+    {
+        return TransitionFormService::originOpen($student) && ! Deadline::passed(Deadline::forStudent($student));
     }
 
     public function submit(Request $request, TransitionStudent $student): RedirectResponse
@@ -265,12 +309,9 @@ class StudentController extends Controller
         // ohne Formular der Sekundarschule (#124, M6) gibt es kein PDF davon; 404 ohne Hinweis (Auflage 332)
         abort_unless(SchoolModel::schoolFormFor($student), 404);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
-        if ($student->social_security_number !== null) {
-            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
-        }
 
         // Unterschriften vor Ort (#201, Auflage 607) nach Ablauf der Frist nicht mehr an die KLP
-        return $pdf->form($student, true, true, ! Deadline::passed(Deadline::forStudent($student)));
+        return $pdf->form($student, true, ! Deadline::passed(Deadline::forStudent($student)), withOrigin: TransitionFormService::originOpen($student));
     }
 
     /**
@@ -441,8 +482,8 @@ class StudentController extends Controller
             'personal.family_name' => ['required', 'string', 'max:100'],
             'personal.given_name' => ['required', 'string', 'max:100'],
             'personal.born_on' => ['required', 'date_format:Y-m-d'],
-            // AHV-Nummer (#161, Core): Format Pflicht; die Prüfziffer prüft der Abschluss (TransitionFormService::missing)
-            'personal.social_security_number' => ['nullable', 'string', new SocialSecurityNumberRule(checkDigit: false)],
+            // nie über das Formular (RS11); eigener Endpunkt recordSocialSecurityNumber()
+            'personal.social_security_number' => ['prohibited'],
             'personal.nationality_code' => ['nullable', 'string', 'regex:/^[A-Za-z]{2}$/'],
             'personal.first_language_code' => ['nullable', 'string', 'regex:/^[A-Za-z]{2,3}$/'],
             'personal.street_address' => ['nullable', 'string', 'max:200'],

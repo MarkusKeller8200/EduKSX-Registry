@@ -127,7 +127,7 @@ final class OnsiteSignatureTest extends TestCase
     {
         $student = $this->submittedWithSecondTalk();
         $pdf = app(FormPdf::class);
-        $imagesBefore = self::images($pdf->formBytes($student, false));
+        $imagesBefore = self::images($pdf->formBytes($student));
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
 
@@ -157,7 +157,7 @@ final class OnsiteSignatureTest extends TestCase
         $this->assertNotNull(OnsiteSignatures::completedAt($student, 'formular'));
 
         // alle fünf Bilder im PDF
-        $this->assertSame($imagesBefore + 5, self::images($pdf->formBytes($student, false)));
+        $this->assertSame($imagesBefore + 5, self::images($pdf->formBytes($student)));
         // Protokoll ohne Namen
         $events = DB::table('security_events')->where('action', 'signatures.onsite_signed')->pluck('details')->implode(' ');
         $this->assertStringNotContainsString('Erfundene', $events);
@@ -284,7 +284,7 @@ final class OnsiteSignatureTest extends TestCase
     {
         $student = $this->submitted();
         $pdf = app(FormPdf::class);
-        $before = $pdf->formBytes($student, false);
+        $before = $pdf->formBytes($student);
         $imagesBefore = self::images($before);
         $code = DocumentCode::query()->where('document', 'formular')->sole()->code;
 
@@ -293,13 +293,13 @@ final class OnsiteSignatureTest extends TestCase
         $this->sign('formular', 'teacher', ['method' => 'typed', 'image' => null, 'typed_name' => 'Klara Lehrperson'])->assertSessionHasNoErrors();
 
         // ein Bild (Erziehungsberechtigte), der eingetippte Name als Text
-        $after = $pdf->formBytes(TransitionStudent::query()->findOrFail($this->student->id), false);
+        $after = $pdf->formBytes(TransitionStudent::query()->findOrFail($this->student->id));
         $this->assertSame($imagesBefore + 1, self::images($after));
         // Stand des Dokumentcodes ohne Unterschriften: kein neuer Code
         $this->assertSame(1, DocumentCode::query()->where('document', 'formular')->count());
         $this->assertSame($code, DocumentCode::query()->where('document', 'formular')->sole()->code);
         // PDF für Deepsign ohne Unterschriften vor Ort
-        $this->assertSame($imagesBefore, self::images($pdf->formBytes(TransitionStudent::query()->findOrFail($this->student->id), false, true, false)));
+        $this->assertSame($imagesBefore, self::images($pdf->formBytes(TransitionStudent::query()->findOrFail($this->student->id), true, false)));
 
         // Verwaltung: mit read_personal im PDF, ohne read_personal nicht (wie die Personalien, Auflage 607)
         $this->signIn('school_head');

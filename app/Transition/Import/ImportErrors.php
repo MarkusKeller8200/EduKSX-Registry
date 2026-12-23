@@ -19,7 +19,7 @@ final class ImportErrors
         'born_on.invalid' => 'Geburtsdatum ist kein gültiges Datum (TT.MM.JJJJ).',
         'born_on.implausible' => 'Geburtsdatum passt nicht zur 6. Klasse dieser Einschulung.',
         'social_security_number.invalid' => 'Hinweis: AHV-Nummer hat nicht das Format 756.xxxx.xxxx.xx und wird nicht übernommen (BISTA).',
-        'social_security_number.check_digit' => 'Hinweis: Prüfziffer der AHV-Nummer stimmt nicht; bitte von der Klassenlehrperson prüfen lassen.',
+        'social_security_number.check_digit' => 'Hinweis: Prüfziffer der AHV-Nummer stimmt nicht; bitte prüfen; korrigieren kann die Schulverwaltung.',
         'nationality_code.unmapped' => 'Hinweis: Nationalität ohne bekannten Ländercode; der Wortlaut wird übernommen (BISTA prüfen).',
         'first_language_code.unmapped' => 'Hinweis: Erstsprache ohne bekannten Sprachcode; der Wortlaut wird übernommen (BISTA prüfen).',
         'isr.interpreted' => 'Hinweis: ISR-Angabe als «ja» gelesen; bitte prüfen.',

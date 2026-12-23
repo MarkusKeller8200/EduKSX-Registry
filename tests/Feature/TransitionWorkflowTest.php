@@ -44,7 +44,7 @@ final class TransitionWorkflowTest extends TestCase
             'lock_version' => $this->version(),
             'personal' => [
                 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
-                'social_security_number' => '', 'nationality_code' => 'CH', 'first_language_code' => 'de',
+                'nationality_code' => 'CH', 'first_language_code' => 'de',
                 'street_address' => 'Musterweg 1', 'postal_code' => '8000', 'locality' => 'Beispielstadt', 'phone' => '',
                 'reviewed' => true,
             ],

@@ -103,7 +103,7 @@ final class FormPdfTest extends TestCase
     public function test_formular_werte_und_pdf_ohne_kindernamen_in_metadaten(): void
     {
         $student = $this->studentWithDecisions();
-        $values = app(FormPdf::class)->formValues($student, false);
+        $values = app(FormPdf::class)->formValues($student);
 
         $this->assertSame('Bärtschi', $values['family_name']);
         $this->assertSame('12.03.2015', $values['born_on']);
@@ -117,7 +117,7 @@ final class FormPdfTest extends TestCase
         $this->assertNull($values['social_security_number']);
 
         foreach ([
-            app(FormPdf::class)->formBytes($student, true),
+            app(FormPdf::class)->formBytes($student),
             app(FormPdf::class)->specialNeedsBytes($student),
             app(FormPdf::class)->placementDecisionBytes($student, 1),
             app(FormPdf::class)->placementDecisionBytes($student, 2),
@@ -227,10 +227,10 @@ final class FormPdfTest extends TestCase
     {
         // Auflage 210: Kreuz nur aus «Rückseite ausgefüllt», gleich mit und ohne Massnahmen
         $student = $this->studentWithDecisions();
-        $with = app(FormPdf::class)->formValues($student, false)['special_needs_hint'];
+        $with = app(FormPdf::class)->formValues($student)['special_needs_hint'];
         TransitionMeasure::query()->where('transition_student_id', $student->id)->delete();
         $student->form?->forceFill(['disadvantage_compensation' => false, 'disadvantage_compensation_note' => null])->save();
-        $without = app(FormPdf::class)->formValues($student->refresh(), false)['special_needs_hint'];
+        $without = app(FormPdf::class)->formValues($student->refresh())['special_needs_hint'];
 
         $this->assertTrue($with);
         $this->assertSame($with, $without);
@@ -268,7 +268,7 @@ final class FormPdfTest extends TestCase
         $student->refresh();
 
         // U35: «auf dem Korrespondenzweg» statt Gesprächsdatum (Formular Sek Bülach und VSA-Formular ZE1)
-        $this->assertSame(FormPdf::CORRESPONDENCE, app(FormPdf::class)->formValues($student, false)['conversation_on']);
+        $this->assertSame(FormPdf::CORRESPONDENCE, app(FormPdf::class)->formValues($student)['conversation_on']);
         $ze1 = app(FormPdf::class)->placementDecisionValues($student, 1);
         $this->assertSame(FormPdf::CORRESPONDENCE, $ze1['conversation_on']);
         $this->assertNull($ze1['conversation_date']);

@@ -89,6 +89,15 @@ final class TransitionFormService
         };
     }
 
+    /**
+     * Sieht die Klassenlehrperson die Herkunft im Formular noch (DB-Standard RS10)? Bis zum Abschluss der Klasse; öffnet die
+     * Verwaltung ein Formular wieder, ist die Klasse wieder in Arbeit. Längste Frist: Ablauf des Zugangs.
+     */
+    public static function originOpen(TransitionStudent $student): bool
+    {
+        return $student->transitionClass()->value('status') !== ClassStatus::Submitted;
+    }
+
     /** Stand für die Konfliktprüfung; 0, solange es noch kein Formular gibt. */
     public static function version(TransitionStudent $student): int
     {
@@ -119,7 +128,7 @@ final class TransitionFormService
             /** @var array<string, mixed> $personal */
             $personal = (array) ($data['personal'] ?? []);
             $student->fill(array_intersect_key($personal, array_flip([
-                'family_name', 'given_name', 'born_on', 'social_security_number', 'nationality_code', 'first_language_code',
+                'family_name', 'given_name', 'born_on', 'nationality_code', 'first_language_code',
                 'street_address', 'postal_code', 'locality', 'phone',
             ])));
             $student->personal_data_reviewed_at = ($personal['reviewed'] ?? false) ? ($student->personal_data_reviewed_at ?? now()) : null;
@@ -217,12 +226,8 @@ final class TransitionFormService
         if ($student->personal_data_reviewed_at === null) {
             $missing['personal.reviewed'] = 'Bitte die Personalien prüfen und bestätigen.';
         }
-        // AHV-Nummer mit falscher Prüfziffer (#161, Entscheid Markus 09.12.2026): darf gespeichert und importiert werden,
-        // sperrt aber den Abschluss. Die Meldung nennt die Nummer nie (Auflage 39).
-        $ahvProblem = self::socialSecurityNumberProblem($student);
-        if ($ahvProblem !== null) {
-            $missing['personal.social_security_number'] = $ahvProblem;
-        }
+        // Die AHV-Nummer sperrt den Abschluss nicht mehr (RS11): Die Klassenlehrperson sieht und korrigiert sie nicht. Eine
+        // falsche Prüfziffer meldet die Seite des Kindes der Schulverwaltung.
         $model = SchoolModel::fromRound($student->round);
         if ($first?->division === null) {
             $missing['ze1.division'] = 'Bitte die Abteilung wählen ('.$model->divisionList().').';
@@ -268,7 +273,7 @@ final class TransitionFormService
 
     /**
      * Meldung zur AHV-Nummer des Kindes, wenn sie erfasst ist und Format oder Prüfziffer nicht stimmen (Prüfung aus
-     * eduksx/core, #161); sonst null. Eine leere AHV-Nummer sperrt den Abschluss nicht.
+     * eduksx/core, #161); sonst null. Nur für die Schulverwaltung mit Leserecht.
      */
     public static function socialSecurityNumberProblem(TransitionStudent $student): ?string
     {

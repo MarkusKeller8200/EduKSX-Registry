@@ -336,7 +336,7 @@ final class SignatureWorkflow
         $bytes = match (true) {
             $request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS => $this->pdf->specialNeedsBytes($student, false),
             $request->document_kind === SignatureRequest::KIND_SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2, false),
-            $schoolForm => $this->pdf->formBytes($student, false, true, false),
+            $schoolForm => $this->pdf->formBytes($student, true, false),
             default => $this->pdf->placementDecisionBytes($student, 1, false),
         };
         $token = bin2hex(random_bytes(32));

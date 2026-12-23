@@ -61,7 +61,7 @@ final class SpecialNeedsRequiredTest extends TestCase
             'lock_version' => $this->version(),
             'personal' => [
                 'family_name' => 'Bärtschi', 'given_name' => 'Zoë', 'born_on' => '2015-03-12',
-                'social_security_number' => '', 'nationality_code' => 'CH', 'first_language_code' => 'de',
+                'nationality_code' => 'CH', 'first_language_code' => 'de',
                 'street_address' => 'Musterweg 1', 'postal_code' => '8000', 'locality' => 'Beispielstadt', 'phone' => '',
                 'reviewed' => true,
             ],
@@ -212,8 +212,8 @@ final class SpecialNeedsRequiredTest extends TestCase
         TransitionForm::factory()->create(['transition_student_id' => $other->id])->forceFill(['submitted_at' => now()])->save();
         $pdf = app(FormPdf::class);
         $this->assertSame(
-            $pdf->formValues($other->refresh(), false)['special_needs_hint'],
-            $pdf->formValues($this->fresh(), false)['special_needs_hint'],
+            $pdf->formValues($other->refresh())['special_needs_hint'],
+            $pdf->formValues($this->fresh())['special_needs_hint'],
         );
     }
 

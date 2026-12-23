@@ -344,9 +344,12 @@ class TransitionClassController extends Controller
                 'file_note' => $d->stage === 2 ? $d->file_note : null,
             ])->values()->all();
         }
+        $view = StudentView::forUser($user, $student);
 
         return Inertia::render('verwaltung/kinder/show', [
-            'student' => StudentView::forUser($user, $student),
+            'student' => $view,
+            // AHV-Nummer erfassen, korrigieren, löschen (RS11): nur mit Schreibrecht; Hinweise nur mit Leserecht
+            'social_security_number' => SocialSecurityNumberController::props($user, $student, isset($view['social_security_number'])),
             'status' => $stage->value,
             'status_label' => $stage->label(),
             'decisions' => $decisions,
@@ -502,17 +505,13 @@ class TransitionClassController extends Controller
         }
         $user = $this->user($request);
         // nur prüfen, was im PDF steht: Jede erlaubte Prüfung zählt als Zugriff (#322)
-        $withSsn = $student->social_security_number !== null && AccountRights::grantedOrFail($user, 'transition_students.read_ahv_sensitive');
         $withPersonal = AccountRights::grantedOrFail($user, 'transition_students.read_personal');
         $withProtected = $withPersonal && ($student->nationality_code !== null || $student->first_language_code !== null)
             && AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id]);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
-        if ($withSsn) {
-            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
-        }
 
         // Unterschriften vor Ort (#201, Auflage 607) nur mit denselben Rechten wie die Personalien im PDF
-        return $pdf->form($student, $withSsn, $withPersonal, $withPersonal, true, $withProtected);
+        return $pdf->form($student, $withPersonal, $withPersonal, true, $withProtected);
     }
 
     /**

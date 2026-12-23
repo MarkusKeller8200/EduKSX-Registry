@@ -34,6 +34,8 @@ type Account = {
     admin: boolean;
     /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
     dormant: boolean;
+    /** Funktion steht in EduKSX-Ident und ist hier nicht bekannt (#433) */
+    ident: boolean;
     // nur bei «wartet auf Bestätigung» (Identität prüfen, Auflage 430)
     email?: string;
     function_title?: string | null;
@@ -346,6 +348,13 @@ export default function PrimaryOffices({
                                                                 {a.admin ? (
                                                                     <Badge variant="secondary">
                                                                         Admin
+                                                                    </Badge>
+                                                                ) : null}
+                                                                {a.ident ? (
+                                                                    <Badge variant="secondary">
+                                                                        Funktion
+                                                                        in
+                                                                        EduKSX-Ident
                                                                     </Badge>
                                                                 ) : null}
                                                             </span>

@@ -22,6 +22,7 @@ use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondTalkRequest;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionForm;
 use App\Models\User;
 use App\Support\Organization;
@@ -33,12 +34,15 @@ use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -417,6 +421,151 @@ final class IdentRolesTest extends TestCase
             $this->assertStringContainsString('EduKSX-Ident', $e->getMessage());
         }
         $this->assertSame($before, User::query()->count());
+    }
+
+    /** Primar-Konto, verknüpft; die Gemeinde trägt ihre Kennung der Plattform (#433). */
+    private function office(string $platform = '019a0000-0000-7000-8000-00000000000a'): User
+    {
+        $user = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => User::PRIMARY_OFFICE]);
+        $user->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create(['platform_id' => $platform])->id])->save();
+        $this->linkIdent($user);
+
+        return $user;
+    }
+
+    /** @param  array<string, string>  $scopes */
+    private function primaryRole(array $scopes, ?string $until = null, string ...$roles): void
+    {
+        $until ??= AccessFunctions::schoolYearEnd()->addDay()->utc()->format('Y-m-d\TH:i:s\Z');
+        $this->ident->roles = ['registry' => array_map(fn (string $role): array => ['role' => $role, 'scopes' => $scopes, 'inherited' => false, 'assignment' => (string) Str::uuid7(),
+            'source_role' => 'transition.administration_head'] + ($until !== '' ? ['valid_until' => $until] : []), $roles ?: ['primary_office', 'primary_staff_manager'])];
+    }
+
+    /** #433 P1, P2, P6: Anmeldung über Ident, Rechte nur in der eigenen Gemeinde. */
+    public function test_primar_konto_mit_funktion_fuer_die_eigene_gemeinde(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $this->primaryRole(['organization' => Organization::id(), 'sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+
+        $this->viaIdent()->assertRedirect(route('login.target'));
+        $this->get(route('login.target'))->assertRedirect(route('primar.index'));
+
+        $this->get('/primar')->assertOk();
+        $this->get('/primar/gemeinde')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('can_manage', true)->where('people.0.ident', false));
+        $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], array_keys(array_filter(RoleModel::map($user))));
+        $this->get('/verwaltung/einschulungen')->assertForbidden();
+        // mit dem Passwort angemeldet gilt nichts davon
+        $this->flushSession();
+        $this->login($user);
+        $this->get('/primar')->assertRedirect(route('ident.required'));
+        $this->assertNotContains(true, RoleModel::map($user));
+    }
+
+    /** #433 P2, P4, P5: Fremde, fehlende oder schulweite Gemeinde, falsche Funktion und zu spätes Ende geben keine Rechte. */
+    #[DataProvider('misfits')]
+    public function test_primar_konto_ohne_passende_funktion(?string $municipality, ?string $until, string ...$roles): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $this->primaryRole(['organization' => Organization::id()] + ($municipality !== null ? ['sending_organization' => $municipality] : []), $until, ...$roles);
+        $this->viaIdent();
+        $this->assertAuthenticatedAs($user);
+
+        $this->get(route('login.target'))->assertRedirect(route('ident.required'));
+        $this->get(route('ident.required'))->assertInertia(fn (AssertableInertia $page) => $page->where('reason', 'municipality'));
+        $this->assertNotContains(true, RoleModel::map($user));
+        $this->assertFalse(Gate::forUser($user)->allows('primary_deliveries.write'));
+        $this->assertFalse(Gate::forUser($user)->allows('transition_students.read_personal'));
+        $this->assertFalse(RoleModel::allowsRecords($user, 'transition_students.read_protected', [(string) Str::uuid7()]));
+        $this->assertFalse(Gate::forUser($user)->allows('roles.confirm'));
+        $this->assertFalse(AccountRights::isSchoolHead($user));
+        $this->get(route('login.target'));
+        $log = DB::table('security_events')->where('action', 'login.municipality_mismatch')->pluck('details');
+        $this->assertCount(1, $log);
+        $this->assertStringNotContainsString('019a0000', (string) $log[0]);
+    }
+
+    /** @return array<string, list<string|null>> */
+    public static function misfits(): array
+    {
+        $own = '019a0000-0000-7000-8000-00000000000a';
+
+        return [
+            'fremd' => ['019a0000-0000-7000-8000-00000000000b', null],
+            'schulweit' => [null, null],
+            'zu spät' => [$own, '2099-07-31T22:00:00Z'],
+            'unbefristet' => [$own, ''],
+            'Funktionen der Sek' => [$own, null, 'school_head', 'manager', 'approver'],
+        ];
+    }
+
+    /** Ohne Kennung an der Gemeinde, nach dem Archivieren und bei einem Konto der Sek gelten die Primar-Funktionen nie. */
+    public function test_primar_funktion_ohne_gemeinde(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $this->viaIdent();
+        $this->get('/primar')->assertOk();
+        SendingMunicipality::query()->update(['platform_id' => null]);
+        $this->get('/primar')->assertRedirect(route('ident.required'));
+        SendingMunicipality::query()->update(['platform_id' => '019a0000-0000-7000-8000-00000000000a', 'archived_at' => now()]);
+        $this->get('/primar')->assertRedirect(route('ident.required'));
+        $this->flushSession();
+        auth()->logout();
+        $user->delete();
+
+        $staff = $this->linked();
+        $this->primaryRole(['organization' => Organization::id()]);
+        $this->viaIdent();
+        $this->assertAuthenticatedAs($staff);
+        $this->get('/primar')->assertForbidden();
+        $this->assertNotContains(true, RoleModel::map($staff));
+    }
+
+    /** Ein veralteter Sperrstand sperrt nur die heiklen Rechte; die Gemeinde passt trotzdem. */
+    public function test_primar_konto_bei_veraltetem_sperrstand(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $this->viaIdent();
+        DB::table('access_states')->where('source', AccessState::IDENT)->update(['synced_at' => now()->utc()->subMinutes(5)]);
+
+        $this->get(route('login.target'))->assertRedirect(route('primar.index'));
+        $this->get('/primar')->assertOk();
+        $this->assertTrue(RoleModel::shows($user, 'primary_deliveries.write'));
+        $this->assertSame([], RoleModel::identRoles($user));
+        $this->assertFalse(DB::table('security_events')->where('action', 'login.municipality_mismatch')->exists());
+    }
+
+    /** Auflage 1403: Abgelehnt nennt das Protokoll den Datensatz und den wahren Grund, mit und ohne unpassenden Eintrag. */
+    public function test_abgelehnter_zugriff_nennt_datensatz_und_grund(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->role('reader', 'administration.pupils');
+        $this->viaIdent();
+        $last = fn (): array => (array) json_decode((string) DB::table('security_events')->where('details', 'like', '%read_protected%')->orderByDesc('id')->value('details'), true);
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $record = (string) Str::uuid7();
+        $this->assertFalse(RoleModel::allowsRecords($user, 'transition_students.read_protected', [$record]));
+        $this->assertStringContainsString($record, (string) json_encode($last()));
+
+        // der einzige Eintrag mit dem Recht passt nicht zum Konto
+        $this->flushSession();
+        auth()->logout();
+        DB::table('identity_links')->where('account_id', $user->id)->delete();
+        $primary = $this->office();
+        $this->primaryRole(['organization' => Organization::id(), 'sending_organization' => '019a0000-0000-7000-8000-00000000000a'], null, 'manager');
+        $this->viaIdent();
+        $this->assertAuthenticatedAs($primary);
+        $this->get('/primar')->assertRedirect(route('ident.required'));
+        Cache::flush();   // sonst zählt der Core gleiche Ablehnungen nur
+        $other = (string) Str::uuid7();
+        $this->assertFalse(RoleModel::allowsRecords($primary, 'transition_students.read_protected', [$other]));
+        $this->assertStringContainsString($other, (string) json_encode($last()));
     }
 
     /** R21: Das Notfallkonto wirkt gerade dann, wenn Ident ausfällt, und erhält auch neben Ident nur sein eigenes Recht. */

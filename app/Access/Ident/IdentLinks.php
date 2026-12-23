@@ -32,7 +32,7 @@ final class IdentLinks
     /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
     public static function visible(User $user): bool
     {
-        return (IdentLogin::enabled() && ! $user->isPrimaryOffice() && ! $user->is_test_persona) || IdentityLinks::isLinked($user->id)
+        return (IdentLogin::enabled() && ! $user->is_test_persona) || IdentityLinks::isLinked($user->id)
             || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists()
             || (RoleModel::active() && DormantAssignments::of($user->id) !== []);
     }
@@ -54,14 +54,15 @@ final class IdentLinks
 
     /**
      * Hat die letzte Änderung am Konto die Verknüpfung überholt (Auflagen 1301, 1302)? Neue E-Mail-Adresse, zweiter
-     * Faktor zurückgesetzt oder Wechsel in die Primar-Verwaltung. Damit löst die Administration auch die Verknüpfung
+     * Faktor zurückgesetzt, Wechsel in die Primar-Verwaltung oder zurück, andere Gemeinde (#433). Damit löst die Administration auch die Verknüpfung
      * eines verlorenen Kontos bei Ident; bei geschützten Konten nur der Befehl mit Auftragsreferenz.
      */
     public static function outdated(User $user): bool
     {
         return $user->wasChanged('email')
             || ($user->wasChanged('two_factor_confirmed_at') && $user->two_factor_confirmed_at === null)
-            || ($user->wasChanged('role') && $user->isPrimaryOffice());
+            || $user->wasChanged('sending_municipality_id')
+            || ($user->wasChanged('role') && $user->isPrimaryOffice() !== in_array($user->getOriginal('role'), User::PRIMARY_OFFICE_ROLES, true));
     }
 
     /**
@@ -109,7 +110,7 @@ final class IdentLinks
     public static function managed(User $manager, User $target): ?array
     {
         $state = self::state($target);
-        if (! IdentLogin::enabled() || (($target->isPrimaryOffice() || $target->is_test_persona) && $state['linked_at'] === null && $state['blocked_at'] === null)) {
+        if (! IdentLogin::enabled() || ($target->is_test_persona && $state['linked_at'] === null && $state['blocked_at'] === null)) {
             return null;
         }
 
@@ -126,7 +127,6 @@ final class IdentLinks
             ! AccountRights::has($manager, 'users.manage') => 'Dafür fehlt Ihnen das Recht.',
             $manager->is($target) && $target->hasProtectedRights() => 'Eigenes, geschütztes Konto: Eine neue Verknüpfung gibt nur der Betrieb frei, per Befehl mit Auftragsreferenz (registry:ident-freigeben). Selbst lösen können Sie im Personenmenü.',
             $manager->is($target) => 'Beim eigenen Konto löst und gibt frei nur eine andere Person der Administration. Selbst lösen können Sie im Personenmenü.',
-            $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde melden sich nicht mit EduKSX-Ident an.',
             $target->hasProtectedRights() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
             $target->ident_held === IdentHeld::DELETE => 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Bitte zuerst unter «Löschen» entscheiden.',
             default => TestMode::denial($manager, $target, 'two_factor'),

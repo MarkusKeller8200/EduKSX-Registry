@@ -241,9 +241,9 @@ export default function SchoolShow({
                     description="Plattform-ID, Reihenfolge in Listen und Archiv."
                 >
                     <Field
-                        label="Plattform-ID (Connect)"
+                        label="Plattform-ID"
                         error={form.errors.platform_id}
-                        hint="Leer lassen, bis EduKSX-Connect die Gemeinde führt."
+                        hint="Kennung der Gemeinde in EduKSX-Connect und EduKSX-Ident. Ohne sie gelten Funktionen aus EduKSX-Ident für diese Gemeinde nicht."
                     >
                         <Input
                             value={form.data.platform_id}

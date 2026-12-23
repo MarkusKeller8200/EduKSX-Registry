@@ -157,8 +157,14 @@ final class AccountRights
         return RoleModel::returned() ? $query->whereKeyNot((clone $query)->get()->filter(fn (User $user): bool => RoleModel::dormant($user))->modelKeys()) : $query;
     }
 
+    /** Leitung der Primar-Verwaltung; bei einem verknüpften Konto zählt nur dessen eigene Sitzung (#433 P6). */
     public static function isPrimaryAdministrator(User $user): bool
     {
+        $roles = RoleModel::identRoles($user);
+        if ($roles !== null) {
+            return in_array('primary_staff_manager', $roles, true);
+        }
+
         return RoleModel::active() ? $user->isPrimaryOffice() && in_array($user->id, AccessFunctions::holders(self::PRIMARY_HEAD), true) : $user->role === User::PRIMARY_OFFICE_ADMIN && ! RoleModel::dormant($user);
     }
 

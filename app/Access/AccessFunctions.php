@@ -34,7 +34,7 @@ final class AccessFunctions
     private const PLAIN = ['administration.clerk', ...self::PRIMARY];
 
     /** Rollen im Modul, deren Rechte an die eigene Gemeinde gebunden sind. */
-    private const PRIMARY_ROLES = ['primary_office', 'primary_staff_manager'];
+    public const PRIMARY_ROLES = ['primary_office', 'primary_staff_manager'];
 
     /** Genehmigen als zweite Person, ohne selbst zu vergeben (1368). */
     private const APPROVERS = ['board.president', 'governance.data_owner'];

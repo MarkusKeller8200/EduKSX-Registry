@@ -18,7 +18,7 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | R2 | Daten vom Anbieter | Anbieterart `generic`, Scope nur `openid`. In `identity_links` stehen Aussteller, Subjekt, Konto-ID und Zeitpunkt der Verknüpfung; keine E-Mail-Adresse, kein Name, kein Token | Im Test |
 | R3 | Verknüpfen | Nur auf dem Weg über die Anmeldeseite: zuerst bei Ident anmelden, dann einmal E-Mail, Passwort **und** Code des zweiten Faktors der Registry. Fehlversuche zählen gemeinsam mit der Anmeldeseite. Neue E-Mail-Adresse oder zurückgesetzter zweiter Faktor lösen die Verknüpfung. Eine gleiche E-Mail-Adresse verknüpft nie. Danach Hinweis per Mail an die Adresse des Kontos | Im Test |
 | R4 | Neue Konten | Keine: ohne bestehendes Konto entsteht kein Datensatz (#432) | Im Test |
-| R5 | Ausgenommen | Konten der Primar-Verwaltung (#433), Testpersonen und gesperrte Konten: gleiche Antwort wie bei falschem Passwort. Ohne eingerichteten zweiten Faktor keine Anmeldung über Ident. Beim Wechsel in eine Primar-Rolle endet die Verknüpfung | Im Test |
+| R5 | Ausgenommen | Testpersonen und gesperrte Konten: gleiche Antwort wie bei falschem Passwort. Ohne eingerichteten zweiten Faktor keine Anmeldung über Ident. Konten der Primar-Verwaltung verknüpfen sich seit #433 ebenso; beim Wechsel zwischen Sek und Primar oder der Gemeinde endet die Verknüpfung | Im Test |
 | R6 | Zweiter Faktor | Der eigene Faktor der Registry gilt weiter: Nach Ident folgt immer die Code-Abfrage (TOTP-Pflicht U6). Ausnahme nur direkt nach dem Verknüpfen, weil der Code dort eben geprüft wurde. Grenzen je Konto und Adresse gelten auf beiden Wegen gemeinsam. Der Faktor von Ident wird nicht übernommen | Im Test |
 | R7 | Angemeldete Sitzung | Die Rückkehr von Ident wechselt nie das Konto und verknüpft nie; die Bestätigungsseite ist gesperrt | Im Test |
 | R8 | Eigene Seite | `/konto/ident` für das eigene Konto: Verknüpfung mit Aussteller, Kennung und Datum anzeigen und lösen, mit frischer Bestätigung des zweiten Faktors. Das Passwort bleibt als Anmeldung. Lösen geht auch, wenn die Anbindung ausgeschaltet ist, und beendet die Sitzungen des Kontos; nur die eigene mit Passwort begonnene bleibt. Ein Konto hat höchstens eine Verknüpfung (KONZEPT-ANMELDUNG §4a, VK1, VK3, VK5) | Im Test |
@@ -39,7 +39,7 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | --- | --- | --- |
 | Bestandsabgleich mit Ident (verpasste Sperren, Stand nach einer Wiederherstellung) | #431 | Offen |
 | Rollen, Organisation, neue Konten aus dem Token | #432 | Offen |
-| Konten der Primar-Verwaltung | #433 | Offen |
+| Konten der Primar-Verwaltung | #433 ([Plan 433](PLAN-433-PRIMAR-IDENT-2026-12.md)) | Im Test |
 | Back-Channel-Logout | #434 | Offen |
 | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (KONZEPT-ANMELDUNG §4a, VK4, VK6) | #442 | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten | #28 | Offen |

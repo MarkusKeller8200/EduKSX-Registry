@@ -8,12 +8,14 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use Closure;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AccessCheck;
+use EduKSX\Core\Access\AccessDecision;
 use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessManifest;
 use EduKSX\Core\Access\AccessRequest;
@@ -72,6 +74,9 @@ final class RoleModel
         '1352' => 'Import: eigene Rechte für die AHV-Nummer und die Felder mit erhöhtem Schutz oder eine begründete Ausnahme.',
         '1357' => 'Primar-Maske: Nationalität und Erstsprache regeln.',
     ];
+
+    /** Geltungsbereich «Abgebende Schulgemeinde» des Core */
+    private const MUNICIPALITY = 'sending_organization';
 
     private const MEMO = 'registry.role_model.marks';
 
@@ -211,7 +216,7 @@ final class RoleModel
         return $can;
     }
 
-    /** @param array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} $view */
+    /** @param array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool, scopes: array<string, list<string>>} $view */
     private static function allows(array $view, string $ability): bool
     {
         ['claim' => $claim, 'manifest' => $manifest, 'entries' => $entries, 'stale' => $stale] = $view;
@@ -221,7 +226,7 @@ final class RoleModel
         $records = AccessManifest::elevated($manifest, $ability) ? [self::NO_RECORD] : [];
 
         // der zweite Faktor zeigt sich erst bei der Aktion (wie AccessGates::shows)
-        return AccessResolver::decide($manifest, $entries, new AccessRequest($ability, $claim->organizationId, [], $records), $claim->actor, $stale, true, $claim->secondFactor)->allowed;
+        return AccessResolver::decide($manifest, $entries, new AccessRequest($ability, $claim->organizationId, $view['scopes'], $records), $claim->actor, $stale, true, $claim->secondFactor)->allowed;
     }
 
     /**
@@ -236,6 +241,9 @@ final class RoleModel
             return in_array($ability, self::today($user), true);
         }
         $claim = self::claim($user, self::secondFactorAt($user));
+        if ($claim !== null && self::misfit($user, $claim, $ability)) {
+            return self::refuse($claim, $ability, $records);
+        }
 
         return $claim !== null && $records !== [] && array_all(array_chunk(array_values(array_unique($records)), AccessCheck::MAX_RECORDS),
             fn (array $chunk): bool => AccessCheck::decide($claim, new AccessRequest($ability, $claim->organizationId, [], $chunk))->allowed);
@@ -331,7 +339,10 @@ final class RoleModel
         if ($page?->attributes->get($key) === true) {
             return true;
         }
-        $allowed = AccessGates::decide(fn (mixed $user): ?RoleClaim => $user instanceof User ? self::claim($user, self::secondFactorAt($user)) : null, $user, $ability, $subject)->allowed;
+        $claim = self::claim($user, self::secondFactorAt($user));
+        $allowed = $claim !== null && self::misfit($user, $claim, $ability, $subject !== null)
+            ? self::refuse($claim, $ability)
+            : AccessGates::decide(fn (): ?RoleClaim => $claim, $user, $ability, $subject ?? (self::scopes($user) ?: null))->allowed;
         if ($allowed) {
             $page?->attributes->set($key, true);
         }
@@ -349,7 +360,7 @@ final class RoleModel
         return match ($ability) {
             'administration.access' => array_any(self::ADMINISTRATION, fn (string $right): bool => AppServiceProvider::abilityOffered($right) && $has($right)),
             // zweite Person: im neuen Modell die Genehmigung des Core
-            'roles.confirm' => self::eligible($user) && AccessAdmin::available() && (self::viaIdent($user)
+            'roles.confirm' => self::eligible($user) && ! $user->isPrimaryOffice() && AccessAdmin::available() && (self::viaIdent($user)
                 ? AccessAdmin::allowsAssignments(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)   // aus dem Token (Core MX11)
                 : AccessAdmin::allows(Organization::id(), $user->id, AccessAdministration::APPROVALS_APPROVE)),
             default => null,
@@ -396,7 +407,7 @@ final class RoleModel
     /**
      * Stand eines Kontos für die Anzeige: Zuweisungen, freigegebenes Manifest und Sperrstand, beim Aufbau einer Seite einmal gelesen.
      *
-     * @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool}
+     * @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool, scopes: array<string, list<string>>}
      */
     private static function view(User $user): array
     {
@@ -404,26 +415,92 @@ final class RoleModel
         $key = 'registry.role_view.'.$user->id.'.'.$user->organization_id.'.'.(self::eligible($user) ? 1 : 0).(self::ownSession($user) ? '.eigene' : '');
         $view = $request?->attributes->get($key);
         if (is_array($view)) {
-            /** @var array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} $view */
+            /** @var array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool, scopes: array<string, list<string>>} $view */
             return $view;
         }
-        $view = self::viewOf(AccessState::enabled() && ! AccessState::localUnconfirmed() ? self::claim($user, now()->getTimestamp()) : null);
+        $view = self::viewOf($user, AccessState::enabled() && ! AccessState::localUnconfirmed() ? self::claim($user, now()->getTimestamp()) : null);
         $request?->attributes->set($key, $view);
 
         return $view;
     }
 
-    /** @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool} */
-    private static function viewOf(?RoleClaim $claim): array
+    /** @return array{claim: RoleClaim|null, manifest: array<array-key, mixed>, entries: list<ClaimEntry>, stale: bool, scopes: array<string, list<string>>} */
+    private static function viewOf(User $user, ?RoleClaim $claim): array
     {
-        return $claim === null ? ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true]
+        return $claim === null ? ['claim' => null, 'manifest' => [], 'entries' => [], 'stale' => true, 'scopes' => []]
             : [
                 'claim' => $claim,
                 // wie AccessCheck: Rollen aus Ident gelten nach dem Manifest, das Ident kennt, lokale nach dem freigegebenen Stand
                 'manifest' => AccessState::sourceOf($claim) === AccessState::LOCAL ? ManifestReleases::effective($claim->organizationId) : (array) config('eduksx.access'),
-                'entries' => AccessState::allowed($claim),
+                'entries' => self::fitting($user, $claim),
                 'stale' => AccessState::isStale($claim->organizationId, AccessState::sourceOf($claim)),
+                'scopes' => self::scopes($user),
             ];
+    }
+
+    /**
+     * Einträge, die zur Art des Kontos passen (#433 P2, P4, P5). Lokale Zuweisungen prüft die Registry bei der Vergabe
+     * ({@see AccessFunctions::problem()}), solche aus Ident erst hier: Ein Konto einer Primarschulgemeinde erhält nur deren
+     * Rollen, nur für die eigene Gemeinde und höchstens bis zum Ende des Schuljahrs; alle anderen Konten erhalten sie nie.
+     *
+     * @return list<ClaimEntry>
+     */
+    private static function fitting(User $user, RoleClaim $claim): array
+    {
+        $entries = AccessState::allowed($claim);
+        if (AccessState::sourceOf($claim) === AccessState::LOCAL) {
+            return $entries;
+        }
+        $primary = $user->isPrimaryOffice();
+        $scope = self::scopes($user)[self::MUNICIPALITY][0] ?? null;
+        $end = AccessFunctions::schoolYearEnd()->addDay();   // exklusiv
+
+        return array_values(array_filter($entries, fn (ClaimEntry $entry): bool => in_array($entry->role, AccessFunctions::PRIMARY_ROLES, true) === $primary
+            && (! $primary || ($scope !== null && ($entry->scopes[self::MUNICIPALITY] ?? null) === $scope && $entry->validUntil !== null && $entry->validUntil <= $end))));
+    }
+
+    /**
+     * Gibt nur ein Eintrag, der nicht zum Konto passt, dieses Recht? Sonst entscheidet und protokolliert der Core, mit dem
+     * wahren Grund (Auflage 1403). Nennt die Anfrage eigene Geltungsbereiche, genügt ein unpassender Eintrag.
+     */
+    private static function misfit(User $user, RoleClaim $claim, string $ability, bool $scoped = false): bool
+    {
+        $all = AccessState::allowed($claim);
+        $view = self::viewOf($user, $claim);
+
+        return count($view['entries']) !== count($all) && ! self::allows($view, $ability)
+            && ($scoped || self::allows(['entries' => $all] + $view, $ability));
+    }
+
+    /**
+     * Verweigern mit Eintrag im Protokoll wie beim Core: bei erhöhtem Schutz mit den Datensätzen.
+     *
+     * @param  list<string>  $records  IDs
+     */
+    private static function refuse(RoleClaim $claim, string $ability, array $records = []): bool
+    {
+        $manifest = (array) config('eduksx.access');
+        if ($records === [] || ! AccessManifest::elevated($manifest, $ability)) {
+            return AccessCheck::denied($ability, $claim, 'organization')->allowed;
+        }
+        AccessAudit::record(new AccessDecision(false, AccessDecision::NO_PATH, $ability, audit: true), $claim, 'organization', [
+            'elevated' => true, 'category' => (string) ($manifest['abilities'][$ability]['category'] ?? ''),
+            'records' => array_slice(array_values(array_unique($records)), 0, AccessCheck::MAX_RECORDS), 'export' => str_contains($ability, '.export'),
+        ]);
+
+        return false;
+    }
+
+    /**
+     * Geltungsbereich eines Primar-Kontos: die Kennung der eigenen Gemeinde auf der Plattform, immer aus dem Konto.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function scopes(User $user): array
+    {
+        $id = $user->isPrimaryOffice() ? MunicipalityDeliveries::municipalityOf($user)?->platform_id : null;
+
+        return $id === null || $id === '' ? [] : [self::MUNICIPALITY => [$id]];
     }
 
     /**
@@ -433,7 +510,7 @@ final class RoleModel
      */
     public static function assigned(User $user): array
     {
-        $view = self::viewOf(self::present($user) ? LocalClaim::forAccount(Organization::id(), $user->id, now()->getTimestamp()) : null);
+        $view = self::viewOf($user, self::present($user) ? LocalClaim::forAccount(Organization::id(), $user->id, now()->getTimestamp()) : null);
 
         return array_values(array_filter(self::abilities(), fn (string $ability): bool => ! in_array($ability, self::DERIVED, true) && self::allows($view, $ability)));
     }
@@ -453,6 +530,22 @@ final class RoleModel
         $view = self::view($user);
 
         return array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->role, $view['stale'] ? [] : $view['entries'])));
+    }
+
+    /**
+     * Hat dieses Primar-Konto in der eigenen Sitzung über Ident keine Funktion für seine Gemeinde (#433 P2)? Ein veralteter
+     * Sperrstand zählt nicht dazu: Dann gelten nur heikle Rechte nicht. `mismatch`: Das Token nennt Funktionen, aber keine passende.
+     *
+     * @return 'none'|'mismatch'|null
+     */
+    public static function withoutMunicipality(User $user): ?string
+    {
+        if (! $user->isPrimaryOffice() || ! self::active() || ! self::viaIdent($user)) {
+            return null;
+        }
+        ['claim' => $claim, 'entries' => $entries] = self::view($user);
+
+        return $entries !== [] ? null : ($claim !== null && AccessState::allowed($claim) !== [] ? 'mismatch' : 'none');
     }
 
     /** Wo Funktionen vergeben werden, seit sie nicht mehr am Konto stehen. */

@@ -159,7 +159,7 @@ final class IdentLoginTest extends TestCase
     public function test_ausgenommene_konten(): void
     {
         $office = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => 'primary_office']);
-        $office->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
+        $office->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create(['archived_at' => now()])->id])->save();
         $blocked = $this->person('gesperrt@schule.example');
         $blocked->forceFill(['disabled_at' => now()])->save();
         $noFactor = User::factory()->role('editor')->create(['email' => 'neu@schule.example']);
@@ -179,6 +179,23 @@ final class IdentLoginTest extends TestCase
             $this->assertGuest();
             DB::table(Federation::TABLE)->delete();
         }
+    }
+
+    /** #433 P1, P8: Ein Primar-Konto verknüpft sich selbst; ein Wechsel der Gemeinde löst die Verknüpfung. */
+    public function test_primar_konto_verknuepft_sich_und_verliert_die_verknuepfung_beim_wechsel(): void
+    {
+        Mail::fake();
+        $user = $this->person();
+        $user->forceFill(['role' => User::PRIMARY_OFFICE, 'sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
+
+        $this->viaIdent()->assertRedirect(self::LINK);
+        $this->get(self::LINK)->assertSee('verknüpfen Sie hier ebenso');
+        $this->confirmLink($user);
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $user->id]);
+
+        $user->fresh()?->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
+        $this->assertDatabaseEmpty(Federation::TABLE);
     }
 
     public function test_verknuepfung_endet_zwischen_ident_und_code(): void

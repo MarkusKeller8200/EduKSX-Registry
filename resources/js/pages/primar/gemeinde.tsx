@@ -34,6 +34,8 @@ type Person = {
     note: string | null;
     lock_version: number | null;
     admin: boolean;
+    /** Funktion steht in EduKSX-Ident und ist hier nicht bekannt (#433) */
+    ident: boolean;
     status: 'active' | 'invited' | 'disabled' | 'pending';
     self: boolean;
 };
@@ -256,6 +258,12 @@ export default function PrimaryMunicipality({
                                                     {p.admin ? (
                                                         <Badge variant="secondary">
                                                             Admin
+                                                        </Badge>
+                                                    ) : null}
+                                                    {p.ident ? (
+                                                        <Badge variant="secondary">
+                                                            Funktion in
+                                                            EduKSX-Ident
                                                         </Badge>
                                                     ) : null}
                                                     {p.self ? (

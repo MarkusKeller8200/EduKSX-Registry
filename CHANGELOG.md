@@ -156,6 +156,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **Neue Verknüpfung mit EduKSX-Ident nach «Behalten» (#432):** Wer ein in Ident gelöschtes Konto behält, gibt dessen neue Verknüpfung nicht
+  selbst frei. `registry:ident-freigeben` verlangt neu `--person` (E-Mail der auftraggebenden Person) und weist sie ab, wenn sie das Konto
+  geändert oder behalten hat. Ebenso `registry:konto-anlegen --zuruecksetzen` bei einem Konto, das mit Ident verknüpft ist oder war: Wer es
+  beauftragt, gibt nicht frei. Keine Migration. Auflagen 1442, 1456.
 - **`eduksx/core` 0.12.0-beta.6 (#432):** Vorbereitung für neue Konten aus EduKSX-Ident; noch legt die Registry keine an. Keine Migration.
 - **`eduksx/core` 0.12.0-beta.5 (#432):** Zwei Migrationen (`2026_12_23_000300_add_triggered_by…`,
   `2026_12_23_000400_add_resumed_at…`). Wer in der Administration ein Konto ändert (zweiter Faktor, Adresse), gibt dessen neue

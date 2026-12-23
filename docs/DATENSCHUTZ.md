@@ -1135,6 +1135,8 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1334 | Lösen beendet sofort die Sitzungen des Kontos; nur die eigene mit Passwort begonnene bleibt (VK5). Lösen, Sitzungen und Protokolleintrag gelingen zusammen oder gar nicht. Escola-Sitzungen auf anderen Geräten beendet der Zeitplan spätestens nach 15 Minuten | `IdentLinks::dissolve`, `IdentController::unlink`; `IdentLoginTest::test_loesen_beendet_die_sitzungen`, `test_loesen_nach_anmeldung_mit_ident_meldet_ab` | Im Test |
 | 1335 | Hat die Verwaltung gelöst, verknüpft die Person erst nach einer befristeten Freigabe neu (VK4, VK6) | #442 | OFFEN – blockierend vor dem Einschalten ausserhalb von test |
 | 1336 | Eine Sperre nach dem Lösen durch die Verwaltung (`identity_link_blocks`) endet nur mit Freigabe und neuer Verknüpfung, mit der Klärung oder mit dem Konto; weder eigenes Lösen noch Änderungen am Konto heben sie auf. Zweck und Frist in `Purposes` | #442 | OFFEN – blockierend vor dem Einschalten ausserhalb von test |
+| 1337 | Protokoll der Container: Der Kanal `stderr` maskiert Personendaten wie `stack`, ein Test prüft den Kanal des Images. Gemeldete Datenbankfehler stehen nur mit Klasse, SQLSTATE und Stelle im Protokoll, auch bei geplanten Befehlen. Ergänzt 304 | `config/logging.php`, `DatabaseErrors`; `ConformanceTest::test_logging_im_container`, `ScheduledCommandLogTest` | Im Test |
+| 1338 | `failed_jobs.exception` speichert bei Datenbankfehlern keine Werte der Abfrage. Ergänzt 172 und 907 | #443 | OFFEN |
 
 ## Entscheide
 
@@ -1147,3 +1149,4 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 2026-12-22 | Rollen und neue Konten aus EduKSX-Ident, Planentwurf (#432) | Prüfung privacy-reviewer «mit Auflagen» → 1313–1322. Weg A (zuerst Rollenmodell #322), nichts gebaut | Freigabe Projektverantwortliche:r, 22.12.2026 (Kachel) |
 | 2026-12-22 | Rollenmodell aus dem Core, Planentwurf (#322) | Prüfung privacy-reviewer «mit Auflagen» → 1323–1332. Pakete 1 bis 4 freigegeben, Schulhaus danach (#439); nichts gebaut | Freigabe Projektverantwortliche:r, 22.12.2026 (Kachel) |
 | 2026-12-23 | Umstieg auf `eduksx/core` 0.11.0 (#420, #430) | Prüfung privacy-reviewer «mit Auflagen» → 1333–1336. Freigabe neuer Verknüpfungen durch die Verwaltung folgt mit #442; die Anmeldung mit EduKSX-Ident bleibt bis dahin ausserhalb von test aus | Prüfung 23.12.2026 |
+| 2026-12-23 | Meldungen geplanter Befehle im Protokoll (#441) | Prüfung privacy-reviewer «mit Auflagen» → 1337, 1338 | Freigabe Projektverantwortliche:r, 23.12.2026 (Kachel) |

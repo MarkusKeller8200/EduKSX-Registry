@@ -76,6 +76,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Meldungen geplanter Befehle im Protokoll (#441):** Was geplante Befehle protokollieren, steht jetzt im Protokoll des
+  Containers `scheduler`. Laravel verwarf es bisher. Gemeldete Datenbankfehler stehen im Protokoll nur noch mit Klasse, SQLSTATE und
+  Stelle im Code, nicht mit den Werten der Abfrage. Das Protokoll der Container ist jetzt JSON und maskiert
+  Personendaten, wie die übrigen Kanäle.
 - **Wartende Konten der Primar-Verwaltung (#417):** Klicken zwei Personen fast gleichzeitig auf «Bestätigen» und
   «Ablehnen», zählt der erste Entscheid; ein eben bestätigtes Konto wird nicht mehr gelöscht. Der tägliche Löschlauf
   prüft jedes Konto vor dem Löschen nochmals, läuft nach einem Fehler weiter und meldet ihn.

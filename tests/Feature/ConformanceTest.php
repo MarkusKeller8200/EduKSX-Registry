@@ -39,6 +39,12 @@ final class ConformanceTest extends TestCase
         $this->assertLoggingMasksPersonalData();
     }
 
+    /** Kanal des Images (#441) */
+    public function test_logging_im_container(): void
+    {
+        $this->assertLoggingMasksPersonalData('stderr');
+    }
+
     public function test_data_classes(): void
     {
         $this->assertDataClassesComplete();

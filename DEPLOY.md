@@ -505,7 +505,9 @@ Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). Kont
 ## Testen auf dev (nur erfundene Daten)
 
 - Mails gehen auf dev **nicht** hinaus (`MAIL_MAILER=log`). Einladungslink und Einmalcode der Lehrperson stehen im
-  Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`.
+  Protokoll des Workers: `cd /docker/registry && docker compose logs --tail=100 worker`. Meldungen geplanter Befehle
+  stehen auf jeder Instanz im Protokoll von `scheduler` (#441), als JSON und maskiert; ihre übrige Ausgabe verwirft Laravel.
+  Nur die Mails selbst (`MAIL_MAILER=log`) erscheinen ungekürzt, darum nur mit erfundenen Daten.
 - Produktion: `MAIL_MAILER` nie `log` (schreibt ganze Mails mit Zugangslinks und Codes ins Server-Log, Auflage 290).
 - E-Mail-Versand (#107, #108): Auf dev bleibt `EDUKSX_MAIL_ENVIRONMENT=true` – Administration › Einstellungen zeigt
   «Über die Umgebung eingestellt», Verbindungen lassen sich nicht anlegen. Zum Ausprobieren der Verwaltung kurz

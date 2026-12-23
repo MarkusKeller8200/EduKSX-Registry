@@ -84,7 +84,7 @@ final class RegistryDataClasses
                 'involved_ids' => self::P,
                 'released_to_id' => self::I,
             ],
-            // Anfragen an die Kontoverwaltung (Core #500); leer, bis die Registry den Weg anbietet (#477, Auflage 1463)
+            // Anfragen an die Kontoverwaltung (Core #500, #477, Auflage 1463)
             'identity_link_requests' => [
                 'id' => self::I,
                 'issuer' => self::I,

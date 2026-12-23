@@ -5,7 +5,11 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
-type State = { blocked_at: string | null; released_until: string | null };
+type State = {
+    blocked_at: string | null;
+    released_until: string | null;
+    released_elsewhere: boolean;
+};
 type Link = { issuer: string; subject: string; linked_at: string };
 
 /**
@@ -16,6 +20,8 @@ export default function IdentAccount({
     enabled,
     links,
     state,
+    decision,
+    awaitedUntil,
     identityBlockedUntil,
     rolesFromIdent,
     dormant,
@@ -27,6 +33,10 @@ export default function IdentAccount({
     links: Link[];
     /** Sperre nach dem Lösen durch die Administration (#442) */
     state: State;
+    /** Entscheid der Administration zur gelösten Anmeldung (#477) */
+    decision: { decision: string; until: string } | null;
+    /** Dieses Konto ist für eine falsch verknüpfte Anmeldung freigegeben, bis dann (#477) */
+    awaitedUntil: string | null;
     /** Bis dann passt die gelöste Anmeldung nur zu diesem Konto (#432) */
     identityBlockedUntil: string | null;
     /** Rollen und zweiter Faktor kommen aus Ident (#432) */
@@ -64,19 +74,56 @@ export default function IdentAccount({
                         ausgeschaltet.
                     </Alert>
                 ) : null}
-                {links.length === 0 && state.blocked_at ? (
+                {decision?.decision === 'new_account' ? (
+                    <Alert variant="info">
+                        {`Die Administration hat für Sie ein neues Konto freigegeben. Melden Sie sich bis ${decision.until} Uhr mit EduKSX-Ident an; dann entsteht es. Dieses Konto wird dabei gesperrt, und die Schule prüft, ob sie es löscht. Rechte gehen nicht über.`}
+                    </Alert>
+                ) : null}
+                {decision?.decision === 'other_account' ? (
+                    <Alert variant="info">
+                        Die Anmeldung bei EduKSX-Ident, die mit Ihrem Konto
+                        verknüpft war, gehört nicht dazu. Die Administration
+                        berichtigt das. Ihr Konto bleibt bestehen.
+                    </Alert>
+                ) : null}
+                {awaitedUntil && links.length === 0 ? (
+                    <Alert variant="info">
+                        {`Die Administration hat dieses Konto für die Verknüpfung mit EduKSX-Ident freigegeben, bis ${awaitedUntil} Uhr. Melden Sie sich ab, wählen Sie auf der Anmeldeseite «Mit EduKSX-Ident anmelden» und bestätigen Sie es mit Passwort und Code.`}
+                    </Alert>
+                ) : null}
+                {links.length === 0 &&
+                state.blocked_at &&
+                !decision &&
+                state.released_elsewhere ? (
+                    <Alert variant="info">
+                        Die Administration klärt, ob die gelöste Anmeldung bei
+                        EduKSX-Ident zu einem anderen Konto gehört. Bis dahin
+                        lässt sie sich mit diesem Konto nicht verknüpfen.
+                    </Alert>
+                ) : null}
+                {links.length === 0 &&
+                state.blocked_at &&
+                !decision &&
+                !state.released_elsewhere ? (
                     <Alert variant="info">
                         {`Ihre Verknüpfung wurde am ${formatDate(state.blocked_at)} durch die Administration oder wegen einer Änderung an Ihrem Konto gelöst. `}
                         {state.released_until
                             ? `Neu verknüpfen können Sie bis ${state.released_until} Uhr.`
                             : 'Neu verknüpfen können Sie erst, wenn die Administration es freigibt.'}
                         {identityBlockedUntil
-                            ? ` Bis längstens ${formatDate(identityBlockedUntil)} lässt sich Ihre bisherige Anmeldung bei EduKSX-Ident nur mit diesem Konto verknüpfen; ein neues Konto entsteht so lange nicht. Dafür speichert die Registry einen Prüfwert, nicht Ihre Kennung. War sie mit dem falschen Konto verknüpft, melden Sie sich bei der Administration.`
+                            ? ` Bis längstens ${formatDate(identityBlockedUntil)} lässt sich Ihre bisherige Anmeldung bei EduKSX-Ident nur mit diesem Konto verknüpfen; ein neues Konto entsteht so lange nicht. War sie mit dem falschen Konto verknüpft, melden Sie sich bei der Administration.`
                             : null}
                     </Alert>
                 ) : null}
+                {identityBlockedUntil ? (
+                    <p className="text-sm text-muted-foreground">
+                        {`Bis längstens ${formatDate(identityBlockedUntil)} speichert die Registry einen Prüfwert Ihrer gelösten Anmeldung bei EduKSX-Ident, nicht Ihre Kennung.`}
+                    </p>
+                ) : null}
                 {links.length === 0 ? (
-                    state.blocked_at && !state.released_until ? null : (
+                    decision ||
+                    state.released_elsewhere ||
+                    (state.blocked_at && !state.released_until) ? null : (
                         <p>
                             Ihr Konto ist nicht verknüpft. So verknüpfen Sie es:
                             abmelden, auf der Anmeldeseite «Mit EduKSX-Ident

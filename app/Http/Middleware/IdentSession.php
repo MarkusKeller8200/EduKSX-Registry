@@ -27,7 +27,7 @@ final class IdentSession
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user instanceof User && $request->routeIs('eduksx.federation.link', 'eduksx.federation.link.confirm')) {
+        if ($user instanceof User && $request->routeIs('eduksx.federation.link', 'eduksx.federation.link.confirm', 'eduksx.federation.link.request')) {
             $request->session()->forget(FederatedLogin::SESSION);
 
             return redirect(HomeRoute::for($user));

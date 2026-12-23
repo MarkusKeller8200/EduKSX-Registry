@@ -1,8 +1,12 @@
 import { router, usePage } from '@inertiajs/react';
 import { Alert, AlertDialog, Button } from '@eduksx/ui';
 import { useState } from 'react';
+import {
+    IdentDecision,
+    IdentOtherAccount,
+} from '@/components/ident-replacement';
 import { PageSection } from '@/components/page-layout';
-import type { IdentLinkState } from '@/types/accounts';
+import type { IdentLinkState, IdentRequest } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 /**
@@ -12,18 +16,27 @@ import { formatDate, type SharedProps } from '@/types/shared';
 export default function IdentLinkSection({
     base,
     ident,
+    request,
     disabled,
+    replaced,
 }: {
     base: string;
     ident: IdentLinkState;
+    /** geprüfter Code (#477) */
+    request: IdentRequest | null;
     disabled: boolean;
+    /** durch ein neues Konto ersetzt, bleibt gesperrt (#477) */
+    replaced: boolean;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [confirm, setConfirm] = useState<'unlink' | 'release' | null>(null);
     const [busy, setBusy] = useState(false);
+    const [open, setOpen] = useState(false);
     const unlink = confirm === 'unlink';
+    const releasable =
+        !ident.problem && !disabled && !ident.linked_at && ident.blocked_at;
 
     return (
         <PageSection id="ident" title="Anmeldung mit EduKSX-Ident" columns={1}>
@@ -34,11 +47,17 @@ export default function IdentLinkSection({
                 <p>
                     {ident.linked_at
                         ? `Verknüpft seit ${formatDate(ident.linked_at)}.`
-                        : ident.released_until
-                          ? `Neue Verknüpfung freigegeben bis ${ident.released_until} Uhr. Die Person verknüpft selbst über die Anmeldeseite.`
-                          : ident.blocked_at
-                            ? `Gelöst am ${formatDate(ident.blocked_at)}. Neu verknüpfen kann die Person erst nach einer Freigabe.`
-                            : 'Nicht verknüpft. Die Person kann ihr Konto selbst über die Anmeldeseite verknüpfen, sobald es aktiv ist und einen zweiten Faktor hat.'}
+                        : ident.decision === 'new_account'
+                          ? `Neues Konto freigegeben bis ${ident.decision_until} Uhr. Meldet sich die Person mit EduKSX-Ident an, entsteht es, und dieses Konto wird gesperrt.`
+                          : ident.decision === 'other_account'
+                            ? `Die gelöste Anmeldung ist bis ${ident.decision_until} Uhr für das Konto «${ident.target ?? 'nicht mehr vorhanden'}» freigegeben. Die Person bestätigt es selbst.`
+                            : ident.target
+                              ? `Freigegeben bis ${ident.released_until} Uhr für das Konto «${ident.target}». Eine zweite Person muss noch zustimmen.`
+                              : ident.released_until
+                                ? `Neue Verknüpfung freigegeben bis ${ident.released_until} Uhr. Die Person verknüpft selbst über die Anmeldeseite.`
+                                : ident.blocked_at
+                                  ? `Gelöst am ${formatDate(ident.blocked_at)}. Neu verknüpfen kann die Person erst nach einer Freigabe.`
+                                  : 'Nicht verknüpft. Die Person kann ihr Konto selbst über die Anmeldeseite verknüpfen, sobald es aktiv ist und einen zweiten Faktor hat.'}
                 </p>
                 {ident.problem ? (
                     ident.linked_at || ident.blocked_at ? (
@@ -54,7 +73,8 @@ export default function IdentLinkSection({
                             Verknüpfung lösen
                         </Button>
                     </div>
-                ) : ident.blocked_at && disabled ? (
+                ) : ident.blocked_at && replaced ? null : ident.blocked_at &&
+                  disabled ? (
                     <Alert variant="info">
                         Das Konto ist gesperrt. Freigeben lässt sich eine neue
                         Verknüpfung erst nach dem Entsperren.
@@ -68,11 +88,41 @@ export default function IdentLinkSection({
                             loading={busy}
                             onClick={() => setConfirm('release')}
                         >
-                            {ident.released_until
-                                ? 'Freigabe verlängern'
-                                : 'Neue Verknüpfung freigeben'}
+                            {ident.target || ident.decision
+                                ? 'Stattdessen für dieses Konto freigeben'
+                                : ident.released_until
+                                  ? 'Freigabe verlängern'
+                                  : 'Neue Verknüpfung freigeben'}
                         </Button>
                     </div>
+                ) : null}
+                {releasable && !ident.release_problem ? (
+                    <IdentOtherAccount base={base} ident={ident} />
+                ) : null}
+                {releasable && ident.released_until && !ident.decision ? (
+                    <details
+                        open={open || request !== null}
+                        onToggle={(e) => setOpen(e.currentTarget.open)}
+                    >
+                        <summary className="cursor-pointer font-semibold">
+                            {ident.target
+                                ? 'Als zweite Person zustimmen'
+                                : 'Die Person kann dieses Konto nicht mehr nutzen: neues Konto'}
+                        </summary>
+                        <div className="mt-2">
+                            {ident.decision_problem ? (
+                                <Alert variant="info">
+                                    {ident.decision_problem}
+                                </Alert>
+                            ) : (
+                                <IdentDecision
+                                    base={base}
+                                    ident={ident}
+                                    request={request}
+                                />
+                            )}
+                        </div>
+                    </details>
                 ) : null}
             </div>
             <AlertDialog

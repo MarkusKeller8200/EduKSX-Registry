@@ -17,9 +17,11 @@
         label{display:block;margin:1rem 0 .25rem;font-weight:600}
         input{width:100%;font:inherit;padding:.6rem .75rem;border:1px solid #6b7785;border-radius:.375rem;color:inherit;background:transparent}
         button{width:100%;min-height:2.75rem;margin-top:1.5rem;font:inherit;font-weight:600;border:0;border-radius:.375rem;color:#fff;background:#0272ad;cursor:pointer}
+        button.second{margin-top:.5rem;border:1px solid #0272ad;color:#0272ad;background:transparent}h2{font-size:1.15rem;margin:0}
+        .code{margin-top:2rem;padding:1rem;border:1px solid #6b7785;border-radius:.375rem}.value{font:600 1.5rem/1.4 ui-monospace,monospace;letter-spacing:.05em}
         a{color:#0272ad}:focus-visible{outline:3px solid #0272ad;outline-offset:2px}
         .hint{font-size:.9rem}.error{padding:.6rem .75rem;border-left:4px solid #b42318;color:#b42318}.other{margin-top:2rem}
-        @media (prefers-color-scheme:dark){body{color:#f2f5f8;background:#151b24}a{color:#32b8f2}:focus-visible{outline-color:#32b8f2}.error{color:#ffb4ab;border-color:#ffb4ab}}
+        @media (prefers-color-scheme:dark){body{color:#f2f5f8;background:#151b24}a{color:#32b8f2}button.second{color:#32b8f2;border-color:#32b8f2}:focus-visible{outline-color:#32b8f2}.error{color:#ffb4ab;border-color:#ffb4ab}}
     </style>
 </head>
 <body>
@@ -48,12 +50,29 @@
             Passwort an.</p>
         <button type="submit">Verknüpfen und anmelden</button>
     </form>
+    @if(($requestCode ?? null) !== null)
+        <section class="code" role="status" aria-labelledby="request-title">
+            <h2 id="request-title">Code für die Administration</h2>
+            <p class="value">{{ $requestCode }}</p>
+            <p>Nennen Sie ihn der Administration der Registry, am besten persönlich oder am Telefon. Er gilt höchstens 7 Tage und
+                steht nur jetzt hier. Nach dem Entscheid erhalten Sie eine Mitteilung und melden sich nochmals an. Zuständig:
+                {{ \App\Support\RegistrySettings::contact() }}</p>
+        </section>
+    @elseif(($request ?? null) !== null)
+        <form method="post" action="{{ $request }}" class="other">
+            @csrf
+            <p id="request-hint">Hat die Administration Ihre Verknüpfung gelöst, und ist das bisherige Konto falsch oder nicht mehr
+                nutzbar? Dann fordern Sie einen Code für die Administration an. Dafür speichern wir höchstens 7 Tage Prüfwerte
+                Ihrer Anmeldung und des Codes, keinen Namen und keine Adresse.</p>
+            <button type="submit" class="second" aria-describedby="request-hint">Code anfordern</button>
+        </form>
+    @endif
     @if(\App\Access\Ident\IdentNewAccounts::enabled())
-        <p class="other">Noch kein Konto? Hier ist keines entstanden, und es wurde nichts gespeichert. Bitte wenden Sie sich an:
+        <p class="other">Noch kein Konto? Hier ist keines entstanden. Bitte wenden Sie sich an:
             {{ \App\Support\RegistrySettings::contact() }}. Konten der Schulverwaltung einer Primarschulgemeinde verknüpfen Sie hier
             ebenso.</p>
     @else
-    <p class="other">Noch kein Konto? Über EduKSX-Ident entsteht zurzeit kein neues Konto; es wurde nichts gespeichert. Konten
+    <p class="other">Noch kein Konto? Über EduKSX-Ident entsteht zurzeit kein neues Konto. Konten
         legt die Fachstelle ICT an. Konten der Schulverwaltung einer Primarschulgemeinde verknüpfen Sie hier ebenso.</p>
     @endif
     <p><a href="{{ route('ident.abort') }}">Abbrechen und bei EduKSX-Ident abmelden</a></p>

@@ -15,11 +15,14 @@ use EduKSX\Core\Federation\Events\IdentityLinkChanged;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Federation\LinkRequests;
+use EduKSX\Core\Http\Controllers\FederationLinkController;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -488,14 +491,26 @@ final class IdentLoginTest extends TestCase
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $lea->id, 'released_until' => null]);
     }
 
-    /** VK14, Auflage 1442: Wer das Konto geändert hat, gibt die neue Verknüpfung nicht selbst frei. */
-    public function test_anfragen_an_die_kontoverwaltung_sind_zu(): void
+    /** Auch ohne gelöste Anmeldung gibt es einen Code; entscheiden lässt sich damit nichts (#477, VK4 b). */
+    public function test_anfrage_ohne_geloeste_anmeldung(): void
     {
+        $lea = $this->person();
         $this->viaIdent()->assertRedirect(self::LINK);
-        $this->post(route('eduksx.federation.link.request'))->assertRedirect('/anmelden');   // niemand könnte sie bearbeiten (#477, 1463)
-        $this->assertDatabaseEmpty('identity_link_requests');
+        $this->post(route('eduksx.federation.link.request'))->assertRedirect(self::LINK);
+        $code = (string) session(FederationLinkController::REQUEST_CODE);
+        $this->assertNotSame('', $code);
+        $this->assertStringNotContainsString($code, (string) json_encode(DB::table(LinkRequests::TABLE)->sole()));
+        Auth::guard('web')->logout();
+        $this->flushSession();
+
+        $this->signIn('admin');
+        foreach (['ident-anfrage', 'ident-entscheid'] as $step) {
+            $this->post("/admin/benutzer/{$lea->id}/{$step}", ['code' => $code])->assertSessionHasErrors('ident');
+        }
+        $this->assertDatabaseHas(LinkRequests::TABLE, ['decision' => null]);
     }
 
+    /** VK14, Auflage 1442: Wer das Konto geändert hat, gibt die neue Verknüpfung nicht selbst frei. */
     public function test_wer_das_konto_aendert_gibt_nicht_selbst_frei(): void
     {
         $lea = $this->person();

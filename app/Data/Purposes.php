@@ -48,13 +48,13 @@ final class Purposes
             ],
             // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336)
             'identity_link_blocks' => [
-                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller, Zeitpunkte und wer das Konto geändert oder nach einer gemeldeten Löschung behalten hat (gibt nicht frei); dazu, wer gelöst oder freigegeben hat (entscheidet später nicht über ein neues oder anderes Konto; bis #477 nur festgehalten, weil es sich nicht nachholen lässt); keine Kennung aus Ident',
+                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller, Zeitpunkte und wer das Konto geändert oder nach einer gemeldeten Löschung behalten hat (gibt nicht frei); dazu, wer gelöst oder freigegeben hat (entscheidet nicht über ein neues oder anderes Konto); bei einer falschen Verknüpfung das Konto, für das die Freigabe gilt; keine Kennung aus Ident',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto; die Konto-ID dieser Personen zusätzlich mit der Löschung ihres eigenen Kontos',
+                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig, ebenso die Angabe des anderen Kontos), spätestens mit dem Konto; die Konto-ID dieser Personen zusätzlich mit der Löschung ihres eigenen Kontos',
                 'proposal' => true,
             ],
             'identity_link_requests' => [
-                'purpose' => 'Anfrage einer Person an die Benutzerverwaltung, wenn sie ihr bisheriges Konto nicht selbst bestätigen kann: Prüfwerte der Kennung aus Ident und des Codes, Konto und Entscheid. Bleibt leer, solange die Registry diesen Weg nicht anbietet (#477)',
+                'purpose' => 'Anfrage einer Person an die Benutzerverwaltung, wenn sie ihr bisheriges Konto nicht selbst bestätigen kann: Prüfwerte der Kennung aus Ident und des Codes, bisheriges und allenfalls neu zugeordnetes Konto und Entscheid (#477)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'bis zur neuen Verknüpfung, mit dem Konto, höchstens 7 Tage (täglicher Lauf)',
                 'proposal' => true,

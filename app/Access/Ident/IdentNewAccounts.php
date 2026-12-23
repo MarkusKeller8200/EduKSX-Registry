@@ -12,6 +12,7 @@ use App\Testing\TestMode;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\AccountNotice;
 use EduKSX\Core\Federation\ModuleAssignment;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -85,16 +86,20 @@ final class IdentNewAccounts
     }
 
     /**
-     * Konto anlegen; in der Transaktion des Core, der es gleich danach verknüpft.
+     * Konto anlegen; in der Transaktion des Core, der es gleich danach verknüpft. Ersetzt es ausdrücklich ein bisheriges (VK4 a, #477),
+     * darf es dessen Adresse übernehmen; das bisherige sperrt danach {@see IdentReplacement::retire()}.
      *
      * @param  array<string, ?string>  $profile
      */
-    public static function create(#[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?User
+    public static function create(#[\SensitiveParameter] array $profile, ModuleAssignment $assignment, ?string $replaces = null): ?User
     {
         $name = trim((string) ($profile['name'] ?? ''));
         $email = Str::lower(trim((string) ($profile['email'] ?? '')));
-        if (! self::enabled() || ! self::qualifies($assignment) || $name === '' || mb_strlen($name) > 120 || ! self::usable($email)) {
+        if (! self::enabled() || ! self::qualifies($assignment) || $name === '' || mb_strlen($name) > 120 || ! self::usable($email, $replaces)) {
             return null;
+        }
+        if ($replaces !== null) {
+            IdentReplacement::releaseAddress($replaces, $email);
         }
         $user = new User;
         $user->forceFill([
@@ -111,11 +116,11 @@ final class IdentNewAccounts
     }
 
     /** Dienstliche Adresse, die noch zu keinem Konto gehört. Ohne Liste der Domains gilt keine (1447). */
-    public static function usable(string $email): bool
+    public static function usable(string $email, ?string $except = null): bool
     {
         return filter_var($email, FILTER_VALIDATE_EMAIL) !== false && mb_strlen($email) <= 254
             && AccountAdministration::allowedDomains() !== [] && AccountAdministration::isAllowedEmail($email)
             && ! TestMode::inPersonaDomain($email)
-            && ! User::query()->whereRaw('lower(email) = ?', [$email])->exists();
+            && ! User::query()->whereRaw('lower(email) = ?', [$email])->when($except !== null, fn (Builder $q) => $q->whereKeyNot($except))->exists();
     }
 }

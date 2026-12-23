@@ -411,6 +411,22 @@ Start des Containers). Der Bestandsabgleich fragt danach auch Konten an, die ges
 öffnet sie, sobald Ident die Person wieder nennt. Mails mit eigenem Text unter Einstellungen › Mail bleiben unverändert: Bei «Gesperrt,
 weil die Funktion in EduKSX-Ident wegfiel» den Satz zum Wiederöffnen prüfen.
 
+## Gelöste Anmeldung neu zuordnen (#477)
+
+Status: Im Test.
+
+Die Migration `2026_12_23_001300_allow_replaced_lock_reason_on_users` läuft beim Start des Containers und ändert keine Konten. Beim
+Zurücknehmen bleiben ersetzte Konten gesperrt, verlieren aber den Sperrgrund und lassen sich danach wieder öffnen.
+
+War eine Anmeldung mit dem falschen Konto verknüpft, zuerst prüfen, ob die Person über dieses Konto Daten sehen oder ändern konnte: Dann
+gilt der Ablauf für Vorfälle der Schule, bevor die Verknüpfung berichtigt wird (Auflage 1490).
+
+Ablauf unter Administration › Benutzer: Verknüpfung lösen, freigeben (für das bisherige oder ein anderes Konto), Code der Person prüfen,
+entscheiden. Es braucht zwei Personen mit dem Recht, Benutzer zu verwalten: Wer gelöst, freigegeben oder das Konto geändert hat,
+entscheidet nicht. Nach dem Lösen über `registry:konto-anlegen --zuruecksetzen` ist nicht festgehalten, wer beteiligt war; dann entscheidet
+niemand aus der Administration. Die Person bestätigt ihr Konto mit dem neuen Passwort selbst, oder das Konto wird gelöscht. Ein neues
+Konto entsteht nur, wenn `REGISTRY_IDENT_NEW_ACCOUNTS` eingeschaltet ist.
+
 ## Update auf `eduksx/core` 0.12.0-beta.10 (#432)
 
 Status: Im Test.
@@ -418,7 +434,7 @@ Status: Im Test.
 Die Migration `2026_12_23_000500_create_identity_link_requests_table` läuft beim Start des Containers. Nach der Freigabe einer neuen
 Verknüpfung gilt nur das bisherige Konto; ein neues entsteht erst, wenn das bisherige gelöscht ist oder nach 12 Monaten. Für
 Verknüpfungen, die vor 0.12.0-beta.9 gelöst wurden, gilt das nicht. War eine Anmeldung bei
-EduKSX-Ident mit dem falschen Konto verknüpft, lässt sie sich noch nicht umhängen (#477).
+EduKSX-Ident mit dem falschen Konto verknüpft, ordnen zwei Personen der Administration sie seit #477 dem richtigen zu.
 
 ## Update auf `eduksx/core` 0.12.0-beta.9 (#432)
 

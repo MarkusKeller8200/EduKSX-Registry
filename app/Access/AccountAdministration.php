@@ -45,6 +45,9 @@ final class AccountAdministration
     /** {@see IdentReturn} */
     public const RETURN_BY_LOGIN = 'Dieses Konto ist gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Es öffnet sich nur, wenn sich die Person mit einer gültigen Funktion über EduKSX-Ident anmeldet oder EduKSX-Ident eine weggefallene Funktion wieder meldet.';
 
+    /** VK4 a, #477 */
+    public const REPLACED = 'Die Person hat ein neues Konto erhalten; dieses öffnet niemand mehr. Bitte unter «Löschen» entscheiden.';
+
     /** {@see IdentReturn::exhausted()} */
     public const NO_REOPENING = 'Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen. Bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.';
 
@@ -302,6 +305,9 @@ final class AccountAdministration
             if (! $target->isActive() && $previous === null) {
                 return false;   // schon von der Schule oder aus Ident gesperrt
             }
+            if ($previous === IdentReturn::REPLACED) {
+                return false;   // bleibt ersetzt: Ohne den Grund liesse es sich wieder öffnen (1484)
+            }
 
             // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
             return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null, 'ident_ended_at' => null])->save();
@@ -327,6 +333,9 @@ final class AccountAdministration
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
         }
+        if ($target->lock_reason === IdentReturn::REPLACED) {
+            $this->deny('account', self::REPLACED);
+        }
         if (IdentReturn::exhausted($target)) {
             $this->deny('account', self::NO_REOPENING);
         }
@@ -336,6 +345,9 @@ final class AccountAdministration
         $reopening = DB::transaction(function () use ($target, $lastConfirmed): ?array {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            if ($target->lock_reason === IdentReturn::REPLACED) {
+                $this->deny('account', self::REPLACED);
+            }
             if (IdentReturn::exhausted($target)) {
                 $this->deny('account', self::NO_REOPENING);
             }

@@ -44,6 +44,23 @@ export type IdentLinkState = {
     released_until: string | null;
     problem: string | null;
     release_problem: string | null;
+    released_elsewhere: boolean;
+    /** Name des anderen Kontos, für das die Freigabe gilt (#477) */
+    target: string | null;
+    decision: 'new_account' | 'other_account' | 'account' | null;
+    decision_until: string | null;
+    /** Warum diese Person nicht über ein neues oder anderes Konto entscheidet */
+    decision_problem: string | null;
+    /** Neue Konten aus Ident sind eingeschaltet */
+    new_account: boolean;
+    targets: { id: string; name: string; email: string }[];
+};
+
+/** Geprüfter Code der Person, nur für die nächste Anzeige (#477) */
+export type IdentRequest = {
+    previous: boolean;
+    target: { id: string; name: string; email: string } | null;
+    expires_at: string;
 };
 
 export type RoleRequestRow = {

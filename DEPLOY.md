@@ -326,6 +326,26 @@ Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` o
 `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
 In der Demo sind die Seiten aus.
 
+## Neues Rollenmodell vorbereiten (#322)
+
+Status: Im Test. Vorerst nur auf test. Umschalten lässt sich noch nicht; es gelten weiter die bisherigen Rollen.
+
+Voraussetzung: Die Rollen für den Halt sind eingerichtet (Abschnitt oben), die Adresse der Schulleitung ist gesetzt. Die
+Einrichtung geht nur mit `REGISTRY_ACCESS_CORE=aus`; mit `vorbereiten` oder `ein` brechen `registry:halt-einrichten`,
+`eduksx:erster-admin` und `eduksx:manifest-freigeben` auf einer neuen Instanz ab. Die Freigabe (Nr. 3) geht vorerst nur auf
+Umgebungen ohne echte Daten (`APP_ENV` `local`, `testing` oder `staging`).
+
+| Nr. | Schritt | Wer |
+| --- | --- | --- |
+| 1 | `REGISTRY_ACCESS_CORE=vorbereiten` in `.env`, neu ausrollen. Im Menü «Sicherheitsprotokoll» erscheinen «Vorschläge», «Zuordnung» und «Freigabe» | Betrieb, auf Auftrag der Schule |
+| 2 | Zuweisungen: `governance.data_owner` (Datenverantwortung) vergeben, an eine Person ohne `org_admin` und ohne `ict.system_admin`. Genehmigen darf nur, wer das Recht dazu seit 7 Tagen hat. Weitere Funktionen, auch `org_admin`, und Änderungen unter «Zuordnung» erst nach der Freigabe | `org_admin` |
+| 3 | «Freigabe»: Rechte ansehen, Freigabe beantragen; danach bestätigt eine zweite Person | Datenverantwortung, dann `board.president` |
+| 4 | `docker compose exec -T app php artisan eduksx:rollen-uebernehmen --auftrag=<Geschäftsnummer> --probe`, dann ohne `--probe`. Zeigt nur Anzahlen. Vorschläge verfallen nach 30 Tagen, der Befehl lässt sich wiederholen | Betrieb, mit schriftlichem Auftrag |
+| 5 | «Vorschläge»: jeden einzeln bestätigen oder ablehnen; für «Lesen» und «Sonderpädagogik» die Funktion unter «Zuweisungen» wählen | `org_admin` |
+| 6 | «Zuweisungen» › Offene Anträge genehmigen | `board.president` oder ein zweites `org_admin` |
+
+Zurück auf `aus`: Die Zuweisungen bleiben stehen und wirken nicht, die drei Seiten verschwinden.
+
 ## Update auf `eduksx/core` 0.11.0 (#420)
 
 Status: Im Test.

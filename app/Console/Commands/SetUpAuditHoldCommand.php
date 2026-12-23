@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Access\AuditHoldArea;
+use App\Access\RoleModel;
 use App\Models\User;
 use App\Support\Organization;
 use Illuminate\Console\Command;
@@ -21,6 +22,11 @@ final class SetUpAuditHoldCommand extends Command
 
     public function handle(): int
     {
+        if (($problem = RoleModel::baselineProblem()) !== null) {
+            $this->error($problem);
+
+            return self::FAILURE;
+        }
         $id = (string) $this->argument('kennung');
         $user = Str::isUuid($id) ? User::query()->find(strtolower($id)) : null;
         if (! $user instanceof User || ! AuditHoldArea::eligible($user)) {

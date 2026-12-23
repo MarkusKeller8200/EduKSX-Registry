@@ -1,6 +1,7 @@
 <?php
 
 use App\Demo\DemoMode;
+use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\EnvironmentController;
@@ -85,6 +86,7 @@ use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
+use App\Http\Middleware\AuditHoldPages;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureParentAccessEnabled;
 use App\Http\Middleware\EnsureParentSession;
@@ -311,6 +313,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 
         // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
         Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');
+
+        // Rechte der Registry freigeben (#322 M14): Seite neben denen des Core, mit denselben Prüfungen
+        Route::prefix('rechte-freigabe')->name('rechte.')->middleware(['two-factor', AuditHoldPages::class])->controller(AccessReleaseController::class)->group(function (): void {
+            Route::get('/', 'index')->name('freigabe');
+            Route::post('/', 'store')->middleware('throttle:30,1')->name('freigabe.store');
+            Route::post('/{id}/{step}', 'decide')->whereUuid('id')->whereIn('step', ['bestaetigen', 'ablehnen'])->middleware('throttle:30,1')->name('freigabe.decide');
+        });
 
         // Leere Vorlagen als Hilfestellung (Auflagen 82, 83): nur angemeldet, feste Allowlist
         Route::get('/vorlagen/{template}', TemplateController::class)->name('vorlagen');

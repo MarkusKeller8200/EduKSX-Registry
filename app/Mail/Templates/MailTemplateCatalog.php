@@ -54,6 +54,8 @@ final class MailTemplateCatalog
         'stunden' => ['Gültigkeit in Stunden', '48'],
         'rolle' => ['Rolle', 'Schulleitung'],
         'auftrag' => ['Auftragsnummer', 'A-2027-014'],
+        'funktion' => ['Funktion im Rollenmodell', 'Fachbereich Lernende'],
+        'wirkung' => ['Ab wann die Funktion gilt (nur bei einer Zuweisung)', 'Sie gilt ab sofort.'],
         'auftrag_hinweis' => ['Auftragsnummer in Klammern (leer, wenn keine)', ' (Auftrag A-2027-014)'],
         'tage' => ['Frist zum Bestätigen in Tagen', '7'],
         'geaendert_von' => ['Wer die Adresse geändert hat', 'Schulverwaltung'],
@@ -186,6 +188,13 @@ final class MailTemplateCatalog
                 'rejected_additional' => ['label' => 'Antrag Zusatzrolle abgelehnt', 'subject' => 'Antrag auf Zusatzrolle abgelehnt: {rolle}', 'body' => "Guten Tag\n\nDer Antrag auf die Zusatzrolle «{rolle}» für das Konto {name} wurde abgelehnt bzw. zurückgezogen (Auftrag {auftrag}).\n\n".$roleClosing],
                 'withdrawn' => ['label' => 'Zusatzrolle entzogen', 'subject' => 'Zusatzrolle entzogen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Zusatzrolle «{rolle}» entzogen{auftrag_hinweis}.\n\n".$roleClosing],
                 'revoked' => ['label' => 'Rolle entzogen (an Schulleitung)', 'subject' => 'Rolle entzogen: {rolle}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Rolle «{rolle}» durch die Administration entzogen.\n\nDiese Mitteilung geht an die Schulleitung der Sekundarschule; die Person erhält eine eigene Mitteilung.\n\nFreundliche Grüsse\n{signatur}"],
+            ]),
+            // Funktion mit erweiterten Rechten im neuen Rollenmodell (#322 M19)
+            'funktion-zuweisung' => self::entry(MailGroup::Account, 'Funktion zugewiesen oder entzogen', 'Person und Schulleitung', 'Wenn im neuen Rollenmodell eine Funktion mit erweiterten Rechten beantragt, zugewiesen, abgelehnt oder entzogen wird.', 'secondary', ['name', 'funktion', 'auftrag_hinweis', 'wirkung'], [
+                'requested' => ['label' => 'Funktion beantragt', 'subject' => 'Funktion beantragt: {funktion}', 'body' => "Guten Tag\n\nFür das Konto {name} wurde die Funktion «{funktion}» beantragt{auftrag_hinweis}. Eine zweite berechtigte Person muss den Antrag genehmigen.\n\n".$roleClosing],
+                'granted' => ['label' => 'Funktion zugewiesen', 'subject' => 'Funktion zugewiesen: {funktion}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Funktion «{funktion}» zugewiesen{auftrag_hinweis}. {wirkung}\n\n".$roleClosing],
+                'rejected' => ['label' => 'Antrag abgelehnt', 'subject' => 'Antrag auf Funktion abgelehnt: {funktion}', 'body' => "Guten Tag\n\nDer Antrag auf die Funktion «{funktion}» für das Konto {name} wurde abgelehnt{auftrag_hinweis}.\n\n".$roleClosing],
+                'revoked' => ['label' => 'Funktion entzogen', 'subject' => 'Funktion entzogen: {funktion}', 'body' => "Guten Tag\n\nDem Konto {name} wurde die Funktion «{funktion}» entzogen{auftrag_hinweis}.\n\n".$roleClosing],
             ]),
             // Löschung gesperrter Konten (#436): nur an die Schulleitung, die Person hat keinen Zugang mehr
             'konto-loeschung' => self::entry(MailGroup::Account, 'Löschung eines Kontos', 'Schulleitung', 'Wenn die Löschung eines gesperrten Kontos beantragt, ausgeführt oder abgelehnt wird.', 'secondary', ['name', 'rolle', 'auftrag', 'tage'], [

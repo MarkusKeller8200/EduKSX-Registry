@@ -302,6 +302,24 @@ return [
     'access_assignments' => [
         'retention_years' => 5,
     ],
+    /*
+    | Übernahme der bisherigen Rollen als Vorschläge (#322 M10, App\Access\RoleTakeover). Nicht in der Liste stehen
+    | «Sonderpädagogik» und «Lesen»: Die Schule wählt die Funktion je Person unter «Zuweisungen».
+    */
+    'access_takeover' => [
+        'valid_days' => 30,
+        'map' => [
+            'editor' => 'administration.clerk',
+            'secretariat' => 'administration.pupils',
+            'admin:fach' => 'administration.pupils_head',
+            'admin:technik' => 'ict.system_admin',
+            'admin:konten' => 'org_admin',
+            'school_head' => 'pedagogy.principal',
+            'subject_access' => 'governance.subject_access',
+            'primary_office' => 'transition.administration',
+            'primary_office_admin' => 'transition.administration_head',
+        ],
+    ],
     'access_admin' => [
         'enabled' => true,
         'path' => 'verwaltung/rechte',

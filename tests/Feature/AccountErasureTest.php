@@ -203,6 +203,8 @@ final class AccountErasureTest extends TestCase
         ]);
         $this->assertTrue($user->isProtectedAccount());
         DB::table('access_assignments')->where('subject', $user->id)->update(['state' => 'revoked', 'ended_at' => now(), 'ended_by_id' => $other->id]);
+        $this->assertTrue($user->isProtectedAccount(), 'nach dem Entzug noch 24 Stunden geschützt (1328)');
+        $this->travel(25)->hours();
         $this->assertFalse($user->isProtectedAccount());
         $this->assertTrue(AccountErasure::needsSecondPerson($user));
     }

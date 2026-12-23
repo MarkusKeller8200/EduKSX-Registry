@@ -54,6 +54,16 @@ final class RoleModel
     /** Referenz für die Anzeige eines Rechts mit erhöhtem Schutz ohne bestimmten Datensatz; steht nie im Protokoll. */
     private const NO_RECORD = '00000000-0000-7000-8000-000000000000';
 
+    /**
+     * Auflagen, die vor der Freigabe des Manifests erfüllt sein müssen (docs/DATENSCHUTZ.md). Bis dahin gibt
+     * es eine Freigabe nur auf Umgebungen ohne echte Daten ({@see self::releaseBlocked()}); dort steht der Hinweis.
+     */
+    private const OPEN_BEFORE_RELEASE = [
+        '1349' => 'Nationalität und Erstsprache: Bedarf je Rolle belegen oder in zwei Rechte teilen.',
+        '1352' => 'Import: eigene Rechte für die AHV-Nummer und die Felder mit erhöhtem Schutz oder eine begründete Ausnahme.',
+        '1357' => 'Primar-Maske: Nationalität und Erstsprache regeln.',
+    ];
+
     private const MEMO = 'registry.role_model.state';
 
     private const BEFORE = 'nicht umgeschaltet';
@@ -212,8 +222,34 @@ final class RoleModel
             ! AccessState::enabled() ? 'Der Sperrstand des Core ist ausgeschaltet.' : null,
             AccessState::localUnconfirmed() ? 'In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.' : null,
             RoleRequests::schoolHeadAddress() === null ? 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).' : null,
+            self::releaseBlocked() ? 'Auflagen vor der Freigabe der Rechte sind offen ('.implode(', ', array_keys(self::openBeforeRelease())).').' : null,
             ! SecurityLog::installed() ? 'Das Sicherheitsprotokoll ist nicht eingerichtet.' : null,
         ]));
+    }
+
+    /** @return array<int, string> Nummer → offene Auflage vor der Freigabe des Manifests */
+    public static function openBeforeRelease(): array
+    {
+        return self::OPEN_BEFORE_RELEASE;
+    }
+
+    /**
+     * Sperren die offenen Auflagen die Freigabe? Nur auf Umgebungen ohne echte Daten nicht; ein unbekannter Name der
+     * Umgebung sperrt.
+     */
+    public static function releaseBlocked(): bool
+    {
+        return self::openBeforeRelease() !== [] && ! app()->environment(AppServiceProvider::DEVELOPER_ENVIRONMENTS);
+    }
+
+    /**
+     * Den ersten Stand hält die Einrichtung ohne zweite Person fest. Darum nur mit dem heutigen Manifest («aus»); sonst
+     * gälte das neue ungeprüft als freigegeben (1367).
+     */
+    public static function baselineProblem(): ?string
+    {
+        return self::stage() !== self::OFF && ! ManifestReleases::installed(Organization::id())
+            ? 'Die erste Einrichtung geht nur mit REGISTRY_ACCESS_CORE=aus. Danach auf «vorbereiten» stellen.' : null;
     }
 
     private static function decide(mixed $user, string $ability, mixed $subject): bool

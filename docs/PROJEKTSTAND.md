@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4b Teil 1 (#322): Mit `REGISTRY_ACCESS_CORE=vorbereiten` Rechte freigeben, bisherige Rollen als Vorschläge übernehmen und Funktionen vergeben (`AccessFunctions`, `AssignmentApproval`, `AssignmentNotice`, Seite «Freigabe»). Es gelten weiter die bisherigen Rollen. Auflagen 1325, 1326, 1328, 1364–1366. Status: Im Test.
+
 > 2026-12-23: Rollenmodell aus dem Core, Paket 4a (#322) und Mail bei fälligen Überprüfungen (#425): Formulare nur mit dem Recht auf Nationalität und Erstsprache, Technik ohne Zahlen zu Kindern und ohne Empfänger im Mail-Protokoll, Mitteilung an die Schulleitung bei Änderungen am Mailversand, Abbruch statt stiller Lücken ohne Protokoll. Auflagen 1294, 1330, 1354, 1357, 1359–1363. Umschalten folgt mit Paket 4b. Status: Im Test.
 >
 > 2026-12-23: Rollenmodell aus dem Core, Paket 3 (#322): Schalter `REGISTRY_ACCESS_CORE` (`App\Access\RoleModel`), Zugriffsprotokoll und eigene Rechte für Nationalität, Erstsprache und die besonderen Angaben in den Importdateien. Umschalten folgt mit Paket 4; bis dahin gelten die bisherigen Rollen. Auflagen 1351, 1354–1359. Status: Im Test.

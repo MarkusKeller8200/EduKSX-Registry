@@ -197,14 +197,14 @@ class User extends Authenticatable
 
     /**
      * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration, dazu während der Schutzfrist nach dem Entzug
-     * einer solchen Rolle (protected_until) oder eine Zuweisung für den Halt im Sicherheitsprotokoll (#415). Hier ändert
+     * einer solchen Rolle (protected_until) oder eine Zuweisung mit erweiterten Rechten (#415, #322). Hier ändert
      * die Administration weder E-Mail noch setzt sie Passwort oder zweiten Faktor zurück – nur per Befehl.
      */
     public function isProtectedAccount(): bool
     {
         return AccountRights::isElevated($this)
             || ($this->protected_until !== null && $this->protected_until->isFuture())
-            || AuditHoldArea::assigned($this);
+            || AuditHoldArea::protects($this);
     }
 
     protected static function booted(): void

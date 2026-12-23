@@ -52,6 +52,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Neue Konten aus EduKSX-Ident vorbereitet (#432):** Wer in Ident eine Funktion der Verwaltung Sek hat und noch kein Konto, legt es bei
   der ersten Anmeldung selbst an, nach einem Hinweis zu Zweck, Frist und Rechten. Erst danach holt die Registry Name und dienstliche
   Adresse. Das Konto hat kein Passwort; umstellen geht nur mit Auftrag der Schule (`registry:ident-konto-umstellen`). Schalter `REGISTRY_IDENT_NEW_ACCOUNTS`, ab Werk aus. Migration `2026_12_23_000800`. Auflagen 1315, 1316, 1445–1448.
+- **Frist nach dem Wiederöffnen (#432, EduKSX-Architektur #388):** Öffnet der Bestandsabgleich ein gesperrtes Konto, muss sich die Person
+  innert 90 Tagen über EduKSX-Ident mit einer Funktion der Verwaltung Sek anmelden. Bis dahin ist das Konto nirgends wählbar und erhält
+  keine Mitteilungen zu Kindern oder Anträgen. Danach sperrt die Registry es wieder und legt es der Schule vor; öffnen kann es die
+  Person mit einer solchen Anmeldung oder die Administration, mit neuer Frist. Das Datum steht auf der Seite des Kontos. Migration
+  `2026_12_23_001100`. Auflagen 1469, 1471–1474.
 - **Gesperrtes Konto öffnet sich wieder (#432, Core 0.12.0-beta.11):** Fiel die Funktion in EduKSX-Ident weg und nennt der
   Bestandsabgleich die Person wieder, öffnet die Registry das Konto; Prüfung und Frist enden, die Person erhält eine Mail. Andere
   Sperren bleiben. Migration `2026_12_23_001000`. Auflagen 1462, 1466.

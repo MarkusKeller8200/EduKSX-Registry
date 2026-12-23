@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\Ident\IdentAbsence;
@@ -13,6 +14,7 @@ use App\Access\Ident\IdentRoles;
 use App\Access\Ident\IdentStatus;
 use App\Access\RoleRequests;
 use App\Mail\AccountNoticeMail;
+use App\Mail\Templates\MailTemplates;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
@@ -21,12 +23,14 @@ use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -238,6 +242,134 @@ final class IdentReconciliationTest extends TestCase
         Mail::assertQueued(AccountNoticeMail::class, 2);   // gesperrt und geöffnet, je einmal
     }
 
+    /** Gesperrt, weil die Funktion wegfiel, und vom Abgleich wieder geöffnet. */
+    private function woken(): void
+    {
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        $this->travel(1)->hours();
+        $this->reconcile();
+        $this->assertTrue($this->user->refresh()->isActive());
+    }
+
+    /** 1469: Bis zur Anmeldung gilt das geöffnete Konto wie ein gesperrtes; Beginn protokolliert, Datum in der Mail. */
+    public function test_nach_dem_oeffnen_gilt_eine_frist_zur_anmeldung(): void
+    {
+        $this->travelTo('2026-12-23 10:00:00');
+        $other = User::factory()->role('editor')->create();
+        $offered = fn (): array => [
+            AccountRights::schoolHeads()->whereKey($this->user->id)->exists(), IdentLinks::mandators($other)->whereKey($this->user->id)->exists(),
+            AccountRights::stillHas($this->user->refresh(), false), $this->user->isInUse(),
+        ];
+        $this->assertSame([true, true, true, true], $offered());
+        $this->woken();
+        $this->assertSame('2027-03-23', $this->user->ident_login_due_on?->toDateString());
+        $this->assertSame([false, false, false, false], $offered());
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_role_returned' && str_contains($mail->render(), 'bis 23.03.2027'));
+        $this->assertSame('2027-03-23', json_decode((string) DB::table('security_events')->where('action', 'account.enabled')->sole()->details, true)['login_due_on'] ?? null);
+
+        // mit dem Passwort angemeldet: keine Funktion belegt, die Frist läuft weiter und steht auf der eigenen Seite
+        $this->assertTrue($this->passwordLogin());
+        $this->actingAs($this->login($this->user))->get('/konto/ident')->assertInertia(fn (AssertableInertia $page) => $page->where('loginDueOn', '2027-03-23'));
+        $this->assertNotNull($this->user->refresh()->ident_login_due_on);
+
+        // führt Ident die Schule nicht mehr, gilt die Frist nicht
+        $this->artisan('registry:ident-zuordnung', ['aktion' => 'aufheben', '--auftrag' => '2026-9', '--no-interaction' => true])->assertSuccessful();
+        $this->assertNull($this->user->refresh()->ident_login_due_on);
+    }
+
+    /** 1469: Nach Ablauf gesperrt und vorgelegt; der Abgleich weckt nicht mehr, die Administration kann öffnen, mit neuer Frist. */
+    public function test_frist_abgelaufen_sperrt_wieder(): void
+    {
+        $this->travelTo('2026-12-23 10:00:00');
+        $this->woken();
+        $this->travelTo('2027-03-23 23:00:00');
+        $this->assertSame(0, IdentReturn::expire());
+        $this->travelTo('2027-03-24 05:40:00');
+        $this->artisan('registry:ident-geloeschte-melden')->expectsOutputToContain('Frist zur Anmeldung abgelaufen: 1')->assertSuccessful();
+        $this->user->refresh();
+        $this->assertSame([false, IdentReturn::NOT_RETURNED, null], [$this->user->isActive(), $this->user->lock_reason, $this->user->ident_login_due_on]);
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_not_returned');
+        $details = (string) DB::table('security_events')->where('action', 'account.disabled')->orderByDesc('id')->value('details');
+        $this->assertStringContainsString('login_due', $details);
+        $this->assertStringNotContainsString('fake-sub-0001', $details);
+
+        $this->travel(1)->days();
+        $this->assertSame(0, IdentReconciliation::run()['pairs']);
+        $this->assertFalse($this->user->refresh()->isActive());
+        $this->assertSame(0, IdentReturn::expire());
+
+        $admin = $this->account('org_admin');
+        $this->assertTrue(IdentReturn::reopenable($this->user));
+        app(AccountAdministration::class)->enable($admin, $this->user);
+        $this->assertSame([true, '2027-06-23'], [$this->user->refresh()->isActive(), $this->user->ident_login_due_on?->toDateString()]);
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened' && str_contains($mail->render(), 'bis 23.06.2027'));
+
+        // auch nach dem Lösen der Verknüpfung beginnt mit dem Öffnen von Hand eine Frist
+        $this->travelTo('2027-06-24 05:40:00');
+        $url = config('eduksx.access_state.ident_url');
+        config(['eduksx.access_state.ident_url' => null]);
+        $this->assertSame([false, 0], [IdentRoles::loginOpen(), IdentReturn::expire()]);   // niemand kann sich anmelden: warten
+        config(['eduksx.access_state.ident_url' => $url]);
+        $this->assertSame(1, IdentReturn::expire());
+        DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
+        app(AccountAdministration::class)->enable($admin, $this->user->refresh());
+        $this->assertSame('2027-09-22', $this->user->refresh()->ident_login_due_on?->toDateString());
+
+        // eine Sperre der Schule beendet die Frist
+        app(AccountAdministration::class)->disable($admin, $this->user);
+        $this->assertSame([null, null], [$this->user->refresh()->lock_reason, $this->user->ident_login_due_on]);
+    }
+
+    public function test_migration_der_frist_laesst_sich_zuruecknehmen(): void
+    {
+        $this->user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::NOT_RETURNED])->save();
+        $migration = require database_path('migrations/2026_12_23_001100_add_ident_login_due_on_to_users.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('users', 'ident_login_due_on'));
+        $this->assertSame(IdentReturn::UNUSED, DB::table('users')->where('id', $this->user->id)->value('lock_reason'));
+        $migration->up();
+        $this->assertSame(1, DB::table('users')->where('id', $this->user->id)->update(['lock_reason' => IdentReturn::NOT_RETURNED]));
+    }
+
+    /** 1473: Ein geänderter Text ohne Platzhalter verschweigt das Datum nicht. */
+    public function test_mitteilung_nennt_die_frist_auch_mit_eigenem_text(): void
+    {
+        app(Settings::class)->set([MailTemplates::keys('konto-mitteilung', 'ident_role_returned')[1] => "Guten Tag {name}\n\nIhr Konto ist offen.\n\n{signatur}"]);
+        $this->assertStringContainsString('Melden Sie sich bis 23.03.2027', (new AccountNoticeMail('ident_role_returned', 'Petra Beispiel', dueOn: '23.03.2027'))->render());
+        $this->assertStringNotContainsString('Melden Sie sich bis', (new AccountNoticeMail('enabled', 'Petra Beispiel'))->render());
+    }
+
+    /** 1469: Prüffrist von 90 Tagen ab der erneuten Sperre. */
+    public function test_erneute_sperre_wird_nach_90_tagen_ueberfaellig(): void
+    {
+        $this->woken();
+        $this->travel(91)->days();
+        $this->assertSame(1, IdentReturn::expire());
+        $this->assertFalse(AccountErasure::isOverdue($this->user->refresh()));
+        $this->travel(91)->days();
+        $this->assertTrue(AccountErasure::isOverdue($this->user));
+    }
+
+    /** 1469: Erneutes Ruhen und Wecken verlängert nicht; läuft die Frist während der Sperre ab, bleibt es bei einer Prüfung. */
+    public function test_erneut_geweckt_laeuft_die_frist_weiter(): void
+    {
+        $this->travelTo('2026-12-23 10:00:00');
+        $this->woken();
+        $this->travel(30)->days();
+        $this->woken();
+        $this->assertSame('2027-03-23', $this->user->ident_login_due_on?->toDateString());
+
+        $this->travel(30)->days();
+        (new IdentAccounts)->removeMembership($this->user->id, Organization::id());
+        $since = $this->user->refresh()->disabled_at;
+        $this->travelTo('2027-03-24 05:40:00');
+        $this->assertSame([], (new IdentAccounts)->wakeMemberships(Organization::id(), [$this->user->id], CarbonImmutable::now('UTC')));
+        $this->assertSame(1, IdentReturn::expire());
+        $this->user->refresh();
+        $this->assertSame(IdentReturn::NOT_RETURNED, $this->user->lock_reason);
+        $this->assertTrue($this->user->disabled_at?->equalTo($since));
+    }
+
     /** @param  array<string, mixed>  $values */
     #[DataProvider('closedReviews')]
     public function test_andere_sperren_weckt_der_abgleich_nicht(array $values): void
@@ -256,6 +388,8 @@ final class IdentReconciliationTest extends TestCase
         return [
             'dauerhaft oder von Hand gesperrt' => [['lock_reason' => null]],
             '12 Monate ohne Anmeldung' => [['lock_reason' => IdentReturn::UNUSED]],
+            'nach dem Öffnen nicht angemeldet' => [['lock_reason' => IdentReturn::NOT_RETURNED]],
+            'Frist zur Anmeldung abgelaufen' => [['ident_login_due_on' => now()->subDay()->toDateString()]],
             'Löschung gemeldet' => [['ident_held' => IdentHeld::DELETE, 'ident_held_at' => '2026-12-01 08:00:00']],
             'Löschung beantragt' => [['deletion_requested_at' => now()->toDateTimeString(), 'deletion_reference' => '2026-9']],
         ];

@@ -165,7 +165,7 @@ final class AccessReviewNotice
         $subjects = DB::table('access_assignments')->where('organization_id', Organization::id())->whereIn('function_role', $functions)
             ->where('state', Assignments::ACTIVE)->whereNull('dormant_at')->where('valid_from', '<=', $now)
             ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', $now))->pluck('subject');
-        $addresses = User::query()->whereKey($subjects)->whereNull('disabled_at')
+        $addresses = User::query()->whereKey($subjects)->inUse()
             ->when(! TestMode::enabled(), fn (EloquentBuilder $q) => $q->where('is_test_persona', false))->orderBy('id')->get(['id', 'email'])
             ->reject(fn (User $user): bool => AccessState::isBlocked(Organization::id(), AccessState::ACCOUNT, $user->id))->pluck('email')->all();
         $head = $addresses === [] ? RoleRequests::schoolHeadAddress() : null;

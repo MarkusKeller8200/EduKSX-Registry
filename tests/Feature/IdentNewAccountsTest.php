@@ -433,6 +433,38 @@ final class IdentNewAccountsTest extends TestCase
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_enabled');
     }
 
+    /** 1469: Nur eine Funktion der Verwaltung Sek beendet die Frist nach dem Öffnen; danach öffnet sie auch das wieder gesperrte Konto. */
+    public function test_frist_nach_dem_oeffnen_endet_nur_mit_passender_funktion(): void
+    {
+        $this->ready();
+        $user = $this->createdAccount();
+        $this->signOut();
+        $user->forceFill(['ident_login_due_on' => today()->addDays(5)])->save();
+
+        $this->roles('audit_hold');
+        $this->viaIdent()->assertRedirect(route('login.target'));
+        $this->assertNotNull($user->refresh()->ident_login_due_on);
+        $this->signOut();
+        $this->ident->mfa = false;
+        $this->roles('editor');
+        $this->viaIdent()->assertRedirect('/anmelden');
+        $this->assertNotNull($user->refresh()->ident_login_due_on);
+
+        $this->ident->mfa = true;
+        $this->viaIdent()->assertRedirect(route('login.target'));
+        $this->assertNull($user->refresh()->ident_login_due_on);
+
+        $this->signOut();
+        $user->forceFill(['ident_login_due_on' => today()->subDay()])->save();
+        $this->assertSame(1, IdentReturn::expire());
+        $this->roles('audit_hold');
+        $this->viaIdent()->assertRedirect('/anmelden');
+        $this->assertSame(IdentReturn::NOT_RETURNED, $user->refresh()->lock_reason);
+        $this->roles('editor');
+        $this->viaIdent()->assertRedirect(route('login.target'));
+        $this->assertSame([true, null, null], [$user->refresh()->isActive(), $user->lock_reason, $user->ident_login_due_on]);
+    }
+
     /** N13: Sperre der Schule und gemeldete Löschung überdauern eine neue Anmeldung. */
     #[DataProvider('strongerLocks')]
     public function test_strengere_sperre_bleibt(Closure $lock): void

@@ -69,7 +69,13 @@ final class IdentLogin
         IdentRoles::assertLogin($identity);
         IdentReturn::unlock($identity, $assignment);
 
-        return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
+        $response = FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
+        $user = $request->user();
+        if ($user instanceof User) {
+            IdentReturn::arrived($user, $assignment);
+        }
+
+        return $response;
     }
 
     /**

@@ -9,6 +9,8 @@ use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReturn;
+use App\Access\Ident\IdentRoles;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use Database\Factories\UserFactory;
@@ -60,7 +62,8 @@ use LogicException;
  * @property Carbon|null $ident_only_at bei der ersten Anmeldung über Ident entstanden, ohne eigenes Passwort (#432 C2)
  * @property Carbon|null $ident_ended_at letzte Meldung aus Ident zum Ende der Zugehörigkeit, solange das Konto deswegen gesperrt ist (#432, 1462)
  * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
- * @property 'role_ended'|'unused'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
+ * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
+ * @property 'role_ended'|'unused'|'not_returned'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
 class User extends Authenticatable
 {
@@ -169,6 +172,7 @@ class User extends Authenticatable
             'ident_only_at' => 'datetime',
             'ident_rested_at' => 'datetime',
             'ident_ended_at' => 'datetime',
+            'ident_login_due_on' => 'date',
         ];
     }
 
@@ -186,6 +190,22 @@ class User extends Authenticatable
     public function mayEnter(): bool
     {
         return $this->isActive() && ! IdentAbsence::pauses($this);
+    }
+
+    /**
+     * Aktiv und nicht in der Frist nach dem Öffnen durch den Bestandsabgleich ({@see IdentReturn::wake()}): Bis zur Anmeldung
+     * mit passender Funktion wählt niemand das Konto als Empfänger:in oder zuständige Person, wie bei einem gesperrten (GR11).
+     */
+    public function isInUse(): bool
+    {
+        return $this->isActive() && ($this->ident_login_due_on === null || ! IdentRoles::leads());
+    }
+
+    /** @param Builder<User> $query wie {@see isInUse()} */
+    public function scopeInUse(Builder $query): void
+    {
+        $query->whereNull($this->qualifyColumn('disabled_at'))
+            ->when(IdentRoles::leads(), fn (Builder $q) => $q->whereNull($this->qualifyColumn('ident_login_due_on')));
     }
 
     /** Notfallkonto (#432 R21, {@see EmergencyAccounts}): gehört keiner Person und hat nie Rechte der Schule. */
@@ -274,6 +294,12 @@ class User extends Authenticatable
                 throw new LogicException('Dieses Konto meldet sich nur über EduKSX-Ident an. Umstellen: registry:ident-konto-umstellen.');
             }
         });
+        // Nur eine weggefallene Funktion kann der Bestandsabgleich nochmals wecken; bei jeder anderen Sperre endet seine Frist (1469)
+        static::saving(function (User $user): void {
+            if ($user->ident_login_due_on !== null && $user->disabled_at !== null && $user->lock_reason !== IdentReturn::ROLE_ENDED) {
+                $user->ident_login_due_on = null;
+            }
+        });
         // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).
         static::saving(function (User $user): void {
             if ($user->exists && $user->isDirty('role') && in_array($user->getOriginal('role'), self::ESCALATING_ROLES, true)) {
@@ -283,7 +309,7 @@ class User extends Authenticatable
                 return;
             }
             if ($user->disabled_at === null) {
-                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
+                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
 
                 return;
             }

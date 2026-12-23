@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Access\Ident\IdentHandover;
 use App\Models\RoleRequest;
 use Illuminate\Console\Command;
 
@@ -24,6 +25,7 @@ class PruneRoleRequestsCommand extends Command
             ->where('status', '<>', 'pending')
             ->where('decided_at', '<', $limit)
             ->delete();
+        IdentHandover::prune();   // Bestätigung der Zuordnung zu Ident gilt 7 Tage (#433)
 
         $this->info("Rollenanträge gelöscht: {$deleted}.");
 

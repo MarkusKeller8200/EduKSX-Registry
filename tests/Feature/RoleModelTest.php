@@ -312,6 +312,7 @@ final class RoleModelTest extends TestCase
         $user = $this->login($this->account('administration.pupils'));
         DB::enableQueryLog();
         AccountRights::map($user);
-        $this->assertLessThan(50, count(DB::getQueryLog()), implode("\n", array_slice(array_column(DB::getQueryLog(), 'query'), 0, 30)));
+        // ohne eingetragenes Ident liest der Core den Sperrstand etwas aufwendiger (Core PR 483 spart davon)
+        $this->assertLessThan(55, count(DB::getQueryLog()), implode("\n", array_slice(array_column(DB::getQueryLog(), 'query'), 0, 30)));
     }
 }

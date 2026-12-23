@@ -5,6 +5,7 @@ use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\EnvironmentController;
+use App\Http\Controllers\Admin\IdentHandoverController;
 use App\Http\Controllers\Admin\IdentLinkController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
@@ -693,6 +694,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Benutzer (#43, KONZEPT-ADMIN AD6–AD9): Regeln in App\Access\AccountAdministration und RoleRequests
         Route::middleware('can:users.manage')->prefix('benutzer')->name('benutzer.')->group(function (): void {
             Route::get('/', [UserController::class, 'index'])->name('index');
+            // Schule EduKSX-Ident zuordnen: prüfen und bestätigen, nur Organisations-Admin (#433)
+            Route::middleware('two-factor.fresh')->prefix('ident-zuordnung')->name('ident-handover.')->group(function (): void {
+                Route::get('/', [IdentHandoverController::class, 'show'])->name('show');
+                Route::post('/', [IdentHandoverController::class, 'confirm'])->middleware('throttle:20,1')->name('confirm');
+                Route::delete('/', [IdentHandoverController::class, 'withdraw'])->name('withdraw');
+            });
             Route::get('/{user}', [UserController::class, 'show'])->name('show');
             // jede Änderung an Konten verlangt eine frische Bestätigung (AD8, Auflage 85)
             Route::middleware('two-factor.fresh')->group(function (): void {

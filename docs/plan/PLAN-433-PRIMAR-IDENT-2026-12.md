@@ -41,14 +41,21 @@ führt die Zuordnung mit dem Befehl aus. Zwischen Schalter und Befehl haben verk
 
 | Nr. | Punkt | Festlegung | Status |
 | --- | --- | --- | --- |
-| Z1 | Prüfen und bestätigen | Seite unter Administration › Benutzer, nur mit wirksamer Funktion `org_admin` und frischem zweitem Faktor (MX19). Offen, solange die Anmeldung mit Ident an ist und Ident die Schule nicht führt | Offen |
-| Z2 | Liste | Konten mit einer Rolle, aber ohne Verknüpfung (`IdentTransitions::withoutIdent`): Name, Gemeinde und Funktionen. Kein Export, kein Speichern, kein Zwischenspeicher; der Aufruf steht mit der Anzahl im Sicherheitsprotokoll. Primar-Konten darunter sind eine eigene Warnung | Offen |
-| Z3 | Bestätigung | Die Person tippt die Anzahl der Konten, die ihre Rolle verlieren, nennt die Geschäftsnummer und bestätigt, dass in Ident `org_admin`, zwei Personen für den Halt und die genehmigende Stelle zugewiesen und das Manifest freigegeben sind. Gespeichert werden Konto-ID, Zeitpunkt, Anzahl und Geschäftsnummer; sie gilt 7 Tage | Offen |
-| Z4 | Ausführen | `registry:ident-zuordnung ausfuehren --auftrag=…` auf dem Server. Bricht ab ohne gültige Bestätigung mit derselben Nummer, bei anderer Anzahl, unvollständiger Anbindung, veraltetem Stand, weniger als zwei bereiten Notfallkonten, offenen Anträgen auf einen Halt oder ohne Funktionsadresse der Schulleitung | Offen |
-| Z5 | Sitzungen | Ausführen und Aufheben beenden alle Sitzungen; gelingt das nicht, meldet der Befehl einen Fehler | Offen |
-| Z6 | Protokoll und Meldung | Der Core protokolliert Zuordnung und Anzahl, die Registry ergänzt die Konto-ID der bestätigenden Person und die Geschäftsnummer. Mitteilung an die Schulleitung ohne Namen, in derselben Transaktion eingereiht | Offen |
-| Z7 | Rückweg | `registry:ident-zuordnung aufheben --auftrag=…`. Ruhende Rollen leben nicht auf (MX6); der Befehl sagt, wie der erste Organisations-Admin wieder eingesetzt wird. Geht auch ohne Ident, denn dann braucht man ihn | Offen |
-| Z8 | Wo | Vorerst nur auf Umgebungen ohne echte Daten, weil der Schalter `REGISTRY_IDENT_ROLES` dort endet | Offen |
+| Z1 | Prüfen und bestätigen | Seite unter Administration › Benutzer, nur mit wirksamer Funktion `org_admin` und frischem zweitem Faktor (MX19). Offen, solange die Anmeldung mit Ident an ist und Ident die Schule nicht führt | Im Test |
+| Z2 | Liste | Konten mit einer Rolle, aber ohne Verknüpfung (`IdentTransitions::withoutIdent`): Name, Gemeinde und Funktionen. Kein Export, kein Speichern, kein Zwischenspeicher; der Aufruf steht mit der Anzahl im Sicherheitsprotokoll. Primar-Konten darunter sind eine eigene Warnung | Im Test |
+| Z3 | Bestätigung | Die Person tippt die Anzahl der Konten, die ihre Rolle verlieren, nennt die Geschäftsnummer und bestätigt, dass in Ident `org_admin`, zwei Personen für den Halt und die genehmigende Stelle zugewiesen und das Manifest freigegeben sind. Gespeichert werden Konto-ID, Zeitpunkt, Anzahl, ein Prüfwert der Liste und Geschäftsnummer; sie gilt 7 Tage und nur für genau diese Konten | Im Test |
+| Z4 | Ausführen | `registry:ident-zuordnung ausfuehren --auftrag=…` auf dem Server. Bricht ab ohne gültige Bestätigung mit derselben Nummer, bei anderer Anzahl, unvollständiger Anbindung, veraltetem Stand, weniger als zwei bereiten Notfallkonten, offenen Anträgen auf einen Halt oder ohne Funktionsadresse der Schulleitung | Im Test |
+| Z5 | Sitzungen | Ausführen und Aufheben beenden alle Sitzungen; gelingt das nicht, meldet der Befehl einen Fehler | Im Test |
+| Z6 | Protokoll und Meldung | Der Core protokolliert Zuordnung und Anzahl, die Registry ergänzt die Konto-ID der bestätigenden Person und die Geschäftsnummer. Mitteilung an die Schulleitung ohne Namen, in derselben Transaktion eingereiht | Im Test |
+| Z7 | Rückweg | `registry:ident-zuordnung aufheben --auftrag=…`. Ruhende Rollen leben nicht auf (MX6); der Befehl sagt, wie der erste Organisations-Admin wieder eingesetzt wird. Geht auch ohne Ident, denn dann braucht man ihn | Im Test |
+| Z8 | Wo | Vorerst nur auf Umgebungen ohne echte Daten, weil der Schalter `REGISTRY_IDENT_ROLES` dort endet | Im Test |
+
+**Umsetzung:** `IdentHandover`, Seite `/admin/benutzer/ident-zuordnung`, Befehl `registry:ident-zuordnung` (`pruefen`, `ausfuehren`,
+`aufheben`), Mailvorlage «Zuordnung zu EduKSX-Ident». Ergänzt beim Bau: Meldungen `ident.access.changed` gelten erst nach der
+Zuordnung; sonst ordnete der Core die Schule beim nächsten Lauf ohne Bestätigung zu. «Veralteter Stand» in Z4 heisst: Ident muss beim
+Ausführen antworten und die Rechte der Registry für die Schule freigegeben haben. Die bestätigende Person muss dann noch ein aktives Konto
+und die Funktion haben, und in Ident muss jemand Organisations-Admin sein. Lokale Funktionen verknüpfter Konten ruhen mit dem Ausführen
+fest. Geprüft von `reviewer` und `privacy-reviewer` («mit Auflagen», eingearbeitet) am 23.12.2026.
 
 ## 4. Nicht in #433
 

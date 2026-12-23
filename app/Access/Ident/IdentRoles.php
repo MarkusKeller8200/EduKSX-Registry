@@ -54,7 +54,7 @@ final class IdentRoles
         $url = config(self::SWITCH.'.url');
 
         return array_values(array_filter([
-            RoleModel::withoutRealData() ? null : 'Mit echten Daten noch gesperrt (docs/DATENSCHUTZ.md, Auflagen 1319 bis 1321 und 1380 bis 1405).',
+            RoleModel::withoutRealData() ? null : 'Mit echten Daten noch gesperrt (docs/DATENSCHUTZ.md, Auflagen 1319 bis 1321 und 1380 bis 1409).',
             RoleModel::stage() !== RoleModel::ON ? 'Rollenmodell: REGISTRY_ACCESS_CORE=ein.' : null,
             ! is_array(config('eduksx.federation.providers.'.IdentLogin::PROVIDER)) ? 'Die Anmeldung mit EduKSX-Ident ist nicht eingerichtet.' : null,
             ! is_string($url) || ! str_starts_with($url, 'https://') || filter_var($url, FILTER_VALIDATE_URL) === false ? 'Die Adresse von EduKSX-Ident fehlt oder ist keine https-Adresse.' : null,
@@ -108,7 +108,7 @@ final class IdentRoles
             throw FederationFailed::because('not_configured');
         }
         if (! $identity->providerFactor) {
-            throw FederationFailed::because('denied');   // ohne belegten zweiten Faktor; eigener Code fehlt im Core
+            throw FederationFailed::because('factor_missing');
         }
     }
 }

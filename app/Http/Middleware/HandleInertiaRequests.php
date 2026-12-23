@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
+use App\Access\Ident\IdentHandover;
 use App\Access\Ident\IdentLinks;
 use App\Access\MailSettingsNotice;
 use App\Demo\DemoMailbox;
@@ -141,6 +142,7 @@ class HandleInertiaRequests extends Middleware
 
         // Halt im Sicherheitsprotokoll (#415): Menüpunkte nach den Zuweisungen des Core, nicht nach der Rolle
         $can += AuditHoldArea::links($user);
+        $can['ident_handover.open'] = IdentHandover::allows($user);   // Schule Ident zuordnen (#433)
 
         // Ruhende Bereiche (#345, #346): kein Menüpunkt; das Gate bleibt (Auskunft)
         return Features::hide($can);

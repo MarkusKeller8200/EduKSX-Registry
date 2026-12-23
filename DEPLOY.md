@@ -378,7 +378,7 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
 | Anderes | Rückweg wie oben |
 
-## Update auf `eduksx/core` 0.12.0-beta.2 (#432)
+## Update auf `eduksx/core` 0.12.0-beta.3 (#432)
 
 Status: Im Test.
 
@@ -452,29 +452,52 @@ welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie 
 ## Rollen aus EduKSX-Ident (#432)
 
 Status: Im Test, ab Werk ausgeschaltet. **Mit echten Daten nicht setzen,** solange Auflagen offen sind (1319–1321,
-1380–1405): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
+1380–1409): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
 ausgeführt und das aktuelle Manifest in der Registry freigegeben.
 
 1. In der Umgebung setzen: `REGISTRY_IDENT_ROLES=true`, `EDUKSX_IDENT_URL` (https-Adresse von EduKSX-Ident) und
    `EDUKSX_IDENT_TOKEN` (Dienst-Token der Registry für den Sperrstand). Das Token trägt Projektverantwortliche:r selbst ein.
 2. Neu starten, dann alle Sitzungen beenden: `registry:sitzungen-beenden --ausfuehren --grund="Rollen aus Ident 432"`.
-   Laufende Sitzungen über Ident tragen noch keine Rollen. Danach sofort `eduksx:zuweisungen-pruefen` ausführen: Erst
-   damit ist festgehalten, dass die lokalen Funktionen schon verknüpfter Konten ruhen (sonst täglich um 04:10). Ohne
-   diesen Schritt lebten sie beim Ausschalten ohne Bestätigung wieder auf.
-3. In Ident für die Registry zusätzlich `ident.access.changed` abonnieren. Für Konten der Primar-Verwaltung bei jeder
+   Laufende Sitzungen über Ident tragen noch keine Rollen. **Am selben Tag zuordnen:** Um 04:10 hält der Tageslauf fest, dass
+   die lokalen Funktionen verknüpfter Konten ruhen; der Befehl zum Zuordnen tut es sofort. Danach leben sie nicht mehr auf.
+3. `ident.access.changed` in Ident noch **nicht** abonnieren, das folgt nach der Zuordnung. Für Konten der Primar-Verwaltung bei jeder
    Primarschulgemeinde die Plattform-ID eintragen («Schulen erfassen») und die Funktion in Ident mit
    dieser Gemeinde und einem Ende bis zum Schuljahresende zuweisen; sonst haben diese Konten keine Rechte (#433).
 4. Administration › Einstellungen › System, Zeile «Rollen und zweiter Faktor»: keine Lücke. «Schule nicht zugeordnet» ist bis zur
-   Zuordnung richtig; bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Den Befehl zum
-   Zuordnen gibt es noch nicht (#433, Teil 2).
+   Zuordnung richtig; bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Darum sofort zuordnen (nächster Abschnitt).
 
 **Wirkung ab Schritt 2:** Lokale Funktionen verknüpfter Konten ruhen. Andere Konten arbeiten weiter wie bisher.
 
 **Lücke in der Umgebung:** Fehlt eine Angabe, haben verknüpfte Konten keine Rechte; ihre früheren Rollen gelten nicht still
 wieder. «System» nennt den Grund.
 
-**Ausschalten:** Zuerst `ident.access.changed` in Ident abbestellen, dann `REGISTRY_IDENT_ROLES` leeren und alle Sitzungen beenden. Ruhende Funktionen
+**Ausschalten:** Ist die Schule zugeordnet, zuerst die Zuordnung aufheben (nächster Abschnitt). Dann `ident.access.changed` in Ident abbestellen, dann `REGISTRY_IDENT_ROLES` leeren und alle Sitzungen beenden. Ruhende Funktionen
 werden erst nach dem Lösen der Verknüpfung und der Bestätigung durch eine andere Person wieder wirksam.
+
+## Schule EduKSX-Ident zuordnen (#433)
+
+Status: Im Test, nur ohne echte Daten. Danach vergibt nur noch Ident die Funktionen.
+
+1. **Vorbereiten, bevor `REGISTRY_IDENT_ROLES` gesetzt ist:** Alle verknüpfen ihr Konto. In Ident Organisations-Admin, zwei Personen
+   für den Halt und die genehmigende Stelle zuweisen und die Rechte der Registry freigeben. Zwei Notfallkonten bereitstellen (unten).
+   Funktionsadresse der Schulleitung setzen, offene Anträge auf einen Halt entscheiden.
+2. **Bestätigen:** Der Organisations-Admin öffnet Administration › Benutzer › «Zuordnung zu Ident», prüft, wer seine Rechte verliert,
+   tippt die Anzahl und nennt die Geschäftsnummer. Die Bestätigung gilt 7 Tage und nur, solange die Liste gleich bleibt.
+3. `registry:ident-zuordnung pruefen` auf dem Server. Steht nichts im Weg, `REGISTRY_IDENT_ROLES` einschalten (Abschnitt oben)
+   und gleich danach ausführen:
+   `registry:ident-zuordnung ausfuehren --auftrag=<dieselbe Geschäftsnummer>`. Alle Sitzungen enden, die Schulleitung erhält eine Mail.
+4. In Ident `ident.access.changed` für die Registry abonnieren. Mit einem Konto anmelden und die Rechte prüfen.
+
+**Hat sich die Liste nach dem Einschalten geändert,** kann der verknüpfte Organisations-Admin nicht neu bestätigen. Dann den Schalter
+leeren, neu starten, neu bestätigen und nochmals beginnen. Ruht seine Funktion schon (nach 04:10), setzt
+`registry:halt-einrichten` ihn mit einem Konto ohne Verknüpfung neu ein.
+
+**Rückweg:** `registry:ident-zuordnung aufheben --auftrag=…`, auch wenn Ident ausgefallen ist. Verknüpfte Konten haben danach keine
+Rechte: Ruhende Funktionen leben nicht auf. Funktionen nicht verknüpfter Konten, die noch nicht ruhten, gelten weiter. `ident.access.changed` abbestellen, `REGISTRY_IDENT_ROLES` leeren, neu starten und mit
+`registry:halt-einrichten <Kennung> --auftrag=…` den ersten Organisations-Admin einsetzen, mit einem Konto ohne Verknüpfung. Die
+übrigen Funktionen vergibt die Schule neu.
+
+**Meldet der Befehl, dass nicht alle Sitzungen beendet sind:** sofort `registry:sitzungen-beenden --ausfuehren --grund=…`.
 
 ## Notfallkonten (#432)
 

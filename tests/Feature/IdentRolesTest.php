@@ -163,6 +163,7 @@ final class IdentRolesTest extends TestCase
 
         $this->assertNotNull($with);
         $this->assertSame($without, $with);
+        $this->assertStringContainsString('mit zweitem Faktor nötig', json_encode($with, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         $this->assertGuest();
     }
 

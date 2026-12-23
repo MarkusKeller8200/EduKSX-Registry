@@ -7,6 +7,7 @@ use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Mail\EmergencyAccountMail;
+use App\Mail\IdentHandoverMail;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\RoleModelMail;
 use App\Mail\Templates\MailTemplateCatalog;
@@ -292,7 +293,7 @@ class MailCommunicationController extends Controller
         $subject = trim((string) preg_replace('/\s+/', ' ', (string) $request->input('subject', '')));
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
         $errors = [];
-        if (in_array($key, [MailSettingsChangedMail::TEMPLATE, RoleModelMail::TEMPLATE, EmergencyAccountMail::TEMPLATE], true)) {
+        if (in_array($key, [MailSettingsChangedMail::TEMPLATE, RoleModelMail::TEMPLATE, IdentHandoverMail::TEMPLATE, EmergencyAccountMail::TEMPLATE], true)) {
             $errors['body'] = 'Dieser Text ist fest: Er meldet Änderungen und Anmeldungen, die niemand verändern soll.';
         }
         if ($subject === '') {

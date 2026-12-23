@@ -74,8 +74,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   des Kindes; dort stehen auch eine falsche Prüfziffer und dieselbe Nummer bei einem anderen Kind. Die Prüfziffer sperrt den Abschluss
   des Formulars nicht mehr. Die Nationalität sieht die Klassenlehrperson nur bis zum Abschluss der Klasse. Das Recht auf das Formular
   fehlt neu den Rollen «Bearbeiten» und «Sonderpädagogik»; das Manifest braucht eine neue Freigabe. Auflagen 1422, 1423, 1438–1441.
+- **Besondere Angaben importiert nur das Sekretariat (#322):** Konfession, ISR, Allergien, Medikamente und weitere besondere Angaben der
+  Gemeindeliste haben ein eigenes Schreibrecht. Bei «Bearbeiten» und «Administration» fallen diese Spalten beim Import weg, mit Hinweis.
+  Offene Importe dieser Rollen lassen sich nur noch verwerfen. Das Manifest braucht eine neue Freigabe. Auflage 1432.
 - **Import je Feldgruppe (#322):** Sprache, Herkunft und AHV-Nummer importiert nur, wer das Schreibrecht der Gruppe hat: Sekretariat
-  alle drei, Administration ohne AHV-Nummer, «Bearbeiten» keine. Ohne Recht verwirft der Import die Spalten vor dem Speichern
+  alle, Administration ohne AHV-Nummer, «Bearbeiten» keine. Ohne Recht verwirft der Import die Spalten vor dem Speichern
   und nennt sie, ebenso Spalten mit unklarem Namen; die übrigen laufen weiter. Die Aufenthaltsbewilligung wird nicht mehr erfasst.
   Migration `2026_12_23_000600` löscht gespeicherte Werte endgültig und schreibt die Anzahl ins Protokoll der Anwendung.
   Primarschulgemeinden importieren wie bisher. Das Manifest braucht eine neue Freigabe. Auflagen 1352, 1420, 1424, 1428–1431.
@@ -148,6 +151,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **`eduksx/core` 0.12.0-beta.6 (#432):** Vorbereitung für neue Konten aus EduKSX-Ident; noch legt die Registry keine an. Keine Migration.
 - **`eduksx/core` 0.12.0-beta.5 (#432):** Zwei Migrationen (`2026_12_23_000300_add_triggered_by…`,
   `2026_12_23_000400_add_resumed_at…`). Wer in der Administration ein Konto ändert (zweiter Faktor, Adresse), gibt dessen neue
   Verknüpfung mit EduKSX-Ident nicht mehr selbst frei; das macht eine andere Person oder der Befehl `registry:ident-freigeben`

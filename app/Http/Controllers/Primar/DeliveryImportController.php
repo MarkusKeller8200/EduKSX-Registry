@@ -127,7 +127,7 @@ class DeliveryImportController extends ImportController
         }
     }
 
-    /** Die liefernde Stelle erfasst Sprache, Herkunft und AHV-Nummer nach der Ausnahme RS9, ohne Schreibrecht je Gruppe. */
+    /** Die liefernde Stelle erfasst Sprache, Herkunft, AHV-Nummer und besondere Angaben nach der Ausnahme RS9, ohne Schreibrecht je Gruppe. */
     protected function authorizeWrite(Request $request, ImportRun $run): void {}
 
     protected function afterApply(Request $request, ImportRun $run): void

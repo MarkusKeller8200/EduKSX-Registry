@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Transition\Import\ImportFields;
+use App\Transition\Import\ImportGroups;
 use App\Transition\ImportStatus;
 use EduKSX\Core\Access\AccessAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,9 +25,9 @@ final class ImportGroupsTest extends TestCase
 {
     use RefreshDatabase, RoleModelFixtures;
 
-    private const HEADER = ['Name', 'Vorname', 'Geburtsdatum', 'Name Vater', 'Strasse', 'Erstsprache', 'Umgangssprache', 'Nationalität', 'Heimatort', 'Herkunftsland', 'AHV-Nummer', 'Escola-ID', 'Sprache', 'Mitteilung', 'Aufenthaltsbewilligung'];
+    private const HEADER = ['Name', 'Vorname', 'Geburtsdatum', 'Name Vater', 'Strasse', 'Erstsprache', 'Umgangssprache', 'Nationalität', 'Heimatort', 'Herkunftsland', 'AHV-Nummer', 'Escola-ID', 'Sprache', 'Mitteilung', 'Aufenthaltsbewilligung', 'Allergien'];
 
-    private const CHILD = ['Beispiel', 'Noah', '01.07.2015', 'Elternteil', 'Musterweg 1', 'Portugiesisch', 'MERK-UMGANG', 'Portugal', 'MERK-HEIMAT', 'MERK-LAND', '756.0000.0000.02', '756.0000.0000.02', 'MERK-UNKLAR', 'MERK-FREI', 'MERK-AUFENTHALT'];
+    private const CHILD = ['Beispiel', 'Noah', '01.07.2015', 'Elternteil', 'Musterweg 1', 'Portugiesisch', 'MERK-UMGANG', 'Portugal', 'MERK-HEIMAT', 'MERK-LAND', '756.0000.0000.02', '756.0000.0000.02', 'MERK-UNKLAR', 'MERK-FREI', 'MERK-AUFENTHALT', 'MERK-ALLERGIE'];
 
     private TransitionRound $round;
 
@@ -64,15 +65,15 @@ final class ImportGroupsTest extends TestCase
         $run = $this->upload();
 
         $this->assertSame(['Name', 'Vorname', 'Geburtsdatum', 'Name Vater', 'Strasse', 'Escola-ID'], $run->source_columns);
-        $this->assertSame(['languages', 'origins', 'social_security_number'], $run->denied_groups);
+        $this->assertSame(['languages', 'origins', 'social_security_number', 'special_details'], $run->denied_groups);
         foreach (['MERK', 'Portug', '756.'] as $value) {
             $this->assertStringNotContainsString($value, $this->stored($run));
         }
         $this->get('/verwaltung/importe/'.$run->id.'/zuordnung')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('run.denied_groups', ['Sprache', 'Herkunft', 'AHV-Nummer'])
-            ->where('droppedColumns', ['Erstsprache', 'Umgangssprache', 'Nationalität', 'Heimatort', 'Herkunftsland', 'AHV-Nummer', 'Sprache', 'Mitteilung', 'Aufenthaltsbewilligung']));
+            ->where('run.denied_groups', ['Sprache', 'Herkunft', 'AHV-Nummer', 'Besondere Angaben'])
+            ->where('droppedColumns', ['Erstsprache', 'Umgangssprache', 'Nationalität', 'Heimatort', 'Herkunftsland', 'AHV-Nummer', 'Sprache', 'Mitteilung', 'Aufenthaltsbewilligung', 'Allergien']));
         $this->map($run);
-        $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page->where('run.denied_groups', ['Sprache', 'Herkunft', 'AHV-Nummer']));
+        $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page->where('run.denied_groups', ['Sprache', 'Herkunft', 'AHV-Nummer', 'Besondere Angaben']));
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
 
         $student = TransitionStudent::query()->firstOrFail();
@@ -81,7 +82,7 @@ final class ImportGroupsTest extends TestCase
         // die gemerkte Zuordnung der Gemeinde bleibt für die abgewiesene Gruppe stehen
         $this->assertSame('Staat', $municipality->refresh()->import_column_map['nationality_code'] ?? null);
         $context = $this->applied();
-        $this->assertSame([[], ['languages', 'origins', 'social_security_number'], 1], [$context['written_groups'], $context['denied_groups'], $context['students']]);
+        $this->assertSame([[], ['languages', 'origins', 'social_security_number', 'special_details'], 1], [$context['written_groups'], $context['denied_groups'], $context['students']]);
     }
 
     public function test_mit_schreibrecht_wird_alles_ausser_dem_aufenthalt_uebernommen(): void
@@ -90,10 +91,11 @@ final class ImportGroupsTest extends TestCase
         $run = $this->upload();
         $this->assertNull($run->denied_groups);
         $this->assertStringNotContainsString('MERK-AUFENTHALT', $this->stored($run));
+        $this->assertStringContainsString('MERK-ALLERGIE', $this->stored($run));
         $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect();
 
         // Escola-ID mit AHV-Nummer lehnt der Import ohnehin ab: hier ohne diese Spalte
-        $content = implode(';', array_slice(self::HEADER, 0, 11))."\n".implode(';', array_slice(self::CHILD, 0, 11))."\n";
+        $content = implode(';', [...array_slice(self::HEADER, 0, 11), 'Allergien'])."\n".implode(';', [...array_slice(self::CHILD, 0, 11), 'MERK-ALLERGIE'])."\n";
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', ['file' => UploadedFile::fake()->createWithContent('liste.csv', $content), 'new_municipality_name' => 'Primarschule Beispielhausen']);
         $run = ImportRun::query()->where('status', ImportStatus::Mapping)->firstOrFail();
         $this->map($run);
@@ -102,17 +104,18 @@ final class ImportGroupsTest extends TestCase
         $this->assertSame(['PT', 'pt'], [$student->nationality_code, $student->first_language_code]);
         $this->assertNotNull($student->social_security_number);
         $context = $this->applied();
-        $this->assertSame([['languages', 'origins', 'social_security_number'], []], [$context['written_groups'], $context['denied_groups']]);
+        $this->assertSame([['languages', 'origins', 'social_security_number', 'special_details'], []], [$context['written_groups'], $context['denied_groups']]);
         $this->assertStringNotContainsString('MERK', (string) json_encode(DB::table('security_events')->get()));
     }
 
-    /** Die AHV-Nummer liest und schreibt nur das Sekretariat (U15). */
-    public function test_administration_ohne_ahv_nummer(): void
+    /** AHV-Nummer (U15) und besondere Angaben (1432) liest und schreibt nur das Sekretariat. */
+    public function test_administration_ohne_ahv_nummer_und_besondere_angaben(): void
     {
         $this->signIn('admin');
         $run = $this->upload();
-        $this->assertSame(['social_security_number'], $run->denied_groups);
+        $this->assertSame(['social_security_number', 'special_details'], $run->denied_groups);
         $this->assertStringNotContainsString('756.', $this->stored($run));
+        $this->assertStringNotContainsString('MERK-ALLERGIE', $this->stored($run));
         $this->assertStringContainsString('Portugal', $this->stored($run));
     }
 
@@ -133,6 +136,25 @@ final class ImportGroupsTest extends TestCase
         $this->assertSame(0, $run->rows()->count());
     }
 
+    /** Ein Lauf von vor dem Schreibrecht für besondere Angaben (1432) kann solche enthalten. */
+    public function test_frueherer_lauf_mit_besonderen_angaben_bleibt_gesperrt(): void
+    {
+        $this->signIn('admin');
+        $run = $this->upload();
+        $run->forceFill(['denied_groups' => ['social_security_number']])->save();
+        $this->get('/verwaltung/importe/'.$run->id.'/zuordnung')->assertForbidden();
+        $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect();
+        $this->assertSame(0, $run->rows()->count());
+    }
+
+    /** Ein neues Feld mit besonderen Angaben gehört in die Gruppe. */
+    public function test_jede_besondere_angabe_hat_das_schreibrecht(): void
+    {
+        $special = array_keys(array_filter(ImportFields::all(), fn (array $field): bool => $field['group'] === 'special'));
+        $this->assertNotSame([], $special);
+        $this->assertEqualsCanonicalizing($special, ImportGroups::fields(['special_details']));
+    }
+
     /** Auflage 1428: Eine falsche gemerkte Zuordnung öffnet keine abgewiesene Spalte. */
     public function test_profil_der_gemeinde_umgeht_die_sperre_nicht(): void
     {
@@ -149,7 +171,7 @@ final class ImportGroupsTest extends TestCase
         $this->signIn('editor');
         $run = $this->upload();
         $this->get('/verwaltung/importe/'.$run->id.'/zuordnung')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('fields', fn ($fields): bool => array_intersect(array_column($fields->all(), 'key'), ['nationality_code', 'first_language_code', 'social_security_number', 'residence_permit']) === []));
+            ->where('fields', fn ($fields): bool => array_intersect(array_column($fields->all(), 'key'), ['nationality_code', 'first_language_code', 'social_security_number', 'residence_permit', 'allergies', 'isr']) === []));
         $map = ImportFields::suggest($run->source_columns, null);
         $map = ['nationality_code' => $map['street_address'], 'street_address' => null] + $map;
         $this->post('/verwaltung/importe/'.$run->id.'/zuordnung', ['map' => $map, 'confirmed' => ImportFields::keys()])->assertSessionHasErrors('map.nationality_code');
@@ -211,11 +233,11 @@ final class ImportGroupsTest extends TestCase
     {
         $this->switchOn();
         $this->login($this->account('administration.clerk'));
-        $this->assertCount(3, $this->upload()->denied_groups ?? []);
+        $this->assertCount(4, $this->upload()->denied_groups ?? []);
 
         $this->login($this->account('administration.pupils_head'));
         $run = $this->upload();
-        $this->assertSame(['social_security_number'], $run->denied_groups);
+        $this->assertSame(['social_security_number', 'special_details'], $run->denied_groups);
         $this->map($run);
         AccessAudit::using(function (mixed ...$arguments): void {
             if (str_contains((string) json_encode($arguments), 'write_protected')) {

@@ -10,7 +10,7 @@ use App\Models\User;
  * Feldgruppen des Imports mit eigenem Schreibrecht (DB-Standard B2b RS8, #322, Auflagen 1352, 1420): Das Recht zum
  * Importieren allein öffnet sie nicht. Fehlt das Recht einer Gruppe, verwirft ImportStarter ihre Spalten vor dem ersten
  * Speichern. Der Lauf merkt sich die abgewiesenen Gruppen; weiterführen kann ihn nur, wer nicht weniger schreiben darf.
- * Für die Primarverwaltung gilt stattdessen die Ausnahme nach RS9: Sie liefert alle drei Gruppen.
+ * Für die Primarverwaltung gilt stattdessen die Ausnahme nach RS9: Sie liefert alle Gruppen.
  */
 final class ImportGroups
 {
@@ -22,6 +22,9 @@ final class ImportGroups
             'fields' => ['nationality_code', 'place_of_origin', 'origin_country']],
         'social_security_number' => ['label' => 'AHV-Nummer', 'ability' => 'transition_students.write_ahv_sensitive', 'elevated' => false,
             'fields' => ['social_security_number']],
+        // K5, nur Sekretariat wie beim Lesen (1432)
+        'special_details' => ['label' => 'Besondere Angaben', 'ability' => 'transition_students.write_special_details', 'elevated' => false,
+            'fields' => ['isr', 'religion', 'complaints', 'allergies', 'medication', 'remarks', 'diet', 'no_pork', 'food_allergies', 'diet_remarks']],
     ];
 
     /** @return list<string> */

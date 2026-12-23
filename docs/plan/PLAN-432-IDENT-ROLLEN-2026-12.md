@@ -82,7 +82,7 @@ Massgebend ist [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md), Abschnitt 4; hier s
 | A | Rechte je Sitzung aus dem Token, Ruhen, Sperrstand, Prüfungen ohne Sitzung (R1–R6, R11, R13–R20) | 0, veröffentlichter Core mit #442, #439, #379 und #431, PR 429 gemergt. Vorher auch nicht in Teilen | Im Test (Schalter ab Werk aus, mit echten Daten gesperrt) |
 | B | Zweiter Faktor von Ident (R9, R10) | Erprobung mit echtem Ident auf test (EduKSX-Core #402) | Im Test (Schalter ab Werk aus, mit echten Daten gesperrt) |
 | C1 | Ungenutzte Konten sperren (O2), Erinnerung an fällige Löschungen (R12) | A, B, #431, #436 | Im Test |
-| C2 | Neues Konto (R7, R8) | C1, Core #489 (Regel FA8 aus Architektur #362) | Offen |
+| C2 | Neues Konto (R7, R8), Einzelheiten in `PLAN-432-C2-NEUE-KONTEN-2026-12.md` | C1, Core #489 (in 0.12.0-beta.6), vier Entscheide in EduKSX-Architektur | Offen |
 | E | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (#442, KONZEPT-ANMELDUNG §4a VK4 und VK6, Auflagen 1335 und 1336); freigegeben am 23.12.2026. Vor dem Einschalten ausserhalb von test. Vorgezogen: braucht A nicht | – | Im Test |
 | D | Zwei Notfallkonten (R21), Entwurf in Abschnitt 9; freigegeben am 23.12.2026 | Teil von #28; vor der Zuordnung der Schule | Im Test |
 

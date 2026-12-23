@@ -264,6 +264,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Benutzer › Person',
         },
+        {
+            path: '/admin/benutzer/ident-zuordnung',
+            label: 'Zuordnung zu Ident (nur Organisations-Admin)',
+            reach: 'link',
+            via: 'Benutzer › Zuordnung zu Ident',
+        },
     ],
     '/admin/mail/vorlagen': [
         {

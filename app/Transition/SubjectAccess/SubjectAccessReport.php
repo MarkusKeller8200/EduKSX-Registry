@@ -466,7 +466,7 @@ final class SubjectAccessReport
                 $subject['type'] === 'learner' && $this->linkedStudent() ? self::LEARNER_TRANSITION_NOTICE : null,
                 $subject['type'] === 'guardian' ? 'Die Auskunft betrifft nur das Übertrittsverfahren dieses Kindes. Für weitere Kinder gibt es je eine eigene Auskunft. Daten des Kindes sind ein eigenes Gesuch.' : null,
                 SubjectAccessTexts::PROVISIONAL_NOTICE,
-                SubjectAccessTexts::earlierNotice(),
+                $subject['type'] !== 'learner' ? SubjectAccessTexts::earlierNotice() : null,
             ])),
             'categories' => $categories,
             'recipients' => match ($subject['type']) {

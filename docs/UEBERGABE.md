@@ -22,7 +22,9 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1504**.
 | Browserverlauf verschlüsselt, Seiten mit Anmeldung ohne Zwischenspeicher (#492) | Im Test |
 | Auskunft nennt zurückgestellte Löschungen und den gelöschten Anteil der Rückseite (#272) | Im Test |
 | `robots.txt`, `sitemap.xml`, `X-Robots-Tag` aus dem Core (#394) | Im Test |
+| Nachkontrolle vom 23. Dezember (PR 499): Rekurs-Sperre beim Löschen nach der Übernahme, Öffnen nach Prüfung, Hinweise | Im Test |
 | Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497, `SubjectAccessTexts`); Texte fachlich und rechtlich bestätigen vor dem Echtbetrieb (#45) | In Arbeit |
+| Dependabot-PR 404 (npm) ist rot: `vite-plus` 1.11.0 braucht den Alias `vite` und `overrides.vite` auf derselben Version wie sein Kern (8.4.4000 statt 8.4.2000); die zwei Einträge `@rollup/rollup-*` sind ungenutzt und können weg | Offen |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |

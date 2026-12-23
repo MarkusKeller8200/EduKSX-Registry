@@ -216,7 +216,7 @@ final class Purposes
             'signature_requests' => [
                 'purpose' => 'Auftrag und Nachweis der digitalen Unterschrift (Prüfsummen, Zeitpunkte, ohne Personendaten)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (wenn beim Dienst gelöscht); Nachweis der übrigen Aufträge Stichtag + 6 Monate + 12 Monate (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind; sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (wenn beim Dienst gelöscht); Nachweis der übrigen Aufträge Stichtag + 6 Monate + 12 Monate (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind; bei «nicht eintretend» (U31) sofort nur die signierten Dokumente, der Nachweis bleibt bis zu diesen Fristen (ZU PRÜFEN, Auflage 1504)',
                 'proposal' => true,
             ],
             'signature_signees' => [

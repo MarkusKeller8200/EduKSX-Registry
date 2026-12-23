@@ -107,7 +107,7 @@ final class SubjectAccessTexts
                 "{$requestDays} Tage nach der Erledigung, spätestens {$days} Tage {$start}.{$hold}{$notEntering}", false],
             'parent_mail' => ['Zustellung des Zuteilungsentscheids per E-Mail, wenn die Eltern das wünschen', $law, false, $withMaster, false],
             'signatures' => ['Dokumente digital unterschreiben lassen und die Unterschrift nachweisen', $law, true,
-                "{$back}; liegt das Dokument dann noch beim Signaturdienst, erst danach. Übrige Angaben {$proof} Monate {$start}, spätestens mit den Stammdaten.{$notEntering}", false],
+                "{$back}; liegt das Dokument dann noch beim Signaturdienst, erst danach. Übrige Angaben {$proof} Monate {$start}, spätestens mit den Stammdaten. Tritt das Kind nicht in die Sekundarschule ein, werden die unterschriebenen Dokumente sofort gelöscht; der Nachweis der Unterschrift bleibt bis zu diesen Fristen.", false],
             'onsite_signatures' => ['Unterschrift im Gespräch auf das Dokument setzen', $law, false, "{$back}; übrige Angaben zusammen mit den Stammdaten des Kindes. Wird das Dokument wieder geöffnet, sofort.{$notEntering}", false],
             'signed_documents' => ['Unterschriebene Dokumente aufbewahren, bis sie im Dossier der Schule abgelegt sind', $law, true,
                 "{$signedDays} Tage nach der Ablage im Dossier der Schule, spätestens {$signedMonths} Monate {$start}; {$back}.{$notEntering}", false],

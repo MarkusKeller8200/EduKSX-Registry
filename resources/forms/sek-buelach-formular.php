@@ -23,7 +23,7 @@ return [
         'header_locality' => ['type' => 'text', 'x' => 49.8, 'y' => 20.1, 'w' => 38, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
         'header_email' => ['type' => 'text', 'x' => 90.2, 'y' => 17.1, 'w' => 60, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
         'header_website' => ['type' => 'text', 'x' => 90.2, 'y' => 20.1, 'w' => 60, 'h' => 2.9, 'size' => 7, 'font' => 'helvetica'],
-        // Personalien (K1; K2 nur mit transition_students.read_personal, AHV nur mit read_ahv)
+        // Personalien (K1; K2 nur mit transition_students.read_personal, AHV nur mit read_ahv_sensitive)
         'family_name' => ['type' => 'text', 'x' => 39.4, 'y' => 45.5, 'w' => 60.2, 'h' => 4.2],
         'given_name' => ['type' => 'text', 'x' => 127.7, 'y' => 45.5, 'w' => 62.3, 'h' => 4.2],
         'born_on' => ['type' => 'text', 'x' => 39.4, 'y' => 50.1, 'w' => 60.2, 'h' => 4.2],

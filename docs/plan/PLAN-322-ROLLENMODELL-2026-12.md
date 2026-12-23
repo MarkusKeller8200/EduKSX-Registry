@@ -79,6 +79,15 @@ Nationalität und Erstsprache teilen sich ein Recht nur, wenn sie demselben Zwec
 (DB-Standard B2b, RS1 und RS2); sonst werden es in Paket 1 zwei Rechte. `transition_students.read_protected` erhält jede Rolle,
 die heute `read_personal` hat.
 
+**Festgelegt in Paket 1:**
+
+| Punkt | Festlegung | Status |
+| --- | --- | --- |
+| Nationalität und Erstsprache | ein Recht `transition_students.read_protected`: gleicher Zweck (Formular, Statistik, Übergabe) und dieselben Rollen (RS1, RS2) | Im Test |
+| AHV-Nummer | `transition_students.read_ahv` heisst neu `transition_students.read_ahv_sensitive` (DB-Standard SE1), schon im heutigen Modell; Rollen unverändert | Im Test |
+| Importdateien für CMI und Escola | verlangen zusätzlich `transition_students.export_ahv_sensitive`, weil sie die AHV-Nummer enthalten (SE1); dieselbe Rolle wie der Export | Im Test |
+| Primar-Rechte | Zuweisung nur mit Enddatum (`expiry_required`) | Im Test |
+
 ## 4. Rollen und Vorlage der Zuordnung
 
 | Funktion (Schlüssel) | Rollen im Modul | Rechte | Entsteht aus | Status |
@@ -119,7 +128,7 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 
 | Nr. | Inhalt | Braucht | Status |
 | --- | --- | --- | --- |
-| 1 | Manifest und Rollen, heutige Matrix herauslösen, Test «heute gegen neu» je Rolle und Recht; keine Wirkung | PR 429 gemergt | Offen |
+| 1 | Manifest und Rollen, heutige Matrix herauslösen, Test «heute gegen neu» je Rolle und Recht; keine Wirkung. `config/access/core.php` (neu), `config/access/today.php` (heute) | PR 429 gemergt | Im Test |
 | 2 | Stille Prüfung und Umbau der Stellen ohne Sitzung, noch mit dem heutigen Modell (M3, M8) | 1 | Offen |
 | 3 | Neue Rechte, Zugriffsprotokoll, Stellung «vorbereiten» (M1, M5–M7, M9, M21) | 2; veröffentlichter Core mit #379 und #431 | Offen |
 | 4 | Freigabe, Vorschläge, Seiten, Prüfung, Umschalten, Rückweg, Primar-Konten, Befehle, Testpersonen, Mail zu Überprüfungen (M10–M20) | 3, #425 | Offen |
@@ -143,8 +152,8 @@ und ein. Eingeschaltet wird zuerst nur auf test. Plan 432 braucht die Pakete 1 b
 
 | Punkt | Status |
 | --- | --- |
-| Manifest gültig (`AccessManifest::problems()` leer) | Offen |
-| Je heutige Rolle: Menge der Rechte vorher und nachher gleich, Ausnahmen einzeln aufgeführt | Offen |
+| Manifest gültig (`AccessManifest::problems()` leer) | Im Test |
+| Je heutige Rolle: Menge der Rechte vorher und nachher gleich, Ausnahmen einzeln aufgeführt | Im Test |
 | Systemadministration und Organisations-Admin: jede Seite, Suche, Datei und jeder Export mit Daten von Lernenden antwortet mit 403 | Offen |
 | Heikle Funktion ohne zweite Person nicht wirksam; Entzug und Sperre wirken bei der nächsten Anfrage | Offen |
 | Menü, Knöpfe und Prüfungen zu anderen Personen erzeugen keinen Eintrag im Protokoll | Offen |

@@ -355,7 +355,7 @@ final class SubjectAccessReport
     /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
     private const RIGHTS = [
         'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang (K2)' => 'transition_students.read_personal',
-        'AHV-Nummer (K3)' => 'transition_students.read_ahv',
+        'AHV-Nummer (K3)' => 'transition_students.read_ahv_sensitive',
         'Rückseite «Sonderpädagogische Massnahmen» (K4)' => 'transition_students.read_special_needs',
         'Besondere Angaben der Gemeindeliste (K5)' => 'transition_students.read_special_details',
         'Formular, Zuteilung, Stufe 3, Gespräche, Wünsche und Klasseneinteilung' => 'placement_decisions.read_sensitive',
@@ -493,7 +493,7 @@ final class SubjectAccessReport
             $this->detailFields(array_merge($s->details->personal ?? [], $s->details->schooling ?? [])),
         ]));
 
-        $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv', function () use ($s): array {
+        $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv_sensitive', function () use ($s): array {
             if ($s->social_security_number === null) {
                 return [];
             }

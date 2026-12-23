@@ -502,7 +502,7 @@ class TransitionClassController extends Controller
             abort(404);
         }
         $user = $this->user($request);
-        $withSsn = Gate::forUser($user)->allows('transition_students.read_ahv');
+        $withSsn = Gate::forUser($user)->allows('transition_students.read_ahv_sensitive');
         $withPersonal = Gate::forUser($user)->allows('transition_students.read_personal');
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         if ($withSsn && $student->social_security_number !== null) {

@@ -12,6 +12,7 @@ use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
+use LogicException;
 
 /**
  * Zweiter Faktor der lokalen Konten (Entscheid U6, TOTP-Pflicht) mit den Bausteinen von eduksx/core: einrichten,
@@ -73,6 +74,9 @@ final class TwoFactor
     /** Neuen, noch unbestätigten Schlüssel erzeugen (ersetzt einen früheren unbestätigten). */
     public function start(User $user): string
     {
+        if ($user->isEmergency()) {
+            throw new LogicException('Den zweiten Faktor eines Notfallkontos setzt nur registry:notfallkonto.');
+        }
         $secret = Totp::secret();
         $user->forceFill([
             'two_factor_secret' => $secret,

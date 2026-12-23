@@ -26,7 +26,7 @@ final class RoleTakeover implements RoleTakeoverSource
         if (! AccessFunctions::open()) {
             throw new LogicException('Zuerst REGISTRY_ACCESS_CORE=vorbereiten setzen.');   // der Befehl zeigt den Grund
         }
-        foreach (User::query()->where('organization_id', Organization::id())->whereNull('disabled_at')->where('is_test_persona', false)->orderBy('id')->lazy() as $user) {
+        foreach (User::query()->personal()->where('organization_id', Organization::id())->whereNull('disabled_at')->where('is_test_persona', false)->orderBy('id')->lazy() as $user) {
             foreach (self::previous($user) as $role) {
                 yield ['organization_id' => Organization::id(), 'subject' => $user->id, 'role' => $role];
             }

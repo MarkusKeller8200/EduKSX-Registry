@@ -82,8 +82,13 @@ class CreateAccountCommand extends Command
         }
 
         $user = User::query()->where('email', $email)->first();
+        if ($user?->isEmergency() === true) {
+            $this->error('Das ist ein Notfallkonto. Dafür gibt es registry:notfallkonto.');
+
+            return self::FAILURE;
+        }
         if ($user === null && IdentRoles::leads()) {
-            $this->error(IdentRoles::GRANTED_THERE);   // Ausnahme für die Notfallkonten folgt mit Paket D (#432 R21)
+            $this->error(IdentRoles::GRANTED_THERE);
 
             return self::FAILURE;
         }

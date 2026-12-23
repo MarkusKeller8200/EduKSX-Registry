@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
@@ -131,6 +132,9 @@ class TwoFactorController extends Controller
     {
         TwoFactorThrottle::hit($user, $request->ip());
         LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
+        if ($user->isEmergency()) {
+            EmergencyAccounts::codeFailed($user);
+        }
 
         throw ValidationException::withMessages(['code' => $message]);
     }
@@ -146,6 +150,11 @@ class TwoFactorController extends Controller
         // über EduKSX-Ident hat der Core `login.succeeded` schon geschrieben; hier folgt der Abschluss (#430)
         LocalLogin::log(IdentLogin::completed($request) ? 'login.second_factor' : 'login.succeeded', $user->organization_id, new Actor('user', $user->id));
 
+        if ($user->isEmergency()) {
+            EmergencyAccounts::loggedIn($user);
+
+            return redirect()->route('emergency.show');   // nie eine zuvor aufgerufene Adresse
+        }
         if (IdentRoles::enabled()) {
             AuthMode::localLoginSucceeded($user);   // hält fest, wenn sich ein verknüpftes Konto lokal anmeldet (#432 R18)
         }

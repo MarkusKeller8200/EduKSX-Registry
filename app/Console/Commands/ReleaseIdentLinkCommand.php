@@ -32,7 +32,7 @@ class ReleaseIdentLinkCommand extends Command
         if (! IdentLogin::enabled()) {
             return $this->refuse('Die Anmeldung mit EduKSX-Ident ist ausgeschaltet.');
         }
-        $user = User::query()->where('email', Str::lower(trim((string) $this->argument('email'))))->first();
+        $user = User::query()->personal()->where('email', Str::lower(trim((string) $this->argument('email'))))->first();
         if (! $user instanceof User) {
             return $this->refuse('Kein Konto mit dieser Adresse.');
         }

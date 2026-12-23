@@ -70,7 +70,7 @@ final class IdentLogin
      */
     public static function eligible(User $user): bool
     {
-        return $user->isActive() && $user->hasTwoFactor() && ! $user->isPrimaryOffice() && ! $user->is_test_persona;
+        return $user->isActive() && ! $user->isEmergency() && $user->hasTwoFactor() && ! $user->isPrimaryOffice() && ! $user->is_test_persona;
     }
 
     /** Wie {@see eligible()}, und die Verknüpfung besteht noch (Prüfung beim Code-Schritt, Auflage 1302). */

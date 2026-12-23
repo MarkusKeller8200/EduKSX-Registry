@@ -60,6 +60,8 @@ final class RegistryDataClasses
                 'deletion_reference' => self::I,
                 'protected_at' => self::I,
                 'is_test_persona' => self::I,
+                // Notfallkonto 1 oder 2 (#432): gehört keiner Person
+                'emergency_no' => self::I,
                 'sending_municipality_id' => self::I,
             ],
             // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)

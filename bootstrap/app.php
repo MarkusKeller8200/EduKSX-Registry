@@ -2,6 +2,7 @@
 
 use App\Demo\DemoMode;
 use App\Http\Errors\NotFoundPage;
+use App\Http\Middleware\EmergencyAccountOnly;
 use App\Http\Middleware\EnsureDemoMode;
 use App\Http\Middleware\EnsureNotDemo;
 use App\Http\Middleware\EnsureRecentTwoFactor;
@@ -51,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
             UseDemoSandbox::class,
             // Sitzungsdauer nach AN5: Verwaltung 30 Minuten Leerlauf, absolut 12 Stunden (eduksx.auth.admin_paths)
             SessionTimeout::class,
+            // Notfallkonten erreichen nur ihre eigene Seite (#432 R21)
+            EmergencyAccountOnly::class,
             // Rechte aus dem Token von EduKSX-Ident (#432): ohne eine solche Sitzung ohne Wirkung
             ResolveIdentClaims::class,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)

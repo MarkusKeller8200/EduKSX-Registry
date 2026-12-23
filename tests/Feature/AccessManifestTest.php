@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\EmergencyAccounts;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Access\AccessManifest;
 use Tests\TestCase;
@@ -57,7 +58,7 @@ final class AccessManifestTest extends TestCase
     public function test_heutige_und_neue_rechte_stimmen_ueberein(): void
     {
         $today = array_values(array_diff(array_keys(Abilities::all()), self::DROPPED));
-        $this->assertEqualsCanonicalizing($today, array_keys($this->manifest()['abilities']));
+        $this->assertEqualsCanonicalizing([...$today, EmergencyAccounts::ABILITY], array_keys($this->manifest()['abilities']));   // nur neu für die Notfallkonten
         // was heute besonders schützenswert ist, bleibt es; dazu kommen zwei
         $sensitive = fn (array $abilities): array => array_keys(array_filter($abilities, fn (array $a): bool => ($a['sensitive'] ?? false) === true));
         $this->assertEqualsCanonicalizing(
@@ -121,7 +122,7 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['transition_students.read_protected', 'transition_students.export_protected'], $where('elevated', true));
         $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected', 'transition_students.export_protected'], $where('audit', true));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected', 'transition_students.export_protected', EmergencyAccounts::ABILITY], $where('audit', true));
         // die Benutzerverwaltung und die Genehmigung vergibt auch niemand allein (1325, 1368)
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm'], $where('approval', true));
     }
@@ -132,8 +133,8 @@ final class AccessManifestTest extends TestCase
             $this->assertSame(['person'], $ability['actors'], $name);
             $this->assertFalse($ability['inheritable'], $name);
             $this->assertFalse($ability['delegable'], $name);
-            // frische Bestätigung prüft die Route (M5); beim Export mit erhöhtem Schutz verlangt der Core sie auch im Manifest
-            $this->assertSame($name === 'transition_students.export_protected', $ability['step_up'], $name);
+            // frische Bestätigung prüft die Route (M5); beim Export mit erhöhtem Schutz und im Kontext der Plattform verlangt der Core sie auch im Manifest
+            $this->assertSame(in_array($name, ['transition_students.export_protected', EmergencyAccounts::ABILITY], true), $ability['step_up'], $name);
             $this->assertArrayNotHasKey('scope_action', $ability, $name.': kein Zugriff durch Dienste (#438)');
         }
     }

@@ -27,7 +27,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'users' => [
-                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden)',
+                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden); dazu zwei Notfallkonten ohne Bezug zu einer Person für den Ausfall von EduKSX-Ident (#432, bis sie auf dem Server entfernt werden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
                 'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; gesperrte Konten der Verwaltung Sek löscht die Schule nach Prüfung frühestens 30 Tage nach der Sperre (#436, Auflage 1296); Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde bzw. 3 Monate nach dem Stichtag der neuesten Einschulung (Konto 3 Monate unverändert), gelöscht 12 Monate nach der letzten Anmeldung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 258, 960, 961; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,

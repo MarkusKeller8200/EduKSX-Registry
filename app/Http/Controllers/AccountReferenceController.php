@@ -27,7 +27,7 @@ final class AccountReferenceController extends Controller
 
         $email = $request->input('email');
         $user = is_string($email) && $email !== '' && strlen($email) <= 254
-            ? User::query()->where('organization_id', Organization::id())->where('email', Str::lower(trim($email)))->first()
+            ? User::query()->personal()->where('organization_id', Organization::id())->where('email', Str::lower(trim($email)))->first()
             : null;
         SecurityLog::step('audit_hold.account_reference_viewed', $user !== null ? ['type' => 'account', 'id' => $user->id] : null,
             $user !== null ? 'ok' : 'failed', Organization::id(), [], null, new Actor('user', $actor->id));

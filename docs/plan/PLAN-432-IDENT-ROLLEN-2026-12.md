@@ -56,7 +56,7 @@ Die folgenden Punkte gelten für Weg A. #322 erhält einen eigenen Plan mit eige
 | R18 | Protokoll | Einträge zu Zugriff und Rechten nennen die Quelle (`local`, `ident`), ohne Kennung aus Ident und ohne Token. Ruhen, Bestätigen, Ablauf und die lokale Anmeldung eines verknüpften Kontos erhalten eigene Einträge mit Frist nach Auflage 1284 (MX16) | In Arbeit (Quelle und lokale Anmeldung gebaut) |
 | R19 | Servicekonten | Wird die verantwortliche Person gesperrt, ruht das Servicekonto sofort. Bei Austritt Meldung und Fristen nach MX15 | Offen |
 | R20 | Übergang | **Ab dem Eintragen von Ident:** lokale Anmeldung mit Rollen höchstens 30 Tage (MX7). **Ab der Zuordnung der Schule:** Lokale Rollen mit privilegierten oder sensiblen Rechten ruhen sofort, das betrifft fast alle Rollen der Registry; übrige höchstens 30 Tage (MX9). Am Tag der Zuordnung müssen darum alle nötigen Zuweisungen in Ident wirksam sein | Offen |
-| R21 | Notfallkonten | Zwei lokale Notfallkonten ohne Fachdaten, bereit **vor** der Zuordnung der Schule. Sie prüfen den Anbieter und stellen den Modus zurück (MX10). Dieser Teil von #28 wird vorgezogen; der Hinweis «E-Mail und Passwort» bei einem Ausfall (R10 der Etappe 1) wird angepasst | Offen |
+| R21 | Notfallkonten | Zwei lokale Notfallkonten ohne Fachdaten, bereit **vor** der Zuordnung der Schule. Sie prüfen den Anbieter und stellen den Modus zurück (MX10). Dieser Teil von #28 wird vorgezogen; der Hinweis «E-Mail und Passwort» bei einem Ausfall (R10 der Etappe 1) wird angepasst | Im Test (Modus zurückstellen mit #28) |
 
 ## 4. Vorlage der Zuordnung
 
@@ -83,7 +83,7 @@ Massgebend ist [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md), Abschnitt 4; hier s
 | B | Zweiter Faktor von Ident (R9, R10) | Erprobung mit echtem Ident auf test (EduKSX-Core #402) | Im Test (Schalter ab Werk aus, mit echten Daten gesperrt) |
 | C | Neues Konto, Austritt und fehlende Zuweisung (R7, R8, R12) | A, B, #431, #436 | Offen |
 | E | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (#442, KONZEPT-ANMELDUNG §4a VK4 und VK6, Auflagen 1335 und 1336); freigegeben am 23.12.2026. Vor dem Einschalten ausserhalb von test. Vorgezogen: braucht A nicht | – | Im Test |
-| D | Zwei Notfallkonten (R21) | Teil von #28; vor der Zuordnung der Schule | Offen |
+| D | Zwei Notfallkonten (R21), Entwurf in Abschnitt 9; freigegeben am 23.12.2026 | Teil von #28; vor der Zuordnung der Schule | Im Test |
 
 **Reihenfolge auf test:** 0 bauen und einschalten, Manifest in Ident freigeben, Zuweisungen dort erfassen, Notfallkonten
 einrichten, dann A und B zusammen einschalten, zuletzt C. A nie ohne B: Der Core gäbe privilegierte Rechte aus dem Token auch
@@ -118,3 +118,26 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 Eigene Issues, zum Teil Voraussetzung (Abschnitt 6): Primar-Konten (#433), Bestandsabgleich (#431). Ohne Bezug: Back-Channel-Logout
 (#434), Umschalten auf «Nur noch Ident» (#28, ohne die Notfallkonten), Eltern und
 Klassenlehrpersonen (Zugang ohne Konto), Passkey-Pflicht (#435).
+
+## 9. Entwurf Paket D: Notfallkonten
+
+Grundlage: KONZEPT-ANMELDUNG NK1–NK6 und KONZEPT-ROLLEN MX10 (EduKSX-Architektur). Freigabe: 23.12.2026 («Jetzt bauen»).
+
+| Nr. | Punkt | Festlegung | Status |
+| --- | --- | --- | --- |
+| N1 | Konto | Zwei Konten je Installation, «Notfallkonto 1» und «2», in `users` mit eigener Rolle `emergency` und Nummer. Die Datenbank lässt keine andere Rolle, keine dritte Nummer und kein Notfallkonto ohne zweiten Faktor zu. Keine Person, keine Funktion und keine echte E-Mail-Adresse am Konto | Im Test |
+| N2 | Anmeldename | Zufällig (`notfall-1-…@notfall.invalid`), damit ihn niemand errät und durch Fehlversuche sperrt. An diese Adresse geht nie eine Mail | Im Test |
+| N3 | Befehl | `registry:notfallkonto anlegen, zuruecksetzen, sperren oder entfernen` mit Nummer und Geschäftsnummer, dazu `status`. Nur auf dem Server und nur im neuen Rollenmodell. Anmeldename, Passwort und TOTP-Schlüssel erscheinen einmal auf der Konsole; das Konto entsteht erst, wenn der Code aus der App stimmt. Ohne Eingabe am Bildschirm bricht der Befehl ab. Wiederherstellungscodes gibt es nicht; andere Befehle weisen Notfallkonten ab | Im Test |
+| N4 | Recht | Ein einziges Recht der Plattform, `ident_connection.read`: Zustand der Anbindung ansehen und Erreichbarkeit prüfen. Gesetzt über die feste Rolle des Core (`EmergencyRole`); darum wechselt das Manifest auf `hybrid`. Alle Rechte der Schule bleiben im Kontext `organization` | Im Test |
+| N5 | Grenzen | Eine Sperrliste mit Ausnahmen: Angemeldet als Notfallkonto gehen nur die eigene Seite `/notfall`, Bestätigen, Abmelden, Hilfe und Rechtliches; jede andere Adresse führt dorthin zurück. Zusätzlich erhält das Konto keine Rechte der Schule, keine Zuweisung, keine Verknüpfung mit Ident und keinen Link zum Setzen des Passworts, und es erscheint nicht in Benutzerverwaltung, Auswahl und Vorschlägen | Im Test |
+| N6 | Seite | Anmeldemodus, Zustand der Anbindung (nur Status) und «Erreichbarkeit prüfen» mit frischem zweitem Faktor. Keine Zahlen zu Konten, keine Namen. Die Sitzung endet nach 15 Minuten ohne Anfrage | Im Test |
+| N7 | Meldung | An alle Adressen in `REGISTRY_EMERGENCY_NOTICE`, mindestens zwei verschiedene Funktionsadressen; sonst lässt sich kein Konto anlegen. Fester Text mit Ereignis, Zeitpunkt, Instanz und Nummer, ohne Link, Name und Geräteadresse. Ereignisse: angelegt, zurückgesetzt, gesperrt, entfernt, angemeldet; dazu richtiges Passwort mit falschem Code, höchstens einmal je Stunde. Dass eine der Adressen nicht zum Notfallkonto gehört, bestätigt der Betrieb | Im Test |
+| N8 | Mail fällt aus | Die Anmeldung geht trotzdem, sonst hülfe das Konto im Notfall nicht. Scheitert das Einreihen oder das Zustellen oder ist nur eine Adresse gesetzt, steht das im Sicherheitsprotokoll; «System» zeigt ausserdem Anzahl und letzte Anmeldung | Im Test |
+| N9 | Protokoll | Anlegen, Zurücksetzen, Sperren, Entfernen und jede Anmeldung, ohne Geheimnisse und Anmeldenamen; Aufbewahrung 1 Jahr (NK6). Setzen und Entziehen der Rolle protokolliert der Core; diese Einträge gelten wie alle Vergaben 5 Jahre | Im Test |
+| N10 | Modus umschalten | Bleibt gesperrt (#28): Die Registry meldet dem Core keine Bereitschaft für «Nur noch Ident». Darum gibt es noch nichts zurückzustellen; MX10 ist in diesem Teil erst mit #28 erfüllt | Offen (#28) |
+| N11 | Passkey | Die Registry kennt nur TOTP; NK3 und PP9 lassen das zu | Im Test |
+| N12 | Wiederherstellung | Nach dem Zurückspielen einer Sicherung beide Konten zurücksetzen, weil frühere Zugangsdaten wieder gälten; steht in `DEPLOY.md`. Zurücksetzen und Sperren entziehen die Rolle zuerst, und das Ruheregister des Core hält sie entzogen, sobald der Betrieb es einrichtet (1396): Frühere Zugangsdaten führen dann zu einem Konto ohne Recht. Ein entferntes Konto löscht das Löschregister erneut, sobald `EDUKSX_ERASURE_KEY` gesetzt ist | Im Test |
+| N13 | Zuordnung der Schule | Der Befehl zum Zuordnen kommt mit #433 und verlangt zwei bereite Notfallkonten | Offen (#433) |
+
+Die Datenschutzprüfung des Entwurfs (23.12.2026, «mit Auflagen») ist in N3 bis N9 und N12 eingearbeitet; was die Schule vor dem Betrieb
+regelt, steht als 1392 bis 1396 in `docs/DATENSCHUTZ.md`.

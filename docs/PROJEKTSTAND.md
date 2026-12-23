@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Zwei Notfallkonten für den Ausfall von EduKSX-Ident (#432, Paket D): Befehl `registry:notfallkonto`, eigene Seite `/notfall`, Meldung an zwei Funktionsadressen, Stand unter «System». Es fehlen die Zuordnung der Schule (mit #433) und neue Konten (Paket C, nach #431). Auflagen 1388–1396. Status: Im Test.
+>
 > 2026-12-23: Rollen und zweiter Faktor aus EduKSX-Ident, Teil 3 (#432): Hinweisseite nach der Anmeldung mit Passwort, Vergabe nur in Ident, Stand unter «System», Meldung beim Entzug, Rolle für den Halt, Schalter `REGISTRY_IDENT_ROLES` (ab Werk aus, mit echten Daten gesperrt). Es fehlen die Zuordnung der Schule mit den Notfallkonten (Paket D) und neue Konten (Paket C). Status: Im Test.
 >
 > 2026-12-23: Rollen und zweiter Faktor aus EduKSX-Ident, Teil 1 und 2 von 3 (#432): je Sitzung genau eine Quelle, Bestätigung bei Ident, Prüfungen ohne Sitzung. Noch nicht einschaltbar; Teil 3 bringt Hinweise, Zuordnung der Schule und Schalter. Auflagen 1381–1386. Status: In Arbeit.

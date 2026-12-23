@@ -4,6 +4,7 @@ namespace App\Access\Ident;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Access\EmergencyAccounts;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
@@ -20,6 +21,7 @@ use EduKSX\Core\Federation\AuthMode;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
+use EduKSX\Core\Federation\ModeAccounts;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,7 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
  */
-final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks
+final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks, ModeAccounts
 {
     public function find(string $accountId): ?User
     {
@@ -51,6 +53,42 @@ final class IdentAccounts implements AccountLifecycle, AccountResolver, ManagesI
     public function isLocked(Authenticatable $account): bool
     {
         return ! IdentLogin::eligible(self::user($account));
+    }
+
+    public function isEmergency(Authenticatable $account): bool
+    {
+        return self::user($account)->isEmergency();
+    }
+
+    /** Selbstregistrierung gibt es nicht. */
+    public function isExternal(Authenticatable $account): bool
+    {
+        return false;
+    }
+
+    /**
+     * Immer false, damit niemand auf «Nur noch Ident» umschaltet, bevor die Registry das kann (#28). Ob die Konten bereit
+     * sind, sagt {@see EmergencyAccounts::ready()}.
+     */
+    public function emergencyAccountsReady(): bool
+    {
+        return false;
+    }
+
+    public function revokeLocalSessions(Authenticatable $except): void
+    {
+        throw new LogicException('Umschalten der Anmeldung ist noch nicht gebaut (#28).');
+    }
+
+    /** @return list<string> */
+    public function activeAccountIds(): iterable
+    {
+        return array_values(User::query()->whereNull('disabled_at')->pluck('id')->all());
+    }
+
+    public function deactivate(string $accountId): void
+    {
+        throw new LogicException('Umschalten der Anmeldung ist noch nicht gebaut (#28).');
     }
 
     /** TOTP-Pflicht (Entscheid U6): Verknüpfen verlangt bei jedem Konto den zweiten Faktor. */

@@ -47,7 +47,8 @@ dort nicht). `registry-test` bleibt.
 | Sofort-Ausrollen nur noch für `eduksx-test-registry`: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS` | Erledigt (22.12.2026) |
 | Absender der Demo-Mails «EduKSX-Registry Demo» statt «Laravel»: im Demo-Postfach geprüft | Erledigt (23.12.2026) |
 | Nach Mitternacht sind Eingaben weg und neue Zufallsdaten da | Erledigt (geprüft 23.12.2026) |
-| Neues Test-Image kommt innert 10 Minuten auf die Demo: **geht noch nicht.** Am 23.12.2026, 09:25 lief die Demo auf 1267980, `registry-test` auf 9e79533, obwohl `test-freigeben` um 03:39 und 04:13 lief. Ursache in MarKusSX-Operation klären | Offen |
+| Neues Test-Image kommt innert 10 Minuten von selbst auf die Demo (Abgleich in MarKusSX-Operation) | Erledigt (geprüft 23.12.2026, 26042c1) |
+| Nach einem Update mit neuen Migrationen antwortete die Demo mit 500, weil Vorlage und Spielwiesen den alten Datenbankstand hatten. Das Startskript erzeugt die Vorlage jetzt neu (`DemoSandbox::templateCurrent`) | Im Test |
 | Rest der Testliste in #242: zweiter Browser | Offen |
 | Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), **blockierend vor dem Echtbetrieb**; Start der Demo bis dahin befristet zugelassen (Entscheid Markus 22.12.2026); Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
 | Container-Logs der Demo höchstens 7 Tage (986): eingerichtet, erster Lauf am 24.12.2026 prüfen | Im Test |

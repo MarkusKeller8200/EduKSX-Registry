@@ -143,6 +143,30 @@ final class DemoSandbox
     }
 
     /**
+     * Passt die Vorlage zum Datenbankstand dieser Version (genau die gleichen Migrationen)? Nach einem Update mit neuen
+     * Migrationen nicht mehr: Die Vorlage und alle daraus kopierten Spielwiesen führen dann zu Fehlern.
+     */
+    public static function templateCurrent(): bool
+    {
+        if (! self::templateReady()) {
+            return false;
+        }
+        $migrator = app('migrator');
+        $expected = array_keys($migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]));
+        try {
+            $pdo = new \PDO('sqlite:'.self::templatePath(), null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+            $statement = $pdo->query('select migration from migrations');
+            $applied = $statement === false ? [] : $statement->fetchAll(\PDO::FETCH_COLUMN);
+        } catch (\PDOException) {
+            return false;
+        }
+        sort($expected);
+        sort($applied);
+
+        return $expected === $applied;
+    }
+
+    /**
      * Neue Spielwiese aus der Vorlage: unter der Einstiegs-Sperre (Obergrenze ohne Wettlauf), Kopie zuerst unter einem
      * Zwischennamen, dann umbenannt (keine halbe Datei). Danach hält die Anfrage die Anfrage-Sperre geteilt, bis sie
      * endet (releaseShared). Gibt die Kennung zurück; null, wenn die Obergrenze erreicht ist oder die Vorlage fehlt.

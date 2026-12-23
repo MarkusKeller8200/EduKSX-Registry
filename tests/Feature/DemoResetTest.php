@@ -82,6 +82,27 @@ final class DemoResetTest extends TestCase
         $this->assertFileDoesNotExist(DemoSandbox::resetFlagPath());
     }
 
+    /** Nach einem Update mit neuen Migrationen passen Vorlage und Spielwiesen nicht mehr (sonst Fehler 500 bis Mitternacht). */
+    public function test_start_nach_update_mit_neuen_migrationen_erzeugt_die_vorlage_neu(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $this->assertTrue(DemoSandbox::templateCurrent());
+        $id = $this->startDemo();
+        // Vorlage aus einer älteren Version: die letzte Migration fehlt
+        $pdo = new \PDO('sqlite:'.DemoSandbox::templatePath());
+        $pdo->exec('delete from migrations where id = (select max(id) from migrations)');
+        $this->assertFalse(DemoSandbox::templateCurrent());
+
+        $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true, '--seed' => 5, '--kinder' => 8])->assertSuccessful();
+
+        $this->assertTrue(DemoSandbox::templateCurrent());
+        $this->assertFalse(DemoSandbox::exists($id), 'Spielwiese mit altem Datenbankstand gelöscht');
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/demo');
+        $this->startDemo();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+    }
+
     public function test_spielwiesen_nach_vier_stunden_ohne_nutzung_geloescht(): void
     {
         $this->enableDemo();

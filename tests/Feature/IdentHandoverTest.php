@@ -17,7 +17,6 @@ use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Events\PlatformEventReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -63,12 +62,9 @@ final class IdentHandoverTest extends TestCase
         $this->identAnswers();
     }
 
-    private function identAnswers(?string $version = '1.0.0', string $level = 'many'): void
+    private function identAnswers(?string $version = '1.0.0'): void
     {
-        Http::fake(['ident.eduksx.invalid/*/access/staffing' => fn (Request $request) => Http::response([
-            'organization_id' => Organization::id(), 'module' => 'registry', 'nonce' => $request->data()['nonce'], 'level' => $level, 'withdrawn_30d' => false,
-            'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'),
-        ]), 'ident.eduksx.invalid/*' => Http::response([
+        Http::fake(['ident.eduksx.invalid/*' => Http::response([
             'organization_id' => Organization::id(), 'module' => 'registry', 'security_version' => 1, 'configuration_version' => $version,
             'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'), 'complete' => true, 'entries' => [],
         ])]);
@@ -217,10 +213,6 @@ final class IdentHandoverTest extends TestCase
         $this->assertSame(1, $this->executes());
 
         Http::swap(new Factory);
-        $this->identAnswers(level: 'none');
-        $this->assertSame(1, $this->executes());   // niemand könnte danach Konten verwalten
-
-        Http::swap(new Factory);
         Http::fake(['*' => Http::response('', 503)]);
         $this->assertSame(1, $this->executes());
         $this->assertFalse(IdentHandover::led());
@@ -242,7 +234,7 @@ final class IdentHandoverTest extends TestCase
         $this->prepared();
         IdentHandover::confirm($this->admin, 0, self::ORDER);
         config([IdentRoles::SWITCH => ['enabled' => false, 'url' => '', 'token' => null]]);
-        $this->artisan('registry:ident-zuordnung', ['aktion' => 'pruefen'])->expectsOutputToContain('Jetzt REGISTRY_IDENT_ROLES einschalten')->assertSuccessful();
+        $this->artisan('registry:ident-zuordnung', ['aktion' => 'pruefen'])->expectsOutputToContain('Das Token für den Sperrstand fehlt')->expectsOutputToContain('Jetzt REGISTRY_IDENT_ROLES einschalten')->assertSuccessful();
         $this->assertSame(1, $this->executes());
         $this->assertFalse(IdentHandover::led());
     }
@@ -254,12 +246,7 @@ final class IdentHandoverTest extends TestCase
         $this->openSession($this->admin);
         Http::swap(new Factory);
         $calls = 0;
-        Http::fake(function (Request $request) use (&$calls) {
-            if (str_contains($request->url(), 'staffing')) {
-                return Http::response(['organization_id' => Organization::id(), 'module' => 'registry', 'nonce' => $request->data()['nonce'], 'level' => 'one', 'withdrawn_30d' => false,
-                    'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')]);
-            }
-
+        Http::fake(function () use (&$calls) {
             return ++$calls > 1 ? Http::response('', 503) : Http::response([
                 'organization_id' => Organization::id(), 'module' => 'registry', 'security_version' => 1, 'configuration_version' => '1.0.0',
                 'generated_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'), 'complete' => true, 'entries' => [],

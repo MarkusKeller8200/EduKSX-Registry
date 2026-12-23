@@ -23,7 +23,6 @@ use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use LogicException;
 
 /**
@@ -208,10 +207,6 @@ final class IdentHandover
         // Ident erreichbar, Token gültig, Schule dort bekannt und Rechte freigegeben?
         if (! is_string(IdentAccessClient::state(Organization::id())['configuration_version'] ?? null)) {
             throw new LogicException('In EduKSX-Ident sind die Rechte der Registry für diese Schule noch nicht freigegeben.');
-        }
-        // Sonst käme nach der Zuordnung niemand mehr an die Verwaltung der Konten
-        if (IdentAccessClient::staffing(Organization::id(), ['roles' => ['account_manager']], (string) Str::uuid7())['level'] === 'none') {
-            throw new LogicException('In EduKSX-Ident hat niemand die Funktion Organisations-Admin für die Registry. Bitte zuerst zuweisen.');
         }
 
         return DB::transaction(function () use ($reference): int {

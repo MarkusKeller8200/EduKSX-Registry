@@ -478,7 +478,7 @@ werden erst nach dem Lösen der Verknüpfung und der Bestätigung durch eine and
 
 Status: Im Test, nur ohne echte Daten. Danach vergibt nur noch Ident die Funktionen.
 
-1. **Vorbereiten, bevor `REGISTRY_IDENT_ROLES` gesetzt ist:** Alle verknüpfen ihr Konto. In Ident Organisations-Admin, zwei Personen
+1. **Vorbereiten, bevor `REGISTRY_IDENT_ROLES` gesetzt ist:** Alle verknüpfen ihr Konto. In Ident Organisations-Admin (die Registry kann es nicht prüfen, ohne ihn verwaltet danach niemand die Konten), zwei Personen
    für den Halt und die genehmigende Stelle zuweisen und die Rechte der Registry freigeben. Zwei Notfallkonten bereitstellen (unten).
    Funktionsadresse der Schulleitung setzen, offene Anträge auf einen Halt entscheiden.
 2. **Bestätigen:** Der Organisations-Admin öffnet Administration › Benutzer › «Zuordnung zu Ident», prüft, wer seine Rechte verliert,
@@ -493,7 +493,8 @@ leeren, neu starten, neu bestätigen und nochmals beginnen. Ruht seine Funktion 
 `registry:halt-einrichten` ihn mit einem Konto ohne Verknüpfung neu ein.
 
 **Rückweg:** `registry:ident-zuordnung aufheben --auftrag=…`, auch wenn Ident ausgefallen ist. Verknüpfte Konten haben danach keine
-Rechte: Ruhende Funktionen leben nicht auf. Funktionen nicht verknüpfter Konten, die noch nicht ruhten, gelten weiter. `ident.access.changed` abbestellen, `REGISTRY_IDENT_ROLES` leeren, neu starten und mit
+Rechte: Ruhende Funktionen leben nicht auf. Funktionen nicht verknüpfter Konten, die noch nicht ruhten, gelten weiter. `ident.access.changed` abbestellen, `REGISTRY_IDENT_ROLES` leeren, neu starten und mit `registry:ident-zuordnung pruefen`
+kontrollieren, dass die Schule nicht wieder zugeordnet ist (sonst nochmals aufheben). Dann mit
 `registry:halt-einrichten <Kennung> --auftrag=…` den ersten Organisations-Admin einsetzen, mit einem Konto ohne Verknüpfung. Die
 übrigen Funktionen vergibt die Schule neu.
 

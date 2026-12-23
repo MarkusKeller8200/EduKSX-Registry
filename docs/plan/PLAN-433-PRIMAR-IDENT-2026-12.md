@@ -54,7 +54,8 @@ führt die Zuordnung mit dem Befehl aus. Zwischen Schalter und Befehl haben verk
 `aufheben`), Mailvorlage «Zuordnung zu EduKSX-Ident». Ergänzt beim Bau: Meldungen `ident.access.changed` gelten erst nach der
 Zuordnung; sonst ordnete der Core die Schule beim nächsten Lauf ohne Bestätigung zu. «Veralteter Stand» in Z4 heisst: Ident muss beim
 Ausführen antworten und die Rechte der Registry für die Schule freigegeben haben. Die bestätigende Person muss dann noch ein aktives Konto
-und die Funktion haben, und in Ident muss jemand Organisations-Admin sein. Lokale Funktionen verknüpfter Konten ruhen mit dem Ausführen
+und die Funktion haben. Ob in Ident jemand Organisations-Admin ist, kann die Registry
+nicht abfragen; dafür steht die Bestätigung in Z3. Lokale Funktionen verknüpfter Konten ruhen mit dem Ausführen
 fest. Geprüft von `reviewer` und `privacy-reviewer` («mit Auflagen», eingearbeitet) am 23.12.2026.
 
 ## 4. Nicht in #433

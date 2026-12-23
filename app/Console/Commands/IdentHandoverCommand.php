@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Access\Ident\IdentHandover;
+use App\Access\Ident\IdentRoles;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Models\RoleRequest;
 use EduKSX\Core\Access\AssignmentRefused;
@@ -51,6 +52,11 @@ class IdentHandoverCommand extends Command
         }
         if ($problems !== []) {
             return self::FAILURE;
+        }
+        if (IdentHandover::switchedOff()) {
+            foreach (IdentRoles::problems() as $missing) {
+                $this->warn('Mit dem Schalter zusammen nötig: '.$missing);
+            }
         }
         $this->info(IdentHandover::switchedOff()
             ? 'Bereit. Jetzt REGISTRY_IDENT_ROLES einschalten, neu starten und am selben Tag zuordnen.'

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\Ident\IdentLinks;
 use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
@@ -9,6 +10,7 @@ use Database\Factories\UserFactory;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\FakeIdent;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
@@ -286,10 +288,28 @@ final class IdentLoginTest extends TestCase
         $this->post('/anmelden/code', ['code' => $this->code($lea)]);
         $this->assertAuthenticatedAs($lea);
 
-        $this->delete('/konto/ident')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        // aus der Oberfläche (Inertia): Ident liegt ausserhalb, darum voller Seitenaufruf
+        $response = $this->withHeaders(['X-Inertia' => 'true'])->delete('/konto/ident');
 
+        $response->assertStatus(409)->assertSessionHas('status', 'Verknüpfung mit EduKSX-Ident gelöst. Sie sind abgemeldet.');
+        $this->assertStringStartsWith(FakeIdent::ISSUER.'/oidc/v1/end_session', (string) $response->headers->get('X-Inertia-Location'));
         $this->assertGuest();
         $this->assertDatabaseEmpty(Federation::TABLE);
+    }
+
+    /** Auflage 1334: Lösen, Sitzungen und Protokoll gelingen zusammen oder gar nicht. */
+    public function test_scheitert_das_beenden_der_sitzungen_bleibt_die_verknuepfung(): void
+    {
+        $lea = $this->signIn('editor');
+        $this->linkIdent($lea);
+        config(['session.driver' => 'database', 'session.table' => 'gibt_es_nicht']);
+
+        try {
+            IdentLinks::dissolve($lea);
+            $this->fail('Das Beenden der Sitzungen hätte scheitern müssen.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount(Federation::TABLE, 1);
+        }
     }
 
     /** KONZEPT-ANMELDUNG §4a, VK1 und VK3: Ein Konto hat höchstens eine Verknüpfung mit Ident; die bestehende bleibt. */

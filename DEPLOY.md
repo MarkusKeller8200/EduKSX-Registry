@@ -328,15 +328,24 @@ Status: Im Test.
 
 Die Migrationen laufen beim Start des Containers. Danach einmal alle Sitzungen beenden, wie unter «Alle Sitzungen
 beenden»: Vorschau mit `registry:sitzungen-beenden`, dann `--ausfuehren --grund="Update 420"`. Die Demo-Instanz braucht
-das nicht; dort bleibt die Anmeldung mit EduKSX-Ident aus.
+das nicht; dort bleibt die Anmeldung mit EduKSX-Ident aus. Offene Links zum Setzen des Passworts und offene Einmalcodes
+verfallen dabei. Der Core empfiehlt, die Sitzungen vor den Migrationen zu beenden; hier geht es danach, solange noch
+niemand über EduKSX-Ident angemeldet ist.
 
-Bricht die Migration `2026_12_23_000200` ab, ist ein Konto mehrfach mit EduKSX-Ident verknüpft. Dann nennt
-`php artisan eduksx:verknuepfungen-pruefen` die Konten; zuerst mit der Person klären, dann lösen und neu starten.
+Bricht die Migration `2026_12_23_000200` ab, ist ein Konto mehrfach mit EduKSX-Ident verknüpft, und der
+Container startet nicht. Zu erwarten ist das nur auf einer Instanz, auf der die Anmeldung mit EduKSX-Ident schon an war.
+Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt):
+`docker compose run --rm --entrypoint php app artisan …`
+
+1. `registry:sitzungen-beenden --ausfuehren --grund="Update 420"`
+2. `eduksx:verknuepfungen-pruefen` nennt die Konten. Mit der Person klären, welche Verknüpfung gilt.
+3. `eduksx:verknuepfungen-pruefen --loesen=<ID> --sitzungen-beendet --bestaetigt`, danach neu starten.
 
 ## Anmeldung mit EduKSX-Ident (#430)
 
 Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
-dem Echtbetrieb sind die Auflagen 1296, 1306, 1307, 1311 und 1335 zu erfüllen (`docs/DATENSCHUTZ.md`).
+dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen, schon vor dem Einschalten
+ausserhalb von test 1335 und 1336 (`docs/DATENSCHUTZ.md`).
 
 1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
    `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.

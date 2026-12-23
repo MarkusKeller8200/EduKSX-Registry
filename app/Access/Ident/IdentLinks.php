@@ -62,15 +62,23 @@ final class IdentLinks
      */
     public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null): bool
     {
-        if (IdentityLinks::forgetAccount($user->id) === 0) {
+        // alles oder nichts: Scheitert das Beenden der Sitzungen, bleibt die Verknüpfung (Auflage 1334)
+        $dissolved = DB::transaction(function () use ($user, $actor, $keepSession): bool {
+            if (IdentityLinks::forgetAccount($user->id) === 0) {
+                return false;
+            }
+            app(AccountAdministration::class)->endSessions($user, $keepSession);
+            LocalLogin::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
+                'provider' => IdentLogin::PROVIDER,
+                'user_id' => $user->id,
+                'via' => $actor === null ? 'account_changed' : 'self',
+            ]);
+
+            return true;
+        });
+        if (! $dissolved) {
             return false;
         }
-        app(AccountAdministration::class)->endSessions($user, $keepSession);
-        LocalLogin::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
-            'provider' => IdentLogin::PROVIDER,
-            'user_id' => $user->id,
-            'via' => $actor === null ? 'account_changed' : 'self',
-        ]);
         // bei einer neuen E-Mail-Adresse an die bisherige, die noch zur verknüpften Person gehört
         Mail::to((string) $user->getOriginal('email'))->queue((new AccountNoticeMail('ident_unlinked', $user->name))->afterCommit());
 

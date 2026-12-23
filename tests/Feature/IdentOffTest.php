@@ -37,6 +37,17 @@ final class IdentOffTest extends TestCase
         $this->assertDatabaseEmpty(Federation::TABLE);
     }
 
+    /** Anbindung während der Sitzung ausgeschaltet: Lösen meldet ab und bleibt in der Registry. */
+    public function test_loesen_aus_einer_sitzung_ueber_ident(): void
+    {
+        $this->link($this->signIn('editor'));
+
+        $this->withSession([Federation::SESSION_PROVIDER => 'ident'])->delete('/konto/ident')->assertRedirect('/anmelden')->assertSessionHas('status');
+
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+    }
+
     /** Ident meldet Sperren an eine Adresse; mit mehreren Schulen in einer Datenbank bleibt die Anbindung darum aus. */
     public function test_mit_mehreren_schulen_bleibt_die_anbindung_aus(): void
     {

@@ -37,8 +37,12 @@ class IdentController extends Controller
         if ($viaIdent) {
             // die laufende Sitzung stammt aus der gelösten Verknüpfung (KONZEPT-ANMELDUNG §4a, VK5)
             $escola->end($request, 'registry_logout');
+            $response = IdentLogin::logout($request);
+            if (! $request->session()->has('status')) {
+                $request->session()->flash('status', 'Verknüpfung mit EduKSX-Ident gelöst. Sie sind abgemeldet.');
+            }
 
-            return IdentLogin::logout($request);
+            return $response;
         }
 
         // ohne Verknüpfung und Anbindung gibt es die Seite nicht mehr

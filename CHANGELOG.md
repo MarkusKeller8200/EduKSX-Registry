@@ -51,8 +51,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   angepassten Fassungen von `2026_12_18_000500` und `000800`; bestehende Einträge und ihre Kette bleiben gleich. Wird ein
   Konto gelöscht, lässt sich sein Pseudonym im Protokoll nicht mehr nachrechnen. Die täglichen Löschläufe des Core (Sicherheitsprotokoll, Mail-Protokoll)
   brechen nicht mehr ab und holen beim ersten Lauf nach, was inzwischen fällig ist. Ein Konto hat höchstens eine
-  Verknüpfung mit EduKSX-Ident (`2026_12_23_000100`, `2026_12_23_000200`); beim Einspielen enden alle Sitzungen
-  (`DEPLOY.md`).
+  Verknüpfung mit EduKSX-Ident (`2026_12_23_000100`, `2026_12_23_000200`); nach dem Einspielen alle
+  Sitzungen beenden (`DEPLOY.md`).
 - **`eduksx/core` 0.10.0 (#407):** Neue Migration `2026_12_19_000100_add_erasable_to_security_events` aus Core: zwei
   leere Spalten in `security_events`, bestehende Einträge und ihre Kette bleiben unverändert. Am Baustein für
   Sicherungen ändert sich nichts (Auflage 1277 geprüft).

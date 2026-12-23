@@ -31,7 +31,7 @@ final class EscolaSession
     /** Feste Gründe beim Abmelden (Sicherheitsprotokoll), dazu die des Sammellaufs (#116). */
     public const REASONS = [
         'user', 'replaced', 'expired', 'invalid', 'error', 'transferred', 'undone',
-        'batch_finished', 'batch_aborted', 'batch_error',
+        'batch_finished', 'batch_aborted', 'batch_error', 'registry_logout', 'ident_logout',
     ];
 
     private const CACHE_PREFIX = 'escola-session:';

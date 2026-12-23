@@ -276,7 +276,8 @@ return [
         'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
         'profile_claims' => [],
         'link_requests' => true,                // Anfragen an die Kontoverwaltung nach dem Lösen (#477): Administration › Benutzer
-        'backchannel_logout' => false,          // Abmeldung von Ident an die Registry: folgt mit #434
+        // Abmeldung von Ident an die Registry (#434): POST {Präfix}/ident/abmeldung, ab Werk aus
+        'backchannel_logout' => $ident && filter_var(env('EDUKSX_IDENT_BACKCHANNEL_LOGOUT', false), FILTER_VALIDATE_BOOL),
         'link_view' => 'auth.ident-link',
         'account_view' => 'auth.ident-konto',
         'account_created_view' => 'auth.ident-konto-angelegt',

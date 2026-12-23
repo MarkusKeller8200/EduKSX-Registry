@@ -556,6 +556,18 @@ Ursache in Ident beheben und `eduksx:bestandsabgleich` erneut starten; die Ruhe 
 die Notfallkonten. Dauerhaft ausschalten: Schalter leeren, dann
 `eduksx:bestandsabgleich --vermerke-aufheben --person=… --grund=…`, sonst bleibt der Zugang ruhender Konten zu.
 
+**Abmeldung durch Ident (#434):** Meldet sich eine Person bei Ident oder in einem anderen Modul ab, endet auch ihre über Ident
+eröffnete Sitzung in der Registry, bei der nächsten Anfrage. Sitzungen mit Passwort bleiben. Ab Werk aus, mit Zitadel auf test noch zu erproben:
+
+1. `EDUKSX_IDENT_BACKCHANNEL_LOGOUT=true` setzen und neu starten. Laufende Sitzungen über Ident enden dabei einmal.
+2. In Zitadel bei der Anwendung «Registry» die Adresse für die Abmeldung im Hintergrund eintragen:
+   `https://<adresse>/anmelden/extern/ident/abmeldung`. Sie muss vom Server von Ident aus erreichbar sein.
+3. Erproben: In einem anderen Modul abmelden, danach endet die Sitzung in der Registry; Sitzungen anderer Personen bleiben. Abgewiesene Meldungen stehen im Sicherheitsprotokoll (`logout.rejected`).
+
+Nach einem Wechsel des `APP_KEY` alle Sitzungen beenden: Neue Meldungen erreichen ältere Sitzungen nicht.
+
+Ausschalten: zuerst die Adresse in Zitadel entfernen, dann den Schalter leeren.
+
 **Wöchentlich prüfen** (Administration; der Bestandsabgleich meldet in Ident gesperrte Konten nicht): Abschnitt «EduKSX-Ident» unter System und die gescheiterten
 Zustellungen in Ident.
 

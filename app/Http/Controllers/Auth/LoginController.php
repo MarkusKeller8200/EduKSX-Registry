@@ -34,6 +34,7 @@ class LoginController extends Controller
     public function create(Request $request): Response
     {
         $failure = $request->session()->get(Federation::FAILURE);
+        Inertia::clearHistory();   // auch wenn die Sitzung von aussen endete, z. B. durch Ident (#434)
 
         return Inertia::render('auth/login', [
             // Anmeldung mit EduKSX-Ident (#430): Knopf nur, wenn eingeschaltet; nach einem Fehler ein allgemeiner Hinweis

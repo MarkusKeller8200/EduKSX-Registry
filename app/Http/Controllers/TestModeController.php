@@ -19,6 +19,7 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -175,8 +176,12 @@ final class TestModeController extends Controller
     {
         if (IdentRoles::session($request)) {
             // Rollen und Bestätigung aus Ident gelten nie für ein anderes Konto; zurück geht es mit einer neuen Anmeldung dort (#432)
+            $mark = $request->session()->get(FederatedSessions::SESSION);
             IdentLogin::forget($request);
             StepUp::forget($request);
+            if ($mark !== null) {
+                $request->session()->put(FederatedSessions::SESSION, $mark);   // eine Abmeldung bei Ident beendet auch diese Sitzung (#434)
+            }
         }
         $confirmed = $request->session()->get(TwoFactor::SESSION_CONFIRMED);
         $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);

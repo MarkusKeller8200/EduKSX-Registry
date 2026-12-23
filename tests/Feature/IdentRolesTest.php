@@ -26,12 +26,14 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionForm;
 use App\Models\User;
 use App\Support\Organization;
+use App\Testing\TestMode;
 use App\Transition\Process\SecondTalkRequests;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\ReleasedState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -610,6 +612,27 @@ final class IdentRolesTest extends TestCase
             'unbefristet' => [$own, ''],
             'Funktionen der Sek' => [$own, null, 'school_head', 'manager', 'approver'],
         ];
+    }
+
+    /** Der Wechsel zur Testperson nimmt die Rollen weg, nicht das Kennzeichen für eine Abmeldung durch Ident (#434). */
+    public function test_testperson_endet_mit_der_abmeldung_bei_ident(): void
+    {
+        config(['eduksx.federation.backchannel_logout' => true]);
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->viaIdent();
+        $this->assertAuthenticatedAs($user);
+        $mark = session(FederatedSessions::SESSION);
+        $this->assertIsArray($mark);
+        config(['registry.test_mode.enabled' => true, 'registry.test_mode.testers' => [$user->email], 'app.url' => 'http://localhost']);
+        TestMode::markInstance(true);
+        TestMode::personas();
+
+        $this->post('/testmodus/person/'.User::query()->where('is_test_persona', true)->firstOrFail()->id)->assertRedirect();
+
+        $this->assertNotSame($user->id, auth()->id());
+        $this->assertSame($mark, session(FederatedSessions::SESSION));
+        $this->assertNull(session(Federation::SESSION_PROVIDER));
     }
 
     /** Ohne Kennung an der Gemeinde, nach dem Archivieren und bei einem Konto der Sek gelten die Primar-Funktionen nie. */

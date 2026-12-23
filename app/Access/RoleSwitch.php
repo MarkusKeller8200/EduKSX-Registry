@@ -64,7 +64,7 @@ final class RoleSwitch
         $admins = [];
         $approvers = [];
         $exceptions = [];
-        foreach (User::query()->where('organization_id', Organization::id())->where('is_test_persona', false)->orderBy('id')->lazy() as $user) {
+        foreach (User::query()->personal()->where('organization_id', Organization::id())->where('is_test_persona', false)->orderBy('id')->lazy() as $user) {
             foreach (self::single($user) as $function) {
                 if (AccessFunctions::needsSecondPerson($function, besidesApproval: AccessFunctions::isApprover($function))) {
                     $problems[] = $user->id.': «'.AccessFunctions::label($function).'» hat keine zweite Person bestätigt. Bitte entziehen und neu vergeben.';

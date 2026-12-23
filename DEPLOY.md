@@ -282,6 +282,7 @@ Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 
 - **Passwörter** aller Konten, die sich in dieser Zeit angemeldet oder das Passwort geändert haben.
 - **Zweite Faktoren**, die in dieser Zeit eingerichtet wurden, samt Wiederherstellungscodes: zurücksetzen.
+- **Notfallkonten:** beide zurücksetzen (Abschnitt «Notfallkonten»).
 - **Zugangslinks**, die in dieser Zeit geöffnet wurden: widerrufen und neu senden, wenn auch das Postfach betroffen
   sein kann.
 
@@ -450,7 +451,7 @@ welche gibt, weist die Registry Sperren und Löschungen aus Ident ab, damit sie 
 ## Rollen aus EduKSX-Ident (#432)
 
 Status: Im Test, ab Werk ausgeschaltet. **Mit echten Daten nicht setzen,** solange Auflagen offen sind (1319–1321,
-1380–1387): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
+1380–1396): Rollen aus Ident gelten dann nicht, und verknüpfte Konten verlieren ihre Rechte. Voraussetzung: Anmeldung mit EduKSX-Ident eingerichtet, `REGISTRY_ACCESS_CORE=ein`, Umschalt-Befehl
 ausgeführt und das aktuelle Manifest in der Registry freigegeben.
 
 1. In der Umgebung setzen: `REGISTRY_IDENT_ROLES=true`, `EDUKSX_IDENT_URL` (https-Adresse von EduKSX-Ident) und
@@ -462,7 +463,7 @@ ausgeführt und das aktuelle Manifest in der Registry freigegeben.
 3. In Ident für die Registry zusätzlich `ident.access.changed` abonnieren.
 4. Administration › Einstellungen › System, Zeile «Rollen und zweiter Faktor»: keine Lücke. «Schule nicht zugeordnet» ist bis zur
    Zuordnung richtig; bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Den Befehl zum
-   Zuordnen gibt es noch nicht (Paket D, nach #433).
+   Zuordnen gibt es noch nicht (mit #433).
 
 **Wirkung ab Schritt 2:** Lokale Funktionen verknüpfter Konten ruhen. Andere Konten arbeiten weiter wie bisher.
 
@@ -471,6 +472,32 @@ wieder. «System» nennt den Grund.
 
 **Ausschalten:** Zuerst `ident.access.changed` in Ident abbestellen, dann `REGISTRY_IDENT_ROLES` leeren und alle Sitzungen beenden. Ruhende Funktionen
 werden erst nach dem Lösen der Verknüpfung und der Bestätigung durch eine andere Person wieder wirksam.
+
+## Notfallkonten (#432)
+
+Status: Im Test. Zwei Konten für den Fall, dass EduKSX-Ident ausfällt. Sie gehören keiner Person und sehen nur den Zustand der
+Anbindung (`/notfall`), keine Daten der Schule. Nötig, bevor Ident die Schule führt. Voraussetzung: das neue Rollenmodell und
+`SESSION_DRIVER=database` (sonst beendet kein Befehl laufende Sitzungen).
+
+1. `REGISTRY_EMERGENCY_NOTICE` setzen: zwei Funktionsadressen, mit Komma getrennt. Mindestens eine darf nicht zu den Personen
+   gehören, die Zugang zu den versiegelten Zugangsdaten haben. Vorher auf der Seite «Mail» eine Testmail an beide senden.
+2. Auf dem Server, mit Eingabe am Bildschirm und ohne Aufzeichnung der Konsole:
+   `registry:notfallkonto anlegen 1 --auftrag=<Geschäftsnummer>`, danach dasselbe mit `2`. Den Schlüssel in eine
+   Authenticator-App auf einem Gerät der Schule eintragen, nicht auf einem privaten Handy, und den Code eingeben.
+3. Anmeldename mit Passwort und das Gerät bzw. den Schlüssel **getrennt** versiegelt hinterlegen. Wer sie öffnen darf, regelt die
+   Schule. Danach die Konsole leeren.
+4. `registry:notfallkonto status`: beide «bereit». Kommen beide Meldungen an? Einmal anmelden und dabei auch den Ausfall
+   von Ident und Mail üben, danach zurücksetzen. Einmal im Jahr wiederholen.
+
+**Nach jeder Verwendung:** `registry:notfallkonto zuruecksetzen <Nummer> --auftrag=…` und neu versiegeln. Das Protokoll nennt nur
+das Konto; wer es wann und warum geöffnet hat, hält die Schule in einem eigenen Verzeichnis fest.
+
+**Nach einer Wiederherstellung** beide Konten zurücksetzen: Frühere Zugangsdaten gelten wieder, ohne
+eingerichtetes Ruhe- und Löschregister samt Recht und auch bei entfernten Konten. Darum vor der Freigabe des Zugangs beide
+zurücksetzen oder entfernen.
+
+**Sperren und entfernen:** `sperren` oder `entfernen` statt `anlegen`. Sitzungen enden sofort. Sperren geht auch nach dem
+Rückweg auf die bisherigen Rollen, entfernen nur im neuen Rollenmodell.
 
 ## PostgreSQL im Betrieb (#333)
 

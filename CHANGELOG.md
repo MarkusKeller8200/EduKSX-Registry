@@ -25,6 +25,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   mit echten Daten noch gesperrt; ohne Ident ändert sich an den Rechten nichts. Das Manifest erhält die Rolle `audit_hold` ohne
   Rechte: Wo das neue Rollenmodell schon freigegeben ist, lassen sich die meisten Funktionen erst nach einer neuen Freigabe
   wieder vergeben; bestehende bleiben. Auflagen 1380–1387.
+- **Zwei Notfallkonten (#432):** Für den Ausfall von EduKSX-Ident, nur im neuen Rollenmodell. Sie zeigen auf einer eigenen
+  Seite den Zustand der Anbindung und sehen keine Daten der Schule. Anlegen, zurücksetzen, sperren und entfernen nur auf
+  dem Server mit `registry:notfallkonto`. Jede Anmeldung geht als Meldung an zwei Funktionsadressen
+  (`REGISTRY_EMERGENCY_NOTICE`). Migration `2026_12_23_000400`, neue Mailvorlage «Notfallkonto». Das Manifest wechselt auf
+  `hybrid` und braucht, wo es schon freigegeben ist, eine neue Freigabe. Auflagen 1388–1396.
 - **Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe (#442):** Löst die Administration eine Verknüpfung, setzt sie den
   zweiten Faktor zurück oder ändert sie die E-Mail-Adresse, verknüpft die Person erst nach einer Freigabe neu (7 Tage
   gültig). Lösen und freigeben unter Administration › Benutzer, nie am eigenen Konto; geschützte Konten mit
@@ -40,6 +45,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Excel-Import (OpenSpout 5.16.2):** Eine präparierte Datei konnte beim Einlesen den Speicher füllen (GHSA-84qc-g7hh-cwgg).
 - **Sicherheitsprotokoll mit Fristen je Kategorie (#410):** Einträge zu Rollen, Freigaben, Anlegen und Sperren von
   Konten bleiben 5 Jahre, alle anderen wie bisher 365 Tage. Abgelaufene Einträge werden zur leeren Hülle, die Kette
   bleibt prüfbar. Drei Migrationen aus Core 0.9 (`2026_12_18_000500`, `000800`, `000900`) und

@@ -30,7 +30,7 @@ class SubjectAccessRoleCommand extends Command
     public function handle(): int
     {
         $email = Str::lower(trim($this->argument('email')));
-        $user = User::query()->where('email', $email)->first();
+        $user = User::query()->personal()->where('email', $email)->first();
         if ($user === null) {
             $this->error('Kein Konto mit dieser E-Mail-Adresse.');
 

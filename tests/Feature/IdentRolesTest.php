@@ -8,6 +8,7 @@ use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\AssignmentApproval;
 use App\Access\AuditHoldArea;
+use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentRoles;
@@ -29,6 +30,7 @@ use Database\Factories\UserFactory;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -415,6 +417,29 @@ final class IdentRolesTest extends TestCase
             $this->assertStringContainsString('EduKSX-Ident', $e->getMessage());
         }
         $this->assertSame($before, User::query()->count());
+    }
+
+    /** R21: Das Notfallkonto wirkt gerade dann, wenn Ident ausfällt, und erhält auch neben Ident nur sein eigenes Recht. */
+    public function test_notfallkonto_bei_ausfall_von_ident(): void
+    {
+        $this->rolesFromIdent();
+        config(['registry.emergency_notice' => 'betrieb@schule.example,aufsicht@schule.example']);
+        $store = fn (): User => EmergencyAccounts::store(1, ['login' => EmergencyAccounts::loginName(1), 'password' => 'Ein-langes-Passwort-1-xyz', 'secret' => Totp::secret(), 'step' => 1], '2026-432');
+        $user = $store();
+        $shows = function (User $user, string $status): void {
+            $this->login($user);
+            $this->get('/notfall')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('notfall')
+                ->where('allowed', true)->where('checks.1.status', $status));
+            $this->assertNotContains(true, RoleModel::map($user));
+        };
+        $shows($user, 'ok');
+        $this->travel(1)->days();   // Sperrstand veraltet
+        $this->flushSession();
+        $this->assertTrue(AccessState::isStale(Organization::id(), AccessState::IDENT));
+        $user = $store();
+        $shows($user, 'error');
+        config([IdentRoles::SWITCH.'.url' => null]);
+        $shows($user, 'error');
     }
 
     /** Auflage 1384: Lücken und ein veralteter Stand sind unter «System» sichtbar. */

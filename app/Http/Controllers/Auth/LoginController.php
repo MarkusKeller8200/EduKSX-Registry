@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
@@ -38,6 +39,8 @@ class LoginController extends Controller
             // Anmeldung mit EduKSX-Ident (#430): Knopf nur, wenn eingeschaltet; nach einem Fehler ein allgemeiner Hinweis
             'ident' => IdentLogin::enabled(),
             'identFailed' => $request->session()->has(Federation::FAILURE),
+            // führt Ident die Schule, hilft das eigene Passwort bei einem Ausfall nicht (#432 R21)
+            'identLeads' => IdentRoles::leads(),
             // einen Grund nennt der Core erst nach bestätigtem Konto (KONZEPT-ANMELDUNG §4a, VK3)
             'identReason' => is_string($failure) && $failure !== __('eduksx::auth.federation_failed') ? $failure : null,
         ]);

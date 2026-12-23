@@ -43,6 +43,7 @@ final class SitemapTest extends TestCase
         '/verwaltung/rechte/rollen/{key}',
         // Verknüpfen mit EduKSX-Ident abbrechen: Weiterleitung (#430)
         '/anmelden/ident/abbrechen',
+        '/notfall',   // nur für die zwei Notfallkonten, die sonst nichts erreichen (#432 R21)
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)

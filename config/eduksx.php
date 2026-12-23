@@ -242,7 +242,7 @@ return [
     */
     'auth' => [
         'local' => (bool) env('EDUKSX_AUTH_LOCAL', false),
-        'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*'],
+        'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*', 'notfall', 'notfall/*'],
         'login_path' => '/anmelden',
         'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
     ],

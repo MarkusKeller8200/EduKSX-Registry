@@ -12,6 +12,7 @@
 
 $right = fn (string $label, string $category = 'functional', string $protection = 'normal', array $more = []): array => [
     'label' => $label,
+    'context' => 'organization',
     'category' => $category,
     'protection' => $protection,
     'actors' => ['person'],
@@ -38,7 +39,8 @@ $editor = [
 
 return [
     'schema' => 2,
-    'mode' => 'organization',
+    // hybrid: nur die Notfallkonten haben ein Recht der Plattform, alles andere gehört zur Schule (#432 R21)
+    'mode' => 'hybrid',
     'abilities' => [
         // Lesen ohne besondere Angaben
         'transition_rounds.read' => $right('Einschulungen lesen'),
@@ -117,6 +119,11 @@ return [
         'system.write' => $right('System bedienen (Warteschlange, Wartung)', 'technical', 'privileged'),
         'service_accounts.manage' => $right('Servicekonten und Token verwalten', 'technical', 'privileged'),
         'developer.read' => $right('Technische Angaben ansehen (Entwickler, nicht in Produktion)', 'technical', 'privileged'),
+
+        // Einziges Recht der Notfallkonten (App\Access\EmergencyAccounts): keine Daten der Schule
+        'ident_connection.read' => $right('Zustand der Anbindung an EduKSX-Ident ansehen und prüfen', 'technical', 'privileged', [
+            'context' => 'platform', 'scope_types' => [], 'step_up' => true, 'audit' => true,
+        ]),
     ],
     // Jede Rolle nennt ihre Rechte einzeln; Fachliches, Technik und Rechteverwaltung sind getrennt (E21)
     'roles' => [
@@ -149,6 +156,8 @@ return [
             'career_measures.read', 'career_measures.write',
         ],
         'approver' => ['roles.confirm'],
+        // Plattformrolle, nur für die zwei Notfallkonten; setzt nur registry:notfallkonto
+        'emergency' => ['ident_connection.read'],
         // ohne Rechte in der Registry: Nur mit einer Rolle steht die Funktion im Token von Ident, das Recht auf den Halt gibt der Core (#432 R17)
         'audit_hold' => [],
         'subject_access' => ['subject_access.export'],

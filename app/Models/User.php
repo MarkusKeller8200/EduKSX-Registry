@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
+use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Models\Concerns\BelongsToOrganization;
@@ -12,8 +13,10 @@ use App\Testing\TestMode;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Federation\IdentityLinks;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -51,6 +54,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $protected_at zuletzt eine geschützte Rolle verloren (#436, Auflage 1340)
  * @property bool $is_test_persona
  * @property Carbon|null $created_at
+ * @property int|null $emergency_no
  */
 class User extends Authenticatable
 {
@@ -122,6 +126,7 @@ class User extends Authenticatable
         'primary_office_admin' => 'Schulverwaltung Primarschule – Admin',
         'test_all' => 'Alle Rollen Sek (nur Test)',
         'subject_access' => 'Auskunft',
+        EmergencyAccounts::ROLE => 'Notfallkonto',
     ];
 
     /** Ergebnis der Prüfung «Testmodus an» für die Rolle test_all, je Objekt (roleNames). */
@@ -154,6 +159,7 @@ class User extends Authenticatable
             'deletion_requested_at' => 'datetime',
             'protected_at' => 'datetime',
             'is_test_persona' => 'boolean',
+            'emergency_no' => 'integer',
         ];
     }
 
@@ -165,6 +171,26 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->disabled_at === null;
+    }
+
+    /** Notfallkonto (#432 R21, {@see EmergencyAccounts}): gehört keiner Person und hat nie Rechte der Schule. */
+    public function isEmergency(): bool
+    {
+        return $this->emergency_no !== null;
+    }
+
+    /** @param Builder<User> $query */
+    public function scopePersonal(Builder $query): void
+    {
+        $query->whereNull($this->qualifyColumn('emergency_no'));
+    }
+
+    /** Keine Seite öffnet oder ändert ein Notfallkonto; das geht nur auf dem Server. */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $user = parent::resolveRouteBinding($value, $field);
+
+        return $user instanceof self && $user->isEmergency() ? null : $user;
     }
 
     /** Konto der Primar-Verwaltung (beide Rollen, #159). */

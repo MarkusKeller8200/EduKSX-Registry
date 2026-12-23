@@ -16,6 +16,9 @@ final class HomeRoute
         if ($user === null) {
             return route('start');
         }
+        if ($user->isEmergency()) {
+            return route('emergency.show');
+        }
         if (AccountRights::has($user, 'transition_rounds.read')) {
             return route('verwaltung.runden.index');
         }

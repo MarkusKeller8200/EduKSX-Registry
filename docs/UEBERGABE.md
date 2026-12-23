@@ -22,13 +22,15 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Gesperrte Konten 30 Tage nach der Sperre und nach Prüfung löschen oder behalten (#436; Plan `docs/plan/PLAN-436-KONTEN-LOESCHEN-2026-12.md`; 1296, 1297, 1312, 1339–1346) | Im Test |
 | Einträge des Core zu Ident tragen keine Organisation und fallen nicht unter einen Halt (1311); im Core seit 0.11.0-beta.3 gelöst, wirkt hier erst mit der Anbieterart `ident` (#432) | Offen |
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
-| Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
-| Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben. Pakete A und B gebaut (`App\Access\Ident\IdentRoles`), Schalter `REGISTRY_IDENT_ROLES` ab Werk aus und mit echten Daten gesperrt. Ohne Zuordnung der Schule meldet sich niemand über Ident an; es fehlen der Befehl dafür mit den Notfallkonten (D) und neue Konten (C). Zuordnen erst, wenn die Primar-Konten über Ident laufen (#433). Auflagen 1313–1322, 1380–1387 | In Arbeit |
+| Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, freigegeben 23.12.2026, nach #433) | Offen |
+| Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben. Pakete A und B gebaut (`App\Access\Ident\IdentRoles`), Schalter `REGISTRY_IDENT_ROLES` ab Werk aus und mit echten Daten gesperrt. Ohne Zuordnung der Schule meldet sich niemand über Ident an; die Notfallkonten (D) sind gebaut (`App\Access\EmergencyAccounts`), es fehlen der Befehl zum Zuordnen (mit #433) und neue Konten (C, nach #431). Zuordnen erst, wenn die Primar-Konten über Ident laufen (#433). Auflagen 1313–1322, 1380–1387 | In Arbeit |
 | Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`; Testpersonen und Mitteilungen) Im Test. Vor dem Umschalten mit echten Daten offen: 1329 (Schule), 1349, 1352, 1357 (Architektur 355), 1371 und 1376 (Schule); `REGISTRY_ACCESS_CORE` höchstens auf test einschalten; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1376 | In Arbeit |
-| Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
+| Notfallkonten auf test einrichten: `REGISTRY_EMERGENCY_NOTICE` setzen, beide Konten anlegen, Zugangsdaten versiegeln, Anmeldung üben (Projektverantwortliche:r, `DEPLOY.md`) | Offen |
+| Feste Rolle der Notfallkonten wirkt im Core nicht (EduKSX-Core #481); die Registry umgeht das in `EmergencyAccounts::claim()`, danach entfernen | Offen |
+| Konten der Primar-Verwaltung über Ident (#433, freigegeben 23.12.2026, als Nächstes; zuerst Plan) | Offen |
 | Core 0.12.0-beta.2 übernommen (Voraussetzung für #432): zwei Migrationen, sonst keine Änderung für die Bedienung. Eine fertige Version der Registry erst mit der fertigen Core 0.12.0 | Im Test |
 | Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
-| «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |
+| «Nur noch Ident» (#28): Modus umschalten und mit einem Notfallkonto zurückstellen | Offen |
 
 ## Nachtrag 2026-12-22 (4): Eine Demo «registry-demo» (#242)
 

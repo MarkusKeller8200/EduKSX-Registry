@@ -38,7 +38,7 @@ class UserController extends Controller
     public function index(Request $request): Response
     {
         $held = IdentHeld::open();
-        $users = User::query()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user, $held))->values()->all();
+        $users = User::query()->personal()->with('municipality')->orderBy('name')->get()->map(fn (User $user): array => $this->row($user, $held))->values()->all();
         $open = RoleRequest::query()->with(['target', 'requester'])->where('status', 'pending')
             ->where('expires_at', '>', now())->orderBy('expires_at')->get()
             ->map(fn (RoleRequest $roleRequest): array => $this->requestProps($roleRequest, $request->user()))

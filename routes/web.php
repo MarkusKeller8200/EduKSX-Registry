@@ -25,6 +25,7 @@ use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
 use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
+use App\Http\Controllers\EmergencyController;
 use App\Http\Controllers\ListTemplateController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
@@ -241,6 +242,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Notfallkonten (#432 R21): einzige Seite, siehe Middleware EmergencyAccountOnly
+    Route::middleware('two-factor.fresh')->prefix('notfall')->name('emergency.')->group(function (): void {
+        Route::get('/', [EmergencyController::class, 'show'])->name('show');
+        Route::post('/pruefen', [EmergencyController::class, 'check'])->middleware('throttle:6,1')->name('check');
+    });
     // Anmeldung mit EduKSX-Ident (#430): eigene Verknüpfung ansehen und lösen, auch bei ausgeschalteter Anbindung
     Route::get('/konto/ident', [IdentController::class, 'show'])->name('ident.show');
     Route::get('/anmelden/ident/noetig', [IdentController::class, 'required'])->name('ident.required');

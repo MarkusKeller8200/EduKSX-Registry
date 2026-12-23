@@ -13,6 +13,9 @@ return [
         'token' => env('EDUKSX_IDENT_TOKEN'),
     ],
 
+    // Funktionsadressen für Meldungen zu den Notfallkonten (#432 R21, NK5): mindestens zwei, mit Komma getrennt
+    'emergency_notice' => env('REGISTRY_EMERGENCY_NOTICE'),
+
     /*
     | Organisation (Mandant), der alle Daten gehören (DB-Standard: organization_id in jeder Tabelle). Etappe 1 kennt
     | genau eine Organisation, die Sekundarschule; die UUID kommt aus der Umgebung. Der feste Vorgabewert gilt nur

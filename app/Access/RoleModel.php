@@ -100,7 +100,7 @@ final class RoleModel
         config(['eduksx.access' => config('access.today')]);
         self::$today = Abilities::roles();
         if (self::stage() !== self::OFF) {
-            config(['eduksx.access' => config('access.core')]);
+            config(['eduksx.access' => config('access.core'), 'eduksx.access_platform.emergency_role' => EmergencyAccounts::ROLE]);
         }
         app()->forgetScopedInstances();
         app()->scoped(self::MEMO, fn (): array => self::marks());
@@ -390,7 +390,7 @@ final class RoleModel
 
     private static function present(User $user): bool
     {
-        return $user->isActive() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
+        return $user->isActive() && ! $user->isEmergency() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
     }
 
     /**

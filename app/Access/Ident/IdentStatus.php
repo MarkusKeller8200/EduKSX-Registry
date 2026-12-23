@@ -3,6 +3,7 @@
 namespace App\Access\Ident;
 
 use App\Access\AccountErasure;
+use App\Access\EmergencyAccounts;
 use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\AccessState;
@@ -31,6 +32,9 @@ final class IdentStatus
         if ($on && DB::table(Federation::TABLE)->where('issuer', '!=', rtrim(trim((string) $issuer), '/'))->exists()) {
             $checks[] = ['name' => 'Verknüpfungen', ...self::error('Es bestehen Verknüpfungen mit einem anderen Aussteller: Für diese Konten wirken Sperren und Löschungen nicht. EDUKSX_IDENT_ISSUER prüfen.')];
         }
+        if (($emergency = EmergencyAccounts::check()) !== null) {
+            $checks[] = ['name' => 'Notfallkonten', ...$emergency];
+        }
         $held = IdentHeld::open();
         $deleted = array_keys($held, IdentHeld::DELETE, true);
         $active = $deleted === [] ? 0 : User::query()->whereIn('id', $deleted)->whereNull('disabled_at')->count();
@@ -42,6 +46,21 @@ final class IdentStatus
         }
         if (in_array(IdentHeld::LOCK, $held, true)) {
             $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('EduKSX-Ident hat das letzte Konto mit Administration als gesperrt gemeldet, hier blieb es aktiv. Ein weiteres Konto mit Administration anlegen und dieses unter Benutzer sperren; danach lässt es sich bei Bedarf wieder entsperren.')];
+        }
+
+        return $checks;
+    }
+
+    /**
+     * Nur Anmeldung und Rollen, ohne Angaben zu Konten: für die Seite der Notfallkonten (#432 R21).
+     *
+     * @return list<array{name: string, status: 'ok'|'warning'|'error', text: string}>
+     */
+    public static function connection(): array
+    {
+        $checks = [['name' => 'Anmeldung mit EduKSX-Ident', ...self::login(Federation::enabled())]];
+        if (config(IdentRoles::SWITCH.'.enabled') === true) {
+            $checks[] = ['name' => 'Rollen und zweiter Faktor', ...self::roles()];
         }
 
         return $checks;

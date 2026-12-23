@@ -53,6 +53,9 @@ final class MailTemplateCatalog
         'minuten' => ['Gültigkeit des Codes in Minuten', '10'],
         'stunden' => ['Gültigkeit in Stunden', '48'],
         'rolle' => ['Rolle', 'Schulleitung'],
+        'nummer' => ['Nummer des Notfallkontos', '1'],
+        'zeitpunkt' => ['Zeitpunkt des Ereignisses', '15.06.2027, 18:00 Uhr'],
+        'instanz' => ['Name der Installation', 'registry.example'],
         'auftrag' => ['Auftragsnummer', 'A-2027-014'],
         'funktion' => ['Funktion im Rollenmodell', 'Fachbereich Lernende'],
         'wirkung' => ['Ab wann die Funktion gilt (nur bei einer Zuweisung)', 'Sie gilt ab sofort.'],
@@ -141,6 +144,7 @@ final class MailTemplateCatalog
 
         $accountClosing = "Haben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
         $noticeClosing = "War Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
+        $emergencyClosing = "War das nicht vorgesehen, klären Sie es bitte sofort mit dem Betrieb.\n\nFreundliche Grüsse\n{signatur}";
         $reviewClosing = "Freundliche Grüsse\n{signatur}";
         $deletionClosing = "War das nicht vorgesehen, klären Sie es bitte sofort mit der Administration.\n\nFreundliche Grüsse\n{signatur}";
         $roleClosing = "Diese Mitteilung geht an die Person und an die Schulleitung der Sekundarschule. War die Änderung nicht vereinbart, melden Sie sich bitte sofort bei der Schulleitung.\n\nFreundliche Grüsse\n{signatur}";
@@ -209,6 +213,14 @@ final class MailTemplateCatalog
                 'E-Mail-Versand der Registry geändert',
                 "Guten Tag\n\nDie Einstellungen für den E-Mail-Versand der Registry wurden geändert (Verbindung, Absender, Versandweg, Vorlage, Signatur, erlaubte Domains oder Adresse der Schulleitung). Wer und wann, steht im Sicherheitsprotokoll.\n\nWar das nicht vorgesehen, klären Sie es bitte sofort mit der Technik.\n\nFreundliche Grüsse\n{signatur}",
             )),
+            'notfallkonto' => self::entry(MailGroup::Account, 'Notfallkonto', 'zwei Funktionsadressen des Betriebs', 'Wenn ein Notfallkonto angelegt, zurückgesetzt, gesperrt, entfernt oder verwendet wird. Der Text ist fest.', 'secondary', ['nummer', 'zeitpunkt', 'instanz'], [
+                'created' => ['label' => 'Angelegt', 'subject' => 'Registry: Notfallkonto {nummer} angelegt', 'body' => "Guten Tag\n\nNotfallkonto {nummer} der Registry ({instanz}) wurde am {zeitpunkt} auf dem Server angelegt.\n\n".$emergencyClosing],
+                'reset' => ['label' => 'Zurückgesetzt', 'subject' => 'Registry: Notfallkonto {nummer} zurückgesetzt', 'body' => "Guten Tag\n\nNotfallkonto {nummer} der Registry ({instanz}) wurde am {zeitpunkt} auf dem Server zurückgesetzt. Die früheren Zugangsdaten gelten nicht mehr.\n\n".$emergencyClosing],
+                'locked' => ['label' => 'Gesperrt', 'subject' => 'Registry: Notfallkonto {nummer} gesperrt', 'body' => "Guten Tag\n\nNotfallkonto {nummer} der Registry ({instanz}) wurde am {zeitpunkt} auf dem Server gesperrt.\n\n".$emergencyClosing],
+                'removed' => ['label' => 'Entfernt', 'subject' => 'Registry: Notfallkonto {nummer} entfernt', 'body' => "Guten Tag\n\nNotfallkonto {nummer} der Registry ({instanz}) wurde am {zeitpunkt} auf dem Server entfernt.\n\n".$emergencyClosing],
+                'login' => ['label' => 'Anmeldung', 'subject' => 'Registry: Anmeldung mit Notfallkonto {nummer}', 'body' => "Guten Tag\n\nAm {zeitpunkt} hat sich jemand mit Notfallkonto {nummer} an der Registry ({instanz}) angemeldet. Nach jeder Verwendung setzt der Betrieb das Konto zurück und hinterlegt neue Zugangsdaten.\n\n".$emergencyClosing],
+                'code_failed' => ['label' => 'Falscher Code', 'subject' => 'Registry: Fehlversuch mit Notfallkonto {nummer}', 'body' => "Guten Tag\n\nAm {zeitpunkt} hat jemand für Notfallkonto {nummer} der Registry ({instanz}) das richtige Passwort, aber einen falschen Code eingegeben. Die hinterlegten Zugangsdaten könnten geöffnet sein. Weitere Fehlversuche melden wir höchstens einmal je Stunde.\n\n".$emergencyClosing],
+            ]),
             'rollenmodell' => self::entry(MailGroup::Account, 'Neues Rollenmodell', 'Schulleitung', 'Wenn der Betrieb auf das neue Rollenmodell umschaltet oder zurückstellt. Der Text ist fest.', 'secondary', ['auftrag'], [
                 'switched' => ['label' => 'Umgeschaltet', 'subject' => 'Registry: Neue Funktionen gelten', 'body' => "Guten Tag\n\nDie Registry ist auf die neuen Funktionen umgestellt (Geschäft {auftrag}). Ab jetzt gelten die Zuweisungen statt der bisherigen Rollen. Wer keine Funktion hat, hat keine Rechte mehr.\n\nFunktionen vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».\n\nBitte informieren Sie die Mitarbeitenden. War die Umstellung nicht vorgesehen, klären Sie es bitte sofort mit dem Betrieb.\n\nFreundliche Grüsse\n{signatur}"],
                 'returned' => ['label' => 'Zurückgestellt', 'subject' => 'Registry: Bisherige Rollen gelten wieder', 'body' => "Guten Tag\n\nDie Registry ist auf die bisherigen Rollen zurückgestellt (Geschäft {auftrag}). Eine Rolle gilt nur, wenn die Funktionen dazu bestätigt sind. Die übrigen ruhen, bis die Administration sie neu vergibt.\n\nBitte informieren Sie die Mitarbeitenden. War das nicht vorgesehen, klären Sie es bitte sofort mit dem Betrieb.\n\nFreundliche Grüsse\n{signatur}"],

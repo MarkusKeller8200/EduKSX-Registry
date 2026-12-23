@@ -29,9 +29,12 @@ class OverviewController extends Controller
 {
     public function __invoke(): Response
     {
-        $round = CurrentRound::find();
+        // Zahlen zu Klassen und Kindern nur mit Fachrecht: Technik und Benutzerverwaltung sehen sie nicht (#322, Auflage 1330)
+        $visible = AccountRights::granted(request()->user(), 'transition_rounds.read');
+        $round = $visible ? CurrentRound::find() : null;
 
         return Inertia::render('admin/uebersicht', [
+            'rounds_visible' => $visible,
             'round' => $round !== null ? $this->roundProps($round) : null,
             ...$this->countsByMunicipality($round),
             'counts' => $round !== null ? $this->counts($round) : null,

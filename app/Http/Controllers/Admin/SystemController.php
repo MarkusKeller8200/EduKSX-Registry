@@ -56,6 +56,9 @@ class SystemController extends Controller
             $checks[] = ['name' => (string) $name, 'status' => (string) ($check['status'] ?? 'fail')];
         }
 
+        // Kinder je Einschulung und Frist: nur mit Fachrecht (#322, Auflage 1330)
+        $retentionVisible = AccountRights::granted(request()->user(), 'transition_rounds.read');
+
         return Inertia::render('admin/einstellungen/system', [
             'health' => ['status' => $report['status'], 'version' => Module::version(), 'checks' => $checks],
             'queue' => [
@@ -67,7 +70,8 @@ class SystemController extends Controller
             'ident' => IdentStatus::checks(),
             'roleModel' => RoleModel::checks(),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
-            'retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')), 'retention', rescue: true),
+            ...($retentionVisible ? ['retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')), 'retention', rescue: true)] : []),
+            'retentionVisible' => $retentionVisible,
             'canWrite' => AccountRights::has(request()->user(), 'system.write'),
         ]);
     }

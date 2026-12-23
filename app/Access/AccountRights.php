@@ -52,6 +52,31 @@ final class AccountRights
     }
 
     /**
+     * Wie {@see granted()} bzw. mit Datensätzen {@see grantedFor()}, für Ausgaben, die vollständig sein müssen: Hat die Person das
+     * Recht und lässt sich der Zugriff nicht festhalten, bricht die Ausgabe ab, statt Angaben still wegzulassen (Auflage 1359).
+     *
+     * @param  list<string>|null  $records  IDs der Kinder bei einem Recht mit erhöhtem Schutz
+     */
+    public static function grantedOrFail(User $user, string $ability, ?array $records = null): bool
+    {
+        if (! self::has($user, $ability)) {
+            return false;
+        }
+        $allowed = $records === null ? Gate::forUser($user)->allows($ability) : RoleModel::allowsRecords($user, $ability, $records);
+        abort_unless($allowed, 503, 'Der Zugriff lässt sich zurzeit nicht festhalten. Bitte später erneut versuchen.');
+
+        return true;
+    }
+
+    /**
+     * Unterschriebenes oder eingescanntes Formular: Es zeigt Nationalität und Erstsprache, darum gilt zusätzlich deren Recht (1357).
+     */
+    public static function authorizeSignedForm(User $user, string $studentId): void
+    {
+        abort_unless(RoleModel::allowsRecords($user, 'transition_students.read_protected', [$studentId]), 403);
+    }
+
+    /**
      * Alle Rechte des Kontos für die Anzeige.
      *
      * @return array<string, bool> Recht → vorhanden, für jedes bekannte Recht

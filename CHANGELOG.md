@@ -56,6 +56,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   in jeder Stellung die bisherigen Rollen. Nationalität und Erstsprache haben ein eigenes Recht, die Importdateien für CMI
   und Escola verlangen eigene Rechte für besondere Angaben, Nationalität und Erstsprache. Wer was darf, ändert sich nicht.
   Auflagen 1351, 1354–1359.
+- **Rollenmodell der Plattform, Paket 4a (#322):** Signierte und eingescannte Formulare, ihre Kopien in der Auskunft und die
+  Übertragung nach Escola (auch der Probelauf) verlangen zusätzlich das Recht «Nationalität und Erstsprache lesen»; wer
+  es heute für die Formulare braucht, hat es schon. Im neuen Modell sehen Technik und Benutzerverwaltung keine Zahlen zu
+  Klassen und Kindern und keine Empfänger im Mail-Protokoll, und jede Änderung am Mailversand geht per Mail an die
+  Funktionsadresse der Schulleitung. Lässt sich ein Zugriff nicht festhalten, brechen Auskunft und Formular-PDF mit einer
+  Meldung ab. Auflagen 1330, 1354, 1357, 1359.
+- **Mail bei fälligen Überprüfungen (#425):** Offene jährliche Überprüfungen meldet eine Mail an die Organisations-Admins,
+  überfällige Überprüfungen und Halte sowie die Sperre des letzten Organisations-Admins an Schulpräsidium,
+  Informationssicherheit und Datenschutz, höchstens einmal je Woche und Anlass. Ohne zuständige Person geht sie an die
+  Funktionsadresse der Schulleitung. Sie nennt weder Namen noch Kennung oder Geschäftsnummer. Auflage 1294.
 - **Eine Demo statt Schulungs-Instanz (#242, KONZEPT-ADMIN AD29):** `registry-demo.eduksx.ch` ersetzt
   `registry-schulung` und `registry-demo-test`. Demo-Modus und geführter Rundgang bleiben gleich, am Code ändert sich
   nichts. Ablauf in `DEPLOY.md`.

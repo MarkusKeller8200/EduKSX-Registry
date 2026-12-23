@@ -145,6 +145,7 @@ export default function SystemPage({
     ident,
     roleModel,
     retention,
+    retentionVisible,
     canWrite,
 }: {
     health: Health;
@@ -156,6 +157,8 @@ export default function SystemPage({
     roleModel: StatusCheck[];
     /** erst nach dem Laden der Seite (Inertia::defer) */
     retention?: Retention;
+    /** nur mit Fachrecht (#322): die Vorschau zählt Kinder */
+    retentionVisible: boolean;
     canWrite: boolean;
 }) {
     return (
@@ -300,34 +303,36 @@ export default function SystemPage({
                 <CheckList checks={roleModel} />
             </PageSection>
 
-            <PageSection
-                id="loeschfristen"
-                number={6}
-                title="Löschfristen – Vorschau"
-                description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
-                panel={false}
-            >
-                <Deferred
-                    data="retention"
-                    fallback={
-                        <p
-                            className="text-sm text-muted-foreground"
-                            role="status"
-                        >
-                            Vorschau wird berechnet …
-                        </p>
-                    }
-                    rescue={
-                        <Alert variant="warning">
-                            Die Vorschau konnte nicht berechnet werden.
-                        </Alert>
-                    }
+            {retentionVisible ? (
+                <PageSection
+                    id="loeschfristen"
+                    number={6}
+                    title="Löschfristen – Vorschau"
+                    description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
+                    panel={false}
                 >
-                    {retention ? (
-                        <RetentionTable retention={retention} />
-                    ) : null}
-                </Deferred>
-            </PageSection>
+                    <Deferred
+                        data="retention"
+                        fallback={
+                            <p
+                                className="text-sm text-muted-foreground"
+                                role="status"
+                            >
+                                Vorschau wird berechnet …
+                            </p>
+                        }
+                        rescue={
+                            <Alert variant="warning">
+                                Die Vorschau konnte nicht berechnet werden.
+                            </Alert>
+                        }
+                    >
+                        {retention ? (
+                            <RetentionTable retention={retention} />
+                        ) : null}
+                    </Deferred>
+                </PageSection>
+            ) : null}
         </AdministrationLayout>
     );
 }

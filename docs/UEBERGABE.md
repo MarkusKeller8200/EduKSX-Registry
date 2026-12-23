@@ -24,7 +24,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Anwendung «Registry» in Zitadel auf test, danach Prüfschritte im Plan Abschnitt 3 | Offen |
 | Bestandsabgleich mit Ident, auch nach einer Wiederherstellung (#431, `triage`) | Offen |
 | Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben (zuerst #322); Auflagen 1313–1322 | Offen |
-| Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`) und 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) Im Test, Paket 4 (Umschalten) folgt mit eigenem Pull Request; `REGISTRY_ACCESS_CORE` bis dahin nicht setzen; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1359 | In Arbeit |
+| Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`) 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) und 4a (Ausgaben, Sicht der Technik) Im Test, Paket 4b (Umschalten) folgt mit eigenem Pull Request; `REGISTRY_ACCESS_CORE` bis dahin nicht setzen; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1359 | In Arbeit |
 | Konten der Primar-Verwaltung über Ident (#433, `triage`) | Offen |
 | Back-Channel-Logout (#434, `triage`; im Core seit 0.11.0-beta.2, hier ausgeschaltet) | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten (#28) | Offen |
@@ -58,7 +58,7 @@ dort nicht). `registry-test` bleibt.
 | Auf test (Commit 1267980): Kette vor und nach der Migration gültig (29 bzw. 32 Einträge), Befehl geübt, 8 Sitzungen beendet, Browser verlangte die Anmeldung | Erledigt (22.12.2026) |
 | Verweis auf den Befehl in MarKusSX-Operation, `docs/BETRIEB.md` N4 (Operation #303) | Offen |
 | Halt im Sicherheitsprotokoll: Seiten «Halt», «Zuweisungen», «Überprüfung» des Core unter `/verwaltung/rechte`, Ablauf in `docs/DATENSCHUTZ.md`, Einrichtung in `DEPLOY.md` (AD30, 1286, 1288–1294, #415) | Erledigt (22.12.2026, von Hand auf dev noch nicht bedient) |
-| Fällige Überprüfungen von Halt und Zuweisungen per Mail melden (1294, #425, `triage`) | Offen |
+| Fällige Überprüfungen von Halt und Zuweisungen per Mail melden (1294, #425), mit Paket 4a gebaut | Im Test |
 | Rollen für den Halt je Schule vergeben, in Produktion `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` (1286, 1291, #45) | Offen (vor Echtbetrieb) |
 | Bei jedem Core-Update: Positivliste in `AuditHoldPages` und Rahmen `resources/views/vendor/eduksx/access/layout.blade.php` mit dem Core abgleichen | Offen (Daueraufgabe) |
 | Primar-Konto: Status nach der Sperre nochmals prüfen, Löschlauf läuft nach einem Fehler weiter (#417, PR 423) | Erledigt (22.12.2026) |

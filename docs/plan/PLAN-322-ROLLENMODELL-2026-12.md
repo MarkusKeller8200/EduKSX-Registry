@@ -43,7 +43,7 @@ Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident k
 | M13 | Rollenanträge | Offene Anträge verfallen beim Umschalten. Neue laufen über die Seiten «Zuweisungen» des Core. Der Verlauf der alten Anträge bleibt nach heutiger Frist | Offen |
 | M14 | Seiten des Core | Dazu geöffnet: «Vorschläge», «Zuordnung» und die Freigabe des Manifests, wählbar auch die Datenverantwortung. Es gelten dieselben Prüfungen wie heute bei «Zuweisungen». Geschlossen bleiben Einsicht und Export des Sicherheitsprotokolls, Inspektor, eigene Rollen und Plattform (Auflage 1288) | Offen |
 | M15 | Halt (AD30) | Die bestehenden Zuweisungen für den Halt gelten weiter, ohne neue Rechte (M10). Kontrolle und Verwaltung liegen nie bei derselben Person (E47) | Offen |
-| M16 | Überprüfung und Mail | Fällige Überprüfungen meldet eine Mail (#425). Ohne sie könnten zum Schuljahreswechsel alle Konten gesperrt sein; #425 kommt darum vor dem Umschalten | Offen |
+| M16 | Überprüfung und Mail | Fällige Überprüfungen meldet eine Mail (#425). Ohne sie könnten zum Schuljahreswechsel alle Konten gesperrt sein; #425 kommt darum vor dem Umschalten | Im Test |
 | M17 | Testpersonen, Demo | Jede Testperson erhält feste Zuweisungen im Testmodus; «Alle Rollen» entspricht allen Fachfunktionen der Sek | Offen |
 | M18 | Befehle | `registry:konto` und `registry:auskunft-rolle` legen bei eingeschaltetem Modell keine Rolle mehr an, sondern verweisen auf `eduksx:erster-admin` und die Seite «Zuweisungen» | Offen |
 | M19 | Heutiger Schutz | Auftragsnummer, Mail an Person und Schulleitung, keine Bestätigung durch kürzlich Ernannte oder selbst angelegte Konten, 24 Stunden Schutz nach einem Entzug und kein Zurücksetzen geschützter Konten durch die Benutzerverwaltung bleiben erhalten (84, 85, 928, 1328) | Offen |
@@ -94,7 +94,7 @@ die heute `read_personal` hat.
 | Importdateien für CMI und Escola | verlangen zusätzlich `transition_students.export_special_details` (besondere Angaben) und `transition_students.export_protected` (Nationalität, Erstsprache); dieselbe Rolle wie der Export (1351) | Im Test |
 | Datensätze im Protokoll | Bei erhöhtem Schutz nennt der Eintrag die Kinder, höchstens 100 je Eintrag; grössere Exporte ergeben mehrere Einträge | Im Test |
 | `roles.confirm` und `administration.access` | im neuen Modell nicht im Manifest: Genehmigung des Core bzw. abgeleitet aus den Rechten, die eine Seite der Administration öffnen | Im Test |
-| Angaben der Technik auf Übersicht, System und Mail-Protokoll (1330) | mit Paket 4, blockierend vor dem Umschalten | Offen |
+| Angaben der Technik auf Übersicht, System und Mail-Protokoll (1330) | mit Paket 4a, blockierend vor dem Umschalten | Im Test |
 
 ## 4. Rollen und Vorlage der Zuordnung
 
@@ -139,7 +139,8 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 | 1 | Manifest und Rollen, heutige Matrix herauslösen, Test «heute gegen neu» je Rolle und Recht; keine Wirkung. `config/access/core.php` (neu), `config/access/today.php` (heute) | PR 429 gemergt | Im Test |
 | 2 | Stille Prüfung und Umbau der Stellen ohne Sitzung, noch mit dem heutigen Modell (M3, M8): `App\Access\AccountRights` | 1 | Im Test |
 | 3 | Neue Rechte, Zugriffsprotokoll, Stellung «vorbereiten» (M1, M5–M7, M9, M21) | 2; veröffentlichter Core mit #379 und #431 | Im Test |
-| 4 | Freigabe, Vorschläge, Seiten, Prüfung, Umschalten, Rückweg, Primar-Konten, Befehle, Testpersonen, Mail zu Überprüfungen (M10–M20) | 3, #425 | Offen |
+| 4a | Ausgaben und Sicht der Technik (1330, 1354, 1357, 1359), Mail zu Überprüfungen (M16, #425) | 3 | Im Test |
+| 4b | Freigabe, Vorschläge, Seiten, Prüfung, Umschalten, Rückweg, Primar-Konten, Befehle, Testpersonen (M10–M15, M17–M20) | 4a | Offen |
 | 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener Plan, weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
 | 6 | Heutiges Modell entfernen (`users.role`, `role_requests`, `Abilities`) | 4 auf prod erprobt | Offen |
 

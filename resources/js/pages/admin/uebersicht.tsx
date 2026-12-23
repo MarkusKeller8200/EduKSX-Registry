@@ -71,12 +71,15 @@ const STATUS_LABELS: Record<string, string> = {
  * U15). Kinderzahlen mit Kleinzahlregel (#55): Werte und Total kommen fertig unterdrückt vom Server. Nur lesend. Zählungen beziehen sich auf die aktuelle Einschulung; Systemzustand nur mit Recht `system.read`.
  */
 export default function AdminOverview({
+    rounds_visible: roundsVisible,
     round,
     municipalities,
     totals,
     counts,
     system,
 }: {
+    /** Fachrecht vorhanden: ohne keine Zahlen zu Klassen und Kindern (#322) */
+    rounds_visible: boolean;
     round: Round | null;
     municipalities: Municipality[];
     totals: Totals | null;
@@ -101,7 +104,12 @@ export default function AdminOverview({
             />
 
             <PageSection number={1} title="Aktuelle Einschulung" columns={1}>
-                {round === null ? (
+                {!roundsVisible ? (
+                    <Alert variant="info">
+                        Angaben zur Einschulung sehen Personen mit einer
+                        Funktion der Schulverwaltung oder Schulleitung.
+                    </Alert>
+                ) : round === null ? (
                     <Alert variant="info">
                         Es gibt noch keine Einschulung.{' '}
                         <Link

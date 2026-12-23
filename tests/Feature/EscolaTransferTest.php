@@ -443,6 +443,22 @@ final class EscolaTransferTest extends TestCase
         $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.transferred', 1));
     }
 
+    /** Das Formular zeigt Nationalität und Erstsprache: ohne deren Recht keine Übertragung (#322, Auflage 1357). */
+    public function test_formular_nur_mit_recht_auf_nationalitaet_und_erstsprache(): void
+    {
+        $this->storedDocuments();
+        $this->signIn('admin');
+        $this->linked();
+        $this->escolaLogin();
+        /** @var array<string, list<string>> $roles */
+        $roles = config('eduksx.access.roles');
+        config(['eduksx.access.roles' => array_map(fn (array $rights): array => array_values(array_diff($rights, ['transition_students.read_protected'])), $roles)]);
+        $this->from($this->page())->post($this->page().'/probelauf')->assertSessionHasErrors();
+        $this->from($this->page())->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasErrors();
+        $this->assertSame([], $this->fake->uploads);
+        $this->assertSame(0, EscolaTransfer::query()->count());
+    }
+
     /** Auflage 342: abgelegter ZE2 (eigenes Dokument, #124) geht mit neutralem Dateinamen in den Ordner des Formulars. */
     public function test_ze2_in_den_ordner_des_formulars(): void
     {

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Access\AccessReviewNotice;
 use App\Access\AccountDeletion;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentConnection;
@@ -133,6 +134,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(fn (JobProcessed $event) => JobOrganization::leave($event->job));
         Event::listen(fn (JobExceptionOccurred $event) => JobOrganization::leave($event->job));
         Event::listen(fn (JobFailed $event) => JobOrganization::leave($event->job));
+
+        AccessReviewNotice::register();
 
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());

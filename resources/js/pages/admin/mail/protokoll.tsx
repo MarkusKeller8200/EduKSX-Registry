@@ -14,7 +14,8 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
 type Mail = {
-    recipient: string;
+    /** null ohne Fachrecht (#322) */
+    recipient: string | null;
     at: string | null;
     type: string;
     status: string;
@@ -81,7 +82,9 @@ export default function MailProtocolPage({ mails }: { mails: Mail[] }) {
                                         <TableCell>
                                             {formatTime(mail.at)}
                                         </TableCell>
-                                        <TableCell>{mail.recipient}</TableCell>
+                                        <TableCell>
+                                            {mail.recipient ?? 'ausgeblendet'}
+                                        </TableCell>
                                         <TableCell>{mail.type}</TableCell>
                                         <TableCell>{mail.status}</TableCell>
                                         <TableCell>{mail.mailer}</TableCell>

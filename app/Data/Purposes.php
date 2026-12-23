@@ -34,9 +34,9 @@ final class Purposes
             ],
             // Anmeldung mit EduKSX-Ident (#430, Auflage 1303)
             'identity_links' => [
-                'purpose' => 'Anmeldung bestehender Konten der Verwaltung Sek über EduKSX-Ident: Aussteller, Kennung der Person bei Ident und Zeitpunkt der Verknüpfung; keine E-Mail-Adresse, kein Name, kein Token',
+                'purpose' => 'Anmeldung bestehender Konten der Verwaltung Sek und der Schulverwaltungen der Primarschulgemeinden (#433) über EduKSX-Ident: Aussteller, Kennung der Person bei Ident und Zeitpunkt der Verknüpfung; keine E-Mail-Adresse, kein Name, kein Token',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit); § 8 IDG, gesetzliche Aufgabe der Schule (Übertritt, § 32 VSG, § 39 VSV) – ZU PRÜFEN',
-                'retention' => 'bis zum Lösen durch die Person oder die Benutzerverwaltung, bis zur Änderung der E-Mail-Adresse, zum Zurücksetzen des zweiten Faktors oder zum Wechsel in eine Rolle der Primar-Verwaltung, spätestens mit dem Konto',
+                'retention' => 'bis zum Lösen durch die Person oder die Benutzerverwaltung, bis zur Änderung der E-Mail-Adresse, zum Zurücksetzen des zweiten Faktors, zum Wechsel zwischen Verwaltung Sek und Primar-Verwaltung oder zum Wechsel der Gemeinde, spätestens mit dem Konto',
                 'proposal' => true,
             ],
             // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336)

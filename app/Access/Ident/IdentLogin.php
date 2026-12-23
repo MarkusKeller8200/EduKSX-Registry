@@ -2,8 +2,11 @@
 
 namespace App\Access\Ident;
 
+use App\Access\PrimaryStaff;
+use App\Access\RoleModel;
 use App\Models\User;
 use App\Support\HomeRoute;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\FederatedLogin;
@@ -65,12 +68,14 @@ final class IdentLogin
     }
 
     /**
-     * Darf sich dieses Konto über Ident anmelden? Nur aktive Konten der Verwaltung Sek mit eingerichtetem zweitem Faktor:
-     * Ident allein richtet nie einen neuen Faktor ein (Auflage 1299). Primar-Verwaltung folgt mit #433.
+     * Darf sich dieses Konto über Ident anmelden? Nur aktive Konten mit eingerichtetem zweitem Faktor:
+     * Ident allein richtet nie einen neuen Faktor ein (Auflage 1299). Konten der
+     * Primar-Verwaltung nur, wenn die Sek sie bestätigt hat und ihre Gemeinde besteht (#433 P1), mit echten Daten noch nicht (Auflage 1402).
      */
     public static function eligible(User $user): bool
     {
-        return $user->isActive() && ! $user->isEmergency() && $user->hasTwoFactor() && ! $user->isPrimaryOffice() && ! $user->is_test_persona;
+        return $user->isActive() && ! $user->isEmergency() && $user->hasTwoFactor() && ! $user->is_test_persona
+            && (! $user->isPrimaryOffice() || (RoleModel::withoutRealData() && MunicipalityDeliveries::municipalityOf($user) !== null && ! PrimaryStaff::isPending($user)));
     }
 
     /** Wie {@see eligible()}, und die Verknüpfung besteht noch (Prüfung beim Code-Schritt, Auflage 1302). */

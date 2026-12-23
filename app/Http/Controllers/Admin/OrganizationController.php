@@ -17,6 +17,7 @@ use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -90,8 +91,10 @@ class OrganizationController extends Controller
 
     public function update(Request $request, SendingMunicipality $municipality): RedirectResponse
     {
-        if (is_string($request->input('domain'))) {
-            $request->merge(['domain' => strtolower(trim($request->input('domain')))]);
+        foreach (['domain', 'platform_id'] as $field) {
+            if (is_string($request->input($field))) {
+                $request->merge([$field => strtolower(trim($request->input($field)))]);
+            }
         }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', Rule::unique('sending_municipalities', 'name')
@@ -112,12 +115,14 @@ class OrganizationController extends Controller
             'has_agreement' => ['required', 'boolean'],
             'agreement_signed_on' => ['nullable', 'date', 'required_if:has_agreement,true,1', 'before_or_equal:today'],
             'agreement_location' => ['nullable', 'string', 'max:200'],
-            'platform_id' => ['nullable', 'uuid'],
+            // bestimmt mit Rollen aus Ident, für wen eine Funktion gilt (#433, Auflage 1404): nie zweimal
+            'platform_id' => ['nullable', 'uuid', Rule::unique('sending_municipalities', 'platform_id')->where('organization_id', $municipality->organization_id)->ignore($municipality->id)],
             'archived' => ['required', 'boolean'],
             'sort_order' => ['required', 'integer', 'between:0,9999'],
             'lock_version' => ['required', 'integer'],
         ], [
             'contact_phone.regex' => 'Bitte nur Ziffern, Leerzeichen und + ( ) / . - verwenden.',
+            'platform_id.unique' => 'Diese Plattform-ID ist schon bei einer anderen Gemeinde eingetragen.',
             'domain.regex' => 'Bitte nur die Domain angeben, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
             'teacher_email_domains.regex' => 'Bitte nur Domains angeben, kommagetrennt, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
             'domain.not_in' => 'Keine Freemail-Domain: Konten nur mit Adressen der Schule bzw. Gemeinde.',
@@ -125,23 +130,32 @@ class OrganizationController extends Controller
         ]);
         $agreement = (bool) $data['has_agreement'];
         $archiving = (bool) $data['archived'] && $municipality->archived_at === null;
+        $platformBefore = $municipality->platform_id;
         $domainBefore = $municipality->domain;
         $teacherDomainsBefore = $municipality->teacher_email_domains;
         $teacherDomains = TeacherEmailDomains::split(isset($data['teacher_email_domains']) ? (string) $data['teacher_email_domains'] : null);
 
-        $this->save($municipality, (int) $data['lock_version'], [
-            'name' => trim((string) $data['name']),
-            'contact_email' => self::nullable($data['contact_email'] ?? null),
-            'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
-            'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
-            'contact_phone' => self::nullable($data['contact_phone'] ?? null),
-            'has_agreement' => $agreement,
-            'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
-            'agreement_location' => $agreement ? self::nullable($data['agreement_location'] ?? null) : null,
-            'platform_id' => self::nullable($data['platform_id'] ?? null),
-            'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
-            'sort_order' => (int) $data['sort_order'],
-        ]);
+        DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $platformBefore): void {
+            $this->save($municipality, (int) $data['lock_version'], [
+                'name' => trim((string) $data['name']),
+                'contact_email' => self::nullable($data['contact_email'] ?? null),
+                'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
+                'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
+                'contact_phone' => self::nullable($data['contact_phone'] ?? null),
+                'has_agreement' => $agreement,
+                'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
+                'agreement_location' => $agreement ? self::nullable($data['agreement_location'] ?? null) : null,
+                'platform_id' => self::nullable($data['platform_id'] ?? null),
+                'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
+                'sort_order' => (int) $data['sort_order'],
+            ]);
+            // Plattform-ID bestimmt, für wen Funktionen aus Ident gelten (Auflage 1404): Sicherheitsereignis in derselben Transaktion, nur IDs
+            if ($municipality->platform_id !== $platformBefore) {
+                $actor = $request->user();
+                SecurityLog::record('municipality.platform_id_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
+                    actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
+            }
+        });
         if ($archiving) {
             $this->disablePrimaryOffices($request, $municipality);
         }

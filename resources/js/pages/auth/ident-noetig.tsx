@@ -7,6 +7,8 @@ const REASONS = {
     renew: 'Ihre Anmeldung bei EduKSX-Ident ist abgelaufen. Melden Sie sich neu an, um weiterzuarbeiten.',
     linked: 'Ihr Konto ist mit EduKSX-Ident verknüpft. Ihre Rechte in der Registry gelten nur, wenn Sie sich dort anmelden, nicht mit E-Mail und Passwort.',
     setup: 'Ihr Konto ist mit EduKSX-Ident verknüpft. Die Anbindung ist unvollständig eingerichtet; bis das behoben ist, haben Sie in der Registry keine Rechte.',
+    municipality:
+        'In EduKSX-Ident ist für Sie keine gültige Funktion für Ihre Primarschulgemeinde eingetragen. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule. Danach melden Sie sich neu an.',
 };
 
 /**
@@ -17,8 +19,8 @@ export default function IdentRequired({
     reason,
     available,
 }: {
-    /** renew = Anmeldung über Ident abgelaufen, linked = mit Passwort angemeldet, setup = Einrichtung unvollständig */
-    reason: 'linked' | 'renew' | 'setup';
+    /** renew = Anmeldung über Ident abgelaufen, linked = mit Passwort angemeldet, setup = Einrichtung unvollständig, municipality = keine Funktion für die eigene Gemeinde */
+    reason: 'linked' | 'renew' | 'setup' | 'municipality';
     /** false: Ident ist nicht eingerichtet, ungültig oder die Schule nicht zugeordnet */
     available: boolean;
 }) {

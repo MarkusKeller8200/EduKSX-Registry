@@ -65,6 +65,7 @@ class MunicipalityController extends Controller
                     'note' => $profile?->note,
                     'lock_version' => $profile?->lock_version,
                     'admin' => $person->isPrimaryOfficeAdmin(),
+                    'ident' => ! $person->is($user) && AccountRights::managedInIdent($person),
                     'status' => self::status($person),
                     'self' => $person->is($user),
                 ];

@@ -60,7 +60,7 @@ return [
         'second_talks.write' => $right('Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'),
         'second_talk_teachers.write' => $right('Lehrpersonen der Sekundarschule für Zweitgespräche melden'),
         // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage
-        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true]),
+        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'sending_organization']]),
 
         // Erhöhter Schutz (E77, DB-Standard B2b RS1/RS2). Vorerst ein Recht für beide
         // Felder, vergeben wie heute; der Bedarf je Rolle ist vor der Freigabe des Manifests zu belegen (1349)
@@ -111,7 +111,7 @@ return [
         // Core (access.approvals.approve); dieses Recht sorgt dafür, dass er für die Vergabe eine zweite Person verlangt
         'roles.confirm' => $right('Als zweite Person genehmigen', 'access', 'privileged', ['approval' => true]),
         'primary_offices.invite' => $right('Schulverwaltung einer Primarschulgemeinde einladen und erinnern', 'access', 'privileged'),
-        'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true]),
+        'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true, 'scope_types' => ['organization', 'sending_organization']]),
 
         // Technik: keine Daten und keine Anzahl von Lernenden (Auflage 1330)
         'settings.write' => $right('Einstellungen ändern', 'technical', 'privileged'),

@@ -61,6 +61,8 @@ class PrimaryOfficeController extends Controller
                         'status' => $status,
                         'admin' => $user->isPrimaryOfficeAdmin(),
                         'dormant' => RoleModel::dormant($user),
+                        // Funktion nur in der eigenen Sitzung bekannt (#433 P6)
+                        'ident' => AccountRights::managedInIdent($user),
                     ];
                     // wartet auf Bestätigung: E-Mail und Funktion, um die Identität zu prüfen (Auflage 430)
                     if ($status === 'pending') {

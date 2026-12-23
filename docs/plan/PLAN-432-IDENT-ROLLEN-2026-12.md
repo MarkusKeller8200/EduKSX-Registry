@@ -72,7 +72,7 @@ Massgebend ist [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md), Abschnitt 4; hier s
 | Systemadministration | `ict.system_admin` | technischer Teil von `admin` (Einstellungen, System, Servicekonten), ohne Daten der Lernenden | Offen |
 | Datenschutz, Informationssicherheit | `governance.data_protection_officer`, `governance.security_officer` | kleine Rolle nur für den Halt, ohne Daten der Lernenden | Offen |
 | Organisations-Admin | `org_admin` | keine Fachrolle; Benutzerverwaltung der Registry, Zuweisungen in Ident | Offen |
-| Primar-Verwaltung | `transition.administration`, `transition.administration_head` | nicht in #432, aber vor der Zuordnung der Schule nötig (#433) | Offen |
+| Primar-Verwaltung | `transition.administration`, `transition.administration_head` | nicht in #432, aber vor der Zuordnung der Schule nötig ([Plan 433](PLAN-433-PRIMAR-IDENT-2026-12.md)) | Im Test |
 
 ## 5. Pakete
 
@@ -98,7 +98,7 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 | Quelle je Sitzung, Ruhen, Sperrstand je Quelle | EduKSX-Core #442 | Offen |
 | Organisation beim Anmelden anfordern und **vor** der Anmeldung gegen die eigene Schule prüfen. Auf test zu prüfen: ob Zitadel die Angabe an Ident weitergibt | EduKSX-Core #439 (ab 0.11.0-beta.4), EduKSX-Ident | Im Test |
 | Eigene Anwendung in Ident je Schule und Modul; Ident erkennt die Schule daran (KONZEPT-ANMELDUNG §4b, OA2). Ohne Zuweisung in dieser Schule gibt es kein Token (OA4). Konzept entschieden (EduKSX-Architektur #335), die Umsetzung in Ident braucht dort noch ein Issue | EduKSX-Ident | Offen |
-| Primar-Konten: Führt Ident die Schule, ruhen auch ihre Rollen (MX9). Entschieden (MX19): keine Ausnahme; zugeordnet wird erst, wenn die Primar-Konten über Ident laufen. Vorher zeigt die Registry die Konten ohne Verknüpfung mit Rollen und verlangt eine Bestätigung (nur wer zuordnen darf, zweiter Faktor, nicht gespeichert) | #433, EduKSX-Ident #37 | Offen |
+| Primar-Konten: Führt Ident die Schule, ruhen auch ihre Rollen (MX9). Entschieden (MX19): keine Ausnahme; zugeordnet wird erst, wenn die Primar-Konten über Ident laufen. Vorher zeigt die Registry die Konten ohne Verknüpfung mit Rollen und verlangt eine Bestätigung (nur wer zuordnen darf, zweiter Faktor, nicht gespeichert) | #433 ([Plan 433](PLAN-433-PRIMAR-IDENT-2026-12.md): Teil 1 gebaut, Zuordnung folgt), EduKSX-Ident #37 | In Arbeit |
 | Anmeldung ohne belegten Faktor abweisen (R9): zulässig nach KONZEPT-ANMELDUNG §4 FA2, erst nach gültiger Anmeldung bei Ident, gleiche Meldung mit und ohne Konto, `login.failed` mit festem Code | EduKSX-Architektur #329 | 🟢 Erledigt |
 | Sekretariat zu `administration.pupils` statt `administration.clerk` (MX20) | EduKSX-Architektur #329 | 🟢 Erledigt |
 | Zuweisungen in Ident auf test durchspielen, Manifest der Registry freigeben | EduKSX-Ident #36 | Im Test |

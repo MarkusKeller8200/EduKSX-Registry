@@ -47,6 +47,24 @@ final class AdminOrganizationsTest extends TestCase
         );
     }
 
+    /** Auflage 1404: Die Plattform-ID ist je Schule eindeutig, jede Änderung steht im Sicherheitsprotokoll. */
+    public function test_plattform_id_ist_eindeutig_und_wird_protokolliert(): void
+    {
+        $id = '019a0000-0000-7000-8000-00000000000a';
+        SendingMunicipality::factory()->create(['platform_id' => $id]);
+        $municipality = SendingMunicipality::factory()->create();
+        $this->signIn('editor');
+        $data = ['name' => 'Testgemeinde E', 'has_agreement' => false, 'archived' => false, 'sort_order' => 0, 'lock_version' => $municipality->lock_version];
+
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['platform_id' => strtoupper($id)] + $data)->assertSessionHasErrors('platform_id');
+        $this->put('/verwaltung/schulen/'.$municipality->id, ['platform_id' => '019A0000-0000-7000-8000-00000000000B'] + $data)->assertSessionHasNoErrors();
+
+        $this->assertSame('019a0000-0000-7000-8000-00000000000b', $municipality->fresh()?->platform_id);
+        $log = DB::table('security_events')->where('action', 'municipality.platform_id_changed')->pluck('details');
+        $this->assertCount(1, $log);
+        $this->assertStringNotContainsString('019a0000-0000-7000-8000-0000', (string) $log[0]);
+    }
+
     public function test_domain_bestimmt_die_adressen_der_konten(): void
     {
         $municipality = SendingMunicipality::factory()->create(['name' => 'Testgemeinde D', 'contact_email' => 'info@gemeinde-d.example']);

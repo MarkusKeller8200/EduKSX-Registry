@@ -422,7 +422,7 @@ final class IdentReconciliationTest extends TestCase
         $admin = $this->account('org_admin');
         $values = ['ident_reopened_count' => 2, 'ident_last_reopening' => true];
         DB::table('users')->where('id', $this->user->id)->update($values + ['disabled_at' => now(), 'ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()]);
-        app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-9');
+        app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-9', 'proceeding');
         $this->assertSame([2, true], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
         $this->assertNotNull($this->user->ident_kept_at);
         $this->assertTrue(IdentReturn::exhausted($this->user));
@@ -540,7 +540,7 @@ final class IdentReconciliationTest extends TestCase
         $admin = $this->account('org_admin');
         app(AccountAdministration::class)->enable($admin, $this->user, true);
         $this->user->refresh()->forceFill(['ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()])->save();
-        app(AccountErasure::class)->keep($admin, $this->user, '2026-9');
+        app(AccountErasure::class)->keep($admin, $this->user, '2026-9', 'proceeding');
         $this->assertSame([null, '2027-06-22', 1, true], [$this->user->refresh()->ident_held, $this->user->ident_login_due_on?->toDateString(), $this->user->ident_reopened_count, $this->user->ident_last_reopening]);
     }
 
@@ -787,7 +787,7 @@ final class IdentReconciliationTest extends TestCase
         $this->reconcile();
         $this->assertSame(1, IdentAbsence::reportDeleted());
 
-        app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-431');
+        app(AccountErasure::class)->keep($admin, $this->user->refresh(), '2026-431', 'proceeding');
         // wer «Behalten» entscheidet, gibt die neue Verknüpfung nicht selbst frei (VK14 c)
         $this->assertSame([$admin->id], json_decode((string) DB::table(IdentityLinks::BLOCKS)->where('account_id', $this->user->id)->value('triggered_by_ids'), true));
         $this->user->refresh()->forceFill(['disabled_at' => null])->save();

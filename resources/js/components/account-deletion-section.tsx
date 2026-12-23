@@ -1,5 +1,13 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, AlertDialog, Button, Field, Input } from '@eduksx/ui';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    Checkbox,
+    Field,
+    Input,
+    RadioGroup,
+} from '@eduksx/ui';
 import { useState } from 'react';
 import DeletionRequestTable from '@/components/deletion-request-table';
 import { PageSection, TablePanel } from '@/components/page-layout';
@@ -7,26 +15,33 @@ import type { DeletionState } from '@/types/accounts';
 import { formatDate } from '@/types/shared';
 
 /**
- * Gesperrtes Konto löschen oder, nach einer Meldung aus EduKSX-Ident, behalten (#436). Frist, zweite Person und offene
+ * Gesperrtes Konto löschen oder, nach einer Meldung aus EduKSX-Ident, mit Grund behalten (#436, #488). Frist, zweite Person und offene
  * Anträge prüft der Server.
  */
 export default function AccountDeletionSection({
     base,
     deletion,
-    reportedByIdent,
 }: {
     base: string;
     deletion: DeletionState;
-    reportedByIdent: boolean;
 }) {
-    const form = useForm({ reference: '' });
+    const form = useForm({
+        reference: '',
+        reason: '',
+        learner: false,
+    });
     const [confirm, setConfirm] = useState<'loeschen' | 'behalten' | null>(
         null,
     );
-    const possible = deletion.block_reason === null;
-    const deleteLabel = deletion.second_person
-        ? 'Löschung beantragen'
-        : 'Konto löschen';
+    const blockReason =
+        form.data.learner && deletion.learner
+            ? deletion.learner.block_reason
+            : deletion.block_reason;
+    const possible = blockReason === null;
+    const keepable = deletion.keep_reasons !== null && !form.data.learner;
+    const learnerPossible = deletion.learner?.block_reason === null;
+    const secondPerson = deletion.second_person || form.data.learner;
+    const deleteLabel = secondPerson ? 'Löschung beantragen' : 'Konto löschen';
 
     const ask = (step: 'loeschen' | 'behalten') => {
         // ohne Geschäftsnummer kein Dialog: Fehler direkt am Feld
@@ -37,7 +52,11 @@ export default function AccountDeletionSection({
             );
             return;
         }
-        form.clearErrors('reference');
+        form.clearErrors('reference', 'reason');
+        if (step === 'behalten' && form.data.reason === '') {
+            form.setError('reason', 'Bitte wählen, weshalb das Konto bleibt.');
+            return;
+        }
         setConfirm(step);
     };
 
@@ -68,18 +87,43 @@ export default function AccountDeletionSection({
                 <TablePanel>
                     <DeletionRequestTable requests={[deletion.request]} />
                 </TablePanel>
-            ) : !possible && !reportedByIdent ? (
-                <Alert variant="info">{deletion.block_reason}</Alert>
+            ) : !possible && !keepable && !learnerPossible ? (
+                <Alert variant="info">{blockReason}</Alert>
             ) : (
                 <form
                     className="flex max-w-xl flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        ask(possible ? 'loeschen' : 'behalten');
+                        if (possible || keepable) {
+                            ask(possible ? 'loeschen' : 'behalten');
+                        }
                     }}
                 >
                     {!possible ? (
-                        <Alert variant="info">{deletion.block_reason}</Alert>
+                        <Alert variant="info">{blockReason}</Alert>
+                    ) : null}
+                    {learnerPossible ? (
+                        <Checkbox
+                            label="Das Konto gehört einer lernenden Person"
+                            hint="Lernende erhalten kein Konto der Registry. Es wird ohne Wartezeit gelöscht; eine zweite berechtigte Person muss das bestätigen. Bitte auch die Funktion in EduKSX-Ident entziehen."
+                            checked={form.data.learner}
+                            onChange={(e) =>
+                                form.setData('learner', e.target.checked)
+                            }
+                        />
+                    ) : null}
+                    {keepable && deletion.keep_reasons ? (
+                        <RadioGroup
+                            legend="Grund, falls das Konto bleibt"
+                            hint="Die gesetzliche Grundlage bzw. das Verfahren steht im Geschäft."
+                            name="reason"
+                            value={form.data.reason}
+                            onChange={(value) => form.setData('reason', value)}
+                            error={form.errors.reason}
+                            options={Object.entries(deletion.keep_reasons).map(
+                                ([value, label]) => ({ value, label }),
+                            )}
+                        />
                     ) : null}
                     <Field
                         label="Geschäftsnummer"
@@ -105,7 +149,7 @@ export default function AccountDeletionSection({
                                 {deleteLabel}
                             </Button>
                         ) : null}
-                        {reportedByIdent ? (
+                        {keepable ? (
                             <Button
                                 type={possible ? 'button' : 'submit'}
                                 variant="outline"
@@ -125,21 +169,21 @@ export default function AccountDeletionSection({
                 title={
                     confirm === 'behalten'
                         ? 'Konto behalten?'
-                        : deletion.second_person
+                        : secondPerson
                           ? 'Löschung beantragen?'
                           : 'Konto endgültig löschen?'
                 }
                 description={
                     confirm === 'behalten'
-                        ? 'Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue gibt danach eine andere Person der Administration frei. Das Konto bleibt gesperrt, bis Sie es entsperren. Tun Sie das nur, wenn die Person wieder eine Aufgabe an der Schule hat.'
-                        : deletion.second_person
+                        ? 'Die Verknüpfung mit EduKSX-Ident wird gelöst, falls sie noch besteht; eine neue gibt danach eine andere Person der Administration frei. Das Konto bleibt gesperrt, bis Sie es entsperren. Tun Sie das nur, wenn die Person wieder eine Aufgabe an der Schule hat. Nach 12 Monaten wird es wieder zur Prüfung vorgelegt.'
+                        : secondPerson
                           ? 'Eine zweite berechtigte Person muss die Löschung bestätigen. Die Schulleitung erhält eine Mitteilung.'
                           : 'Das lässt sich nicht rückgängig machen. Die Schulleitung erhält eine Mitteilung.'
                 }
                 confirmLabel={
                     confirm === 'behalten'
                         ? 'Behalten'
-                        : deletion.second_person
+                        : secondPerson
                           ? 'Beantragen'
                           : 'Endgültig löschen'
                 }
@@ -150,7 +194,7 @@ export default function AccountDeletionSection({
                     if (step !== null) {
                         form.post(`${base}/${step}`, {
                             preserveScroll: true,
-                            onSuccess: () => form.reset('reference'),
+                            onSuccess: () => form.reset(),
                         });
                     }
                 }}

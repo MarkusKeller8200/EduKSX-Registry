@@ -26,6 +26,7 @@ use Illuminate\Validation\ValidationException;
  *   geschützt gilt auch, wer in den letzten 365 Tagen eine geschützte Rolle oder eine Zuweisung für den Halt hatte; sonst
  *   genügte es, das Konto vorher herabzustufen, auch über Entsperren und erneutes Sperren;
  * - nie ohne Mitteilung an die Schulleitung und nie, solange ein Antrag auf einen Halt das Konto betrifft (1341);
+ * - Konten lernender Personen, die aus Ident entstanden sind, ohne diese Wartezeit, aber immer zu zweit (GR7, #488);
  * - nie das eigene Konto, nie Testpersonen; Konten der Primar-Verwaltung haben eigene Fristen (App\Retention).
  */
 final class AccountErasure
@@ -35,6 +36,16 @@ final class AccountErasure
 
     /** Prüfung gesperrter Konten aus Ident (GR11, Höchstfrist im Konzept ZU PRÜFEN) */
     public const REVIEW_DAYS = 90;
+
+    /** Behaltene, gesperrte Konten werden nach dieser Zeit wieder vorgelegt (Auflage 1495, Frist ZU PRÜFEN) */
+    public const KEPT_MONTHS = 12;
+
+    /** Gründe zum Behalten nach einer Löschmeldung aus Ident (VK14 c, Auflage 1454; Liste ZU PRÜFEN) */
+    public const KEEP_REASONS = [
+        'report_wrong' => 'Die Meldung trifft nicht zu, die Person hat weiterhin eine Aufgabe an der Schule',
+        'proceeding' => 'Laufendes Verfahren, für das die Zuordnung zur Person nötig ist',
+        'legal_retention' => 'Gesetzliche Aufbewahrungspflicht',
+    ];
 
     public static function days(): int
     {
@@ -61,16 +72,46 @@ final class AccountErasure
     /**
      * Gesperrtes Konto aus Ident, dessen Prüfung überfällig ist: 90 Tage ab dem Beginn des Ruhens, sonst ab der Sperre
      * (GR11, #432 C2 N14). Ruhende, noch nicht gesperrte Konten zählt {@see IdentAbsence::overdue()}. Auch mit offenem Antrag: Die Frist endet
-     * erst mit der Löschung oder mit «Behalten».
+     * erst mit der Löschung oder mit «Behalten». Behaltene Konten zählen nach {@see KEPT_MONTHS} Monaten wieder.
      */
     public static function isOverdue(User $user): bool
     {
-        return self::applies($user) && $user->ident_kept_at === null && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED, IdentReturn::REPLACED], true) || $user->ident_held !== null || ($user->ident_reopened_count !== null && IdentRoles::leads()))
+        if ($user->ident_kept_at !== null && $user->ident_held === null) {
+            return self::isKeptTooLong($user);
+        }
+
+        return self::applies($user) && ($user->isIdentOnly() || in_array($user->lock_reason, [IdentReturn::ROLE_ENDED, IdentReturn::NOT_RETURNED, IdentReturn::REPLACED], true) || $user->ident_held !== null || ($user->ident_reopened_count !== null && IdentRoles::leads()))
             && $user->disabled_at !== null && ($user->ident_rested_at ?? $user->disabled_at)->copy()->addDays(self::REVIEW_DAYS)->isPast();
+    }
+
+    /** Nach einer Löschmeldung behalten, weiterhin gesperrt und noch nicht wieder vorzulegen? */
+    public static function isKept(User $user): bool
+    {
+        return $user->ident_kept_at !== null && $user->ident_held === null && ! $user->isActive() && ! self::isKeptTooLong($user);
+    }
+
+    private static function isKeptTooLong(User $user): bool
+    {
+        return self::applies($user) && ! $user->isActive() && ($user->ident_kept_at?->copy()->addMonths(self::KEPT_MONTHS)->isPast() ?? false);
+    }
+
+    /** Lässt sich das Konto (erneut) behalten: nach einer Löschmeldung oder wenn es wieder vorgelegt ist. */
+    public static function canKeep(User $user): bool
+    {
+        return $user->ident_held === IdentHeld::DELETE || self::isKeptTooLong($user);
+    }
+
+    /** @return array<string, string> Eine Meldung, die vor einem Jahr nicht zutraf, begründet kein weiteres Jahr Sperre. */
+    public static function keepReasons(User $user): array
+    {
+        return $user->ident_held === IdentHeld::DELETE ? self::KEEP_REASONS : array_diff_key(self::KEEP_REASONS, ['report_wrong' => true]);
     }
 
     public static function needsSecondPerson(User $user): bool
     {
+        if ($user->deletion_learner && self::isRequested($user)) {
+            return true;
+        }
         $since = now()->subDays(self::PROTECTED_DAYS);
 
         return $user->isProtectedAccount()
@@ -89,13 +130,19 @@ final class AccountErasure
         return $user->deletion_requested_at?->copy()->addDays(RoleRequests::validDays());
     }
 
-    /** Weshalb sich das Konto (noch) nicht löschen lässt; null = möglich. */
-    public static function blockReason(User $user): ?string
+    /**
+     * Weshalb sich das Konto (noch) nicht löschen lässt; null = möglich. Mit $learner gilt die Wartezeit nicht (GR7), aber
+     * nur für Konten, die aus Ident entstanden sind: Andere hat die Schule selbst angelegt.
+     */
+    public static function blockReason(User $user, ?bool $learner = null): ?string
     {
+        $learner ??= $user->deletion_learner && self::isRequested($user);
+
         return match (true) {
             ! self::applies($user) => 'Dieses Konto löscht die Administration nicht; es hat eigene Fristen.',
             $user->isActive() => 'Nur gesperrte Konten lassen sich löschen.',
-            ! self::isDue($user) => 'Löschen ist frühestens '.self::days().' Tage nach der Sperre möglich.',
+            $learner && ! $user->isIdentOnly() => 'Ohne Wartezeit lassen sich nur Konten löschen, die EduKSX-Ident angelegt hat.',
+            ! $learner && ! self::isDue($user) => 'Löschen ist frühestens '.self::days().' Tage nach der Sperre möglich.',
             AuditHoldArea::hasOpenHoldRequest($user) => 'Zum Konto ist ein Antrag für das Sicherheitsprotokoll offen. Zuerst darüber entscheiden.',
             RoleRequests::schoolHeadAddress() === null => 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen). Ohne Mitteilung an sie wird kein Konto gelöscht.',
             default => null,
@@ -103,26 +150,26 @@ final class AccountErasure
     }
 
     /**
-     * Löschen; bei geschützten Konten den Antrag stellen, den eine zweite Person bestätigt.
+     * Löschen; bei geschützten Konten und Konten lernender Personen den Antrag stellen, den eine zweite Person bestätigt.
      *
      * @return bool true, wenn das Konto gelöscht ist; false, wenn der Antrag gestellt ist
      */
-    public function delete(User $actor, User $target, string $reference): bool
+    public function delete(User $actor, User $target, string $reference, bool $learner = false): bool
     {
         $this->denyFor($actor, $target);
         $reference = $this->reference($reference);
-        $requested = DB::transaction(function () use ($actor, $target, $reference): bool {
+        $requested = DB::transaction(function () use ($actor, $target, $reference, $learner): bool {
             $locked = $this->lock($target);
-            $this->denyBlocked($locked);
-            if (! self::needsSecondPerson($locked)) {
+            $this->denyBlocked($locked, $learner);
+            if (! $learner && ! self::needsSecondPerson($locked)) {
                 return false;
             }
             if (self::isRequested($locked)) {
                 $this->deny('Die Löschung dieses Kontos ist schon beantragt.');
             }
-            $locked->forceFill(['deletion_requested_at' => now(), 'deletion_requested_by_id' => $actor->id, 'deletion_reference' => $reference])->save();
-            AccountLog::record('account.deletion_requested', $locked->organization_id, ['user_id' => $locked->id, 'role' => $locked->role], $reference, AccountAdministration::actor($actor));
-            $this->notify('requested', $locked, $reference);
+            $locked->forceFill(['deletion_requested_at' => now(), 'deletion_requested_by_id' => $actor->id, 'deletion_reference' => $reference, 'deletion_learner' => $learner])->save();
+            AccountLog::record('account.deletion_requested', $locked->organization_id, ['user_id' => $locked->id, 'role' => $locked->role] + ($learner ? ['without_waiting' => true] : []), $reference, AccountAdministration::actor($actor));
+            $this->notify($learner ? 'requested_learner' : 'requested', $locked, $reference);
 
             return true;
         });
@@ -177,6 +224,13 @@ final class AccountErasure
                 || ($actor->id === $target->deletion_requested_by_id && AccountRights::has($actor, 'users.manage')));
     }
 
+    /** Verfallene Anträge nicht aufbewahren; das Sicherheitsprotokoll nennt sie weiter (#488). */
+    public static function forgetExpiredRequests(): int
+    {
+        return User::query()->where('deletion_requested_at', '<=', now()->subDays(RoleRequests::validDays()))
+            ->update(['deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null, 'deletion_learner' => false]);
+    }
+
     /** Antrag ablehnen oder zurückziehen: Das Konto bleibt gesperrt. */
     public function reject(User $actor, User $target): void
     {
@@ -188,7 +242,7 @@ final class AccountErasure
             }
             $reference = (string) $locked->deletion_reference;
             $withdrawn = $actor->id === $locked->deletion_requested_by_id;
-            $locked->forceFill(['deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null])->save();
+            $locked->forceFill(['deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null, 'deletion_learner' => false])->save();
             AccountLog::record('account.deletion_rejected', $locked->organization_id, ['user_id' => $locked->id, 'withdrawn' => $withdrawn], $reference, AccountAdministration::actor($actor));
             $this->notify('rejected', $locked, $reference);
         });
@@ -206,24 +260,30 @@ final class AccountErasure
 
     /**
      * In Ident gelöscht, hier behalten: Die Verknüpfung ist gelöst, die Meldung erledigt. Das Konto bleibt gesperrt, bis
-     * es jemand entsperrt; nach der Frist steht es wieder zur Löschung.
+     * es jemand entsperrt; nach {@see KEPT_MONTHS} Monaten wird es wieder vorgelegt und lässt sich mit Grund erneut behalten.
      */
-    public function keep(User $actor, User $target, string $reference): void
+    public function keep(User $actor, User $target, string $reference, string $reason): void
     {
         $this->denyFor($actor, $target);
         $reference = $this->reference($reference);
-        DB::transaction(function () use ($actor, $target, $reference): void {
+        DB::transaction(function () use ($actor, $target, $reference, $reason): void {
             $locked = $this->lock($target);
-            if ($locked->ident_held !== IdentHeld::DELETE) {
+            if (! self::canKeep($locked)) {
                 $this->deny('Zu diesem Konto ist keine Löschung gemeldet.');
             }
+            if (! array_key_exists($reason, self::keepReasons($locked))) {
+                throw ValidationException::withMessages(['reason' => 'Bitte einen Grund aus der Liste wählen.']);
+            }
+            $reported = $locked->ident_held === IdentHeld::DELETE;
             if (self::isRequested($locked)) {
                 $this->deny('Die Löschung ist schon beantragt. Bitte zuerst den Antrag ablehnen oder zurückziehen.');
             }
-            $locked->forceFill(['ident_held' => null, 'ident_held_at' => null] + ($locked->isActive() ? [] : ['ident_login_due_on' => null, 'ident_kept_at' => now()]))->save();   // gesperrt: die Prüfung ist abgeschlossen; Zahl und Merkmal zum Öffnen bleiben (GR11, #484)
-            IdentLinks::dissolve($locked, AccountAdministration::actor($actor), via: 'kept');
-            IdentReconciliation::forgetAccount($locked->id);   // sonst ruhte der Zugang weiter (#431)
-            AccountLog::record('account.kept', $locked->organization_id, ['user_id' => $locked->id], $reference, AccountAdministration::actor($actor));
+            $locked->forceFill(['ident_held' => null, 'ident_held_at' => null] + ($locked->isActive() ? [] : ['ident_login_due_on' => null, 'ident_kept_at' => now(), 'ident_kept_reason' => $reason]))->save();   // gesperrt: die Prüfung ist abgeschlossen; Zahl und Merkmal zum Öffnen bleiben (GR11, #484)
+            if ($reported) {
+                IdentLinks::dissolve($locked, AccountAdministration::actor($actor), via: 'kept');
+                IdentReconciliation::forgetAccount($locked->id);   // sonst ruhte der Zugang weiter (#431)
+            }
+            AccountLog::record('account.kept', $locked->organization_id, ['user_id' => $locked->id, 'ground' => $reason] + ($reported ? [] : ['again' => true]), $reference, AccountAdministration::actor($actor));
         });
     }
 
@@ -236,15 +296,19 @@ final class AccountErasure
             'reported_by_ident' => $target->ident_held === IdentHeld::DELETE,
             'second_person' => $secondPerson,
             'last_org_admin' => $lastOrgAdmin,
-        ], AccountAdministration::actor($actor), function (User $locked) use ($assert, $target): void {
+        ] + ($secondPerson && $target->deletion_learner ? ['without_waiting' => true] : []), AccountAdministration::actor($actor), function (User $locked) use ($assert, $target): void {
             // der Nachweis nennt Rolle und Meldung aus $target
-            if ($locked->role !== $target->role || $locked->ident_held !== $target->ident_held) {
+            if ($locked->role !== $target->role || $locked->ident_held !== $target->ident_held || $locked->deletion_learner !== $target->deletion_learner) {
                 $this->deny('Das Konto hat sich inzwischen geändert. Bitte die Seite neu laden.');
             }
             $this->denyBlocked($locked);
             $assert($locked);
         }, $reference, $target->ident_held === IdentHeld::DELETE ? 'source' : 'retention',
-            fn (User $locked) => $this->notify($lastOrgAdmin ? 'deleted_last_org_admin' : 'deleted', $locked, $reference));
+            fn (User $locked) => $this->notify(match (true) {
+                $lastOrgAdmin => 'deleted_last_org_admin',
+                $secondPerson && $target->deletion_learner => 'deleted_learner',
+                default => 'deleted',
+            }, $locked, $reference));
         if (! $deleted) {
             $this->deny('Das Konto ist inzwischen gelöscht.');
         }
@@ -268,9 +332,9 @@ final class AccountErasure
         }
     }
 
-    private function denyBlocked(User $target): void
+    private function denyBlocked(User $target, ?bool $learner = null): void
     {
-        $reason = self::blockReason($target);
+        $reason = self::blockReason($target, $learner);
         if ($reason !== null) {
             $this->deny($reason);
         }
@@ -286,7 +350,7 @@ final class AccountErasure
         return $reference;
     }
 
-    /** @param  'requested'|'deleted'|'deleted_last_org_admin'|'rejected'|'returned'  $kind */
+    /** @param  'requested'|'requested_learner'|'deleted'|'deleted_learner'|'deleted_last_org_admin'|'rejected'|'returned'  $kind */
     private function notify(string $kind, User $target, string $reference): void
     {
         $address = RoleRequests::schoolHeadAddress();

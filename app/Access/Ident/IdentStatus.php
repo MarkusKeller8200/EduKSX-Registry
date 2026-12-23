@@ -50,7 +50,7 @@ final class IdentStatus
         }
         $overdue = AccountRights::staffAccounts()->whereNotNull('disabled_at')->get()->filter(AccountErasure::isOverdue(...))->count() + IdentAbsence::overdue();
         if ($overdue > 0) {
-            $checks[] = ['name' => 'Gesperrte Konten aus EduKSX-Ident', ...self::warning('Konten: '.$overdue.'. Prüffrist von '.AccountErasure::REVIEW_DAYS.' Tagen abgelaufen; die Schule muss die Löschung prüfen.')];
+            $checks[] = ['name' => 'Gesperrte Konten aus EduKSX-Ident', ...self::warning('Konten: '.$overdue.'. Prüfung überfällig ('.AccountErasure::REVIEW_DAYS.' Tage nach der Sperre, '.AccountErasure::KEPT_MONTHS.' Monate nach «Behalten»); die Schule muss die Löschung prüfen.')];
         }
         $held = IdentHeld::open();
         $deleted = array_keys($held, IdentHeld::DELETE, true);

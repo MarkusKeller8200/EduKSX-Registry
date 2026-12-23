@@ -393,7 +393,7 @@ final class IdentNewAccountsTest extends TestCase
         $options = ['email' => self::EMAIL, '--auftrag' => '2026-7', '--person' => $person->email];
         $this->artisan('registry:ident-konto-umstellen', $options)->assertFailed();
 
-        app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8');
+        app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8', 'proceeding');
         $this->assertTrue($user->refresh()->isIdentOnly());
         $this->artisan('registry:ident-konto-umstellen', $options)->expectsOutputToContain('gesperrt')->assertFailed();
         app(AccountAdministration::class)->enable($admin, $user);
@@ -594,7 +594,7 @@ final class IdentNewAccountsTest extends TestCase
         $user = $this->account('administration.pupils');
         $this->linkIdent($user);
         IdentHeld::report($user->id, IdentHeld::DELETE);
-        app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8');
+        app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8', 'proceeding');
         $this->assertFalse(IdentityLinks::isLinked($user->id));
         $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
 

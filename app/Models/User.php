@@ -55,6 +55,7 @@ use LogicException;
  * @property Carbon|null $deletion_requested_at Antrag auf Löschung, den eine zweite Person bestätigt (#436)
  * @property string|null $deletion_requested_by_id
  * @property string|null $deletion_reference
+ * @property bool $deletion_learner offener Antrag auf Löschung ohne Wartezeit, Konto einer lernenden Person (#488)
  * @property Carbon|null $protected_at zuletzt eine geschützte Rolle verloren (#436, Auflage 1340)
  * @property bool $is_test_persona
  * @property Carbon|null $created_at
@@ -66,6 +67,7 @@ use LogicException;
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
  * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)
  * @property bool $ident_reviewed_reopening auch das Öffnen nach Prüfung ist gebraucht (#484)
+ * @property string|null $ident_kept_reason Grund aus AccountErasure::KEEP_REASONS (#488)
  * @property Carbon|null $ident_kept_at nach einer Löschmeldung aus Ident behalten und seither gesperrt (#484)
  * @property int $ident_login_paused_days Tage, um die ein Ausfall der Anmeldung über Ident die laufende Frist verlängert hat (#484)
  * @property Carbon|null $ident_login_paused_on letzter gezählter Tag eines laufenden Ausfalls (#484)
@@ -186,6 +188,7 @@ class User extends Authenticatable
             'ident_last_reopening' => 'boolean',
             'ident_reviewed_reopening' => 'boolean',
             'ident_kept_at' => 'datetime',
+            'deletion_learner' => 'boolean',
             'ident_login_paused_days' => 'integer',
             'ident_login_paused_on' => 'date',
             'reopening_requested_at' => 'datetime',
@@ -330,8 +333,8 @@ class User extends Authenticatable
                 return;
             }
             if ($user->disabled_at === null) {
-                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null,
-                    'ident_kept_at' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
+                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null, 'deletion_learner' => false,
+                    'ident_kept_at' => null, 'ident_kept_reason' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
 
                 return;
             }

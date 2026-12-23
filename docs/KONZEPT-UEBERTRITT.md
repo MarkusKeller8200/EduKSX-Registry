@@ -1163,7 +1163,8 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   keine Rekurs-Sperre (`Holds`, nicht für K4), Lauf des Lösch-Jobs seit der Fälligkeit (`retention.run`) und
   Quelltabelle leer (nicht nur gefilterte Einträge); Datum = Fälligkeit (der Job hält kein Datum je Kind
   fest, Auflage 900). Noch gespeicherte Angaben erscheinen trotz abgelaufener Frist. JSON zusätzlich `deleted_on` und
-  `deleted_reason` (optional, Schema v1 unverändert). Zuordnung in `SubjectAccessReport::RETENTION_OF`, Auflagen 1000–1004.
+  `deleted_reason` (optional, Schema v1 unverändert). Bei abgelaufener Frist mit Angaben und bei gelöschtem Rückseiten-Anteil
+  steht ein Hinweis (`retention_note`, `deferred_since`, `deferred_reason`, `partially_deleted_on`, #272). Zuordnung in `SubjectAccessReport::RETENTION_OF`, Auflagen 1000–1004.
 - **Personen nur aus der Schullaufbahn (#267, U64, Auflagen 1012–1019):** Routen `GET/POST
   /verwaltung/schullaufbahn/{learner}/auskunft` (gleiche Gruppe wie beim Kind: Zusatzrolle, frischer zweiter Faktor,
   throttle 10/min), `SubjectAccessController::showLearner`/`exportLearner`, Seite `verwaltung/schullaufbahn/auskunft.tsx`

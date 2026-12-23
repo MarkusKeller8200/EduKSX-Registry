@@ -330,7 +330,7 @@ Rest von #322. Plan in `docs/plan/plan-322-eltern-einmalcode.md`, Konzept U76, R
   Allfällige Angaben wurden am … nach Ablauf der Löschfrist gelöscht.» JSON optional `deleted_on`, `deleted_reason`.
 - Anfrage Zweitgespräch: Der Job löscht erledigte Anfragen schon 30 Tage nach «erledigt»; `done_at` ist danach weg,
   das Datum bleibt die späteste Frist (Stichtag + 30 Tage).
-- Offen (1003): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
+- Erledigt mit #272 (1003, Im Test): Hinweis «Frist abgelaufen, zurückgestellt» bei noch vorhandenen Angaben, Teillöschungen
   (Rückseiten-Anteile) – Folge-Issue #272 «Auskunft: zurückgestellte und teilweise gelöschte Kategorien kennzeichnen».
 
 ## Nachtrag 2026-12-13: Löschfristen Runde 2 (#257)

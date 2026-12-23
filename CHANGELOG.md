@@ -39,6 +39,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   mit echten Daten noch gesperrt; ohne Ident ändert sich an den Rechten nichts. Das Manifest erhält die Rolle `audit_hold` ohne
   Rechte: Wo das neue Rollenmodell schon freigegeben ist, lassen sich die meisten Funktionen erst nach einer neuen Freigabe
   wieder vergeben; bestehende bleiben. Auflagen 1380–1387.
+- **Primarverwaltung sieht nur selbst Erfasstes (#322, Paket 5c):** Auf der Seite eines Kindes erscheinen nur Angaben, die die Gemeinde
+  in dieser Lieferung selbst erfasst hat und die seither niemand geändert hat; andere sind als «Nicht sichtbar» gekennzeichnet und
+  bleiben beim Speichern erhalten. Die Lieferung schliesst 30 Tage nach dem Liefertermin selbsttätig, spätestens am Stichtag des
+  Schuljahrs, auch mit BISTA-Lücken (`registry:lieferungen-abschliessen`, täglich 00:20). Danach sind auch Nachtrag, Klassenzuteilung
+  und neue Listen gesperrt, bis die Sekundarschule eine neue Frist setzt. Bestehende Angaben sind nach der Migration
+  `2026_12_23_000700` für die Gemeinde nicht mehr sichtbar. Auflagen 1421, 1433–1437.
 - **Ungenutzte Konten sperren (#432, #436):** Im neuen Rollenmodell sperrt der tägliche Lösch-Job Konten der Verwaltung Sek
   nach 12 Monaten ohne Anmeldung, wenn sie weder mit EduKSX-Ident verknüpft sind noch eine wirksame Zuweisung haben. Die
   Person erhält eine Mitteilung, gelöscht wird weiterhin nur nach Prüfung. In beiden Rollenmodellen nennt eine Mail der

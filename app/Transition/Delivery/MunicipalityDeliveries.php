@@ -14,7 +14,9 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RetentionDates;
 use App\Support\RegistrySettings;
+use App\Transition\Manual\ManualEntry;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
@@ -43,6 +45,7 @@ final class MunicipalityDeliveries
         if ($dueOn->copy()->endOfDay()->isPast()) {
             $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
         }
+        $this->denyAfterCutoff($round);
 
         try {
             return $this->createInvitation($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text);
@@ -59,6 +62,7 @@ final class MunicipalityDeliveries
             $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
                 ->where('sending_municipality_id', $municipality->id)->lockForUpdate()->first()
                 ?? new MunicipalityDelivery(['transition_round_id' => $round->id, 'sending_municipality_id' => $municipality->id]);
+            $this->renew($delivery);
             $delivery->forceFill([
                 'due_on' => $dueOn->toDateString(),
                 'invited_at' => now(),
@@ -113,8 +117,31 @@ final class MunicipalityDeliveries
         if ($dueOn->copy()->endOfDay()->isPast()) {
             $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
         }
-        $delivery->forceFill(['due_on' => $dueOn->toDateString()])->save();
-        SecurityLog::record('delivery.due_changed', $delivery->organization_id, ['delivery_id' => $delivery->id], actor: new Actor('user', $actor->id));
+        $this->denyAfterCutoff($delivery->round);
+        DB::transaction(function () use ($actor, $delivery, $dueOn): void {
+            $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            $reopened = $this->renew($locked);
+            $locked->forceFill(['due_on' => $dueOn->toDateString()])->save();
+            SecurityLog::record('delivery.due_changed', $locked->organization_id, ['delivery_id' => $locked->id, 'reopened' => $reopened], actor: new Actor('user', $actor->id));
+        });
+    }
+
+    /**
+     * Neue Frist nach Ablauf der alten: Eine selbsttätig geschlossene Lieferung ist wieder offen, frühere Angaben bleiben für die
+     * Primarverwaltung unsichtbar (Auflage 1433). Einen Abschluss durch eine Person hebt die neue Frist nicht auf.
+     */
+    private function renew(MunicipalityDelivery $delivery): bool
+    {
+        if (! $delivery->exists || ! $delivery->isExpired()) {
+            return false;
+        }
+        DeliveryFields::forget($delivery);
+        if ($delivery->completed_at !== null && ! $delivery->completed_automatically) {
+            return false;
+        }
+        $delivery->forceFill(['completed_at' => null, 'completed_automatically' => false]);
+
+        return true;
     }
 
     /** Vorgabe der Frist: drei Wochen vor der Abgabefrist der Formulare, frühestens in zwei Wochen. */
@@ -177,7 +204,7 @@ final class MunicipalityDeliveries
             $reopened = $locked->completed_at !== null;
             $locked->forceFill([
                 'delivered_at' => now(), 'delivered_by_id' => $user->id, 'import_run_id' => $run->id,
-                'completed_at' => null, 'completed_by_id' => null,
+                'completed_at' => null, 'completed_by_id' => null, 'completed_automatically' => false,
             ])->save();
 
             return [$locked, $reopened, true];
@@ -200,12 +227,14 @@ final class MunicipalityDeliveries
         }
         SecurityLog::record('delivery.delivered', $round->organization_id, [
             'delivery_id' => $delivery->id, 'import_run_id' => $run?->id, 'manual' => $run === null, 'reopened' => $reopened,
+            'students' => $counts['students'][$delivery->sending_municipality_id] ?? 0,
         ], actor: new Actor('user', $user->id));
     }
 
     /**
      * Import der Verwaltung Sek für eine Gemeinde: ein Abschluss der Lieferung gilt nicht mehr (Entscheid 3). Der Stand
-     * «geliefert» bleibt.
+     * «geliefert» bleibt. Nach Ablauf der Frist bleibt sie geschlossen; sonst lässt sich nachtragen, frühere Angaben bleiben
+     * unsichtbar (RS9, Auflage 1421).
      */
     public static function reopenAfterImport(ImportRun $run, User $user): void
     {
@@ -213,7 +242,7 @@ final class MunicipalityDeliveries
             $delivery = MunicipalityDelivery::query()->where('transition_round_id', $run->transition_round_id)
                 ->where('sending_municipality_id', $run->sending_municipality_id)->whereNotNull('completed_at')
                 ->lockForUpdate()->first();
-            if ($delivery instanceof MunicipalityDelivery) {
+            if ($delivery instanceof MunicipalityDelivery && ! $delivery->isExpired()) {
                 $delivery->forceFill(['completed_at' => null, 'completed_by_id' => null])->save();
                 SecurityLog::record('delivery.reopened', $delivery->organization_id, [
                     'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
@@ -248,6 +277,9 @@ final class MunicipalityDeliveries
             if ($locked->completed_at !== null) {
                 return;
             }
+            if ($locked->isExpired()) {
+                $this->deny('delivery', ManualEntry::EXPIRED);
+            }
             $missing = self::bistaIncomplete($locked);
             if ($missing > 0) {
                 $this->deny('delivery', sprintf(
@@ -255,12 +287,44 @@ final class MunicipalityDeliveries
                     $missing, $missing === 1 ? 'Kind' : 'Kindern',
                 ));
             }
-            $locked->forceFill(['completed_at' => now(), 'completed_by_id' => $user->id])->save();
-            SecurityLog::record('delivery.completed', $locked->organization_id, [
-                'delivery_id' => $locked->id, 'round_id' => $locked->transition_round_id,
-                'municipality_id' => $locked->sending_municipality_id,
-            ], actor: new Actor('user', $user->id));
+            $this->close($locked, $user);
         });
+    }
+
+    /**
+     * Gelieferte, nie abgeschlossene Lieferungen nach Ablauf der Frist schliessen, auch mit BISTA-Lücken (RS9, Auflage 1421).
+     * Gesperrt sind sie schon ab der Frist (isClosed()); der Lauf löscht die Vermerke und hält den Stand fest.
+     */
+    public function closeExpired(): int
+    {
+        $closed = 0;
+        $open = MunicipalityDelivery::query()->whereNotNull('delivered_at')->whereNull('completed_at')->with('round')->get();
+        foreach ($open->filter(fn (MunicipalityDelivery $delivery): bool => $delivery->isExpired()) as $delivery) {
+            $closed += DB::transaction(function () use ($delivery): int {
+                $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->first();
+                if (! $locked instanceof MunicipalityDelivery || $locked->completed_at !== null || ! $locked->isExpired()) {
+                    return 0;
+                }
+                $this->close($locked, null);
+
+                return 1;
+            });
+        }
+
+        return $closed;
+    }
+
+    /** Abschluss mit Eintrag (wer, wann, Anzahl) und Ende der Sicht auf die erfassten Angaben. */
+    private function close(MunicipalityDelivery $locked, ?User $user): void
+    {
+        $locked->forceFill(['completed_at' => now(), 'completed_by_id' => $user?->id, 'completed_automatically' => $user === null])->save();
+        DeliveryFields::forget($locked);
+        SecurityLog::record('delivery.completed', $locked->organization_id, [
+            'delivery_id' => $locked->id, 'round_id' => $locked->transition_round_id,
+            'municipality_id' => $locked->sending_municipality_id, 'automatic' => $user === null,
+            'students' => TransitionStudent::query()->where('transition_round_id', $locked->transition_round_id)
+                ->where('sending_municipality_id', $locked->sending_municipality_id)->count(),
+        ], actor: $user === null ? null : new Actor('user', $user->id));
     }
 
     private function send(TransitionRound $round, string $type, string $recipient, Mailable $mail): void
@@ -272,6 +336,14 @@ final class MunicipalityDeliveries
             'status' => 'queued',
         ]);
         SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, $mail)->afterCommit();
+    }
+
+    /** Nach dem Stichtag nimmt keine Lieferung mehr etwas an (RS9); eine neue Frist hätte keine Wirkung. */
+    private function denyAfterCutoff(TransitionRound $round): void
+    {
+        if (now()->greaterThanOrEqualTo(RetentionDates::cutoff($round))) {
+            $this->deny('due_on', 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.');
+        }
     }
 
     private function denyClosed(TransitionRound $round): void

@@ -35,12 +35,21 @@ export type DeliveryMunicipality = {
         delivered_on: string | null;
         completed_on: string | null;
         overdue: boolean;
+        expired: boolean;
+        completed_automatically: boolean;
     } | null;
 };
 
 function status(m: DeliveryMunicipality): string {
     if (m.delivery === null) {
         return 'Nicht eingeladen';
+    }
+    if (
+        m.delivery.delivered_on !== null &&
+        (m.delivery.completed_automatically ||
+            (m.delivery.completed_on === null && m.delivery.expired))
+    ) {
+        return `Geliefert am ${formatDate(m.delivery.delivered_on)}, nach Ablauf der Frist geschlossen`;
     }
     if (m.delivery.completed_on !== null) {
         return `Abgeschlossen am ${formatDate(m.delivery.completed_on)}`;

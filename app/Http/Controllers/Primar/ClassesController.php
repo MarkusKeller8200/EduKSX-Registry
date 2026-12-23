@@ -57,6 +57,7 @@ class ClassesController extends Controller
             'round' => ['id' => $round->id, 'name' => $round->name],
             'municipality' => $delivery->municipality->name,
             'editable' => ManualEntry::editable($delivery),
+            'expired' => $delivery->isExpired(),
             'completed_on' => $delivery->completed_at?->toDateString(),
             'schools' => $schools->map(fn (SendingSchool $school): array => [
                 'id' => $school->id,

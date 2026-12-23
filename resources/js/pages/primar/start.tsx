@@ -26,6 +26,9 @@ type Delivery = {
     unassigned: number | null;
     bista_incomplete: number | null;
     completed_on: string | null;
+    /** Frist samt 30 Tagen abgelaufen: geschlossen, bis die Sekundarschule eine neue Frist setzt */
+    expired: boolean;
+    completed_automatically: boolean;
     upload_url: string;
     students_url: string;
     classes_url: string;
@@ -34,9 +37,12 @@ type Delivery = {
 /** Stand als Text (WCAG 1.4.1): offen, geliefert mit Zahlen, abgeschlossen. */
 function status(d: Delivery): string {
     if (d.delivered_on === null) {
-        return 'Offen';
+        return d.expired ? 'Nicht geliefert, Frist abgelaufen' : 'Offen';
     }
     const counts = `${d.classes ?? 0} Klassen, ${d.students ?? 0} Kinder`;
+    if (d.completed_automatically || (d.completed_on === null && d.expired)) {
+        return `Geschlossen nach Ablauf der Frist, ${counts}`;
+    }
     if (d.completed_on !== null) {
         return `Abgeschlossen am ${formatDate(d.completed_on)}, ${counts}`;
     }
@@ -82,7 +88,15 @@ export default function PrimaryStart({
                     die Sekundarschule.
                 </Alert>
             ) : null}
-            {deliveries.some((d) => d.overdue) ? (
+            {deliveries.some((d) => d.expired) ? (
+                <Alert variant="info">
+                    Mindestens eine Lieferung ist geschlossen, weil die Frist
+                    seit mehr als 30 Tagen vorbei ist oder das Schuljahr
+                    begonnen hat. Für Änderungen braucht es eine neue Frist der
+                    Sekundarschule.
+                </Alert>
+            ) : null}
+            {deliveries.some((d) => d.overdue && !d.expired) ? (
                 <Alert variant="warning">
                     Bei mindestens einem Auftrag ist die Frist abgelaufen. Sie
                     können die Liste trotzdem hochladen.
@@ -125,7 +139,8 @@ export default function PrimaryStart({
                                                             d.delivered_on !==
                                                                 null &&
                                                             d.completed_on ===
-                                                                null
+                                                                null &&
+                                                            !d.expired
                                                                 ? 'default'
                                                                 : 'outline',
                                                     })}
@@ -144,21 +159,25 @@ export default function PrimaryStart({
                                                 >
                                                     Schulhäuser und Klassen
                                                 </Link>
-                                                <Link
-                                                    href={d.upload_url}
-                                                    className={buttonClasses({
-                                                        variant:
-                                                            d.delivered_on !==
-                                                            null
-                                                                ? 'outline'
-                                                                : 'default',
-                                                    })}
-                                                    aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
-                                                >
-                                                    {d.delivered_on !== null
-                                                        ? 'Liste erneut hochladen'
-                                                        : 'Liste hochladen'}
-                                                </Link>
+                                                {d.expired ? null : (
+                                                    <Link
+                                                        href={d.upload_url}
+                                                        className={buttonClasses(
+                                                            {
+                                                                variant:
+                                                                    d.delivered_on !==
+                                                                    null
+                                                                        ? 'outline'
+                                                                        : 'default',
+                                                            },
+                                                        )}
+                                                        aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
+                                                    >
+                                                        {d.delivered_on !== null
+                                                            ? 'Liste erneut hochladen'
+                                                            : 'Liste hochladen'}
+                                                    </Link>
+                                                )}
                                             </div>
                                         </TableCell>
                                     </TableRow>

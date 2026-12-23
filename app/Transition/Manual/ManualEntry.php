@@ -13,6 +13,7 @@ use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\ClassStatus;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\RoundStatus;
 use Closure;
@@ -38,6 +39,8 @@ final class ManualEntry
 {
     public const COMPLETED = 'Die Lieferung ist abgeschlossen. Änderungen sind nicht mehr möglich; mit einer neu hochgeladenen Liste ist sie wieder offen.';
 
+    public const EXPIRED = 'Die Frist dieser Lieferung ist abgelaufen, sie ist geschlossen. Für Änderungen braucht es eine neue Frist der Sekundarschule.';
+
     public const CLASS_INVITED = 'Für diese Klasse ist schon eine Einladung versendet. Ändern oder löschen kann sie nur die Sekundarschule.';
 
     public const CLASS_NOT_PENDING = 'Die Klasse ist nicht mehr offen. Ändern oder löschen kann sie nur die Sekundarschule.';
@@ -60,12 +63,17 @@ final class ManualEntry
     /** Darf die Gemeinde noch von Hand ändern (nur für die Anzeige; geprüft wird in write())? */
     public static function editable(MunicipalityDelivery $delivery): bool
     {
-        return $delivery->completed_at === null;
+        return ! $delivery->isClosed();
+    }
+
+    public static function closedMessage(MunicipalityDelivery $delivery): string
+    {
+        return $delivery->isExpired() ? self::EXPIRED : self::COMPLETED;
     }
 
     /**
      * Eingabe unter Sperre der Lieferungszeile. `$deliver`: die Eingabe gilt als Lieferung (erstes Kind) – setzt
-     * «geliefert» höchstens einmal, mit Mitteilung an die Sek (Auflage 512).
+     * «geliefert» höchstens einmal, mit Mitteilung an die Sek (Auflage 512). Gespeicherte Werte gelten als selbst erfasst (RS9).
      *
      * @template T
      *
@@ -83,11 +91,11 @@ final class ManualEntry
                     || MunicipalityDeliveries::municipalityOf($user)?->id !== $locked->sending_municipality_id) {
                     abort(404);
                 }
-                if ($locked->completed_at !== null) {
-                    throw ValidationException::withMessages(['delivery' => self::COMPLETED]);
+                if ($locked->isClosed()) {
+                    throw ValidationException::withMessages(['delivery' => self::closedMessage($locked)]);
                 }
 
-                return [$callback($locked), $deliver && $locked->delivered_at === null ? $locked : null];
+                return [DeliveryFields::record(fn (): mixed => $callback($locked)), $deliver && $locked->delivered_at === null ? $locked : null];
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['delivery' => self::STALE]);

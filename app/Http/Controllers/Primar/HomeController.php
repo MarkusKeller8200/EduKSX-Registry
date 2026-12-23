@@ -47,6 +47,8 @@ class HomeController extends Controller
                     'students' => $counts !== null ? ($counts['students'][$delivery->sending_municipality_id] ?? 0) : null,
                     'unassigned' => $counts !== null ? ($counts['unassigned'][$delivery->sending_municipality_id] ?? 0) : null,
                     'bista_incomplete' => $counts !== null ? ($counts['bista_incomplete'][$delivery->sending_municipality_id] ?? 0) : null,
+                    'completed_automatically' => $delivery->completed_automatically,
+                    'expired' => $delivery->isExpired(),
                     'completed_on' => $delivery->completed_at?->toDateString(),
                     'upload_url' => route('primar.import.create', $delivery->round, false),
                     // auch vor dem ersten Hochladen: Kinder von Hand erfassen (#180)

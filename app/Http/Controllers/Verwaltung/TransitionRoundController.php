@@ -112,6 +112,8 @@ class TransitionRoundController extends Controller
                     'delivered_on' => $delivery->delivered_at?->toDateString(),
                     'completed_on' => $delivery->completed_at?->toDateString(),
                     'overdue' => $delivery->isOverdue(),
+                    'completed_automatically' => $delivery->completed_automatically,
+                    'expired' => $delivery->isExpired(),
                 ] : null,
             ];
         })->values()->all();

@@ -33,7 +33,10 @@ type Guardian = {
     first_name: string;
     email: string;
     mobile_phone: string;
+    hidden: ('email' | 'mobile_phone')[];
 };
+
+type GuardianText = Exclude<keyof Guardian, 'hidden'>;
 
 type Props = {
     round: { id: string; name: string };
@@ -42,17 +45,22 @@ type Props = {
     student: {
         id: string;
         lock_version: number;
+        guardians_version: string;
         deletable: boolean;
         from_import: boolean;
         class_id: string | null;
         class_locked: boolean;
         values: Record<StudentField, string | null>;
+        /** Felder mit einem Wert von anderer Seite: nicht sichtbar, nicht änderbar (RS9) */
+        hidden: StudentField[];
+        hidden_guardians: number;
         guardians: {
             relationship: string;
             last_name: string;
             first_name: string | null;
             email: string | null;
             mobile_phone: string | null;
+            hidden: ('email' | 'mobile_phone')[];
         }[];
     } | null;
     relationships: { value: string; label: string }[];
@@ -65,9 +73,10 @@ const EMPTY_GUARDIAN: Guardian = {
     first_name: '',
     email: '',
     mobile_phone: '',
+    hidden: [],
 };
 
-const GUARDIAN_LABELS: Record<keyof Guardian, string> = {
+const GUARDIAN_LABELS: Record<GuardianText, string> = {
     relationship: 'Beziehung',
     last_name: 'Name',
     first_name: 'Vorname',
@@ -110,12 +119,18 @@ const MAX: Record<StudentField, number> = {
     phone: 40,
 };
 
+const HIDDEN_HINT =
+    'Diese Angabe hat die Sekundarschule ergänzt oder geändert, oder sie stammt aus einer früheren Lieferung. Ändern kann sie nur die Sekundarschule.';
+
 const id = (field: string) => `f-${field.replaceAll('.', '-')}`;
+
+const guardianHidden = (g: Guardian, name: GuardianText) =>
+    (name === 'email' || name === 'mobile_phone') && g.hidden.includes(name);
 
 /**
  * Kind von Hand erfassen oder bearbeiten (#180, Entscheid D1): eigene Seite mit den Abschnitten Personalien, weitere
  * Angaben, Erziehungsberechtigte (zweite Person über Knopf) und Klasse; Fehlerzusammenfassung oben. Beim Bearbeiten
- * zeigt die Seite die gelieferten Angaben dieses Kindes (Entscheid D2). AHV-Nummer, Geschlecht und ISR ergänzt die
+ * zeigt die Seite nur die selbst erfassten, unveränderten Angaben dieses Kindes (Entscheid D2, RS9). AHV-Nummer, Geschlecht und ISR ergänzt die
  * Schulverwaltung über «BISTA nachtragen» (Entscheid D3).
  */
 export default function PrimaryStudent({
@@ -127,6 +142,7 @@ export default function PrimaryStudent({
     labels,
 }: Props) {
     const base = `/primar/einschulungen/${round.id}`;
+    const hiddenGuardians = student?.hidden_guardians ?? 0;
     const initialGuardians: Guardian[] =
         student !== null && student.guardians.length > 0
             ? student.guardians.map((g) => ({
@@ -135,8 +151,11 @@ export default function PrimaryStudent({
                   first_name: g.first_name ?? '',
                   email: g.email ?? '',
                   mobile_phone: g.mobile_phone ?? '',
+                  hidden: g.hidden,
               }))
-            : [{ ...EMPTY_GUARDIAN }];
+            : hiddenGuardians > 0
+              ? []
+              : [{ ...EMPTY_GUARDIAN }];
     const values = student?.values;
     const form = useForm({
         family_name: values?.family_name ?? '',
@@ -152,6 +171,7 @@ export default function PrimaryStudent({
         class_id: student?.class_id ?? '',
         guardians: initialGuardians,
         lock_version: student?.lock_version ?? 0,
+        guardians_version: student?.guardians_version ?? null,
     });
     const [attempt, setAttempt] = useState(0);
     const [deleting, setDeleting] = useState(false);
@@ -164,7 +184,7 @@ export default function PrimaryStudent({
     const label = (field: string): string => {
         const match = /^guardians\.(\d)\.(\w+)$/.exec(field);
         if (match !== null) {
-            return `Erziehungsberechtigte Person ${Number(match[1]) + 1}: ${GUARDIAN_LABELS[match[2] as keyof Guardian] ?? match[2]}`;
+            return `Erziehungsberechtigte Person ${Number(match[1]) + 1}: ${GUARDIAN_LABELS[match[2] as GuardianText] ?? match[2]}`;
         }
 
         return (
@@ -184,7 +204,7 @@ export default function PrimaryStudent({
             message: `${label(field)}: ${message ?? ''}`,
         }));
 
-    const setGuardian = (index: number, field: keyof Guardian, value: string) =>
+    const setGuardian = (index: number, field: GuardianText, value: string) =>
         form.setData(
             'guardians',
             form.data.guardians.map((g, i) =>
@@ -203,12 +223,14 @@ export default function PrimaryStudent({
         }
     };
 
+    const isHidden = (name: StudentField) =>
+        student?.hidden.includes(name) ?? false;
     const field = (name: StudentField) => (
         <Field
             key={name}
             id={id(name)}
             label={labels[name]}
-            hint={HINTS[name]}
+            hint={isHidden(name) ? HIDDEN_HINT : HINTS[name]}
             error={errors[name]}
             className={name === 'street_address' ? 'sm:col-span-2' : undefined}
             required={
@@ -227,7 +249,8 @@ export default function PrimaryStudent({
                 }
                 autoComplete="off"
                 maxLength={MAX[name]}
-                value={form.data[name]}
+                readOnly={isHidden(name)}
+                value={isHidden(name) ? 'Nicht sichtbar' : form.data[name]}
                 onChange={(e) => form.setData(name, e.target.value)}
             />
         </Field>
@@ -293,6 +316,14 @@ export default function PrimaryStudent({
                     title="Erziehungsberechtigte"
                     description={<p>Bis zu zwei Personen.</p>}
                 >
+                    {hiddenGuardians > 0 ? (
+                        <Alert variant="info" className="sm:col-span-2">
+                            {hiddenGuardians === 1
+                                ? 'Eine erziehungsberechtigte Person ist schon erfasst, aber hier nicht sichtbar.'
+                                : 'Zwei erziehungsberechtigte Personen sind schon erfasst, aber hier nicht sichtbar.'}{' '}
+                            Ändern kann das nur die Sekundarschule.
+                        </Alert>
+                    ) : null}
                     {form.data.guardians.map((g, index) => (
                         <fieldset
                             key={index}
@@ -338,6 +369,11 @@ export default function PrimaryStudent({
                                     key={name}
                                     id={id(`guardians.${index}.${name}`)}
                                     label={GUARDIAN_LABELS[name]}
+                                    hint={
+                                        guardianHidden(g, name)
+                                            ? HIDDEN_HINT
+                                            : undefined
+                                    }
                                     error={errors[`guardians.${index}.${name}`]}
                                 >
                                     <Input
@@ -356,7 +392,12 @@ export default function PrimaryStudent({
                                                   ? 40
                                                   : 100
                                         }
-                                        value={g[name]}
+                                        readOnly={guardianHidden(g, name)}
+                                        value={
+                                            guardianHidden(g, name)
+                                                ? 'Nicht sichtbar'
+                                                : g[name]
+                                        }
                                         onChange={(e) =>
                                             setGuardian(
                                                 index,
@@ -385,7 +426,7 @@ export default function PrimaryStudent({
                             </div>
                         </fieldset>
                     ))}
-                    {form.data.guardians.length < 2 ? (
+                    {form.data.guardians.length + hiddenGuardians < 2 ? (
                         <div className="sm:col-span-2">
                             <Button
                                 type="button"
@@ -397,7 +438,9 @@ export default function PrimaryStudent({
                                     ])
                                 }
                             >
-                                {form.data.guardians.length === 0
+                                {form.data.guardians.length +
+                                    hiddenGuardians ===
+                                0
                                     ? 'Erziehungsberechtigte Person hinzufügen'
                                     : 'Zweite Person hinzufügen'}
                             </Button>

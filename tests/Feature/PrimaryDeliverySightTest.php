@@ -1,0 +1,340 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Auth\TwoFactor;
+use App\Http\Controllers\Primar\StudentsController;
+use App\Models\ImportRun;
+use App\Models\MunicipalityDelivery;
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
+use App\Models\User;
+use App\Transition\Delivery\DeliveryFields;
+use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Import\ImportFields;
+use App\Transition\Manual\ManualEntry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/**
+ * Sicht der Primarverwaltung (#322 Paket 5c, DB-Standard RS9, Auflagen 1421, 1433–1435): nur selbst erfasste, unveränderte
+ * Angaben, bis die Lieferung abgeschlossen ist oder nach der Frist selbsttätig schliesst. Alle Namen sind erfunden.
+ */
+final class PrimaryDeliverySightTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private TransitionRound $round;
+
+    private SendingMunicipality $municipality;
+
+    private SendingMunicipality $other;
+
+    private SendingSchool $school;
+
+    private TransitionClass $class;
+
+    private User $office;
+
+    private MunicipalityDelivery $delivery;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        config(['registry.teacher_email.office_email' => 'sekretariat@sek.example', 'registry.teacher_email.allowed_domains' => []]);
+        $this->round = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+        $this->municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Beispielhausen', 'contact_email' => 'schulverwaltung@beispielhausen.example']);
+        $this->other = SendingMunicipality::factory()->create(['name' => 'Primarschule Musterdorf', 'contact_email' => 'info@musterdorf.example']);
+        $this->school = SendingSchool::factory()->create(['sending_municipality_id' => $this->municipality->id, 'name' => 'Schulhaus Lindenhof']);
+        $this->class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->school->id, 'name' => '6a']);
+        $this->office = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => 'primary_office']);
+        $this->office->forceFill(['sending_municipality_id' => $this->municipality->id, 'last_login_on' => today()])->save();
+        $this->delivery = new MunicipalityDelivery(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id]);
+        $this->delivery->forceFill([
+            'due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now(), 'invited_user_id' => $this->office->id,
+        ])->save();
+        $this->actingAs($this->office)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+    }
+
+    private function url(string $path = ''): string
+    {
+        return '/primar/einschulungen/'.$this->round->id.$path;
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed> erfundenes Kind
+     */
+    private function child(array $overrides = []): array
+    {
+        return $overrides + [
+            'family_name' => 'Sonnenberg', 'given_name' => 'Lia', 'born_on' => '2015-04-12', 'external_ref' => 'E-1001',
+            'nationality_code' => 'Schweiz', 'first_language_code' => 'Deutsch', 'street_address' => 'Erfundenweg 3',
+            'postal_code' => '9999', 'locality' => 'Beispielhausen', 'phone' => '000 000 00 00',
+            'class_id' => $this->class->id,
+            'guardians' => [
+                ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva', 'email' => 'Eva.Sonnenberg@familie.example', 'mobile_phone' => '000 111 22 33'],
+            ],
+        ];
+    }
+
+    private function record(): TransitionStudent
+    {
+        $this->post($this->url('/kinder'), $this->child())->assertSessionHasNoErrors();
+
+        return TransitionStudent::query()->sole();
+    }
+
+    /** Eingabe mit dem aktuellen Stand der Sperre. */
+    private function change(TransitionStudent $student, array $overrides = []): TestResponse
+    {
+        return $this->put($this->url('/kinder/'.$student->id), $this->child($overrides + ['lock_version' => $student->refresh()->lock_version]));
+    }
+
+    public function test_selbst_erfasstes_ist_sichtbar_bis_es_jemand_aendert(): void
+    {
+        $student = $this->record();
+        $this->assertSame(DeliveryFields::STUDENT, $student->delivery_fields);
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.values.nationality_code', 'CH')->where('student.values.first_language_code', 'de')->where('student.hidden', []));
+
+        // die Sek ändert die Nationalität und speichert die Sprache unverändert mit
+        $student->fill(['nationality_code' => 'PT', 'first_language_code' => 'de'])->save();
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.values.nationality_code', null)->where('student.values.first_language_code', 'de')
+            ->where('student.hidden', ['nationality_code']))->assertDontSee('"PT"', false);
+
+        // die Gemeinde überschreibt den fremden Wert nicht und erhält ihn auch danach nicht
+        $this->change($student, ['nationality_code' => 'Schweiz', 'first_language_code' => 'Portugiesisch'])->assertSessionHasNoErrors();
+        $student->refresh();
+        $this->assertSame(['PT', 'pt'], [$student->nationality_code, $student->first_language_code]);
+        $this->assertSame(['nationality_code'], DeliveryFields::hidden($student));
+    }
+
+    public function test_von_der_sek_ergaenztes_bleibt_unsichtbar_leeres_laesst_sich_erfassen(): void
+    {
+        $this->post($this->url('/kinder'), $this->child(['nationality_code' => '', 'phone' => '']))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $student->fill(['nationality_code' => 'PT'])->save();
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.values.nationality_code', null)->where('student.hidden', ['nationality_code'])->where('student.values.phone', null));
+
+        $this->change($student, ['phone' => '000 999 00 00'])->assertSessionHasNoErrors();
+        $this->assertContains('phone', $student->refresh()->delivery_fields ?? []);
+        $this->assertSame('PT', $student->nationality_code);
+    }
+
+    public function test_bista_nachtrag_gilt_als_selbst_erfasst_und_zeigt_die_ahv_nummer_nie(): void
+    {
+        $this->post($this->url('/kinder'), $this->child(['nationality_code' => '']))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $ahv = StudentsWithoutClassTest::validSocialSecurityNumber();
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['nationality_code' => 'Portugal', 'social_security_number' => $ahv])->assertSessionHasNoErrors();
+        $this->assertSame($ahv, $student->refresh()->social_security_number);
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.values.nationality_code', 'PT')->where('student.hidden', []))->assertDontSee($ahv);
+    }
+
+    public function test_person_und_kontakt_von_der_sek_bleiben_unsichtbar_und_erhalten(): void
+    {
+        $student = $this->record();
+        $eva = TransitionGuardian::query()->sole();
+        $eva->fill(['email' => 'neu@familie.example'])->save();
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.guardians.0.first_name', 'Eva')->where('student.guardians.0.email', null)
+            ->where('student.guardians.0.hidden', ['email']))->assertDontSee('neu@familie.example');
+        // gleiche Person: Kontakt bleibt; ersetzen oder entfernen geht nicht
+        $this->change($student)->assertSessionHasNoErrors();
+        $this->assertSame('neu@familie.example', $eva->refresh()->email);
+        $this->change($student, ['guardians' => []])->assertSessionHasErrors(['student' => StudentsController::GUARDIAN_COMPLETED]);
+
+        // die Sek ändert den Namen: Die Seite zeigt nichts mehr von dieser Person
+        $eva->fill(['last_name' => 'Talweg'])->save();
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('student.guardians', 0)->where('student.hidden_guardians', 1))->assertDontSee('Talweg');
+        $max = ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'];
+        $this->change($student, ['guardians' => [$max]])->assertSessionHasNoErrors();
+        $this->assertSame(['Eva', 'Max'], $student->guardians()->orderBy('position')->pluck('first_name')->all());
+        $this->change($student, ['guardians' => [$max, $max]])->assertSessionHasErrors('student');
+        $this->assertSame(2, $student->guardians()->count());
+    }
+
+    public function test_abschluss_beendet_die_sicht_auch_wenn_die_lieferung_wieder_oeffnet(): void
+    {
+        $student = $this->record();
+        $student->forceFill(['social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber()])->save();
+        TransitionStudentDetail::query()->create(['transition_student_id' => $student->id, 'gender' => 'female', 'isr' => 'no']);
+        $version = $student->refresh()->lock_version;
+        $this->post($this->url('/abschliessen'))->assertSessionHasNoErrors();
+        $this->assertNull($student->refresh()->delivery_fields);
+        $this->assertNull(TransitionGuardian::query()->sole()->delivery_fields);
+        $this->assertSame($version, $student->lock_version);
+        $event = (array) json_decode((string) DB::table('security_events')->where('action', 'delivery.completed')->value('details'), true);
+        $this->assertSame([false, 1], [$event['automatic'], $event['students']]);
+
+        // Import der Sek: Nachtragen geht wieder, die Sicht bleibt zu
+        $run = ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id]);
+        MunicipalityDeliveries::reopenAfterImport($run, $this->office);
+        $this->assertNull($this->delivery->refresh()->completed_at);
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.hidden', DeliveryFields::STUDENT)->where('student.values.nationality_code', null)
+            ->where('student.hidden_guardians', 1)->has('student.guardians', 0));
+    }
+
+    public function test_nach_dem_abschluss_kein_nachtrag_und_keine_zuteilung(): void
+    {
+        $student = TransitionStudent::factory()->create([
+            'transition_class_id' => null, 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id,
+        ]);
+        $this->delivery->forceFill(['delivered_at' => now(), 'completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['gender' => 'female'])->assertSessionHasErrors(['delivery' => ManualEntry::COMPLETED]);
+        $this->post($this->url('/kinder/klasse'), ['student_ids' => [$student->id], 'class_id' => $this->class->id])->assertSessionHasErrors(['delivery' => ManualEntry::COMPLETED]);
+        $this->assertNull($student->refresh()->transition_class_id);
+        $this->assertNull($student->details);
+    }
+
+    public function test_lieferung_schliesst_nach_der_frist_selbsttaetig_auch_mit_bista_luecken(): void
+    {
+        $student = $this->record();
+        $due = $this->delivery->due_on->copy();
+        // letzter Tag der Frist
+        $this->travelTo($due->copy()->addDays(30)->setTime(23, 59));
+        $this->flushSession()->actingAs($this->office)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->get($this->url('/kinder/'.$student->id))->assertOk();
+        $this->artisan('registry:lieferungen-abschliessen')->assertSuccessful();
+        $this->assertNull($this->delivery->refresh()->completed_at);
+
+        // danach sofort gesperrt, auch vor dem Lauf
+        $this->travelTo($due->copy()->addDays(31)->startOfDay());
+        $this->flushSession()->actingAs($this->office)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->get($this->url('/kinder/'.$student->id))->assertRedirect($this->url('/kinder'))->assertSessionHasErrors(['delivery' => ManualEntry::EXPIRED]);
+        $this->change($student)->assertSessionHasErrors(['delivery' => ManualEntry::EXPIRED]);
+        $this->get($this->url('/liste'))->assertRedirect($this->url('/kinder'))->assertSessionHasErrors('delivery');
+        $this->post($this->url('/abschliessen'))->assertSessionHasErrors('delivery');
+        $this->get('/primar')->assertInertia(fn (AssertableInertia $page) => $page->where('deliveries.0.expired', true));
+
+        $this->artisan('registry:lieferungen-abschliessen')->expectsOutputToContain('Geschlossene Lieferungen: 1.')->assertSuccessful();
+        $this->delivery->refresh();
+        $this->assertNotNull($this->delivery->completed_at);
+        $this->assertTrue($this->delivery->completed_automatically);
+        $this->assertNull($student->refresh()->delivery_fields);
+        $event = DB::table('security_events')->where('action', 'delivery.completed')->sole();
+        $this->assertTrue(((array) json_decode((string) $event->details, true))['automatic']);
+
+        // ein Import der Sek öffnet sie nicht, eine neue Frist schon; Früheres bleibt unsichtbar
+        $run = ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id]);
+        MunicipalityDeliveries::reopenAfterImport($run, $this->office);
+        $this->assertNotNull($this->delivery->refresh()->completed_at);
+        app(MunicipalityDeliveries::class)->changeDue($this->office, $this->delivery, now()->addDays(5));
+        $this->assertFalse($this->delivery->refresh()->isClosed());
+        $this->assertSame(DeliveryFields::STUDENT, DeliveryFields::hidden($student->refresh()));
+    }
+
+    public function test_veraltete_seite_legt_keine_person_doppelt_an(): void
+    {
+        $student = $this->record();
+        $version = $this->get($this->url('/kinder/'.$student->id))->viewData('page')['props']['student']['guardians_version'];
+        TransitionGuardian::query()->sole()->fill(['last_name' => 'Talweg'])->save();
+        $this->change($student, ['guardians_version' => $version])->assertSessionHasErrors(['delivery' => ManualEntry::STALE]);
+        $this->assertSame(1, $student->guardians()->count());
+        // ergänzte Angaben der Sek gehen nicht mit dem Kind verloren
+        $this->delete($this->url('/kinder/'.$student->id))->assertSessionHasErrors('student');
+    }
+
+    public function test_nachtrag_ueberschreibt_inzwischen_ergaenztes_nicht(): void
+    {
+        $this->post($this->url('/kinder'), $this->child(['nationality_code' => '']))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        // die Sek ergänzt, nachdem die Anfrage das Kind geladen hat, aber vor der Sperre der Lieferung
+        $done = false;
+        DB::listen(function ($query) use (&$done, $student): void {
+            if (! $done && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'municipality_deliveries')) {
+                $done = true;
+                TransitionStudent::query()->findOrFail($student->id)->fill(['nationality_code' => 'PT'])->save();
+            }
+        });
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['nationality_code' => 'Schweiz'])->assertSessionHasErrors('bista');
+        $this->assertTrue($done);
+        $this->assertSame('PT', $student->refresh()->nationality_code);
+    }
+
+    public function test_nicht_eintretend_bleibt_verborgen(): void
+    {
+        $student = $this->record();
+        $student->forceFill(['not_entering_at' => now()])->save();
+        $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.missing', [])->missing('students.0.not_entering'));
+    }
+
+    public function test_offener_import_nach_der_frist_laesst_sich_nur_verwerfen(): void
+    {
+        $content = "Name;Vorname;Geburtsdatum;Name Mutter\r\nNeuimport;Lou;12.03.2015;Elternteil\r\n";
+        $location = (string) $this->post($this->url('/liste'), ['file' => UploadedFile::fake()->createWithContent('liste.csv', $content)])->headers->get('Location');
+        $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
+        $this->delivery->forceFill(['due_on' => now()->subDays(40)->toDateString()])->save();
+        foreach (['/zuordnung', '/uebernehmen'] as $step) {
+            $this->post('/primar/importe/'.$run->id.$step, ['map' => []])->assertRedirect($this->url('/kinder'))->assertSessionHasErrors(['delivery' => ManualEntry::EXPIRED]);
+        }
+        $this->post('/primar/importe/'.$run->id.'/verwerfen')->assertSessionHasNoErrors();
+        $this->assertSame(0, TransitionStudent::query()->count());
+        $this->assertSame(0, $run->rows()->count());
+    }
+
+    public function test_stichtag_begrenzt_die_frist_und_neue_frist_hebt_einen_abschluss_nicht_auf(): void
+    {
+        $this->delivery->forceFill(['due_on' => '2027-07-20'])->save();
+        $this->assertSame('2027-08-01 00:00', $this->delivery->closesAt()->format('Y-m-d H:i'));
+        $this->delivery->forceFill(['due_on' => now()->subDays(40)->toDateString(), 'delivered_at' => now(), 'completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        app(MunicipalityDeliveries::class)->changeDue($this->office, $this->delivery, now()->addDays(5));
+        $this->assertNotNull($this->delivery->refresh()->completed_at);
+
+        $this->travelTo('2027-08-01 00:00:00');
+        $this->expectException(ValidationException::class);
+        app(MunicipalityDeliveries::class)->changeDue($this->office, $this->delivery, now()->addDays(5));
+    }
+
+    public function test_wechsel_der_gemeinde_loescht_die_vermerke(): void
+    {
+        $student = $this->record();
+        $otherSchool = SendingSchool::factory()->create(['sending_municipality_id' => $this->other->id]);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $otherSchool->id, 'name' => '6z']);
+        $student->forceFill(['transition_class_id' => $class->id])->save();
+        $this->assertSame($this->other->id, $student->refresh()->sending_municipality_id);
+        $this->assertNull($student->delivery_fields);
+        $this->assertNull(TransitionGuardian::query()->sole()->delivery_fields);
+    }
+
+    public function test_liste_der_gemeinde_gilt_als_selbst_erfasst_liste_der_sek_nicht(): void
+    {
+        $content = "Name;Vorname;Geburtsdatum;Name Mutter;Nationalität;Erstsprache\r\nNeuimport;Lou;12.03.2015;Elternteil;Portugal;Portugiesisch\r\n";
+        $import = function (string $upload, string $runs, array $extra = []) use ($content): void {
+            $location = (string) $this->post($upload, ['file' => UploadedFile::fake()->createWithContent('liste.csv', $content)] + $extra)->assertRedirect()->headers->get('Location');
+            $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
+            $this->post($runs.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertRedirect();
+            $this->post($runs.$run->id.'/uebernehmen')->assertRedirect();
+        };
+        $import($this->url('/liste'), '/primar/importe/');
+        $student = TransitionStudent::query()->sole();
+        $this->assertSame(['nationality_code', 'first_language_code'], $student->delivery_fields);
+        $this->assertSame(['relationship_type', 'last_name'], TransitionGuardian::query()->sole()->delivery_fields);
+        $student->guardians()->delete();
+        $student->delete();
+
+        $this->signIn('secretariat');
+        $import('/verwaltung/einschulungen/'.$this->round->id.'/import', '/verwaltung/importe/', ['sending_municipality_id' => $this->municipality->id]);
+        $this->assertNull(TransitionStudent::query()->sole()->delivery_fields);
+        $this->assertNull(TransitionGuardian::query()->sole()->delivery_fields);
+    }
+}

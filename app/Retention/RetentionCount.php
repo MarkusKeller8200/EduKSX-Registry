@@ -7,7 +7,7 @@ namespace App\Retention;
  * special_needs_despite_appeal: Rückseite gelöscht, obwohl ein Rekurs hängig ist (U14 geht vor, Auflage 918).
  * deferred_dependency: zurückgestellt, weil eine Kategorie mit längerer Frist (Versandprotokoll, Nachweis der digitalen
  * Unterschrift), ein laufender Zugang oder ein offener Lieferauftrag den Datensatz noch braucht (#257, Auflage 962).
- * Bei «primary_lock» zählt deleted die gesperrten Konten.
+ * Bei «primary_lock» und «staff_lock» zählt deleted die gesperrten Konten.
  */
 final class RetentionCount
 {

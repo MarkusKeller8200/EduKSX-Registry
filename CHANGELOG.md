@@ -39,6 +39,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   mit echten Daten noch gesperrt; ohne Ident ändert sich an den Rechten nichts. Das Manifest erhält die Rolle `audit_hold` ohne
   Rechte: Wo das neue Rollenmodell schon freigegeben ist, lassen sich die meisten Funktionen erst nach einer neuen Freigabe
   wieder vergeben; bestehende bleiben. Auflagen 1380–1387.
+- **Ungenutzte Konten sperren (#432, #436):** Im neuen Rollenmodell sperrt der tägliche Lösch-Job Konten der Verwaltung Sek
+  nach 12 Monaten ohne Anmeldung, wenn sie weder mit EduKSX-Ident verknüpft sind noch eine wirksame Zuweisung haben. Die
+  Person erhält eine Mitteilung, gelöscht wird weiterhin nur nach Prüfung. In beiden Rollenmodellen nennt eine Mail der
+  Schulleitung montags die Zahl der neu gesperrten Konten und der fälligen Löschungen. Auflagen 1313, 1314, 1418.
 - **Zwei Notfallkonten (#432):** Für den Ausfall von EduKSX-Ident, nur im neuen Rollenmodell. Sie zeigen auf einer eigenen
   Seite den Zustand der Anbindung und sehen keine Daten der Schule. Anlegen, zurücksetzen, sperren und entfernen nur auf
   dem Server mit `registry:notfallkonto`. Jede Anmeldung geht als Meldung an zwei Funktionsadressen

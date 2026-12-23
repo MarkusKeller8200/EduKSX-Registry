@@ -46,7 +46,7 @@ Auflagen 1285, 1295–1297, 1312 und 1339–1346 in [DATENSCHUTZ.md](../DATENSCH
 
 | Punkt | Status |
 |---|---|
-| Erinnerung an fällige Konten, die niemand prüft | Offen |
+| Erinnerung an fällige Konten, die niemand prüft (`registry:faellige-konten-melden`, mit #432) | Im Test |
 | Geschützte Konten nur zu zweit entsperren | Offen |
 | Erneute Prüfung nach «Behalten» | Offen |
 | Änderung der Funktionsadresse der Schulleitung auch an die bisherige Adresse melden | Offen |

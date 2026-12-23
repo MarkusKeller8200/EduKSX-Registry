@@ -16,6 +16,7 @@ use App\Retention\Categories\SignatureProofCategory;
 use App\Retention\Categories\SpecialNeedsCategory;
 use App\Retention\Categories\TeacherCategory;
 use App\Retention\Categories\UnplacedK1Category;
+use App\Retention\Categories\UnusedStaffAccountCategory;
 use App\Retention\Categories\WishesCategory;
 
 /**
@@ -121,6 +122,13 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => 'A7, Story 22-9, Auflagen 258, 960',
             ],
+            'staff_lock' => [
+                'label' => 'Ungenutzte Konten der Verwaltung Sek sperren',
+                'tables' => ['users'],
+                'retention' => '12 Monate ohne Anmeldung, ohne Verknüpfung mit EduKSX-Ident und ohne Zuweisung',
+                'status' => 'beschlossen',
+                'source' => 'Auflage 1314, #432',
+            ],
             'queue' => [
                 'label' => 'Nutzlast nicht ausgeführter Aufträge der Warteschlange',
                 'tables' => [],
@@ -185,6 +193,7 @@ final class RetentionCatalog
         return [
             new PrimaryAccountCategory(lock: false),
             new PrimaryAccountCategory(lock: true),
+            new UnusedStaffAccountCategory,
             new QueueCategory,
             new CareerCategory,
         ];

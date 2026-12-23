@@ -198,6 +198,12 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   entsperren; ein offener Lieferauftrag schützt das eingeladene Konto vor dem Löschen. Keine Mitteilung an die Person.
   Das Löschen ist unumkehrbar; wie die übrigen Fristen ist es vorläufig aktiv (Vorschlag) und vor dem Echtbetrieb
   ausdrücklich zu bestätigen (Auflage 961).
+- **Ungenutzte Konten der Verwaltung Sek (#432):** Im neuen Rollenmodell sperrt der Job Konten nach 12 Monaten ohne
+  Anmeldung, wenn sie weder mit EduKSX-Ident verknüpft sind noch eine wirksame Zuweisung haben. Die Person erhält eine
+  Mitteilung. Wer ein Konto entsperrt, gibt ihm 30 Tage Zeit für die Anmeldung. Gelöscht wird nur nach Prüfung (#436).
+- **Wochenmeldung an die Schulleitung:** `registry:faellige-konten-melden` läuft montags um 08:15 und nennt, wie viele
+  Konten neu gesperrt sind und bei wie vielen die Löschung zu prüfen ist, ohne Namen. Ohne Funktionsadresse der
+  Schulleitung (Administration › Einstellungen) endet der Befehl mit Fehlercode.
 - **Von Hand anwenden**, z. B. nach einer Wiederherstellung (Auflage 920):
   `docker compose exec app php artisan registry:loeschfristen`. Der Befehl ist wiederholbar; ein zweiter Lauf löscht
   nichts doppelt. Endet er mit Fehlercode, stehen Anzahl und Fehlerart (ohne Inhalte) im Sicherheitsprotokoll unter

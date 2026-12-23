@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Core 0.12.0-beta.11 übernommen (#432, 1462): Nennt der Bestandsabgleich eine Person wieder, deren Funktion weggefallen war, öffnet sich ihr gesperrtes Konto. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.
+>
 > 2026-12-23: Core 0.12.0-beta.10 übernommen (#432): Nach der Freigabe einer neuen Verknüpfung gilt nur das bisherige Konto. Eine Migration; Folgepunkt #477. Status: Im Test.
 >
 > 2026-12-23: Core 0.12.0-beta.9 übernommen (#432): Für eine gelöste Verknüpfung mit EduKSX-Ident entsteht bis zur Freigabe kein neues Konto; damit sind neue Konten aus Ident auf test einschaltbar (Schalter bleibt aus). Zwei Migrationen. Status: Im Test.

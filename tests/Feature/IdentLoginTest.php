@@ -492,9 +492,8 @@ final class IdentLoginTest extends TestCase
     public function test_anfragen_an_die_kontoverwaltung_sind_zu(): void
     {
         $this->viaIdent()->assertRedirect(self::LINK);
-        $this->post(route('eduksx.federation.link.request'))->assertNotFound();   // niemand könnte sie bearbeiten (#477, 1463)
+        $this->post(route('eduksx.federation.link.request'))->assertRedirect('/anmelden');   // niemand könnte sie bearbeiten (#477, 1463)
         $this->assertDatabaseEmpty('identity_link_requests');
-        $this->get(self::LINK)->assertOk();
     }
 
     public function test_wer_das_konto_aendert_gibt_nicht_selbst_frei(): void

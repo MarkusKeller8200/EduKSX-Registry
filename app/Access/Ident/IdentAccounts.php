@@ -12,11 +12,11 @@ use App\Auth\TwoFactorThrottle;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Support\HomeRoute;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\AccountNotice;
-use EduKSX\Core\Federation\AccountReconciliation;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\AuthMode;
 use EduKSX\Core\Federation\FederationFailed;
@@ -25,6 +25,7 @@ use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModeAccounts;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\OffersAccount;
+use EduKSX\Core\Federation\WakesMemberships;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue entstehen nur nach dem Hinweis ({@see IdentNewAccounts}).
  */
-final class IdentAccounts implements AccountReconciliation, AccountResolver, ManagesIdentityLinks, ModeAccounts, OffersAccount
+final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, ModeAccounts, OffersAccount, WakesMemberships
 {
     public function find(string $accountId): ?User
     {
@@ -264,7 +265,7 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
     /**
      * Angefragt werden nur Konten, für die jede Antwort zählt ({@see IdentAbsence::counts()}): Der Core merkt «removed» immer an,
      * ohne das Modul zu fragen. Mitgezählt wären es falsche Einträge, und die Notbremse hielte echte Löschungen zurück.
-     * Gesperrte Konten haben keinen Zugang und bleiben weg, ausser ein «unknown» ist offen: Es braucht die Bestätigung oder
+     * Gesperrte Konten haben keinen Zugang und bleiben hier weg ({@see lockedMemberships()}), ausser ein «unknown» ist offen: Es braucht die Bestätigung oder
      * fällt weg, wenn Ident die Person wieder nennt.
      *
      * @return array<string, list<string>>
@@ -280,6 +281,22 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
         }
 
         return $out;
+    }
+
+    /** Gesperrt, weil die Funktion in Ident wegfiel, und noch nicht geprüft ({@see IdentReturn::reviewable()}). */
+    public function lockedMemberships(array $accountIds): array
+    {
+        return IdentReturn::reviewable()->whereKey($accountIds)->get()->filter(fn (User $user): bool => IdentAbsence::counts($user))
+            ->mapWithKeys(fn (User $user): array => [$user->id => [(string) $user->organization_id]])->all();
+    }
+
+    public function wakeMemberships(string $organizationId, array $accountIds, CarbonImmutable $before): array
+    {
+        return array_values(array_filter($accountIds, function (string $accountId) use ($organizationId, $before): bool {
+            $user = $this->find($accountId);
+
+            return $user !== null && self::here($user, $organizationId) && IdentAbsence::counts($user) && IdentReturn::wake($accountId, $before);
+        }));
     }
 
     /** Solange die Registry die Funktionen führt, zählt die fehlende Zuweisung in Ident nicht (BA10). */
@@ -329,6 +346,8 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
             if (! $user instanceof User || ! $user->isActive()) {
                 if ($user instanceof User && $reason === null) {
                     IdentReturn::harden($user);
+                } elseif ($user instanceof User && $user->lock_reason === $reason) {
+                    $user->forceFill(['ident_ended_at' => now()])->save();   // neuer Anlass: Eine ältere Auskunft weckt nicht (1462)
                 }
 
                 return true;
@@ -337,7 +356,7 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
             if (! RoleModel::active() && $user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
                 return false;
             }
-            $user->forceFill(['disabled_at' => now(), 'lock_reason' => $reason])->save();
+            $user->forceFill(['disabled_at' => now(), 'lock_reason' => $reason, 'ident_ended_at' => $reason !== null ? now() : null])->save();
             app(AccountAdministration::class)->endSessions($user);
             RoleRequests::expireRequestedBy($user);
             AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER] + ($reason !== null ? ['lock_reason' => $reason] : []));

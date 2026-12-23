@@ -149,7 +149,7 @@ export default function UserShow({
                 <Alert variant="warning">
                     {account.ident_paused === 'unknown'
                         ? 'EduKSX-Ident kennt dieses Konto nicht mehr. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt, und die Schule entscheidet über die Löschung.'
-                        : 'In EduKSX-Ident hat diese Person keine Funktion mehr für die Registry. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt. Ist es ein Irrtum, die Funktion in EduKSX-Ident wieder zuweisen; ein gesperrtes Konto öffnet sich dann mit der nächsten Anmeldung der Person.'}
+                        : 'In EduKSX-Ident hat diese Person keine Funktion mehr für die Registry. Der Zugang ruht. Bestätigt es ein weiterer Abgleich frühestens nach 24 Stunden, wird das Konto gesperrt. Ist es ein Irrtum, die Funktion in EduKSX-Ident wieder zuweisen; ein gesperrtes Konto öffnet sich dann mit dem nächsten Abgleich oder der nächsten Anmeldung der Person.'}
                 </Alert>
             ) : null}
             {account.ident_held ? (
@@ -175,9 +175,10 @@ export default function UserShow({
                 <Alert variant="info">
                     Gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist
                     oder das Konto lange nicht benutzt wurde. Weisen Sie die
-                    Funktion dort wieder zu: Das Konto öffnet sich mit der
-                    nächsten Anmeldung der Person. Sonst bitte unter «Löschen»
-                    entscheiden.
+                    Funktion dort wieder zu: Das Konto öffnet sich mit dem
+                    nächsten Abgleich oder der nächsten Anmeldung der Person,
+                    nach langer Nichtbenutzung nur mit der Anmeldung. Sonst
+                    bitte unter «Löschen» entscheiden.
                 </Alert>
             ) : null}
 
@@ -596,7 +597,7 @@ export default function UserShow({
                         ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
                         : confirm === 'disable'
                           ? account.returns_by_login
-                              ? 'Danach öffnet auch eine Anmeldung mit EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
+                              ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
                               : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
                           : confirm === 'reset'
                             ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`

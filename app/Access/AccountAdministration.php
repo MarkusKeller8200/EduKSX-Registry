@@ -43,7 +43,7 @@ final class AccountAdministration
     private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
 
     /** {@see IdentReturn} */
-    public const RETURN_BY_LOGIN = 'Dieses Konto ist gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Es öffnet sich nur, wenn sich die Person mit einer gültigen Funktion über EduKSX-Ident anmeldet.';
+    public const RETURN_BY_LOGIN = 'Dieses Konto ist gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Es öffnet sich nur, wenn sich die Person mit einer gültigen Funktion über EduKSX-Ident anmeldet oder EduKSX-Ident eine weggefallene Funktion wieder meldet.';
 
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
@@ -301,7 +301,7 @@ final class AccountAdministration
             }
 
             // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
-            return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null])->save();
+            return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null, 'ident_ended_at' => null])->save();
         });
         if (! $disabled) {
             return;

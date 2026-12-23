@@ -55,6 +55,7 @@ final class RegistryDataClasses
                 'ident_only_at' => self::I,
                 'lock_reason' => self::I,
                 'ident_rested_at' => self::I,
+                'ident_ended_at' => self::I,
                 'sending_municipality_id' => self::I,
             ],
             // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)

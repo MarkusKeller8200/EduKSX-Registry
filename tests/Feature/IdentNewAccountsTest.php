@@ -479,7 +479,7 @@ final class IdentNewAccountsTest extends TestCase
         $this->travel(1)->hours();
         app(AccountAdministration::class)->disable($admin, $stale);
         $user->refresh();
-        $this->assertNull($user->lock_reason);
+        $this->assertSame([null, null], [$user->lock_reason, $user->ident_ended_at]);
         $this->assertTrue($user->disabled_at?->equalTo($since));
         $this->assertStringContainsString('previous_lock_reason', (string) DB::table('security_events')->where('action', 'account.disabled')->orderByDesc('id')->value('details'));
 

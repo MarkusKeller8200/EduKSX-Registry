@@ -34,7 +34,7 @@ final class EscolaBatch
     public const CHILD_CODES = [
         'folder_missing', 'file_exists', 'document_invalid', 'not_found', 'not_allowed', 'invalid_request',
         // eigene Codes des Sammellaufs
-        'dry_run_missing', 'not_linked', 'no_documents', 'not_entering', 'busy',
+        'dry_run_missing', 'not_linked', 'no_documents', 'not_entering', 'busy', 'form_right_missing',
     ];
 
     /** Abbruch nach so vielen Kindern in Folge mit demselben kindbezogenen Code (Auflage 272). */
@@ -58,6 +58,7 @@ final class EscolaBatch
         'nothing_planned' => 'Kein Kind ist für den Sammellauf bereit.',
         'nothing_to_transfer' => 'Der Probelauf ist für kein Kind gelungen. Es gibt nichts zu übertragen.',
         'busy' => 'Für dieses Kind läuft gerade eine Übertragung.',
+        'form_right_missing' => 'Für das Formular fehlt das Recht «Nationalität und Erstsprache lesen» – nicht übertragen.',
     ];
 
     /** Zähler je Phase (nur Zahlen, für das Sicherheitsprotokoll). */

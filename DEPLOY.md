@@ -314,8 +314,12 @@ Einmal je Instanz, vor dem Echtbetrieb:
 | 6 | Prüfen: Beide Personen sehen im Menü «Halt» | Datenschutz und Informationssicherheit |
 
 Zuweisungen ohne Enddatum bestätigt `org_admin` jedes Jahr ab 1. Juni unter «Überprüfung»; sonst sperrt sie der tägliche Lauf
-30 Tage nach Beginn des Schuljahres. Eine Mail dazu gibt es noch nicht: Termin im Kalender der Schule eintragen, ebenso das
-Datum der Überprüfung jedes Halts. Verlässt eine Person die Schule, zuerst ihre Zuweisung entziehen, dann das Konto sperren.
+30 Tage nach Beginn des Schuljahres. Offene Überprüfungen meldet eine Mail den Konten mit `org_admin`, höchstens einmal je
+Woche. Überfällige Überprüfungen und Halte meldet sie dem Schulpräsidium, der Informationssicherheit und dem Datenschutz.
+Hat niemand die Funktion, geht sie an die Funktionsadresse der Schulleitung; diese muss unter Administration ›
+Einstellungen gesetzt sein. Die Termine trotzdem im Kalender der Schule eintragen, ebenso das Datum der Überprüfung jedes
+Halts (Auflage 1360).
+Verlässt eine Person die Schule, zuerst ihre Zuweisung entziehen, dann das Konto sperren.
 Wird ein Konto gesperrt, ruhen seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre
 unter «Zuweisungen» auf. Voraussetzung: Das Konto ist in der Registry wieder aktiv.
 Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` oder als letzter Weg der Betrieb mit

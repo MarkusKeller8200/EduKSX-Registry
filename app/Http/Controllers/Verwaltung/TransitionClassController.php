@@ -502,10 +502,10 @@ class TransitionClassController extends Controller
         }
         $user = $this->user($request);
         // nur prüfen, was im PDF steht: Jede erlaubte Prüfung zählt als Zugriff (#322)
-        $withSsn = $student->social_security_number !== null && AccountRights::granted($user, 'transition_students.read_ahv_sensitive');
-        $withPersonal = AccountRights::granted($user, 'transition_students.read_personal');
+        $withSsn = $student->social_security_number !== null && AccountRights::grantedOrFail($user, 'transition_students.read_ahv_sensitive');
+        $withPersonal = AccountRights::grantedOrFail($user, 'transition_students.read_personal');
         $withProtected = $withPersonal && ($student->nationality_code !== null || $student->first_language_code !== null)
-            && AccountRights::grantedFor($user, 'transition_students.read_protected', [$student->id]);
+            && AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id]);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         if ($withSsn) {
             ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);

@@ -81,9 +81,10 @@ class SignatureController extends Controller
         return back()->with('status', SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': erneut zur Unterschrift gesendet.');
     }
 
-    public function form(TransitionStudent $student): Response
+    public function form(Request $request, TransitionStudent $student): Response
     {
         $document = $this->storedDocument($student, SignatureRequest::KIND_FORM);
+        AccountRights::authorizeSignedForm($this->user($request), $student->id);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         return FormPdf::download($document->pdf(), FormPdf::fileName('uebertritt-formular-signiert', $student));

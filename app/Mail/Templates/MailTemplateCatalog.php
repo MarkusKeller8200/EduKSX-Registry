@@ -45,6 +45,7 @@ final class MailTemplateCatalog
         'gemeinde' => ['Primarschulgemeinde', 'Primarschule Musterdorf'],
         'einschulung' => ['Bezeichnung der Einschulung', 'Einschulung 2027/28'],
         'frist' => ['Frist', '31.03.2027'],
+        'anzahl' => ['Anzahl offene Überprüfungen', '4'],
         'zugang' => ['Persönlicher Link mit Gültigkeit und Hinweis «nicht weiterleiten»', "https://registry.example/zugang/AbC123\n\nDer Link gilt bis 15.06.2027 und nur einmal. Bitte leiten Sie diese E-Mail nicht weiter."],
         'link' => ['Link zur Seite in Registry', 'https://registry.example/seite'],
         'gueltig_bis' => ['Link gültig bis', '15.06.2027, 18:00 Uhr'],
@@ -138,6 +139,7 @@ final class MailTemplateCatalog
 
         $accountClosing = "Haben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
         $noticeClosing = "War Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
+        $reviewClosing = "Freundliche Grüsse\n{signatur}";
         $deletionClosing = "War das nicht vorgesehen, klären Sie es bitte sofort mit der Administration.\n\nFreundliche Grüsse\n{signatur}";
         $roleClosing = "Diese Mitteilung geht an die Person und an die Schulleitung der Sekundarschule. War die Änderung nicht vereinbart, melden Sie sich bitte sofort bei der Schulleitung.\n\nFreundliche Grüsse\n{signatur}";
         $parentAsk = 'Bei Fragen wenden Sie sich bitte an die Klassenlehrperson.';
@@ -191,6 +193,18 @@ final class MailTemplateCatalog
                 'deleted' => ['label' => 'Konto gelöscht', 'subject' => 'Ein Konto wurde gelöscht', 'body' => "Guten Tag\n\nDas gesperrte Konto {name} (Rolle «{rolle}») wurde gelöscht (Geschäft {auftrag}).\n\n".$deletionClosing],
                 'deleted_last_org_admin' => ['label' => 'Konto gelöscht, Zuweisungen ohne Verwaltung', 'subject' => 'Ein Konto wurde gelöscht', 'body' => "Guten Tag\n\nDas gesperrte Konto {name} (Rolle «{rolle}») wurde gelöscht (Geschäft {auftrag}). Es war das letzte mit der Verwaltung der Zuweisungen für das Sicherheitsprotokoll. Bitte bestimmen Sie dafür eine andere Person.\n\n".$deletionClosing],
                 'rejected' => ['label' => 'Löschung abgelehnt', 'subject' => 'Löschung eines Kontos abgelehnt', 'body' => "Guten Tag\n\nDie Löschung des gesperrten Kontos {name} (Rolle «{rolle}») wurde abgelehnt bzw. zurückgezogen (Geschäft {auftrag}). Das Konto bleibt gesperrt.\n\n".$deletionClosing],
+            ]),
+            'mailversand-geaendert' => self::entry(MailGroup::Account, 'E-Mail-Versand geändert', 'Schulleitung', 'Wenn die Technik etwas am E-Mail-Versand ändert (nur im neuen Rollenmodell). Der Text ist fest.', 'secondary', [], $one(
+                'E-Mail-Versand der Registry geändert',
+                "Guten Tag\n\nDie Einstellungen für den E-Mail-Versand der Registry wurden geändert (Verbindung, Absender, Versandweg, Vorlage, Signatur, erlaubte Domains oder Adresse der Schulleitung). Wer und wann, steht im Sicherheitsprotokoll.\n\nWar das nicht vorgesehen, klären Sie es bitte sofort mit der Technik.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            // Fällige Überprüfungen (#425): ohne Kennung, Namen und Geschäftsnummer, höchstens eine je Woche und Anlass
+            'zuweisungen-ueberpruefung' => self::entry(MailGroup::Account, 'Überprüfung von Zuweisungen und Halten', 'Zuständige für Zuweisungen bzw. Schulpräsidium, Informationssicherheit und Datenschutz', 'Wenn eine Überprüfung fällig oder überfällig ist oder die Verwaltung der Zuweisungen ausfällt.', 'secondary', ['anzahl', 'frist'], [
+                'reviews_due' => ['label' => 'Jährliche Überprüfung offen', 'subject' => 'Zuweisungen überprüfen bis {frist}', 'body' => "Guten Tag\n\nZum Schuljahreswechsel ist jede Zuweisung ohne Enddatum zu bestätigen. Offen sind noch: {anzahl}.\n\nBitte bestätigen oder entziehen Sie sie bis {frist} in der Registry unter «Sicherheitsprotokoll» › «Überprüfung». Nicht bestätigte Zuweisungen werden danach gesperrt; die betroffenen Personen verlieren ihre Rechte.\n\n".$reviewClosing],
+                'review_overdue' => ['label' => 'Zuweisung mit Verantwortung nicht bestätigt', 'subject' => 'Zuweisung nicht überprüft', 'body' => "Guten Tag\n\nEine Zuweisung, ohne die niemand mehr Rechte vergeben oder genehmigen könnte, wurde zum Schuljahreswechsel nicht bestätigt. Sie bleibt vorerst wirksam.\n\nBitte sorgen Sie dafür, dass eine berechtigte Person sie in der Registry unter «Sicherheitsprotokoll» › «Überprüfung» prüft.\n\n".$reviewClosing],
+                'review_escalated' => ['label' => 'Zuweisung seit 30 Tagen überfällig', 'subject' => 'Zuweisung seit 30 Tagen nicht überprüft', 'body' => "Guten Tag\n\nEine Zuweisung, ohne die niemand mehr Rechte vergeben oder genehmigen könnte, ist seit weiteren 30 Tagen nicht bestätigt. Jetzt entscheidet das Schulpräsidium.\n\nDie Zuweisung steht in der Registry unter «Sicherheitsprotokoll» › «Überprüfung».\n\n".$reviewClosing],
+                'last_admin_suspended' => ['label' => 'Niemand verwaltet die Zuweisungen', 'subject' => 'Niemand kann mehr Rechte vergeben', 'body' => "Guten Tag\n\nDie letzte wirksame Zuweisung für die Verwaltung der Rechte wurde gesperrt. Bis sie entsperrt ist oder eine andere Person sie erhält, kann niemand Rechte vergeben oder entziehen.\n\nBitte klären Sie das umgehend, in der Registry unter «Sicherheitsprotokoll» › «Zuweisungen».\n\n".$reviewClosing],
+                'hold_overdue' => ['label' => 'Überprüfung eines Halts überfällig', 'subject' => 'Überprüfung eines Halts überfällig', 'body' => "Guten Tag\n\nIm Sicherheitsprotokoll ist die Überprüfung eines Halts überfällig. Der Halt wirkt weiter, die betroffenen Einträge werden nicht gelöscht.\n\nBitte prüfen Sie in der Registry unter «Sicherheitsprotokoll» › «Halt», ob er noch nötig ist.\n\n".$reviewClosing],
             ]),
             'klp-adresse' => self::entry(MailGroup::Account, 'Adresse der Klassenlehrperson geändert', 'Klassenlehrperson bzw. Schulverwaltung Sek', 'Wenn die Verwaltung die E-Mail-Adresse einer Klassenlehrperson ändert.', 'municipality', ['name', 'klassen_hinweis', 'geaendert_von', 'hinweis_neuer_link'], [
                 'teacher' => ['label' => 'An die Klassenlehrperson (bisherige Adresse)', 'subject' => 'Übertritt in die Sekundarstufe: Ihre E-Mail-Adresse wurde geändert', 'body' => "Guten Tag {name}\n\nDie E-Mail-Adresse, unter der Sie die Übertrittsformulare{klassen_hinweis} bearbeiten, wurde durch die Schulverwaltung geändert. Diese Mitteilung geht an Ihre bisherige Adresse. Links an diese Adresse gelten nicht mehr.\n\nWar Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}"],

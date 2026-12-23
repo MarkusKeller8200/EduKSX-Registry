@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
 use App\Models\PaperScan;
@@ -236,6 +237,9 @@ class PaperScanController extends Controller
         $scan = PaperScan::query()->where('transition_student_id', $student->id)->where('document', $document)->first();
         if ($scan === null) {
             abort(404);
+        }
+        if ($document === DocumentCodes::FORM) {
+            AccountRights::authorizeSignedForm($user, $student->id);
         }
         $document === DocumentCodes::SPECIAL_NEEDS
             ? ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id)

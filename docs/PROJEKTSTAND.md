@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Rollenmodell aus dem Core, Paket 4a (#322) und Mail bei fälligen Überprüfungen (#425): Formulare nur mit dem Recht auf Nationalität und Erstsprache, Technik ohne Zahlen zu Kindern und ohne Empfänger im Mail-Protokoll, Mitteilung an die Schulleitung bei Änderungen am Mailversand, Abbruch statt stiller Lücken ohne Protokoll. Auflagen 1294, 1330, 1354, 1357, 1359–1363. Umschalten folgt mit Paket 4b. Status: Im Test.
+>
 > 2026-12-23: Rollenmodell aus dem Core, Paket 3 (#322): Schalter `REGISTRY_ACCESS_CORE` (`App\Access\RoleModel`), Zugriffsprotokoll und eigene Rechte für Nationalität, Erstsprache und die besonderen Angaben in den Importdateien. Umschalten folgt mit Paket 4; bis dahin gelten die bisherigen Rollen. Auflagen 1351, 1354–1359. Status: Im Test.
 >
 > 2026-12-23: Rollenmodell aus dem Core, Paket 2 (#322): `App\Access\AccountRights` beantwortet still und ohne Sitzung Fragen zu Rechten anderer Konten und zur Anzeige; das Gate bleibt vor jeder Aktion und jeder Ausgabe von Daten, auch von Zahlen und Meldungen daraus. Auflagen 1353, 1354. Status: Im Test.

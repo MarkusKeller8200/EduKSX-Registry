@@ -4,29 +4,27 @@ namespace Tests\Feature;
 
 use App\Access\AccountRights;
 use App\Access\RoleModel;
-use App\Auth\TwoFactor;
 use App\Models\PlacementWish;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\User;
-use App\Support\Organization;
 use App\Transition\Process\WishKind;
 use App\Transition\StudentView;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Access\Assignments;
-use EduKSX\Core\Access\ManifestReleases;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 
 /** Schalter REGISTRY_ACCESS_CORE und Zugriffsprotokoll des neuen Rollenmodells (#322, Plan 322 M1, M5–M7, M9, M21). */
 final class RoleModelTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RoleModelFixtures;
 
     /** Heutige Rolle → Funktionen, die zusammen dasselbe dürfen (Plan Abschnitt 4). */
     private const FUNCTIONS = [
@@ -43,57 +41,6 @@ final class RoleModelTest extends TestCase
     {
         AccessAudit::using(null);
         parent::tearDown();
-    }
-
-    private function stage(string $stage, bool $switched = false): void
-    {
-        config(['registry.access_core' => $stage]);
-        if ($switched) {
-            DB::table('settings')->insert(['key' => RoleModel::SINCE, 'value' => json_encode(now()->toIso8601String()), 'updated_at' => now()]);
-        }
-        RoleModel::apply();
-        RoleModel::register();
-    }
-
-    private function switchOn(): void
-    {
-        $this->stage(RoleModel::ON, true);
-        ManifestReleases::baseline(Organization::id());
-    }
-
-    private function assign(User $user, string ...$functions): void
-    {
-        foreach ($functions as $function) {
-            DB::table('access_assignments')->insert([
-                'id' => (string) Str::uuid7(), 'organization_id' => Organization::id(), 'actor' => 'person', 'subject' => $user->id, 'function_role' => $function,
-                'module_roles' => null, 'requested_by_id' => 'system', 'scopes' => json_encode(['organization' => Organization::id()]), 'state' => Assignments::ACTIVE,
-                'valid_from' => now()->subDay(), 'valid_until' => now()->addYear(), 'created_at' => now(), 'updated_at' => now(), 'created_by_id' => 'system', 'updated_by_id' => 'system',
-            ]);
-        }
-    }
-
-    /** Konto ohne heutige Rechte (reader), dessen Rechte nur aus den Funktionen kommen. */
-    private function account(string ...$functions): User
-    {
-        $user = User::factory()->role('reader')->withTwoFactor()->create();
-        $this->assign($user, ...$functions);
-
-        return $user;
-    }
-
-    private function login(User $user): User
-    {
-        $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
-        session([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
-
-        return $user;
-    }
-
-    /** @return list<array<string, mixed>> Einträge des Zugriffsprotokolls: Aktion und Angaben */
-    private function entries(): array
-    {
-        return DB::table('security_events')->where('action', 'like', 'access.decision.%')->orderBy('id')->get()
-            ->map(fn (object $row): array => ['action' => $row->action, ...(array) json_decode((string) $row->details, true)])->all();
     }
 
     public function test_ab_werk_und_beim_vorbereiten_gelten_die_heutigen_rollen(): void
@@ -338,6 +285,8 @@ final class RoleModelTest extends TestCase
     {
         $this->switchOn();
         $user = $this->login($this->account('administration.pupils'));
+        $this->assertSame(['Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).'], RoleModel::blockers());
+        config(['registry.accounts.school_head_email' => 'schulleitung@schule.example']);
         $this->assertSame([], RoleModel::blockers());
         app()->detectEnvironment(fn (): string => 'production');
         $this->assertSame(['In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.'], RoleModel::blockers());

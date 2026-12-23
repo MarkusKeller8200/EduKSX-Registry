@@ -10,12 +10,14 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Transition\Export\EscolaImportFile;
+use EduKSX\Core\Access\AccessAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -26,7 +28,7 @@ use Tests\TestCase;
  */
 final class EscolaImportFileTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     private const REMARK = 'ERFUNDENE-BEMERKUNG-NICHT-EXPORTIEREN';
 
@@ -164,6 +166,31 @@ final class EscolaImportFileTest extends TestCase
         $this->get($this->url('escola'))->assertForbidden();
         $this->get($this->url('cmi'))->assertForbidden();
         $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
+    }
+
+    /** Neues Rollenmodell (#322, Auflage 1354): jede Datei steht im Protokoll, ohne Protokoll gibt es keine. */
+    public function test_neues_rollenmodell_dateien_nur_mit_protokoll(): void
+    {
+        $this->switchOn();
+        $this->login($this->account('administration.pupils_head'));
+        $urls = [$this->url('escola'), $this->url('cmi'), '/verwaltung/einschulungen/'.$this->round->id.'/export/einteilung.csv'];
+        foreach ($urls as $url) {
+            DB::table('security_events')->delete();
+            $this->get($url)->assertOk();
+            $rights = array_column($this->entries(), 'ability');
+            $this->assertContains('transition_students.export', $rights, $url);
+            $this->assertSame(str_contains($url, '-import'), in_array('transition_students.export_protected', $rights, true), $url);
+        }
+        AccessAudit::using(function (): void {
+            throw new \RuntimeException('nicht schreibbar');
+        });
+        try {
+            foreach ($urls as $url) {
+                $this->get($url)->assertForbidden();
+            }
+        } finally {
+            AccessAudit::using(null);
+        }
     }
 
     public function test_erst_nach_abschluss_der_klasseneinteilung(): void

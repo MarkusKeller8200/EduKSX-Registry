@@ -15,10 +15,14 @@ use Illuminate\Support\Facades\Gate;
  *   angemeldeten Person steht weiter das Gate.
  * - Ein gesperrtes Konto hat keine Rechte (M7).
  *
- * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen bis Paket 4 aus users.role.
+ * Rechte liefert {@see RoleModel}. Die Funktionen (Schulleitung, Primar-Verwaltung …) kommen bis Paket 4b aus users.role.
  */
 final class AccountRights
 {
+    public const NOT_LOGGED = 'Der Zugriff lässt sich zurzeit nicht festhalten. Bitte später erneut versuchen.';
+
+    private const PROTECTED = 'transition_students.read_protected';
+
     private const SCHOOL_HEAD = 'school_head';
 
     /** Hat dieses Konto das Recht? */
@@ -49,6 +53,34 @@ final class AccountRights
     public static function grantedFor(User $user, string $ability, array $records): bool
     {
         return self::has($user, $ability) && RoleModel::allowsRecords($user, $ability, $records);
+    }
+
+    /**
+     * Wie {@see granted()} bzw. mit Datensätzen {@see grantedFor()}, für Ausgaben, die vollständig sein müssen: Hat die Person das
+     * Recht und lässt sich der Zugriff nicht festhalten, bricht die Ausgabe ab, statt Angaben still wegzulassen (Auflage 1359).
+     *
+     * @param  list<string>|null  $records  IDs der Kinder bei einem Recht mit erhöhtem Schutz
+     */
+    public static function grantedOrFail(User $user, string $ability, ?array $records = null): bool
+    {
+        if (! self::has($user, $ability)) {
+            return false;
+        }
+        $allowed = $records === null ? Gate::forUser($user)->allows($ability) : RoleModel::allowsRecords($user, $ability, $records);
+        abort_unless($allowed, 503, self::NOT_LOGGED);
+
+        return true;
+    }
+
+    /**
+     * Unterschriebenes oder eingescanntes Formular: Es zeigt Nationalität und Erstsprache, darum gilt zusätzlich deren Recht (1357).
+     */
+    public static function authorizeSignedForm(User $user, string $studentId): void
+    {
+        if (! self::grantedOrFail($user, self::PROTECTED, [$studentId])) {
+            RoleModel::allowsRecords($user, self::PROTECTED, [$studentId]);   // gezielter Zugriff: Ablehnung steht im Protokoll
+            abort(403);
+        }
     }
 
     /**

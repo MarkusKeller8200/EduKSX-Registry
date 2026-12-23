@@ -9,6 +9,7 @@ use App\Escola\EscolaClient;
 use App\Escola\EscolaRoundProgress;
 use App\Escola\EscolaSession;
 use App\Escola\EscolaTransfers;
+use App\Escola\FormRightMissingException;
 use App\Http\Controllers\Controller;
 use App\Models\SignedDocument;
 use App\Models\TransitionRound;
@@ -259,6 +260,8 @@ class EscolaBatchController extends Controller
         }
         try {
             $run = $this->transfers->run($token, $student, $this->user($request), $phase === EscolaBatch::PHASE_DRY_RUN, $state['id']);
+        } catch (FormRightMissingException) {
+            return $this->outcome($request, $state, $student, $phase, 'skipped', 'form_right_missing');
         } catch (InvalidArgumentException) {
             // Zuordnung oder Dokumente inzwischen geändert
             return $this->outcome($request, $state, $student, $phase, 'skipped', 'no_documents');

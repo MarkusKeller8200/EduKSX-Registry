@@ -61,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         RoleModel::apply();   // vor den Routen und dem Zeitplan des Core
+        IdentConnection::dropInvalid();
         $this->app->bind(RoleTakeoverSource::class, RoleTakeover::class);   // eduksx:rollen-uebernehmen (#322 M10)
 
         // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit
@@ -144,6 +145,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());
+        DataClasses::define(RegistryDataClasses::missingInCore());
 
         // Escola (#17): eigene Grenzen je Konto – Anmeldung und Code bzw. übrige Schritte (nicht mit anderen Routen geteilt)
         // Demo-Einstieg (#162, #240, Auflage 827): je IP 5 je Minute und 20 je Tag, für die ganze Instanz 300 je Stunde

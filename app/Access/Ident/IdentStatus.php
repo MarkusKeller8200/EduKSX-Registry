@@ -45,6 +45,9 @@ final class IdentStatus
     /** @return array{status: 'ok'|'warning'|'error', text: string} */
     private static function login(bool $on): array
     {
+        if (config(IdentConnection::INVALID) === true) {
+            return self::error('Ungültig eingerichtet und darum ausgeschaltet: Aussteller (https-Adresse) und Client-ID prüfen.');
+        }
         if (! $on) {
             return count(Organization::tenants()) > 1 ? self::ok('ausgeschaltet; mit mehreren Schulen in einer Datenbank nicht möglich') : self::ok('ausgeschaltet');
         }

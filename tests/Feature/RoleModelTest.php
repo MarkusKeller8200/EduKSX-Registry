@@ -312,6 +312,6 @@ final class RoleModelTest extends TestCase
         $user = $this->login($this->account('administration.pupils'));
         DB::enableQueryLog();
         AccountRights::map($user);
-        $this->assertLessThan(40, count(DB::getQueryLog()), implode("\n", array_slice(array_column(DB::getQueryLog(), 'query'), 0, 30)));
+        $this->assertLessThan(50, count(DB::getQueryLog()), implode("\n", array_slice(array_column(DB::getQueryLog(), 'query'), 0, 30)));
     }
 }

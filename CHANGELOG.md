@@ -96,6 +96,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **`eduksx/core` 0.12.0-beta.2 (#432):** Voraussetzung für Rollen aus EduKSX-Ident. Zwei Migrationen
+  (`2026_12_23_000100_add_source…`, `2026_12_23_000200_add_dormancy…`) trennen den Sperrstand nach Herkunft und bereiten
+  ruhende Zuweisungen vor; sie müssen mit dem Update laufen. Für die Bedienung ändert sich nichts. Nach dem Update geht es
+  nicht auf ein älteres Image zurück, nur mit der Sicherung davor.
 - **`eduksx/core` 0.11.0 (#420):** Zwei neue Migrationen für das Sicherheitsprotokoll
   (`2026_12_21_000200_add_ref_salts_to_security_events`, `2026_12_22_000100_complete_security_log_columns`), dazu die
   angepassten Fassungen von `2026_12_18_000500` und `000800`; bestehende Einträge und ihre Kette bleiben gleich. Wird ein

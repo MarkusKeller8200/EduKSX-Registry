@@ -377,6 +377,21 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
 | Anderes | Rückweg wie oben |
 
+## Update auf `eduksx/core` 0.12.0-beta.2 (#432)
+
+Status: Im Test.
+
+Die Migrationen `2026_12_23_000100_add_source_to_access_state_tables` und
+`2026_12_23_000200_add_dormancy_to_access_assignments` laufen beim Start des Containers. Weitere Schritte braucht es nicht.
+Zurück auf ein älteres Image geht es danach nur mit der Sicherung von vor dem Update: Der Sperrstand hat neue Schlüssel.
+Danach sofort `registry:loeschfristen` ausführen und Kontosperren, Kontolöschungen, gelöste Verknüpfungen und entzogene
+Zuweisungen seit der Sicherung nachführen.
+
+Bis #432 nicht verwenden: `eduksx:sperre-aufheben` (umgeht «Konto zuerst entsperren») und `eduksx:ruheregister` mit
+`--alles-ruhen` (legt alle lokalen Zuweisungen still, auch ohne Ident).
+
+Eine fertige Version der Registry erst veröffentlichen, wenn Core 0.12.0 fertig ist.
+
 ## Update auf `eduksx/core` 0.11.0 (#420)
 
 Status: Im Test.
@@ -408,6 +423,7 @@ ausserhalb von test 1335 und 1336 (Testliste #442 abgehakt) und 1377 (`docs/DATE
    `EDUKSX_FEDERATION_IDENT_SECRET`. Das Geheimnis trägt Projektverantwortliche:r selbst ein.
 3. Ident als Absender der Ereignisse eintragen: `EDUKSX_EVENTS_KEYS`, `EDUKSX_EVENTS_SOURCES`; abonniert sind nur
    `ident.user.disabled` und `ident.user.deleted`, Adresse `https://<adresse>/api/v1/platform-events`.
+   `ident.access.changed` bis #432 nicht abonnieren: Eine Sperre daraus liesse sich in der Registry nicht aufheben (1379).
 4. Administration › Einstellungen › System, Abschnitt «EduKSX-Ident»: beide Zeilen «eingeschaltet».
 5. Im Protokoll des vorgelagerten Proxys prüfen, dass `/anmelden/extern/ident/rueck` ohne Abfrage steht.
 

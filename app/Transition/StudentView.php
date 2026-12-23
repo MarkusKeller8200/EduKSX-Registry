@@ -65,11 +65,10 @@ final class StudentView
 
         // ohne Rückseite K4 in der Einschulung (#124, M6, Entscheid B, Auflage 338) bzw. ohne «erforderlich» (Z7, #202):
         // Schlüssel fehlt ganz
-        if (SchoolModel::specialNeedsRequiredFor($student) && AccountRights::has($user, 'transition_students.read_special_needs')) {
+        if (SchoolModel::specialNeedsRequiredFor($student) && AccountRights::granted($user, 'transition_students.read_special_needs')) {
             $form = $student->form;
             // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16, Auflage 37)
-            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)
-                && AccountRights::granted($user, 'transition_students.read_special_needs')) {
+            if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)) {
                 $view['special_needs'] = [
                     'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
                         'type' => MeasureType::tryFrom($m->measure_type)?->label() ?? $m->measure_type,

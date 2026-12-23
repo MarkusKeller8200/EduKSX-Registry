@@ -307,7 +307,10 @@ class PlacementWishController extends Controller
      */
     private function assertVisible(Request $request, PlacementWish $wish): bool
     {
-        $sensitive = AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
+        // Wunsch mit heikler Angabe: gezielter Zugriff, eine Ablehnung steht im Protokoll (#322)
+        $sensitive = $wish->isNegative() || $wish->content !== null
+            ? $this->user($request)->can('placement_decisions.read_sensitive')
+            : AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
         if ($wish->isNegative() && ! $sensitive) {
             abort(404);
         }

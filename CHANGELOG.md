@@ -55,7 +55,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   jeder Zugriff auf heikle Angaben im Sicherheitsprotokoll. Es startet erst mit dem Umschalten (Paket 4), bis dahin gelten
   in jeder Stellung die bisherigen Rollen. Nationalität und Erstsprache haben ein eigenes Recht, die Importdateien für CMI
   und Escola verlangen eigene Rechte für besondere Angaben, Nationalität und Erstsprache. Wer was darf, ändert sich nicht.
-  Auflagen 1351, 1354–1356.
+  Auflagen 1351, 1354–1359.
 - **Eine Demo statt Schulungs-Instanz (#242, KONZEPT-ADMIN AD29):** `registry-demo.eduksx.ch` ersetzt
   `registry-schulung` und `registry-demo-test`. Demo-Modus und geführter Rundgang bleiben gleich, am Code ändert sich
   nichts. Ablauf in `DEPLOY.md`.

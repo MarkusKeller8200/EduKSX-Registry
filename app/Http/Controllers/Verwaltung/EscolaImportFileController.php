@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
-use App\Access\AccountRights;
+use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
@@ -26,14 +26,14 @@ class EscolaImportFileController extends Controller
     public function __invoke(Request $request, TransitionRound $round, string $format): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($user instanceof User && AccountRights::has($user, 'transition_students.export_protected'), 403);
+        abort_unless($user instanceof User, 403);
         abort_unless(in_array($format, EscolaImportFile::FORMATS, true), 404);
         abort_unless(EscolaImportFile::available($round), 409, 'Die Klasseneinteilung ist noch nicht abgeschlossen.');
 
         $rows = EscolaImportFile::rows($round, $format);
         $ids = array_map(fn (array $r): string => $r['student']->id, $rows);
         // Nationalität und Erstsprache (Auflage 1351): Das Protokoll nennt die Kinder
-        abort_unless($ids === [] || AccountRights::grantedFor($user, 'transition_students.export_protected', $ids), 403);
+        abort_unless($ids === [] || RoleModel::allowsRecords($user, 'transition_students.export_protected', $ids), 403);
         ReadLog::placementDecisions('export', $ids, $round->id);
         ReadLog::classAssignments('export', $ids, $round->id);
         ReadLog::socialSecurityNumbers('export', $ids, $round->id);

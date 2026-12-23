@@ -253,12 +253,12 @@ final class SubjectAccessReport
     /** @var array<string, bool> Lauf des Lösch-Jobs seit der Fälligkeit (UTC) */
     private array $runCache = [];
 
+    /** @var array<string, bool> Antworten des Gates in dieser Auskunft */
+    private array $granted = [];
+
     /**
      * @param  string  $requester  student, guardian_1 oder guardian_2
      */
-    /** @var array<string, bool> */
-    private array $granted = [];
-
     private function __construct(
         private readonly User $user,
         private readonly ?TransitionStudent $student,

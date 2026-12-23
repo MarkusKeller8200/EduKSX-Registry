@@ -5,14 +5,18 @@ namespace Tests\Feature;
 use App\Access\AccountRights;
 use App\Access\RoleModel;
 use App\Auth\TwoFactor;
+use App\Models\PlacementWish;
+use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Process\WishKind;
 use App\Transition\StudentView;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -233,6 +237,51 @@ final class RoleModelTest extends TestCase
         $this->assertTrue(Gate::forUser($user)->allows('transition_rounds.read'));
         $this->assertFalse(Gate::forUser($user)->allows('transition_students.read_ahv_sensitive'));
         $this->assertFalse(AccountRights::grantedFor($user, 'transition_students.read_protected', [(string) Str::uuid7()]));
+    }
+
+    /** Schon dass eine Rückseite nötig ist, bleibt ohne Protokoll verborgen (Auflage 632). */
+    public function test_ohne_protokoll_kein_hinweis_auf_die_rueckseite(): void
+    {
+        $this->switchOn();
+        $user = $this->login($this->account('administration.special_needs'));
+        $student = TransitionStudent::factory()->create();
+        (new TransitionForm)->forceFill(['transition_student_id' => $student->id, 'special_needs_required' => true])->save();
+        $this->assertArrayHasKey('special_needs', StudentView::forUser($user, $student));
+        AccessAudit::using(function (): void {
+            throw new \RuntimeException('nicht schreibbar');
+        });
+        $this->assertArrayNotHasKey('special_needs', StudentView::forUser($user, $student));
+    }
+
+    public function test_unlesbarer_vermerk_gibt_niemandem_rechte(): void
+    {
+        $this->switchOn();
+        $user = $this->login($this->account('administration.pupils', 'org_admin'));
+        $admin = User::factory()->role('admin')->withTwoFactor()->create();
+        app()->forgetScopedInstances();
+        DB::listen(function (QueryExecuted $query): void {
+            if (in_array(RoleModel::SINCE, $query->bindings, true)) {
+                throw new \RuntimeException('Tabelle nicht lesbar');
+            }
+        });
+        $this->assertNotContains(true, AccountRights::map($user));
+        $this->assertNotContains(true, AccountRights::map($admin));
+        $this->assertFalse(Gate::forUser($user)->allows('transition_rounds.read'));
+        $this->assertFalse(Gate::forUser($admin)->allows('transition_rounds.read'));
+    }
+
+    /** Ein gezielter Zugriff ohne Recht ist eine Ablehnung und steht im Protokoll. */
+    public function test_gezielter_zugriff_ohne_recht_wird_protokolliert(): void
+    {
+        $this->switchOn();
+        $student = TransitionStudent::factory()->create();
+        $wish = new PlacementWish;
+        $wish->forceFill(['transition_student_id' => $student->id, 'kind' => WishKind::NotWithStudent->value, 'source' => PlacementWish::SOURCE_SCHOOL,
+            'target_student_id' => TransitionStudent::factory()->create(['transition_class_id' => $student->transition_class_id])->id])->save();
+        $this->login($this->account('administration.pupils'));
+        $this->delete('/verwaltung/wuensche/'.$wish->id)->assertNotFound();
+        $denied = array_filter($this->entries(), fn (array $entry): bool => $entry['action'] === 'access.decision.denied');
+        $this->assertSame(['placement_decisions.read_sensitive'], array_column($denied, 'ability'));
     }
 
     public function test_gesperrt_oder_entzogen_wirkt_sofort(): void

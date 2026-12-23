@@ -54,7 +54,13 @@ final class RoleModel
     /** Referenz für die Anzeige eines Rechts mit erhöhtem Schutz ohne bestimmten Datensatz; steht nie im Protokoll. */
     private const NO_RECORD = '00000000-0000-7000-8000-000000000000';
 
-    private const MEMO = 'registry.role_model.active';
+    private const MEMO = 'registry.role_model.state';
+
+    private const BEFORE = 'nicht umgeschaltet';
+
+    private const SWITCHED = 'umgeschaltet';
+
+    private const UNREADABLE = 'nicht lesbar';
 
     /** @var array<string, list<string>> heutige Rolle → Rechte, aufgelöst */
     private static array $today = [];
@@ -75,7 +81,7 @@ final class RoleModel
             config(['eduksx.access' => config('access.core')]);
         }
         app()->forgetScopedInstances();
-        app()->scoped(self::MEMO, fn (): bool => self::switched());
+        app()->scoped(self::MEMO, fn (): string => self::state());
     }
 
     /** Gates für alle Rechte und das Zugriffsprotokoll anmelden. Im `boot()`. */
@@ -87,10 +93,10 @@ final class RoleModel
         }
     }
 
-    /** Gelten die Zuweisungen des Core? */
+    /** Gelten die Zuweisungen des Core? Auch wahr, wenn der Vermerk nicht lesbar ist: Dann hat niemand Rechte (R34). */
     public static function active(): bool
     {
-        return self::stage() === self::ON && app(self::MEMO) === true;
+        return self::stage() === self::ON && app(self::MEMO) !== self::BEFORE;
     }
 
     /** @return list<string> alle Rechte der Registry */
@@ -203,6 +209,7 @@ final class RoleModel
     {
         return array_values(array_filter([
             AccessManifest::problems((array) config('access.core')) !== [] ? 'Das Berechtigungsmanifest ist ungültig.' : null,
+            ! AccessState::enabled() ? 'Der Sperrstand des Core ist ausgeschaltet.' : null,
             AccessState::localUnconfirmed() ? 'In Produktion fehlt EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true.' : null,
             ! SecurityLog::installed() ? 'Das Sicherheitsprotokoll ist nicht eingerichtet.' : null,
         ]));
@@ -264,7 +271,7 @@ final class RoleModel
 
     private static function eligible(User $user): bool
     {
-        return $user->isActive() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
+        return app(self::MEMO) === self::SWITCHED && $user->isActive() && $user->organization_id === Organization::id() && (! $user->is_test_persona || TestMode::enabled());
     }
 
     /**
@@ -309,15 +316,15 @@ final class RoleModel
         return $at > 0 ? $at : null;
     }
 
-    /** Vermerk lesen. Schlägt das fehl, gilt das neue Modell: Es verweigert, statt frühere Rechte zurückzugeben. */
-    private static function switched(): bool
+    /** Vermerk lesen. Schlägt das fehl, gilt weder das eine noch das andere Modell: Niemand hat Rechte. */
+    private static function state(): string
     {
         try {
-            return DB::table('settings')->where('key', self::SINCE)->exists();
+            return DB::table('settings')->where('key', self::SINCE)->exists() ? self::SWITCHED : self::BEFORE;
         } catch (Throwable $e) {
             report($e);
 
-            return true;
+            return self::UNREADABLE;
         }
     }
 }

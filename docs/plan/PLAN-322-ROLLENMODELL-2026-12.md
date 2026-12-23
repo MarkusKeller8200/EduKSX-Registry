@@ -28,15 +28,15 @@ Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident k
 
 | Nr. | Punkt | Vorschlag | Status |
 | --- | --- | --- | --- |
-| M1 | Schalter mit drei Stellungen | `REGISTRY_ACCESS_CORE`: **aus** (Werk): heutiges Modell. **Vorbereiten:** Es gelten weiter die heutigen Rechte, der Core kennt aber schon das neue Manifest; Freigabe und Zuweisungen sind möglich und wirken noch nicht. **Ein:** nur das neue Modell. Ohne die mittlere Stellung hielte der Core heikle Funktionen für normal und liesse sie ohne zweite Person zu. Die heutige Matrix zieht dafür an einen eigenen Ort | Offen |
+| M1 | Schalter mit drei Stellungen | `REGISTRY_ACCESS_CORE`: **aus** (Werk): heutiges Modell. **Vorbereiten:** Es gelten weiter die heutigen Rechte, der Core kennt aber schon das neue Manifest; Freigabe und Zuweisungen sind möglich und wirken noch nicht. **Ein:** nur das neue Modell. Ohne die mittlere Stellung hielte der Core heikle Funktionen für normal und liesse sie ohne zweite Person zu. Die heutige Matrix zieht dafür an einen eigenen Ort. Umgesetzt in `App\Access\RoleModel`; «ein» ohne den Vermerk des Umschalt-Befehls wirkt wie «vorbereiten» | Im Test |
 | M2 | Modus | `organization`. Rechte der Plattform gibt es in der Registry nicht | Im Test |
 | M3 | Namen der Rechte | bleiben, die Eigenschaften kommen dazu (Abschnitt 3). Neu sind `transition_students.read_protected` und `transition_students.export_ahv_sensitive`, umbenannt ist nur das Recht für die AHV-Nummer. `administration.access` bleibt als abgeleitete Prüfung ausserhalb des Manifests: Die Administration öffnet, wer eine ihrer Seiten darf. Zahlen zu Klassen und Kindern auf der Übersicht verlangen ein Fachrecht. `roles.confirm` ersetzen die Rechte des Core | In Arbeit |
 | M4 | Rollen im Modul | Jede nennt ihre Rechte einzeln, keine baut auf einer anderen auf; kein Recht ist vererbbar (Abschnitt 4) | Im Test |
-| M5 | Frische Bestätigung | Bleibt Sache der Route wie heute (10 Minuten); im Manifest steht kein `step_up`. Sonst käme «Kein Zugriff» statt des Wegs zur Bestätigung. Zweiter Faktor bei jeder Anmeldung bleibt Pflicht. Mit #432 neu beurteilen | Offen |
-| M6 | Heikle Rechte | `sensitive`: Vergabe nur zu zweit, nicht delegierbar, jeder Zugriff protokolliert, bei veraltetem Stand verweigert. Protokolliert wird nur ein echter Zugriff. Prüfungen für Menü und Knöpfe laufen still und einmal je Anfrage (Core #431); getrennt seit Paket 2 | In Arbeit |
-| M7 | Konto aktiv | Ein gesperrtes Konto und eine Testperson ausserhalb des Testmodus haben keine Rechte, auch mit gültiger Zuweisung. In `AccountRights` gilt es schon | In Arbeit |
+| M5 | Frische Bestätigung | Bleibt Sache der Route wie heute (10 Minuten); im Manifest steht kein `step_up`. Sonst käme «Kein Zugriff» statt des Wegs zur Bestätigung. Zweiter Faktor bei jeder Anmeldung bleibt Pflicht. Mit #432 neu beurteilen. Ausnahme: `transition_students.export_protected`, weil der Core für jeden Export mit erhöhtem Schutz `step_up` verlangt; die Route führt vorher zur Bestätigung | Im Test |
+| M6 | Heikle Rechte | `sensitive`: Vergabe nur zu zweit, nicht delegierbar, jeder Zugriff protokolliert, bei veraltetem Stand verweigert. Protokolliert wird nur ein echter Zugriff. Prüfungen für Menü und Knöpfe laufen still und einmal je Anfrage (Core #431); getrennt seit Paket 2. Beim Aufbau einer Seite zählt derselbe Zugriff einmal; fehlt ein Recht nur für einen Teil der Seite, entsteht kein Eintrag | Im Test |
+| M7 | Konto aktiv | Ein gesperrtes Konto und eine Testperson ausserhalb des Testmodus haben keine Rechte, auch mit gültiger Zuweisung. In `AccountRights` gilt es schon | Im Test |
 | M8 | Prüfungen zu anderen Personen | Eine einzige Stelle beantwortet still und ohne Sitzung: «Wer hat diese Funktion?», «Hat dieses Konto das Recht?», «Ist das Konto geschützt?». Die rund 40 Stellen, die heute `users.role` lesen, und alle Prüfungen für fremde Konten gehen darüber. Das Gate gilt nur für die angemeldete Person. Umgesetzt in `AccountRights` (Paket 2); wer Rollen vergibt oder entzieht, liest `users.role` bis Paket 4 weiter | Im Test |
-| M9 | Letztes Konto | Der letzte Organisations-Admin lässt sich nicht entziehen. Sperren geht sofort und wird gemeldet (Core E69) | Offen |
+| M9 | Letztes Konto | Der letzte Organisations-Admin lässt sich nicht entziehen. Sperren geht sofort und wird gemeldet (Core E69) | Im Test |
 | M10 | Übernahme | Nichts wird still übernommen (E83). Ein Befehl legt Vorschläge an, der Organisations-Admin bestätigt jeden einzeln, bei heiklen Funktionen dazu eine zweite Person. «Administration» ergibt drei Vorschläge. Bei «Sonderpädagogik» und «Lesen» wählt die Schule die Funktion je Person. Auch ein Organisations-Admin aus der Einrichtung des Halts erhält die Benutzerverwaltung erst nach neuer Bestätigung (1325) | Offen |
 | M11 | Umschalten | Reihenfolge: vorbereiten, Manifest freigeben (Datenverantwortung und eine zweite Person), Vorschläge bestätigen, Prüfung, umschalten. Die Prüfung verlangt: Manifest freigegeben, jedes aktive Konto mit bestätigter Zuweisung oder ausdrücklich ohne, mindestens drei Personen für die Vergabe (zwei Organisations-Admins und eine weitere genehmigende, z. B. das Präsidium), niemand mit mehr Rechten als vorher. Ausnahmen nennt der Bericht einzeln | Offen |
 | M12 | Rückweg | Schalter zurück auf «aus». Eine heutige Rolle gilt dann nur, wenn alle daraus entstandenen Zuweisungen bestätigt und noch wirksam sind; sonst hat das Konto keine Rechte, ebenso «Auskunft». Seither angelegte Konten haben keine (1327) | Offen |
@@ -48,7 +48,7 @@ Fachrechte sind getrennt, eine Person kann mehrere Funktionen haben, und Ident k
 | M18 | Befehle | `registry:konto` und `registry:auskunft-rolle` legen bei eingeschaltetem Modell keine Rolle mehr an, sondern verweisen auf `eduksx:erster-admin` und die Seite «Zuweisungen» | Offen |
 | M19 | Heutiger Schutz | Auftragsnummer, Mail an Person und Schulleitung, keine Bestätigung durch kürzlich Ernannte oder selbst angelegte Konten, 24 Stunden Schutz nach einem Entzug und kein Zurücksetzen geschützter Konten durch die Benutzerverwaltung bleiben erhalten (84, 85, 928, 1328) | Offen |
 | M20 | Primar-Konten | Zuweisung durch den Organisations-Admin, mit Grundlage und Enddatum (höchstens bis Ende Schuljahr) und Prüfung der Gemeinde. Einladen und Erfassen allein geben keine Rechte (1326) | Offen |
-| M21 | Produktion | Fehlt die Bestätigung des lokalen Betriebs (`EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION`) oder das Protokoll, startet das neue Modell nicht; die Prüfung vor dem Umschalten nennt den Grund | Offen |
+| M21 | Produktion | Fehlt die Bestätigung des lokalen Betriebs (`EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION`) oder das Protokoll, startet das neue Modell nicht; die Prüfung vor dem Umschalten nennt den Grund. Umgesetzt in `RoleModel::blockers()`, sichtbar unter Administration › System | Im Test |
 
 ## 3. Eigenschaften der Rechte
 
@@ -85,6 +85,16 @@ die heute `read_personal` hat.
 | AHV-Nummer | `transition_students.read_ahv` heisst neu `transition_students.read_ahv_sensitive` (DB-Standard SE1), schon im heutigen Modell; Rollen unverändert | Im Test |
 | Importdateien für CMI und Escola | verlangen zusätzlich `transition_students.export_ahv_sensitive`, weil sie die AHV-Nummer enthalten (SE1); dieselbe Rolle wie der Export | Im Test |
 | Primar-Rechte | Zuweisung nur mit Enddatum (`expiry_required`) | Im Test |
+
+**Festgelegt in Paket 3:**
+
+| Punkt | Festlegung | Status |
+| --- | --- | --- |
+| Nationalität und Erstsprache | Das Recht `transition_students.read_protected` gilt schon im heutigen Modell, für dieselben Rollen wie `read_personal`. Der Nachweis des Bedarfs bleibt offen (1349) | Im Test |
+| Importdateien für CMI und Escola | verlangen zusätzlich `transition_students.export_special_details` (besondere Angaben) und `transition_students.export_protected` (Nationalität, Erstsprache); dieselbe Rolle wie der Export (1351) | Im Test |
+| Datensätze im Protokoll | Bei erhöhtem Schutz nennt der Eintrag die Kinder, höchstens 100 je Eintrag; grössere Exporte ergeben mehrere Einträge | Im Test |
+| `roles.confirm` und `administration.access` | im neuen Modell nicht im Manifest: Genehmigung des Core bzw. abgeleitet aus den Rechten, die eine Seite der Administration öffnen | Im Test |
+| Angaben der Technik auf Übersicht, System und Mail-Protokoll (1330) | mit Paket 4, blockierend vor dem Umschalten | Offen |
 
 ## 4. Rollen und Vorlage der Zuordnung
 
@@ -128,7 +138,7 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 | --- | --- | --- | --- |
 | 1 | Manifest und Rollen, heutige Matrix herauslösen, Test «heute gegen neu» je Rolle und Recht; keine Wirkung. `config/access/core.php` (neu), `config/access/today.php` (heute) | PR 429 gemergt | Im Test |
 | 2 | Stille Prüfung und Umbau der Stellen ohne Sitzung, noch mit dem heutigen Modell (M3, M8): `App\Access\AccountRights` | 1 | Im Test |
-| 3 | Neue Rechte, Zugriffsprotokoll, Stellung «vorbereiten» (M1, M5–M7, M9, M21) | 2; veröffentlichter Core mit #379 und #431 | Offen |
+| 3 | Neue Rechte, Zugriffsprotokoll, Stellung «vorbereiten» (M1, M5–M7, M9, M21) | 2; veröffentlichter Core mit #379 und #431 | Im Test |
 | 4 | Freigabe, Vorschläge, Seiten, Prüfung, Umschalten, Rückweg, Primar-Konten, Befehle, Testpersonen, Mail zu Überprüfungen (M10–M20) | 3, #425 | Offen |
 | 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener Plan, weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
 | 6 | Heutiges Modell entfernen (`users.role`, `role_requests`, `Abilities`) | 4 auf prod erprobt | Offen |

@@ -91,6 +91,11 @@ return [
         'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola herunterladen (mit besonderen Angaben)', 'privileged'),
         // Die Importdateien enthalten auch die AHV-Nummer und verlangen darum zusätzlich dieses Recht (SE1)
         'transition_students.export_ahv_sensitive' => $sensitive('AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'privileged'),
+        'transition_students.export_special_details' => $sensitive('Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'privileged'),
+        // «step_up» verlangt der Core für jeden Export mit erhöhtem Schutz (E77 d); die Route hat die Bestätigung schon geprüft
+        'transition_students.export_protected' => $right('Nationalität und Erstsprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
+            'audit' => true, 'elevated' => true, 'step_up' => true, 'base_ability' => 'transition_students.read_protected',
+        ]),
         'escola_transfers.write' => $sensitive('Signierte Dokumente ins Escola-Dossier übertragen (mit Rückseite)', 'privileged'),
         'statistics.read_sensitive' => $sensitive('Statistik mit Verteilung der Abteilungen lesen', 'privileged'),
 
@@ -122,7 +127,7 @@ return [
             ...$editor,
             'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
-            'transition_students.export', 'transition_students.export_ahv_sensitive', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
+            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'parent_access.write', 'parent_reports.write',
         ],
         'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],

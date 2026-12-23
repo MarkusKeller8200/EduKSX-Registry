@@ -19,7 +19,6 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -55,7 +54,7 @@ class SubjectAccessController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $user = $this->user($request);
-        $personal = Gate::forUser($user)->allows('transition_students.read_personal');
+        $personal = AccountRights::granted($user, 'transition_students.read_personal');
         $guardians = $student->guardians()->orderBy('position')->get(['id', 'position', 'relationship_type'])
             ->map(fn (TransitionGuardian $g): array => [
                 'position' => $g->position,

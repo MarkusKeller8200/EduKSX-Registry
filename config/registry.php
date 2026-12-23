@@ -3,6 +3,9 @@
 // Einstellungen des Moduls registry (ausser eduksx/core). Übertritt Primar → Sek: docs/KONZEPT-UEBERTRITT.md.
 
 return [
+    // Rollenmodell aus dem Core (#322): aus, vorbereiten oder ein (App\Access\RoleModel)
+    'access_core' => (string) env('REGISTRY_ACCESS_CORE', 'aus'),
+
     /*
     | Organisation (Mandant), der alle Daten gehören (DB-Standard: organization_id in jeder Tabelle). Etappe 1 kennt
     | genau eine Organisation, die Sekundarschule; die UUID kommt aus der Umgebung. Der feste Vorgabewert gilt nur

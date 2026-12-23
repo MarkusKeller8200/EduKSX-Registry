@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -19,7 +20,6 @@ use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -48,8 +48,8 @@ class PlacementWishController extends Controller
 
     public function index(Request $request, TransitionRound $round): Response
     {
-        $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
-        $hearings = $sensitive && Gate::forUser($this->user($request))->allows('placement_decisions.board_write');
+        $sensitive = AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
+        $hearings = $sensitive && AccountRights::granted($this->user($request), 'placement_decisions.board_write');
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
             ->with(['transitionClass', 'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass'])])
             ->orderBy('family_name')->orderBy('given_name')->get();
@@ -84,7 +84,7 @@ class PlacementWishController extends Controller
     public function store(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->assertEntering($student);
-        $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        $sensitive = AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
         $received = $request->validate($this->receivedRules());
         $values = PlacementWishes::validated($request->all(), $student, $sensitive);
         $wish = new PlacementWish;
@@ -176,11 +176,10 @@ class PlacementWishController extends Controller
      */
     public static function forStudent(User $user, TransitionStudent $student): ?array
     {
-        $gate = Gate::forUser($user);
-        if ($student->not_entering_at !== null || ! $gate->allows('placement_wishes.write')) {
+        if ($student->not_entering_at !== null || ! AccountRights::granted($user, 'placement_wishes.write')) {
             return null;
         }
-        $sensitive = $gate->allows('placement_decisions.read_sensitive');
+        $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
 
         return array_values($student->placementWishes()->visibleTo($sensitive)->with(['house', 'target.transitionClass'])->get()
             ->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->all());
@@ -308,7 +307,10 @@ class PlacementWishController extends Controller
      */
     private function assertVisible(Request $request, PlacementWish $wish): bool
     {
-        $sensitive = Gate::forUser($this->user($request))->allows('placement_decisions.read_sensitive');
+        // Wunsch mit heikler Angabe: gezielter Zugriff, eine Ablehnung steht im Protokoll (#322)
+        $sensitive = $wish->isNegative() || $wish->content !== null
+            ? $this->user($request)->can('placement_decisions.read_sensitive')
+            : AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
         if ($wish->isNegative() && ! $sensitive) {
             abort(404);
         }

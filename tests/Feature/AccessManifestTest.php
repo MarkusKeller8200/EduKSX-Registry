@@ -49,10 +49,6 @@ final class AccessManifestTest extends TestCase
         $new = $this->manifest()['roles'];
         foreach (self::SUCCESSORS as $role => $successors) {
             $expected = array_diff($today[$role], self::DROPPED);
-            // Nationalität und Erstsprache: bisher in read_personal, neu eigenes Recht für dieselben Rollen
-            if (in_array('transition_students.read_personal', $expected, true)) {
-                $expected[] = 'transition_students.read_protected';
-            }
             $actual = array_unique(array_merge(...array_map(fn (string $name): array => $new[$name], $successors)));
             $this->assertEqualsCanonicalizing(array_values($expected), array_values($actual), $role);
         }
@@ -60,8 +56,8 @@ final class AccessManifestTest extends TestCase
 
     public function test_heutige_und_neue_rechte_stimmen_ueberein(): void
     {
-        $today = array_diff(array_keys(Abilities::all()), self::DROPPED);
-        $this->assertEqualsCanonicalizing([...$today, 'transition_students.read_protected'], array_keys($this->manifest()['abilities']));
+        $today = array_values(array_diff(array_keys(Abilities::all()), self::DROPPED));
+        $this->assertEqualsCanonicalizing($today, array_keys($this->manifest()['abilities']));
         // was heute besonders schützenswert ist, bleibt es; dazu kommen zwei
         $sensitive = fn (array $abilities): array => array_keys(array_filter($abilities, fn (array $a): bool => ($a['sensitive'] ?? false) === true));
         $this->assertEqualsCanonicalizing(
@@ -81,7 +77,9 @@ final class AccessManifestTest extends TestCase
         }
         $with = fn (string $ability): array => array_keys(array_filter($roles, fn (array $granted): bool => in_array($ability, $granted, true)));
         $this->assertSame(['secretariat'], $with('transition_students.read_ahv_sensitive'));
-        $this->assertSame(['manager'], $with('transition_students.export_ahv_sensitive'));
+        foreach (['export_ahv_sensitive', 'export_special_details', 'export_protected'] as $export) {
+            $this->assertSame(['manager'], $with('transition_students.'.$export));
+        }
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         $this->assertNotContains('reader', array_merge(...array_values($functions)));
     }
@@ -116,10 +114,10 @@ final class AccessManifestTest extends TestCase
             'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
             'class_assignments.write', 'placement_decisions.board_write',
         ], $where('protection', 'normal'));
-        $this->assertSame(['transition_students.read_protected'], $where('elevated', true));
+        $this->assertSame(['transition_students.read_protected', 'transition_students.export_protected'], $where('elevated', true));
         $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected'], $where('audit', true));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected', 'transition_students.export_protected'], $where('audit', true));
         $this->assertSame($where('sensitive', true), $where('approval', true));
     }
 
@@ -129,7 +127,8 @@ final class AccessManifestTest extends TestCase
             $this->assertSame(['person'], $ability['actors'], $name);
             $this->assertFalse($ability['inheritable'], $name);
             $this->assertFalse($ability['delegable'], $name);
-            $this->assertFalse($ability['step_up'], $name.': frische Bestätigung prüft die Route (M5)');
+            // frische Bestätigung prüft die Route (M5); beim Export mit erhöhtem Schutz verlangt der Core sie auch im Manifest
+            $this->assertSame($name === 'transition_students.export_protected', $ability['step_up'], $name);
             $this->assertArrayNotHasKey('scope_action', $ability, $name.': kein Zugriff durch Dienste (#438)');
         }
     }

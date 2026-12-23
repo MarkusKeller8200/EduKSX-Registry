@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
@@ -21,7 +22,6 @@ use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -48,7 +48,7 @@ class ClassAssignmentController extends Controller
     public function index(Request $request, TransitionRound $round): Response
     {
         $user = $this->user($request);
-        $sensitive = Gate::forUser($user)->allows('placement_decisions.read_sensitive');
+        $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
         $students = ClassAssignmentOverview::students($round, [
             'transitionClass.school', 'municipality',
             'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass']),
@@ -198,8 +198,8 @@ class ClassAssignmentController extends Controller
     /** Übersicht je Schulhaus und Klasse (K4); Abteilungen und Restgrössen nur mit read_sensitive. */
     public function overview(Request $request, TransitionRound $round): Response
     {
-        $gate = Gate::forUser($this->user($request));
-        $sensitive = $gate->allows('placement_decisions.read_sensitive');
+        $user = $this->user($request);
+        $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
         if ($sensitive) {
             // Kinder nur einmal laden und entschlüsseln (Übersicht und Zahlen)
             $students = ClassAssignmentOverview::students($round);
@@ -228,7 +228,7 @@ class ClassAssignmentController extends Controller
             'divisions' => $overview['divisions'],
             'totals' => $totals,
             // Klassenlisten mit Namen nur mit beiden Rechten (Auflage 525)
-            'can_list' => $sensitive && $gate->allows('class_assignments.write'),
+            'can_list' => $sensitive && AccountRights::granted($user, 'class_assignments.write'),
         ]);
     }
 

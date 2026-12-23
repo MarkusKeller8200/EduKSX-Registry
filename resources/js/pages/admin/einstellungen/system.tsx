@@ -34,7 +34,7 @@ type Backups = {
     items: { date: string; size: number; status: string }[];
 };
 
-type IdentCheck = {
+type StatusCheck = {
     name: string;
     status: 'ok' | 'warning' | 'error';
     text: string;
@@ -102,6 +102,38 @@ function formatTime(value: string | null): string {
     });
 }
 
+/** Zustände: was in Ordnung ist als Liste, alles andere als Hinweis. */
+function CheckList({ checks }: { checks: StatusCheck[] }) {
+    return (
+        <>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                {checks
+                    .filter((check) => check.status === 'ok')
+                    .map((check) => (
+                        <div key={check.text} className="contents">
+                            <dt className="text-muted-foreground">
+                                {check.name}
+                            </dt>
+                            <dd>{check.text}</dd>
+                        </div>
+                    ))}
+            </dl>
+            {checks
+                .filter((check) => check.status !== 'ok')
+                .map((check) => (
+                    <Alert
+                        key={check.text}
+                        variant={
+                            check.status === 'error' ? 'destructive' : 'warning'
+                        }
+                    >
+                        <strong>{check.name}:</strong> {check.text}
+                    </Alert>
+                ))}
+        </>
+    );
+}
+
 /**
  * Administration › System (#63, KONZEPT-ADMIN AD11, AD13): Zustand, Warteschlange, Sicherungen nur als Liste (kein
  * Download, kein Wiederherstellen). Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation.
@@ -111,6 +143,7 @@ export default function SystemPage({
     queue,
     backups,
     ident,
+    roleModel,
     retention,
     canWrite,
 }: {
@@ -118,7 +151,9 @@ export default function SystemPage({
     queue: Queue;
     backups: Backups;
     /** Anbindung an EduKSX-Ident (#430): Zustand ohne Werte */
-    ident: IdentCheck[];
+    ident: StatusCheck[];
+    /** Rollenmodell aus dem Core (#322) */
+    roleModel: StatusCheck[];
     /** erst nach dem Laden der Seite (Inertia::defer) */
     retention?: Retention;
     canWrite: boolean;
@@ -252,37 +287,22 @@ export default function SystemPage({
                 description="Anmeldung bestehender Konten und Meldungen zu gesperrten oder gelöschten Konten."
                 columns={1}
             >
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                    {ident
-                        .filter((check) => check.status === 'ok')
-                        .map((check) => (
-                            <div key={check.name} className="contents">
-                                <dt className="text-muted-foreground">
-                                    {check.name}
-                                </dt>
-                                <dd>{check.text}</dd>
-                            </div>
-                        ))}
-                </dl>
-                {ident
-                    .filter((check) => check.status !== 'ok')
-                    .map((check) => (
-                        <Alert
-                            key={check.name}
-                            variant={
-                                check.status === 'error'
-                                    ? 'destructive'
-                                    : 'warning'
-                            }
-                        >
-                            <strong>{check.name}:</strong> {check.text}
-                        </Alert>
-                    ))}
+                <CheckList checks={ident} />
+            </PageSection>
+
+            <PageSection
+                id="rollenmodell"
+                number={5}
+                title="Rollen und Rechte"
+                description="Welches Rollenmodell gilt und was zum Umschalten fehlt."
+                columns={1}
+            >
+                <CheckList checks={roleModel} />
             </PageSection>
 
             <PageSection
                 id="loeschfristen"
-                number={5}
+                number={6}
                 title="Löschfristen – Vorschau"
                 description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
                 panel={false}

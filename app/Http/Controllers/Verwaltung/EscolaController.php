@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Escola\DryRunMarker;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
@@ -291,7 +292,7 @@ class EscolaController extends Controller
     public function undo(Request $request, EscolaTransfer $transfer): RedirectResponse
     {
         // Rückseite ohne Recht dafür: 404 ohne Hinweis (Z7, #202, Auflage 632)
-        abort_unless(in_array($transfer->document_kind, self::visibleKinds($request), true), 404);
+        abort_if($transfer->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! $this->user($request)->can('transition_students.read_special_needs'), 404);
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Datei in Escola gelöscht wird.']);
         $token = $this->session->token($request);
         if ($token === null) {
@@ -384,7 +385,7 @@ class EscolaController extends Controller
      */
     private static function visibleKinds(Request $request): array
     {
-        $withSpecialNeeds = $request->user()?->can('transition_students.read_special_needs') ?? false;
+        $withSpecialNeeds = AccountRights::granted($request->user(), 'transition_students.read_special_needs');
 
         return $withSpecialNeeds ? SignatureRequest::KINDS : [SignatureRequest::KIND_FORM, SignatureRequest::KIND_SECOND_DECISION];
     }

@@ -28,6 +28,8 @@ return [
         'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
         'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
         'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
+        // erhöhter Schutz (DB-Standard B2b, #322): eigenes Recht, dieselben Rollen wie read_personal
+        'transition_students.read_protected' => ['scope_action' => 'read', 'label' => 'Nationalität und Erstsprache lesen'],
         'transition_students.read_ahv_sensitive' => ['scope_action' => 'read', 'label' => 'AHV-Nummer lesen (K3)', 'sensitive' => true],
         'transition_students.read_special_needs' => ['scope_action' => 'read', 'label' => 'Sonderpädagogische Massnahmen lesen (K4)', 'sensitive' => true],
         // besondere Angaben der Gemeindeliste (K5, #159 Teil B): Konfession, ISR, Gesundheit, Ernährung; nur secretariat
@@ -77,6 +79,9 @@ return [
         'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola herunterladen (mit AHV und besonderen Angaben); nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
         // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), dieselbe Rolle wie der Export
         'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'sensitive' => true],
+        // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)
+        'transition_students.export_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'sensitive' => true],
+        'transition_students.export_protected' => ['scope_action' => 'admin', 'label' => 'Nationalität und Erstsprache in den Importdateien für CMI und Escola weitergeben'],
         // Lieferung der Listen durch die Primarschulgemeinden (#111, Entscheid Markus 2026-12-08): Einladen ist eine
         // Kontoänderung und verlangt einen frischen zweiten Faktor (Route, Auflage 252)
         'primary_offices.invite' => ['scope_action' => 'write', 'label' => 'Schulverwaltung einer Primarschulgemeinde einladen und erinnern'],
@@ -107,7 +112,7 @@ return [
     ],
     'roles' => [
         'reader' => ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'],
-        'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'signature_requests.write', 'career_events.write', 'primary_offices.invite',
+        'editor' => ['reader', 'transition_rounds.write', 'imports.write', 'invitations.write', 'transition_students.read_personal', 'transition_students.read_protected', 'signature_requests.write', 'career_events.write', 'primary_offices.invite',
             // Schulen erfassen (#158, Entscheid Markus 2026-12-09): Primarschulgemeinden pflegt auch die Schulverwaltung Sek
             'organizations.write'],
         // U15: admin (Verwaltung, Fachstelle ICT) ohne K3 und K4; «Administration» für die Importdateien CMI/Escola ist
@@ -119,14 +124,14 @@ return [
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read',
             'transition_students.mark_not_entering',
-            'transition_students.export', 'transition_students.export_ahv_sensitive',
+            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write',
             'parent_access.write', 'parent_reports.write',
         ],
         // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
         'school_head' => [
-            'reader', 'transition_students.read_personal', 'placement_decisions.read_sensitive',
+            'reader', 'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive',
             'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'placement_decisions.board_write',
             'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
             'career_events.read_sensitive',
@@ -135,7 +140,7 @@ return [
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write',
         ],
-        'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
+        'special_needs' => ['reader', 'transition_students.read_personal', 'transition_students.read_protected', 'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'career_measures.read', 'career_measures.write'],
         // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
         // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
         // Markus 14.12.2026)

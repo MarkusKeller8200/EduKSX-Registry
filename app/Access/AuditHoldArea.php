@@ -23,7 +23,7 @@ use Illuminate\View\View;
  * «Überprüfung» aus eduksx/core. Die Regeln (Recht, zweite Person, Fristen) setzt der Core durch; hier steht nur, wer
  * handelt, welche Rollen wählbar sind und welche Menüpunkte eine Person sieht.
  *
- * Die Zuweisungen gelten nur auf diesen Seiten. Die Rechte der Registry kommen weiter aus `users.role`.
+ * Bis zum Umschalten auf das neue Rollenmodell ({@see RoleModel}) gelten die Zuweisungen nur auf diesen Seiten.
  */
 final class AuditHoldArea
 {

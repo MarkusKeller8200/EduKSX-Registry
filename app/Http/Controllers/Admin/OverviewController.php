@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
@@ -15,7 +16,6 @@ use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,7 +35,7 @@ class OverviewController extends Controller
             'round' => $round !== null ? $this->roundProps($round) : null,
             ...$this->countsByMunicipality($round),
             'counts' => $round !== null ? $this->counts($round) : null,
-            'system' => Gate::allows('system.read') ? $this->system() : null,
+            'system' => AccountRights::granted(request()->user(), 'system.read') ? $this->system() : null,
         ]);
     }
 

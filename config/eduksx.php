@@ -49,7 +49,7 @@ return [
 
     /*
     | Rechte und Rollen: heutiges Modell in config/access/today.php. Das neue nach dem Rollenmodell der Plattform steht in
-    | config/access/core.php und wirkt noch nicht (#322, docs/plan/PLAN-322-ROLLENMODELL-2026-12.md, Paket 1).
+    | config/access/core.php; welches gilt, entscheidet App\Access\RoleModel (#322, Schalter REGISTRY_ACCESS_CORE).
     */
     'access' => require __DIR__.'/access/today.php',
 
@@ -285,8 +285,8 @@ return [
     | «Überprüfung» aus eduksx/core. Alle übrigen Seiten der Rechteverwaltung sperrt App\Http\Middleware\AuditHoldPages.
     | - access_state: lokaler Betrieb ohne Ident. In Produktion gilt er erst mit
     |   EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true (Core E59); bis dahin antworten die Seiten mit 404.
-    | - access_mappings: verlangt der Core für die Seiten. Die Rechte der Registry kommen weiter aus `access` oben
-    |   (kein `access.schema`): Eine Zuweisung hier ändert an ihnen nichts.
+    | - access_mappings: verlangt der Core für die Seiten. Bis zum Umschalten auf das neue Rollenmodell (#322)
+    |   ändert eine Zuweisung hier an den Rechten der Registry nichts.
     */
     'access_state' => [
         'enabled' => true,

@@ -84,11 +84,11 @@ class FormPdf
      * Formular (ohne Rückseite) als PDF-Bytes. Der Dokumentcode (#199) folgt dem Stand ohne AHV-Nummer und mit allen
      * Personalien, damit dasselbe Blatt unabhängig von den Rechten der druckenden Person denselben Code trägt.
      */
-    public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true): string
+    public function formBytes(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true): string
     {
         $code = $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
 
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite));
+        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withSocialSecurityNumber, $withPersonal, $withProtected), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite));
     }
 
     /**
@@ -125,12 +125,12 @@ class FormPdf
     }
 
     /**
-     * Einträge des Formulars Sek Bülach (für PDF und Tests); K2 nur mit $withPersonal, AHV nur mit
-     * $withSocialSecurityNumber.
+     * Einträge des Formulars Sek Bülach (für PDF und Tests); K2 nur mit $withPersonal, Nationalität und
+     * Erstsprache dazu mit $withProtected, AHV nur mit $withSocialSecurityNumber.
      *
      * @return array<string, string|bool|null>
      */
-    public function formValues(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true): array
+    public function formValues(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withProtected = true): array
     {
         $student->loadMissing(['transitionClass.school', 'transitionClass.teachers', 'guardians', 'placementDecisions', 'form', 'round']);
         $first = $this->decision($student, 1);
@@ -157,8 +157,8 @@ class FormPdf
         ] + self::headerValues();
         if ($withPersonal) {
             $values += [
-                'nationality' => $student->nationality_code,
-                'first_language' => $student->first_language_code,
+                'nationality' => $withProtected ? $student->nationality_code : null,
+                'first_language' => $withProtected ? $student->first_language_code : null,
                 'address' => implode(', ', array_filter([$student->street_address, trim($student->postal_code.' '.$student->locality)])),
                 'phone' => $student->phone,
             ];
@@ -424,9 +424,9 @@ class FormPdf
      * $withId: Registry-ID im Dateinamen (#142, Auflagen 850/851) – nur auf Routen der Verwaltung Sek, nie für
      * Klassenlehrperson Primar oder Eltern.
      */
-    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withId = false): Response
+    public function form(TransitionStudent $student, bool $withSocialSecurityNumber, bool $withPersonal = true, bool $withOnsite = true, bool $withId = false, bool $withProtected = true): Response
     {
-        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite), self::fileName('uebertritt-formular', $withId ? $student : null));
+        return self::download($this->formBytes($student, $withSocialSecurityNumber, $withPersonal, $withOnsite, $withProtected), self::fileName('uebertritt-formular', $withId ? $student : null));
     }
 
     public function specialNeeds(TransitionStudent $student, bool $withId = false): Response

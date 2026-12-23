@@ -51,7 +51,7 @@ export default function SidebarShell({
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { auth, flash, footer, shell } = page.props;
+    const { auth, flash, footer, shell, mailNotice } = page.props;
     // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
     const stabil = footer.stage === 'stabil';
     const [view, setView] = useViewWidth();
@@ -194,6 +194,9 @@ export default function SidebarShell({
                             pageWidthClass(view, page.component),
                         )}
                     >
+                        {mailNotice ? (
+                            <Alert variant="warning">{mailNotice}</Alert>
+                        ) : null}
                         {flash.status ? (
                             <Alert variant={flashVariant} announce>
                                 {flash.status}

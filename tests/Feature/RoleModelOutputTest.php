@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountRights;
+use App\Access\MailSettingsNotice;
 use App\Mail\AccessReviewMail;
 use App\Mail\MailSettingsChangedMail;
 use App\Models\EmailDispatch;
@@ -181,6 +182,50 @@ final class RoleModelOutputTest extends TestCase
         foreach (['schulleitung@schule.example', 'neu@schule.example'] as $address) {
             Mail::assertQueued(MailSettingsChangedMail::class, fn (MailSettingsChangedMail $mail): bool => $mail->hasTo($address));
         }
+    }
+
+    /** Auflage 1362: zweiter Weg neben der Mail, nur für die zweite Stelle. */
+    public function test_hinweis_zum_mailversand_ohne_mail(): void
+    {
+        $this->switchOn();
+        $technician = $this->account('ict.system_admin');
+        $accounts = ['pedagogy.principal' => true, 'administration.pupils' => false];
+        $notice = function (User $user): ?string {
+            $this->login($user);
+
+            return $this->get('/verwaltung/einschulungen')->assertOk()->inertiaProps('mailNotice');
+        };
+        $this->assertNull($notice($this->account('pedagogy.principal')));
+        app(Settings::class)->set([RegistrySettings::SCHOOL_HEAD_EMAIL => ''], null);   // die Mail erreicht niemanden
+        $this->login($technician);
+        $this->put('/admin/mail/absender', ['values' => ['mail.from_name' => 'Nachher']])->assertSessionHasNoErrors();
+        foreach ($accounts as $function => $visible) {
+            $text = $notice($this->account($function));
+            $this->assertSame($visible, $text !== null, $function);
+        }
+        $this->login($this->account('board.president'));
+        $this->get('/verwaltung/rechte/zuweisungen')->assertOk()->assertSee('hat die Technik den E-Mail-Versand geändert');
+        $this->travel(31)->days();
+        $this->assertNull(MailSettingsNotice::for($this->account('pedagogy.principal')));
+    }
+
+    /** Auflage 1360: Was der Core nur einmal meldet, holt die Registry nach. */
+    public function test_nicht_verschickte_mitteilung_wird_nachgeholt(): void
+    {
+        $settings = app(Settings::class);
+        $settings->set([RegistrySettings::SCHOOL_HEAD_EMAIL => ''], null);
+        AssignmentReviewOverdue::dispatch(Organization::id(), 'GEHEIME-KENNUNG', true);
+        LastOrgAdminSuspended::dispatch(Organization::id(), 'GEHEIME-KENNUNG');
+        $this->assertDatabaseMissing('settings', ['value' => 'GEHEIME-KENNUNG']);
+        $this->artisan('registry:mitteilungen-nachholen')->assertFailed();
+        Mail::assertNotQueued(AccessReviewMail::class);
+
+        $settings->set([RegistrySettings::SCHOOL_HEAD_EMAIL => 'schulleitung@schule.example'], null);
+        $this->account('org_admin');   // die Verwaltung ist wieder besetzt: diese Meldung entfällt
+        $this->artisan('registry:mitteilungen-nachholen')->assertSuccessful();
+        $this->artisan('registry:mitteilungen-nachholen')->assertSuccessful();
+        Mail::assertQueued(AccessReviewMail::class, 1);
+        Mail::assertQueued(AccessReviewMail::class, fn (AccessReviewMail $mail): bool => $mail->kind === 'review_escalated');
     }
 
     public function test_jeder_ueberfaellige_halt_wird_gemeldet_und_ohne_adresse_wiederholt(): void

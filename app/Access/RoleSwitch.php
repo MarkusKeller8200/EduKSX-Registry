@@ -20,10 +20,6 @@ final class RoleSwitch
     /** Auflagen, die vor dem Umschalten erfüllt sein müssen (docs/DATENSCHUTZ.md), zusätzlich zu jenen vor der Freigabe. */
     private const OPEN = [
         '1329' => 'Frist für das Zugriffsprotokoll festlegen, Mitarbeitende informieren.',
-        '1354' => 'Zugriffsprotokoll für die Scan-Liste und den Ablauf nachweisen.',
-        '1368' => 'Präsidium und Datenverantwortung auch nach dem Umschalten nur zu zweit vergeben.',
-        '1373' => 'Mitteilung an Schulleitung und Mitarbeitende beim Umschalten und beim Rückweg.',
-        '1362' => 'Zweiter Weg für Mitteilungen über Änderungen am Mailversand.',
     ];
 
     private const MIN_ADMINS = 2;
@@ -61,7 +57,7 @@ final class RoleSwitch
         $exceptions = [];
         foreach (User::query()->where('organization_id', Organization::id())->where('is_test_persona', false)->orderBy('id')->lazy() as $user) {
             foreach (self::single($user) as $function) {
-                if (AccessFunctions::needsSecondPerson($function)) {
+                if (AccessFunctions::needsSecondPerson($function) && ! AccessFunctions::isApprover($function)) {
                     $problems[] = $user->id.': «'.AccessFunctions::label($function).'» hat keine zweite Person bestätigt. Bitte entziehen und neu vergeben.';
                 } elseif (in_array($function, AccessFunctions::elevated(), true)) {
                     $exceptions[] = $user->id.': «'.AccessFunctions::label($function).'» hat eine Person allein vergeben.';

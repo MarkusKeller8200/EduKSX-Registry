@@ -35,6 +35,12 @@ final class AccessFunctions
     /** Rollen im Modul, deren Rechte an die eigene Gemeinde gebunden sind. */
     private const PRIMARY_ROLES = ['primary_office', 'primary_staff_manager'];
 
+    /** Genehmigen als zweite Person, ohne selbst zu vergeben (1368). */
+    private const APPROVERS = ['board.president', 'governance.data_owner'];
+
+    /** Rolle im Modul, für deren Vergabe der Core eine zweite Person verlangt. */
+    private const APPROVER_ROLE = 'approver';
+
     /** Vergebbar vor der Freigabe des Manifests. */
     private const BEFORE_RELEASE = ['board.president', 'governance.data_owner', 'governance.data_protection_officer', 'governance.security_officer'];
 
@@ -200,13 +206,26 @@ final class AccessFunctions
     }
 
     /**
-     * Zuordnung der Schule: Eine Primar-Funktion erhält nur Rollen, deren Rechte an die eigene Gemeinde gebunden sind.
+     * Zuordnung der Schule: Eine Primar-Funktion erhält nur Rollen, deren Rechte an die eigene Gemeinde gebunden sind. Wer
+     * genehmigt, behält die Rolle, für die der Core eine zweite Person verlangt (1368).
      *
-     * @param  array<array-key, mixed>  $moduleRoles
+     * @param  list<mixed>|null  $moduleRoles  Rollen im Modul aus dem Formular, null = Vorlage
+     * @return string|null Grund, weshalb die Zuordnung nicht möglich ist
      */
-    public static function allowsMapping(string $function, array $moduleRoles): bool
+    public static function mappingProblem(string $function, ?array $moduleRoles): ?string
     {
-        return ! in_array($function, self::PRIMARY, true) || array_all($moduleRoles, fn (mixed $role): bool => in_array($role, self::PRIMARY_ROLES, true));
+        return match (true) {
+            $moduleRoles === null => null,
+            in_array($function, self::PRIMARY, true) && array_any($moduleRoles, fn (mixed $role): bool => ! in_array($role, self::PRIMARY_ROLES, true)) => '«'.self::label($function).'» erhält nur Rollen für die eigene Primarschulgemeinde.',
+            in_array($function, self::APPROVERS, true) && ! in_array(self::APPROVER_ROLE, $moduleRoles, true) => '«'.self::label($function).'» behält die Rolle «'.self::APPROVER_ROLE.'»: Sonst liesse sich diese Funktion ohne zweite Person vergeben.',
+            default => null,
+        };
+    }
+
+    /** Genehmigt diese Funktion, ohne selbst zu vergeben? Vor der Freigabe des Manifests vergibt sie eine Person allein (1368). */
+    public static function isApprover(string $function): bool
+    {
+        return in_array($function, self::APPROVERS, true);
     }
 
     /** @return array<string, list<string>> Rechte, die auf eine Freigabe warten */

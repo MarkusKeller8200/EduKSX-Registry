@@ -91,6 +91,10 @@ class PaperScanController extends Controller
             ->whereIn('id', array_values(array_filter(array_column($list, 'row'))))->get()->keyBy('id');
         $entries = [];
         foreach ($list as $index => $entry) {
+            // ZE2 nur mit dem Recht, auch beim erneuten Öffnen (Auflage 1354)
+            if ($entry['row'] !== null && $rows->get($entry['row'])?->document === DocumentCodes::SECOND_DECISION && ! $this->mayReadDecisions($request)) {
+                $entry = ['row' => null, 'status' => 'no_right'] + $entry;
+            }
             $entries[] = $this->describe($index, $entry, $entry['row'] !== null ? $rows->get($entry['row']) : null);
         }
 
@@ -249,10 +253,22 @@ class PaperScanController extends Controller
         return FormPdf::download($scan->pdf(), FormPdf::fileName('scan-'.$document, $student));
     }
 
+    /** Recht für ZE2, je Anfrage einmal gefragt: Ein Stapel zählt im Zugriffsprotokoll als ein Zugriff. */
+    private function mayReadDecisions(Request $request): bool
+    {
+        $allowed = $request->attributes->get(self::SESSION.'.ze2');
+        if (! is_bool($allowed)) {
+            $allowed = $request->user()?->can('placement_decisions.read_sensitive') ?? false;
+            $request->attributes->set(self::SESSION.'.ze2', $allowed);
+        }
+
+        return $allowed;
+    }
+
     /** Stand eines Codes für den Stapel. */
     private function status(Request $request, DocumentCode $row): string
     {
-        if ($row->document === DocumentCodes::SECOND_DECISION && ! ($request->user()?->can('placement_decisions.read_sensitive') ?? false)) {
+        if ($row->document === DocumentCodes::SECOND_DECISION && ! $this->mayReadDecisions($request)) {
             return 'no_right';
         }
         if (! $this->state->isCurrent($row)) {

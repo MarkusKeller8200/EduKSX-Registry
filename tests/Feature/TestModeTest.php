@@ -3,17 +3,26 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountRights;
+use App\Access\AuditHoldArea;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Models\User;
+use App\Support\Organization;
+use App\Testing\PersonaFunctions;
 use App\Testing\TestMode;
+use DateTimeImmutable;
+use EduKSX\Core\Access\Assignment;
+use EduKSX\Core\Access\AssignmentRules;
 use EduKSX\Core\Auth\Totp;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -23,7 +32,7 @@ use Tests\TestCase;
  */
 final class TestModeTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     private const TESTER = 'tester@schule.example';
 
@@ -408,5 +417,40 @@ final class TestModeTest extends TestCase
         foreach (['//evil.example/admin', 'https://evil.example/admin', '/\\evil.example', '/testmodus/zuruecksetzen', '/uebertritt/klasse', '/', '/gibt-es-nicht', "/admin\n/x", "/ad\0min", "/ad\x7fmin", '/verwaltung/../admin', '/admin/%2e%2e/admin', '/admin/benutzer.csv'] as $ziel) {
             $this->post('/testmodus/person/'.$head->id, ['ziel' => $ziel])->assertRedirect('/verwaltung/einschulungen');
         }
+    }
+
+    /** Plan 322 M17: feste Zuweisungen, dieselben Rechte wie die bisherige Rolle; ohne Testmodus keine. */
+    public function test_testpersonen_haben_im_neuen_rollenmodell_feste_funktionen(): void
+    {
+        $this->enable();
+        $this->persona('admin');
+        $this->assertSame(0, DB::table('access_assignments')->count(), 'ohne neues Modell keine Zuweisungen');
+        $this->switchOn();
+        $this->persona('admin');
+        $count = DB::table('access_assignments')->count();
+        $this->persona('admin');
+        $this->assertSame($count, DB::table('access_assignments')->count());
+        foreach (['admin' => 'users.manage', 'schulleitung' => 'roles.confirm', 'shp' => 'career_measures.write', 'sekretariat' => 'transition_students.read_ahv_sensitive', 'alle' => 'career_measures.write'] as $key => $ability) {
+            $this->assertTrue(AccountRights::has($this->persona($key), $ability), $key);
+        }
+        $this->assertNotContains(true, AccountRights::map($this->persona('lesen')));
+        // jede Kombination liesse sich auch wirklich vergeben (E47)
+        foreach (array_column(TestMode::PERSONAS, 'key') as $key) {
+            $functions = PersonaFunctions::of($key);
+            foreach ($functions as $function) {
+                $assignment = new Assignment(Assignment::PERSON, (string) Str::uuid7(), Organization::id(), $function, [], ['organization' => Organization::id()], new DateTimeImmutable);
+                $this->assertSame([], AssignmentRules::combinationProblems($assignment, array_values(array_diff($functions, [$function]))), $key.' '.$function);
+            }
+        }
+
+        $admin = $this->persona('admin');
+        AuditHoldArea::lock($admin);
+        DB::table('access_assignments')->where('subject', $admin->id)->where('function_role', 'org_admin')->update(['state' => 'revoked', 'ended_at' => now()]);
+        $this->assertFalse(AccountRights::has($this->persona('admin'), 'users.manage'), 'bleibt bis zum Zurücksetzen');
+        TestMode::resetPersonas();
+        $this->assertTrue(AccountRights::has($this->persona('admin'), 'users.manage'));
+
+        TestMode::markInstance(false);
+        $this->assertNotContains(true, AccountRights::map($this->persona('admin')));
     }
 }

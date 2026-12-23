@@ -20,6 +20,8 @@ export type SharedProps = {
         build: string | null;
         roleLabel: string;
     } | null;
+    /** Änderung am E-Mail-Versand (#322): nur für die zweite Stelle, sonst null */
+    mailNotice?: string | null;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
     testMode?: {
         tester: string;

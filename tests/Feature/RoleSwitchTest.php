@@ -6,6 +6,7 @@ use App\Access\AccessFunctions;
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Access\RoleModel;
+use App\Mail\RoleModelMail;
 use App\Models\RoleRequest;
 use App\Models\SendingMunicipality;
 use App\Models\User;
@@ -123,7 +124,7 @@ final class RoleSwitchTest extends TestCase
         try {
             $this->app['env'] = 'production';
             $this->assertSame(1, $this->run322());
-            $this->assertStringContainsString('Auflage 1362', Artisan::output());
+            $this->assertStringContainsString('Auflage 1329', Artisan::output());
         } finally {
             $this->app['env'] = 'testing';
         }
@@ -238,6 +239,30 @@ final class RoleSwitchTest extends TestCase
         $this->stage(RoleModel::ON);
         $this->assertFalse(RoleModel::active());
         $this->assertNotContains(true, AccountRights::map($revoked->refresh()));
+    }
+
+    /** Auflage 1373: Die Schulleitung erfährt vom Umschalten und vom Rückweg. */
+    public function test_mitteilung_an_die_schulleitung(): void
+    {
+        $this->ready();
+        $this->switch($this->exceptions());
+        $this->stage(RoleModel::OFF);
+        $this->assertSame(0, $this->run322(['--zurueck' => true, '--auftrag' => 'SP-2026-10']));
+        foreach (['switched' => 'SP-2026-9', 'returned' => 'SP-2026-10'] as $kind => $reference) {
+            Mail::assertQueued(RoleModelMail::class, fn (RoleModelMail $mail): bool => $mail->kind === $kind && $mail->hasTo('schulleitung@schule.example') && str_contains($mail->render(), $reference));
+        }
+    }
+
+    /** Ohne Adresse ist trotzdem zurückgestellt; der Befehl sagt, dass die Mitteilung fehlt. */
+    public function test_rueckweg_ohne_adresse_warnt(): void
+    {
+        $this->ready();
+        $this->switch($this->exceptions());
+        config(['registry.accounts.school_head_email' => '']);
+        $this->stage(RoleModel::OFF);
+        $this->assertSame(0, $this->run322(['--zurueck' => true, '--auftrag' => 'SP-2026-10']));
+        $this->assertStringContainsString('ging nicht hinaus', Artisan::output());
+        $this->assertTrue(RoleModel::ended());
     }
 
     /** Auflage 1327: Auch nach einem zweiten Umschalten wacht nichts auf, was vorher nicht galt. */

@@ -223,8 +223,7 @@ final class RoleTakeoverTest extends TestCase
         $approve = fn (User $by) => $this->as($by)->post(self::ASSIGNMENTS."/$id/genehmigen");
 
         $recent = User::factory()->role('reader')->withTwoFactor()->create();
-        $this->grant($this->granter, $recent, 'board.president')->assertSessionHasNoErrors();
-        $this->assertSame(Assignments::ACTIVE, $this->state($recent, 'board.president'));
+        $this->assign($recent, 'board.president');
         $approve($recent)->assertSessionHasErrors('schritt');
 
         $this->president->forceFill(['created_by_id' => $this->granter->id])->save();
@@ -295,7 +294,7 @@ final class RoleTakeoverTest extends TestCase
     public function test_zuordnung_erst_nach_der_freigabe(): void
     {
         $this->prepare(released: false);
-        $lines = ['lines' => [['role' => 'board.president', 'mode' => 'individual', 'roles' => ['manager']]]];
+        $lines = ['lines' => [['role' => 'board.president', 'mode' => 'individual', 'roles' => ['approver', 'manager']]]];
         foreach (['/verwaltung/rechte/zuordnung' => $lines, '/verwaltung/rechte/zuordnung/zuruecksetzen' => []] as $url => $data) {
             $this->as($this->owner)->post($url, $data)->assertRedirect('/verwaltung/rechte/zuordnung')->assertSessionHasErrors('schritt');
         }
@@ -319,6 +318,25 @@ final class RoleTakeoverTest extends TestCase
         $save([['verschachtelt']])->assertSessionHasErrors('schritt');
         $save(['primary_office', 'primary_staff_manager'])->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('access_mappings')->count());
+    }
+
+    /** Auflage 1368: Wer genehmigt, bestimmt nach der Freigabe niemand allein, auch nicht über die Zuordnung. */
+    public function test_wer_genehmigt_nur_mit_zweiter_person(): void
+    {
+        $this->prepare();
+        foreach (['board.president', 'governance.data_owner'] as $function) {
+            $target = User::factory()->role('reader')->withTwoFactor()->create();
+            $this->grant($this->granter, $target, $function)->assertSessionHasNoErrors();
+            $this->assertSame(Assignments::REQUESTED, $this->state($target, $function));
+            $id = DB::table('access_assignments')->where('subject', $target->id)->value('id');
+            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasNoErrors();
+            $this->assertSame(Assignments::ACTIVE, $this->state($target, $function));
+
+            foreach ([['mode' => 'none'], ['mode' => 'individual', 'roles' => ['reader']]] as $line) {
+                $this->as($this->owner)->post('/verwaltung/rechte/zuordnung', ['lines' => [['role' => $function] + $line]])->assertSessionHasErrors('schritt');
+            }
+        }
+        $this->assertSame(0, DB::table('access_mappings')->count());
     }
 
     /** Auflage 1325: Die Benutzerverwaltung vergibt niemand allein, auch nicht an sich selbst. */

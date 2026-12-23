@@ -25,8 +25,8 @@ final class AccessManifestTest extends TestCase
         'subject_access' => ['subject_access'],
     ];
 
-    /** Nicht im Manifest: abgeleitet bzw. Rechte des Core (M3). */
-    private const DROPPED = ['administration.access', 'roles.confirm'];
+    /** Nicht im Manifest: abgeleitet (M3). */
+    private const DROPPED = ['administration.access'];
 
     /** @return array{abilities: array<string, array<string, mixed>>, roles: array<string, list<string>>, function_roles: array<string, list<string>>} */
     private function manifest(): array
@@ -48,7 +48,7 @@ final class AccessManifestTest extends TestCase
         $this->assertCount(count($today), self::SUCCESSORS);
         $new = $this->manifest()['roles'];
         foreach (self::SUCCESSORS as $role => $successors) {
-            $expected = array_diff($today[$role], self::DROPPED);
+            $expected = array_diff($today[$role], self::DROPPED, ['roles.confirm']);   // genehmigt neu, wer die Funktion dafür hat
             $actual = array_unique(array_merge(...array_map(fn (string $name): array => $new[$name], $successors)));
             $this->assertEqualsCanonicalizing(array_values($expected), array_values($actual), $role);
         }
@@ -92,6 +92,8 @@ final class AccessManifestTest extends TestCase
             'administration.pupils_head' => ['manager', 'primary_office_inviter'],
             'ict.system_admin' => ['technician'],
             'org_admin' => ['account_manager'],
+            'board.president' => ['approver'],
+            'governance.data_owner' => ['approver'],
             'pedagogy.principal' => ['school_head'],
             'administration.special_needs' => ['special_needs'],
             'pedagogy.special_needs_teacher' => ['special_needs'],
@@ -118,8 +120,8 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected', 'transition_students.export_protected'], $where('audit', true));
-        // die Benutzerverwaltung vergibt auch niemand allein (1325)
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage'], $where('approval', true));
+        // die Benutzerverwaltung und die Genehmigung vergibt auch niemand allein (1325, 1368)
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm'], $where('approval', true));
     }
 
     public function test_grundregeln_je_recht(): void

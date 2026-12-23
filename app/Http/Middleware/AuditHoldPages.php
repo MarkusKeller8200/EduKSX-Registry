@@ -200,8 +200,17 @@ final class AuditHoldPages
     private function mappingProblem(Request $request): ?string
     {
         foreach ((array) $request->input('lines') as $line) {
-            if (is_array($line) && is_string($line['role'] ?? null) && ($line['mode'] ?? null) === RoleMapping::INDIVIDUAL && ! AccessFunctions::allowsMapping($line['role'], (array) ($line['roles'] ?? []))) {
-                return '«'.AccessFunctions::label($line['role']).'» erhält nur Rollen für die eigene Primarschulgemeinde.';
+            if (! is_array($line) || ! is_string($line['role'] ?? null)) {
+                continue;
+            }
+            $roles = match ($line['mode'] ?? null) {
+                RoleMapping::INDIVIDUAL => array_values((array) ($line['roles'] ?? [])),
+                RoleMapping::NONE => [],
+                default => null,
+            };
+            $problem = AccessFunctions::mappingProblem($line['role'], $roles);
+            if ($problem !== null) {
+                return $problem;
             }
         }
 

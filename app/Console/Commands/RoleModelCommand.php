@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Access\RoleModel;
 use App\Access\RoleSwitch;
+use App\Mail\RoleModelMail;
 use App\Models\RoleRequest;
 use Illuminate\Console\Command;
 use LogicException;
@@ -36,6 +37,7 @@ final class RoleModelCommand extends Command
         try {
             if ($back) {
                 RoleSwitch::back($reference);
+                $this->notify('returned', $reference);
                 $this->info('Rückweg abgeschlossen. Rollen, die ab jetzt vergeben werden, gelten wieder. Frühere gelten nur, soweit sie bestätigt sind.');
 
                 return self::SUCCESS;
@@ -60,9 +62,18 @@ final class RoleModelCommand extends Command
         } catch (LogicException $e) {
             return $this->refuse($e->getMessage());
         }
+        $this->notify('switched', $reference);
         $this->info('Umgeschaltet: Es gelten die Zuweisungen.');
 
         return self::SUCCESS;
+    }
+
+    /** @param  'switched'|'returned'  $kind */
+    private function notify(string $kind, string $reference): void
+    {
+        if (! RoleModelMail::notify($kind, $reference)) {
+            $this->warn('Die Mitteilung an die Schulleitung ging nicht hinaus. Bitte selbst informieren.');
+        }
     }
 
     /** @param  list<string>  $lines */

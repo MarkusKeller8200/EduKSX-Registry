@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Access\AccountLog;
+use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
@@ -201,7 +202,7 @@ class User extends Authenticatable
      */
     public function isProtectedAccount(): bool
     {
-        return in_array($this->role, self::ESCALATING_ROLES, true) || $this->role === self::TEST_ALL
+        return AccountRights::isElevated($this)
             || ($this->protected_until !== null && $this->protected_until->isFuture())
             || AuditHoldArea::assigned($this);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\Learner;
 use App\Models\PaperScan;
@@ -75,7 +76,7 @@ class SubjectAccessController extends Controller
             'not_included' => SubjectAccessReport::NOT_INCLUDED,
             'handling' => SubjectAccessReport::HANDLING,
             'copies' => [
-                'special_omitted' => ! Gate::forUser($user)->allows('transition_students.read_special_needs'),
+                'special_omitted' => ! AccountRights::has($user, 'transition_students.read_special_needs'),
                 'max_mb' => self::copiesMaxMb(),
                 'notice' => SubjectAccessReport::COPIES_NOTICE,
             ],

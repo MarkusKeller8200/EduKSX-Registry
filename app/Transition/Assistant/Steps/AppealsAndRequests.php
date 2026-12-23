@@ -49,7 +49,7 @@ final class AppealsAndRequests extends BaseStep
         if ($counts !== null) {
             $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.$counts['appeals'].' Rekurse';
         }
-        if ($snapshot->can('placement_wishes.write')) {
+        if ($snapshot->granted('placement_wishes.write')) {
             $wishes = self::wishes($snapshot);
             $parts[] = $wishes['total'].' Wünsche, davon '.$wishes['open'].' offen';
         }
@@ -73,7 +73,7 @@ final class AppealsAndRequests extends BaseStep
      */
     private static function wishes(RoundSnapshot $snapshot): array
     {
-        $sensitive = $snapshot->can('placement_decisions.read_sensitive');
+        $sensitive = $snapshot->sensitive();
 
         return $snapshot->remember('placement_wishes'.($sensitive ? '_sensitive' : ''), function () use ($snapshot, $sensitive): array {
             $row = PlacementWish::query()->visibleTo($sensitive)

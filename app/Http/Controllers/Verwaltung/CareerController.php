@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\CareerTimeline;
@@ -141,7 +142,7 @@ class CareerController extends Controller
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
             'measures' => Gate::allows('career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
             // Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft»
-            'subject_access' => Gate::allows('subject_access.export'),
+            'subject_access' => AccountRights::has($request->user(), 'subject_access.export'),
         ]);
     }
 

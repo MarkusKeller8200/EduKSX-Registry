@@ -48,6 +48,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Rollenmodell der Plattform, Paket 1 (#322):** Das neue Berechtigungsmanifest liegt bereit und wirkt noch nicht. Schon
   jetzt heisst das Recht für die AHV-Nummer `transition_students.read_ahv_sensitive`, und die Importdateien für CMI und
   Escola verlangen zusätzlich `transition_students.export_ahv_sensitive`. Wer was darf, ändert sich nicht.
+- **Rollenmodell der Plattform, Paket 2 (#322):** Eine einzige Stelle beantwortet, welche Rechte ein anderes Konto hat und
+  welche Menüpunkte und Knöpfe erscheinen. Gesperrte Konten haben dort keine Rechte. An den Seiten ändert sich nichts.
 - **Eine Demo statt Schulungs-Instanz (#242, KONZEPT-ADMIN AD29):** `registry-demo.eduksx.ch` ersetzt
   `registry-schulung` und `registry-demo-test`. Demo-Modus und geführter Rundgang bleiben gleich, am Code ändert sich
   nichts. Ablauf in `DEPLOY.md`.

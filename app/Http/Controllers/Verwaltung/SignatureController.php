@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
@@ -148,6 +149,17 @@ class SignatureController extends Controller
         }
 
         return $user->can('signature_requests.write');
+    }
+
+    /** Wie mayControl, nur für die Anzeige der Schaltflächen: ohne Eintrag im Protokoll (Plan 322 M6). */
+    public static function showsControl(User $user, string $documentKind): bool
+    {
+        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS) {
+            return AccountRights::has($user, 'transition_students.read_special_needs')
+                && (AccountRights::has($user, 'signature_requests.write_special_needs') || AccountRights::has($user, 'signature_requests.write'));
+        }
+
+        return AccountRights::has($user, 'signature_requests.write');
     }
 
     private function user(Request $request): User

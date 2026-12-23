@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
+use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentHeld;
 use App\Access\RoleRequests;
@@ -16,7 +17,6 @@ use App\Testing\TestMode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -214,7 +214,7 @@ class UserController extends Controller
         return [
             'id' => $user->id,
             'name' => $user->name,
-            'role_label' => User::ROLE_LABELS[$user->role] ?? $user->role,
+            'role_label' => AccountRights::label($user),
             'reference' => (string) $user->deletion_reference,
             'requester_name' => User::query()->whereKey($user->deletion_requested_by_id)->value('name') ?? '–',
             'expires_at' => AccountErasure::requestExpiresAt($user)?->toIso8601String(),
@@ -323,7 +323,7 @@ class UserController extends Controller
             'role' => $user->role,
             // Primar-Verwaltung mit ihrer Gemeinde (#111); die Rolle ändert sich nur über die Einladung (Auflage 253)
             // Zusatzrolle «Auskunft» (#23, Auflage 949) sichtbar; vergeben per Vier-Augen-Antrag (#261), Befehl nur Notweg
-            'role_label' => (User::ROLE_LABELS[$user->role] ?? $user->role).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : '')
+            'role_label' => AccountRights::label($user).($user->isPrimaryOffice() && $user->municipality !== null ? ' – '.$user->municipality->name : '')
                 .($user->hasSubjectAccess() ? ' + '.User::ROLE_LABELS[User::SUBJECT_ACCESS] : ''),
             // Super-Testperson (Auflage 412): Rolle ebenfalls fest
             'role_fixed' => $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
@@ -345,7 +345,7 @@ class UserController extends Controller
         $actorId = $actor instanceof User ? $actor->id : null;
         $open = $roleRequest->isOpen();
         $blocked = $actor instanceof User && RoleRequests::approverBlockReason($actor, $roleRequest) !== null;
-        $confirms = $actor instanceof User && Gate::forUser($actor)->allows('roles.confirm');
+        $confirms = $actor instanceof User && AccountRights::has($actor, 'roles.confirm');
         $isRequester = $actorId !== null && $actorId === $roleRequest->requested_by_id;
         $status = $roleRequest->status === 'pending' && ! $open ? 'expired' : $roleRequest->status;
         $subjectAccess = $roleRequest->requested_role === User::SUBJECT_ACCESS;

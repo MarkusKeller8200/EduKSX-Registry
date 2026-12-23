@@ -10,7 +10,6 @@ use App\Testing\TestMode;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -116,7 +115,7 @@ final class RoleRequests
                     $this->deny('request', 'Die Rolle des Kontos hat sich seit dem Antrag geändert. Bitte den Antrag neu stellen.');
                 }
                 $requester = $locked->requested_by_id !== null ? User::query()->find($locked->requested_by_id) : null;
-                if (! $requester instanceof User || ! $requester->isActive() || ! Gate::forUser($requester)->allows('users.manage')) {
+                if (! $requester instanceof User || ! AccountRights::has($requester, 'users.manage')) {
                     $this->deny('request', 'Die antragstellende Person ist nicht mehr berechtigt; der Antrag lässt sich nicht bestätigen.');
                 }
 
@@ -275,8 +274,8 @@ final class RoleRequests
             $this->deny('request', 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.');
         }
         // Entscheid S4: bestätigen und ablehnen mit roles.confirm; zurückziehen auch die antragstellende Person mit users.manage
-        $allowed = Gate::forUser($actor)->allows('roles.confirm')
-            || ($isRequester && Gate::forUser($actor)->allows('users.manage'));
+        $allowed = AccountRights::has($actor, 'roles.confirm')
+            || ($isRequester && AccountRights::has($actor, 'users.manage'));
         if (! $actor->isActive() || ! $allowed) {
             $this->deny('request', 'Für diesen Schritt fehlt das Recht.');
         }

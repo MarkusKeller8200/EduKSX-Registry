@@ -1151,6 +1151,8 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1350 | Eingescannte Formulare: AHV-Nummer nicht auf das Unterschriftsblatt drucken, Einsicht in bestehende Blätter und ihre Kopien wie bei der AHV-Nummer selbst regeln | #446 | OFFEN – blockierend vor Echtbetrieb |
 | 1351 | Importdateien CMI und Escola: Rechte auch für besondere Angaben (K5) und Felder mit erhöhtem Schutz | Plan 322 Paket 3; ergänzt 780 | OFFEN – vor dem Umschalten |
 | 1352 | Erfassen der AHV-Nummer und der Felder mit erhöhtem Schutz über `imports.write`: eigene Rechte oder begründete Ausnahme in EduKSX-Architektur | Plan 322 Paket 3 | OFFEN – vor der Freigabe des Manifests |
+| 1353 | Stille Rechteprüfung nur für Anzeige ohne Aussage über Kinder und für fremde Konten; Meldungen, Zahlen und Listen aus besonderen Angaben gehen über das Gate | `AccountRights::granted`; `AccountRightsTest` | Im Test |
+| 1354 | Mit dem Zugriffsprotokoll je heikler Ausgabe nachweisen, dass ein Eintrag entsteht (auch Scan-Liste, Downloads, Wünsche, Ablauf), und dass Menü und Knöpfe keinen erzeugen | Plan 322 Paket 3 | OFFEN – vor dem Umschalten |
 
 ## Entscheide
 
@@ -1166,3 +1168,4 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 2026-12-23 | Meldungen geplanter Befehle im Protokoll (#441) | Prüfung privacy-reviewer «mit Auflagen» → 1337, 1338 | Freigabe Projektverantwortliche:r, 23.12.2026 (Kachel) |
 | 2026-12-23 | Gesperrte Konten der Verwaltung Sek löschen (#436) | Prüfung privacy-reviewer zum Plan «mit Auflagen» → 1339–1346; Prüfung der Umsetzung: zwei blockierende Befunde (Umgehung der zweiten Person, fehlgeschlagener Test) und die übrigen Punkte behoben | Frist: Entscheid Projektverantwortliche:r, 22.12.2026 (Kachel) |
 | 2026-12-23 | Rollenmodell, Paket 1: Manifest ohne Wirkung (#322) | Prüfung privacy-reviewer «mit Auflagen»; Punkte vor dem Merge behoben, übrige als 1349–1352 | Plan freigegeben 22.12.2026 (Kachel) |
+| 2026-12-23 | Rollenmodell, Paket 2: stille Prüfstelle (#322) | Prüfung privacy-reviewer «mit Auflagen»; Punkte vor dem Merge behoben (1353), übrige als 1354. Empfänger der Mails unverändert | Plan freigegeben 22.12.2026 (Kachel) |

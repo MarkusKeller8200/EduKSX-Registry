@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Primar;
 
+use App\Access\AccountRights;
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Controller;
@@ -35,7 +36,7 @@ class MunicipalityController extends Controller
     {
         $user = $this->user($request);
         $municipality = MunicipalityDeliveries::municipalityOf($user);
-        $people = $municipality === null ? collect() : User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)
+        $people = $municipality === null ? collect() : AccountRights::primaryOffices()
             ->where('sending_municipality_id', $municipality->id)->with('primaryProfile')->orderBy('name')->get();
 
         return Inertia::render('primar/gemeinde', [
@@ -155,7 +156,7 @@ class MunicipalityController extends Controller
     {
         $municipality = $this->staff->municipalityOfAdmin($actor);
 
-        return User::query()->whereIn('role', User::PRIMARY_OFFICE_ROLES)
+        return AccountRights::primaryOffices()
             ->where('sending_municipality_id', $municipality->id)->whereKey($id)->firstOrFail();
     }
 

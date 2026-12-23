@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
@@ -81,7 +82,7 @@ class SecondarySchoolController extends Controller
                     'id' => $head->user_id,
                     'name' => $head->user->name,
                     // Rolle entzogen oder gesperrt: zählt nicht für die Weiterleitung (Auflage 702)
-                    'active' => $head->user->role === SecondarySchoolHouseHeads::ROLE && $head->user->disabled_at === null,
+                    'active' => AccountRights::isSchoolHead($head->user) && $head->user->disabled_at === null,
                 ])->sortBy('name')->values()->all(),
                 'classes' => $classes->get($house->id, collect())->map(fn (SecondaryClass $class): array => [
                     'id' => $class->id,

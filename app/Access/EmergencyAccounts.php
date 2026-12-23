@@ -4,17 +4,13 @@ namespace App\Access;
 
 use App\Mail\EmergencyAccountMail;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AccessCheck;
 use EduKSX\Core\Access\AccessSession;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\EmergencyRole;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\PlatformAssignments;
-use EduKSX\Core\Access\PlatformClaim;
-use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Data\Actor;
-use EduKSX\Core\Module;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -175,7 +171,7 @@ final class EmergencyAccounts
         try {
             // eine Sitzung über Ident gehört nie zu einem Notfallkonto; der Core prüft das beim Entscheid nochmals
             return AccessSession::source($request) === AccessState::LOCAL
-                && AccessCheck::decidePlatform(self::claim($user, $secondFactorAt), self::ABILITY)->allowed;
+                && AccessCheck::decidePlatform(LocalClaim::forPlatform($user->id, $secondFactorAt), self::ABILITY)->allowed;
         } catch (Throwable $e) {
             report($e);
 
@@ -183,36 +179,12 @@ final class EmergencyAccounts
         }
     }
 
-    /**
-     * Claim aus der festen Rolle, wie LocalClaim::forPlatform(). Dort scheitert er: Die Rolle gilt bis 2999, der Claim
-     * erlaubt höchstens 12 Monate (EduKSX-Core #481). Bis das behoben ist, nennt er ein Ende in einem Tag.
-     */
-    private static function claim(User $user, ?int $secondFactorAt = null): PlatformClaim
-    {
-        $now = CarbonImmutable::now('UTC');
-        $entries = array_map(fn (array $entry): array => [
-            'role' => $entry['role'], 'assignment' => $entry['id'], 'valid_until' => $now->addDay()->min($entry['valid_until'])->format('Y-m-d\TH:i:s\Z'),
-        ], array_values(array_filter(PlatformAssignments::effective($user->id), fn (array $entry): bool => $entry['role'] === self::ROLE)));
-        $claims = [
-            'iss' => LocalClaim::ISSUER, 'sub' => $user->id, 'aud' => Module::key(), 'iat' => $now->getTimestamp(), 'exp' => $now->getTimestamp() + RoleClaim::MAX_LIFETIME,
-            'eduksx_platform' => [
-                'version' => AccessState::configurationVersion(AccessState::PLATFORM, AccessState::LOCAL) ?? LocalClaim::VERSION,
-                'actor' => RoleClaim::PERSON,
-                'modules' => [Module::key() => $entries],
-            ],
-        ];
-        if ($secondFactorAt !== null) {
-            $claims += ['auth_time' => $secondFactorAt, 'amr' => ['mfa']];
-        }
-
-        return PlatformClaim::read($claims, Module::key(), Module::key(), $now);
-    }
-
     /** Aktiv und mit wirksamer Rolle? Zweiter Faktor steht durch die Datenbank fest. */
     public static function isReady(User $user): bool
     {
         try {
-            return $user->isEmergency() && $user->isActive() && RoleModel::active() && self::claim($user)->entries !== [];
+            return $user->isEmergency() && $user->isActive() && RoleModel::active()
+                && in_array(self::ROLE, array_column(LocalClaim::forPlatform($user->id)->entries, 'role'), true);
         } catch (Throwable $e) {
             report($e);
 

@@ -71,6 +71,7 @@ final class RegistryDataClasses
                 'blocked_at' => self::I,
                 'released_until' => self::I,
                 'unclear_since' => self::I,
+                'triggered_by_ids' => self::P,
             ],
             // Vermerke aus dem Bestandsabgleich (#431): keine Kennung aus Ident
             'ident_reconciliation_marks' => [

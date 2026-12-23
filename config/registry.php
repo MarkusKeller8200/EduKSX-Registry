@@ -162,7 +162,7 @@ return [
     |   Zielperson erhält eine Mail, die Oberfläche warnt.
     | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (seit #320 Administration › Einstellungen
     |   «Erlaubte Domains der Schule»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
-    | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge.
+    | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge; 1 bis 29 (EduKSX-Architektur MX22).
     | - downgrade_protection_hours: nach dem Entzug einer geschützten Rolle (admin, school_head, special_needs, secretariat) bleibt
     |   das Konto so lange geschützt (keine E-Mail-Änderung, kein 2FA-Reset durch die Administration).
     | - role_request_retention_days: entschiedene Anträge werden nach dieser Frist gelöscht; die Einträge im

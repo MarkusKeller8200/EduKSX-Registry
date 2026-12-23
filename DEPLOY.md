@@ -378,6 +378,14 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben |
 | Anderes | Rückweg wie oben |
 
+## Update auf `eduksx/core` 0.12.0-beta.5 (#432)
+
+Status: Im Test.
+
+Die Migrationen `2026_12_23_000300_add_triggered_by_to_identity_link_blocks` und `2026_12_23_000400_add_resumed_at_to_access_assignments`
+laufen beim Start des Containers. Sie ergänzen nur leere Spalten. Ohne `EDUKSX_IDENT_URL` gelten keine Rollen aus Ident; mit
+`REGISTRY_IDENT_ROLES=true` muss die Adresse gesetzt sein.
+
 ## Update auf `eduksx/core` 0.12.0-beta.3 (#432)
 
 Status: Im Test.
@@ -437,7 +445,8 @@ aktiv und steht unter «Gelöscht, hier noch aktiv»: zuerst ein weiteres anlege
 
 **Neu verknüpfen (#442):** Setzt die Administration den zweiten Faktor zurück, ändert sie die E-Mail-Adresse oder löst sie
 die Verknüpfung, verknüpft die Person erst nach einer Freigabe neu: Administration › Benutzer › Konto, Abschnitt
-«Anmeldung mit EduKSX-Ident», 7 Tage gültig. Für geschützte Konten per Befehl, mit Auftrag der Schule:
+«Anmeldung mit EduKSX-Ident», 7 Tage gültig. Wer das Konto geändert hat, gibt nicht selbst frei, sondern eine andere Person der Administration (1442). Gibt es
+keine, und für geschützte Konten, per Befehl mit Auftrag der Schule; den Auftrag erteilt nicht die Person, die das Konto geändert hat:
 `registry:ident-freigeben <E-Mail> --auftrag=<Geschäftsnummer>`.
 
 **Bestandsabgleich (#431):** holt verpasste Löschungen und Entzüge nach, sobald Ident die Schule führt; vorher und für Konten der

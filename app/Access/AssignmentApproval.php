@@ -45,12 +45,18 @@ final class AssignmentApproval
     }
 
     /**
-     * In einer Sitzung über Ident nennt das Token nicht, seit wann das Recht gilt. Dort zählt, seit wann das Konto verknüpft
-     * ist; die Zuweisung selbst vergeben in Ident zwei Personen (#432, Auflage 1381).
+     * In einer Sitzung über Ident zählt der Tag aus dem Token (EduKSX-Architektur MX22, Auflage 1381); er steht nur
+     * im verschlüsselten Zustand der Sitzung. Übergang ohne echte Daten: Nennt Ident den Tag noch nicht, zählt, seit wann das Konto verknüpft ist. Sonst
+     * gilt die Frist ohne diesen Tag als nicht erfüllt.
      */
     private static function approverSince(User $actor, int $days): bool
     {
         if (RoleModel::viaIdent($actor)) {
+            $held = RoleModel::approverHeldFor($actor, min(29, max(1, $days)));
+            if ($held !== null || ! RoleModel::withoutRealData()) {
+                return $held === true;
+            }
+
             return DB::table(Federation::TABLE)->where('issuer', IdentAccounts::issuer())->where('account_id', $actor->id)
                 ->where('linked_at', '<=', now()->subDays($days))->exists();
         }
@@ -61,6 +67,8 @@ final class AssignmentApproval
             ->whereIn('function_role', $functions)->where('state', Assignments::ACTIVE)->whereNull('dormant_at')
             ->where('valid_from', '<=', $now->copy()->subDays($days)->toDateTimeString())
             ->where(fn (Builder $q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', $now->toDateTimeString()))
+            // Entsperren beginnt die Frist neu (MX22)
+            ->where(fn (Builder $q) => $q->whereNull('resumed_at')->orWhere('resumed_at', '<=', $now->copy()->subDays($days)->toDateTimeString()))
             ->where(DB::raw('coalesce(decided_at, created_at)'), '<=', $now->copy()->subDays($days)->toDateTimeString())->exists();
     }
 }

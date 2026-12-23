@@ -48,9 +48,9 @@ final class Purposes
             ],
             // Sperre nach dem Lösen durch die Verwaltung (#442, Auflage 1336)
             'identity_link_blocks' => [
-                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller und Zeitpunkte; keine Kennung aus Ident',
+                'purpose' => 'Neue Verknüpfung mit EduKSX-Ident erst nach Freigabe durch die Benutzerverwaltung, damit nach einem verlorenen oder übernommenen Konto nur die richtige Person verknüpft: Konto, Aussteller, Zeitpunkte und wer das Konto geändert hat (diese Person gibt nicht frei); keine Kennung aus Ident',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto',
+                'retention' => 'bis zur Klärung oder zur neuen Verknüpfung nach einer Freigabe (7 Tage gültig), spätestens mit dem Konto; die Konto-ID der ändernden Person zusätzlich mit der Löschung ihres eigenen Kontos',
                 'proposal' => true,
             ],
             // Personen der Primar-Verwaltung (#159 Teil A, Auflagen 430–436)

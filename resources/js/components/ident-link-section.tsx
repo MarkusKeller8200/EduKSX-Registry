@@ -59,6 +59,8 @@ export default function IdentLinkSection({
                         Das Konto ist gesperrt. Freigeben lässt sich eine neue
                         Verknüpfung erst nach dem Entsperren.
                     </Alert>
+                ) : ident.blocked_at && ident.release_problem ? (
+                    <Alert variant="info">{ident.release_problem}</Alert>
                 ) : ident.blocked_at ? (
                     <div>
                         <Button

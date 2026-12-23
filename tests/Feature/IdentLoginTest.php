@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
+use App\Auth\TwoFactor;
 use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -482,6 +484,53 @@ final class IdentLoginTest extends TestCase
         // die Freigabe galt für den Stand vor dieser Änderung; die Sperre bleibt
         $lea->forceFill(['email' => 'andere@schule.example'])->save();
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $lea->id, 'released_until' => null]);
+    }
+
+    /** VK14, Auflage 1442: Wer das Konto geändert hat, gibt die neue Verknüpfung nicht selbst frei. */
+    public function test_wer_das_konto_aendert_gibt_nicht_selbst_frei(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $other = $this->person('zweite.verwaltung@schule.example', 'admin');
+        $admin = $this->signIn('admin');
+        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertStringContainsString($admin->id, (string) DB::table(IdentityLinks::BLOCKS)->sole()->triggered_by_ids);
+
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasErrors(['ident' => IdentLinks::RELEASE_BY_OTHER]);
+        $this->get("/admin/benutzer/{$lea->id}")->assertInertia(fn (Assert $p) => $p->where('ident.problem', null)->where('ident.release_problem', IdentLinks::RELEASE_BY_OTHER));
+        $this->assertSame($admin->id, DB::table('security_events')->where('action', 'identity.unlinked')->sole()->actor_id);
+        $this->assertNull(DB::table(IdentityLinks::BLOCKS)->sole()->released_until);
+
+        // eine andere Person gibt frei; ändert die erste danach nochmals, verfällt die Freigabe auch ohne Verknüpfung
+        $this->actingAs($other)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasNoErrors();
+        $this->assertNotNull(DB::table(IdentityLinks::BLOCKS)->sole()->released_until);
+        $lea->refresh()->forceFill(['email' => 'neu@schule.example'])->save();
+        $this->assertNull(DB::table(IdentityLinks::BLOCKS)->sole()->released_until);
+        $this->post("/admin/benutzer/{$lea->id}/ident-freigeben")->assertSessionHasErrors('ident');
+        $this->assertSame(1, $this->events('identity.release_withdrawn'));
+
+        // beide haben geändert: der Befehl mit Auftragsreferenz bleibt
+        $this->artisan('registry:ident-freigeben', ['email' => $lea->email, '--auftrag' => 'GR 2026-18'])->assertSuccessful();
+
+        // mit dem Konto einer dieser Personen verschwindet ihre ID, die Sperre bleibt
+        $admin->delete();
+        $this->assertSame([$other->id], json_decode((string) DB::table(IdentityLinks::BLOCKS)->sole()->triggered_by_ids, true));
+    }
+
+    /** VK14: Scheitert das Lösen, bleibt auch der zweite Faktor, wie er war. */
+    public function test_aenderung_und_loesen_nur_gemeinsam(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $this->signIn('admin');
+        Schema::rename(IdentityLinks::BLOCKS, 'blocks_weg');
+        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertServerError();
+        Schema::rename('blocks_weg', IdentityLinks::BLOCKS);
+        $this->assertNotNull($lea->refresh()->two_factor_confirmed_at);
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        $this->assertSame(0, $this->events('mfa.reset'));
     }
 
     /** VK6: nie am eigenen Konto, nicht bei geschützten Konten, nur mit frischer Bestätigung und mit dem Recht. */

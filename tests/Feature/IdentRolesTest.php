@@ -82,11 +82,11 @@ final class IdentRolesTest extends TestCase
     }
 
     /** Rolle der Registry im Token, wie Ident sie aus einer Funktion ableitet. */
-    private function role(string $role, string $function): void
+    private function role(string $role, string $function, ?string $validFrom = null): void
     {
         $this->ident->roles = ['registry' => [[
             'role' => $role, 'scopes' => ['organization' => Organization::id()], 'inherited' => false, 'assignment' => (string) Str::uuid7(), 'source_role' => $function,
-        ]]];
+        ] + ($validFrom !== null ? ['valid_from' => $validFrom] : [])]];
     }
 
     private function linked(string ...$functions): User
@@ -281,6 +281,32 @@ final class IdentRolesTest extends TestCase
         $this->synced([['kind' => 'account', 'effect' => 'locked', 'id' => 'ident-antrag-0002']]);
         $this->assertFalse(AccountRights::stillHas($requester, false));
         $this->assertStringContainsString('nicht mehr berechtigt', (string) AssignmentApproval::blockReason($approver, $requester->id));
+    }
+
+    /** MX22, Auflage 1381: Nennt Ident den Tag, zählt nur er; fehlt er mit echten Daten, gilt die Frist als nicht erfüllt. */
+    public function test_wartefrist_nach_dem_tag_aus_dem_token(): void
+    {
+        $this->rolesFromIdent();
+        $approver = $this->linked();
+        $requester = $this->account('org_admin');
+        DB::table(Federation::TABLE)->update(['linked_at' => now()->subDays(20)]);
+        $reason = function (?string $day) use ($approver, $requester): string {
+            $this->flushSession();
+            $this->app['auth']->forgetGuards();
+            $this->role('approver', 'board.president', $day);
+            $this->viaIdent();
+            $this->get('/konto/ident')->assertOk();
+
+            return (string) AssignmentApproval::blockReason($approver, $requester->id);
+        };
+
+        $this->assertStringContainsString('weniger als 7 Tagen', $reason(now()->utc()->subDays(3)->toDateString()));
+        $this->assertStringNotContainsString('weniger als 7 Tagen', $reason(now()->utc()->subDays(9)->toDateString()));
+        $this->assertStringNotContainsString('weniger als 7 Tagen', $reason(null));
+        $this->app['env'] = 'production';
+        $this->assertStringContainsString('weniger als 7 Tagen', (string) AssignmentApproval::blockReason($approver, $requester->id));
+        $this->app['env'] = 'testing';
+        $this->assertStringNotContainsString('valid_from', (string) json_encode(DB::table('security_events')->get()));
     }
 
     /** Ohne das Recht im Token hilft auch eine lokale Zuweisung nicht. */

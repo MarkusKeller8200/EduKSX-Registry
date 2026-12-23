@@ -13,7 +13,8 @@ use Illuminate\Support\Str;
 
 /**
  * Neue Verknüpfung mit EduKSX-Ident freigeben, für geschützte Konten (#442): Sie lassen sich in der Administration nicht
- * freigeben, wie schon das Zurücksetzen (registry:konto-anlegen). Immer mit Auftragsreferenz; sie steht im Protokoll.
+ * freigeben, wie schon das Zurücksetzen (registry:konto-anlegen). Dazu für Konten, die eine Person der Administration geändert hat (1442); der Auftrag stammt dann
+ * von einer anderen Person. Immer mit Auftragsreferenz; sie steht im Protokoll.
  */
 class ReleaseIdentLinkCommand extends Command
 {
@@ -21,7 +22,7 @@ class ReleaseIdentLinkCommand extends Command
         {email : Dienstliche E-Mail-Adresse des Kontos}
         {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht)}';
 
-    protected $description = 'Neue Verknüpfung eines geschützten Kontos mit EduKSX-Ident befristet freigeben';
+    protected $description = 'Neue Verknüpfung eines geschützten oder von der Administration geänderten Kontos mit EduKSX-Ident befristet freigeben';
 
     public function handle(): int
     {
@@ -36,8 +37,12 @@ class ReleaseIdentLinkCommand extends Command
         if (! $user instanceof User) {
             return $this->refuse('Kein Konto mit dieser Adresse.');
         }
-        if (! $user->hasProtectedRights()) {
+        // Hat eine Person der Administration das Konto geändert, gibt sie nicht selbst frei (VK14). Gibt es keine zweite, bleibt dieser Weg.
+        if (! $user->hasProtectedRights() && ! IdentLinks::changedByOther($user)) {
             return $this->refuse('Dieses Konto ist nicht geschützt. Bitte unter Administration › Benutzer freigeben.');
+        }
+        if (IdentLinks::changedByOther($user)) {
+            $this->warn('Eine Person der Administration hat dieses Konto geändert. Der Auftrag muss von einer anderen Person stammen.');
         }
         if ($user->ident_held === IdentHeld::DELETE) {
             return $this->refuse('EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Zuerst entscheidet die Schule in der Administration, ob es bleibt.');

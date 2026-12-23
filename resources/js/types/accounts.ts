@@ -35,6 +35,7 @@ export type IdentLinkState = {
     blocked_at: string | null;
     released_until: string | null;
     problem: string | null;
+    release_problem: string | null;
 };
 
 export type RoleRequestRow = {

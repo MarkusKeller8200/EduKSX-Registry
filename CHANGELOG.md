@@ -148,6 +148,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **GitHub-Blueprint 0.16.0:** Regeln für KI-Agenten in `AGENTS.md` und `CLAUDE.md`, Abschlussregeln in
   `docs/GITHUB-ABLAUF.md` (mit den Projekttexten zusammengeführt). `test-freigeben` ruft Komodo mit eigener
   Kennung auf (bisher HTTP 403). Abschnitt `[renovate]` entfällt.
+- **`eduksx/core` 0.12.0-beta.5 (#432):** Zwei Migrationen (`2026_12_23_000300_add_triggered_by…`,
+  `2026_12_23_000400_add_resumed_at…`). Wer in der Administration ein Konto ändert (zweiter Faktor, Adresse), gibt dessen neue
+  Verknüpfung mit EduKSX-Ident nicht mehr selbst frei; das macht eine andere Person oder der Befehl `registry:ident-freigeben`
+  (1442). Die Wartefrist der zweiten Person zählt mit Rollen aus Ident ab dem Tag, den Ident nennt (1381). Die feste Rolle der
+  Notfallkonten prüft jetzt der Core. Mit Rollen aus Ident ist `EDUKSX_IDENT_URL` Pflicht.
 - **`eduksx/core` 0.12.0-beta.3 (#432):** Voraussetzung für Rollen aus EduKSX-Ident. Zwei Migrationen
   (`2026_12_23_000100_add_source…`, `2026_12_23_000200_add_dormancy…`) trennen den Sperrstand nach Herkunft und bereiten
   ruhende Zuweisungen vor; sie müssen mit dem Update laufen. Für die Bedienung ändert sich nichts. Nach dem Update geht es

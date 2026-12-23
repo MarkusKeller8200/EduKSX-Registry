@@ -33,8 +33,9 @@ final class NotFoundPageTest extends TestCase
 
     public function test_abort_404_in_einer_route_zeigt_dieselbe_seite(): void
     {
-        // /sitemap.xml antwortet ausserhalb der Produktion mit abort(404)
-        $this->get('/sitemap.xml')->assertNotFound()->assertInertia(fn (AssertableInertia $page) => $page
+        // /notfall antwortet allen ausser den Notfallkonten mit abort(404)
+        $this->signIn('admin');
+        $this->get('/notfall')->assertNotFound()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('fehler'));
     }
 

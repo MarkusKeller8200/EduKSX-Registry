@@ -833,8 +833,9 @@ docker compose exec -T app php artisan registry:loeschfristen     # Auflage 920:
 ## Suchmaschinen (#238)
 
 Nur mit `APP_ENV=production` (und ohne Demo) sind Startseite, Info-Seiten, Hilfe und Rechtliches für Suchmaschinen
-freigegeben; `/robots.txt` erlaubt nur diese und verweist auf `/sitemap.xml` (Adressen aus `APP_URL`). Auf dev, test
-und in der Demo sperrt `/robots.txt` alles, `/sitemap.xml` antwortet 404. Abschalten pro Instanz in Administration ›
+freigegeben; `/robots.txt` erlaubt nur diese und verweist auf `/sitemap.xml` (Adressen aus `APP_URL`). `APP_URL` muss
+mit `https://` beginnen und einen Namen statt einer IP-Adresse haben, sonst bleibt alles gesperrt. Auf dev, test und in der Demo
+sperrt `/robots.txt` alles, `/sitemap.xml` antwortet 404, und die Antworten tragen `X-Robots-Tag: noindex, nofollow`. Abschalten pro Instanz in Administration ›
 Einstellungen › «Suchmaschinen» (Vorgabe aus `REGISTRY_SUCHMASCHINEN`). Kontakt und Anschrift (`REGISTRY_SCHOOL_*` bzw. Einstellungen «Kontakt und Anschrift Sekundarschule», #314) sind Funktionsangaben ohne Personennamen (Auflage 821).
 
 ## Testen auf dev (nur erfundene Daten)

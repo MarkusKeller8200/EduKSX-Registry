@@ -51,7 +51,7 @@ final class RegistrySettings
     /** Einladung der Schulverwaltung einer Primarschulgemeinde (#157): Vorlage für Betreff und Text. */
     public const GROUP_INVITATION = 'Einladung Schulverwaltung Primar';
 
-    /** Suchmaschinen (#238): öffentliche Seiten in Produktion indexierbar (App\Support\SearchIndex). */
+    /** Suchmaschinen (#238): öffentliche Seiten in Produktion indexierbar (config/eduksx.php › search_index). */
     public const GROUP_SEARCH = 'Suchmaschinen';
 
     public const SEARCH_INDEX = 'search_index.enabled';

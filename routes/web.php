@@ -101,7 +101,6 @@ use App\Http\Middleware\TransitionHeaders;
 use App\Support\Features;
 use App\Support\HomeRoute;
 use App\Support\RegistrySettings;
-use App\Support\SearchIndex;
 use App\Transition\Parents\Info\SignatureInfo;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -162,14 +161,7 @@ Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primars
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('info.primarschulverwaltung');
 
-// Suchmaschinen (#238, EduKSX-Architektur#177 S5/S6): robots.txt immer; sitemap.xml nur in Produktion, nur öffentliche
-// Seiten (App\Support\SearchIndex). Sonst sperrt robots.txt alles und sitemap.xml antwortet 404.
-Route::get('/robots.txt', fn () => response(SearchIndex::robots(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->name('robots');
-Route::get('/sitemap.xml', function () {
-    abort_unless(SearchIndex::enabled(), 404);
-
-    return response(SearchIndex::sitemapXml(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
-})->name('sitemap.xml');
+// robots.txt und sitemap.xml liefert der Core (config/eduksx.php › search_index, #394)
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
 Route::get('/openapi/registry-v1.json', fn () => response(File::get(base_path('openapi/registry-v1.json')), 200, [

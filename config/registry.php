@@ -128,7 +128,7 @@ return [
     */
     /*
     | Suchmaschinen (#238, Entscheid Markus 12.12.2026): öffentliche Seiten nur in Produktion indexierbar
-    | (App\Support\SearchIndex). Vorgabe für Administration › Einstellungen › Suchmaschinen; false = alles noindex.
+    | (config/eduksx.php › search_index). Vorgabe für Administration › Einstellungen › Suchmaschinen; false = alles noindex.
     */
     'search_index' => (bool) env('REGISTRY_SUCHMASCHINEN', true),
 

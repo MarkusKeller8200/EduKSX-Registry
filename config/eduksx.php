@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuditHoldPages;
 use App\Http\Middleware\IdentSession;
+use App\Support\RegistrySettings;
 
 // Konfiguration von eduksx/core (Vorlage: vendor/eduksx/core/config/eduksx.php); Modulschlüssel fest «registry».
 
@@ -356,6 +357,27 @@ return [
 
     'rate_limit' => [
         'api' => (int) env('EDUKSX_RATE_LIMIT_API', 120),
+    ],
+
+    /*
+    | Suchmaschinen (#238, #394): nur in der Produktion und nur diese Seiten ohne Personendaten. Seiten mit Personendaten oder
+    | Zugang gehören nie hierher. Abschaltbar unter Administration › Einstellungen › Suchmaschinen. Die Demo läuft
+    | nie als Produktion (DemoMode::ENVIRONMENTS) und bleibt darum gesperrt.
+    */
+    'search_index' => [
+        'enabled' => true,
+        'public_paths' => [
+            '/',
+            '/info',
+            '/info/eltern',
+            '/info/lehrpersonen',
+            '/info/schritte',
+            '/info/primarschulverwaltung',
+            '/hilfe',
+            '/rechtliches',
+        ],
+        'asset_paths' => ['/build/'],
+        'setting' => RegistrySettings::SEARCH_INDEX,
     ],
 
     'security_headers' => [

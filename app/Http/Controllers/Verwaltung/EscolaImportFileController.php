@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Importdateien für CMI und Escola als CSV (#142, Auflagen 780–785): nur mit transition_students.export,
- * transition_students.export_ahv_sensitive, transition_students.export_special_details, transition_students.export_protected, placement_decisions.read_sensitive und transition_students.read_personal sowie frischem zweitem Faktor (Route), erst
+ * transition_students.export_ahv_sensitive, transition_students.export_special_details, student_languages.export_protected, student_origins.export_protected, placement_decisions.read_sensitive und transition_students.read_personal sowie frischem zweitem Faktor (Route), erst
  * nach Abschluss der Klasseneinteilung; ruht die Klasseneinteilung (#344), sofort und mit leeren Klassenspalten. Enthält AHV (K3) und K5 (Entscheid Markus 11.12.2026, Auflage 780). Jeder
  * Download steht im Leseprotokoll (Zuteilung, AHV, K5, Klasseneinteilung; Zusammenhang «export») und als eigenes
  * Sicherheitsereignis (nur Einschulung, Format und Anzahl). Dateiname ohne Namen.
@@ -32,8 +32,10 @@ class EscolaImportFileController extends Controller
 
         $rows = EscolaImportFile::rows($round, $format);
         $ids = array_map(fn (array $r): string => $r['student']->id, $rows);
-        // Nationalität und Erstsprache (Auflage 1351): Das Protokoll nennt die Kinder
-        abort_unless($ids === [] || RoleModel::allowsRecords($user, 'transition_students.export_protected', $ids), 403);
+        // Sprache und Herkunft (Auflage 1351): Das Protokoll nennt die Kinder
+        foreach (['student_languages.export_protected', 'student_origins.export_protected'] as $ability) {
+            abort_unless($ids === [] || RoleModel::allowsRecords($user, $ability, $ids), 403);
+        }
         ReadLog::placementDecisions('export', $ids, $round->id);
         ReadLog::classAssignments('export', $ids, $round->id);
         ReadLog::socialSecurityNumbers('export', $ids, $round->id);

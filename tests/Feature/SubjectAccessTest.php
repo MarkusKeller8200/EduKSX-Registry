@@ -784,15 +784,15 @@ final class SubjectAccessTest extends TestCase
     public function test_neues_rollenmodell_auskunft_vollstaendig_oder_gar_nicht(): void
     {
         $this->switchOn();
-        $this->login($this->account('pedagogy.principal', 'governance.subject_access'));
+        $this->login($this->account('administration.pupils', 'governance.subject_access'));
         $rights = fn (): array => array_column($this->entries(), 'ability');
         $this->student->forceFill(['nationality_code' => null, 'first_language_code' => null])->save();
         $this->post($this->url(), $this->valid())->assertOk();
         $this->assertContains('subject_access.export', $rights());
-        $this->assertNotContains('transition_students.read_protected', $rights());
+        $this->assertNotContains('student_origins.read_protected', $rights());
         $this->student->forceFill(['nationality_code' => 'CH'])->save();
         $this->post($this->url(), $this->valid())->assertOk();
-        $this->assertContains('transition_students.read_protected', $rights());
+        $this->assertContains('student_origins.read_protected', $rights());
 
         AccessAudit::using(function (mixed ...$arguments): void {
             // nur dieser Eintrag scheitert: die Auskunft bricht ab, statt die Angaben wegzulassen

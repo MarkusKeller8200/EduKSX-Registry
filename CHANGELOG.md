@@ -63,6 +63,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Sicherheit
 
+- **Sprache und Herkunft nach Zweck getrennt (#322):** Erstsprache und Umgangssprache einerseits, Nationalität, Heimatort und
+  Herkunftsland andererseits haben je ein eigenes Lese- und Exportrecht. Nur Sekretariat und Administration bzw. die
+  Schulverwaltung für Lernende sehen sie; «Bearbeiten», Schulleitung, Sonderpädagogik und «Lesen» verlieren sie sofort, auch im
+  bisherigen Rollenmodell. Die Auskunft nennt, was fehlt. Das Übertrittsformular bleibt vorerst wie bisher
+  (EduKSX-Architektur #368). Wo das Manifest freigegeben ist, braucht es eine neue Freigabe. Keine Migration. Auflage 1419.
 - **Excel-Import (OpenSpout 5.16.2):** Eine präparierte Datei konnte beim Einlesen den Speicher füllen (GHSA-84qc-g7hh-cwgg).
 - **Sicherheitsprotokoll mit Fristen je Kategorie (#410):** Einträge zu Rollen, Freigaben, Anlegen und Sperren von
   Konten bleiben 5 Jahre, alle anderen wie bisher 365 Tage. Abgelaufene Einträge werden zur leeren Hülle, die Kette

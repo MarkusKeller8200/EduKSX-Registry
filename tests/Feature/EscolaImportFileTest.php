@@ -179,7 +179,7 @@ final class EscolaImportFileTest extends TestCase
             $this->get($url)->assertOk();
             $rights = array_column($this->entries(), 'ability');
             $this->assertContains('transition_students.export', $rights, $url);
-            $this->assertSame(str_contains($url, '-import'), in_array('transition_students.export_protected', $rights, true), $url);
+            $this->assertSame(str_contains($url, '-import'), array_diff(['student_languages.export_protected', 'student_origins.export_protected'], $rights) === [], $url);
         }
         AccessAudit::using(function (): void {
             throw new \RuntimeException('nicht schreibbar');

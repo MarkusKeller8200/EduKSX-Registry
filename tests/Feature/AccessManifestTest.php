@@ -78,9 +78,12 @@ final class AccessManifestTest extends TestCase
         }
         $with = fn (string $ability): array => array_keys(array_filter($roles, fn (array $granted): bool => in_array($ability, $granted, true)));
         $this->assertSame(['secretariat'], $with('transition_students.read_ahv_sensitive'));
-        foreach (['export_ahv_sensitive', 'export_special_details', 'export_protected'] as $export) {
-            $this->assertSame(['manager'], $with('transition_students.'.$export));
+        foreach (['transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'student_languages.export_protected', 'student_origins.export_protected'] as $export) {
+            $this->assertSame(['manager'], $with($export));
         }
+        // RS7 (1419): Sprache und Herkunft nur für die Schulverwaltung für Lernende
+        $this->assertSame(['secretariat', 'manager'], $with('student_languages.read_protected'));
+        $this->assertSame(['secretariat', 'manager'], $with('student_origins.read_protected'));
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         $this->assertNotContains('reader', array_merge(...array_values($functions)));
     }
@@ -112,17 +115,18 @@ final class AccessManifestTest extends TestCase
         $abilities = $this->manifest()['abilities'];
         $where = fn (string $key, mixed $value): array => array_keys(array_filter($abilities, fn (array $a): bool => ($a[$key] ?? null) === $value));
         $this->assertEqualsCanonicalizing([
-            'transition_rounds.read', 'placement_decisions.read', 'transition_students.read_personal', 'career_events.read', 'transition_rounds.write',
+            'transition_rounds.read', 'placement_decisions.read', 'transition_students.read_personal', 'student_languages.read', 'student_origins.read', 'career_events.read', 'transition_rounds.write',
             'imports.write', 'invitations.write', 'signature_requests.write', 'career_events.write', 'placement_wishes.write', 'parent_access.write',
             'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'placement_decisions.read_sensitive',
             'transition_students.read_ahv_sensitive', 'transition_students.read_special_needs', 'transition_students.read_special_details',
             'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
             'class_assignments.write', 'placement_decisions.board_write',
         ], $where('protection', 'normal'));
-        $this->assertSame(['transition_students.read_protected', 'transition_students.export_protected'], $where('elevated', true));
+        $elevated = ['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected', 'student_languages.export_protected', 'student_origins.export_protected'];
+        $this->assertSame($elevated, $where('elevated', true));
         $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'transition_students.read_protected', 'transition_students.export_protected', EmergencyAccounts::ABILITY], $where('audit', true));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', ...$elevated, EmergencyAccounts::ABILITY], $where('audit', true));
         // die Benutzerverwaltung und die Genehmigung vergibt auch niemand allein (1325, 1368)
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm'], $where('approval', true));
     }
@@ -134,7 +138,7 @@ final class AccessManifestTest extends TestCase
             $this->assertFalse($ability['inheritable'], $name);
             $this->assertFalse($ability['delegable'], $name);
             // frische Bestätigung prüft die Route (M5); beim Export mit erhöhtem Schutz und im Kontext der Plattform verlangt der Core sie auch im Manifest
-            $this->assertSame(in_array($name, ['transition_students.export_protected', EmergencyAccounts::ABILITY], true), $ability['step_up'], $name);
+            $this->assertSame(in_array($name, ['student_languages.export_protected', 'student_origins.export_protected', EmergencyAccounts::ABILITY], true), $ability['step_up'], $name);
             $this->assertArrayNotHasKey('scope_action', $ability, $name.': kein Zugriff durch Dienste (#438)');
         }
     }

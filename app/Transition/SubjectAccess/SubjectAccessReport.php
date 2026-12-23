@@ -173,11 +173,17 @@ final class SubjectAccessReport
         SignatureRequest::KIND_SPECIAL_NEEDS => 'rueckseite',
     ];
 
-    /** @var list<string> Nationalität und Erstsprache im Wortlaut der Gemeindeliste */
-    private const PROTECTED_DETAILS = ['nationality_text', 'first_language_text'];
+    /** @var list<string> Angaben der Gemeindeliste zur Verständigung (RS7) */
+    private const LANGUAGE_DETAILS = ['first_language_text', 'colloquial_language'];
+
+    /** @var list<string> Angaben der Gemeindeliste zur Herkunft, dazu die Aufenthaltsbewilligung, bis sie gelöscht ist (#322 Z6) */
+    private const ORIGIN_DETAILS = ['nationality_text', 'place_of_origin', 'origin_country', 'residence_permit'];
+
+    /** @var list<string> Rechte mit erhöhtem Schutz: Das Protokoll nennt das Kind */
+    private const ELEVATED = ['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected'];
 
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
-    private const DELETED_ON_NOT_ENTERING = ['personal', 'protected', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
+    private const DELETED_ON_NOT_ENTERING = ['personal', 'languages', 'origins', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
         'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
         'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional', 'waiver'];
 
@@ -191,7 +197,8 @@ final class SubjectAccessReport
      */
     private const RETENTION_OF = [
         'personal' => ['personal', true],
-        'protected' => ['personal', true],
+        'languages' => ['personal', true],
+        'origins' => ['personal', true],
         'details' => ['personal', true],
         'ahv' => ['personal', true],
         'special_details' => ['personal', true],
@@ -362,7 +369,9 @@ final class SubjectAccessReport
     /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
     private const RIGHTS = [
         'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang (K2)' => 'transition_students.read_personal',
-        'Nationalität und Erstsprache' => 'transition_students.read_protected',
+        'Sprache' => 'student_languages.read_protected',
+        'Herkunft' => 'student_origins.read_protected',
+        'Kopien des Übertrittsformulars' => 'transition_students.read_protected',
         'AHV-Nummer (K3)' => 'transition_students.read_ahv_sensitive',
         'Rückseite «Sonderpädagogische Massnahmen» (K4)' => 'transition_students.read_special_needs',
         'Besondere Angaben der Gemeindeliste (K5)' => 'transition_students.read_special_details',
@@ -497,13 +506,15 @@ final class SubjectAccessReport
         ]));
 
         $listed = $s->details->personal ?? [];
-        $categories[] = $this->category('protected', 'Nationalität und Erstsprache', 'transition_students', 'transition_students.read_protected', fn (): array => $this->nonEmpty([
-            [...$this->fields(['Nationalität' => $s->nationality_code, 'Erstsprache' => $s->first_language_code]),
-                ...$this->detailFields(array_intersect_key($listed, array_flip(self::PROTECTED_DETAILS)))],
+        $categories[] = $this->category('languages', 'Sprache', 'transition_students', 'student_languages.read_protected', fn (): array => $this->nonEmpty([
+            [...$this->fields(['Erstsprache' => $s->first_language_code]), ...$this->detailFields(array_intersect_key($listed, array_flip(self::LANGUAGE_DETAILS)))],
+        ]));
+        $categories[] = $this->category('origins', 'Herkunft', 'transition_students', 'student_origins.read_protected', fn (): array => $this->nonEmpty([
+            [...$this->fields(['Nationalität' => $s->nationality_code]), ...$this->detailFields(array_intersect_key($listed, array_flip(self::ORIGIN_DETAILS)))],
         ]));
 
         $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
-            $this->detailFields(array_merge(array_diff_key($listed, array_flip(self::PROTECTED_DETAILS)), $s->details->schooling ?? [])),
+            $this->detailFields(array_merge(array_diff_key($listed, array_flip([...self::LANGUAGE_DETAILS, ...self::ORIGIN_DETAILS])), $s->details->schooling ?? [])),
         ]));
 
         $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv_sensitive', function () use ($s): array {
@@ -1039,7 +1050,7 @@ final class SubjectAccessReport
             'retention' => $purpose['retention'].($purpose['proposal'] ? ' (Vorschlag)' : ''),
         ];
         // erhöhter Schutz: Ein Zugriff zählt erst mit Angaben, darum hier still und unten mit Eintrag (Auflage 1359)
-        $elevated = $ability === 'transition_students.read_protected';
+        $elevated = in_array($ability, self::ELEVATED, true);
         if ($ability !== null && ! ($elevated ? AccountRights::has($this->user, $ability) : $this->can($ability))) {
             return $category + ['status' => 'omitted', 'status_label' => self::OMITTED_NOTE, 'entries' => []];
         }
@@ -1453,7 +1464,7 @@ final class SubjectAccessReport
     private function can(string $ability): bool
     {
         // je Auskunft ein Eintrag; ein fehlendes Recht nennt schon die Auskunft. Erhöhter Schutz: Das Protokoll nennt das Kind (#322)
-        return $this->granted[$ability] ??= $ability === 'transition_students.read_protected'
+        return $this->granted[$ability] ??= in_array($ability, self::ELEVATED, true)
             ? AccountRights::grantedOrFail($this->user, $ability, [$this->student()->id])
             : AccountRights::grantedOrFail($this->user, $ability);
     }

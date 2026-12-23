@@ -10,6 +10,8 @@
 
 ## Umgesetzt
 
+> 2026-12-23: Sprache und Herkunft der Lernenden haben je ein eigenes Lese- und Exportrecht, nur noch für die Schulverwaltung für Lernende (#322, Paket 5a, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`). Es fehlen Import (5b), Primarverwaltung (5c) und das Formular (5d, wartet auf EduKSX-Architektur #368). Auflagen 1419–1424. Status: Im Test.
+>
 > 2026-12-23: Core 0.12.0-beta.3 übernommen (#432): eigener Hinweis bei fehlendem zweitem Faktor aus EduKSX-Ident; eine ungültige Einrichtung von Ident fängt der Core nun auch selbst ab. Keine Migration. Status: Im Test.
 >
 > 2026-12-23: Ungenutzte Konten der Verwaltung Sek werden im neuen Rollenmodell nach 12 Monaten gesperrt, die Schulleitung erhält wöchentlich die Zahl der gesperrten Konten und fälligen Löschungen (#432 Paket C1, #436). Auflagen 1313, 1314, 1418. Es fehlen neue Konten aus Ident (C2, wartet auf Core #489). Status: Im Test.

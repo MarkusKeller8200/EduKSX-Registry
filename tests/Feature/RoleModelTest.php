@@ -116,14 +116,28 @@ final class RoleModelTest extends TestCase
 
         $view = StudentView::forUser($user, $student);
         $this->assertSame('756.9217.0769.85', $view['social_security_number']);
-        $this->assertSame(['nationality_code' => 'CH', 'first_language_code' => 'de'], $view['protected']);
+        $this->assertSame(['de', 'CH'], [$view['first_language_code'], $view['nationality_code']]);
         $entries = $this->entries();
-        $this->assertSame(['access.decision.allowed', 'access.decision.sensitive'], array_column($entries, 'action'));
-        $this->assertSame([$student->id], $entries[0]['records']);
-        $this->assertSame('transition_students.read_ahv_sensitive', $entries[1]['ability']);
+        $this->assertSame(['access.decision.allowed', 'access.decision.allowed', 'access.decision.sensitive'], array_column($entries, 'action'));
+        $this->assertSame(['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_ahv_sensitive'], array_column($entries, 'ability'));
+        $this->assertSame([[$student->id], [$student->id]], [$entries[0]['records'], $entries[1]['records']]);
         $text = (string) json_encode($entries);
         foreach (['756.9217', '7569217', $student->family_name, $user->email] as $secret) {
             $this->assertStringNotContainsString($secret, $text);
+        }
+    }
+
+    /** RS7 (1419): Sprache und Herkunft auf der Kinderseite nur für die Schulverwaltung für Lernende, in beiden Modellen. */
+    public function test_sprache_und_herkunft_nur_fuer_die_schulverwaltung_fuer_lernende(): void
+    {
+        $student = TransitionStudent::factory()->create(['nationality_code' => 'CH', 'first_language_code' => 'de']);
+        $sees = fn (User $user): array => array_values(array_intersect(['first_language_code', 'nationality_code'], array_keys(StudentView::forUser($user, $student))));
+        foreach (['secretariat' => 2, 'admin' => 2, 'editor' => 0, 'school_head' => 0, 'special_needs' => 0, 'reader' => 0] as $role => $count) {
+            $this->assertCount($count, $sees($this->login(User::factory()->role($role)->withTwoFactor()->create())), $role);
+        }
+        $this->switchOn();
+        foreach (['administration.pupils' => 2, 'administration.pupils_head' => 2, 'administration.clerk' => 0, 'pedagogy.principal' => 0, 'pedagogy.special_needs_teacher' => 0] as $function => $count) {
+            $this->assertCount($count, $sees($this->login($this->account($function))), $function);
         }
     }
 
@@ -134,7 +148,7 @@ final class RoleModelTest extends TestCase
         $student = TransitionStudent::factory()->create(['social_security_number' => null, 'nationality_code' => null, 'first_language_code' => null]);
         $view = StudentView::forUser($user, $student);
         $this->assertArrayNotHasKey('social_security_number', $view);
-        $this->assertSame(['nationality_code' => null, 'first_language_code' => null], $view['protected']);
+        $this->assertSame([null, null], [$view['first_language_code'], $view['nationality_code']]);
         $this->assertSame([], $this->entries());
     }
 
@@ -142,10 +156,14 @@ final class RoleModelTest extends TestCase
     {
         $this->switchOn();
         $student = TransitionStudent::factory()->create(['nationality_code' => 'CH']);
-        $this->login($this->account('administration.clerk'));
+        $this->login($this->account('administration.clerk'));   // ohne Recht auf die Herkunft: keine Ausgabe, keine Ablehnung
+        $this->get('/verwaltung/kinder/'.$student->id)->assertOk()->assertInertia(fn ($page) => $page->missing('student.nationality_code'));
+        $this->assertSame([], $this->entries());
+        $this->login($this->account('administration.pupils'));
         $this->get('/verwaltung/kinder/'.$student->id)->assertOk();
-        $actions = array_count_values(array_column($this->entries(), 'action'));
-        $this->assertSame(['access.decision.allowed' => 1], $actions, (string) json_encode($this->entries()));
+        $origins = array_values(array_filter($this->entries(), fn (array $entry): bool => $entry['ability'] === 'student_origins.read_protected'));
+        $this->assertSame(['access.decision.allowed'], array_column($origins, 'action'), (string) json_encode($this->entries()));
+        $this->assertNotContains('access.decision.denied', array_column($this->entries(), 'action'));
     }
 
     /** Auflage 1354: Eine Seite schreibt je Recht höchstens einen Eintrag und nie eine Ablehnung; die Startseite keinen. */
@@ -274,11 +292,11 @@ final class RoleModelTest extends TestCase
         $this->switchOn();
         $user = $this->login($this->account('administration.pupils_head'));
         $ids = array_map(fn (): string => (string) Str::uuid7(), range(1, 150));
-        $this->assertTrue(AccountRights::grantedFor($user, 'transition_students.export_protected', $ids));
+        $this->assertTrue(AccountRights::grantedFor($user, 'student_origins.export_protected', $ids));
         $entries = $this->entries();
         $this->assertSame(['access.decision.exported', 'access.decision.exported'], array_column($entries, 'action'));
         $this->assertSame([100, 50], array_map(fn (array $e): int => count($e['records']), $entries));
-        $this->assertFalse(AccountRights::grantedFor($user, 'transition_students.export_protected', []));
+        $this->assertFalse(AccountRights::grantedFor($user, 'student_origins.export_protected', []));
     }
 
     public function test_produktion_ohne_bestaetigung_startet_nicht(): void

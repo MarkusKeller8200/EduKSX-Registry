@@ -322,10 +322,21 @@ Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` o
 `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
 In der Demo sind die Seiten aus.
 
+## Update auf `eduksx/core` 0.11.0 (#420)
+
+Status: Im Test.
+
+Die Migrationen laufen beim Start des Containers. Danach einmal alle Sitzungen beenden, wie unter «Alle Sitzungen
+beenden»: Vorschau mit `registry:sitzungen-beenden`, dann `--ausfuehren --grund="Update 420"`. Die Demo-Instanz braucht
+das nicht; dort bleibt die Anmeldung mit EduKSX-Ident aus.
+
+Bricht die Migration `2026_12_23_000200` ab, ist ein Konto mehrfach mit EduKSX-Ident verknüpft. Dann nennt
+`php artisan eduksx:verknuepfungen-pruefen` die Konten; zuerst mit der Person klären, dann lösen und neu starten.
+
 ## Anmeldung mit EduKSX-Ident (#430)
 
 Status: Im Test, ab Werk ausgeschaltet. Nur für bestehende Konten der Verwaltung Sek, zusätzlich zum lokalen Login. Vor
-dem Echtbetrieb sind die Auflagen 1296, 1306, 1307 und 1311 zu erfüllen (`docs/DATENSCHUTZ.md`).
+dem Echtbetrieb sind die Auflagen 1296, 1306, 1307, 1311 und 1335 zu erfüllen (`docs/DATENSCHUTZ.md`).
 
 1. In Ident die Anwendung «Registry» anlegen: Code mit PKCE, vertraulicher Client, Scope `openid`; Rücksprung
    `https://<adresse>/anmelden/extern/ident/rueck`, nach dem Abmelden `https://<adresse>/anmelden`.

@@ -2,6 +2,7 @@
 
 namespace App\Access\Ident;
 
+use App\Access\AccountAdministration;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use EduKSX\Core\Auth\LocalLogin;
@@ -52,15 +53,19 @@ final class IdentLinks
     }
 
     /**
-     * Alle Verknüpfungen des Kontos lösen, festhalten und der Person melden; ohne Verknüpfung geschieht nichts.
+     * Alle Verknüpfungen des Kontos lösen, festhalten und der Person melden; ohne Verknüpfung geschieht nichts. Die
+     * Sitzungen enden sofort (KONZEPT-ANMELDUNG §4a, VK5): alle des Kontos, weil gespeichert nicht erkennbar ist, welche
+     * über Ident begonnen haben.
      *
      * @param  Actor|null  $actor  null = Folge einer Änderung am Konto
+     * @param  string|null  $keepSession  laufende Sitzung der Person, wenn sie mit dem Passwort begonnen hat
      */
-    public static function dissolve(User $user, ?Actor $actor = null): bool
+    public static function dissolve(User $user, ?Actor $actor = null, ?string $keepSession = null): bool
     {
         if (IdentityLinks::forgetAccount($user->id) === 0) {
             return false;
         }
+        app(AccountAdministration::class)->endSessions($user, $keepSession);
         LocalLogin::log('identity.unlinked', $user->organization_id, $actor ?? Actor::system(), [
             'provider' => IdentLogin::PROVIDER,
             'user_id' => $user->id,

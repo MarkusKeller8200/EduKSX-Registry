@@ -21,7 +21,7 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | R5 | Ausgenommen | Konten der Primar-Verwaltung (#433), Testpersonen und gesperrte Konten: gleiche Antwort wie bei falschem Passwort. Ohne eingerichteten zweiten Faktor keine Anmeldung über Ident. Beim Wechsel in eine Primar-Rolle endet die Verknüpfung | Im Test |
 | R6 | Zweiter Faktor | Der eigene Faktor der Registry gilt weiter: Nach Ident folgt immer die Code-Abfrage (TOTP-Pflicht U6). Ausnahme nur direkt nach dem Verknüpfen, weil der Code dort eben geprüft wurde. Grenzen je Konto und Adresse gelten auf beiden Wegen gemeinsam. Der Faktor von Ident wird nicht übernommen | Im Test |
 | R7 | Angemeldete Sitzung | Die Rückkehr von Ident wechselt nie das Konto und verknüpft nie; die Bestätigungsseite ist gesperrt | Im Test |
-| R8 | Eigene Seite | `/konto/ident` für das eigene Konto: Verknüpfung mit Aussteller, Kennung und Datum anzeigen und lösen, mit frischer Bestätigung des zweiten Faktors. Das Passwort bleibt als Anmeldung. Lösen geht auch, wenn die Anbindung ausgeschaltet ist | Im Test |
+| R8 | Eigene Seite | `/konto/ident` für das eigene Konto: Verknüpfung mit Aussteller, Kennung und Datum anzeigen und lösen, mit frischer Bestätigung des zweiten Faktors. Das Passwort bleibt als Anmeldung. Lösen geht auch, wenn die Anbindung ausgeschaltet ist, und beendet die Sitzungen des Kontos; nur die eigene mit Passwort begonnene bleibt. Ein Konto hat höchstens eine Verknüpfung (KONZEPT-ANMELDUNG §4a, VK1, VK3, VK5) | Im Test |
 | R9 | Abmelden | Escola-Sitzung, dann Sitzung der Registry, danach Weiterleitung zum Abmelden bei Ident; nur bei Sitzungen über Ident | Im Test |
 | R10 | Ident nicht da | Laufende Sitzungen bleiben. Neue Anmeldungen führen auf die Anmeldeseite mit Hinweis auf E-Mail und Passwort | Im Test |
 | R11 | Sperre aus Ident | `ident.user.disabled`: Konto sperren, Sitzungen beenden, Zuweisungen für den Halt ruhen (AD30), offene Rollenanträge der Person verfallen. Entsperren nur in der Registry | Im Test |
@@ -41,6 +41,7 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | Rollen, Organisation, neue Konten aus dem Token | #432 | Offen |
 | Konten der Primar-Verwaltung | #433 | Offen |
 | Back-Channel-Logout | #434 | Offen |
+| Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (KONZEPT-ANMELDUNG §4a, VK4, VK6) | #442 | Offen |
 | «Nur noch Ident» mit zwei Notfallkonten | #28 | Offen |
 
 ## 3. Vor dem Einschalten
@@ -52,4 +53,5 @@ die beiden Umgebungsvariablen gibt es keine Route, keinen Knopf und keine Verbin
 | test | Protokoll des vorgelagerten Proxys: Rückkehr ohne Abfrage | Offen |
 | prod | Vorabkontrolle nachgeführt, Verantwortung und Vertrag für Ident, Datenschutzerklärung und Verzeichnis | Offen |
 | prod | Nach einer Wiederherstellung: Sperren und Löschungen seit der Sicherung nachziehen (#431) | Offen |
+| prod | Freigabe neuer Verknüpfungen durch die Verwaltung (#442) | Offen |
 | prod | Etappe 1 nicht allein einschalten: Ein verknüpftes Konto hätte mit dem Passwort noch alle Rechte (KONZEPT-ROLLEN §8h MX5), und die lokale Anmeldung neben Ident ist auf 30 Tage befristet (MX7). Erst zusammen mit #432 | Offen |

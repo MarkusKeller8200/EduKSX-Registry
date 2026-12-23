@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
+use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,10 +29,17 @@ class IdentController extends Controller
         return Inertia::render('konto/ident', ['enabled' => IdentLogin::enabled(), 'links' => IdentLinks::of($user)]);
     }
 
-    public function unlink(Request $request): RedirectResponse
+    public function unlink(Request $request, EscolaSession $escola): SymfonyResponse
     {
         $user = $this->account($request);
-        abort_unless(IdentLinks::dissolve($user, new Actor('user', $user->id)), 404);
+        $viaIdent = IdentLogin::session($request);
+        abort_unless(IdentLinks::dissolve($user, new Actor('user', $user->id), $viaIdent ? null : $request->session()->getId()), 404);
+        if ($viaIdent) {
+            // die laufende Sitzung stammt aus der gelösten Verknüpfung (KONZEPT-ANMELDUNG §4a, VK5)
+            $escola->end($request, 'registry_logout');
+
+            return IdentLogin::logout($request);
+        }
 
         // ohne Verknüpfung und Anbindung gibt es die Seite nicht mehr
         return (IdentLinks::visible($user) ? redirect()->route('ident.show') : redirect()->route('start'))

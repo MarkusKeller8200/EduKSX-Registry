@@ -14,6 +14,7 @@ use App\Transition\Access\TeacherEmailDomains;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -312,11 +313,16 @@ final class AccountAdministration
         Mail::to($target->email)->queue(new AccountNoticeMail('mfa_reset', $target->name));
     }
 
-    /** Alle Sitzungen der Person beenden (Sitzungen in der Datenbank, SESSION_DRIVER=database). */
-    public function endSessions(User $target): void
+    /**
+     * Alle Sitzungen der Person beenden (Sitzungen in der Datenbank, SESSION_DRIVER=database).
+     *
+     * @param  string|null  $except  diese Sitzung bleibt
+     */
+    public function endSessions(User $target, ?string $except = null): void
     {
         if (config('session.driver') === 'database') {
-            DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)->delete();
+            DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)
+                ->when($except !== null, fn (Builder $q) => $q->where('id', '!=', $except))->delete();
         }
     }
 

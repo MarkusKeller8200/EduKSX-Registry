@@ -257,6 +257,56 @@ final class IdentLoginTest extends TestCase
         $this->delete('/konto/ident')->assertNotFound();
     }
 
+    /** KONZEPT-ANMELDUNG §4a, VK5: Lösen beendet die Sitzungen; nur die eigene mit Passwort begonnene bleibt. */
+    public function test_loesen_beendet_die_sitzungen(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        config(['session.driver' => 'database']);
+        $remo = $this->person('remo@schule.example');
+        $lea = $this->person();
+        foreach ([$lea, $remo] as $user) {
+            DB::table('sessions')->insert(['id' => 'geraet-'.$user->id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+        }
+        $this->linkIdent($lea);
+        $this->post('/anmelden', ['email' => $lea->email, 'password' => UserFactory::PASSWORD]);
+        $this->post('/anmelden/code', ['code' => $this->code($lea)]);
+
+        $this->delete('/konto/ident')->assertRedirect('/konto/ident');
+
+        $this->assertAuthenticatedAs($lea);
+        $this->assertDatabaseMissing('sessions', ['id' => 'geraet-'.$lea->id]);
+        $this->assertDatabaseHas('sessions', ['id' => 'geraet-'.$remo->id]);
+    }
+
+    public function test_loesen_nach_anmeldung_mit_ident_meldet_ab(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $this->viaIdent();
+        $this->post('/anmelden/code', ['code' => $this->code($lea)]);
+        $this->assertAuthenticatedAs($lea);
+
+        $this->delete('/konto/ident')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+    }
+
+    /** KONZEPT-ANMELDUNG §4a, VK1 und VK3: Ein Konto hat höchstens eine Verknüpfung mit Ident; die bestehende bleibt. */
+    public function test_zweite_verknuepfung_wird_abgewiesen(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user, 'fake-sub-0009');
+        $this->viaIdent()->assertRedirect(self::LINK);
+
+        $this->confirmLink($user);
+
+        $this->assertGuest();
+        $this->assertSame(['fake-sub-0009'], DB::table(Federation::TABLE)->pluck('subject')->all());
+        $this->assertSame(1, $this->events('identity.link_refused'));
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true)->where('identReason', __('eduksx::auth.federation_account_linked')));
+    }
+
     /** Auflagen 1301, 1302: Diese Änderungen am Konto lösen die Verknüpfung, eine andere nicht. */
     public function test_aenderungen_am_konto_loesen_die_verknuepfung(): void
     {
@@ -298,7 +348,7 @@ final class IdentLoginTest extends TestCase
         Http::fake(['*' => Http::response('', 503)]);
 
         $this->get('/anmelden/extern/ident')->assertRedirect('/anmelden');
-        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true));
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true)->where('identReason', null));
         $user = $this->person();
         $this->post('/anmelden', ['email' => $user->email, 'password' => UserFactory::PASSWORD])->assertRedirect('/anmelden/code');
     }

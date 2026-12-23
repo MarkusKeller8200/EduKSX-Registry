@@ -32,10 +32,14 @@ class LoginController extends Controller
 {
     public function create(Request $request): Response
     {
+        $failure = $request->session()->get(Federation::FAILURE);
+
         return Inertia::render('auth/login', [
             // Anmeldung mit EduKSX-Ident (#430): Knopf nur, wenn eingeschaltet; nach einem Fehler ein allgemeiner Hinweis
             'ident' => IdentLogin::enabled(),
             'identFailed' => $request->session()->has(Federation::FAILURE),
+            // einen Grund nennt der Core erst nach bestätigtem Konto (KONZEPT-ANMELDUNG §4a, VK3)
+            'identReason' => is_string($failure) && $failure !== __('eduksx::auth.federation_failed') ? $failure : null,
         ]);
     }
 

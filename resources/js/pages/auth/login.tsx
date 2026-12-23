@@ -10,9 +10,11 @@ import AuthLayout from '@/layouts/auth-layout';
 export default function Login({
     ident = false,
     identFailed = false,
+    identReason = null,
 }: {
     ident?: boolean;
     identFailed?: boolean;
+    identReason?: string | null;
 }) {
     const form = useForm({ email: '', password: '' });
 
@@ -30,8 +32,8 @@ export default function Login({
             </p>
             {identFailed ? (
                 <Alert variant="destructive" announce>
-                    Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte
-                    nochmals versuchen oder mit E-Mail und Passwort anmelden.
+                    {identReason ??
+                        'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.'}
                 </Alert>
             ) : null}
             <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

@@ -85,7 +85,7 @@ export default function IdentAccount({
                 open={confirm}
                 onOpenChange={setConfirm}
                 title="Verknüpfung lösen?"
-                description="Sie melden sich danach mit E-Mail und Passwort an. Neu verknüpfen können Sie jederzeit über die Anmeldeseite."
+                description="Sie melden sich danach mit E-Mail und Passwort an. Ihre Sitzungen auf anderen Geräten enden sofort. Haben Sie sich jetzt über EduKSX-Ident angemeldet, endet auch diese Sitzung. Neu verknüpfen können Sie jederzeit über die Anmeldeseite."
                 confirmLabel="Lösen"
                 onConfirm={() => {
                     setConfirm(false);

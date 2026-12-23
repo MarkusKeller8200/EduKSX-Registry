@@ -57,7 +57,7 @@
             @if (request()->routeIs('eduksx.access.holds'))
                 <p>Konten werden hier mit ihrer Kennung genannt, nie mit Namen. </p>
             @elseif ($preparing)
-                <p>{{ \App\Access\RoleModel::active() ? 'Diese Funktionen bestimmen, was eine Person in der Registry darf.' : 'Diese Funktionen gelten erst, wenn die Registry umgestellt ist. Bis dahin gelten die Rollen unter Administration › Benutzer; nur der Halt im Sicherheitsprotokoll richtet sich schon danach.' }} Wird ein Konto unter Administration › Benutzer gesperrt, ruhen auch seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre hier auf.</p>
+                <p>{{ \App\Access\RoleModel::active() ? 'Diese Funktionen bestimmen, was eine Person in der Registry darf.' : 'Diese Funktionen gelten erst, wenn die Registry umgestellt ist. Bis dahin gelten die Rollen unter Administration › Benutzer; nur die Seiten im Menü «Sicherheitsprotokoll» richten sich schon danach.' }} Wird ein Konto unter Administration › Benutzer gesperrt, ruhen auch seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre hier auf.</p>
                 @if (! request()->routeIs('verwaltung.rechte.*'))
                     <details>
                         <summary>Was die Funktionen bedeuten</summary>

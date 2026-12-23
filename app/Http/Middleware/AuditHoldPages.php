@@ -92,6 +92,7 @@ final class AuditHoldPages
             $route === 'eduksx.access.assignments.store' => $this->newProblem($request, $user),
             $route === 'eduksx.access.assignment.step' && $request->route('step') === 'genehmigen' => $this->approvalProblem($request, $user),
             $route === 'eduksx.access.proposal.decide' && $request->route('step') === 'bestaetigen' => $this->proposalProblem($request, $user),
+            self::changesMapping($route, $request->route('step')) && AccessFunctions::pending() !== [] => 'Zuerst unter «Freigabe» die Rechte der Registry freigeben, danach die Zuordnung ändern.',
             $route === 'eduksx.access.mapping.store' => $this->mappingProblem($request),
             $route === 'eduksx.access.version.step' && $request->route('step') === 'freigeben' => $this->versionProblem($request, $user),
             default => null,
@@ -99,7 +100,7 @@ final class AuditHoldPages
         if ($problem !== null) {
             return redirect()->to(match ($route) {
                 'eduksx.access.proposal.decide' => route('eduksx.access.proposals'),
-                'eduksx.access.mapping.store' => route('eduksx.access.mapping'),
+                'eduksx.access.mapping.store', 'eduksx.access.mapping.reset' => route('eduksx.access.mapping'),
                 'eduksx.access.version.step' => route('eduksx.access.version', ['id' => (string) $request->route('id')]),
                 default => route('eduksx.access.assignments'),
             })->withErrors(['schritt' => $problem]);
@@ -111,6 +112,16 @@ final class AuditHoldPages
         }
 
         return in_array($route, self::CHANGING, true) ? AssignmentNotice::around(fn (): Response => $next($request)) : $next($request);
+    }
+
+    /**
+     * Ohne Freigabe rechnet der Core die Wirkung einer Zuordnung gegen leere Rollen und verlangte keine zweite Person;
+     * mit der Freigabe erhielten die Funktionen dann ihre Rechte.
+     */
+    private static function changesMapping(?string $route, mixed $step): bool
+    {
+        return in_array($route, ['eduksx.access.mapping.store', 'eduksx.access.mapping.reset'], true)
+            || ($route === 'eduksx.access.version.step' && $step !== 'ablehnen');
     }
 
     private function active(mixed $account): bool
@@ -153,8 +164,8 @@ final class AuditHoldPages
         if (! $this->active($assignment->subject)) {
             return 'Das Konto ist nicht mehr aktiv. Den Antrag bitte ablehnen.';
         }
-        if (! AccessFunctions::open()) {
-            // während der Vorbereitung beantragt, danach zurück auf «aus»
+        // zurück auf «aus»: Die Stellen für den Halt wie bisher (#415), `org_admin` aus der Vorbereitung nach den neuen Regeln
+        if (! AccessFunctions::open() && $assignment->functionRole !== Assignments::ORG_ADMIN) {
             return in_array($assignment->functionRole, AccessFunctions::assignable(), true) ? null : 'Diese Funktion lässt sich zurzeit nicht zuweisen.';
         }
         $requester = DB::table('access_assignments')->where('id', strtolower($id))->value('requested_by_id');

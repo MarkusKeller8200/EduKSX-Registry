@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Access\RoleModel;
 use App\Mail\Templates\TemplatedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,7 +46,7 @@ final class AssignmentMail extends Mailable implements ShouldQueue
                 null => 'Sie gilt erst, wenn die Registry auf die neuen Funktionen umgestellt ist. Bis dahin gelten die bisherigen Rollen.',
                 '' => 'Sie gilt ab sofort.',
                 default => 'Sie gilt ab dem '.$this->validFrom.'.',
-            },
+            }.($this->validFrom !== null && ! RoleModel::active() ? ' In der übrigen Registry gelten bis zur Umstellung die bisherigen Rollen; nur Zuweisungen, Freigaben und der Halt im Sicherheitsprotokoll richten sich schon danach.' : ''),
         ];
     }
 

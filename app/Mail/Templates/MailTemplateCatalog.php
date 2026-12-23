@@ -54,6 +54,8 @@ final class MailTemplateCatalog
         'stunden' => ['Gültigkeit in Stunden', '48'],
         'rolle' => ['Rolle', 'Schulleitung'],
         'auftrag' => ['Auftragsnummer', 'A-2027-014'],
+        'funktion' => ['Funktion im Rollenmodell', 'Fachbereich Lernende'],
+        'wirkung' => ['Ab wann die Funktion gilt (nur bei einer Zuweisung)', 'Sie gilt ab sofort.'],
         'auftrag_hinweis' => ['Auftragsnummer in Klammern (leer, wenn keine)', ' (Auftrag A-2027-014)'],
         'tage' => ['Frist zum Bestätigen in Tagen', '7'],
         'geaendert_von' => ['Wer die Adresse geändert hat', 'Schulverwaltung'],

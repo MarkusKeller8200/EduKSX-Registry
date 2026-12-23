@@ -234,6 +234,13 @@ final class RoleTakeoverTest extends TestCase
         // zurück auf «aus»: Anträge aus der Vorbereitung lassen sich nicht an diesen Regeln vorbei genehmigen
         $this->stage(RoleModel::OFF);
         $approve($recent)->assertSessionHasErrors('schritt');
+        $admin = User::factory()->role('reader')->withTwoFactor()->create();
+        $this->stage(RoleModel::PREPARE);
+        $this->grant($this->granter, $admin, 'org_admin')->assertSessionHasNoErrors();
+        $this->stage(RoleModel::OFF);
+        $request = DB::table('access_assignments')->where('subject', $admin->id)->value('id');
+        $this->as($recent)->post(self::ASSIGNMENTS."/$request/genehmigen")->assertSessionHasErrors('schritt');
+        $this->assertSame(Assignments::REQUESTED, $this->state($admin, 'org_admin'));
         $this->stage(RoleModel::PREPARE);
 
         $this->granter->forceFill(['disabled_at' => now()])->save();
@@ -284,6 +291,24 @@ final class RoleTakeoverTest extends TestCase
         $this->as($this->granter)->post(self::PROPOSALS."/$id/ablehnen")->assertSessionHasNoErrors();
     }
 
+    /** Auflage 1364: Vor der Freigabe sähe der Core keine Wirkung und liesse eine Person allein veröffentlichen. */
+    public function test_zuordnung_erst_nach_der_freigabe(): void
+    {
+        $this->prepare(released: false);
+        $lines = ['lines' => [['role' => 'board.president', 'mode' => 'individual', 'roles' => ['manager']]]];
+        foreach (['/verwaltung/rechte/zuordnung' => $lines, '/verwaltung/rechte/zuordnung/zuruecksetzen' => []] as $url => $data) {
+            $this->as($this->owner)->post($url, $data)->assertRedirect('/verwaltung/rechte/zuordnung')->assertSessionHasErrors('schritt');
+        }
+        $this->assertSame(0, DB::table('access_mappings')->count());
+
+        ManifestReleases::approve(ManifestReleases::release(Organization::id(), $this->owner->id), $this->president->id);
+        $this->as($this->owner)->post('/verwaltung/rechte/zuordnung', $lines)->assertSessionHasNoErrors();
+        $this->assertTrue((bool) DB::table('access_mappings')->value('needs_approval'), 'mehr Rechte nur zu zweit');
+        $id = (string) DB::table('access_mappings')->value('id');
+        $this->as($this->owner)->post("/verwaltung/rechte/zuordnung/$id/veroeffentlichen");
+        $this->assertDatabaseMissing('access_mappings', ['state' => 'published']);
+    }
+
     /** Primar-Funktionen erhalten nur Rollen, deren Rechte an die Gemeinde gebunden sind. */
     public function test_zuordnung_gibt_primar_konten_keine_schulweiten_rechte(): void
     {
@@ -291,6 +316,7 @@ final class RoleTakeoverTest extends TestCase
         $save = fn (array $roles) => $this->as($this->owner)->post('/verwaltung/rechte/zuordnung', ['lines' => [['role' => 'transition.administration', 'mode' => 'individual', 'roles' => $roles]]]);
         $save(['primary_office', 'reader'])->assertRedirect('/verwaltung/rechte/zuordnung')->assertSessionHasErrors('schritt');
         $this->assertSame(0, DB::table('access_mappings')->count());
+        $save([['verschachtelt']])->assertSessionHasErrors('schritt');
         $save(['primary_office', 'primary_staff_manager'])->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('access_mappings')->count());
     }

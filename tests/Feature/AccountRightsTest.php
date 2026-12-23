@@ -130,8 +130,8 @@ final class AccountRightsTest extends TestCase
         $found = [];
         foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {
             $code = $file->getContents();
-            // $s, $signee, $row, $kind: Rolle in einem Unterschriftsauftrag, nicht im Konto
-            if (preg_match('/(?<!\$s|signee|\$row)->role\b/', $code) === 1
+            // $s, $signee, $row, $kind: Rolle in einem Unterschriftsauftrag, nicht im Konto; $proposal: vorgeschlagene Funktion
+            if (preg_match('/(?<!\$s|signee|\$row|\$proposal)->role\b/', $code) === 1
                 || preg_match('/(where(In)?|value|pluck)\(\'(users\.)?role\'(, (User::|self::|\'(admin|school_head))|\))/', $code) === 1) {
                 $found[] = $file->getRelativePathname();
             }

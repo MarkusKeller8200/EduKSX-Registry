@@ -180,7 +180,7 @@ final class AccessFunctions
      */
     public static function allowsMapping(string $function, array $moduleRoles): bool
     {
-        return ! in_array($function, self::PRIMARY, true) || array_diff($moduleRoles, self::PRIMARY_ROLES) === [];
+        return ! in_array($function, self::PRIMARY, true) || array_all($moduleRoles, fn (mixed $role): bool => in_array($role, self::PRIMARY_ROLES, true));
     }
 
     /** @return array<string, list<string>> Rechte, die auf eine Freigabe warten */

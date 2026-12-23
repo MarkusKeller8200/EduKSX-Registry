@@ -55,8 +55,8 @@ final class RoleModel
     private const NO_RECORD = '00000000-0000-7000-8000-000000000000';
 
     /**
-     * Auflagen, die vor der Freigabe des Manifests erfüllt sein müssen (docs/DATENSCHUTZ.md). In Produktion gibt es bis
-     * dahin keine Freigabe, auf anderen Umgebungen steht der Hinweis auf der Seite.
+     * Auflagen, die vor der Freigabe des Manifests erfüllt sein müssen (docs/DATENSCHUTZ.md). Bis dahin gibt
+     * es eine Freigabe nur auf Umgebungen ohne echte Daten ({@see self::releaseBlocked()}); dort steht der Hinweis.
      */
     private const OPEN_BEFORE_RELEASE = [
         '1349' => 'Nationalität und Erstsprache: Bedarf je Rolle belegen oder in zwei Rechte teilen.',

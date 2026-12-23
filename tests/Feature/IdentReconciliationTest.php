@@ -205,12 +205,12 @@ final class IdentReconciliationTest extends TestCase
 
     public function test_fehlende_zuweisung_ruht_und_sperrt_nach_bestaetigung(): void
     {
+        $this->travelTo($rested = now()->startOfSecond());   // angehaltene Uhr: sonst wechselt die Sekunde zwischen Abgleich und Vergleich
         $this->status['fake-sub-0001'] = 'unassigned';
         $this->reconcile();
         $this->assertFalse($this->user->refresh()->mayEnter());
         $this->assertTrue($this->user->isActive());
         $this->assertSame([$this->user->id => IdentAbsence::UNASSIGNED], IdentAbsence::open());
-        $rested = now()->startOfSecond();
 
         // GR11: Auch das Ruhen ohne Sperre zählt
         $this->travel(AccountErasure::REVIEW_DAYS - 1)->days();

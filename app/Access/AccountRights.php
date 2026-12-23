@@ -132,6 +132,12 @@ final class AccountRights
         return RoleModel::active() ? in_array($user->id, AccessFunctions::holders(self::PRINCIPAL), true) : $user->role === self::SCHOOL_HEAD && ! RoleModel::dormant($user);
     }
 
+    /** @return Builder<User> Konten der Verwaltung Sek, auch gesperrte; ohne Testpersonen und Notfallkonten */
+    public static function staffAccounts(): Builder
+    {
+        return User::query()->personal()->whereIn('role', User::STAFF_ROLES)->where('is_test_persona', false);
+    }
+
     /** @return Builder<User> Konten der Primar-Verwaltung, auch gesperrte */
     public static function primaryOffices(): Builder
     {

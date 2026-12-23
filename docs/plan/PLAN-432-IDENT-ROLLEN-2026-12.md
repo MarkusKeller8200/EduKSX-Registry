@@ -47,7 +47,7 @@ Die folgenden Punkte gelten für Weg A. #322 erhält einen eigenen Plan mit eige
 | R9 | Zweiter Faktor | Für Sitzungen über Ident gilt der von Ident belegte Faktor. Ist keiner belegt, keine Anmeldung und kein neues Konto; das setzt die Registry selbst durch, weil der Core ohne Beleg weitermacht. Der eigene Faktor bleibt für die Anmeldung mit Passwort. Löst R6 der Etappe 1 und Auflage 1299 ab, erst mit Paket B | Im Test |
 | R10 | Frische Bestätigung | Aktionen mit frischem zweitem Faktor verlangen bei Sitzungen über Ident eine neue Bestätigung bei Ident, mit dem Zeitpunkt aus dem Token | Im Test |
 | R11 | Entzug und Sperre | Sensible und privilegierte Rechte enden sofort mit der Meldung von Ident, spätestens mit dem Abgleich jede Minute; normale spätestens mit dem Ablauf des Tokens. Sperren gelten immer aus beiden Quellen (MX13), bei verknüpften Konten auch für das letzte Konto mit Administration. Das löst R13 der Etappe 1 für sie ab; den Rückweg sichern die Notfallkonten | Im Test |
-| R12 | Austritt und fehlende Zuweisung | Austritt aus der Schule: Konto sperren. Keine Zuweisung zur Registry mehr: Der Abgleich mit Ident meldet das ohne Nennung einer Rolle; der Zugang ruht sofort, nach Bestätigung (frühestens 24 Stunden) gilt es als Austritt. In beiden Fällen Löschung 30 Tage nach der Sperre, nach Prüfung durch die Schule (#436); bleibt sie aus, wird erinnert. Ruhende Rollen zählen nicht als Zuweisung (KONZEPT-BESTANDSABGLEICH BA6, BA10) | Offen |
+| R12 | Austritt und fehlende Zuweisung | Austritt aus der Schule: Konto sperren. Keine Zuweisung zur Registry mehr: Der Abgleich mit Ident meldet das ohne Nennung einer Rolle; der Zugang ruht sofort, nach Bestätigung (frühestens 24 Stunden) gilt es als Austritt. In beiden Fällen Löschung 30 Tage nach der Sperre, nach Prüfung durch die Schule (#436); bleibt sie aus, wird erinnert. Ruhende Rollen zählen nicht als Zuweisung (KONZEPT-BESTANDSABGLEICH BA6, BA10) | Im Test |
 | R13 | Kein Auszug aus Ident | Die Registry speichert Rollen aus Ident nicht am Konto. Unter Benutzer steht «Rollen in EduKSX-Ident» statt einer Rolle (MX12) | Im Test |
 | R14 | Prüfungen ohne Sitzung | Verknüpfte Konten gelten als geschützt, weil ihre Rechte unbekannt sind. «Letztes Konto mit Administration» zählt nur lokale, wirksame Rollen. Hintergrundläufe handeln ohne Rechte einer Person (MX14) | Im Test |
 | R15 | Schulleitung je Schulhaus | Bleibt eine fachliche Zuordnung in der Registry. Wählbar sind aktive Konten der Verwaltung Sek; die Rechte prüft erst die Sitzung der Person. Mails dazu enthalten nur einen Link, keine Angaben zu Kindern | Im Test |
@@ -81,7 +81,8 @@ Massgebend ist [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md), Abschnitt 4; hier s
 | 0 | Rest von #322, Pakete 1 bis 4 aus [Plan 322](PLAN-322-ROLLENMODELL-2026-12.md); hinter einem Schalter, ab Werk aus | eigene Freigabe | Offen |
 | A | Rechte je Sitzung aus dem Token, Ruhen, Sperrstand, Prüfungen ohne Sitzung (R1–R6, R11, R13–R20) | 0, veröffentlichter Core mit #442, #439, #379 und #431, PR 429 gemergt. Vorher auch nicht in Teilen | Im Test (Schalter ab Werk aus, mit echten Daten gesperrt) |
 | B | Zweiter Faktor von Ident (R9, R10) | Erprobung mit echtem Ident auf test (EduKSX-Core #402) | Im Test (Schalter ab Werk aus, mit echten Daten gesperrt) |
-| C | Neues Konto, Austritt und fehlende Zuweisung (R7, R8, R12) | A, B, #431, #436 | Offen |
+| C1 | Ungenutzte Konten sperren (O2), Erinnerung an fällige Löschungen (R12) | A, B, #431, #436 | Im Test |
+| C2 | Neues Konto (R7, R8) | C1, Core #489 (Regel FA8 aus Architektur #362) | Offen |
 | E | Neue Verknüpfung nach dem Lösen durch die Verwaltung erst nach Freigabe (#442, KONZEPT-ANMELDUNG §4a VK4 und VK6, Auflagen 1335 und 1336); freigegeben am 23.12.2026. Vor dem Einschalten ausserhalb von test. Vorgezogen: braucht A nicht | – | Im Test |
 | D | Zwei Notfallkonten (R21), Entwurf in Abschnitt 9; freigegeben am 23.12.2026 | Teil von #28; vor der Zuordnung der Schule | Im Test |
 
@@ -110,7 +111,7 @@ der Schalter; ruhende Rollen leben dabei nicht wieder auf.
 | Nr. | Frage | Empfehlung | Status |
 | --- | --- | --- | --- |
 | O1 | Weg A oder B (Abschnitt 2) | A | 🟢 Erledigt – A, 22.12.2026 |
-| O2 | Konten ohne Verknüpfung und ohne wirksame lokale Rolle fallen aus dem Abgleich. Nach welcher Zeit ohne Anmeldung melden, sperren und löschen? | 12 Monate, wie bei anderen ungenutzten Konten | Offen – vor Paket C |
+| O2 | Konten ohne Verknüpfung und ohne wirksame lokale Rolle fallen aus dem Abgleich. Nach welcher Zeit ohne Anmeldung melden, sperren und löschen? | 12 Monate, wie bei anderen ungenutzten Konten | 🟢 Erledigt – 12 Monate (Projektverantwortliche:r, 23.12.2026) |
 | O3 | Wer öffnet die Übersicht der Administration, wenn `admin` geteilt ist? | Wer eine Seite der Administration darf; Zahlen zu Kindern nur mit Fachrecht (Plan 322, M3) | Offen – Plan #322 |
 
 ## 8. Nicht in #432

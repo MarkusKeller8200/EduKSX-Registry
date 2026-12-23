@@ -996,7 +996,8 @@ final class SubjectAccessTest extends TestCase
         $dirs = array_unique(array_map(fn (string $dir): string => rtrim($dir, '/'), [sys_get_temp_dir(), defined('K_PATH_CACHE') ? (string) constant('K_PATH_CACHE') : sys_get_temp_dir()]));
         foreach ($dirs as $dir) {
             foreach (glob($dir.'/*') ?: [] as $file) {
-                if (! str_starts_with(basename($file), 'registry-demo-')) {
+                // runc-process…: Prüfung des Datenbank-Containers auf dem CI-Runner, nicht aus der Anwendung
+                if (! str_starts_with(basename($file), 'registry-demo-') && ! str_starts_with(basename($file), 'runc-process')) {
                     $files[$file] = true;
                 }
             }

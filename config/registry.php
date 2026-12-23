@@ -368,6 +368,8 @@ return [
         'import_run_days_after_cutoff' => 30,
         'primary_lock_months_after_cutoff' => 3,
         'primary_delete_months_after_login' => 12,
+        // #432 O2: ungenutzte Konten der Verwaltung Sek sperren (Auflage 1314). Die Frist steht auch in der Mailvorlage «konto-mitteilung».
+        'staff_lock_months_after_login' => 12,
         'queue_days' => 30,
         // #256 (Story 22-8, R9): Löschvorschlag der Schullaufbahn ab Beginn des Schuljahrs nach dem Austritt + 30 Tage;
         // gelöscht wird nur auf Knopfdruck (Recht learners.delete), der Lösch-Job zählt nur (Kategorie «career»)
@@ -387,6 +389,7 @@ return [
             'import_runs' => ['active' => true],
             'primary_accounts' => ['active' => true],
             'primary_lock' => ['active' => true],
+            'staff_lock' => ['active' => true],
             'queue' => ['active' => true],
             'history' => ['active' => true],
             'placement' => ['active' => false],

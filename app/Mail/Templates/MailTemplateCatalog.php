@@ -46,6 +46,8 @@ final class MailTemplateCatalog
         'einschulung' => ['Bezeichnung der Einschulung', 'Einschulung 2027/28'],
         'frist' => ['Frist', '31.03.2027'],
         'anzahl' => ['Anzahl offene Überprüfungen', '4'],
+        'neu_gesperrt' => ['Anzahl in den letzten 7 Tagen gesperrte Konten', '2'],
+        'zu_pruefen' => ['Anzahl gesperrte Konten, deren Löschung zu prüfen ist', '3'],
         'zugang' => ['Persönlicher Link mit Gültigkeit und Hinweis «nicht weiterleiten»', "https://registry.example/zugang/AbC123\n\nDer Link gilt bis 15.06.2027 und nur einmal. Bitte leiten Sie diese E-Mail nicht weiter."],
         'link' => ['Link zur Seite in Registry', 'https://registry.example/seite'],
         'gueltig_bis' => ['Link gültig bis', '15.06.2027, 18:00 Uhr'],
@@ -184,6 +186,7 @@ final class MailTemplateCatalog
                 'ident_unlinked_by_admin' => ['label' => 'Verknüpfung mit EduKSX-Ident durch die Verwaltung gelöst', 'subject' => 'Die Verknüpfung mit EduKSX-Ident wurde gelöst', 'body' => "Guten Tag {name}\n\nDie Verknüpfung Ihres Kontos für die Verwaltung Übertritt mit EduKSX-Ident wurde durch die Administration oder wegen einer Änderung an Ihrem Konto gelöst. Sie melden sich mit E-Mail und Passwort an. Neu verknüpfen können Sie erst, wenn die Administration es freigibt.\n\n".$noticeClosing],
                 'ident_released' => ['label' => 'Neue Verknüpfung mit EduKSX-Ident freigegeben', 'subject' => 'Sie können Ihr Konto neu mit EduKSX-Ident verknüpfen', 'body' => "Guten Tag {name}\n\nDie Administration hat für Ihr Konto für die Verwaltung Übertritt eine neue Verknüpfung mit EduKSX-Ident freigegeben. Die Freigabe gilt 7 Tage und für eine Verknüpfung. Wählen Sie auf der Anmeldeseite «Mit EduKSX-Ident anmelden» und bestätigen Sie Ihr Konto mit Passwort und Code.\n\n".$noticeClosing],
                 'ident_disabled' => ['label' => 'Gesperrt durch EduKSX-Ident', 'subject' => 'Ihr Konto wurde gesperrt', 'body' => "Guten Tag {name}\n\nIhr Konto für die Verwaltung Übertritt wurde gesperrt, weil Ihr Konto bei EduKSX-Ident gesperrt oder gelöscht wurde. Alle Ihre Sitzungen wurden beendet.\n\n".$noticeClosing],
+                'unused_disabled' => ['label' => 'Gesperrt, weil ungenutzt', 'subject' => 'Ihr Konto wurde gesperrt', 'body' => "Guten Tag {name}\n\nIhr Konto für die Verwaltung Übertritt wurde gesperrt, weil es seit mindestens 12 Monaten nicht benutzt wurde, nicht mit EduKSX-Ident verknüpft ist und hier keine wirksame Funktion hat. Nach frühestens 30 Tagen kann die Schule es löschen.\n\nBrauchen Sie das Konto noch? Bitte melden Sie sich bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}"],
             ]),
             'rollenantrag' => self::entry(MailGroup::Account, 'Rollenantrag', 'Person und Schulleitung', 'Bei Anträgen auf eine Rolle oder Zusatzrolle, Bestätigung, Ablehnung und Entzug.', 'secondary', ['name', 'rolle', 'auftrag', 'auftrag_hinweis', 'tage'], [
                 'requested' => ['label' => 'Rolle beantragt', 'subject' => 'Rolle beantragt: {rolle}', 'body' => "Guten Tag\n\nFür das Konto {name} wurde die Rolle «{rolle}» beantragt (Auftrag {auftrag}). Eine zweite berechtigte Person muss den Antrag innert {tage} Tagen bestätigen.\n\n".$roleClosing],
@@ -209,6 +212,10 @@ final class MailTemplateCatalog
                 'deleted_last_org_admin' => ['label' => 'Konto gelöscht, Zuweisungen ohne Verwaltung', 'subject' => 'Ein Konto wurde gelöscht', 'body' => "Guten Tag\n\nDas gesperrte Konto {name} (Rolle «{rolle}») wurde gelöscht (Geschäft {auftrag}). Es war das letzte mit der Verwaltung der Zuweisungen für das Sicherheitsprotokoll. Bitte bestimmen Sie dafür eine andere Person.\n\n".$deletionClosing],
                 'rejected' => ['label' => 'Löschung abgelehnt', 'subject' => 'Löschung eines Kontos abgelehnt', 'body' => "Guten Tag\n\nDie Löschung des gesperrten Kontos {name} (Rolle «{rolle}») wurde abgelehnt bzw. zurückgezogen (Geschäft {auftrag}). Das Konto bleibt gesperrt.\n\n".$deletionClosing],
             ]),
+            'konten-faellig' => self::entry(MailGroup::Account, 'Gesperrte Konten prüfen', 'Schulleitung', 'Wöchentlich, wenn in den letzten 7 Tagen Konten gesperrt wurden oder die Löschung gesperrter Konten zu prüfen ist. Ohne Namen.', 'secondary', ['neu_gesperrt', 'zu_pruefen'], $one(
+                'Registry: gesperrte Konten prüfen',
+                "Guten Tag\n\nStand der gesperrten Konten der Schulverwaltung in der Registry:\n\nIn den letzten 7 Tagen gesperrt: {neu_gesperrt}\nFrist abgelaufen, Löschung zu prüfen: {zu_pruefen}\n\nBitte lassen Sie die Administration unter «Benutzer» prüfen, ob diese Konten gelöscht oder entsperrt werden.\n\nFreundliche Grüsse\n{signatur}",
+            )),
             'mailversand-geaendert' => self::entry(MailGroup::Account, 'E-Mail-Versand geändert', 'Schulleitung', 'Wenn die Technik etwas am E-Mail-Versand ändert (nur im neuen Rollenmodell). Der Text ist fest.', 'secondary', [], $one(
                 'E-Mail-Versand der Registry geändert',
                 "Guten Tag\n\nDie Einstellungen für den E-Mail-Versand der Registry wurden geändert (Verbindung, Absender, Versandweg, Vorlage, Signatur, erlaubte Domains oder Adresse der Schulleitung). Wer und wann, steht im Sicherheitsprotokoll.\n\nWar das nicht vorgesehen, klären Sie es bitte sofort mit der Technik.\n\nFreundliche Grüsse\n{signatur}",

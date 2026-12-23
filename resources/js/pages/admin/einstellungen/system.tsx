@@ -394,7 +394,10 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                                 </Badge>
                                             </>
                                         )}
-                                        {row.category === 'primary_lock' ? (
+                                        {[
+                                            'primary_lock',
+                                            'staff_lock',
+                                        ].includes(row.category) ? (
                                             <span className="block text-sm text-muted-foreground">
                                                 «Fällig jetzt» heisst: wird
                                                 gesperrt, nicht gelöscht.

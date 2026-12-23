@@ -790,7 +790,8 @@ docker compose -f compose.demo.yaml up -d
   die Vorlage mit neuen Zufallsdaten (`registry:demo-zuruecksetzen --force`), **stündlich** Spielwiesen nach 4 Stunden
   ohne Nutzung (`registry:demo-spielwiesen-aufraeumen`). Ohne Scheduler bleiben Eingaben liegen. Das Startskript ruft
   `registry:demo-zuruecksetzen --force --nur-wenn-fehlt` auf; der Befehl prüft die Vorlage in der konfigurierten Ablage
-  (`REGISTRY_DEMO_STORAGE`, sonst `storage/demo`). Beim Zurücksetzen entsteht die neue Vorlage zuerst unter einem
+  (`REGISTRY_DEMO_STORAGE`, sonst `storage/demo`). Bringt ein Update neue Migrationen, erzeugt er die Vorlage neu und
+  löscht die laufenden Spielwiesen. Beim Zurücksetzen entsteht die neue Vorlage zuerst unter einem
   Zwischennamen; nur das Löschen und Ersetzen läuft unter einer Sperre (`.sperre` in der Ablage), solange meldet der
   Einstieg «Die Demo wird gerade vorbereitet».
 - Netz: eigenes Netz `registry-demo`; mit Produktion teilt die Demo nur das Netz des Traefik. Keine Volumes oder
@@ -821,8 +822,8 @@ Es gibt **eine** Demo: `registry-demo.eduksx.ch`, für alle, die Registry anscha
 | Alten Stack aus dem Sofort-Ausrollen nehmen: `[test_ausrollen] stacks` und Variable `KOMODO_TEST_STACKS` der Umgebung «test» nennen nur noch `eduksx-test-registry` | Erledigt (22.12.2026) |
 | `registry-schulung` und `registry-demo-test` abschalten, samt Daten löschen | Erledigt (22.12.2026) |
 
-Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. Komodo soll neue
-Images für die Demo innert 10 Minuten selbst holen, ohne Webhook (Stand 23.12.2026: geht noch nicht, Offen). **Nur
+Gleiches Image-Tag `:test` (Actions → test-freigeben), also immer die Version, die auch auf TEST läuft. Komodo holt neue
+Images für die Demo innert 10 Minuten selbst, ohne Webhook (geprüft 23.12.2026). **Nur
 Demo-Daten**: eigener `APP_KEY`, eigenes Volume und kein Zugriff auf die Datenbank von `registry-test` (Auflage 984).
 
 - Stack in MarKusSX-Operation neben `eduksx-test/registry`, mit den Werten aus `docker/compose.demo.yaml`, aber

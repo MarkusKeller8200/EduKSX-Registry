@@ -19,6 +19,7 @@ use App\Transition\Process\StudentStage;
 use App\Transition\RoundStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Mime\Email;
 use Tests\Concerns\DemoFixtures;
 use Tests\TestCase;
@@ -79,6 +80,55 @@ final class DemoResetTest extends TestCase
         $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true])->assertSuccessful();
         $this->assertSame($before - 3600, (int) filemtime(DemoSandbox::templatePath()), 'Vorlage vorhanden: nichts neu');
         $this->assertTrue(DemoSandbox::exists($id));
+        $this->assertFileDoesNotExist(DemoSandbox::resetFlagPath());
+    }
+
+    /** Nach einem Update mit neuen Migrationen passen Vorlage und Spielwiesen nicht mehr (sonst Fehler 500 bis Mitternacht). */
+    public function test_start_nach_update_mit_neuen_migrationen_erzeugt_die_vorlage_neu(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        $this->assertTrue(DemoSandbox::templateCurrent());
+        $id = $this->startDemo();
+        // Vorlage aus einer älteren Version: die letzte Migration fehlt
+        $pdo = new \PDO('sqlite:'.DemoSandbox::templatePath());
+        $pdo->exec('delete from migrations where id = (select max(id) from migrations)');
+        $this->assertFalse(DemoSandbox::templateCurrent());
+
+        $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true, '--seed' => 5, '--kinder' => 8])->assertSuccessful();
+
+        $this->assertTrue(DemoSandbox::templateCurrent());
+        $this->assertFalse(DemoSandbox::exists($id), 'Spielwiese mit altem Datenbankstand gelöscht');
+        $this->get('/verwaltung/einschulungen')->assertRedirect('/demo');
+        $this->startDemo();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+    }
+
+    public function test_scheitert_der_neubau_nach_einem_update_bleibt_keine_veraltete_vorlage(): void
+    {
+        $this->enableDemo();
+        $this->prepareTemplate();
+        // neue Version mit einer Migration, die scheitert
+        $migrations = $this->demoRoot.'/migrationen';
+        File::ensureDirectoryExists($migrations);
+        File::put($migrations.'/2099_01_01_000000_scheitert.php', <<<'PHP'
+            <?php
+            return new class extends \Illuminate\Database\Migrations\Migration
+            {
+                public function up(): void
+                {
+                    throw new \RuntimeException('Erfundener Fehler im Test.');
+                }
+            };
+            PHP);
+        $this->app->make('migrator')->path($migrations);
+
+        $this->artisan('registry:demo-zuruecksetzen', ['--force' => true, '--nur-wenn-fehlt' => true])->assertFailed();
+
+        $this->assertFalse(DemoSandbox::templateReady());
+        $this->get('/demo')->assertOk();
+        $this->post('/demo')->assertRedirect();
+        $this->assertNull(session(DemoSandbox::SESSION_KEY));
         $this->assertFileDoesNotExist(DemoSandbox::resetFlagPath());
     }
 

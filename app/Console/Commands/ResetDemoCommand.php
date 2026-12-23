@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\File;
 /**
  * Demo zurücksetzen (#162, #240, Auflage 826): alle Spielwiesen und ihre Postfächer löschen, Datei-Sitzungen und Cache
  * leeren und die Vorlage mit neuen Zufallsdaten (DemoData) aufbauen. Nur auf der Demo-Instanz (DemoMode::enabled);
- * läuft jede Nacht um 00:00 Europe/Zurich über den Zeitplan, beim ersten Start über das Startskript
- * (`--nur-wenn-fehlt`, prüft die konfigurierte Ablage REGISTRY_DEMO_STORAGE). Danach sind alle Besuche beendet.
+ * läuft jede Nacht um 00:00 Europe/Zurich über den Zeitplan und bei jedem Start über das Startskript
+ * (`--nur-wenn-fehlt`, prüft die konfigurierte Ablage REGISTRY_DEMO_STORAGE): dort nur, wenn die Vorlage fehlt oder nach
+ * einem Update nicht mehr zum Datenbankstand passt. Danach sind alle Besuche beendet.
  *
  * Ablauf ohne Lücke (DemoSandbox::reset): neue Vorlage zuerst unter einem Zwischennamen bauen, dann unter der
  * exklusiven Sperre löschen und die Vorlage atomar ersetzen; solange antwortet der Einstieg «Demo wird vorbereitet».
@@ -24,7 +25,7 @@ class ResetDemoCommand extends Command
         {--force : Ohne Rückfrage}
         {--seed= : Fester Startwert der Zufallsdaten (gleicher Bestand bei gleichem Wert)}
         {--kinder= : Zahl der Kinder (Vorgabe '.DemoData::DEFAULT_CHILDREN.')}
-        {--nur-wenn-fehlt : Nur, wenn es noch keine Vorlage gibt (erster Start)}';
+        {--nur-wenn-fehlt : Nur, wenn die Vorlage fehlt oder nicht zum Datenbankstand passt (Start)}';
 
     protected $description = 'Demo-Instanz auf den Ausgangsstand setzen (nur Demo-Modus): alle Spielwiesen löschen, Vorlage neu erzeugen';
 
@@ -35,8 +36,8 @@ class ResetDemoCommand extends Command
 
             return self::FAILURE;
         }
-        if ($this->option('nur-wenn-fehlt') && DemoSandbox::templateReady()) {
-            $this->info('Vorlage der Demo vorhanden; nichts zu tun.');
+        if ($this->option('nur-wenn-fehlt') && DemoSandbox::templateCurrent()) {
+            $this->info('Vorlage der Demo vorhanden und aktuell; nichts zu tun.');
 
             return self::SUCCESS;
         }

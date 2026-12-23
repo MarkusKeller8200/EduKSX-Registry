@@ -143,6 +143,30 @@ final class DemoSandbox
     }
 
     /**
+     * Passt die Vorlage zum Datenbankstand dieser Version (genau die gleichen Migrationen)? Nach einem Update mit neuen
+     * Migrationen nicht mehr: Die Vorlage und alle daraus kopierten Spielwiesen führen dann zu Fehlern.
+     */
+    public static function templateCurrent(): bool
+    {
+        if (! self::templateReady()) {
+            return false;
+        }
+        $migrator = app('migrator');
+        $expected = array_keys($migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]));
+        try {
+            $pdo = new \PDO('sqlite:'.self::templatePath(), null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+            $statement = $pdo->query('select migration from migrations');
+            $applied = $statement === false ? [] : $statement->fetchAll(\PDO::FETCH_COLUMN);
+        } catch (\PDOException) {
+            return false;
+        }
+        sort($expected);
+        sort($applied);
+
+        return $expected === $applied;
+    }
+
+    /**
      * Neue Spielwiese aus der Vorlage: unter der Einstiegs-Sperre (Obergrenze ohne Wettlauf), Kopie zuerst unter einem
      * Zwischennamen, dann umbenannt (keine halbe Datei). Danach hält die Anfrage die Anfrage-Sperre geteilt, bis sie
      * endet (releaseShared). Gibt die Kennung zurück; null, wenn die Obergrenze erreicht ist oder die Vorlage fehlt.
@@ -279,7 +303,8 @@ final class DemoSandbox
      * Zurücksetzen (Mitternacht): neue Vorlage zuerst unter einem Zwischennamen bauen (die Demo läuft solange weiter),
      * dann unter der exklusiven Sperre alle Spielwiesen löschen, $cleanup ausführen (Sitzungen, Cache) und die neue
      * Vorlage atomar umbenennen. Schlägt der Bau fehl, werden die Spielwiesen trotzdem gelöscht (Auflage 826) und die
-     * bisherige Vorlage bleibt; der Fehler wird danach weitergegeben.
+     * bisherige Vorlage bleibt, ausser sie passt nicht mehr zum Datenbankstand (dann meldet der Einstieg «wird
+     * vorbereitet» statt eines Fehlers); der Fehler wird danach weitergegeben.
      *
      * @param  Closure(): void  $cleanup
      */
@@ -301,6 +326,8 @@ final class DemoSandbox
                 $cleanup();
                 if ($tmp !== null) {
                     self::installTemplate($tmp);
+                } elseif (! self::templateCurrent()) {
+                    @unlink(self::templatePath());
                 }
             }, self::RESET_WAIT_SECONDS);
         } catch (\Throwable $e) {

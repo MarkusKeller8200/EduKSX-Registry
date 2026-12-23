@@ -151,8 +151,9 @@ else
     php artisan migrate --force --no-ansi
 fi
 
-# Demo-Instanz (#240): beim ersten Start Vorlage mit Zufallsdaten erzeugen (danach jede Nacht der Scheduler); ob es
-# sie schon gibt, prüft der Befehl selbst in der konfigurierten Ablage (REGISTRY_DEMO_STORAGE)
+# Demo-Instanz (#240): Vorlage mit Zufallsdaten erzeugen, wenn sie fehlt oder nach einem Update nicht mehr zum
+# Datenbankstand passt (#242; sonst jede Nacht der Scheduler). Das prüft der Befehl selbst in der konfigurierten Ablage
+# (REGISTRY_DEMO_STORAGE)
 if [ "${APP_ENV:-production}" = "demo" ]; then
     php artisan registry:demo-zuruecksetzen --force --nur-wenn-fehlt --no-ansi || echo "[registry] Demo-Vorlage nicht erzeugt"
 fi

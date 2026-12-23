@@ -157,6 +157,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Demo nach einem Update (#242):** Bringt eine neue Version Änderungen an der Datenbank mit, erzeugt die Demo ihre
+  Beispieldaten beim Start neu. Bisher antwortete sie danach bis Mitternacht mit einem Fehler.
 - **Meldungen geplanter Befehle im Protokoll (#441):** Was geplante Befehle protokollieren, steht jetzt im Protokoll des
   Containers `scheduler`. Laravel verwarf es bisher. Gemeldete Datenbankfehler stehen im Protokoll nur noch mit Klasse, SQLSTATE und
   Stelle im Code, nicht mit den Werten der Abfrage. Das Protokoll der Container ist jetzt JSON und maskiert

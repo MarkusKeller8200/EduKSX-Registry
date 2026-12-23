@@ -154,6 +154,7 @@ return [
             // Löschung gesperrter Konten (#436): beantragt, ausgeführt, abgelehnt, behalten
             'account.deletion_' => 'roles',
             'account.kept' => 'roles',
+            'account.reopening_' => 'roles',   // Öffnen nach Prüfung zu zweit (#484)
             'subject_access.role_' => 'roles',
             'primary_staff.admin_' => 'roles',
             'primary_staff.confirmed' => 'roles',

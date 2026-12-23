@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReplacement;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Access\RoleRequests;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Support\Organization;
@@ -16,6 +18,9 @@ use Database\Factories\UserFactory;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationAudit;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\LinkRequests;
 use EduKSX\Core\Http\Controllers\FederationLinkController;
@@ -307,6 +312,111 @@ final class IdentReplacementTest extends TestCase
         $before = DB::table(LinkRequests::TABLE)->count();
         $this->post(route('eduksx.federation.link.request'))->assertRedirect();
         $this->assertSame($before, DB::table(LinkRequests::TABLE)->count());
+    }
+
+    /** #484, GR11 Nachtrag 401 Punkt 2: nach dem letzten Öffnen noch einmal, mit Grund und zweiter Person, danach nie mehr von Hand. */
+    public function test_oeffnen_nach_pruefung_zu_zweit(): void
+    {
+        $this->ready();
+        $locked = ['disabled_at' => now(), 'lock_reason' => IdentReturn::NOT_RETURNED, 'ident_login_due_on' => null, 'ident_reopened_count' => 1];
+        DB::table('users')->where('id', $this->previous->id)->update($locked);
+        DB::table('users')->whereIn('id', [$this->first->id, $this->second->id])->update(['role_changed_at' => null, 'created_by_id' => null]);
+        $refused = function (string $step, array $data = []): void {
+            $this->post("/admin/benutzer/{$this->previous->id}/{$step}", $data)->assertSessionHasErrors();
+            $this->assertFalse($this->previous->refresh()->isActive());
+        };
+        $request = fn (): TestResponse => $this->post("/admin/benutzer/{$this->previous->id}/oeffnen-beantragen", ['grund' => 'link_missing'])->assertSessionHasNoErrors();
+
+        $base = $this->as($this->first);
+        $refused('oeffnen-beantragen', ['grund' => 'locked_by_school']);   // das letzte Öffnen ist noch nicht gebraucht
+        DB::table('users')->where('id', $this->previous->id)->update(['ident_last_reopening' => true]);
+        $refused('entsperren', ['letztes' => true]);
+        $refused('oeffnen-beantragen', ['grund' => 'link_missing']);   // ist verknüpft
+        $refused('oeffnen-beantragen', ['grund' => 'vergessen']);
+        $refused('oeffnen-beantragen', ['grund' => 'locked_by_school']);   // keine Sperre im Protokoll
+        DB::table(Federation::TABLE)->where('account_id', $this->previous->id)->delete();
+        $request();
+        $refused('oeffnen-beantragen', ['grund' => 'link_missing']);   // schon beantragt
+        $refused('oeffnen-bestaetigen');   // nie dieselbe Person
+        $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $p) => $p->where('reopeningRequests.0.id', $this->previous->id));
+        $this->get($base)->assertInertia(fn (AssertableInertia $p) => $p->where('account.reopening', 'review')->where('reopeningReview.request.is_own', true)->where('reopeningReview.request.requester_name', 'Erste Verwaltung'));
+        $this->post("{$base}/oeffnen-ablehnen")->assertSessionHasNoErrors();
+        $refused('oeffnen-bestaetigen');
+        $request();
+        DB::table('users')->where('id', $this->previous->id)->update(['reopening_requested_at' => now()->subDays(RoleRequests::validDays() + 1)]);
+        $this->as($this->second);
+        $refused('oeffnen-bestaetigen');   // verfallen
+        $this->as($this->first);
+        $request();
+        $this->as($this->second);
+        $this->post("{$base}/oeffnen-bestaetigen")->assertSessionHasNoErrors();
+
+        $due = today()->addDays(90);
+        $user = $this->previous->refresh();
+        $this->assertSame([true, true, true, 2, $due->toDateString(), null], [$user->isActive(), $user->ident_last_reopening, $user->ident_reviewed_reopening, $user->ident_reopened_count, $user->ident_login_due_on?->toDateString(), $user->reopening_reason]);
+        $event = DB::table('security_events')->where('action', 'account.enabled')->orderByDesc('id')->first();
+        $details = (array) json_decode((string) $event?->details, true);
+        $this->assertSame([$this->second->id, 'review', 'link_missing'], [$event?->actor_id, $details['via'] ?? null, $details['cause'] ?? null]);
+        $this->assertSame($this->first->id, DB::table('security_events')->where('action', 'account.reopening_requested')->orderByDesc('id')->value('actor_id'));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened_reviewed' && str_contains($mail->render(), $due->format('d.m.Y')));
+
+        // eine irrtümliche Sperre bis zum Ende der Frist zurücknehmen: Die Mail verspricht kein weiteres Öffnen
+        $this->post("{$base}/sperren");
+        $this->get($base)->assertInertia(fn (AssertableInertia $p) => $p->where('account.reopening', 'final'));
+        $this->post("{$base}/entsperren", ['letztes' => true])->assertSessionHasNoErrors();
+        Mail::assertNotQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened_last');
+
+        DB::table('users')->where('id', $user->id)->update($locked);
+        $this->get($base)->assertInertia(fn (AssertableInertia $p) => $p->where('account.reopening', 'never')->where('reopeningReview', null));
+        $refused('oeffnen-beantragen', ['grund' => 'link_missing']);
+        $refused('entsperren', ['letztes' => true]);
+    }
+
+    /** #484: Nur eine Sperre in der Frist und eine vorher fehlende Verknüpfung begründen das Öffnen; verfallene Anträge bleiben nicht stehen. */
+    public function test_gruende_werden_am_protokoll_geprueft(): void
+    {
+        $this->ready();
+        $reason = fn (string $value): ?string => IdentReopening::blockReason($this->previous->refresh(), $value);
+        $unlinked = fn () => FederationAudit::link('identity.unlinked', 'ident', $this->previous->id, new Actor('user', $this->first->id), 'management');
+        $locked = fn () => app(AccountAdministration::class)->disable($this->first, $this->previous->refresh());
+        // eine Sperre der Schule vor dem letzten Öffnen zählt nicht
+        $this->travelTo('2027-01-31 10:00:00');
+        $locked();
+        $this->travelTo('2027-02-01 10:00:00');   // letzte Frist bis 02.05.2027
+        DB::table('users')->where('id', $this->previous->id)->update(['last_login_on' => '2025-01-10', 'ident_reopened_count' => 1]);
+        app(AccountAdministration::class)->enable($this->first, $this->previous->refresh(), true);
+        $this->travelTo('2027-05-03 05:40:00');
+        IdentReturn::expire();
+        $this->assertNotNull($reason('locked_by_school'));
+        $this->travel(1)->hours();
+        $locked();   // danach gesperrt oder gelöst, auch durch die Administration über den Core: kein Grund
+        DB::table(Federation::TABLE)->where('account_id', $this->previous->id)->delete();
+        $this->assertNull($reason('link_missing'));
+        $unlinked();
+        $this->assertStringContainsString('bis zum Ende der Frist', (string) $reason('link_missing'));
+        DB::table('security_events')->where('action', 'identity.unlinked')->delete();
+        $this->assertStringContainsString('keine Sperre', (string) $reason('locked_by_school'));
+
+        // in der Frist gesperrt, auch wenn die Registry vorher schon gesperrt hatte, und in der Frist gelöst
+        $this->travelTo('2027-02-21 10:00:00');
+        DB::table('users')->where('id', $this->previous->id)->update(['lock_reason' => IdentReturn::ROLE_ENDED, 'disabled_at' => now()->subDays(2), 'ident_login_due_on' => '2027-05-02']);
+        $locked();
+        $unlinked();
+        $this->travelTo('2027-05-03 05:40:00');
+        IdentReturn::expire();
+        $this->assertSame([null, null], [$reason('locked_by_school'), $reason('link_missing')]);
+
+        // verfallene Anträge bleiben nicht stehen
+        DB::table('users')->where('id', $this->previous->id)->update(['reopening_requested_at' => now(), 'reopening_requested_by_id' => $this->first->id, 'reopening_reason' => 'locked_by_school']);
+        $this->travel(RoleRequests::validDays())->days();
+        IdentReturn::expire();
+        $this->assertSame([null, null], [$this->previous->refresh()->reopening_reason, $this->previous->reopening_requested_by_id]);
+
+        // als gelöscht gemeldet: zuerst entscheiden, sonst ginge es ohne Frist auf
+        DB::table('users')->where('id', $this->previous->id)->update(['ident_reopened_count' => null, 'ident_last_reopening' => false, 'ident_held' => 'delete', 'ident_held_at' => now()]);
+        $this->artisan('registry:konto-anlegen', ['email' => $this->previous->email, '--zuruecksetzen' => true])->expectsOutputToContain('als gelöscht gemeldet')->assertFailed();
+        $this->expectExceptionMessage('als gelöscht gemeldet');
+        app(AccountAdministration::class)->enable($this->first, $this->previous->refresh());
     }
 
     public function test_migration_des_sperrgrunds(): void

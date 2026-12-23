@@ -22,6 +22,7 @@ export default function IdentAccount({
     state,
     decision,
     awaitedUntil,
+    reopenings,
     identityBlockedUntil,
     rolesFromIdent,
     dormant,
@@ -37,6 +38,13 @@ export default function IdentAccount({
     decision: { decision: string; until: string } | null;
     /** Dieses Konto ist für eine falsch verknüpfte Anmeldung freigegeben, bis dann (#477) */
     awaitedUntil: string | null;
+    /** Öffnungen von Hand seit der letzten passenden Anmeldung (#484) */
+    reopenings: {
+        count: number;
+        last: boolean;
+        reviewed: boolean;
+        paused_days: number;
+    } | null;
     /** Bis dann passt die gelöste Anmeldung nur zu diesem Konto (#432) */
     identityBlockedUntil: string | null;
     /** Rollen und zweiter Faktor kommen aus Ident (#432) */
@@ -67,6 +75,18 @@ export default function IdentAccount({
                     <Alert variant="info">
                         {`Ihr Konto war gesperrt und ist wieder offen. Melden Sie sich bis ${formatDate(loginDueOn)} mit EduKSX-Ident an. Nur eine Anmeldung mit einer Funktion der Schulverwaltung in der Registry beendet diese Frist; sonst wird das Konto danach wieder gesperrt.${endsSooner ? ' Nach 12 Monaten ohne Anmeldung kann das früher geschehen.' : ''}`}
                     </Alert>
+                ) : null}
+                {reopenings ? (
+                    <p>
+                        {reopenings.count > 0
+                            ? `Seit Ihrer letzten Anmeldung mit einer Funktion der Schulverwaltung hat die Administration Ihr Konto ${reopenings.count === 1 ? 'einmal' : `${reopenings.count}-mal`} von Hand geöffnet.${reopenings.reviewed ? ' Es war das letzte Mal, nach einer Prüfung durch zwei Personen.' : reopenings.last ? ' Es war das letzte Mal, ausser nach einer Prüfung durch zwei Personen.' : ''} `
+                            : null}
+                        {reopenings.paused_days > 0
+                            ? `Ihre Frist ruhte ${reopenings.paused_days === 1 ? 'einen Tag' : `${reopenings.paused_days} Tage`}, weil die Anmeldung mit EduKSX-Ident nicht möglich war. `
+                            : null}
+                        Diese Angaben löscht die Registry mit Ihrer nächsten
+                        Anmeldung mit einer Funktion der Schulverwaltung.
+                    </p>
                 ) : null}
                 {!enabled ? (
                     <Alert variant="info">

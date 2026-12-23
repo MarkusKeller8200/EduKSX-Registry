@@ -44,6 +44,8 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         'ident_not_returned' => 'Ihr Konto wurde gesperrt',
         'ident_reopened' => 'Ihr Konto wurde entsperrt',
         'ident_reopened_last' => 'Ihr Konto wurde ein letztes Mal entsperrt',
+        'ident_reopened_reviewed' => 'Ihr Konto wurde ein letztes Mal entsperrt',
+        'ident_login_extended' => 'Sie haben mehr Zeit für die Anmeldung',
         'ident_created' => 'Für Sie wurde ein Konto angelegt',
     ];
 

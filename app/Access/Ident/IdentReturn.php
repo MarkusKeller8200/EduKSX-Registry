@@ -45,8 +45,8 @@ final class IdentReturn
     /** Tage für die Anmeldung nach dem Öffnen (GR11, ZU PRÜFEN) */
     public const LOGIN_DAYS = 90;
 
-    /** Angaben zum Öffnen von Hand, geleert mit der angenommenen Anmeldung oder dem Abschluss der Prüfung (1472) */
-    public const SETTLED = ['ident_reopened_count' => null, 'ident_last_reopening' => false];
+    /** Angaben zum Öffnen von Hand, geleert erst mit der angenommenen Anmeldung oder dem Ende der Zuordnung; eine Prüfung ändert sie nicht (1472, #484) */
+    public const SETTLED = ['ident_reopened_count' => null, 'ident_last_reopening' => false, 'ident_reviewed_reopening' => false];
 
     /** Hat die Registry das verknüpfte Konto selbst gesperrt? Dann öffnet es Ident; von Hand nur {@see reopenable()}. */
     public static function onlyByLogin(User $user): bool
@@ -56,22 +56,23 @@ final class IdentReturn
 
     /**
      * Darf auch die Kontoverwaltung das Konto wieder öffnen (GR11, Nachtrag #388)? Auch nach dem Lösen der Verknüpfung, damit
-     * wieder eine Frist beginnt: Verknüpfen und anmelden kann sich die Person nur bei offenem Konto.
+     * wieder eine Frist beginnt: Verknüpfen und anmelden kann sich die Person nur bei offenem Konto. Nach 12 Monaten ohne Anmeldung ebenso (#484).
      */
     public static function reopenable(User $user): bool
     {
-        return ! $user->isActive() && $user->lock_reason === self::NOT_RETURNED && ! self::exhausted($user) && IdentRoles::leads();
+        return ! $user->isActive() && in_array($user->lock_reason, [self::NOT_RETURNED, self::UNUSED], true) && ! self::exhausted($user) && IdentRoles::leads();
     }
 
     /**
      * Mit welcher Frist die Kontoverwaltung ein gesperrtes Konto öffnet, wenn seit dem Öffnen durch den Abgleich die Anmeldung
-     * fehlt (GR11, Nachträge #397 und #399). Auch wenn die Schule es inzwischen selbst gesperrt hat; eine laufende Frist gilt weiter.
+     * fehlt (GR11, Nachträge #397, #399 und #401), nach jeder Sperre durch die Registry und nach «Behalten» einer Löschmeldung. Auch wenn
+     * die Schule es inzwischen selbst gesperrt hat; eine laufende Frist gilt weiter.
      *
      * @return array{due: CarbonImmutable, last: bool}|null null = ohne Frist; `last`: danach öffnet es nur noch eine Anmeldung
      */
     public static function reopening(User $user): ?array
     {
-        if ($user->isActive() || ! IdentRoles::leads() || ! ($user->lock_reason === self::NOT_RETURNED || $user->ident_reopened_count !== null)) {
+        if ($user->isActive() || ! IdentRoles::leads() || ! ($user->lock_reason !== null || $user->ident_reopened_count !== null || $user->ident_kept_at !== null)) {
             return null;
         }
         if ($user->ident_login_due_on !== null && $user->ident_login_due_on->toDateString() >= today()->toDateString()) {
@@ -82,6 +83,34 @@ final class IdentReturn
         return ['due' => $due, 'last' => self::idleBy($user, $due)];
     }
 
+    /**
+     * Gesperrtes Konto von Hand öffnen, in der Transaktion mit gesperrter Zeile; mit Frist zählt es als Öffnung in Folge.
+     *
+     * @param  array{due: CarbonImmutable, last: bool}|null  $reopening  {@see reopening()}
+     */
+    public static function open(User $user, ?array $reopening): void
+    {
+        // eine laufende Frist gilt weiter, auch wie lange sie schon ruhte; eine neue beginnt ohne
+        $paused = $reopening !== null && $user->ident_login_due_on?->toDateString() === $reopening['due']->toDateString() ? IdentOutage::of($user) : [];
+        $user->forceFill(['disabled_at' => null])->save();
+        if ($reopening !== null) {
+            $user->forceFill($paused + [   // das Entsperren leert die Frist
+                'ident_login_due_on' => $reopening['due'], 'ident_last_reopening' => $reopening['last'],
+                'ident_reopened_count' => min(($user->ident_reopened_count ?? 0) + 1, 32767),
+            ])->save();
+        }
+    }
+
+    /**
+     * Nimmt eine Sperre der Schule den Grund der Registry weg, bleibt mit der Zählung erkennbar, dass das Öffnen eine Frist braucht (#484).
+     *
+     * @return array{ident_reopened_count?: int}
+     */
+    public static function keepsDeadline(User $user): array
+    {
+        return $user->lock_reason !== null && IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : [];
+    }
+
     /** Ist das letzte Öffnen von Hand gebraucht und seine Frist vorbei? Dann öffnet niemand mehr das Konto von Hand. */
     public static function exhausted(User $user): bool
     {
@@ -89,13 +118,13 @@ final class IdentReturn
             && ($user->ident_login_due_on === null || $user->ident_login_due_on->toDateString() < today()->toDateString());
     }
 
-    /** @return 'last'|'never'|null Hinweis für die Kontoverwaltung; null = kein besonderer */
+    /** @return 'last'|'final'|'review'|'never'|null Hinweis für die Kontoverwaltung; `final`: danach auch nicht nach Prüfung; `review`: nur noch nach Prüfung zu zweit ({@see IdentReopening}) */
     public static function manualHint(User $user): ?string
     {
         return match (true) {
-            self::exhausted($user) => 'never',
+            self::exhausted($user) => $user->ident_reviewed_reopening ? 'never' : 'review',
             self::onlyByLogin($user) && ! self::reopenable($user) => null,   // öffnet ohnehin nur Ident
-            self::reopening($user)['last'] ?? false => 'last',
+            self::reopening($user)['last'] ?? false => $user->ident_reviewed_reopening ? 'final' : 'last',
             default => null,
         };
     }
@@ -177,8 +206,9 @@ final class IdentReturn
             }
             $user = User::query()->findOrFail($accountId);
             $due = $user->ident_login_due_on ?? self::loginDueOn();
+            $paused = IdentOutage::of($user);
             $user->forceFill(['disabled_at' => null])->save();
-            $user->forceFill(['ident_login_due_on' => $due, 'ident_reopened_count' => $user->ident_reopened_count ?? 0])->save();   // das Entsperren leert die Frist
+            $user->forceFill($paused + ['ident_login_due_on' => $due, 'ident_reopened_count' => $user->ident_reopened_count ?? 0])->save();   // das Entsperren leert die Frist
             AccountLog::log('account.enabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => 'reconciliation', 'lock_reason' => self::ROLE_ENDED, 'login_due_on' => $due->toDateString()]);
             Mail::to($user->email)->queue((new AccountNoticeMail('ident_role_returned', $user->name, dueOn: $due->format('d.m.Y')))->afterCommit());
 
@@ -186,12 +216,23 @@ final class IdentReturn
         });
     }
 
+    /**
+     * Anmeldung festhalten. Solange eine Frist läuft, zählt für die 12 Monate nur eine mit passender Funktion (GR11, #401):
+     * Dann schreibt {@see arrived()} das Datum.
+     */
+    public static function loggedIn(User $user): void
+    {
+        if ($user->ident_login_due_on === null || ! IdentRoles::leads()) {
+            $user->forceFill(['last_login_on' => today()])->save();
+        }
+    }
+
     /** Nach einer angenommenen Anmeldung: Nur eine Funktion der Verwaltung Sek beendet die Frist, nicht z. B. eine nur für den Halt. */
     public static function arrived(User $user, ?ModuleAssignment $assignment): void
     {
         if (($user->ident_login_due_on !== null || $user->ident_reopened_count !== null || $user->ident_last_reopening)
             && IdentRoles::enabled() && IdentNewAccounts::qualifies($assignment)) {
-            $user->forceFill(['ident_login_due_on' => null] + self::SETTLED)->save();
+            $user->forceFill(['ident_login_due_on' => null, 'last_login_on' => today()] + self::SETTLED)->save();
         }
     }
 
@@ -203,12 +244,15 @@ final class IdentReturn
      */
     public static function expire(): int
     {
+        // Kann sich niemand über Ident anmelden, ruht die Frist, höchstens 30 Tage (#484). Nach dem Zurückspielen einer Sicherung können
+        // Anmeldungen fehlen: Zuerst muss ein Abgleich gelingen
+        IdentOutage::count();
         // von der Schule gesperrt: Es gibt nichts mehr zu sperren, das Datum endet mit der Frist (1480)
         User::query()->whereNotNull('disabled_at')->whereNull('lock_reason')->where('ident_login_due_on', '<', today()->toDateString())
-            ->update(['ident_login_due_on' => null]);
-        // Solange sich niemand über Ident anmelden kann, wartet die Sperre. Nach dem Zurückspielen einer Sicherung können Anmeldungen
-        // fehlen: Zuerst muss ein Abgleich gelingen
-        if (! IdentRoles::loginOpen() || IdentReconciliation::restorePending()) {
+            ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null]);
+        // verfallene Anträge auf das Öffnen nach Prüfung nicht aufbewahren (1491)
+        User::query()->where('reopening_requested_at', '<=', now()->subDays(RoleRequests::validDays()))->update(['reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
+        if (! IdentRoles::leads() || IdentReconciliation::restorePending()) {
             return 0;
         }
         $due = fn (): Builder => User::query()->where('ident_login_due_on', '<', today()->toDateString())->where('is_test_persona', false)
@@ -238,7 +282,7 @@ final class IdentReturn
     public static function harden(User $user): void
     {
         if (! $user->isActive() && $user->lock_reason !== null && $user->lock_reason !== self::REPLACED) {
-            $user->forceFill(['lock_reason' => null, 'ident_ended_at' => null])->save();
+            $user->forceFill(['lock_reason' => null, 'ident_ended_at' => null] + self::keepsDeadline($user))->save();
         }
     }
 }

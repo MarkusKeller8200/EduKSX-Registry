@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
+use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
@@ -113,6 +114,11 @@ class CreateAccountCommand extends Command
             }
             if ($user->lock_reason === IdentReturn::REPLACED) {
                 $this->error(AccountAdministration::REPLACED);
+
+                return self::FAILURE;
+            }
+            if ($user->ident_held === IdentHeld::DELETE) {
+                $this->error('EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Zuerst entscheidet die Schule unter Administration › Benutzer › «Löschen».');
 
                 return self::FAILURE;
             }

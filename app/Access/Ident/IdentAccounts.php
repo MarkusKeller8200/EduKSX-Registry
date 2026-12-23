@@ -173,7 +173,7 @@ final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, Mode
             IdentLogin::completed($request);
             $request->session()->forget([TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP]);
             Auth::login($user);
-            $user->forceFill(['last_login_on' => today()])->save();
+            IdentReturn::loggedIn($user);
 
             // Die Rollen aus dem Token gelten erst ab der nächsten Anfrage: Startziel dort bestimmen
             return redirect()->intended(route('login.target'));
@@ -203,7 +203,7 @@ final class IdentAccounts implements AccountResolver, ManagesIdentityLinks, Mode
         }
         Auth::login($user);
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, now()->getTimestamp());
-        $user->forceFill(['last_login_on' => today()])->save();
+        IdentReturn::loggedIn($user);
 
         return redirect()->intended(HomeRoute::for($user));
     }

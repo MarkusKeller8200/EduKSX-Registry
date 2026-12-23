@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentLogin;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
@@ -146,7 +147,7 @@ class TwoFactorController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, now()->getTimestamp());
-        $user->forceFill(['last_login_on' => today()])->save();
+        IdentReturn::loggedIn($user);
         // über EduKSX-Ident hat der Core `login.succeeded` schon geschrieben; hier folgt der Abschluss (#430)
         LocalLogin::log(IdentLogin::completed($request) ? 'login.second_factor' : 'login.succeeded', $user->organization_id, new Actor('user', $user->id));
 

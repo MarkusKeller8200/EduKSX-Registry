@@ -77,7 +77,7 @@ der Steckbrief der Registry muss sie nennen (Offen).
 | `active` im Bestandsabgleich öffnet ein gesperrtes Konto und beendet die Prüffrist (GR11, 1462) | Im Test |
 | `active` ohne Funktion der Verwaltung Sek: Regel und Frist (1469, EduKSX-Architektur #388): N17 | Im Test |
 | Öffnen von Hand nach abgelaufener Frist: neue Frist, Zählung, letztes Öffnen (1472, #481): N18 | Im Test |
-| Randfälle beim Öffnen von Hand im Konzept regeln (1477b, 1481, 1482, EduKSX-Architektur #401) | Offen |
+| Randfälle beim Öffnen von Hand im Konzept regeln (1477b, 1481, 1482, EduKSX-Architektur #401, umgesetzt mit #484) | Im Test |
 | ZU PRÜFEN geklärt: 90 Tage für die Prüfung und für die Anmeldung nach dem Öffnen, erneute Sperre, 12 Monate für den Verweis, Bedingungen nach GR3, Gründe für «Behalten» | Offen |
 | Vor echten Daten zusätzlich 1319–1322, 1402, 1417, 1449 und die DSFA bzw. Vorabkontrolle | Offen |
 

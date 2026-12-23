@@ -10,6 +10,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import AccountDeletionSection from '@/components/account-deletion-section';
+import AccountReopeningSection from '@/components/account-reopening-section';
 import IdentLinkSection from '@/components/ident-link-section';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
@@ -18,6 +19,7 @@ import AdministrationLayout from '@/layouts/administration-layout';
 import type {
     Account,
     DeletionState,
+    ReopeningReview,
     IdentLinkState,
     IdentRequest,
     Option,
@@ -31,7 +33,9 @@ type Detail = Account & {
     is_protected: boolean;
     never_signed_in: boolean;
     /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
-    reopening: 'last' | 'never' | null;
+    reopening: 'last' | 'final' | 'review' | 'never' | null;
+    /** nach einer Löschmeldung aus Ident behalten (#484) */
+    kept: boolean;
     /** Die Person hat ein neues Konto; dieses öffnet niemand mehr (#477) */
     replaced: boolean;
     protected_until: string | null;
@@ -47,6 +51,7 @@ export default function UserShow({
     account,
     roleRequests,
     deletion,
+    reopeningReview,
     subjectAccess,
     ident,
     identRequest,
@@ -61,6 +66,7 @@ export default function UserShow({
     account: Detail;
     roleRequests: RoleRequestRow[];
     deletion: DeletionState | null;
+    reopeningReview: ReopeningReview | null;
     subjectAccess: SubjectAccessState;
     /** null, solange die Anbindung aus ist */
     ident: IdentLinkState | null;
@@ -106,7 +112,7 @@ export default function UserShow({
         router.post(`${base}/${path}`, data, { preserveScroll: true });
     // das letzte Öffnen von Hand erst nach Bestätigung (#481)
     const enable = () =>
-        account.reopening === 'last'
+        account.reopening === 'last' || account.reopening === 'final'
             ? setConfirm('enable')
             : post('entsperren');
 
@@ -189,9 +195,24 @@ export default function UserShow({
                     niemand mehr; bitte unter «Löschen» entscheiden.
                 </Alert>
             ) : null}
-            {account.reopening === 'never' ? (
+            {account.kept ? (
                 <Alert variant="warning">
-                    {`Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen.${account.returns_by_login ? ' Eine Anmeldung der Person über EduKSX-Ident mit einer Funktion der Schulverwaltung öffnet es weiterhin.' : ''} Bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.`}
+                    EduKSX-Ident hatte dieses Konto als gelöscht gemeldet, die
+                    Schule hat es behalten. Bitte nur entsperren, wenn die
+                    Person wieder eine Aufgabe an der Schule hat. Danach muss
+                    sie sich innert einer Frist mit EduKSX-Ident anmelden.
+                </Alert>
+            ) : null}
+            {account.reopening === 'never' || account.reopening === 'review' ? (
+                <Alert variant="warning">
+                    {`Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. ${account.reopening === 'review' ? 'Konnte sie das nicht, weil die Verknüpfung fehlte oder die Schule das Konto gesperrt hatte, lässt es sich unter «Öffnen nach Prüfung» noch einmal öffnen.' : 'Auch das Öffnen nach Prüfung ist gebraucht; von Hand öffnet es niemand mehr.'}${account.returns_by_login ? ' Eine Anmeldung der Person über EduKSX-Ident mit einer Funktion der Schulverwaltung öffnet es weiterhin.' : ''} Sonst bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.`}
+                </Alert>
+            ) : account.reopening === 'final' ? (
+                <Alert variant="warning">
+                    Das Öffnen nach Prüfung ist gebraucht; die Frist läuft noch.
+                    Sie können das Konto bis dahin wieder entsperren. Meldet
+                    sich die Person nicht rechtzeitig mit einer Funktion der
+                    Schulverwaltung an, öffnet es danach von Hand niemand mehr.
                 </Alert>
             ) : account.reopening === 'last' ? (
                 <Alert variant="warning">
@@ -200,7 +221,8 @@ export default function UserShow({
                     Konto noch ein letztes Mal entsperren. Meldet sich die
                     Person danach nicht rechtzeitig mit einer Funktion der
                     Schulverwaltung an, wird es wieder gesperrt und lässt sich
-                    von Hand nicht mehr öffnen.
+                    von Hand nur noch nach einer Prüfung durch zwei Personen
+                    öffnen.
                 </Alert>
             ) : account.reopenable ? (
                 <Alert variant="info">
@@ -589,6 +611,7 @@ export default function UserShow({
                                 Sperren
                             </Button>
                         ) : account.reopening !== 'never' &&
+                          account.reopening !== 'review' &&
                           !account.replaced ? (
                             <Button variant="outline" onClick={enable}>
                                 Entsperren
@@ -626,6 +649,10 @@ export default function UserShow({
                 />
             ) : null}
 
+            {reopeningReview !== null ? (
+                <AccountReopeningSection base={base} review={reopeningReview} />
+            ) : null}
+
             {deletion !== null && !account.is_self ? (
                 <AccountDeletionSection
                     base={base}
@@ -654,7 +681,7 @@ export default function UserShow({
                     confirm === 'revoke'
                         ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
                         : confirm === 'enable'
-                          ? 'Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und von Hand öffnet es niemand mehr. Die Person erhält eine Mitteilung mit dem Datum.'
+                          ? `Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und ${account.reopening === 'final' ? 'von Hand öffnet es niemand mehr' : 'von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf'}. Die Person erhält eine Mitteilung mit dem Datum.`
                           : confirm === 'disable'
                             ? account.returns_by_login
                                 ? account.reopening === 'never'

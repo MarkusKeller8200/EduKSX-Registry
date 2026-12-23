@@ -57,6 +57,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   keine Mitteilungen zu Kindern oder Anträgen. Danach sperrt die Registry es wieder und legt es der Schule vor; öffnen kann es die
   Person mit einer solchen Anmeldung oder die Administration, mit neuer Frist. Das Datum steht auf der Seite des Kontos. Migration
   `2026_12_23_001100`. Auflagen 1469, 1471–1474.
+- **Randfälle beim Öffnen gesperrter Konten (#484, EduKSX-Architektur #401):** Nach dem letzten Öffnen von Hand lässt sich ein Konto noch
+  einmal öffnen, wenn die Verknüpfung fehlte oder die Schule es gesperrt hatte; zwei Personen der Administration entscheiden. Nach
+  12 Monaten ohne Anmeldung und nach «Behalten» gilt beim Öffnen immer eine Frist. Sie ruht höchstens 30 Tage, wenn die Anmeldung für
+  alle ausfällt. Zwei neue Mailtexte, Migration `2026_12_23_001400`. Auflagen 1477, 1481, 1482, 1491–1495.
 - **Gelöste Anmeldung zu zweit einem neuen oder anderen Konto zuordnen (#477):** Kann eine Person ihr bisheriges Konto nach dem
   Lösen nicht mehr bestätigen, fordert sie bei der Anmeldung mit EduKSX-Ident einen Code an. Eine zweite Person der Administration
   gibt damit unter Administration › Benutzer ein neues Konto frei oder stimmt dem richtigen anderen Konto zu. Rechte gehen nie über;

@@ -6,6 +6,7 @@ use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\PlatformEventReceived;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\Provider;
 use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\Request;
@@ -52,7 +53,7 @@ final class IdentConnection
     public static function register(): void
     {
         Federation::accountsUsing(new IdentAccounts);
-        Federation::completeUsing(fn (Request $request, Identity $identity) => IdentLogin::complete($request, $identity));
+        Federation::completeUsing(fn (Request $request, Identity $identity, array $profile, ?ModuleAssignment $assignment) => IdentLogin::complete($request, $identity, $profile, $assignment));
         Event::listen('eduksx:'.IdentAccountEvents::USER_DISABLED, self::refuseWhileOff(...));
         Event::listen('eduksx:'.IdentAccountEvents::USER_DELETED, self::refuseWhileOff(...));
     }

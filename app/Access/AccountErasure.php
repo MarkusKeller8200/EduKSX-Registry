@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReturn;
 use App\Mail\AccountDeletionMail;
 use App\Models\RoleRequest;
 use App\Models\User;
@@ -30,6 +31,9 @@ final class AccountErasure
     /** So lange zählt ein früherer Schutz für die zweite Person. */
     public const PROTECTED_DAYS = 365;
 
+    /** Prüfung gesperrter Konten aus Ident (GR11, Höchstfrist im Konzept ZU PRÜFEN) */
+    public const REVIEW_DAYS = 90;
+
     public static function days(): int
     {
         return max(1, (int) config('registry.accounts.deletion_days_after_lock', 30));
@@ -50,6 +54,16 @@ final class AccountErasure
     public static function isDue(User $user): bool
     {
         return self::dueAt($user)?->isPast() ?? false;
+    }
+
+    /**
+     * Konto aus Ident, dessen Prüfung nach der Sperre überfällig ist (GR11, #432 C2 N14). Auch mit offenem Antrag: Die Frist endet
+     * erst mit der Löschung.
+     */
+    public static function isOverdue(User $user): bool
+    {
+        return self::applies($user) && ($user->isIdentOnly() || $user->lock_reason === IdentReturn::ROLE_ENDED || $user->ident_held !== null)
+            && ($user->disabled_at?->copy()->addDays(self::REVIEW_DAYS)->isPast() ?? false);
     }
 
     public static function needsSecondPerson(User $user): bool

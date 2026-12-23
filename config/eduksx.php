@@ -276,6 +276,8 @@ return [
         'profile_claims' => [],
         'backchannel_logout' => false,          // Abmeldung von Ident an die Registry: folgt mit #434
         'link_view' => 'auth.ident-link',
+        'account_view' => 'auth.ident-konto',
+        'account_created_view' => 'auth.ident-konto-angelegt',
         'ident_provider' => $ident ? 'ident' : null,
         'providers' => $ident ? [
             'ident' => [

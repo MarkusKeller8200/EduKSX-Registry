@@ -14,7 +14,7 @@ final class DueAccountsMail extends Mailable implements ShouldQueue
     use RoutedMail;
     use TemplatedMail;
 
-    public function __construct(public readonly int $locked, public readonly int $due) {}
+    public function __construct(public readonly int $locked, public readonly int $due, public readonly int $overdue = 0) {}
 
     protected function template(): array
     {
@@ -23,7 +23,7 @@ final class DueAccountsMail extends Mailable implements ShouldQueue
 
     protected function templateValues(): array
     {
-        return ['neu_gesperrt' => (string) $this->locked, 'zu_pruefen' => (string) $this->due];
+        return ['neu_gesperrt' => (string) $this->locked, 'zu_pruefen' => (string) $this->due, 'ueberfaellig' => (string) $this->overdue];
     }
 
     public function mailGroup(): MailGroup

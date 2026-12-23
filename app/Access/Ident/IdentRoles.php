@@ -40,6 +40,10 @@ final class IdentRoles
             // Entzug wirkt sofort, nicht erst mit dem Abgleich jede Minute (R11, 1384); der Zwischenspeicher enthält den Eintrag schon
             'eduksx.manifest.events_consumed' => array_values(array_unique([...(array) config('eduksx.manifest.events_consumed'), AccessState::EVENT])),
         ]);
+        if (IdentNewAccounts::wanted() && IdentNewAccounts::blocksDissolved()) {
+            // Name und Adresse fordert der Core damit nur für ein neues Konto an, nach der bestätigten Hinweisseite (FA8)
+            config(['eduksx.federation.profile_claims' => IdentNewAccounts::CLAIMS]);
+        }
         // Das Token muss die Schule dieser Instanz nennen, geprüft vor der Anmeldung (R5)
         Federation::organizationUsing(static fn (): string => Organization::id());
     }

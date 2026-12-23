@@ -6,6 +6,7 @@ use App\Access\Ident\IdentHandover;
 use App\Access\Ident\IdentRoles;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Models\RoleRequest;
+use App\Models\User;
 use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Access\IdentAccessFailed;
 use Illuminate\Console\Command;
@@ -86,6 +87,10 @@ class IdentHandoverCommand extends Command
 
     private function release(string $reference): int
     {
+        $only = User::query()->whereNotNull('ident_only_at')->whereNull('disabled_at')->count();
+        if ($only > 0) {
+            $this->warn("Konten ohne eigenes Passwort: {$only}. Sie haben danach keinen Zugang, bis sie einzeln umgestellt sind (registry:ident-konto-umstellen).");
+        }
         if ($this->input->isInteractive() && ! $this->confirm('Zuordnung aufheben? Verknüpfte Konten haben danach keine Rechte, bis Funktionen neu vergeben sind.')) {
             return self::FAILURE;
         }

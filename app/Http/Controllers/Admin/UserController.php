@@ -9,6 +9,7 @@ use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
@@ -344,6 +345,9 @@ class UserController extends Controller
             // Super-Testperson (Auflage 412): Rolle ebenfalls fest
             'role_fixed' => RoleModel::active() || $user->isPrimaryOffice() || $user->role === User::TEST_ALL,
             'two_factor' => $user->hasTwoFactor(),
+            // ohne eigenes Passwort, Anmeldung nur über Ident (#432 C2)
+            'ident_only' => $user->isIdentOnly(),
+            'returns_by_login' => IdentReturn::onlyByLogin($user),
             'disabled' => ! $user->isActive(),
             // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
             'ident_held' => $held[$user->id] ?? null,

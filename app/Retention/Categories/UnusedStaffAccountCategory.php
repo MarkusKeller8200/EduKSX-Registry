@@ -5,6 +5,7 @@ namespace App\Retention\Categories;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Mail\AccountNoticeMail;
@@ -24,7 +25,8 @@ use Throwable;
 
 /**
  * Ungenutzte Konten der Verwaltung Sek sperren (#432 O2, Auflage 1314, Entscheid 23.12.2026): 12 Monate ohne Anmeldung, nicht mit
- * EduKSX-Ident verknüpft und ohne wirksame Zuweisung. Solche Konten erreicht der Bestandsabgleich nicht. Gelöscht werden sie
+ * EduKSX-Ident verknüpft und ohne wirksame Zuweisung. Solche Konten erreicht der Bestandsabgleich nicht. Konten ohne eigenes
+ * Passwort, die erst über Ident entstanden, zählen auch verknüpft (Auflage 1448). Gelöscht werden sie
  * danach wie jedes gesperrte Konto, frühestens 30 Tage später und nur nach Prüfung durch die Schule (#436).
  *
  * Nur im neuen Rollenmodell; im bisherigen hat jedes Konto eine Rolle. Nie: Testpersonen, Notfallkonten und Konten, die noch
@@ -60,10 +62,10 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
                     if (! $user instanceof User) {
                         return false;
                     }
-                    $user->forceFill(['disabled_at' => now()])->save();
+                    $user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::UNUSED])->save();
                     app(AccountAdministration::class)->endSessions($user);
-                    AccountLog::log('account.disabled', $user->organization_id, null, ['user_id' => $user->id, 'via' => 'retention']);
-                    Mail::to($user->email)->queue((new AccountNoticeMail('unused_disabled', $user->name))->afterCommit());
+                    AccountLog::log('account.disabled', $user->organization_id, null, ['user_id' => $user->id, 'via' => 'retention', 'lock_reason' => IdentReturn::UNUSED]);
+                    Mail::to($user->email)->queue((new AccountNoticeMail($user->isIdentOnly() ? 'ident_unused_disabled' : 'unused_disabled', $user->name))->afterCommit());
 
                     return true;
                 });
@@ -88,7 +90,8 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
             ->where('created_at', '<=', $before)
             ->where('updated_at', '<=', $asOf->subDays(self::GRACE_DAYS))
             ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()))
-            ->whereNotExists(fn (QueryBuilder $q) => $q->from(Federation::TABLE)->whereRaw('account_id = '.self::ID));
+            ->where(fn (Builder $q) => $q->whereNotNull('ident_only_at')
+                ->orWhereNotExists(fn (QueryBuilder $l) => $l->from(Federation::TABLE)->whereRaw('account_id = '.self::ID)));
         if (IdentRoles::leads()) {
             return $query;   // lokale Zuweisungen ruhen (MX9)
         }

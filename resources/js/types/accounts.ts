@@ -9,6 +9,10 @@ export type Account = {
     /** Rolle gilt seit dem Rückweg nicht, lässt sich gleich wieder vergeben (#322) */
     role_dormant: boolean;
     two_factor: boolean;
+    /** Ohne eigenes Passwort: Anmeldung nur über EduKSX-Ident (#432) */
+    ident_only: boolean;
+    /** Gesperrt, bis sich die Person mit gültiger Funktion über EduKSX-Ident anmeldet (#432) */
+    returns_by_login: boolean;
     disabled: boolean;
     /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
     ident_held: 'delete' | 'lock' | null;

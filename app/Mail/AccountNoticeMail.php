@@ -32,6 +32,10 @@ final class AccountNoticeMail extends Mailable implements ShouldQueue
         'ident_released' => 'Sie können Ihr Konto neu mit EduKSX-Ident verknüpfen',
         'ident_disabled' => 'Ihr Konto wurde gesperrt',
         'unused_disabled' => 'Ihr Konto wurde gesperrt',
+        'ident_unused_disabled' => 'Ihr Konto wurde gesperrt',
+        'ident_role_ended' => 'Ihr Konto wurde gesperrt',
+        'ident_enabled' => 'Ihr Konto wurde entsperrt',
+        'ident_created' => 'Für Sie wurde ein Konto angelegt',
     ];
 
     public function __construct(

@@ -2,6 +2,8 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
@@ -39,6 +41,9 @@ use Illuminate\Validation\ValidationException;
 final class AccountAdministration
 {
     private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
+
+    /** {@see IdentReturn} */
+    public const RETURN_BY_LOGIN = 'Dieses Konto ist gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Es öffnet sich nur, wenn sich die Person mit einer gültigen Funktion über EduKSX-Ident anmeldet.';
 
     /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
     public function create(User $actor, string $name, string $email, string $role): User
@@ -177,6 +182,7 @@ final class AccountAdministration
     {
         $this->denyTestMode($actor, $target, 'invitation');
         $this->denySelf($actor, $target);
+        $this->denyIdentOnly($target, 'invitation');
         $this->denyProtected($target, 'Bei diesem Konto kann die Administration kein Passwort zurücksetzen.');
         if (PrimaryStaff::isPending($target)) {
             $this->deny('invitation', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
@@ -199,6 +205,7 @@ final class AccountAdministration
             if ($actor->is($target)) {
                 $this->deny('email', 'Die eigene E-Mail-Adresse ändert eine andere Person der Administration.');
             }
+            $this->denyIdentOnly($target, 'email');
             $this->denyProtected($target, 'Bei diesem Konto ändert die Administration die E-Mail-Adresse nicht.', 'email');
             if ($target->isPrimaryOffice()) {
                 // Primar-Verwaltung (#111, Auflage 253): nur Adressen der eigenen Gemeinde
@@ -280,26 +287,28 @@ final class AccountAdministration
     {
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'account', 'Das eigene Konto lässt sich nicht sperren.');
-        if (! $target->isActive()) {
-            return;
-        }
         // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
-        $disabled = DB::transaction(function () use ($target): bool {
-            if ($target->role === 'admin') {
+        $previous = null;
+        $disabled = DB::transaction(function () use ($target, &$previous): bool {
+            if ($target->isActive() && $target->role === 'admin') {
                 $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
             }
-            if (User::query()->whereKey($target->id)->lockForUpdate()->value('disabled_at') !== null) {
-                return false;   // inzwischen schon gesperrt, z. B. aus Ident
+            // neu lesen: Eine Sperre oder Rückkehr über Ident kann dazwischenkommen
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            $previous = $target->lock_reason;
+            if (! $target->isActive() && $previous === null) {
+                return false;   // schon von der Schule oder aus Ident gesperrt
             }
 
-            return $target->forceFill(['disabled_at' => now()])->save();
+            // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
+            return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null])->save();
         });
         if (! $disabled) {
             return;
         }
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
-        AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($previous !== null ? ['previous_lock_reason' => $previous] : []));
         Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
     }
 
@@ -313,6 +322,9 @@ final class AccountAdministration
         // wartet auf Bestätigung (#159 Teil A): entsperren nur über «Bestätigen» auf Schulen erfassen
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
+        }
+        if (IdentReturn::onlyByLogin($target)) {
+            $this->deny('account', self::RETURN_BY_LOGIN.(IdentRoles::enabled() ? '' : ' Zurzeit geht auch das nicht: Rollen aus EduKSX-Ident sind nicht wirksam (Administration › System).'));
         }
         DB::transaction(function () use ($target): void {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
@@ -328,6 +340,7 @@ final class AccountAdministration
     {
         $this->denyTestMode($actor, $target, 'two_factor');
         $this->denySelf($actor, $target);
+        $this->denyIdentOnly($target);
         $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
         // löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
         DB::transaction(function () use ($actor, $target): void {
@@ -470,6 +483,14 @@ final class AccountAdministration
     public static function hasOtherAdministrator(Collection $locked, User $user): bool
     {
         return $locked->contains(fn (User $other): bool => $other->role === 'admin' && ! RoleModel::dormant($other) && $other->isActive() && ! $other->is($user));
+    }
+
+    /** Ohne eigenes Passwort (#432 C2 N4): weder Passwort noch zweiter Faktor noch Adresse */
+    private function denyIdentOnly(User $target, string $field = 'account'): void
+    {
+        if ($target->isIdentOnly()) {
+            $this->deny($field, IdentLinks::ONLY_LOGIN);
+        }
     }
 
     private function denyProtected(User $target, string $message, string $field = 'account'): void

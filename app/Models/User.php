@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
+use LogicException;
 
 /**
  * Lokales Konto der Verwaltung Sek (Entscheid U6): Login mit Passwort und TOTP-Pflicht, angelegt per Befehl
@@ -56,6 +57,8 @@ use Illuminate\Support\Carbon;
  * @property bool $is_test_persona
  * @property Carbon|null $created_at
  * @property int|null $emergency_no
+ * @property Carbon|null $ident_only_at bei der ersten Anmeldung über Ident entstanden, ohne eigenes Passwort (#432 C2)
+ * @property 'role_ended'|'unused'|null $lock_reason weshalb die Registry das Konto selbst gesperrt hat (#432 C2)
  */
 class User extends Authenticatable
 {
@@ -161,6 +164,7 @@ class User extends Authenticatable
             'protected_at' => 'datetime',
             'is_test_persona' => 'boolean',
             'emergency_no' => 'integer',
+            'ident_only_at' => 'datetime',
         ];
     }
 
@@ -184,6 +188,15 @@ class User extends Authenticatable
     public function isEmergency(): bool
     {
         return $this->emergency_no !== null;
+    }
+
+    /**
+     * Konto aus EduKSX-Ident ohne eigenes Passwort und ohne eigenen zweiten Faktor (#432 C2 N4). Beides setzt erst
+     * registry:ident-konto-umstellen; bis dahin gilt es nur in einer Sitzung über Ident.
+     */
+    public function isIdentOnly(): bool
+    {
+        return $this->ident_only_at !== null;
     }
 
     /** @param Builder<User> $query */
@@ -246,8 +259,17 @@ class User extends Authenticatable
             || AuditHoldArea::protects($this);
     }
 
+    /** Felder, die ein Konto ohne eigenes Passwort nie ändert */
+    private const OWN_CREDENTIALS = ['password', 'two_factor_secret', 'two_factor_confirmed_at', 'two_factor_recovery_codes', 'two_factor_last_step'];
+
     protected static function booted(): void
     {
+        // Ohne eigenes Passwort (#432 C2, Auflage 1445): Kein Weg setzt eines nebenbei, und kein bestehendes Konto wird dazu
+        static::saving(function (User $user): void {
+            if ($user->exists && $user->ident_only_at !== null && ($user->getRawOriginal('ident_only_at') === null || $user->isDirty(self::OWN_CREDENTIALS))) {
+                throw new LogicException('Dieses Konto meldet sich nur über EduKSX-Ident an. Umstellen: registry:ident-konto-umstellen.');
+            }
+        });
         // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).
         static::saving(function (User $user): void {
             if ($user->exists && $user->isDirty('role') && in_array($user->getOriginal('role'), self::ESCALATING_ROLES, true)) {
@@ -257,7 +279,7 @@ class User extends Authenticatable
                 return;
             }
             if ($user->disabled_at === null) {
-                $user->forceFill(['deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
+                $user->forceFill(['lock_reason' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null]);
             } elseif ($user->ident_held === IdentHeld::LOCK) {
                 $user->forceFill(['ident_held' => null, 'ident_held_at' => null]);
             }

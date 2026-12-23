@@ -15,6 +15,7 @@ use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Http\Controllers\FederationController;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\Request;
@@ -55,28 +56,31 @@ final class IdentLogin
 
     /**
      * Abschluss nach geprüfter Identität (Federation::completeUsing). Eine angemeldete Sitzung wechselt nie das Konto und
-     * verknüpft nie; ohne Anmeldung gilt der Ablauf des Core.
+     * verknüpft nie; ohne Anmeldung gilt der Ablauf des Core. Die Angaben zur Person gehen unverändert dorthin.
+     *
+     * @param  array<string, ?string>  $profile
      */
-    public static function complete(Request $request, Identity $identity): Response
+    public static function complete(Request $request, Identity $identity, #[\SensitiveParameter] array $profile = [], ?ModuleAssignment $assignment = null): Response
     {
         $user = $request->user();
         if ($user instanceof User) {
             return redirect(HomeRoute::for($user))->with('status', 'Sie sind schon angemeldet. Zum Wechseln zuerst abmelden.');
         }
         IdentRoles::assertLogin($identity);
+        IdentReturn::unlock($identity, $assignment);
 
-        return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'));
+        return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
     }
 
     /**
      * Darf sich dieses Konto über Ident anmelden? Nur aktive Konten mit eingerichtetem zweitem Faktor:
-     * Ident allein richtet nie einen neuen Faktor ein (Auflage 1299). Konten der
+     * Ident allein richtet nie einen neuen Faktor ein (Auflage 1299). Ein Konto ohne eigenes Passwort gilt nur, solange Ident den Faktor belegt (#432 C2 N5). Konten der
      * Primar-Verwaltung nur, wenn die Sek sie bestätigt hat und ihre Gemeinde besteht (#433 P1), mit echten Daten noch nicht (Auflage 1402).
      */
     public static function eligible(User $user): bool
     {
         // nach dem Zurückspielen einer Sicherung erst, wenn ein Abgleich gelungen ist (KONZEPT-BESTANDSABGLEICH §4.2)
-        return $user->mayEnter() && ! IdentReconciliation::restorePending() && ! $user->isEmergency() && $user->hasTwoFactor() && ! $user->is_test_persona
+        return $user->mayEnter() && ! IdentReconciliation::restorePending() && ! $user->isEmergency() && ($user->isIdentOnly() ? IdentRoles::enabled() : $user->hasTwoFactor()) && ! $user->is_test_persona
             && (! $user->isPrimaryOffice() || (RoleModel::withoutRealData() && MunicipalityDeliveries::municipalityOf($user) !== null && ! PrimaryStaff::isPending($user)));
     }
 

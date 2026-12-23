@@ -15,6 +15,7 @@ use App\Support\HomeRoute;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\AccountNotice;
 use EduKSX\Core\Federation\AccountReconciliation;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\AuthMode;
@@ -22,6 +23,8 @@ use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModeAccounts;
+use EduKSX\Core\Federation\ModuleAssignment;
+use EduKSX\Core\Federation\OffersAccount;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,9 +38,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
- * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
+ * Bestehende Konten verknüpft nur die Person selbst; neue entstehen nur nach dem Hinweis ({@see IdentNewAccounts}).
  */
-final class IdentAccounts implements AccountReconciliation, AccountResolver, ManagesIdentityLinks, ModeAccounts
+final class IdentAccounts implements AccountReconciliation, AccountResolver, ManagesIdentityLinks, ModeAccounts, OffersAccount
 {
     public function find(string $accountId): ?User
     {
@@ -133,10 +136,27 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
         return true;
     }
 
-    /** Kein neues Konto: Ohne Zuweisung in Ident entsteht kein Datensatz (KONZEPT-ANMELDUNG §4, #432). */
+    /** Ohne Zuweisung in Ident entsteht nie ein Datensatz (KONZEPT-ANMELDUNG §4, #432). */
     public function provision(Identity $identity): ?Authenticatable
     {
         return null;
+    }
+
+    public function accountNotice(Identity $identity, ModuleAssignment $assignment): ?AccountNotice
+    {
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::notice($assignment) : null;
+    }
+
+    public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
+    {
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::create($profile, $assignment) : null;
+    }
+
+    public function accountProfile(Authenticatable $account): array
+    {
+        $user = self::user($account);
+
+        return ['email' => $user->email, 'name' => $user->name];
     }
 
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
@@ -184,10 +204,10 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
         return redirect()->intended(HomeRoute::for($user));
     }
 
-    /** Das Passwort bleibt immer als Anmeldung; lokale Anmeldungen sperrt die Registry noch nicht (#28). */
+    /** Das eigene Passwort bleibt als Anmeldung; lokale Anmeldungen sperrt die Registry noch nicht (#28). Ohne eines löst niemand direkt (VK5). */
     public function hasOtherLogin(Authenticatable $account, string $provider): bool
     {
-        return AuthMode::current() === 'local';
+        return AuthMode::current() === 'local' && ! self::user($account)->isIdentOnly();
     }
 
     public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
@@ -234,7 +254,7 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
     {
         $user = $this->find($accountId);
         if ($user !== null && self::here($user, $organizationId) && IdentAbsence::counts($user)) {
-            self::block($accountId);   // im neuen Rollenmodell ohne Ausnahme für das letzte Konto der Administration
+            self::block($accountId, IdentReturn::ROLE_ENDED);   // im neuen Rollenmodell ohne Ausnahme für das letzte Konto der Administration
         }
     }
 
@@ -295,25 +315,30 @@ final class IdentAccounts implements AccountReconciliation, AccountResolver, Man
      * Konto sperren, Sitzungen beenden, gestellte Rollenanträge verfallen lassen; Zuweisungen für den Halt und die
      * Zusatzrolle «Auskunft» folgen über das Modell. Wiederholbar: Ein gesperrtes Konto bleibt unverändert.
      *
+     * @param  'role_ended'|null  $reason  null = gesperrt oder gelöscht in Ident: Das geht einem früheren Grund vor (#432 C2 N13)
      * @return bool false, wenn es das letzte aktive Konto mit Administration ist
      */
-    public static function block(string $accountId): bool
+    public static function block(string $accountId, ?string $reason = null): bool
     {
-        return DB::transaction(function () use ($accountId): bool {
+        return DB::transaction(function () use ($accountId, $reason): bool {
             $rows = AccountAdministration::lockAdministrators($accountId);
             $user = $rows->firstWhere('id', $accountId);
             if (! $user instanceof User || ! $user->isActive()) {
+                if ($user instanceof User && $reason === null) {
+                    IdentReturn::harden($user);
+                }
+
                 return true;
             }
             // im neuen Modell sperrt es sofort; den Ausfall des letzten Organisations-Admins meldet das Modell (Core E69)
             if (! RoleModel::active() && $user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
                 return false;
             }
-            $user->forceFill(['disabled_at' => now()])->save();
+            $user->forceFill(['disabled_at' => now(), 'lock_reason' => $reason])->save();
             app(AccountAdministration::class)->endSessions($user);
             RoleRequests::expireRequestedBy($user);
-            AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER]);
-            Mail::to($user->email)->queue((new AccountNoticeMail('ident_disabled', $user->name))->afterCommit());
+            AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER] + ($reason !== null ? ['lock_reason' => $reason] : []));
+            Mail::to($user->email)->queue((new AccountNoticeMail($reason !== null ? 'ident_role_ended' : 'ident_disabled', $user->name))->afterCommit());
 
             return true;
         });

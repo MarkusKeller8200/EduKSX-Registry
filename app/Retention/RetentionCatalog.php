@@ -125,9 +125,9 @@ final class RetentionCatalog
             'staff_lock' => [
                 'label' => 'Ungenutzte Konten der Verwaltung Sek sperren',
                 'tables' => ['users'],
-                'retention' => '12 Monate ohne Anmeldung, ohne Verknüpfung mit EduKSX-Ident und ohne Zuweisung',
+                'retention' => '12 Monate ohne Anmeldung, ohne Verknüpfung mit EduKSX-Ident und ohne Zuweisung; Konten ohne eigenes Passwort auch verknüpft',
                 'status' => 'beschlossen',
-                'source' => 'Auflage 1314, #432',
+                'source' => 'Auflagen 1314, 1448, #432',
             ],
             'queue' => [
                 'label' => 'Nutzlast nicht ausgeführter Aufträge der Warteschlange',

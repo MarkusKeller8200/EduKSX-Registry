@@ -195,7 +195,7 @@
                     "Einschulungen"
                 ],
                 "summary": "Einschulung bearbeiten",
-                "description": "Ändert Fristen, Namen und Status. Optimistische Sperre über `lock_version` (409 bei veralteter Version). Abschliessen (`closed`) und Wiederöffnen verlangen zusätzlich `transition_rounds.admin`.",
+                "description": "Ändert Fristen, Namen und Status. Optimistische Sperre über `lock_version` (409 bei veralteter Version). Eröffnen (`draft` zu `open`), Abschliessen (`closed`) und Wiederöffnen verlangen zusätzlich `transition_rounds.open_close`.",
                 "security": [
                     {
                         "oidc": []
@@ -204,8 +204,8 @@
                 "x-eduksx-ability": "transition_rounds.write",
                 "x-registry-additional-abilities": [
                     {
-                        "ability": "transition_rounds.admin",
-                        "when": "Status wechselt zu oder von `closed`"
+                        "ability": "transition_rounds.open_close",
+                        "when": "Jeder Wechsel des Status: Eröffnen, Abschliessen, Wiederöffnen"
                     }
                 ],
                 "x-registry-implementation": {
@@ -1519,7 +1519,7 @@
                         "oidc": []
                     }
                 ],
-                "x-eduksx-ability": "transition_rounds.admin",
+                "x-eduksx-ability": "transition_rounds.open_close",
                 "x-registry-implementation": {
                     "status": "planned",
                     "web_route": "POST /verwaltung/einschulungen/{round}/abschliessen"

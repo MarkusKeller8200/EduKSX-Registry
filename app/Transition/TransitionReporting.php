@@ -13,14 +13,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Meldung zum Übertritt an EduKSX-Ident (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8): was gemeldet würde, was Ident bestätigt hat und was
- * noch aussteht. Versand: TransitionDelivery. Mit echten Daten gesperrt (UT13, Auflage 1510); der Schalter wirkt erst, wenn Tokens an den
- * Übertritt gebunden sind (Paket 5, Auflage 1511), bis dahin nur in automatischen Tests.
+ * noch aussteht. Versand: TransitionDelivery. Mit echten Daten gesperrt (UT13, Auflage 1510); Tokens aus Ident gelten nur für den offenen
+ * Übertritt, den sie nennen (TransitionTokens, Auflage 1511).
  */
 final class TransitionReporting
 {
-    /** Umgebungen, in denen gemeldet werden darf; mit Paket 5 kommen dev und test dazu (Auflage 1511). */
-    private const AVAILABLE_IN = ['testing'];
-
     /** Tage nach der Bestätigung, bis der letzte Stand gelöscht wird (Dauer ZU PRÜFEN, EduKSX-Architektur #22). */
     public const KEEP_DAYS = 30;
 
@@ -35,7 +32,7 @@ final class TransitionReporting
     /** Dürfen in dieser Umgebung überhaupt Meldungen hinausgehen? Auch für ausstehende Abschlüsse nach dem Ausschalten. */
     public static function allowed(): bool
     {
-        return RoleModel::withoutRealData() && app()->environment(self::AVAILABLE_IN);
+        return RoleModel::withoutRealData();
     }
 
     /** Werden neue Übertritte gemeldet? */
@@ -99,6 +96,13 @@ final class TransitionReporting
     public static function closingPendingSince(TransitionRound $round): ?string
     {
         return self::pending()->where('transition_round_id', $round->id)->where('state', TransitionScope::CLOSED)->first()?->closed_at?->toDateString();
+    }
+
+    /** Hat Ident den Übertritt abgeschlossen, während die Einschulung hier noch offen ist (UT8)? */
+    public static function closedInIdentOnly(TransitionRound $round): bool
+    {
+        return $round->isAccessible() && ! $round->isReopened()
+            && TransitionScope::query()->where('transition_round_id', $round->id)->where('state', TransitionScope::CLOSED)->exists();
     }
 
     /**
@@ -178,9 +182,7 @@ final class TransitionReporting
             return null;
         }
         if (! self::allowed()) {
-            return ['status' => 'warning', 'text' => RoleModel::withoutRealData()
-                ? 'Eingeschaltet, aber noch nicht verfügbar: Es wird nichts gemeldet (REGISTRY_IDENT_TRANSITIONS).'
-                : 'Eingeschaltet, aber mit echten Daten gesperrt, bis die rechtliche Prüfung vorliegt: Es wird nichts gemeldet (REGISTRY_IDENT_TRANSITIONS).'];
+            return ['status' => 'warning', 'text' => 'Eingeschaltet, aber mit echten Daten gesperrt, bis die rechtliche Prüfung vorliegt: Es wird nichts gemeldet (REGISTRY_IDENT_TRANSITIONS).'];
         }
         if (! IdentTransitionClient::configured()) {
             return ['status' => 'error', 'text' => 'Unvollständig eingerichtet: Adresse und eigenes Token prüfen (EDUKSX_IDENT_URL, EDUKSX_IDENT_TRANSITIONS_TOKEN).'];

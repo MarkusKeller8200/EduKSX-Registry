@@ -42,7 +42,7 @@ use Inertia\Response;
 /**
  * Einschulungen der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten, Übersicht je Gemeinde.
  * Eröffnen (#510), Abschliessen (H2, #21) und Wiederöffnen sind eigene Aktionen mit Bestätigung und Protokoll, nur mit
- * transition_rounds.admin; mit dem Abschluss werden alle Links ungültig, danach nur noch lesen. Erinnerungen an alle offenen Klassen (G2, #20).
+ * transition_rounds.open_close; mit dem Abschluss werden alle Links ungültig, danach nur noch lesen. Erinnerungen an alle offenen Klassen (G2, #20).
  */
 class TransitionRoundController extends Controller
 {
@@ -142,6 +142,8 @@ class TransitionRoundController extends Controller
             'municipalities' => $municipalities,
             // Abschluss in EduKSX-Ident steht noch aus (UT8, #510)
             'ident_closing_pending_since' => TransitionReporting::closingPendingSince($round),
+            // in EduKSX-Ident abgeschlossen, hier noch offen: Zugänge von dort gelten nicht mehr
+            'ident_closed_first' => TransitionReporting::closedInIdentOnly($round),
             'reopen_reasons' => RoundReopenReason::options(),
             'imports' => $imports,
             // Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit beiden Rechten (Auflage 275)

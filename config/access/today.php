@@ -22,7 +22,8 @@ return [
     'abilities' => [
         'transition_rounds.read' => ['scope_action' => 'read', 'label' => 'Einschulungen lesen'],
         'transition_rounds.write' => ['scope_action' => 'write', 'label' => 'Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen'],
-        'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern'],
+        'transition_rounds.open_close' => ['scope_action' => 'admin', 'label' => 'Übertritt eröffnen, abschliessen und wieder öffnen'],
+        'transition_rounds.admin' => ['scope_action' => 'admin', 'label' => 'Übertrittsdaten einer Einschulung löschen, in die Schullaufbahn übernehmen, E-Mail-Adresse einer Klassenlehrperson ändern'],
         'imports.write' => ['scope_action' => 'write', 'label' => 'Schülerlisten importieren'],
         'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden'],
         'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
@@ -130,7 +131,7 @@ return [
         // die Rolle admin, nicht secretariat (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
         // (eigene Rolle subject_access, Auflage 949)
         'admin' => [
-            'editor', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
+            'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
             'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read',
@@ -158,7 +159,7 @@ return [
         // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
         // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
         // Markus 14.12.2026)
-        'secretariat' => ['editor', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
+        'secretariat' => ['editor', 'transition_rounds.open_close', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
             'learners.delete'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
         // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)

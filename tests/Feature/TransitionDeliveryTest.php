@@ -16,6 +16,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -212,7 +213,7 @@ final class TransitionDeliveryTest extends TestCase
         }
         config(['registry.ident_transitions' => ['enabled' => true, 'url' => 'https://ident.example', 'token' => 'fake-token-0001']]);
         $this->travel(1)->days();
-        foreach (['production', 'irgendwas', 'staging'] as $environment) {
+        foreach (['production', 'irgendwas'] as $environment) {
             $this->app['env'] = $environment;
             TransitionDelivery::send();
             TransitionDelivery::reconcile();
@@ -262,11 +263,13 @@ final class TransitionDeliveryTest extends TestCase
         $this->assertSame(1, TransitionDelivery::reconcile()['differences']);
         $this->assertSame([TransitionScope::CLOSED, 7, 7], [$this->scope()->state, $this->scope()->sequence, $this->scope()->confirmed_sequence]);
         $this->assertSame('open', $this->round->refresh()->status->value);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('ident_closed_first', true)->where('ident_closing_pending_since', null));
         $this->assertSame(0, TransitionReporting::pending()->count());
         $this->assertSame(['differences' => 0, 'failed' => 0], TransitionDelivery::reconcile());
         // der spätere Abschluss der Einschulung ändert daran nichts
         $this->act('abschliessen');
         $this->assertSame(0, TransitionReporting::pending()->count());
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('ident_closed_first', false));
     }
 
     public function test_geloeschter_abgeschlossener_uebertritt_wird_nicht_neu_gemeldet(): void

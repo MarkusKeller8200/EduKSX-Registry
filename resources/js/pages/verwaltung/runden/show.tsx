@@ -158,6 +158,7 @@ export default function RoundShow({
     imports,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
+    ident_closed_first: identClosedFirst,
     export: exportCounts,
     escola_file: escolaFile,
     data_deletion: dataDeletion,
@@ -169,6 +170,8 @@ export default function RoundShow({
     reopen_reasons: { value: string; label: string }[];
     /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
     ident_closing_pending_since: string | null;
+    /** In EduKSX-Ident abgeschlossen, hier noch offen */
+    ident_closed_first: boolean;
     export: ExportCounts | null;
     escola_file: EscolaFile | null;
     data_deletion: {
@@ -182,7 +185,7 @@ export default function RoundShow({
     // Klasseneinteilung ruht in der Januar-Fassung (#344): keine Schaltfläche, Dateien ohne Schulhaus und Klasse
     const classAssignment = features?.class_assignment === true;
     const canWrite = auth?.can['transition_rounds.write'] === true;
-    const canAdmin = auth?.can['transition_rounds.admin'] === true;
+    const canOpenClose = auth?.can['transition_rounds.open_close'] === true;
     const canImport = auth?.can['imports.write'] === true;
     const canRemind = auth?.can['invitations.write'] === true;
     const canInvite = auth?.can['primary_offices.invite'] === true;
@@ -328,12 +331,12 @@ export default function RoundShow({
                                 Bearbeiten
                             </Button>
                         ) : null}
-                        {canAdmin && draft && !round.access_ended ? (
+                        {canOpenClose && draft && !round.access_ended ? (
                             <Button onClick={() => setOpening(true)}>
                                 Einschulung eröffnen
                             </Button>
                         ) : null}
-                        {canAdmin && closed ? (
+                        {canOpenClose && closed ? (
                             <Button
                                 variant="outline"
                                 onClick={() => {
@@ -345,7 +348,7 @@ export default function RoundShow({
                                 Wieder öffnen …
                             </Button>
                         ) : null}
-                        {canAdmin && !closed ? (
+                        {canOpenClose && !closed ? (
                             <Button
                                 variant="destructive"
                                 onClick={() => setClosing(true)}
@@ -398,9 +401,17 @@ export default function RoundShow({
                 <Alert variant="info">
                     Die Einschulung ist vorbereitet. Gemeinden und
                     Klassenlehrpersonen erhalten erst nach dem Eröffnen Zugang.
-                    {canAdmin
+                    {canOpenClose
                         ? ''
-                        : ' Eröffnen kann sie eine Person mit dem Recht «Einschulungen abschliessen».'}
+                        : ' Eröffnen kann sie eine Person mit dem Recht «Übertritt eröffnen, abschliessen und wieder öffnen».'}
+                </Alert>
+            ) : null}
+            {identClosedFirst ? (
+                <Alert variant="warning">
+                    In EduKSX-Ident ist dieser Übertritt schon abgeschlossen.
+                    Zugänge über EduKSX-Ident gelten nicht mehr und leben nicht
+                    wieder auf. Die Einschulung hier ist weiter offen; andere
+                    Zugänge gelten bis zum Abschluss.
                 </Alert>
             ) : null}
             {!closed && round.access_ended ? (
@@ -1015,7 +1026,7 @@ export default function RoundShow({
                         : round.running_signatures_count === 1
                           ? ' Eine digitale Unterschrift zu Formular oder Zuteilungsentscheid läuft noch.'
                           : ` ${round.running_signatures_count} digitale Unterschriften zu Formular oder Zuteilungsentscheid laufen noch.`
-                } Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Nach dem Abschluss gelten alle Links der Klassenlehrpersonen nicht mehr, und alle Angaben sind nur noch lesbar. Ab jetzt laufen die Löschfristen.`}
+                } Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Gemeinden und Eltern. Meldungen der Eltern, Gesprächstermine und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.`}
                 confirmLabel="Abschliessen"
                 tone="destructive"
                 onConfirm={() => {

@@ -590,8 +590,8 @@ Registry: Rollen aus Ident geben nur Rechte, die die Schule dort freigegeben hat
    Laufende Sitzungen über Ident tragen noch keine Rollen. **Am selben Tag zuordnen:** Um 04:10 hält der Tageslauf fest, dass
    die lokalen Funktionen verknüpfter Konten ruhen; der Befehl zum Zuordnen tut es sofort. Danach leben sie nicht mehr auf.
 3. `ident.access.changed` in Ident noch **nicht** abonnieren, das folgt nach der Zuordnung. Für Konten der Primar-Verwaltung bei jeder
-   Primarschulgemeinde die Plattform-ID eintragen («Schulen erfassen») und die Funktion in Ident mit
-   dieser Gemeinde und einem Ende bis zum Schuljahresende zuweisen; sonst haben diese Konten keine Rechte (#433).
+   Primarschulgemeinde gilt die Funktion nur mit den Kennungen des offenen Übertritts und der Gemeinde darin und einem Ende bis zum Schuljahresende
+   (#433, #510). Ident kennt sie erst aus der Meldung zum Übertritt (nächster Abschnitt); bis dahin haben verknüpfte Primar-Konten keine Rechte.
 4. Administration › Einstellungen › System, Zeile «Rollen und zweiter Faktor»: keine Lücke. «Schule nicht zugeordnet» ist bis zur
    Zuordnung richtig, «Kein freigegebener Stand» darf nach der Zuordnung nicht mehr stehen (Schritt unten); bis dahin meldet sich niemand über Ident an, und verknüpfte Konten haben keine Rechte. Darum sofort zuordnen (nächster Abschnitt).
 
@@ -603,6 +603,18 @@ wieder. «System» nennt den Grund.
 
 **Ausschalten:** Ist die Schule zugeordnet, zuerst die Zuordnung aufheben (nächster Abschnitt). Dann `ident.access.changed` in Ident abbestellen, dann `REGISTRY_IDENT_ROLES` leeren und alle Sitzungen beenden. Ruhende Funktionen
 werden erst nach dem Lösen der Verknüpfung und der Bestätigung durch eine andere Person wieder wirksam.
+
+## Übertritt an EduKSX-Ident melden (#510)
+
+Status: Im Test, ab Werk ausgeschaltet. Nur auf dev und test, mit erfundenen Daten; mit echten Daten sperrt der Server (1510). Voraussetzung: EduKSX-Ident mit dem
+Endpunkt für Übertritte (EduKSX-Ident #37).
+
+1. In der Umgebung setzen: `REGISTRY_IDENT_TRANSITIONS=true`, `EDUKSX_IDENT_URL` (https) und `EDUKSX_IDENT_TRANSITIONS_TOKEN` (eigenes Dienst-Token nur mit dem
+   Scope `ident:transitions.report`). Das Token trägt Projektverantwortliche:r selbst ein. Neu starten.
+2. Schon offene Einschulungen aufnehmen: `registry:uebertritte-melden --erfassen` (mit mehreren Schulen je Schule `--organization=`).
+3. Administration › Einstellungen › System, Zeile «Übertritt»: «eingeschaltet», keine Ursache.
+
+**Ausschalten:** `REGISTRY_IDENT_TRANSITIONS` leeren, Adresse und Token stehen lassen, bis kein Übertritt mehr offen gemeldet ist: Nur so erfährt Ident den Abschluss.
 
 ## Schule EduKSX-Ident zuordnen (#433)
 

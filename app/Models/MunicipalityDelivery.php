@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Access\AccountRights;
+use App\Access\RoleModel;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Retention\RetentionDates;
 use App\Transition\TransitionScopes;
@@ -117,12 +118,14 @@ class MunicipalityDelivery extends Model
 
     /**
      * Darf diese Person die Lieferung sehen und bearbeiten (KONZEPT-IDENT UT8, #510)? Nach dem Wiederöffnen nur die neu eingeladene Person
-     * selbst und nie über Rollen aus EduKSX-Ident, dort bleibt der Übertritt abgeschlossen. Die Gemeinde prüft MunicipalityDeliveries.
+     * selbst und nie über Rollen aus EduKSX-Ident, dort bleibt der Übertritt abgeschlossen. Solche Rollen gelten auch sonst nur für den
+     * Übertritt, den sie nennen. Die Gemeinde prüft MunicipalityDeliveries.
      */
     public function grants(User $user): bool
     {
         return $this->ended_at === null && $this->round->isAccessible()
-            && (! $this->round->isReopened() || ($this->invited_user_id === $user->id && ! AccountRights::managedInIdent($user)));
+            && (! $this->round->isReopened() || ($this->invited_user_id === $user->id && ! AccountRights::managedInIdent($user)))
+            && RoleModel::reachesRound($user, 'primary_deliveries.write', $this->round->id);
     }
 
     public function isOverdue(): bool

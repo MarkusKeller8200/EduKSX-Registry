@@ -8,7 +8,7 @@ const REASONS = {
     linked: 'Ihr Konto ist mit EduKSX-Ident verknüpft. Ihre Rechte in der Registry gelten nur, wenn Sie sich dort anmelden, nicht mit E-Mail und Passwort.',
     setup: 'Ihr Konto ist mit EduKSX-Ident verknüpft. Die Anbindung ist unvollständig eingerichtet; bis das behoben ist, haben Sie in der Registry keine Rechte.',
     municipality:
-        'In EduKSX-Ident ist für Sie keine gültige Funktion für Ihre Primarschulgemeinde eingetragen. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule. Danach melden Sie sich neu an.',
+        'In EduKSX-Ident ist für Sie keine gültige Funktion für Ihre Primarschulgemeinde eingetragen, oder der Übertritt ist abgeschlossen. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule. Danach melden Sie sich neu an.',
     unreleased:
         'Die Freigabe Ihrer Rechte in EduKSX-Ident liegt der Registry nicht vor. Bis dahin haben Sie in der Registry keine Rechte. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule.',
 };

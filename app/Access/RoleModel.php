@@ -9,6 +9,7 @@ use App\Providers\AppServiceProvider;
 use App\Support\Organization;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\TransitionTokens;
 use Closure;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Access\AccessAdmin;
@@ -77,6 +78,9 @@ final class RoleModel
 
     /** Geltungsbereich «Abgebende Schulgemeinde» des Core */
     private const MUNICIPALITY = 'sending_organization';
+
+    /** Geltungsbereich «Übertritt» des Core */
+    private const TRANSITION = 'transition';
 
     private const MEMO = 'registry.role_model.marks';
 
@@ -342,7 +346,7 @@ final class RoleModel
         $claim = self::claim($user, self::secondFactorAt($user));
         $allowed = $claim !== null && self::misfit($user, $claim, $ability, $subject !== null)
             ? self::refuse($claim, $ability)
-            : AccessGates::decide(fn (): ?RoleClaim => $claim, $user, $ability, $subject ?? (self::scopes($user) ?: null))->allowed;
+            : AccessGates::decide(fn (): ?RoleClaim => $claim, $user, $ability, $subject ?? ($claim === null ? null : (self::scopes($user, $claim) ?: null)))->allowed;
         if ($allowed) {
             $page?->attributes->set($key, true);
         }
@@ -474,14 +478,15 @@ final class RoleModel
                 'manifest' => ReleasedRights::forClaim($claim),
                 'entries' => self::fitting($user, $claim),
                 'stale' => AccessState::isStale($claim->organizationId, AccessState::sourceOf($claim)),
-                'scopes' => self::scopes($user),
+                'scopes' => self::scopes($user, $claim),
             ];
     }
 
     /**
      * Einträge, die zur Art des Kontos passen (#433 P2, P4, P5). Lokale Zuweisungen prüft die Registry bei der Vergabe
      * ({@see AccessFunctions::problem()}), solche aus Ident erst hier: Ein Konto einer Primarschulgemeinde erhält nur deren
-     * Rollen, nur für die eigene Gemeinde und höchstens bis zum Ende des Schuljahrs; alle anderen Konten erhalten sie nie.
+     * Rollen, nur für die eigene Gemeinde im offenen Übertritt, den die Zuweisung nennt, und höchstens bis zum Ende des Schuljahrs; alle anderen
+     * Konten erhalten sie nie (KONZEPT-IDENT UT8, #510).
      *
      * @return list<ClaimEntry>
      */
@@ -492,11 +497,12 @@ final class RoleModel
             return $entries;
         }
         $primary = $user->isPrimaryOffice();
-        $scope = self::scopes($user)[self::MUNICIPALITY][0] ?? null;
+        $municipality = MunicipalityDeliveries::municipalityOf($user);
         $end = AccessFunctions::schoolYearEnd()->addDay();   // exklusiv
 
         return array_values(array_filter($entries, fn (ClaimEntry $entry): bool => in_array($entry->role, AccessFunctions::PRIMARY_ROLES, true) === $primary
-            && (! $primary || ($scope !== null && ($entry->scopes[self::MUNICIPALITY] ?? null) === $scope && $entry->validUntil !== null && $entry->validUntil <= $end))));
+            && (! $primary || ($municipality !== null && $entry->validUntil !== null && $entry->validUntil <= $end
+                && TransitionTokens::round($entry->scopes, $municipality, $entry->validUntil) !== null))));
     }
 
     /**
@@ -533,13 +539,42 @@ final class RoleModel
     }
 
     /**
-     * Geltungsbereich eines Primar-Kontos: die Kennung der eigenen Gemeinde auf der Plattform, immer aus dem Konto.
+     * Gilt dieses Recht für die Einschulung (KONZEPT-IDENT UT8, #510)? Rollen aus Ident gelten nur für die Übertritte, die sie nennen, und nur
+     * in der eigenen Sitzung. Für andere Konten entscheidet das Recht allein, darum immer true.
+     */
+    public static function reachesRound(User $user, string $ability, string $roundId): bool
+    {
+        if (! self::active() || ! AccountRights::managedInIdent($user)) {
+            return true;
+        }
+        $municipality = MunicipalityDeliveries::municipalityOf($user);
+        if ($municipality === null || ! self::viaIdent($user)) {
+            return false;
+        }
+        $view = self::view($user);
+
+        return array_any($view['entries'], fn (ClaimEntry $entry): bool => self::allows(['entries' => [$entry]] + $view, $ability)
+            && TransitionTokens::round($entry->scopes, $municipality, $entry->validUntil)?->id === $roundId);
+    }
+
+    /**
+     * Geltungsbereiche eines Primar-Kontos, immer aus dem Konto. Bei lokalen Rollen die Kennung der eigenen Gemeinde auf der Plattform, bei
+     * Rollen aus Ident die geprüften Kennungen des Übertritts und der Gemeinde darin ({@see fitting()}).
      *
      * @return array<string, list<string>>
      */
-    private static function scopes(User $user): array
+    private static function scopes(User $user, RoleClaim $claim): array
     {
-        $id = $user->isPrimaryOffice() ? MunicipalityDeliveries::municipalityOf($user)?->platform_id : null;
+        if (! $user->isPrimaryOffice()) {
+            return [];
+        }
+        if (AccessState::sourceOf($claim) !== AccessState::LOCAL) {
+            $entries = self::fitting($user, $claim);
+            $ids = fn (string $type): array => array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->scopes[$type], $entries)));
+
+            return $entries === [] ? [] : [self::TRANSITION => $ids(self::TRANSITION), self::MUNICIPALITY => $ids(self::MUNICIPALITY)];
+        }
+        $id = MunicipalityDeliveries::municipalityOf($user)?->platform_id;
 
         return $id === null || $id === '' ? [] : [self::MUNICIPALITY => [$id]];
     }

@@ -108,9 +108,17 @@ class DeliveryImportController extends ImportController
         return $delivery;
     }
 
+    /** Einschulung und Lieferung erneut unter Sperre: Endet der Zugang seit der Prüfung oben, wird nichts übernommen (Auflagen 1506, 1531). */
     protected function lockRound(ImportRun $run): void
     {
-        RoundLock::assertAccessible($run->transition_round_id, 'run');
+        $round = RoundLock::assertAccessible($run->transition_round_id, 'run');
+        $user = $this->user(request());
+        $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
+            ->where('sending_municipality_id', $run->sending_municipality_id)->lockForUpdate()->first();
+        if ($delivery === null || ! $delivery->grants($user) || MunicipalityDeliveries::municipalityOf($user)?->id !== $delivery->sending_municipality_id) {
+            abort(404);
+        }
+        $this->denyExpired($delivery);
     }
 
     protected function authorizeDiscard(Request $request, ImportRun $run): void

@@ -277,7 +277,7 @@ export default function SubjectAccess({
                             <Alert variant="warning" title="Kopien prüfen">
                                 {copies.notice}
                                 {copies.special_omitted
-                                    ? ' Kopien der Rückseite (K4) sind nicht enthalten – separat durch eine berechtigte Person.'
+                                    ? ' Kopien der Rückseite sind nicht enthalten – separat durch eine berechtigte Person.'
                                     : null}
                             </Alert>
                             <Checkbox

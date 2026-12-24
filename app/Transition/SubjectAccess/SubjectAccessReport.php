@@ -6,7 +6,6 @@ use App\Access\AccountRights;
 use App\Career\CareerReadLog;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
-use App\Data\Purposes;
 use App\Models\BoardHearing;
 use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
@@ -70,7 +69,7 @@ use Illuminate\Support\Facades\DB;
  * nie `toArray()` –, ohne Hashes, Tokens, Codes, interne Kennungen (Deepsign, Escola, connect), Bild oder Name der
  * Unterschrift vor Ort und ohne Inhalt signierter Dokumente und Scans (Auflage 932).
  *
- * - Jede Kategorie nennt Zweck, Rechtsgrundlage und Löschfrist aus App\Data\Purposes («Vorschlag», wo nicht beschlossen).
+ * - Jede Kategorie nennt Zweck, Rechtsgrundlage und Löschfrist aus SubjectAccessTexts («vorläufig», wo nicht bestätigt, #497).
  * - Inhalt nur nach den Leserechten der erstellenden Person (Auflagen 931, 952): fehlt ein Recht, steht die Kategorie
  *   mit «nicht enthalten – separat durch eine berechtigte Person» in der Datei.
  * - Gesuchstellende Person (Kind, Erziehungsberechtigte 1 oder 2, Auflage 950): Angaben der anderen
@@ -125,7 +124,7 @@ final class SubjectAccessReport
 
     /** @var list<string> Nie in der Auskunft aus der Schullaufbahn (#267, Auflagen 941, 1015) */
     public const LEARNER_NOT_INCLUDED = [
-        'Lese- und Sicherheitsprotokolle (wer wann gelesen hat): nur auf besonderes Gesuch (Auflage 941).',
+        'Lese- und Sicherheitsprotokolle (wer wann gelesen hat): nur auf besonderes Gesuch.',
         'Historie der Änderungen (nur interne Angaben, ohne Werte).',
         'Interne Kennungen und Verweise (Referenz auf connect, IDs, erfassende Person).',
         'Inhalt der Meldungen an connect: nur Kennungen ohne Namen (siehe Empfänger).',
@@ -145,23 +144,23 @@ final class SubjectAccessReport
 
     /** @var list<string> Nie in der Auskunft (Auflagen 941, 942, 944, 947) */
     public const NOT_INCLUDED = [
-        'Lese- und Sicherheitsprotokolle (wer wann gelesen hat): nur auf besonderes Gesuch (Auflage 941).',
-        'Versandprotokoll der E-Mails: nur gekürzte Adressen ohne Bezug zu einer Person, nicht zuordenbar (Auflage 947).',
+        'Lese- und Sicherheitsprotokolle (wer wann gelesen hat): nur auf besonderes Gesuch.',
+        'Versandprotokoll der E-Mails: nur gekürzte Adressen ohne Bezug zu einer Person, nicht zuordenbar.',
         'Historie der Änderungen (nur interne Angaben, ohne Werte).',
-        'Notiz der Klassenlehrperson Primar: betrifft die Lehrperson (Auflage 944).',
+        'Notiz der Klassenlehrperson Primar: betrifft die Lehrperson.',
         'Interne Kennungen, Prüfsummen, Codes und Links (Deepsign, Escola, connect, Elternzugang).',
         self::COPIES_NOT_INCLUDED,
         'Bild bzw. eingetippter Name der Unterschrift vor Ort: nur ob und wann unterschrieben wurde.',
     ];
 
     /** Ohne Option «Kopien beilegen» (Auflagen 942, 1005) */
-    public const COPIES_NOT_INCLUDED = 'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien nur mit der Option «Kopien beilegen» (Auflage 942).';
+    public const COPIES_NOT_INCLUDED = 'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien nur mit der Option «Kopien beilegen».';
 
     /** Ordner der Kopien im ZIP (#259) */
     public const COPIES_FOLDER = 'Kopien';
 
     /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 1006, wie U61) */
-    public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen» (K4): nicht enthalten – separat durch eine berechtigte Person.';
+    public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen»: nicht enthalten – separat durch eine berechtigte Person.';
 
     /** Das Formular zeigt Nationalität und Erstsprache (#322, Auflage 1357) */
     public const COPIES_FORM_OMITTED = 'Kopien des Formulars: nicht enthalten, weil es Nationalität und Erstsprache zeigt – separat durch eine berechtigte Person.';
@@ -240,7 +239,7 @@ final class SubjectAccessReport
     /** @var list<string> In der Auskunft über eine erziehungsberechtigte Person: die Person ist noch gespeichert, K2 also nicht gelöscht. */
     private const RETENTION_FOR_GUARDIAN = ['signatures'];
 
-    public const RETENTION_NOTICE = 'Das Löschdatum nach Ablauf der Löschfrist ist der Tag, ab dem der Lösch-Job die Angaben entfernt (nächtlicher Lauf); bestand an diesem Tag eine Sperre (z. B. Rekurs), wurden sie erst nach deren Ende entfernt.';
+    public const RETENTION_NOTICE = 'Das Löschdatum nach Ablauf der Löschfrist ist der Tag, ab dem die Registry die Angaben automatisch entfernt (jede Nacht); bestand an diesem Tag eine Sperre (z. B. Rekurs), wurden sie erst nach deren Ende entfernt.';
 
     private const SIGNEE_ROLES = [
         'teacher' => 'Klassenlehrperson',
@@ -339,7 +338,7 @@ final class SubjectAccessReport
         $report->learnerId = $learner->id;
         $s = $learner;
         $categories = [];
-        $categories[] = $report->category('person', 'Angaben zur Person', 'learners', 'career_events.read', fn (): array => [
+        $categories[] = $report->category('person', 'Angaben zur Person', 'career_events.read', fn (): array => [
             $report->fields([
                 'Name' => $s->family_name,
                 'Vorname' => $s->given_name,
@@ -388,13 +387,13 @@ final class SubjectAccessReport
 
     /** @var array<string, string> Recht je Gruppe von Kategorien (Vorschau) */
     private const RIGHTS = [
-        'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang (K2)' => 'transition_students.read_personal',
+        'Erweiterte Personalien, Erziehungsberechtigte und Elternzugang' => 'transition_students.read_personal',
         'Sprache' => 'student_languages.read_protected',
         'Herkunft' => 'student_origins.read_protected',
         'Kopien des Übertrittsformulars' => 'transition_students.read_protected',
-        'AHV-Nummer (K3)' => 'transition_students.read_ahv_sensitive',
-        'Rückseite «Sonderpädagogische Massnahmen» (K4)' => 'transition_students.read_special_needs',
-        'Besondere Angaben der Gemeindeliste (K5)' => 'transition_students.read_special_details',
+        'AHV-Nummer' => 'transition_students.read_ahv_sensitive',
+        'Rückseite «Sonderpädagogische Massnahmen»' => 'transition_students.read_special_needs',
+        'Besondere Angaben der Gemeindeliste' => 'transition_students.read_special_details',
         'Formular, Zuteilung, Stufe 3, Gespräche, Wünsche und Klasseneinteilung' => 'placement_decisions.read_sensitive',
         'Schullaufbahn' => 'career_events.read',
         'Abteilung und Bemerkungen der Schullaufbahn' => 'career_events.read_sensitive',
@@ -457,7 +456,7 @@ final class SubjectAccessReport
             'school_year' => $this->student !== null ? self::schoolYear($this->student) : null,
             'notices' => array_values(array_filter([
                 self::HANDLING,
-                $this->freeText ? 'Freitexte sind im Klartext enthalten (bestätigt: geprüft, keine Angaben Dritter).' : 'Freitexte sind nicht im Klartext enthalten. Vor einer Übergabe im Klartext auf Angaben Dritter prüfen (Auflage 951).',
+                $this->freeText ? 'Freitexte sind im Klartext enthalten (bestätigt: geprüft, keine Angaben Dritter).' : 'Freitexte sind nicht im Klartext enthalten. Vor einer Übergabe im Klartext auf Angaben Dritter prüfen.',
                 $this->retentionDeleted ? self::RETENTION_NOTICE : null,
                 $this->copies ? 'Kopien beigelegt: '.count($this->copyList).' Datei'.(count($this->copyList) === 1 ? '' : 'en').' im Ordner «'.self::COPIES_FOLDER.'» (Verweis «Kopie» bei den Scans und signierten Dokumenten).' : null,
                 $this->copies ? self::COPIES_NOTICE : null,
@@ -465,8 +464,9 @@ final class SubjectAccessReport
                 $this->copies && ! $this->can('transition_students.read_special_needs') ? self::COPIES_SPECIAL_OMITTED : null,
                 $subject['type'] === 'learner' ? self::LEARNER_PART_NOTICE : null,
                 $subject['type'] === 'learner' && $this->linkedStudent() ? self::LEARNER_TRANSITION_NOTICE : null,
-                $subject['type'] === 'guardian' ? 'Die Auskunft betrifft nur das Übertrittsverfahren dieses Kindes. Für weitere Kinder gibt es je eine eigene Auskunft (Auflage 946). Daten des Kindes sind ein eigenes Gesuch.' : null,
-                'Zweck, Rechtsgrundlage und Löschfrist je Kategorie sind teilweise noch Vorschläge («Vorschlag»).',
+                $subject['type'] === 'guardian' ? 'Die Auskunft betrifft nur das Übertrittsverfahren dieses Kindes. Für weitere Kinder gibt es je eine eigene Auskunft. Daten des Kindes sind ein eigenes Gesuch.' : null,
+                SubjectAccessTexts::PROVISIONAL_NOTICE,
+                $subject['type'] !== 'learner' ? SubjectAccessTexts::earlierNotice() : null,
             ])),
             'categories' => $categories,
             'recipients' => match ($subject['type']) {
@@ -494,7 +494,7 @@ final class SubjectAccessReport
         }
 
         $categories = [];
-        $categories[] = $this->category('master', 'Stammdaten (K1)', 'transition_students', null, fn (): array => [[
+        $categories[] = $this->category('master', 'Stammdaten', null, fn (): array => [[
             ...$this->fields([
                 'Name' => $s->family_name,
                 'Vorname' => $s->given_name,
@@ -503,7 +503,7 @@ final class SubjectAccessReport
                 'Klasse (6. Klasse)' => $s->transitionClass?->name,
                 'Schule' => $s->transitionClass?->school?->name,
                 'Gemeinde' => $s->municipality->name,
-                'Stand' => StudentStage::of($s, $sensitive)->label(),
+                'Stand' => str_replace(['ZE1', 'ZE2'], ['Zuteilungsentscheid 1', 'Zuteilungsentscheid 2'], StudentStage::of($s, $sensitive)->label()),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
                 // Resultat nach dem Abschluss (#324, Auflage 1233): Wert nur mit read_sensitive
@@ -513,7 +513,7 @@ final class SubjectAccessReport
             ]),
         ]]);
 
-        $categories[] = $this->category('personal', 'Erweiterte Personalien (K2)', 'transition_students', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
+        $categories[] = $this->category('personal', 'Erweiterte Personalien', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
             $this->fields([
                 'Strasse' => $s->street_address,
                 'PLZ' => $s->postal_code,
@@ -526,18 +526,18 @@ final class SubjectAccessReport
         ]));
 
         $listed = $s->details->personal ?? [];
-        $categories[] = $this->category('languages', 'Sprache', 'transition_students', 'student_languages.read_protected', fn (): array => $this->nonEmpty([
+        $categories[] = $this->category('languages', 'Sprache', 'student_languages.read_protected', fn (): array => $this->nonEmpty([
             [...$this->fields(['Erstsprache' => $s->first_language_code]), ...$this->detailFields(array_intersect_key($listed, array_flip(self::LANGUAGE_DETAILS)))],
         ]));
-        $categories[] = $this->category('origins', 'Herkunft', 'transition_students', 'student_origins.read_protected', fn (): array => $this->nonEmpty([
+        $categories[] = $this->category('origins', 'Herkunft', 'student_origins.read_protected', fn (): array => $this->nonEmpty([
             [...$this->fields(['Nationalität' => $s->nationality_code]), ...$this->detailFields(array_intersect_key($listed, array_flip(self::ORIGIN_DETAILS)))],
         ]));
 
-        $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_student_details', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
+        $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
             $this->detailFields(array_merge(array_diff_key($listed, array_flip([...self::LANGUAGE_DETAILS, ...self::ORIGIN_DETAILS, self::REMOVED_DETAIL])), $s->details->schooling ?? [])),
         ]));
 
-        $categories[] = $this->category('ahv', 'AHV-Nummer (K3)', 'transition_students', 'transition_students.read_ahv_sensitive', function () use ($s): array {
+        $categories[] = $this->category('ahv', 'AHV-Nummer', 'transition_students.read_ahv_sensitive', function () use ($s): array {
             if ($s->social_security_number === null) {
                 return [];
             }
@@ -546,7 +546,7 @@ final class SubjectAccessReport
             return [$this->fields(['AHV-Nummer' => $s->social_security_number])];
         });
 
-        $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste (K5)', 'transition_student_details', 'transition_students.read_special_details', function () use ($s): array {
+        $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste', 'transition_students.read_special_details', function () use ($s): array {
             $special = $s->details->special ?? [];
             $isr = $s->details?->isr;
             if ($special === [] && $isr === null) {
@@ -559,10 +559,10 @@ final class SubjectAccessReport
             }]), ...$this->detailFields($special, true)]];
         });
 
-        $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_guardians', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
+        $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
             ->map(fn (TransitionGuardian $g): array => $this->guardianEntry($g))->values()->all());
 
-        $categories[] = $this->category('form', 'Übertrittsformular (ohne Rückseite)', 'transition_forms', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('form', 'Übertrittsformular (ohne Rückseite)', 'placement_decisions.read_sensitive', function () use ($s): array {
             $f = $s->form;
             if ($f === null) {
                 return [];
@@ -587,7 +587,7 @@ final class SubjectAccessReport
             ])]);
         });
 
-        $categories[] = $this->category('special_needs', 'Rückseite «Sonderpädagogische Massnahmen» (K4)', 'transition_measures', 'transition_students.read_special_needs', function () use ($s): array {
+        $categories[] = $this->category('special_needs', 'Rückseite «Sonderpädagogische Massnahmen»', 'transition_students.read_special_needs', function () use ($s): array {
             $f = $s->form;
             if ($f === null || ! ($f->special_needs_required || $f->special_needs_completed_at !== null || $s->measures->isNotEmpty() || $f->disadvantage_compensation !== null)) {
                 return [];
@@ -620,7 +620,7 @@ final class SubjectAccessReport
             return $entries;
         });
 
-        $categories[] = $this->category('placement', 'Zuteilungsentscheide 1 und 2', 'placement_decisions', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('placement', 'Zuteilungsentscheide 1 und 2', 'placement_decisions.read_sensitive', function () use ($s): array {
             $entries = [];
             foreach ($s->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage') as $d) {
                 /** @var PlacementDecision $d */
@@ -659,7 +659,7 @@ final class SubjectAccessReport
             return $entries;
         });
 
-        $categories[] = $this->category('board', 'Stufe 3 (Schulpflege) und Rekurs', 'placement_decisions', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('board', 'Stufe 3 (Schulpflege) und Rekurs', 'placement_decisions.read_sensitive', function () use ($s): array {
             $d = $s->placementDecisions->firstWhere('stage', 3);
             if (! $d instanceof PlacementDecision) {
                 return [];
@@ -682,7 +682,7 @@ final class SubjectAccessReport
             ])];
         });
 
-        $categories[] = $this->category('hearing', 'Anhörung vor der Schulpflege', 'board_hearings', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('hearing', 'Anhörung vor der Schulpflege', 'placement_decisions.read_sensitive', function () use ($s): array {
             $h = BoardHearing::query()->where('transition_student_id', $s->id)->first();
 
             return $h === null ? [] : [$this->fields([
@@ -694,13 +694,13 @@ final class SubjectAccessReport
             ])];
         });
 
-        $categories[] = $this->category('appointment', 'Zuteilungsgespräch (Termin)', 'conversation_appointments', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('appointment', 'Zuteilungsgespräch (Termin)', 'placement_decisions.read_sensitive', function () use ($s): array {
             $a = ConversationAppointment::query()->where('transition_student_id', $s->id)->first();
 
             return $a === null ? [] : [$this->fields(['Termin' => self::dateTime($a->scheduled_at), 'Ort' => $a->place])];
         });
 
-        $categories[] = $this->category('second_talk', 'Zweites Übertrittsgespräch', 'second_talk_plans', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('second_talk', 'Zweites Übertrittsgespräch', 'placement_decisions.read_sensitive', function () use ($s): array {
             $p = SecondTalkPlan::query()->where('transition_student_id', $s->id)->first();
 
             return $p === null ? [] : [$this->fields([
@@ -712,7 +712,7 @@ final class SubjectAccessReport
             ])];
         });
 
-        $categories[] = $this->category('second_talk_request', 'Anfrage für ein Zweitgespräch', 'second_talk_requests', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('second_talk_request', 'Anfrage für ein Zweitgespräch', 'placement_decisions.read_sensitive', function () use ($s): array {
             $r = SecondTalkRequest::query()->where('transition_student_id', $s->id)->first();
 
             return $r === null ? [] : [$this->fields([
@@ -723,9 +723,9 @@ final class SubjectAccessReport
             ])];
         });
 
-        $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'parent_mail_requests', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
+        $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
 
-        $categories[] = $this->category('signatures', 'Digitale Unterschrift (Stand)', 'signature_requests', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+        $categories[] = $this->category('signatures', 'Digitale Unterschrift (Stand)', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             $entries = [];
             $requests = SignatureRequest::query()->with('signees')->where('transition_student_id', $s->id)->orderBy('created_at')->get();
             foreach ($requests as $r) {
@@ -748,7 +748,7 @@ final class SubjectAccessReport
             return $entries;
         }, fn (): bool => SignatureRequest::query()->where('transition_student_id', $s->id)->exists());
 
-        $categories[] = $this->category('onsite_signatures', 'Unterschrift vor Ort', 'onsite_signatures', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+        $categories[] = $this->category('onsite_signatures', 'Unterschrift vor Ort', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             $entries = [];
             $rows = OnsiteSignature::query()->where('transition_student_id', $s->id)->select(['id', 'document', 'signer_role', 'signed_at'])->orderBy('document')->get();
             foreach ($rows as $o) {
@@ -766,7 +766,7 @@ final class SubjectAccessReport
             return $entries;
         }, fn (): bool => OnsiteSignature::query()->where('transition_student_id', $s->id)->exists());
 
-        $categories[] = $this->category('signed_documents', 'Signierte Dokumente (Liste)', 'signed_documents', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+        $categories[] = $this->category('signed_documents', 'Signierte Dokumente (Liste)', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             $entries = [];
             $docs = SignedDocument::query()->whereIn('signature_request_id', SignatureRequest::query()->where('transition_student_id', $s->id)
                 ->when(! $k4, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->select('id'))
@@ -785,7 +785,7 @@ final class SubjectAccessReport
             return $entries;
         }, fn (): bool => SignedDocument::query()->whereIn('signature_request_id', SignatureRequest::query()->where('transition_student_id', $s->id)->select('id'))->exists());
 
-        $categories[] = $this->category('scans', 'Scans unterschriebener Blätter (Liste)', 'paper_scans', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
+        $categories[] = $this->category('scans', 'Scans unterschriebener Blätter (Liste)', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             return PaperScan::query()->where('transition_student_id', $s->id)
                 ->when(! $k4, fn ($q) => $q->where('document', '!=', DocumentCodes::SPECIAL_NEEDS))
                 ->select(['id', 'document', 'pages', 'created_at', 'delete_after'])->orderBy('document')->get()
@@ -798,7 +798,7 @@ final class SubjectAccessReport
                 ]))->values()->all();
         }, fn (): bool => PaperScan::query()->where('transition_student_id', $s->id)->exists());
 
-        $categories[] = $this->category('escola', 'Übertragungen ins Escola-Dossier', 'escola_transfers', 'placement_decisions.read_sensitive', fn (): array => EscolaTransfer::query()
+        $categories[] = $this->category('escola', 'Übertragungen ins Escola-Dossier', 'placement_decisions.read_sensitive', fn (): array => EscolaTransfer::query()
             ->where('transition_student_id', $s->id)->where('dry_run', false)
             ->when(! $k4, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))
             ->orderBy('performed_at')->get(['id', 'document_kind', 'status', 'performed_at', 'undone_at'])
@@ -809,9 +809,9 @@ final class SubjectAccessReport
                 'Rückgängig gemacht am' => self::date($t->undone_at),
             ]))->values()->all());
 
-        $categories[] = $this->category('wishes', 'Zuteilungswünsche der Eltern', 'placement_wishes', 'placement_decisions.read_sensitive', fn (): array => $this->wishes());
+        $categories[] = $this->category('wishes', 'Zuteilungswünsche der Eltern', 'placement_decisions.read_sensitive', fn (): array => $this->wishes());
 
-        $categories[] = $this->category('class_assignment', 'Klasseneinteilung Sek', 'secondary_class_assignments', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('class_assignment', 'Klasseneinteilung Sek', 'placement_decisions.read_sensitive', function () use ($s): array {
             $a = SecondaryClassAssignment::query()->with(['house', 'secondaryClass'])->where('transition_student_id', $s->id)->first();
             if ($a === null) {
                 return [];
@@ -827,7 +827,7 @@ final class SubjectAccessReport
             ])];
         });
 
-        $categories[] = $this->category('parent_access', 'Elternzugang', 'parent_accesses', 'transition_students.read_personal', function () use ($s): array {
+        $categories[] = $this->category('parent_access', 'Elternzugang', 'transition_students.read_personal', function () use ($s): array {
             $entries = [];
             foreach (ParentAccess::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->get() as $access) {
                 $position = $access->guardian->position;
@@ -840,12 +840,12 @@ final class SubjectAccessReport
             return $entries;
         });
 
-        $categories[] = $this->category('parent_reports', 'Meldungen der Eltern zu den Personalien', 'parent_report_items', 'transition_students.read_personal', fn (): array => $this->reports(
+        $categories[] = $this->category('parent_reports', 'Meldungen der Eltern zu den Personalien', 'transition_students.read_personal', fn (): array => $this->reports(
             ParentReportItem::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->orderBy('created_at')->get()->all(),
             null,
         ));
 
-        $categories[] = $this->category('preliminary', 'Vorinformation der Eltern vor dem Gespräch', 'parent_preliminary_responses', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('preliminary', 'Vorinformation der Eltern vor dem Gespräch', 'placement_decisions.read_sensitive', function () use ($s): array {
             $entries = [];
             foreach (ParentPreliminaryResponse::query()->with('access.guardian:id,position')->where('transition_student_id', $s->id)->get() as $r) {
                 $position = $r->access->guardian->position;
@@ -858,7 +858,7 @@ final class SubjectAccessReport
         });
 
         // Provisorische Zuteilung der Klassenlehrperson (#288, Auflage 1106), solange sie besteht
-        $categories[] = $this->category('provisional', 'Provisorische Zuteilung der Klassenlehrperson', 'provisional_placements', 'placement_decisions.read_sensitive', fn (): array => ProvisionalPlacement::query()
+        $categories[] = $this->category('provisional', 'Provisorische Zuteilung der Klassenlehrperson', 'placement_decisions.read_sensitive', fn (): array => ProvisionalPlacement::query()
             ->where('transition_student_id', $s->id)->get()
             ->map(fn (ProvisionalPlacement $p): array => $this->fields([
                 'Abteilung' => $p->division ?? '–',
@@ -867,7 +867,7 @@ final class SubjectAccessReport
             ]))->all());
 
         // Verzicht der Eltern auf einen Gesprächstermin (#294, Auflage 1106), solange er besteht
-        $categories[] = $this->category('waiver', 'Verzicht auf einen Gesprächstermin', 'conversation_waivers', 'placement_decisions.read_sensitive', fn (): array => ConversationWaiver::query()
+        $categories[] = $this->category('waiver', 'Verzicht auf einen Gesprächstermin', 'placement_decisions.read_sensitive', fn (): array => ConversationWaiver::query()
             ->where('transition_student_id', $s->id)->get()
             ->map(fn (ConversationWaiver $w): array => $this->fields([
                 'Verzichtet am' => self::date($w->waived_at),
@@ -889,7 +889,7 @@ final class SubjectAccessReport
      */
     private function careerCategory(?Learner $learner): array
     {
-        return $this->category('career', 'Schullaufbahn', 'career_events', 'career_events.read', function () use ($learner): array {
+        return $this->category('career', 'Schullaufbahn', 'career_events.read', function () use ($learner): array {
             if ($learner === null) {
                 return [];
             }
@@ -933,7 +933,7 @@ final class SubjectAccessReport
      */
     private function careerMeasuresCategory(?Learner $learner): array
     {
-        return $this->category('career_measures', 'Sonderpädagogische Massnahmen der Schullaufbahn', 'career_measures', 'career_measures.read', function () use ($learner): array {
+        return $this->category('career_measures', 'Sonderpädagogische Massnahmen der Schullaufbahn', 'career_measures.read', function () use ($learner): array {
             if ($learner === null) {
                 return [];
             }
@@ -990,7 +990,7 @@ final class SubjectAccessReport
         $k4 = $this->can('transition_students.read_special_needs');
 
         $categories = [];
-        $categories[] = $this->category('guardian', 'Personalien und Beziehung zum Kind', 'transition_guardians', 'transition_students.read_personal', fn (): array => [[
+        $categories[] = $this->category('guardian', 'Personalien und Beziehung zum Kind', 'transition_students.read_personal', fn (): array => [[
             ...$this->fields([
                 'Beziehung zum Kind' => $guardian->relationship_type->label(),
                 'Schuljahr des Übertritts' => self::schoolYear($s),
@@ -1002,19 +1002,19 @@ final class SubjectAccessReport
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);
 
-        $categories[] = $this->category('parent_access', 'Elternzugang', 'parent_accesses', 'transition_students.read_personal', function () use ($s, $guardian): array {
+        $categories[] = $this->category('parent_access', 'Elternzugang', 'transition_students.read_personal', function () use ($s, $guardian): array {
             $access = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->first();
 
             return $access === null ? [] : [$this->accessFields($access)];
         });
 
-        $categories[] = $this->category('parent_reports', 'Eigene Meldungen zu den Personalien', 'parent_report_items', 'transition_students.read_personal', fn (): array => $this->reports(
+        $categories[] = $this->category('parent_reports', 'Eigene Meldungen zu den Personalien', 'transition_students.read_personal', fn (): array => $this->reports(
             ParentReportItem::query()->with('guardian:id,position')->where('transition_student_id', $s->id)
                 ->where('transition_guardian_id', $guardian->id)->orderBy('created_at')->get()->all(),
             $guardian,
         ));
 
-        $categories[] = $this->category('preliminary', 'Eigene Vorinformation vor dem Gespräch', 'parent_preliminary_responses', 'placement_decisions.read_sensitive', function () use ($s, $guardian): array {
+        $categories[] = $this->category('preliminary', 'Eigene Vorinformation vor dem Gespräch', 'placement_decisions.read_sensitive', function () use ($s, $guardian): array {
             $accessId = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->value('id');
 
             return $accessId === null ? [] : ParentPreliminaryResponse::query()->where('parent_access_id', $accessId)->get()
@@ -1022,9 +1022,9 @@ final class SubjectAccessReport
                 ->values()->all();
         });
 
-        $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'parent_mail_requests', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
+        $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
 
-        $categories[] = $this->category('signatures', 'Eigene Unterschriften (Deepsign)', 'signature_signees', 'placement_decisions.read_sensitive', function () use ($guardian, $k4): array {
+        $categories[] = $this->category('signatures', 'Eigene Unterschriften (Deepsign)', 'placement_decisions.read_sensitive', function () use ($guardian, $k4): array {
             return SignatureSignee::query()->with('request:id,document_kind,status,sent_at')->where('transition_guardian_id', $guardian->id)->get()
                 ->filter(fn (SignatureSignee $signee): bool => $k4 || $signee->request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS)
                 ->map(fn (SignatureSignee $signee): array => $this->fields([
@@ -1035,7 +1035,7 @@ final class SubjectAccessReport
                 ]))->values()->all();
         }, fn (): bool => SignatureSignee::query()->where('transition_guardian_id', $guardian->id)->exists());
 
-        $categories[] = $this->category('onsite_signatures', 'Eigene Unterschriften vor Ort', 'onsite_signatures', 'placement_decisions.read_sensitive', fn (): array => OnsiteSignature::query()
+        $categories[] = $this->category('onsite_signatures', 'Eigene Unterschriften vor Ort', 'placement_decisions.read_sensitive', fn (): array => OnsiteSignature::query()
             ->where('transition_student_id', $s->id)->where('signer_role', 'guardian_'.$guardian->position)
             ->when(! $k4, fn ($q) => $q->where('document', '!=', OnsiteSignature::SPECIAL_NEEDS_DOCUMENT))
             ->select(['id', 'document', 'signed_at'])->get()
@@ -1059,15 +1059,12 @@ final class SubjectAccessReport
      * @param  (callable(): bool)|null  $stored  Quelltabelle hat noch Zeilen (ungefiltert); null: Einträge sind ungefiltert
      * @return array<string, mixed>
      */
-    private function category(string $key, string $title, string $table, ?string $ability, callable $entries, ?callable $stored = null): array
+    private function category(string $key, string $title, ?string $ability, callable $entries, ?callable $stored = null): array
     {
-        $purpose = Purposes::all()[$table];
         $category = [
             'key' => $key,
             'title' => $title,
-            'purpose' => $purpose['purpose'],
-            'legal_basis' => $purpose['legal_basis'],
-            'retention' => $purpose['retention'].($purpose['proposal'] ? ' (Vorschlag)' : ''),
+            ...SubjectAccessTexts::for($key),
         ];
         // erhöhter Schutz: Ein Zugriff zählt erst mit Angaben, darum hier still und unten mit Eintrag (Auflage 1359)
         $elevated = in_array($ability, self::ELEVATED, true);
@@ -1338,12 +1335,12 @@ final class SubjectAccessReport
                 continue;
             }
             $name = $prefix.$key;
-            $label = isset($known[$name]) ? $known[$name]['label'] : match ((string) $key) {
+            $label = $name === 'bista_school_type' ? 'Schulart (Code der Bildungsstatistik)' : (isset($known[$name]) ? $known[$name]['label'] : match ((string) $key) {
                 'nationality_text' => 'Nationalität (Text)',
                 'first_language_text' => 'Erstsprache (Text)',
-                'isr_text' => 'ISR (Text)',
-                default => (string) $key,
-            };
+                'isr_text' => 'Integrierte Sonderschulung (Text)',
+                default => 'Weitere Angabe',
+            });
             $third = str_starts_with((string) $key, 'emergency');
             $isFree = in_array((string) $key, ['remarks', 'complaints', 'note'], true);
             $fields[] = ['label' => $label, 'value' => $third ? self::RECORDED.' (Angaben Dritter, vor Übergabe prüfen)' : ($isFree || $special && $this->isFreeTextKey((string) $key) ? ($this->free($value) ?? '') : $value)];

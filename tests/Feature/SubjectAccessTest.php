@@ -108,7 +108,7 @@ final class SubjectAccessTest extends TestCase
         $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/kinder/auskunft')
             ->has('guardians', 2)
-            ->where('omitted', fn ($titles): bool => collect($titles)->contains('AHV-Nummer (K3)')));
+            ->where('omitted', fn ($titles): bool => collect($titles)->contains('AHV-Nummer')));
     }
 
     public function test_administration_bekommt_die_zusatzrolle_per_antrag_und_exportiert(): void
@@ -297,6 +297,7 @@ final class SubjectAccessTest extends TestCase
             $this->assertNotSame('', $category['legal_basis']);
             $this->assertNotSame('', $category['retention']);
         }
+        $this->assertPlainLanguage($json);
         // Schulleitung: ohne K3 und K5 (Auflage 931; Teilauskunft nach eigenen Rechten)
         foreach (['ahv', 'special_details'] as $key) {
             $this->assertSame('omitted', $categories[$key]['status'], $key);
@@ -1047,6 +1048,24 @@ final class SubjectAccessTest extends TestCase
         $item = new ParentReportItem;
         $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'transition_guardian_id' => $target === 'guardian' ? $guardian->id : null,
             'parent_access_id' => $access->id, 'target' => $target, 'field' => $field, 'new_value' => $value, 'status' => 'open'])->save();
+    }
+
+    /**
+     * Texte für die gesuchstellende Person ohne interne Nummern, Kürzel, Befehle und Vermerke (#497).
+     *
+     * @param  array<array-key, mixed>  $json
+     */
+    private function assertPlainLanguage(array $json): void
+    {
+        $texts = [...$json['notices'], ...$json['not_included']];
+        foreach ($json['categories'] as $category) {
+            array_push($texts, ...array_column(array_merge(...array_values($category['entries'] ?? [])), 'label'));
+            array_push($texts, ...array_values(array_filter(array_diff_key($category, ['key' => 1, 'entries' => 1, 'deferred_reason' => 1, 'deleted_reason' => 1]), is_string(...))));
+        }
+        $this->assertGreaterThan(50, count($texts));
+        foreach ($texts as $text) {
+            $this->assertDoesNotMatchRegularExpression('/#\d|Auflage|\b[AUR]\d{1,2}\b|\bK[1-5]\b|\bZE[12]\b|BISTA|ZU PRÜFEN|OFFEN|Vorschlag\b.*Markus|registry:|Löschjob|Stichtag|Markus|[a-z]_[a-z]/u', $text);
+        }
     }
 
     private function signInWithSubjectAccess(string $role): User

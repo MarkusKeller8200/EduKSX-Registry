@@ -167,6 +167,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Verständliche Texte in der Auskunft (#497):** Zweck, Rechtsgrundlage und Löschfrist stehen je Kategorie in einfacher Sprache, ohne
+  interne Nummern und Kürzel, und nur mit der Frist, die dort gilt. Noch nicht bestätigte Angaben tragen «(vorläufig)».
 - **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von
   `eduksx/core`. Neu trägt jede Seite und Datei, die nicht in den Suchindex darf, `X-Robots-Tag: noindex, nofollow`; Adressen mit Parametern
   bleiben draussen, und eine Produktion ohne `https`-Adresse sperrt alles. Schalter und öffentliche Seiten bleiben gleich.
@@ -267,8 +269,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **«Übertrittsdaten löschen» beachtet Verfahren:** Nach der Übernahme in die Schullaufbahn bleiben Kinder mit hängigem Rekurs oder
   laufender Rekursfrist zurückgestellt, wie schon beim automatischen Löschen.
 - **Gesperrte Konten:** Wer ein Konto nach Prüfung als zweite Person öffnet, muss Konten seit mindestens 7 Tagen verwalten. Ruhetage zählen
-  auch nach dem Ende der Frist, ein Grund zum Behalten bleibt beim Ende der Zuordnung zu EduKSX-Ident, und die Hinweise sagen, wenn nur
+  auch nach dem Ende der Frist, Zahl der Öffnungen und Grund zum Behalten bleiben beim Ende der Zuordnung zu EduKSX-Ident, und die Hinweise sagen, wenn nur
   noch die Löschung bleibt.
+- **Ruhende Funktionen unter «Mein Konto»:** Das Datum stimmt auch, wenn die Funktion kurz nach Mitternacht ruhend wurde.
 - **Fehlerlisten:** Datenbankfehler nennen auch die Fehlernummer, damit sich unter SQLite eine Sperre von einem Defekt unterscheiden lässt.
 - **Abmelden zeigt immer eine Seite (#461):** Antwortet EduKSX-Ident nicht, endet die Sitzung der Registry trotzdem, und es folgt die
   Seite «Abgemeldet» mit dem Link zur Abmeldung bei EduKSX-Ident. Vorher konnte die Oberfläche in diesem Fall stehen bleiben.

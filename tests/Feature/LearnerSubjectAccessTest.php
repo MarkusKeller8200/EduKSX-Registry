@@ -138,7 +138,7 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->assertSame(['person', 'career', 'career_measures'], $categories->keys()->all());
         foreach ($categories as $category) {
             $this->assertSame('data', $category['status'], $category['key']);
-            $this->assertStringContainsString('Vorschlag', $category['retention']);
+            $this->assertStringContainsString('(vorläufig)', $category['retention']);
             $this->assertNotSame('', $category['purpose']);
             $this->assertNotSame('', $category['legal_basis']);
         }

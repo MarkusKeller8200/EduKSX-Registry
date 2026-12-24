@@ -14,6 +14,7 @@ use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\Ident\IdentStatus;
 use App\Access\RoleRequests;
+use App\Auth\TwoFactor;
 use App\Http\Controllers\Admin\UserController;
 use App\Mail\AccountNoticeMail;
 use App\Mail\Templates\MailTemplates;
@@ -416,7 +417,7 @@ final class IdentReconciliationTest extends TestCase
         $refused(fn () => $accounts->enable($admin, $this->user, true));
     }
 
-    /** 1472, #484: «Behalten» ändert Zahl und Merkmal nicht und führt wieder zu einer Frist; erst mit der Zuordnung zu Ident fallen sie weg. */
+    /** 1472, #484: «Behalten» ändert Zahl und Merkmal nicht und führt wieder zu einer Frist; auch das Ende der Zuordnung lässt sie stehen (EduKSX-Architektur #422). */
     public function test_angaben_zum_oeffnen_ueberdauern_die_pruefung(): void
     {
         $admin = $this->account('org_admin');
@@ -433,10 +434,28 @@ final class IdentReconciliationTest extends TestCase
         app(AccountAdministration::class)->enable($admin, $this->user->refresh());
         $this->assertSame([1, today()->addDays(90)->toDateString(), null], [$this->user->refresh()->ident_reopened_count, $this->user->ident_login_due_on?->toDateString(), $this->user->ident_kept_at]);
 
-        DB::table('users')->where('id', $this->user->id)->update($values + ['ident_kept_at' => now(), 'ident_kept_reason' => 'proceeding']);
+        DB::table('users')->where('id', $this->user->id)->update($values + ['disabled_at' => now(), 'ident_login_due_on' => today()->addDay(), 'ident_login_paused_days' => 5, 'ident_kept_at' => now(), 'ident_kept_reason' => 'proceeding']);
         $this->artisan('registry:ident-zuordnung', ['aktion' => 'aufheben', '--auftrag' => '2026-9', '--no-interaction' => true])->assertSuccessful();
-        // der Grund zum Behalten gilt auch ohne Ident weiter
-        $this->assertSame([null, false, 'proceeding'], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_kept_reason]);
+        // auch der Grund zum Behalten; die Frist gilt ohne Ident nicht
+        $this->assertSame([2, true, 5, null, 'proceeding'], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_login_paused_days, $this->user->ident_login_due_on, $this->user->ident_kept_reason]);
+        $this->assertFalse(IdentReturn::exhausted($this->user));
+        app(AccountAdministration::class)->enable($admin, $this->user);   // ohne Ident entscheidet die Schule frei
+        $this->assertSame([true, 2, true, 0, null], [$this->user->refresh()->isActive(), $this->user->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_login_paused_days, $this->user->ident_login_due_on]);
+
+        // die Person sieht die Angaben weiterhin, auch ohne Verknüpfung und Anbindung
+        DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
+        $federation = config('eduksx.federation');
+        config(['eduksx.federation.routes' => false]);
+        $this->assertTrue(IdentLinks::visible($this->user));
+        $this->actingAs($this->user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()])->get('/konto/ident')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('enabled', false)->where('reopenings', ['count' => 2, 'last' => true, 'reviewed' => false, 'paused_days' => 0, 'led' => false]));
+        config(['eduksx.federation' => $federation]);
+
+        // erneut zugeordnet: «nur einmal» gilt weiter, bis zur angenommenen Anmeldung
+        IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
+        app(AccountAdministration::class)->disable($admin, $this->user);
+        $this->assertTrue(IdentReturn::exhausted($this->user->refresh()));
+        IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['secretariat']));
+        $this->assertSame([null, false], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
     }
 
     /** #484, Punkte 3 und 4: In der Frist zählt nur eine passende Anmeldung; nach 12 Monaten geht es nur mit Frist auf, auch nach erneutem Sperren. */

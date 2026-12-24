@@ -16,6 +16,7 @@ use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ final class IdentReturn
     /** Tage für die Anmeldung nach dem Öffnen (GR11, ZU PRÜFEN) */
     public const LOGIN_DAYS = 90;
 
-    /** Angaben zum Öffnen von Hand, geleert erst mit der angenommenen Anmeldung oder dem Ende der Zuordnung; eine Prüfung ändert sie nicht (1472, #484) */
+    /** Angaben zum Öffnen von Hand, geleert erst mit der angenommenen Anmeldung; eine Prüfung oder das Ende der Zuordnung ändert sie nicht (1472, #484) */
     public const SETTLED = ['ident_reopened_count' => null, 'ident_last_reopening' => false, 'ident_reviewed_reopening' => false];
 
     /** Hat die Registry das verknüpfte Konto selbst gesperrt? Dann öffnet es Ident; von Hand nur {@see reopenable()}. */
@@ -116,6 +117,12 @@ final class IdentReturn
     {
         return ! $user->isActive() && $user->ident_last_reopening && IdentRoles::leads()
             && ($user->ident_login_due_on === null || $user->ident_login_due_on->toDateString() < today()->toDateString());
+    }
+
+    /** Angaben zum Öffnen von Hand oder zur ruhenden Frist, die das Konto noch trägt, auch ohne Zuordnung zu Ident (1472, 1493) */
+    public static function hasTraces(User $user): bool
+    {
+        return ($user->ident_reopened_count ?? 0) > 0 || $user->ident_last_reopening || $user->ident_login_paused_days > 0;
     }
 
     /** @return 'review'|'never'|null Ist das letzte Öffnen gebraucht, auch wenn seine Frist noch läuft? Dann geht es ohne diese Frist nur noch nach Prüfung oder nie mehr. */
@@ -257,7 +264,7 @@ final class IdentReturn
         // von der Schule gesperrt: Es gibt nichts mehr zu sperren, das Datum endet mit der Frist (1480)
         User::query()->whereNotNull('disabled_at')->whereNull('lock_reason')->where('ident_login_due_on', '<', today()->toDateString())
             // nach dem letzten Öffnen zählen die Ruhetage weiter: IdentReopening prüft daran das Ende der Frist
-            ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => DB::raw('case when ident_last_reopening and not ident_reviewed_reopening then ident_login_paused_days else 0 end'), 'ident_login_paused_on' => null]);
+            ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => self::pausedAfterEnd(), 'ident_login_paused_on' => null]);
         // verfallene Anträge auf das Öffnen nach Prüfung nicht aufbewahren (1491)
         User::query()->where('reopening_requested_at', '<=', now()->subDays(RoleRequests::validDays()))->update(['reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
         if (! IdentRoles::leads() || IdentReconciliation::restorePending()) {
@@ -284,6 +291,12 @@ final class IdentReturn
         }
 
         return $expired;
+    }
+
+    /** Ruhetage nach dem Ende der Frist, für ein UPDATE: Sie bleiben nur am gesperrten Konto, das sich noch nach Prüfung öffnen lässt (1493). */
+    public static function pausedAfterEnd(): Expression
+    {
+        return DB::raw('case when disabled_at is not null and ident_last_reopening and not ident_reviewed_reopening then ident_login_paused_days else 0 end');
     }
 
     /** Eine strengere Sperre geht vor: Danach entscheidet die Schule. */

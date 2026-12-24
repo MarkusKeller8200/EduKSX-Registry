@@ -113,6 +113,8 @@ class UserController extends Controller
 
         return Inertia::render('admin/benutzer/show', [
             'account' => $this->row($user, IdentHeld::open(), IdentAbsence::open()) + [
+                // seither nur für den Halt angemeldet: nur dessen Seiten offen (#508)
+                'ident_hold_only_on' => IdentRoles::leads() ? $user->ident_hold_only_on?->toDateString() : null,
                 'is_self' => $actor->is($user),
                 'disclosable' => AccountDisclosure::blockReason($actor, $user) === null,
                 'is_protected' => $user->isProtectedAccount(),

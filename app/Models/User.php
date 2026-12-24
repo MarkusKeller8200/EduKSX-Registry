@@ -64,6 +64,7 @@ use LogicException;
  * @property Carbon|null $ident_ended_at letzte Meldung aus Ident zum Ende der Zugehörigkeit, solange das Konto deswegen gesperrt ist (#432, 1462)
  * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
+ * @property Carbon|null $ident_hold_only_on seither nur Anmeldungen mit einer Funktion für den Halt (#508)
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
  * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)
  * @property bool $ident_reviewed_reopening auch das Öffnen nach Prüfung ist gebraucht (#484)
@@ -184,6 +185,7 @@ class User extends Authenticatable
             'ident_rested_at' => 'datetime',
             'ident_ended_at' => 'datetime',
             'ident_login_due_on' => 'date',
+            'ident_hold_only_on' => 'date',
             'ident_reopened_count' => 'integer',
             'ident_last_reopening' => 'boolean',
             'ident_reviewed_reopening' => 'boolean',
@@ -217,14 +219,14 @@ class User extends Authenticatable
      */
     public function isInUse(): bool
     {
-        return $this->isActive() && ($this->ident_login_due_on === null || ! IdentRoles::leads());
+        return $this->isActive() && (($this->ident_login_due_on === null && $this->ident_hold_only_on === null) || ! IdentRoles::leads());
     }
 
     /** @param Builder<User> $query wie {@see isInUse()} */
     public function scopeInUse(Builder $query): void
     {
         $query->whereNull($this->qualifyColumn('disabled_at'))
-            ->when(IdentRoles::leads(), fn (Builder $q) => $q->whereNull($this->qualifyColumn('ident_login_due_on')));
+            ->when(IdentRoles::leads(), fn (Builder $q) => $q->whereNull($this->qualifyColumn('ident_login_due_on'))->whereNull($this->qualifyColumn('ident_hold_only_on')));
     }
 
     /** Notfallkonto (#432 R21, {@see EmergencyAccounts}): gehört keiner Person und hat nie Rechte der Schule. */
@@ -321,7 +323,7 @@ class User extends Authenticatable
             }
             // ohne Frist gibt es nichts, was ruht (#484); nach dem letzten Öffnen bleibt die Zahl, weil IdentReopening daran das Fristende prüft
             if ($user->ident_login_due_on === null && ($user->ident_login_paused_on !== null || $user->ident_login_paused_days > 0)) {
-                $user->forceFill(['ident_login_paused_days' => $user->ident_last_reopening && ! $user->ident_reviewed_reopening && ! $user->isActive() ? $user->ident_login_paused_days : 0, 'ident_login_paused_on' => null]);
+                $user->forceFill(['ident_login_paused_days' => $user->ident_last_reopening && ! $user->ident_reviewed_reopening && (! $user->isActive() || $user->ident_hold_only_on !== null) ? $user->ident_login_paused_days : 0, 'ident_login_paused_on' => null]);
             }
         });
         // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).
@@ -332,6 +334,7 @@ class User extends Authenticatable
             if (! $user->exists || ! $user->isDirty('disabled_at')) {
                 return;
             }
+            $user->ident_hold_only_on = null;   // gilt nur, solange das Konto offen ist (#508)
             if ($user->disabled_at === null) {
                 $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null, 'deletion_learner' => false,
                     'ident_kept_at' => null, 'ident_kept_reason' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);

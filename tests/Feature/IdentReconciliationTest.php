@@ -9,6 +9,7 @@ use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentOutage;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
@@ -27,6 +28,7 @@ use Closure;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Settings\Settings;
@@ -477,6 +479,98 @@ final class IdentReconciliationTest extends TestCase
         $this->assertSame([null, 'last'], [$this->user->refresh()->lock_reason, IdentReturn::manualHint($this->user)]);
         $accounts->enable($admin, $this->user, true);
         $this->assertSame([true, '2027-09-29'], [$this->user->refresh()->ident_last_reopening, $this->user->ident_login_due_on?->toDateString()]);
+    }
+
+    /** #508, GR11: Eine Anmeldung nur für den Halt beendet die Frist nicht und zählt nur für die 12 Monate. */
+    public function test_anmeldung_nur_fuer_den_halt(): void
+    {
+        $hold = new ModuleAssignment(Organization::id(), ['audit_hold']);
+        $this->travelTo('2026-12-23 10:00:00');
+        $this->woken();
+        DB::table('users')->where('id', $this->user->id)->update(['ident_reopened_count' => 1, 'ident_last_reopening' => true, 'last_login_on' => '2026-06-01']);
+        $state = fn (): array => [$this->user->refresh()->isActive(), $this->user->ident_login_due_on?->toDateString(), $this->user->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_hold_only_on?->toDateString()];
+
+        $this->travelTo('2027-01-10 10:00:00');
+        IdentReturn::arrived($this->user->refresh(), new ModuleAssignment((string) Str::uuid(), ['audit_hold']));   // andere Schule
+        $this->assertNull($this->user->refresh()->ident_hold_only_on);
+        IdentReturn::arrived($this->user, $hold);
+        $this->travelTo('2027-02-10 10:00:00');
+        IdentReturn::arrived($this->user->refresh(), $hold);
+        $this->assertSame([true, '2027-03-23', 1, true, '2027-01-10'], $state());
+        $this->assertSame('2027-02-10', $this->user->last_login_on?->toDateString());
+
+        // Frist vorbei: Datum gelöscht und Ende protokolliert, nicht gesperrt, aber ausserhalb des Halts wie gesperrt
+        $this->travelTo('2027-03-24 05:40:00');
+        $this->assertSame([0, 0], [IdentReturn::expire(), IdentReturn::expire()]);
+        $this->assertSame([true, null, 1, true, '2027-01-10'], $state());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'account.login_due_ended')->count());
+        $this->assertFalse($this->user->isInUse());
+        $this->assertFalse(User::query()->inUse()->whereKey($this->user->id)->exists());
+
+        // 12 Monate ohne Anmeldung: gesperrt, auch mit Verknüpfung und eigenem Passwort; der Halt öffnet das Konto nicht
+        DB::table('users')->where('id', $this->user->id)->update(['created_at' => '2025-01-10 08:00:00']);
+        $lock = fn (): int => (new UnusedStaffAccountCategory)->process(CarbonImmutable::now(), true)->deleted;
+        $this->travelTo('2028-02-09 03:00:00');
+        $this->assertSame(0, $lock());
+        $this->travelTo('2028-02-11 03:00:00');   // SQLite speichert das Datum mit Uhrzeit: ein Tag Abstand
+        $this->assertSame(1, $lock());
+        $this->assertSame([false, null, 1, true, null], $state());
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_unused_disabled' && str_contains($mail->render(), 'Funktion der Schulverwaltung'));
+        $this->assertSame([IdentReturn::UNUSED, 'review'], [$this->user->lock_reason, IdentReturn::manualHint($this->user)]);
+        IdentReturn::unlock(new Identity(IdentLogin::PROVIDER, FakeIdent::ISSUER, 'fake-sub-0001'), $hold);
+        $this->assertFalse($this->user->refresh()->isActive());
+    }
+
+    /** #508: Sperrt und entsperrt die Schule ein Konto nur für den Halt, beginnt eine Frist; Ruhetage nach dem letzten Öffnen bleiben für die Prüfung. */
+    public function test_halt_konto_von_hand_gesperrt(): void
+    {
+        $admin = $this->account('org_admin');
+        IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['audit_hold']));
+        app(AccountAdministration::class)->disable($admin, $this->user->refresh());
+        app(AccountAdministration::class)->enable($admin, $this->user->refresh());
+        $this->assertSame([today()->addDays(90)->toDateString(), null, false], [$this->user->refresh()->ident_login_due_on?->toDateString(), $this->user->ident_hold_only_on, $this->user->isInUse()]);
+
+        DB::table('users')->where('id', $this->user->id)->update(['ident_hold_only_on' => today()->toDateString(), 'ident_login_due_on' => today()->subDay()->toDateString(), 'ident_last_reopening' => true, 'ident_login_paused_days' => 7]);
+        $this->assertSame(0, IdentReturn::expire());
+        $this->assertSame([true, null, 7], [$this->user->refresh()->isActive(), $this->user->ident_login_due_on, $this->user->ident_login_paused_days]);
+    }
+
+    /** #508: Erst eine Anmeldung mit einer Funktion der Schulverwaltung öffnet das Konto wieder ganz, auch ohne Frist. */
+    public function test_nach_dem_halt_wieder_mit_funktion(): void
+    {
+        IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['audit_hold']));
+        $this->assertFalse($this->user->refresh()->isInUse());
+        IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['audit_hold', 'editor']));
+        $this->assertTrue($this->user->refresh()->isInUse());
+        $this->assertNull($this->user->ident_hold_only_on);
+    }
+
+    /** #508, GR11: Zahl, Merkmal und Ruhetage enden 12 Monate nach dem Ende der Zuordnung, ausser es besteht eine neue. */
+    public function test_angaben_enden_12_monate_nach_der_zuordnung(): void
+    {
+        $values = ['ident_reopened_count' => 2, 'ident_last_reopening' => true, 'ident_reviewed_reopening' => true, 'ident_login_paused_days' => 5];
+        DB::table('users')->where('id', $this->user->id)->update($values + ['disabled_at' => '2027-01-05 08:00:00', 'updated_at' => '2027-01-05 08:00:00']);
+        $state = fn (): array => array_map(fn (string $column): mixed => $this->user->refresh()->{$column}, array_keys($values));
+        $this->travelTo('2027-01-10 10:00:00');
+        IdentTransitions::release(Organization::id());
+
+        $this->travelTo('2028-01-10 05:40:00');
+        IdentReturn::expire();
+        $this->assertSame(array_values($values), $state());
+        IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
+        $this->travelTo('2028-01-11 05:40:00');
+        IdentReturn::expire();
+        $this->assertSame(array_values($values), $state());   // neue Zuordnung
+
+        IdentTransitions::release(Organization::id());
+        $this->travelTo('2029-01-11 05:41:00');
+        $this->artisan('registry:ident-geloeschte-melden')->assertSuccessful();
+        IdentReturn::expire();
+        $this->assertSame([null, false, false, 0], $state());
+        $this->assertSame('2027-01-05', $this->user->updated_at?->toDateString());
+        $event = DB::table('security_events')->where('action', 'account.reopening_forgotten')->sole();   // nur einmal
+        $this->assertStringNotContainsString($this->user->id, (string) json_encode($event));
+        $this->assertSame(1, json_decode((string) $event->details, true)['accounts']);
     }
 
     /** #484, Punkt 6: Fällt die Anmeldung für alle aus, ruht die Frist, höchstens 30 Tage; danach nennt eine Mail das neue Ende. */

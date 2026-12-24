@@ -30,6 +30,9 @@ final class IdentNewAccounts
         'subject_access', 'primary_office_inviter',
     ];
 
+    /** Funktion nur für den Halt im Sicherheitsprotokoll */
+    public const HOLD = 'audit_hold';
+
     /** Personen einer Primarschulgemeinde brauchen eine Gemeinde und eine Bestätigung (#433). */
     public const EXCLUDED = ['primary_office', 'primary_staff_manager'];
 
@@ -64,6 +67,12 @@ final class IdentNewAccounts
             && strtolower((string) $assignment->organizationId) === strtolower(Organization::id())
             && array_intersect($assignment->roles, self::ROLES) !== []
             && array_intersect($assignment->roles, self::EXCLUDED) === [];
+    }
+
+    /** @param  array<mixed>  $roles  Rollen der Registry aus dem Token: eine für den Halt, aber keine der Verwaltung Sek? */
+    public static function onlyHold(array $roles): bool
+    {
+        return in_array(self::HOLD, $roles, true) && array_intersect($roles, self::ROLES) === [];
     }
 
     /** Hinweis vor dem Anlegen; null = kein Konto, es bleibt das Verknüpfen. */

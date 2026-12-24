@@ -429,6 +429,23 @@ final class IdentReplacementTest extends TestCase
             $this->assertNull($reason('locked_by_school'));
         }
 
+        // ohne Zuordnung selbst geöffnet und wieder gesperrt: zählt seit dem letzten Öffnen, auch nach dem Ende der Frist (#508)
+        DB::table('security_events')->whereIn('action', ['account.disabled', 'identity.unlinked'])->delete();
+        IdentTransitions::release(Organization::id());
+        app(AccountAdministration::class)->enable($this->first, $this->previous->refresh());
+        $this->travelTo('2027-09-01 10:00:00');
+        $locked();
+        IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
+        $this->assertSame([null, 'review'], [$reason('locked_by_school'), IdentReturn::lastUsed($this->previous->refresh())]);
+
+        // war das Konto da schon wegen der Frist oder nach 12 Monaten gesperrt, ist das kein Grund
+        foreach ([IdentReturn::NOT_RETURNED, IdentReturn::UNUSED] as $lock) {
+            DB::table('security_events')->where('action', 'account.disabled')->delete();
+            DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => now(), 'lock_reason' => $lock]);
+            $locked();
+            $this->assertStringContainsString('keine Sperre', (string) $reason('locked_by_school'));
+        }
+
         // nach dem Öffnen nach Prüfung braucht es die Ruhetage nicht mehr
         DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_reviewed_reopening' => true]);
         IdentReturn::expire();

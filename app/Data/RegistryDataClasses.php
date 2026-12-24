@@ -58,6 +58,8 @@ final class RegistryDataClasses
                 'ident_rested_at' => self::I,
                 'ident_ended_at' => self::I,
                 'ident_login_due_on' => self::I,
+                // seither nur für den Halt angemeldet (#508)
+                'ident_hold_only_on' => self::I,
                 // Öffnen von Hand nach abgelaufener Frist (#481)
                 'ident_reopened_count' => self::I,
                 'ident_last_reopening' => self::I,

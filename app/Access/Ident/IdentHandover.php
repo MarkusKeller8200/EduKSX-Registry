@@ -248,8 +248,8 @@ final class IdentHandover
         return DB::transaction(function () use ($reference): bool {
             $notify = RoleRequests::schoolHeadAddress() !== null;
             IdentTransitions::release(Organization::id());
-            User::query()->where(fn (Builder $q) => $q->whereNotNull('ident_login_due_on')->orWhereNotNull('reopening_requested_at'))
-                ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => IdentReturn::pausedAfterEnd(), 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);   // ohne Ident gilt die Frist nicht (1469); «Behalten» samt Grund sowie Zahl und Merkmal der Öffnungen bleiben (1472)
+            User::query()->where(fn (Builder $q) => $q->whereNotNull('ident_login_due_on')->orWhereNotNull('reopening_requested_at')->orWhereNotNull('ident_hold_only_on'))
+                ->update(['ident_login_due_on' => null, 'ident_hold_only_on' => null, 'ident_login_paused_days' => IdentReturn::pausedAfterEnd(), 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);   // ohne Ident gilt die Frist nicht (1469); «Behalten» samt Grund sowie Zahl und Merkmal der Öffnungen bleiben (1472)
             AccountLog::record('access.ident_handover.released', Organization::id(), ['notified' => $notify ? 1 : 0], $reference);
             if ($notify) {
                 self::notify('released', $reference);

@@ -15,6 +15,7 @@ use App\Access\Ident\IdentRoles;
 use App\Access\Ident\IdentStatus;
 use App\Access\RoleModel;
 use App\Auth\TwoFactor;
+use App\Http\Middleware\RequireIdentLogin;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Mail\SecondTalkRequestMail;
 use App\Models\PlacementDecision;
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -431,6 +433,86 @@ final class IdentRolesTest extends TestCase
         $this->get('/verwaltung/einschulungen')->assertOk();
         $this->assertTrue(AuditHoldArea::links($user)['audit_holds.open']);
         $this->get(route('eduksx.access.holds'))->assertRedirect(route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]));   // erst nach frischer Bestätigung
+    }
+
+    /** #508, GR11: Nur eine Funktion für den Halt öffnet nur dessen Seiten; das Konto bleibt offen, gilt sonst aber wie gesperrt. */
+    public function test_nur_fuer_den_halt(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->role('audit_hold', 'governance.data_protection_officer');
+        $this->viaIdent();
+        $this->assertSame([true, false, today()->toDateString()], [$user->refresh()->isActive(), $user->isInUse(), $user->ident_hold_only_on?->toDateString()]);
+
+        $holds = route('eduksx.access.holds');
+        $this->get('/anmelden/ziel')->assertRedirect($holds);
+        $this->assertSame(['audit_holds.open'], array_keys(array_filter(AuditHoldArea::links($user))));
+        $this->get($holds)->assertRedirect(route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]));
+        $this->get('/konto/ident')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('holdOnlyOn', today()->toDateString()));
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $name = (string) $route->getName();
+            if (! in_array('GET', $route->methods(), true) || ! in_array('auth', $route->gatherMiddleware(), true) || str_contains($route->uri(), '{')
+                || in_array($name, ['eduksx.access.holds', 'login.target'], true) || Str::is(RequireIdentLogin::OPEN, $name)) {
+                continue;
+            }
+            $response = $this->get($route->uri());
+            $this->assertTrue(in_array($response->getStatusCode(), [403, 404], true) || $response->headers->get('Location') === $holds, $route->uri().' '.$response->getStatusCode());
+        }
+        $this->get("/admin/benutzer/{$user->id}")->assertRedirect($holds);
+        $this->post('/admin/benutzer')->assertForbidden();
+        $this->getJson('/verwaltung/einschulungen')->assertForbidden();
+
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        $this->role('editor', 'administration.clerk');
+        $this->viaIdent();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->assertTrue($user->refresh()->isInUse());
+    }
+
+    /** #508, GR11: Fällt die letzte andere Funktion in der Sitzung weg, endet sie; danach gilt eine neue erst mit der nächsten Anmeldung. */
+    public function test_nur_noch_halt_in_laufender_sitzung(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->role('editor', 'administration.clerk');
+        $both = $this->ident->roles['registry'];
+        $this->role('audit_hold', 'governance.data_protection_officer');
+        $hold = $this->ident->roles;
+        $this->ident->roles = ['registry' => [...$both, ...$hold['registry']]];
+        $this->viaIdent();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->assertNull($user->refresh()->ident_hold_only_on);
+
+        $this->ident->roles = $hold;
+        $this->travel(6)->minutes();
+        $this->synced();
+        $this->get('/verwaltung/einschulungen')->assertRedirect(route('login'))->assertSessionHas('status');
+        $this->assertGuest();
+        $this->assertFalse($user->refresh()->isInUse());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'session.role_ended')->count());
+
+        $this->viaIdent();
+        $this->get('/anmelden/ziel')->assertRedirect(route('eduksx.access.holds'));
+        $this->ident->roles = ['registry' => [...$both, ...$hold['registry']]];
+        $this->travel(6)->minutes();
+        $this->synced();
+        $this->get('/verwaltung/einschulungen')->assertRedirect(route('eduksx.access.holds'));
+        $this->post('/abmelden');
+        $this->ident->roles = $hold;
+        $this->viaIdent();
+        $this->get('/anmelden/ziel')->assertRedirect(route('eduksx.access.holds'));
+        // inzwischen in einem anderen Browser mit weiterer Funktion angemeldet: Die alte Sitzung beendet die neue nicht
+        DB::table('users')->where('id', $user->id)->update(['ident_hold_only_on' => null]);
+        $this->app['auth']->forgetGuards();
+        $this->get('/verwaltung/einschulungen')->assertRedirect(route('eduksx.access.holds'));
+        $this->assertNull($user->refresh()->ident_hold_only_on);
+
+        $this->post('/abmelden');
+        $this->ident->roles = ['registry' => [...$both, ...$hold['registry']]];
+        $this->viaIdent();
+        $this->get('/verwaltung/einschulungen')->assertOk();
+        $this->assertTrue($user->refresh()->isInUse());
     }
 
     /** Nach dem Lösen sind die Rechte in Ident unbekannt: löschen weiterhin nur zu zweit (Auflage 1382). */

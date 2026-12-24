@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Access\AccountRights;
+use App\Access\AuditHoldArea;
 use App\Access\RoleModel;
 use App\Models\User;
 
@@ -25,6 +26,10 @@ final class HomeRoute
         }
         if (AccountRights::has($user, 'primary_deliveries.write')) {
             return route('primar.index');
+        }
+
+        if (AuditHoldArea::only($user) && AuditHoldArea::links($user)['audit_holds.open']) {
+            return route('eduksx.access.holds');
         }
 
         // ohne Freigabe in Ident nennt die Seite den Grund (RO28)

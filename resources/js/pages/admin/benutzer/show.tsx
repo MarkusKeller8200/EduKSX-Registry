@@ -33,6 +33,8 @@ type Detail = Account & {
     is_self: boolean;
     /** Auskunft zum Konto möglich (#486) */
     disclosable: boolean;
+    /** Seither nur mit einer Funktion für den Halt angemeldet: nur dessen Seiten offen (#508) */
+    ident_hold_only_on: string | null;
     is_protected: boolean;
     never_signed_in: boolean;
     /** Öffnen von Hand nach langer Nichtbenutzung: noch dieses eine Mal oder nicht mehr (#481) */
@@ -264,13 +266,23 @@ export default function UserShow({
                     </dd>
                     <dt className="text-muted-foreground">Gesperrt</dt>
                     <dd>{account.disabled ? 'ja' : 'nein'}</dd>
+                    {account.ident_hold_only_on && !account.disabled ? (
+                        <>
+                            <dt className="text-muted-foreground">
+                                Nur für den Halt
+                            </dt>
+                            <dd>
+                                {`seit ${formatDate(account.ident_hold_only_on)}: offen sind nur die Seiten zum Halt, bis zu einer Anmeldung mit einer Funktion der Schulverwaltung`}
+                            </dd>
+                        </>
+                    ) : null}
                     {account.ident_login_due_on && !account.disabled ? (
                         <>
                             <dt className="text-muted-foreground">
                                 Anmeldung nötig bis
                             </dt>
                             <dd>
-                                {`${formatDate(account.ident_login_due_on)}, über EduKSX-Ident mit einer Funktion der Schulverwaltung; sonst wieder gesperrt`}
+                                {`${formatDate(account.ident_login_due_on)}, über EduKSX-Ident mit einer Funktion der Schulverwaltung${account.ident_hold_only_on ? '; danach bleiben nur die Seiten zum Halt offen' : '; sonst wieder gesperrt'}`}
                             </dd>
                         </>
                     ) : null}

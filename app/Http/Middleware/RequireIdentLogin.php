@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class RequireIdentLogin
 {
-    private const OPEN = ['ident.*', 'step-up', 'step-up.verify', 'logout', 'two-factor.*', 'eduksx.federation.*', 'testmodus.*'];
+    public const OPEN = ['ident.*', 'step-up', 'step-up.verify', 'logout', 'two-factor.*', 'eduksx.federation.*', 'testmodus.*'];
 
     /** Eintrag zur unpassenden Gemeinde in dieser Sitzung schon geschrieben */
     private const LOGGED = 'registry.municipality_mismatch';

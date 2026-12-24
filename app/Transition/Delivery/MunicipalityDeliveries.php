@@ -62,6 +62,7 @@ final class MunicipalityDeliveries
     {
         return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text): MunicipalityDelivery {
             $round = $this->lockedRound($round->id);
+            $this->denyBeyondReopening($round, $dueOn);
             [$user, $created] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
             // UT8 (#510): In EduKSX-Ident bleibt der Übertritt abgeschlossen
             if ($round->isReopened() && AccountRights::managedInIdent($user)) {
@@ -130,7 +131,7 @@ final class MunicipalityDeliveries
         }
         $this->denyAfterCutoff($delivery->round);
         DB::transaction(function () use ($actor, $delivery, $dueOn): void {
-            $this->lockedRound($delivery->transition_round_id);
+            $this->denyBeyondReopening($this->lockedRound($delivery->transition_round_id), $dueOn);
             $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
             $this->denyEnded($locked);
             $reopened = $this->renew($locked);
@@ -165,7 +166,11 @@ final class MunicipalityDeliveries
         $min = now()->addDays(14)->startOfDay();
         $due = $round->submission_due_on->copy()->subDays(21)->startOfDay();
 
-        return $due->greaterThan($min) ? $due : $min;
+        $due = $due->greaterThan($min) ? $due : $min;
+        // nach dem Wiederöffnen höchstens bis zum selbsttätigen Schliessen (UT8, Auflage 1523)
+        $last = Carbon::parse($round->lastAccessOn()->toDateString());
+
+        return $round->isReopened() && $last->lessThan($due) ? $last : $due;
     }
 
     /** Lieferauftrag der Gemeinde der Person für diese Einschulung, wenn sie ihn bearbeiten darf; sonst null (Auflage 250). */
@@ -396,6 +401,14 @@ final class MunicipalityDeliveries
             $this->deny('delivery', $round->accessEnded()
                 ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.'
                 : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Gemeinde keinen Zugang.');
+        }
+    }
+
+    /** Eine neue Freigabe reicht nie über das Schliessen hinaus (UT8, Auflage 1523). */
+    private function denyBeyondReopening(TransitionRound $round, Carbon $dueOn): void
+    {
+        if ($round->isReopened() && $dueOn->toDateString() > $round->lastAccessOn()->toDateString()) {
+            $this->deny('due_on', 'Die Einschulung ist nur bis '.$round->lastAccessOn()->format('d.m.Y').' wieder geöffnet. Bitte eine frühere Frist wählen.');
         }
     }
 

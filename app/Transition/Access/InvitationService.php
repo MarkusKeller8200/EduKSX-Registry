@@ -39,7 +39,8 @@ final class InvitationService
             throw new InvalidArgumentException('Die Lehrperson gehört nicht zu dieser Klasse.');
         }
         ['token' => $token, 'hash' => $hash] = AccessToken::generate();
-        $expires = $this->expiry($round->links_valid_until_on);
+        $expires = $this->expiry($round->isReopened() && $round->lastAccessOn()->toDateString() < $round->links_valid_until_on->toDateString()
+            ? Carbon::parse($round->lastAccessOn()->toDateString()) : $round->links_valid_until_on);
 
         $link = DB::transaction(function () use ($class, $teacher, $token, $hash, $expires, $round): AccessLink {
             // erneut unter Sperre: Kein Link entsteht neben einem gleichzeitigen Abschluss und lebt beim Wiederöffnen auf

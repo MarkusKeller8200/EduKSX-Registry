@@ -191,6 +191,14 @@ class TransitionRound extends Model
         return $fixed->lessThan($cutoff) ? $fixed : $cutoff;
     }
 
+    /** Letzter Tag, an dem andere Zugang haben können; nach dem Wiederöffnen zugleich das Ende jeder neuen Freigabe (UT8, Auflage 1523). */
+    public function lastAccessOn(): CarbonImmutable
+    {
+        $last = $this->accessEndsAt()->subDay();
+
+        return $this->isReopened() && $this->reopeningEndsOn()->lessThan($last) ? $this->reopeningEndsOn() : $last;
+    }
+
     public function accessEnded(): bool
     {
         return now()->greaterThanOrEqualTo($this->accessEndsAt());

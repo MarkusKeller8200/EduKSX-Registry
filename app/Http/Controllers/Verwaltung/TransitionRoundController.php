@@ -356,7 +356,7 @@ class TransitionRoundController extends Controller
             'access_ended' => $round->accessEnded(),
             'reopened' => $round->isReopened(),
             // Zugang für andere endet mit dem früheren der beiden Daten
-            'last_access_on' => ($round->isReopened() && $round->reopeningEndsOn()->lessThan($round->accessEndsAt()) ? $round->reopeningEndsOn() : $round->accessEndsAt()->subDay())->toDateString(),
+            'last_access_on' => $round->lastAccessOn()->toDateString(),
             'reopening_ends_on' => $round->isReopened() ? $round->reopeningEndsOn()->toDateString() : null,
         ];
     }

@@ -12,6 +12,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   hält fest, was Ident bestätigt hat. Steht der Abschluss in Ident noch aus, zeigen das die Einschulung und Administration › System.
   Versendet wird noch nichts: Der Schalter `REGISTRY_IDENT_TRANSITIONS` ist ab Werk aus, noch ohne Wirkung und mit echten Daten gesperrt.
   Neuer täglicher Lauf `registry:uebertritte-aufraeumen` (03:27). Migration `2026_12_24_000400`. Auflagen 1509–1512, 1524.
+- **Digitale Unterschrift endet mit dem Übertritt (#513):** Der Abschluss einer Einschulung zieht laufende Unterschriften zurück, der Dialog
+  nennt vorher die Anzahl (ohne Rückseite). Ohne Abschluss geschieht dasselbe mit dem Beginn des Sek-Schuljahres (`registry:signaturen-abgleichen`). Fertig
+  unterschriebene Dokumente bleiben. Zur Unterschrift gesendet wird nur noch bei offener Einschulung, auch von der Schulverwaltung. Ist
+  Deepsign nicht erreichbar, wird das Zurückziehen dort wiederholt, bis es gelingt. Migration `2026_12_24_000500`. **Nach dem Update** zieht der erste Abgleich laufende Unterschriften schon beendeter Einschulungen zurück. Auflagen 1519, 1525, 1526.
 - **Wiederöffnen einer Einschulung nur für Korrekturen (#510 Paket 2, KONZEPT-IDENT UT2, UT3, UT8):** Wiederöffnen verlangt einen Grund aus
   einer festen Liste. Die Einschulung heisst danach «Wiedergeöffnet» und schliesst nach 30 Tagen selbsttätig (`registry:wiedergeoeffnete-schliessen`,
   täglich 00:25). Freigaben der Gemeinden enden mit dem Abschluss: Nach dem Wiederöffnen hat nur Zugang, wer neu eingeladen ist, nie über eine Rolle

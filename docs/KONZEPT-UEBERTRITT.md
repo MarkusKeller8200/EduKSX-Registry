@@ -288,6 +288,8 @@ anders vermerkt):
   Dossier OFFEN – #45). Nach
   Fristablauf (H1) sendet die Klassenlehrperson nicht mehr zur Unterschrift, die Verwaltung schon («erneut senden»);
   nach dem Abschluss der Einschulung (H2) ist «erneut senden» gesperrt, «zurückziehen» bleibt möglich.
+  Seit #513 (24.12.2026) zieht der Abschluss laufende Unterschriften selbst zurück, ebenso der Beginn des Sek-Schuljahres
+  ohne Abschluss; gesendet wird nur bei offener Einschulung (Auflage 1519).
 
 - Digitale Unterschrift (#16, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheide E1–E3): Schnittstelle
   `App\Signature\SignatureService` (Treiber `connectors` → `apis/deepsign` in EduKSX-Connectors, `fake`), Ablauf in

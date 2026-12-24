@@ -19,6 +19,9 @@ final class DeleteRemoteDocument implements ShouldQueue
 
     public int $tries = 3;
 
+    /** Über der Zeitgrenze eines Aufrufs beim Dienst (60 Sekunden), unter retry_after (90): Die Wartezeit wird noch gespeichert. */
+    public int $timeout = 80;
+
     public function __construct(
         public readonly string $requestId,
         public readonly string $organizationId,

@@ -10,6 +10,7 @@ use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
+use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -21,8 +22,10 @@ use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
 use App\Transition\ParentConsent;
 use App\Transition\SchoolModel;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +48,7 @@ use Throwable;
  * 3. Abgleich per Webhook (nur Anstoss) und Befehl registry:signaturen-abgleichen (alle 15 Minuten): poll → bei
  *    «unterschrieben» fetch (Prüfsumme, verschlüsselt ablegen) → deleteRemote mit wachsender Wartezeit.
  * 4. Verwaltung: withdraw, resend, Papier-Rückfall; recall (U31) löscht alles sofort.
+ * 5. Ende des Übertritts (#513): endRound zieht laufende Aufträge zurück; versendet wird nur bei offener Einschulung.
  */
 final class SignatureWorkflow
 {
@@ -72,10 +76,17 @@ final class SignatureWorkflow
         'withdrawn_remote' => 'Deepsign hat den Auftrag zurückgezogen (Frist abgelaufen).',
         'not_found' => 'Der Auftrag ist bei Deepsign nicht mehr vorhanden.',
         'internal_error' => 'Interner Fehler beim Erzeugen des Dokuments.',
+        'round_not_open' => 'Die Einschulung war beim Versand nicht offen.',
     ];
 
     /** Absage bei «nicht eintretend» (#67, U31); ohne Namen der Schule (Auflage 336). */
     public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein – es wird nichts mehr zur Unterschrift gesendet.';
+
+    /** Absage ausserhalb einer offenen Einschulung (#513, Auflage 1519). */
+    public const ROUND_NOT_OPEN = 'Die Einschulung ist nicht offen – es wird nichts zur Unterschrift gesendet.';
+
+    /** So lange nach dem Ende des Übertritts wird ein beim Dienst fertig unterschriebenes Dokument noch abgeholt (Auflage 1519). */
+    private const RESTORE_DAYS = 7;
 
     /** Absage für ein Dokument, das die Einschulung nicht verwendet (Rückseite aus, #124, Auflage 338). */
     public const NOT_USED = 'Dieses Dokument wird in dieser Einschulung nicht verwendet.';
@@ -239,6 +250,13 @@ final class SignatureWorkflow
         $created = [];
         $problems = [];
         DB::transaction(function () use ($student, $kinds, $initiator, $teacher, $plan, &$created, &$problems): void {
+            // unter Sperre wie jedes Schreiben (Auflage 1506): ein gleichzeitiger Abschluss wartet oder gewinnt
+            $round = TransitionRound::query()->whereKey($student->transition_round_id)->sharedLock()->first();
+            if ($round === null || ! $round->isAccessible()) {
+                $problems = array_fill_keys($kinds, [self::ROUND_NOT_OPEN]);
+
+                return;
+            }
             foreach ($kinds as $kind) {
                 $entry = $plan[$kind] ?? null;
                 if ($entry === null) {
@@ -301,6 +319,11 @@ final class SignatureWorkflow
             return;
         }
         $student = $request->student()->with(['form', 'guardians', 'placementDecisions', 'round'])->firstOrFail();
+        if (! $student->round->isAccessible()) {
+            $this->fail($request, 'round_not_open');   // Auflage 1519: Ende des Übertritts zwischen Auftrag und Versand
+
+            return;
+        }
         // Formular der Sekundarschule oder VSA-Zuteilungsentscheide (#124, M6, Entscheid A); eingefrorene Kopie der Einschulung
         $schoolForm = SchoolModel::schoolFormFor($student);
         if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsRequiredFor($student)) {
@@ -537,6 +560,9 @@ final class SignatureWorkflow
         if (in_array($request->status, ['sent', 'partially_signed', 'completed'], true)) {
             return;   // noch nicht abgeschlossen bzw. noch nicht abgeholt
         }
+        if ($request->status === 'withdrawn' && ! $this->stopRemote($request)) {
+            return;
+        }
         try {
             $this->service->delete($request->provider_document_id);
         } catch (SignatureException $e) {
@@ -547,6 +573,98 @@ final class SignatureWorkflow
             }
         }
         $request->forceFill(['remote_deleted_at' => now(), 'next_poll_at' => null, 'attempts' => 0])->save();
+    }
+
+    /**
+     * Zurückgezogenen Auftrag vor dem Löschen beim Dienst beenden: endRound zieht nur in registry zurück, bei recall war
+     * der Dienst vielleicht nicht erreichbar. False, wenn das Löschen unterbleibt: Wartezeit bei einem Fehler oder
+     * wieder aufgenommen, weil das Dokument beim Dienst fertig unterschrieben ist (#513).
+     */
+    private function stopRemote(SignatureRequest $request): bool
+    {
+        $documentId = (string) $request->provider_document_id;
+        $keepSigned = $this->restorable($request);
+        try {
+            if ($keepSigned && $this->service->status($documentId)->status === 'signed') {
+                return ! $this->restoreSigned($request);
+            }
+            try {
+                $this->service->withdraw($documentId);
+            } catch (SignatureException $e) {
+                if (! in_array($e->errorCode, ['not_found', 'conflict', 'dry_run'], true)) {
+                    throw $e;
+                }
+                // eben noch fertig unterschrieben: Stand erneut lesen, nie ungeprüft löschen
+                if ($keepSigned && $e->errorCode === 'conflict' && $this->service->status($documentId)->status === 'signed') {
+                    return ! $this->restoreSigned($request);
+                }
+            }
+        } catch (SignatureException $e) {
+            if ($e->errorCode === 'not_found') {
+                return true;
+            }
+            $this->backoff($request, $e->errorCode);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Darf ein beim Dienst fertig unterschriebenes Dokument nach dem Ende des Übertritts noch abgeholt werden? Nur kurze
+     * Zeit, solange die Löschfrist läuft und das Dokument für das Kind noch gilt; sonst wird es gelöscht (Auflage 1519).
+     */
+    private function restorable(SignatureRequest $request): bool
+    {
+        $student = $request->student()->with(['form', 'placementDecisions', 'round'])->first();
+        $submitted = $student?->form?->submitted_at;
+        if ($student === null || $student->not_entering_at !== null || $request->round_ended_at === null || $request->sent_at === null
+            || $submitted === null || $submitted->greaterThan($request->sent_at)
+            || now()->greaterThan($request->round_ended_at->copy()->addDays(self::RESTORE_DAYS))
+            || $this->deleteAfter($request)->isPast()
+            || PaperConfirmation::confirmedForKind($student, $request->document_kind)
+            || ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsRequiredFor($student))) {
+            return false;
+        }
+
+        return ! SignatureRequest::query()->where('transition_student_id', $request->transition_student_id)
+            ->where('document_kind', $request->document_kind)->whereIn('status', SignatureRequest::ACTIVE)->exists();
+    }
+
+    /** Wieder aufnehmen und abholen; false, wenn das Dokument inzwischen nicht mehr gilt. */
+    private function restoreSigned(SignatureRequest $request): bool
+    {
+        $restored = DB::transaction(function () use ($request): bool {
+            // unter Sperre erneut prüfen: Das Formular könnte während des Aufrufs beim Dienst wieder geöffnet worden sein
+            TransitionForm::query()->where('transition_student_id', $request->transition_student_id)->lockForUpdate()->first();
+            if (! $this->restorable($request)) {
+                return false;
+            }
+            foreach ($request->signees()->whereNull('signed_at')->get() as $signee) {
+                $signee->forceFill(['signed_at' => now()])->save();
+            }
+            $request->forceFill([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'withdrawn_at' => null,
+                'round_ended_at' => null,
+                'attempts' => 0,
+                'next_poll_at' => now(),
+            ])->save();
+            SecurityLog::record('signatures.restored', $request->organization_id, [
+                'request_id' => $request->id,
+                'student_id' => $request->transition_student_id,
+                'kind' => $request->document_kind,
+            ], actor: Actor::system());
+
+            return true;
+        });
+        if ($restored) {
+            FetchSignedDocument::dispatch($request->id, $request->organization_id);
+        }
+
+        return $restored;
     }
 
     /**
@@ -594,6 +712,10 @@ final class SignatureWorkflow
     {
         if ($student->not_entering_at !== null) {
             return ['created' => [], 'problems' => [$kind => [self::NOT_ENTERING]]];
+        }
+        // vor dem Zurückziehen: sonst ginge die laufende Unterschrift ohne Ersatz verloren
+        if (! $student->round->isAccessible()) {
+            return ['created' => [], 'problems' => [$kind => [self::ROUND_NOT_OPEN]]];
         }
         $latest = SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
             ->whereIn('status', SignatureRequest::ACTIVE)->first()
@@ -696,6 +818,84 @@ final class SignatureWorkflow
         SecurityLog::record('signatures.recalled', Organization::id(), ['student_id' => $student->id, 'count' => $requests->count()]);
 
         return $counts;
+    }
+
+    /**
+     * Laufende Unterschriften einer Einschulung für den Dialog zum Abschluss (#513), für alle ohne die Rückseite: Ihr
+     * Stand steht ohne Leserecht auch in Zählern nicht (Auflagen 632, 1525).
+     */
+    public static function runningCount(TransitionRound $round): int
+    {
+        return self::running($round)->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS)->count();
+    }
+
+    /**
+     * Ende des Übertritts (#513, Auflage 1519): laufende Aufträge zurückziehen, fertig unterschriebene bleiben. In
+     * registry gilt es sofort; beim Dienst zieht DeleteRemoteDocument nach dem Commit zurück und löscht, mit Wartezeit,
+     * wenn er nicht erreichbar ist; ein dort schon fertig unterschriebenes Dokument holt der Job ab. Läuft gerade ein Versand, räumt send() das neue Dokument selbst auf.
+     * In einer Transaktion aufrufen, die die Einschulung sperrt.
+     */
+    public function endRound(TransitionRound $round, string $reason, ?Actor $actor = null): int
+    {
+        $requests = self::running($round)->orderBy('id')->lockForUpdate()->get();
+        foreach ($requests as $request) {
+            $remote = $request->provider_document_id !== null;
+            $request->forceFill([
+                'status' => 'withdrawn',
+                'withdrawn_at' => now(),
+                'round_ended_at' => now(),
+                'next_poll_at' => $remote ? now() : null,
+                'attempts' => 0,
+                'failure_code' => null,
+            ])->save();
+            SecurityLog::record('signatures.withdrawn', $request->organization_id, [
+                'request_id' => $request->id,
+                'student_id' => $request->transition_student_id,
+                'kind' => $request->document_kind,
+                'reason' => $reason,
+            ], actor: $actor);
+            if ($remote) {
+                DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
+            }
+        }
+
+        return $requests->count();
+    }
+
+    /**
+     * Einschulungen, deren Übertritt ohne Abschluss mit dem Beginn des Sek-Schuljahres geendet hat (oder die schon vor
+     * dieser Regel abgeschlossen waren): laufende Aufträge zurückziehen. Wiederholbar; gibt die Anzahl zurück.
+     */
+    public function endFinishedRounds(): int
+    {
+        $count = 0;
+        $rounds = TransitionRound::query()->whereIn('id', TransitionStudent::query()->select('transition_round_id')
+            ->whereIn('id', SignatureRequest::query()->select('transition_student_id')->whereIn('status', SignatureRequest::WITHDRAWABLE)))->get();
+        foreach ($rounds as $round) {
+            if (! $round->isClosed() && ! $round->accessEnded()) {
+                continue;
+            }
+            try {
+                $count += DB::transaction(function () use ($round): int {
+                    $locked = TransitionRound::query()->whereKey($round->id)->lockForUpdate()->first();
+
+                    return $locked !== null && ($locked->isClosed() || $locked->accessEnded())
+                        ? $this->endRound($locked, 'round_ended', Actor::system())
+                        : 0;
+                });
+            } catch (Throwable $e) {
+                report($e);   // eine Einschulung hält weder die übrigen noch den Abgleich auf
+            }
+        }
+
+        return $count;
+    }
+
+    /** @return Builder<SignatureRequest> */
+    private static function running(TransitionRound $round): Builder
+    {
+        return SignatureRequest::query()->whereIn('status', SignatureRequest::WITHDRAWABLE)
+            ->whereIn('transition_student_id', TransitionStudent::query()->select('id')->where('transition_round_id', $round->id));
     }
 
     /**
@@ -903,11 +1103,23 @@ final class SignatureWorkflow
         ])->save();
     }
 
-    /** Wartezeit verdoppelt sich je Fehlversuch (höchstens 24 Stunden); nach max_attempts Abbruch mit Protokoll. */
+    /**
+     * Wartezeit verdoppelt sich je Fehlversuch (höchstens 24 Stunden); nach max_attempts Abbruch mit Protokoll.
+     * Beendete und fertig unterschriebene Aufträge werden danach täglich weiter versucht: Beim Dienst darf nichts offen bleiben (Auflage 1526).
+     */
     private function backoff(SignatureRequest $request, string $code): void
     {
         $attempts = $request->attempts + 1;
         $max = (int) config('registry.signature.max_attempts', 10);
+        if ($attempts >= $max && ! in_array($request->status, ['sent', 'partially_signed'], true)) {
+            // gezählt wird nur bis zum Höchstwert, protokolliert einmal
+            $request->forceFill(['attempts' => $max, 'next_poll_at' => now()->addDay(), 'last_polled_at' => now()])->save();
+            if ($attempts === $max) {
+                SecurityLog::record('signatures.sync_failed', $request->organization_id, ['request_id' => $request->id, 'error' => $code]);
+            }
+
+            return;
+        }
         if ($attempts >= $max) {
             $request->forceFill(['attempts' => $attempts, 'next_poll_at' => null, 'last_polled_at' => now()])->save();
             SecurityLog::record('signatures.sync_failed', Organization::id(), ['request_id' => $request->id, 'error' => $code]);

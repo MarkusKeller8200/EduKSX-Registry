@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\PollSignatureRequest;
 use App\Models\SignatureRequest;
+use App\Signature\SignatureWorkflow;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -20,8 +21,13 @@ class SyncSignaturesCommand extends Command
     /** Nach so vielen Minuten gilt ein Versand («sending») als abgebrochen (Job ohne failed(), z. B. Prozess beendet). */
     public const SENDING_TIMEOUT_MINUTES = 60;
 
-    public function handle(): int
+    public function handle(SignatureWorkflow $workflow): int
     {
+        // Ende des Übertritts ohne Abschluss (#513, Auflage 1519)
+        $ended = $workflow->endFinishedRounds();
+        if ($ended > 0) {
+            $this->info("Nach dem Ende des Übertritts zurückgezogen: {$ended}.");
+        }
         // verwaiste Versände freigeben (danach erneut sendbar); ohne Dokument-ID lässt sich beim Dienst nichts
         // zuordnen, eine vermerkte ID löscht der Abgleich (SignatureWorkflow::discardCreated)
         $orphaned = SignatureRequest::query()->where('status', 'sending')

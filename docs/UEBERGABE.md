@@ -15,6 +15,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Kopfzeilen von Übergabe und Projektstand auf 0.5.0 nachgeführt | Erledigt (24.12.2026) |
 | «Ruht seit» auf der eigenen Seite zu EduKSX-Ident in Ortszeit statt UTC; zwei Tests scheiterten zwischen Mitternacht und 1 Uhr (Sommer 2 Uhr) (#503) | Im Test |
 | Tabellen «Terminplan» und «Fehlende Unterschriften» auf `Table` aus `@eduksx/ui` umstellen (#504) | Offen |
+| Laufende digitale Unterschriften enden mit dem Übertritt (#513, Auflage 1519); mit echtem Deepsign nicht erprobt | Im Test |
 
 ## Nachtrag 2026-12-23: Konten aus Ident, Abmelden, Auskunft, Suchmaschinen
 

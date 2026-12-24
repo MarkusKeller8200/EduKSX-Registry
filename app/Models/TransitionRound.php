@@ -38,6 +38,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $access_ends_on Ende des Zugangs, beim Eröffnen festgehalten (#510); massgebend ist accessEndsAt()
  * @property Carbon|null $closed_at
  * @property Carbon|null $reopened_at zuletzt für Korrekturen wieder geöffnet (#510); bleibt nach dem erneuten Abschluss
+ * @property Carbon|null $restored_at Zugänge gesperrt seit dem Zurückspielen einer Sicherung, bis die Schule den Stand bestätigt (#510)
+ * @property Carbon|null $restored_backup_at Stand der zurückgespielten Sicherung, soweit bekannt; nur während der Sperre
  * @property Carbon|null $info_event_on Terminplan (#66, U28): Infoveranstaltung Eltern
  * @property Carbon|null $preliminary_talk_due_on Terminplan: Gespräch voraussichtliche Zuteilung bis
  * @property Carbon|null $assessment_due_on Terminplan: Gesamtbeurteilung und Empfehlung bis
@@ -84,6 +86,10 @@ class TransitionRound extends Model
     {
         // Ende des Zugangs beim Eröffnen festhalten: ein später verschobener Stichtag verlängert ihn nicht (Auflage 1506)
         static::saving(function (TransitionRound $round): void {
+            if ($round->status !== RoundStatus::Open) {
+                $round->restored_at = null;   // Sperre nach dem Zurückspielen nur für offene Einschulungen
+                $round->restored_backup_at = null;
+            }
             if ($round->status === RoundStatus::Draft) {
                 $round->access_ends_on = null;
             } elseif ($round->access_ends_on === null || $round->isDirty('school_year_start')) {
@@ -106,6 +112,8 @@ class TransitionRound extends Model
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
             'reopened_at' => 'datetime',
+            'restored_at' => 'datetime',
+            'restored_backup_at' => 'datetime',
             'access_ends_on' => 'date',
             'career_transferred_at' => 'datetime',
             'placement_completed_at' => 'datetime',
@@ -165,18 +173,32 @@ class TransitionRound extends Model
         return now()->greaterThanOrEqualTo($this->reopeningEndsOn()->addDay());
     }
 
+    /** Nach dem Zurückspielen einer Sicherung gesperrt, bis die Schulverwaltung den Stand bestätigt (Auflage 1516, RestoreHold). */
+    public function isHeld(): bool
+    {
+        return $this->status === RoundStatus::Open && $this->restored_at !== null;
+    }
+
     public function statusLabel(): string
     {
-        return $this->isReopened() ? 'Wiedergeöffnet' : $this->status->label();
+        return $this->isHeld() ? 'Gesperrt, Stand bestätigen' : ($this->isReopened() ? 'Wiedergeöffnet' : $this->status->label());
     }
 
     /**
      * Übertritt offen (KONZEPT-IDENT UT8, #510): Nur dann haben Lehrpersonen, Primar-Verwaltungen und Eltern Zugang. Er endet mit dem
-     * Abschluss, spätestens mit dem Beginn des Sek-Schuljahres. Gilt für alle Wege; für Listen `accessible()`.
+     * Abschluss, spätestens mit dem Beginn des Sek-Schuljahres, und ruht nach dem Zurückspielen einer Sicherung. Gilt für alle Wege; für Listen `accessible()`.
      */
     public function isAccessible(): bool
     {
-        return $this->status === RoundStatus::Open && ! $this->accessEnded() && ! ($this->isReopened() && $this->reopeningExpired());
+        return $this->status === RoundStatus::Open && ! $this->isHeld() && ! $this->accessEnded() && ! ($this->isReopened() && $this->reopeningExpired());
+    }
+
+    /** Zum Eröffnen: Schuljahr höchstens zwei Jahre nach dem laufenden Kalenderjahr, und sein 31. Juli ist noch nicht vorbei (KONZEPT-IDENT UT15). */
+    public function schoolYearOpenable(): bool
+    {
+        $today = CarbonImmutable::now(RetentionDates::TIMEZONE);
+
+        return $this->school_year_start <= $today->year + 2 && $today->lessThan(CarbonImmutable::create($this->school_year_start, 8, 1, 0, 0, 0, RetentionDates::TIMEZONE));
     }
 
     /** Beginn des Sek-Schuljahres: ab dann kein Zugang mehr, auch ohne Abschluss. Es gilt das frühere von heutigem Stichtag und Stand beim Eröffnen. */
@@ -211,7 +233,7 @@ class TransitionRound extends Model
      */
     public function scopeAccessible(Builder $query): void
     {
-        $query->where('status', RoundStatus::Open->value)->where('school_year_start', '>', SchoolYear::current())
+        $query->where('status', RoundStatus::Open->value)->whereNull('restored_at')->where('school_year_start', '>', SchoolYear::current())
             ->where(fn (Builder $q) => $q->whereNull('reopened_at')
                 ->orWhere('reopened_at', '>=', now(RetentionDates::TIMEZONE)->startOfDay()->subDays(self::REOPEN_DAYS)->setTimezone((string) config('app.timezone'))))
             ->where(fn (Builder $q) => $q->whereNull('access_ends_on')->orWhereDate('access_ends_on', '>', now(RetentionDates::TIMEZONE)->toDateString()));

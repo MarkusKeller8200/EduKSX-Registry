@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Alert,
     AlertDialog,
     Badge,
     Button,
@@ -75,11 +76,13 @@ function EmailDialog({
     teacher,
     roundOpen,
     reopened,
+    held,
     onClose,
 }: {
     teacher: Teacher | null;
     roundOpen: boolean;
     reopened: boolean;
+    held: boolean;
     onClose: () => void;
 }) {
     const form = useForm({ email: teacher?.email ?? '' });
@@ -90,11 +93,13 @@ function EmailDialog({
             onOpenChange={(open) => (open ? null : onClose())}
             title="E-Mail-Adresse ändern"
             description={
-                roundOpen && reopened
-                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Nur für Klassen mit gerade gültigem Link geht ein neuer Link an die neue Adresse. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
-                    : roundOpen
-                      ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse, die bisherige Adresse erhält eine Mitteilung ohne Link.'
-                      : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                held
+                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die Einschulung ist gesperrt: Einen neuen Link bitte nach dem Bestätigen des Standes senden. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                    : roundOpen && reopened
+                      ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Nur für Klassen mit gerade gültigem Link geht ein neuer Link an die neue Adresse. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                      : roundOpen
+                        ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse, die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                        : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
             }
             footer={
                 <>
@@ -110,7 +115,7 @@ function EmailDialog({
                             )
                         }
                     >
-                        {roundOpen && !reopened
+                        {roundOpen && !reopened && !held
                             ? 'Ändern und Link senden'
                             : 'Ändern'}
                     </Button>
@@ -206,6 +211,7 @@ export default function RoundClasses({
         name: string;
         status: string;
         reopened: boolean;
+        held: boolean;
         submission_due_on: string;
         links_valid_until_on: string;
     };
@@ -255,6 +261,13 @@ export default function RoundClasses({
                     Die Einschulung ist abgeschlossen. Die Angaben sind nur noch
                     lesbar.
                 </p>
+            ) : round.held ? (
+                <Alert variant="warning">
+                    Nach dem Zurückspielen einer Sicherung ist die Einschulung
+                    gesperrt. Links lassen sich widerrufen und Adressen ändern;
+                    neue Links gehen erst nach dem Bestätigen des Standes
+                    hinaus.
+                </Alert>
             ) : round.status !== 'open' ? (
                 <p>
                     Zugänge können erst versendet werden, wenn die Einschulung
@@ -332,6 +345,7 @@ export default function RoundClasses({
                                             ) : null}
                                             {canInvite &&
                                             round.status === 'open' &&
+                                            !round.held &&
                                             klass.submitted < klass.students ? (
                                                 <Button
                                                     size="sm"
@@ -371,7 +385,8 @@ export default function RoundClasses({
                                                                 variant="outline"
                                                                 disabled={
                                                                     round.status !==
-                                                                    'open'
+                                                                        'open' ||
+                                                                    round.held
                                                                 }
                                                                 onClick={() =>
                                                                     setPending({
@@ -448,6 +463,7 @@ export default function RoundClasses({
                 teacher={editingEmail}
                 roundOpen={round.status === 'open'}
                 reopened={round.reopened}
+                held={round.held}
                 onClose={() => setEditingEmail(null)}
             />
             <DeadlineDialog

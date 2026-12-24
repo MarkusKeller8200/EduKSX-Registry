@@ -10,6 +10,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Transition\Export\EscolaImportFile;
+use App\Transition\RestoreHold;
 use EduKSX\Core\Access\AccessAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -123,6 +124,17 @@ final class EscolaImportFileTest extends TestCase
         }
 
         return $rows;
+    }
+
+    /** Unbestätigter Stand nach dem Zurückspielen einer Sicherung geht nicht hinaus (Auflage 1534). */
+    public function test_keine_datei_waehrend_der_sperre(): void
+    {
+        $this->round->forceFill(['status' => 'open'])->save();
+        $this->signIn('admin');
+        $this->get($this->url('escola'))->assertOk();
+        RestoreHold::hold();
+        $this->get($this->url('escola'))->assertStatus(409);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
     }
 
     public function test_spaltenzahl_der_beiden_formate(): void

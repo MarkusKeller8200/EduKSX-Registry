@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Grenzen für das Schuljahr beim Eröffnen (#510, KONZEPT-IDENT UT15):** Eine Einschulung lässt sich nur eröffnen, wenn ihr Schuljahr noch nicht
+  begonnen hat und höchstens zwei Jahre nach dem laufenden Kalenderjahr beginnt; EduKSX-Ident weist andere ab.
+- **Zugänge nach dem Zurückspielen einer Sicherung gesperrt (#510, Auflage 1516):** Gemeinden, Klassenlehrpersonen und Eltern haben keinen Zugang
+  zu offenen Einschulungen, bis die Schulverwaltung den Stand bei der Einschulung bestätigt oder abschliesst. Seither beendete Zugänge leben so nicht
+  still wieder auf. So lange gehen keine Mails zur Einschulung hinaus, auch keine alten Aufträge aus der Sicherung, und EduKSX-Ident erhält keinen
+  unbestätigten offenen Stand. Die Einschulung zeigt den Stand der Sicherung und was zu prüfen ist; den Vermerk «kein Elternzugang» kann nun auch die
+  Verwaltung setzen. Nach `pg_restore` neuer Schritt `registry:einschulungen-nach-wiederherstellung` ([DEPLOY.md](DEPLOY.md)). Migration
+  `2026_12_24_000800`.
 - **Übertritt eröffnen und abschliessen mit eigenem Recht, Zugänge aus EduKSX-Ident an den Übertritt gebunden (#510 Paket 5, KONZEPT-IDENT UT2, UT4,
   UT8):** Neues Recht `transition_rounds.open_close` für Leitung der Schülerverwaltung und Sekretariat, auch für das Wiederöffnen. Funktionen einer
   Primarschulgemeinde aus Ident gelten nur noch mit der Kennung des offenen Übertritts und der Gemeinde darin, nicht mehr mit der Plattform-ID.

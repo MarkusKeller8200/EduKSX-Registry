@@ -13,6 +13,7 @@ use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -124,6 +125,7 @@ final class ParentDecisionMail
     public function send(TransitionStudent $student, string $document, array $guardianIds): array
     {
         $this->assertAvailable($student, $document);
+        RoundLock::assertNotHeld($student->round, 'parent_mail');
         $request = self::find($student, $document);
         if ($request === null) {
             throw ValidationException::withMessages(['parent_mail' => 'Bitte zuerst den Wunsch der Eltern vermerken.']);

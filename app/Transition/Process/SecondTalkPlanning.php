@@ -174,6 +174,7 @@ final class SecondTalkPlanning
     public function notify(TransitionStudent $student): array
     {
         RoundLock::assertWritable($student->round, 'plan');
+        RoundLock::assertNotHeld($student->round, 'plan');
         try {
             $result = DB::transaction(function () use ($student): array {
                 $fresh = $this->lockStudent($student);
@@ -238,6 +239,7 @@ final class SecondTalkPlanning
     public function notifyPending(TransitionRound $round): array
     {
         RoundLock::assertWritable($round, 'plan');
+        RoundLock::assertNotHeld($round, 'plan');
         $totals = ['plans' => 0, 'recipients' => 0, 'skipped' => 0, 'failed' => 0];
         foreach (self::students($round) as $student) {
             $plan = $student->secondTalkPlan;

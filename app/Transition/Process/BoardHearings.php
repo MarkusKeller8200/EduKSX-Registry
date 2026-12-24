@@ -7,6 +7,7 @@ use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -156,6 +157,7 @@ final class BoardHearings
      */
     public function invite(TransitionStudent $student): array
     {
+        RoundLock::assertNotHeld($student->round, 'hearing');
         try {
             $result = DB::transaction(function () use ($student): array {
                 $fresh = $this->lockStudent($student);

@@ -28,8 +28,11 @@ use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\RestoreHold;
+use Carbon\CarbonInterface;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Events\PlatformEventReceived;
@@ -215,6 +218,7 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         ErasureRegister::onApply(AccountDeletion::REGISTER_KIND, AccountDeletion::reapply(...));   // #436
+        BackupRestore::after('registry-einschulungen', fn (CarbonInterface $backupAt) => Organization::eachTenant(fn () => RestoreHold::hold($backupAt)));   // #510, Auflage 1516
 
         // Anmeldung mit EduKSX-Ident, Sperren und Löschungen von dort (#430)
         IdentConnection::register();

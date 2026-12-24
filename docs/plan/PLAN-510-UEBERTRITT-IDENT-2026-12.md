@@ -47,7 +47,7 @@ unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der
 | 3 | Stand zusammenstellen und fortlaufend nummerieren; Anzeige «Abschluss in Ident steht noch aus» bei der Einschulung und unter Administration › System; Schalter und Sperre. Versendet wird erst mit Paket 4 | 2, 3, 8, 10 | 2 | Im Test |
 | 4 | Meldung von Server zu Server mit dem Dienst-Token der Instanz (IA11) und eigenem Scope, festes Ziel, nur TLS; Antwort gegen das Schema prüfen, nie als Text speichern; Wiederholung, täglicher Abgleich | 3, 8, 10 | 3, EduKSX-Architektur #427; Gesamttest mit EduKSX-Ident #37 | Im Test gegen einen Ersatz; Gesamttest offen, der Endpunkt in Ident fehlt noch |
 | 5 | Neues Recht zum Eröffnen und Abschliessen; Token aus Ident gilt nur für den offenen Übertritt, den es nennt | 4, 8 | E3, Manifest, #427 | Im Test gegen einen Ersatz; Gesamttest mit EduKSX-Ident #37 offen |
-| 6 | Fall B: Einladung der Leitung, Vorschläge, Bestätigung je Person (Abschnitt 5). Rolle für abgebende Lehrpersonen und Sperre gegen doppelten Zugang für dieselbe Person und Klasse, in beide Richtungen, auch beim Versand eines Links | 6, 9, 12 | 5, EduKSX-Ident #37 samt UT12, Manifest | Offen |
+| 6 | Fall B: Einladung der Leitung, Vorschläge, Bestätigung je Person (Abschnitt 5). Rolle für abgebende Lehrpersonen und Sperre gegen doppelten Zugang für dieselbe Person und Klasse, in beide Richtungen, auch beim Versand eines Links | 6, 9, 12 | 5, EduKSX-Ident #37 samt UT12, Weg der Bestätigung nach UT14, IA13 (EduKSX-Architektur #439, beschlossen 24.12.2026): Auswahl nur für Personen mit Rechteverwaltung in einer Sitzung über Ident, Manifest | Offen |
 | 7 | Fall A: Vorschlag aus bestehenden Zuweisungen, Liste bestätigen mit Abwählen | 5, 9, 12 | E4, 6 | Offen |
 | 8 | Fall C: eigener Plan vor dem Bau. Die Kennung ist ein Pseudonym und gilt als Personendatum: zufällig, nicht ableitbar, nie wiederverwendet; nie in der Meldung nach UT2, in Fehlermeldungen, Adressen oder allgemeinen Protokollen; Zuordnung zum Kind nur in der Registry, mit Zweck, Frist und Auskunft; die Zuweisung sehen nur die Rechteverwaltung und die Person selbst. Empfehlung an #427: eigener Geltungsbereich statt `transition_class` | 7 | #427, Prüfung nach UT13 | Offen |
 
@@ -92,7 +92,7 @@ unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der
 | Abschluss nicht bestätigt | Wiederholen mit wachsendem Abstand ohne Ende, Hinweis bei der Einschulung und unter System | Im Test (Pakete 3 und 4) |
 | Ident meldet neueren Stand | Nummer anheben, neu melden; ein Abschluss bei Ident gilt; Hinweis bei der Einschulung | Im Test gegen einen Ersatz (Pakete 4 und 5) |
 | Schalter wird ausgeschaltet | Neue Übertritte werden nicht mehr gemeldet. Schon gemeldete bleiben bis zum bestätigten Abschluss auf dem Stand, auch mit geänderten Klassen und Gemeinden: Nur so enden Zuweisungen in Ident | Im Test (Pakete 3 und 4) |
-| Sicherung zurückgespielt | Zugänge zum Übertritt bleiben gesperrt, bis die Schulverwaltung den Stand bestätigt; verfallene Vorschläge werden vorher gelöscht | Offen |
+| Sicherung zurückgespielt | Zugänge zum Übertritt bleiben gesperrt, bis die Schulverwaltung den Stand bestätigt; verfallene Vorschläge werden vorher gelöscht | Sperre Im Test (Auflage 1516); Vorschläge Offen (Paket 6) |
 | Einschulung gelöscht | Der Übertritt wird vorher abgeschlossen und bis zur Bestätigung gemeldet; ohne diesen Schritt holt es der tägliche Lauf nach | Im Test (Paket 3); heute löscht nichts eine Einschulung endgültig |
 
 ## 7. Tests

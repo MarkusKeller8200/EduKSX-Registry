@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\ParentAccess;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 /**
  * Elternzugänge einer Einschulung für die Verwaltung (#224 E1c, O7): Stand je Zugang, Entsperren (nur die Verwaltung),
- * Widerrufen und Entfernen des Vermerks «kein Elternzugang» (nur die Verwaltung, Auflage 755). Recht parent_access.write (Sekretariat, Administration; Auflage 742), Aktionen mit frischem zweitem
+ * Widerrufen, Setzen des Vermerks «kein Elternzugang» und sein Entfernen (nur die Verwaltung, Auflage 755). Recht parent_access.write (Sekretariat, Administration; Auflage 742), Aktionen mit frischem zweitem
  * Faktor (Route). Need-to-know: Klasse, Name des Kindes und der Person, Stand – keine Adresse, keine Hashes.
  */
 class ParentAccessController extends Controller
@@ -29,10 +30,19 @@ class ParentAccessController extends Controller
             ->sortBy(fn (ParentAccess $a): string => ($a->student->transitionClass->name ?? '').'|'.$a->student->family_name.'|'.$a->student->given_name.'|'.$a->guardian->position)
             ->values();
 
+        // Während der Sperre alle Erziehungsberechtigten: Der Vermerk kann auch bei jemandem ohne Zugang fehlen (Auflage 1536)
+        $known = $accesses->pluck('transition_guardian_id')->all();
+        $others = $round->isHeld() && ! $round->isReopened()
+            ? TransitionGuardian::query()->whereIn('transition_student_id', $students->whereNull('not_entering_at'))->whereNotIn('id', $known)
+                ->with('student.transitionClass')->get()
+                ->sortBy(fn (TransitionGuardian $g): string => ($g->student->transitionClass->name ?? '').'|'.$g->student->family_name.'|'.$g->student->given_name.'|'.$g->position)->values()
+            : collect();
+
         return Inertia::render('verwaltung/runden/elternzugaenge', [
-            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
+            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'held' => $round->isHeld(), 'reopened' => $round->isReopened()],
             'accesses' => $accesses->map(fn (ParentAccess $access): array => [
                 'id' => $access->id,
+                'guardian_id' => $access->transition_guardian_id,
                 'class_name' => $access->student->transitionClass->name ?? '–',
                 'student' => trim($access->student->family_name.' '.$access->student->given_name),
                 'person' => trim(($access->guardian->first_name ?? '').' '.$access->guardian->last_name),
@@ -40,6 +50,12 @@ class ParentAccessController extends Controller
                 'failed_attempts' => $access->failed_attempts,
                 'revoked' => $access->revoked_at !== null,
             ] + ParentAccessService::status($access, $access->guardian))->all(),
+            'without_access' => $others->map(fn (TransitionGuardian $guardian): array => [
+                'guardian_id' => $guardian->id,
+                'class_name' => $guardian->student->transitionClass->name ?? '–',
+                'student' => trim($guardian->student->family_name.' '.$guardian->student->given_name),
+                'person' => trim(($guardian->first_name ?? '').' '.$guardian->last_name),
+            ])->all(),
         ]);
     }
 
@@ -55,6 +71,14 @@ class ParentAccessController extends Controller
         $accesses->revoke($access, self::actor($request));
 
         return back()->with('status', 'Zugang widerrufen. Link und Code gelten nicht mehr.');
+    }
+
+    /** Vermerk «kein Elternzugang» setzen, auch während der Sperre nach dem Zurückspielen einer Sicherung (Auflage 1536). */
+    public function denyAccess(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
+    {
+        $accesses->setNoAccess($guardian, true, self::actor($request));
+
+        return back()->with('status', '«Kein Elternzugang» vermerkt. Link und Code gelten nicht mehr.');
     }
 
     /** Vermerk «kein Elternzugang» entfernen: nur die Verwaltung, nicht die Klassenlehrperson (Auflage 755, #343). */

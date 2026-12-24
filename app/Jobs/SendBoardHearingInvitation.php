@@ -60,6 +60,11 @@ final class SendBoardHearingInvitation implements ShouldQueue
 
             return;
         }
+        if ($student->round->isHeld()) {
+            $this->skip('round_held');   // Auftrag aus einer zurückgespielten Sicherung (Auflage 1534)
+
+            return;
+        }
         $email = $this->address($hearing);
         if ($email === null) {
             $this->skip('recipient');
@@ -108,7 +113,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
     private function student(BoardHearing $hearing): ?TransitionStudent
     {
         /** @var TransitionStudent|null $student */
-        $student = TransitionStudent::query()->inOrganization($this->organizationId)->with(['placementDecisions', 'transitionClass.school'])
+        $student = TransitionStudent::query()->inOrganization($this->organizationId)->with(['round', 'placementDecisions', 'transitionClass.school'])
             ->find($hearing->transition_student_id);
 
         return $student;

@@ -86,6 +86,7 @@ class TransitionClassController extends Controller
         return Inertia::render('verwaltung/runden/klassen', [
             'round' => [
                 'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'reopened' => $round->isReopened(),
+                'held' => $round->isHeld(),
                 'submission_due_on' => $round->submission_due_on->toDateString(),
                 'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
             ],
@@ -213,7 +214,7 @@ class TransitionClassController extends Controller
 
         return back()->with('status', $sent > 0
             ? 'Adresse geändert. Frühere Links gelten nicht mehr; ein neuer Link ging an '.$teacher->email.'.'
-            : 'Adresse geändert. Frühere Links gelten nicht mehr.');
+            : 'Adresse geändert. Frühere Links gelten nicht mehr.'.($round->isHeld() ? ' Neue Links bitte nach dem Bestätigen des Standes senden.' : ''));
     }
 
     /** Frist einer Klasse verlängern oder zurücksetzen (H1, #21). Recht transition_rounds.write. */

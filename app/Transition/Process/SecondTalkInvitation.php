@@ -171,6 +171,7 @@ final class SecondTalkInvitation
         $student->loadMissing(['round', 'guardians']);
         // abgeschlossene Einschulung: keine Mails mehr an Eltern (das PDF bleibt lesbar)
         RoundLock::assertWritable($student->round, 'invitation');
+        RoundLock::assertNotHeld($student->round, 'invitation');
         $plan = self::plan($student);
         $all = self::recipients($student);
         if ($all->isEmpty()) {

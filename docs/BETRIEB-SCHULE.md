@@ -139,6 +139,20 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
   (gelöschte IDs: Sicherheitsprotokoll `career.learner_deleted`, Auflage 979);
 - **nach jeder Wiederherstellung vor dem Start alle Sitzungen beenden**, `registry:sitzungen-beenden` (Befehl in `DEPLOY.md`): Der
   Abzug enthält auch Sitzungen, die seither beendet wurden;
+- **nach jeder Wiederherstellung vor dem Start** `registry:einschulungen-nach-wiederherstellung` (#510, Auflage 1516): Zugänge von Gemeinden,
+  Klassenlehrpersonen und Eltern zu offenen Einschulungen bleiben zu, und es gehen keine Mails zur Einschulung hinaus. Mit `--sicherung=` den
+  Zeitpunkt der Sicherung angeben; die Schule sieht ihn. Der Befehl gilt für alle Schulen der Instanz;
+- **Abzug vor dem Zurückspielen** (Auflage 1535): Kaputte Daten nicht einfach überschreiben, sondern zuerst verschlüsselt sichern. Ist er lesbar,
+  gibt der Betrieb der Schulverwaltung daraus eine Liste, was seit der Sicherung beendet wurde: Ereignisse im Sicherheitsprotokoll zu Links,
+  Elternzugängen, Freigaben, Vermerken, Konten und Abschlüssen, nur mit IDs und Zeitpunkt, auf geschütztem Weg. Ist er nicht lesbar, sagt er das der
+  Schule. Den Abzug löschen, sobald alle Einschulungen bestätigt sind, spätestens nach 30 Tagen (Dauer ZU PRÜFEN), und das Datum festhalten;
+- **die Schulverwaltung prüft je Einschulung**, bevor sie «Stand bestätigen» wählt (Auflage 1536), und trägt nach, was fehlt: widerrufene Links und
+  geänderte Adressen der Klassenlehrpersonen (neue Links erst nach dem Bestätigen senden), widerrufene Elternzugänge und Vermerke «kein
+  Elternzugang» (Seite Elternzugänge), Vermerke «keine Zustellung» und «nicht eintretend» bei den Kindern, gesperrte Konten der
+  Primar-Verwaltungen. Eine Freigabe an eine Gemeinde endet nur mit dem Abschluss oder der Sperre des Kontos. War die Einschulung schon
+  abgeschlossen, schliesst sie erneut ab. Einladungen, deren Mail in der Sicherung noch wartete, sind verworfen: nach dem Bestätigen mit «Neu
+  senden» ersetzen. Die IDs in der Liste des Betriebs ordnet er über den Abzug Klasse und Person zu, auf geschütztem Weg. Digitale Unterschriften, die beim Dienst laufen, laufen weiter und
+  werden nicht zurückgezogen; noch nicht versendete Aufträge scheitern während der Sperre und sind danach neu zu senden;
 - **nach jeder Wiederherstellung mit eingeschalteter Anmeldung über EduKSX-Ident** (#430, Auflage 1306): die Instanz
   geschlossen halten, bis Sperren, gemeldete Löschungen und gelöste Verknüpfungen seit der Sicherung von Hand
   nachgezogen sind (Benutzer › sperren; Grundlage ist die Liste der Konten in Ident). Vor dem Start

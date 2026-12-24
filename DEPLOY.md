@@ -830,10 +830,14 @@ docker compose exec -T app php artisan up
 ```bash
 cd /docker/<instanz>
 docker compose stop app worker scheduler
+# Auflage 1535: nur weiterfahren, wenn dieser Schritt ohne Fehler endet (bei unlesbarer Datenbank bewusst entscheiden und der Schule melden).
+# Abzug des heutigen Stands, damit seither beendete Zugänge feststellbar bleiben; danach fristgerecht löschen (docs/BETRIEB-SCHULE.md § 6)
+(set -o pipefail; umask 077; docker compose exec -T db pg_dump -Fc -U registry registry | age -r <oeffentlicher-schluessel> > <vorher>.dump.age) && echo "Abzug in Ordnung"
 docker compose exec -T db pg_restore --clean --if-exists --no-owner -U registry -d registry < <abzug>.dump
 docker compose run --rm --entrypoint php app artisan migrate --force
 docker compose run --rm --entrypoint php app artisan registry:sitzungen-beenden --ausfuehren --grund="<Geschäftsnummer>"   # der Abzug enthält alte Sitzungen
 docker compose run --rm --entrypoint php app artisan registry:ident-nach-wiederherstellung   # Auflage 1413: Anmeldung über Ident erst nach einem Abgleich
+docker compose run --rm --entrypoint php app artisan registry:einschulungen-nach-wiederherstellung --sicherung="<JJJJ-MM-TT HH:MM>"   # Auflage 1516: Zugänge zu, bis die Schule den Stand bestätigt; gilt für alle Schulen der Instanz
 # mit Anmeldung über Ident: Instanz geschlossen halten, bis der Abgleich von Hand nach docs/BETRIEB-SCHULE.md § 6 erledigt ist
 docker compose up -d
 docker compose exec -T app php artisan registry:loeschfristen     # Auflage 920: Löschfristen sofort anwenden

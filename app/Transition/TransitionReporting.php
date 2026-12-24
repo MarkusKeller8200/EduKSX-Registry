@@ -101,7 +101,8 @@ final class TransitionReporting
     /** Hat Ident den Übertritt abgeschlossen, während die Einschulung hier noch offen ist (UT8)? */
     public static function closedInIdentOnly(TransitionRound $round): bool
     {
-        return $round->isAccessible() && ! $round->isReopened()
+        // auch während der Sperre nach dem Zurückspielen: Der Hinweis hilft beim Bestätigen des Standes
+        return ($round->isAccessible() || $round->isHeld()) && ! $round->isReopened()
             && TransitionScope::query()->where('transition_round_id', $round->id)->where('state', TransitionScope::CLOSED)->exists();
     }
 

@@ -45,7 +45,7 @@ final class InviteTeachers extends BaseStep
 
     public function link(RoundSnapshot $snapshot): ?array
     {
-        if ($snapshot->can('invitations.write') && ! $snapshot->closed()) {
+        if ($snapshot->can('invitations.write') && ! $snapshot->closed() && ! $snapshot->round->isHeld()) {
             return ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/pruefliste#sammelversand', 'label' => 'Einladungen gesammelt versenden'];
         }
 

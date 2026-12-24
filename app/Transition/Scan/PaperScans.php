@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\Gate;
  */
 final class PaperScans
 {
+    /** Recht für alte Formulare, auf denen die AHV-Nummer stehen kann (#446, Auflage 1350) */
+    public const SOCIAL_SECURITY_NUMBER = 'transition_students.read_ahv_sensitive';
+
     /**
      * Scan ablegen (ersetzt einen bestehenden).
      *
@@ -45,6 +48,7 @@ final class PaperScans
                 'document' => $code->document,
                 'document_code_id' => $code->id,
                 'pages' => count($jpegs),
+                'may_show_social_security_number' => $code->may_show_social_security_number,
                 'uploaded_by_id' => $user->id,
                 'delete_after' => self::deleteAfter($student, $code->document),
             ]);
@@ -126,9 +130,10 @@ final class PaperScans
     }
 
     /**
-     * Gespeicherte Scans eines Kindes, die die Person ansehen darf (Seite des Kindes).
+     * Gespeicherte Scans eines Kindes, die die Person ansehen darf (Seite des Kindes). Ohne `url`: altes Formular, auf dem die
+     * AHV-Nummer stehen kann, und kein Recht auf sie (Auflage 1350).
      *
-     * @return list<array{document: string, label: string, pages: int, stored_on: string|null, delete_after: string, url: string}>
+     * @return list<array{document: string, label: string, pages: int, stored_on: string|null, delete_after: string, url: string|null}>
      */
     public static function forStudent(User $user, TransitionStudent $student): array
     {
@@ -145,11 +150,20 @@ final class PaperScans
                 'pages' => $row->pages,
                 'stored_on' => $row->created_at?->toDateString(),
                 'delete_after' => $row->delete_after->toDateString(),
-                'url' => '/verwaltung/kinder/'.$student->id.'/scan/'.$row->document.'.pdf',
+                'url' => $row->mayShowSocialSecurityNumber() && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
+                    ? null
+                    : '/verwaltung/kinder/'.$student->id.'/scan/'.$row->document.'.pdf',
             ];
         }
 
         return $scans;
+    }
+
+    /** Fehlt der Person in der Auskunft die Kopie eines alten Formulars, weil darauf die AHV-Nummer stehen kann (Auflage 1529)? */
+    public static function oldFormWithheld(User $user, TransitionStudent $student): bool
+    {
+        return AccountRights::has($user, 'placement_decisions.read_sensitive') && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
+            && PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->where('document', DocumentCodes::FORM)->first()?->mayShowSocialSecurityNumber() === true;
     }
 
     /** Liegt für Kind und Dokument ein Scan vor? */

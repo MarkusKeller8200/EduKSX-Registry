@@ -9,6 +9,8 @@
 
 > 2026-12-24: Versand der Meldung zum Übertritt an EduKSX-Ident mit Wiederholung und täglichem Abgleich (#510 Paket 4, KONZEPT-IDENT §3d). Eine Migration; noch nicht einschaltbar, mit echtem Ident nicht erprobt. Status: Im Test.
 >
+> 2026-12-24: Alte eingescannte Formulare, auf denen die AHV-Nummer stehen kann, und ihre Kopien in der Auskunft nur mit dem Recht auf die AHV-Nummer (#446, Auflage 1350). Eine Migration. Status: Im Test.
+>
 > 2026-12-24: Stand des Übertritts für EduKSX-Ident zusammengestellt, ausstehender Abschluss angezeigt (#510 Paket 3, KONZEPT-IDENT §3d). Eine Migration; Schalter ohne Wirkung, versendet wird noch nichts. Status: Im Test.
 >
 > 2026-12-24: Laufende digitale Unterschriften werden mit dem Abschluss der Einschulung bzw. dem Beginn des Sek-Schuljahres zurückgezogen, danach wird nichts mehr zur Unterschrift gesendet (#513, Auflagen 1519, 1527, 1528). Eine Migration; mit echtem Deepsign nicht erprobt. Status: Im Test.

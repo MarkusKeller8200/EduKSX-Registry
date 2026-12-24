@@ -15,6 +15,7 @@ use App\Transition\Process\NotEnteringService;
 use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
 use App\Transition\Scan\ScanPdf;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -318,6 +319,60 @@ final class PaperScanTest extends TestCase
         // Schulleitung: Rückseite mit K4-Recht
         $this->signIn('school_head');
         $this->get('/verwaltung/kinder/'.$student->id.'/scan/rueckseite.pdf')->assertOk();
+    }
+
+    /** Altes Formular, auf dem die AHV-Nummer stehen kann (#446, Auflage 1350): Einsicht wie bei der AHV-Nummer selbst. */
+    public function test_altes_formular_nur_mit_recht_auf_die_ahv_nummer(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->formBytes($student);
+        // vor dem Update gedrucktes Blatt, erst jetzt eingescannt: Der Code trägt den Vermerk
+        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        $this->signIn('admin');
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
+        $this->assertTrue(PaperScan::query()->sole()->may_show_social_security_number);
+
+        $url = '/verwaltung/kinder/'.$student->id;
+        foreach (['admin', 'school_head'] as $role) {
+            $this->signIn($role);
+            $this->get($url.'/scan/formular.pdf')->assertForbidden();
+            $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->has('scans', 1)->where('scans.0.url', null));
+        }
+        // das Sekretariat darf die AHV-Nummer lesen, den Scan mit der Zuteilung aber weiterhin nicht
+        $this->signIn('secretariat');
+        $this->get($url.'/scan/formular.pdf')->assertNotFound();
+        $this->assertDatabaseMissing('security_events', ['action' => 'paper_scans.read']);
+        $this->assertDatabaseMissing('security_events', ['action' => 'social_security_numbers.read']);
+        // nur der Code trägt den Vermerk (Scan von früherem Code nach einem Rückweg): gleich geschützt
+        PaperScan::query()->update(['may_show_social_security_number' => false]);
+        $this->signIn('admin');
+        $this->get($url.'/scan/formular.pdf')->assertForbidden();
+
+        config(['eduksx.access.roles.school_head' => [...(array) config('eduksx.access.roles.school_head'), 'transition_students.read_ahv_sensitive']]);
+        $this->signIn('school_head');
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('scans.0.url', $url.'/scan/formular.pdf'));
+        $this->get($url.'/scan/formular.pdf')->assertOk();
+        $this->assertDatabaseHas('security_events', ['action' => 'social_security_numbers.read']);
+    }
+
+    /** Das Update kennzeichnet vorhandene Formulare und Codes, andere Blätter nicht. */
+    public function test_update_kennzeichnet_vorhandene_formulare(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->formBytes($student);
+        app(FormPdf::class)->specialNeedsBytes($student);
+        foreach (['formular', 'ze1'] as $document) {
+            $scan = new PaperScan(['transition_student_id' => $student->id, 'document' => $document, 'pages' => 1, 'delete_after' => now()->addYear()]);
+            $scan->setPdf('%PDF-1.4 erfunden');
+            $scan->save();
+        }
+        /** @var Migration $migration */
+        $migration = require database_path('migrations/2026_12_24_000700_add_may_show_social_security_number_to_paper_scans.php');
+        $migration->down();
+        $migration->up();
+        $this->assertSame(['formular'], PaperScan::query()->where('may_show_social_security_number', true)->pluck('document')->all());
+        $this->assertSame(['formular'], DocumentCodeModel::query()->where('may_show_social_security_number', true)->pluck('document')->all());
     }
 
     public function test_wiederoeffnen_nicht_eintretend_und_loeschfrist_loeschen_scans(): void

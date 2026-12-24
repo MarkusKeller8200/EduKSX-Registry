@@ -859,6 +859,33 @@ final class SubjectAccessTest extends TestCase
         $this->assertContains(SubjectAccessReport::COPIES_FORM_OMITTED, $json['notices']);
     }
 
+    /** Altes Formular, auf dem die AHV-Nummer stehen kann: Kopie nur mit dem Recht auf sie, sonst ein Vermerk (#446, Auflage 1350). */
+    public function test_kopie_eines_alten_formulars_nur_mit_recht_auf_die_ahv_nummer(): void
+    {
+        $this->storeCopies();
+        PaperScan::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        $scan = 'Kopien/scan-formular-'.now()->setTimezone('Europe/Zurich')->format('Y-m-d').'.pdf';
+        $export = fn (): array => MemoryZipTest::unzip((string) $this->post($this->url(), $this->valid(['copies' => '1', 'copies_confirmed' => '1']))->assertOk()->getContent());
+
+        $this->signInWithSubjectAccess('school_head');
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('copies.old_form_omitted', true));
+        $files = $export();
+        $this->assertArrayNotHasKey($scan, $files);
+        $this->assertCount(4, $files);   // Auskunft, zweimal Rückseite, signiertes Formular (nie mit AHV-Nummer, Auflage 148)
+        $json = (string) $files['auskunft-kind-DS-2027-17-'.now()->format('Y-m-d').'.json'];
+        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertContains(SubjectAccessReport::COPIES_OLD_FORM_OMITTED, $data['notices']);
+        $this->assertDatabaseMissing('security_events', ['action' => 'social_security_numbers.read']);
+        $entry = collect($data['categories'])->firstWhere('key', 'scans')['entries'][0];
+        $this->assertContains(['label' => 'Kopie', 'value' => SubjectAccessReport::COPY_SOCIAL_SECURITY_NUMBER], $entry);
+
+        config(['eduksx.access.roles.school_head' => [...(array) config('eduksx.access.roles.school_head'), 'transition_students.read_ahv_sensitive']]);
+        $this->signInWithSubjectAccess('school_head');
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('copies.old_form_omitted', false));
+        $this->assertArrayHasKey($scan, $export());
+        $this->assertDatabaseHas('security_events', ['action' => 'social_security_numbers.read']);
+    }
+
     /** RS7 (1419, 1425): Sprache und Herkunft stehen je in ihrer Gruppe; ohne Recht fehlen sie, und die Auskunft nennt das. */
     public function test_sprache_und_herkunft_je_gruppe_nur_mit_recht(): void
     {

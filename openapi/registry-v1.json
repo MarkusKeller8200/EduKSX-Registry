@@ -1044,7 +1044,7 @@
                     "Stand"
                 ],
                 "summary": "Übertrittsformular als PDF",
-                "description": "Vorderseite des Formulars (Overlay auf die Vorlage, U26). Nur abgeschlossene Formulare, sonst 404 (Auflage 26). AHV-Nummer nur mit `transition_students.read_ahv_sensitive`, erweiterte Personalien nur mit `transition_students.read_personal`.",
+                "description": "Vorderseite des Formulars (Overlay auf die Vorlage, U26). Nur abgeschlossene Formulare, sonst 404 (Auflage 26). Die AHV-Nummer steht nie im Formular (Auflage 1423), erweiterte Personalien nur mit `transition_students.read_personal`.",
                 "security": [
                     {
                         "oidc": []
@@ -1052,10 +1052,6 @@
                 ],
                 "x-eduksx-ability": "placement_decisions.read_sensitive",
                 "x-registry-additional-abilities": [
-                    {
-                        "ability": "transition_students.read_ahv_sensitive",
-                        "when": "AHV-Nummer im PDF (K3)"
-                    },
                     {
                         "ability": "transition_students.read_personal",
                         "when": "erweiterte Personalien im PDF (K2)"

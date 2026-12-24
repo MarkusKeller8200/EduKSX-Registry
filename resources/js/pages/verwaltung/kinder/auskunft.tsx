@@ -26,7 +26,13 @@ type Props = {
     not_included: string[];
     handling: string;
     /** Kopien der Scans und signierten PDF (#259, Auflagen 1005–1011) */
-    copies: { special_omitted: boolean; max_mb: number; notice: string };
+    copies: {
+        special_omitted: boolean;
+        /** alter Scan mit möglicher AHV-Nummer fehlt (#446) */
+        old_form_omitted: boolean;
+        max_mb: number;
+        notice: string;
+    };
     csrf_token: string;
     /** Eingaben nach einem Prüffehler (#262) */
     old?: Partial<
@@ -278,6 +284,9 @@ export default function SubjectAccess({
                                 {copies.notice}
                                 {copies.special_omitted
                                     ? ' Kopien der Rückseite sind nicht enthalten – separat durch eine berechtigte Person.'
+                                    : null}
+                                {copies.old_form_omitted
+                                    ? ' Der Scan des Formulars ist nicht enthalten, weil darauf die AHV-Nummer stehen kann – auf Anfrage ab dem Original auf Papier.'
                                     : null}
                             </Alert>
                             <Checkbox

@@ -18,6 +18,9 @@ use Illuminate\Support\Str;
  */
 final class TransitionScopes
 {
+    /** Ein neuer Stand geht sofort hinaus; frühere Fehlversuche zählen nicht. */
+    private const FRESH = ['attempts' => 0, 'next_attempt_at' => null, 'last_error' => null];
+
     /** Beim Eröffnen, in der Transaktion der Einschulung. */
     public static function open(TransitionRound $round): TransitionScope
     {
@@ -46,7 +49,7 @@ final class TransitionScopes
                 return;
             }
             if (self::align($scope, $roundId) || $removed) {
-                $scope->forceFill(['sequence' => $scope->sequence + 1])->save();
+                $scope->forceFill(['sequence' => $scope->sequence + 1] + self::FRESH)->save();
             }
         });
     }
@@ -79,7 +82,7 @@ final class TransitionScopes
         $scope->forceFill([
             'state' => TransitionScope::CLOSED, 'closed_at' => now(), 'sequence' => $scope->sequence + 1,
             'final_report' => $scope->reported_at !== null ? TransitionReporting::references($scope) : null,
-        ])->save();
+        ] + self::FRESH)->save();
         TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->delete();
         TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->delete();
     }

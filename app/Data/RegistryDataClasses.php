@@ -191,6 +191,9 @@ final class RegistryDataClasses
                 'confirmed_sequence' => self::I,
                 'confirmed_at' => self::I,
                 'final_report' => self::I,
+                'attempts' => self::I,
+                'next_attempt_at' => self::I,
+                'last_error' => self::I,
             ],
             'transition_scope_municipalities' => $standard + [
                 'transition_scope_id' => self::I,

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Meldung zum Übertritt an EduKSX-Ident (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8): was gemeldet würde, was Ident bestätigt hat und was
- * noch aussteht. Versendet wird erst mit Paket 4. Mit echten Daten gesperrt (UT13, Auflage 1510); der Schalter wirkt erst, wenn Tokens an den
+ * noch aussteht. Versand: TransitionDelivery. Mit echten Daten gesperrt (UT13, Auflage 1510); der Schalter wirkt erst, wenn Tokens an den
  * Übertritt gebunden sind (Paket 5, Auflage 1511), bis dahin nur in automatischen Tests.
  */
 final class TransitionReporting
@@ -131,7 +131,7 @@ final class TransitionReporting
             if ($locked === null || $locked->reported_at === null || $sequence > $locked->sequence || $sequence <= (int) $locked->confirmed_sequence) {
                 return;
             }
-            $locked->forceFill(['confirmed_sequence' => $sequence, 'confirmed_at' => now()])->save();
+            $locked->forceFill(['confirmed_sequence' => $sequence, 'confirmed_at' => now(), 'attempts' => 0, 'next_attempt_at' => null, 'last_error' => null])->save();
         });
         $scope->refresh();
     }
@@ -151,7 +151,7 @@ final class TransitionReporting
             ->each(TransitionScopes::closeScope(...));
 
         return DB::transaction(fn (): array => [
-            'reports' => $done()->whereNotNull('final_report')->toBase()->update(['final_report' => null, 'updated_at' => now()]),
+            'reports' => $done()->whereNotNull('final_report')->toBase()->update(['final_report' => null, 'last_error' => null, 'updated_at' => now()]),
             'scopes' => $done()->whereNull('transition_round_id')->toBase()->delete()
                 + TransitionScope::query()->whereNull('transition_round_id')->whereNull('reported_at')->toBase()->delete(),
         ]);
@@ -170,7 +170,7 @@ final class TransitionReporting
             $late = $closed()->where('closed_at', '<=', Carbon::now()->subDays(self::OVERDUE_DAYS))->exists();
             $text = "Abschlüsse, die EduKSX-Ident noch nicht bestätigt hat: {$waiting}. Über EduKSX-Ident gibt es in der Registry trotzdem keinen Zugang mehr."
                 .($late ? ' Mindestens einer steht seit mehr als '.self::OVERDUE_DAYS.' Tagen aus; bitte dem Betrieb melden.' : '')
-                .(self::allowed() ? '' : ' Zurzeit gehen keine Meldungen hinaus.');
+                .(self::allowed() ? self::reason() : ' Zurzeit gehen keine Meldungen hinaus.');
 
             return ['status' => $late || ! self::allowed() ? 'error' : 'warning', 'text' => $text];
         }
@@ -182,8 +182,21 @@ final class TransitionReporting
                 ? 'Eingeschaltet, aber noch nicht verfügbar: Es wird nichts gemeldet (REGISTRY_IDENT_TRANSITIONS).'
                 : 'Eingeschaltet, aber mit echten Daten gesperrt, bis die rechtliche Prüfung vorliegt: Es wird nichts gemeldet (REGISTRY_IDENT_TRANSITIONS).'];
         }
+        if (! IdentTransitionClient::configured()) {
+            return ['status' => 'error', 'text' => 'Unvollständig eingerichtet: Adresse und eigenes Token prüfen (EDUKSX_IDENT_URL, EDUKSX_IDENT_TRANSITIONS_TOKEN).'];
+        }
         $open = self::pending()->count();
+        $reason = self::reason();
 
-        return ['status' => 'ok', 'text' => 'eingeschaltet'.($open > 0 ? "; noch nicht bestätigte Änderungen: {$open}" : '')];
+        return ['status' => $reason === '' ? 'ok' : 'warning', 'text' => 'eingeschaltet'.($open > 0 ? "; noch nicht bestätigte Änderungen: {$open}." : '').$reason];
+    }
+
+    /** Häufigste Ursache aus fester Liste, auch aus dem täglichen Abgleich; sonst leer. */
+    private static function reason(): string
+    {
+        $error = TransitionScope::query()->whereNotNull('last_error')->toBase()->selectRaw('last_error, count(*) as n')
+            ->groupBy('last_error')->orderByDesc('n')->orderBy('last_error')->value('last_error');
+
+        return isset(IdentTransitionClient::ERRORS[$error]) ? ' Ursache: '.IdentTransitionClient::ERRORS[$error].'.' : '';
     }
 }

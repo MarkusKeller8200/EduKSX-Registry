@@ -947,7 +947,7 @@ final class SignatureTest extends TestCase
         $stored = $this->request('form');
         $running = $this->request('special_needs');
         $admin = $this->signIn('admin');
-        // die Rückseite zählt nie mit (Auflage 1525)
+        // die Rückseite zählt nie mit (Auflage 1527)
         $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('round.running_signatures_count', 1));
         $this->fake->sign((string) $stored->provider_document_id);
@@ -1120,7 +1120,7 @@ final class SignatureTest extends TestCase
         $this->assertSame(0, SignedDocument::query()->count());
     }
 
-    /** Fertig unterschrieben, aber nicht abholbar: täglich weiter, nie aufgeben (Auflage 1526). */
+    /** Fertig unterschrieben, aber nicht abholbar: täglich weiter, nie aufgeben (Auflage 1528). */
     public function test_abholen_wird_nicht_aufgegeben(): void
     {
         config(['registry.signature.max_attempts' => 1]);
@@ -1137,7 +1137,7 @@ final class SignatureTest extends TestCase
         $this->assertSame('stored', $form->refresh()->status);
     }
 
-    /** Der Abschluss hängt nie am Dienst; Zurückziehen und Löschen folgen mit dem Abgleich, auch nach vielen Fehlern (1526). */
+    /** Der Abschluss hängt nie am Dienst; Zurückziehen und Löschen folgen mit dem Abgleich, auch nach vielen Fehlern (1528). */
     public function test_abschluss_gelingt_ohne_erreichbaren_dienst(): void
     {
         config(['registry.signature.max_attempts' => 2]);

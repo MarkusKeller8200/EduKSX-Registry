@@ -273,7 +273,8 @@ anders vermerkt):
   (`transition_scopes`) bleibt abgeschlossen. Zugang erhält nur, wer einzeln neu eingeladen wird (Gemeinde, Lehrperson); Eltern nicht.
 - **Stand für EduKSX-Ident (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8):** `TransitionReporting` stellt die Meldung zusammen (nur zufällige
   Kennungen, Schuljahr, Zustand, Nummer) und führt die zuletzt bestätigte Nummer. Ein ausstehender Abschluss steht bei der Einschulung
-  und unter Administration › System. Versendet wird erst mit Paket 4, eingeschaltet frühestens mit Paket 5.
+  und unter Administration › System. Den Versand macht `TransitionDelivery` (jede Minute, mit Wiederholung und täglichem
+  Abgleich); einschalten lässt er sich frühestens mit Paket 5.
 - **H2 Abschluss (#21):** eigene Aktion mit Bestätigung (Anzahl Kinder ohne abgeschlossenes Formular), Recht
   `transition_rounds.admin`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur

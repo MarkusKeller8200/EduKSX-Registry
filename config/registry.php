@@ -18,6 +18,8 @@ return [
     // Übertritt an EduKSX-Ident melden (#510, App\Transition\TransitionReporting): ab Werk aus, heute noch ohne Wirkung
     'ident_transitions' => [
         'enabled' => filter_var(env('REGISTRY_IDENT_TRANSITIONS', false), FILTER_VALIDATE_BOOL),
+        'url' => env('EDUKSX_IDENT_URL'),
+        'token' => env('EDUKSX_IDENT_TRANSITIONS_TOKEN'),   // eigenes Dienst-Token nur mit Scope ident:transitions.report
     ],
 
     // Funktionsadressen für Meldungen zu den Notfallkonten (#432 R21, NK5): mindestens zwei, mit Komma getrennt

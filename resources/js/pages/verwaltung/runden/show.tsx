@@ -59,7 +59,7 @@ type Round = {
     last_access_on: string;
     lock_version: number;
     open_students_count: number;
-    /** laufende digitale Unterschriften, ohne Rückseite (#513, Auflage 1525) */
+    /** laufende digitale Unterschriften, ohne Rückseite (#513, Auflage 1527) */
     running_signatures_count: number;
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;

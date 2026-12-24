@@ -835,7 +835,7 @@ final class SignatureWorkflow
 
     /**
      * Laufende Unterschriften einer Einschulung für den Dialog zum Abschluss (#513), für alle ohne die Rückseite: Ihr
-     * Stand steht ohne Leserecht auch in Zählern nicht (Auflagen 632, 1525).
+     * Stand steht ohne Leserecht auch in Zählern nicht (Auflagen 632, 1527).
      */
     public static function runningCount(TransitionRound $round): int
     {
@@ -1118,7 +1118,7 @@ final class SignatureWorkflow
 
     /**
      * Wartezeit verdoppelt sich je Fehlversuch (höchstens 24 Stunden); nach max_attempts Abbruch mit Protokoll.
-     * Beendete und fertig unterschriebene Aufträge werden danach täglich weiter versucht: Beim Dienst darf nichts offen bleiben (Auflage 1526).
+     * Beendete und fertig unterschriebene Aufträge werden danach täglich weiter versucht: Beim Dienst darf nichts offen bleiben (Auflage 1528).
      */
     private function backoff(SignatureRequest $request, string $code): void
     {

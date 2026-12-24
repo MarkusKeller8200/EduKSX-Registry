@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 | Digitale Unterschrift endet mit dem Übertritt (#513, Auflage 1519):
 | - signature_requests.round_ended_at: Zeitpunkt, zu dem der Auftrag mit dem Ende des Übertritts zurückgezogen wurde (nicht von Hand). Nur
 |   solche Aufträge werden wieder aufgenommen, wenn das Dokument beim Dienst schon fertig unterschrieben ist.
-| Früher nach zehn Versuchen aufgegebene Aufträge, deren Dokument noch beim Dienst liegt, nimmt der Abgleich wieder auf (Auflage 1526).
+| Früher nach zehn Versuchen aufgegebene Aufträge, deren Dokument noch beim Dienst liegt, nimmt der Abgleich wieder auf (Auflage 1528).
 | Additiv: Ein früherer Code kennt die Spalte nicht und lässt sie stehen.
 */
 return new class extends Migration

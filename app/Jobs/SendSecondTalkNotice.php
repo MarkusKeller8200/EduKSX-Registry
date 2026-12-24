@@ -64,6 +64,11 @@ final class SendSecondTalkNotice implements ShouldQueue
 
             return;
         }
+        if ($student->round->isHeld()) {
+            $this->skip('round_held');   // Auftrag aus einer zurückgespielten Sicherung (Auflage 1534)
+
+            return;
+        }
         $email = $this->address($plan, $student);
         if ($email === null) {
             $this->skip('recipient');
@@ -117,7 +122,7 @@ final class SendSecondTalkNotice implements ShouldQueue
     private function student(SecondTalkPlan $plan): ?TransitionStudent
     {
         /** @var TransitionStudent|null $student */
-        $student = TransitionStudent::query()->inOrganization($this->organizationId)->with(['placementDecisions', 'transitionClass.school', 'transitionClass.teachers'])
+        $student = TransitionStudent::query()->inOrganization($this->organizationId)->with(['round', 'placementDecisions', 'transitionClass.school', 'transitionClass.teachers'])
             ->find($plan->transition_student_id);
 
         return $student;

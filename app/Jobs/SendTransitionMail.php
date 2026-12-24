@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Jobs\Middleware\InOrganization;
 use App\Models\EmailDispatch;
+use App\Models\TransitionRound;
 use App\Support\MailRouting;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -40,6 +41,12 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
     {
         $dispatch = EmailDispatch::query()->inOrganization($this->organizationId)->find($this->dispatchId);
         if ($dispatch === null) {
+            return;
+        }
+        // Auftrag aus einer zurückgespielten Sicherung: verwerfen, nicht aufschieben (Auflage 1534)
+        if (TransitionRound::query()->inOrganization($this->organizationId)->find($dispatch->transition_round_id)?->isHeld()) {
+            $dispatch->forceFill(['status' => 'failed', 'error_code' => 'round_held'])->save();
+
             return;
         }
         $sent = Mail::to($dispatch->recipient_email)->send($this->mailable);

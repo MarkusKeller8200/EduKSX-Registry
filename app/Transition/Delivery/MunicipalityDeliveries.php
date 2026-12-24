@@ -398,6 +398,9 @@ final class MunicipalityDeliveries
     private function denyUnopened(TransitionRound $round): void
     {
         if (! $round->isAccessible()) {
+            if ($round->isHeld()) {
+                $this->deny('delivery', 'Nach dem Zurückspielen einer Sicherung ist die Einschulung gesperrt. Bitte zuerst den Stand bestätigen.');
+            }
             $this->deny('delivery', $round->accessEnded()
                 ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.'
                 : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Gemeinde keinen Zugang.');

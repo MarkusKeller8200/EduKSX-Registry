@@ -148,6 +148,26 @@ final class TransitionOpeningTest extends TestCase
         $this->assertSame('draft', $this->round->refresh()->status->value);
     }
 
+    /** Grenzen wie in EduKSX-Ident (KONZEPT-IDENT UT15). */
+    public function test_schuljahr_hoechstens_zwei_jahre_voraus(): void
+    {
+        $this->travelTo('2026-12-31 23:59:59');
+        $this->signIn('admin');
+        $this->round->forceFill(['status' => 'draft', 'school_year_start' => 2029, 'links_valid_until_on' => '2029-06-30'])->save();
+        $open = fn () => $this->post($this->url('/eroeffnen'), ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version]);
+        $open()->assertSessionHasErrors('open');
+        $this->assertSame('draft', $this->round->refresh()->status->value);
+        $this->travelTo('2027-01-01 00:00:00');
+        $this->signIn('admin');
+        $open()->assertSessionHasNoErrors();
+        $this->assertSame('open', $this->round->refresh()->status->value);
+
+        $this->travelTo('2029-07-31 23:59:59');
+        $this->assertTrue($this->round->schoolYearOpenable());
+        $this->travelTo('2029-08-01 00:00:00');
+        $this->assertFalse($this->round->schoolYearOpenable());
+    }
+
     public function test_primar_verwaltung_hat_nur_bei_offener_einschulung_zugang(): void
     {
         $office = $this->office();

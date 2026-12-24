@@ -31,6 +31,8 @@ final class TransitionDelivery
             return $result;
         }
         $due = TransitionReporting::pending()
+            // Unbestätigter Stand nach dem Zurückspielen einer Sicherung: nur Abschlüsse gehen hinaus (Auflage 1516)
+            ->where(fn (Builder $q) => $q->where('state', TransitionScope::CLOSED)->orWhereDoesntHave('round', self::held(...)))
             ->where(fn (Builder $q) => $q->whereNull('next_attempt_at')->orWhere('next_attempt_at', '<=', now()))
             // Abschlüsse zuerst: Sie beenden Zugänge
             ->orderBy('state')->orderBy('next_attempt_at')->orderBy('id')->limit(50)->get();
@@ -47,6 +49,12 @@ final class TransitionDelivery
         }
 
         return $result;
+    }
+
+    /** @param  Builder<TransitionRound>  $rounds */
+    private static function held(Builder $rounds): void
+    {
+        $rounds->where('status', RoundStatus::Open->value)->whereNotNull('restored_at');
     }
 
     private static function deliver(TransitionScope $scope): bool
@@ -87,14 +95,19 @@ final class TransitionDelivery
             return $result;
         }
         TransitionReporting::pending()->whereNotNull('next_attempt_at')->toBase()->update(['next_attempt_at' => null, 'updated_at' => now()]);
-        $scopes = TransitionScope::query()->whereNotNull('reported_at')->whereColumn('confirmed_sequence', 'sequence')
+        $scopes = TransitionScope::query()->with('round')->whereNotNull('reported_at')
+            ->where(fn (Builder $q) => $q->whereColumn('confirmed_sequence', 'sequence')
+                ->orWhere(fn (Builder $q) => $q->where('state', TransitionScope::OPEN)->whereHas('round', self::held(...))))
             ->where(fn (Builder $q) => $q->where('state', TransitionScope::OPEN)->orWhereNotNull('final_report'))->orderBy('id')->get();
         foreach ($scopes as $scope) {
             $answer = IdentTransitionClient::get($scope->reference, $scope->organization_id);
             $error = null;
-            if ($answer === 'unknown') {
+            if ($scope->state === TransitionScope::OPEN && $scope->round?->isHeld() === true && ! is_string($answer)) {
+                // Gesperrt: nur einen Abschluss aus Ident übernehmen, nichts neu nummerieren; gemeldet wird erst der bestätigte Stand
+                $result['differences'] += $answer['state'] === TransitionScope::CLOSED && self::catchUp($scope, $answer) ? 1 : 0;
+            } elseif ($answer === 'unknown') {
                 // Einen abgeschlossenen Übertritt darf Ident schon gelöscht haben (UT11)
-                $result['differences'] += $scope->state === TransitionScope::OPEN ? self::resend($scope) : 0;
+                $result['differences'] += $scope->state === TransitionScope::OPEN && $scope->round?->isHeld() !== true ? self::resend($scope) : 0;
             } elseif (is_string($answer)) {
                 $error = $answer;
                 $result['failed']++;
@@ -169,14 +182,14 @@ final class TransitionDelivery
         return false;
     }
 
-    /** Beim Einschalten: offene Einschulungen ohne Übertritt aufnehmen, nie wiedergeöffnete (UT8). */
+    /** Beim Einschalten: offene Einschulungen ohne Übertritt aufnehmen, nie wiedergeöffnete (UT8) und nie mit einem Schuljahr ausserhalb der Grenzen, das Ident abweist (UT15). */
     public static function adopt(): int
     {
         $adopted = 0;
         foreach (TransitionRound::query()->accessible()->whereNull('reopened_at')->pluck('id') as $id) {
             $adopted += DB::transaction(function () use ($id): int {
                 $round = TransitionRound::query()->whereKey($id)->lockForUpdate()->first();
-                if ($round === null || ! $round->isAccessible() || $round->isReopened() || TransitionScope::query()->where('transition_round_id', $id)->exists()) {
+                if ($round === null || ! $round->isAccessible() || $round->isReopened() || ! $round->schoolYearOpenable() || TransitionScope::query()->where('transition_round_id', $id)->exists()) {
                     return 0;
                 }
                 TransitionScopes::open($round);

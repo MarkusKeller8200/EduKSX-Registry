@@ -215,6 +215,8 @@ final class RegistryDataClasses
                 // Ende des Zugangs für abgebende Schulen und Eltern (#510)
                 'access_ends_on' => self::I,
                 'reopened_at' => self::I,
+                'restored_at' => self::I,
+                'restored_backup_at' => self::I,
                 'placement_requests_due_on' => self::I,
                 'status' => self::I,
                 'closed_at' => self::I,

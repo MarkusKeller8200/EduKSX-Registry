@@ -55,6 +55,9 @@ type Round = {
     access_ended: boolean;
     /** nach dem Abschluss für Korrekturen wieder geöffnet, schliesst selbsttätig */
     reopened: boolean;
+    /** gesperrt nach dem Zurückspielen einer Sicherung, bis der Stand bestätigt ist */
+    held_since: string | null;
+    held_backup_at: string | null;
     reopening_ends_on: string | null;
     last_access_on: string;
     lock_version: number;
@@ -201,7 +204,9 @@ export default function RoundShow({
         auth?.can['placement_decisions.read_sensitive'] === true;
     const closed = round.status === 'closed';
     const draft = round.status === 'draft';
-    const accessible = round.status === 'open' && !round.access_ended;
+    const held = round.held_since !== null;
+    const accessible = round.status === 'open' && !round.access_ended && !held;
+    const [confirmingState, setConfirmingState] = useState(false);
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
     const [opening, setOpening] = useState(false);
@@ -336,6 +341,11 @@ export default function RoundShow({
                                 Einschulung eröffnen
                             </Button>
                         ) : null}
+                        {canOpenClose && held ? (
+                            <Button onClick={() => setConfirmingState(true)}>
+                                Stand bestätigen …
+                            </Button>
+                        ) : null}
                         {canOpenClose && closed ? (
                             <Button
                                 variant="outline"
@@ -397,6 +407,69 @@ export default function RoundShow({
                         : ' Frühere Zugänge bleiben beendet. Klassenlehrpersonen und Gemeinden lassen sich nur einzeln neu einladen, Eltern erhalten keinen Zugang mehr.'}
                 </Alert>
             ) : null}
+            {held ? (
+                <Alert
+                    variant="warning"
+                    title="Gesperrt nach dem Zurückspielen einer Sicherung"
+                >
+                    <p>
+                        Am {formatDate(round.held_since)} wurde eine Sicherung
+                        zurückgespielt
+                        {round.held_backup_at
+                            ? ` (Stand: ${round.held_backup_at}).`
+                            : '. Ihren Stand kennt der Betrieb.'}{' '}
+                        Was seither geändert wurde, fehlt hier. Gemeinden,
+                        Klassenlehrpersonen und Eltern haben keinen Zugang, und
+                        es gehen keine Mails zur Einschulung an sie, bis der
+                        Stand bestätigt ist.
+                    </p>
+                    <p className="mt-2">Bitte vorher prüfen und nachtragen:</p>
+                    <ul className="list-disc pl-5">
+                        <li>
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/klassen`}
+                                className="underline"
+                            >
+                                Klassen und Zugänge
+                            </Link>
+                            : widerrufene Links, geänderte Adressen
+                        </li>
+                        {auth?.can['parent_access.write'] === true ? (
+                            <li>
+                                <Link
+                                    href={`/verwaltung/einschulungen/${round.id}/elternzugaenge`}
+                                    className="underline"
+                                >
+                                    Elternzugänge
+                                </Link>
+                                : widerrufene Zugänge, Vermerke «kein
+                                Elternzugang»
+                            </li>
+                        ) : null}
+                        <li>
+                            bei den Kindern: Vermerke «keine Zustellung», «nicht
+                            eintretend»
+                        </li>
+                        <li>
+                            Gemeinden: seither gesperrte Konten der
+                            Primar-Verwaltung wieder sperren
+                        </li>
+                        <li>
+                            Digitale Unterschriften: Beim Dienst laufende
+                            Aufträge laufen weiter; noch nicht versendete bitte
+                            nach dem Bestätigen neu senden
+                        </li>
+                    </ul>
+                    <p className="mt-2">
+                        Der Betrieb gibt eine Liste der seither beendeten
+                        Zugänge. War die Einschulung schon abgeschlossen, bitte
+                        erneut abschliessen, statt den Stand zu bestätigen.
+                        {canOpenClose
+                            ? ''
+                            : ' Bestätigen kann eine Person mit dem Recht «Übertritt eröffnen, abschliessen und wieder öffnen».'}
+                    </p>
+                </Alert>
+            ) : null}
             {draft && !round.access_ended ? (
                 <Alert variant="info">
                     Die Einschulung ist vorbereitet. Gemeinden und
@@ -410,8 +483,10 @@ export default function RoundShow({
                 <Alert variant="warning">
                     In EduKSX-Ident ist dieser Übertritt schon abgeschlossen.
                     Zugänge über EduKSX-Ident gelten nicht mehr und leben nicht
-                    wieder auf. Die Einschulung hier ist weiter offen; andere
-                    Zugänge gelten bis zum Abschluss.
+                    wieder auf.{' '}
+                    {held
+                        ? 'Vermutlich war die Einschulung auch hier schon abgeschlossen. Bitte prüfen und erneut abschliessen.'
+                        : 'Die Einschulung hier ist weiter offen; andere Zugänge gelten bis zum Abschluss.'}
                 </Alert>
             ) : null}
             {!closed && round.access_ended ? (
@@ -424,6 +499,7 @@ export default function RoundShow({
             {errors.close ||
             errors.open ||
             errors.reopen ||
+            errors.restored ||
             errors.reason ||
             errors.reminder ||
             errors.round ||
@@ -433,6 +509,7 @@ export default function RoundShow({
                     {errors.close ??
                         errors.open ??
                         errors.reopen ??
+                        errors.restored ??
                         errors.reason ??
                         errors.reminder ??
                         errors.round ??
@@ -971,6 +1048,20 @@ export default function RoundShow({
                         { confirm: true, lock_version: round.lock_version },
                     );
                     setOpening(false);
+                }}
+            />
+            <AlertDialog
+                open={confirmingState}
+                onOpenChange={setConfirmingState}
+                title="Stand nach dem Zurückspielen bestätigen?"
+                description="Alle Zugänge aus der Sicherung gelten danach wieder, auch solche, die seither beendet und noch nicht erneut widerrufen wurden. Das Bestätigen wird protokolliert."
+                confirmLabel="Stand bestätigen"
+                onConfirm={() => {
+                    router.post(
+                        `/verwaltung/einschulungen/${round.id}/stand-bestaetigen`,
+                        { confirm: true, lock_version: round.lock_version },
+                    );
+                    setConfirmingState(false);
                 }}
             />
             <AlertDialog

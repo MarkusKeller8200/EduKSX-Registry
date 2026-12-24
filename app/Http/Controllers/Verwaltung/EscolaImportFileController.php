@@ -10,6 +10,7 @@ use App\Support\CsvDownload;
 use App\Support\Organization;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\ReadLog;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -28,6 +29,7 @@ class EscolaImportFileController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         abort_unless(in_array($format, EscolaImportFile::FORMATS, true), 404);
+        abort_if($round->isHeld(), 409, RoundLock::HELD);
         abort_unless(EscolaImportFile::available($round), 409, 'Die Klasseneinteilung ist noch nicht abgeschlossen.');
 
         $rows = EscolaImportFile::rows($round, $format);

@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -188,6 +189,10 @@ final class EscolaTransfers
     public function run(string $token, TransitionStudent $student, User $user, bool $dryRun, ?string $batchId = null): array
     {
         self::assertEntering($student);
+        // Unbestätigter Stand nach dem Zurückspielen einer Sicherung geht nicht an Escola (Auflage 1534)
+        if ($student->round->isHeld()) {
+            throw new InvalidArgumentException(RoundLock::HELD);
+        }
         $escolaId = $student->escola_student_id;
         if ($escolaId === null || $student->escola_link_confirmed_at === null) {
             throw new InvalidArgumentException('Zuerst die Zuordnung zu Escola bestätigen.');

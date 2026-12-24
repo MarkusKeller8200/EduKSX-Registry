@@ -15,6 +15,7 @@ use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\RestoreHold;
 use App\Transition\RoundStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
@@ -336,6 +337,12 @@ final class BoardHearingTest extends TestCase
         (new SendBoardHearingInvitation($hearing->id, $hearing->organization_id, SendBoardHearingInvitation::SCHOOL_HEAD, false, $version))->handle();
         Mail::assertSent(BoardHearingInvitationMail::class, 1);
         $this->assertTrue(DB::table('security_events')->where('action', 'board_hearing.invitation_skipped')->exists());
+
+        // ein Auftrag aus einer zurückgespielten Sicherung auch nicht (Auflage 1534)
+        RestoreHold::hold();
+        (new SendBoardHearingInvitation($hearing->id, $hearing->organization_id, SendBoardHearingInvitation::SCHOOL_HEAD, false, $hearing->lock_version))->handle();
+        Mail::assertSent(BoardHearingInvitationMail::class, 1);
+        RestoreHold::confirm($this->round->refresh());
 
         $this->post($this->url(suffix: '/einladung'))->assertSessionHasNoErrors();
         Mail::assertSent(BoardHearingInvitationMail::class, 2);

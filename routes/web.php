@@ -367,6 +367,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/einschulungen/{round}/eroeffnen', [TransitionRoundController::class, 'open'])->middleware('can:transition_rounds.open_close')->name('runden.open');
         Route::post('/einschulungen/{round}/wieder-oeffnen', [TransitionRoundController::class, 'reopen'])->middleware('can:transition_rounds.open_close')->name('runden.reopen');
         // Abschluss der Einschulung (H2, #21): alle Links ungültig, danach nur lesen
+        Route::post('/einschulungen/{round}/stand-bestaetigen', [TransitionRoundController::class, 'confirmRestored'])->middleware('can:transition_rounds.open_close')->name('runden.confirm-restored');
         Route::post('/einschulungen/{round}/abschliessen', [TransitionRoundController::class, 'close'])->middleware('can:transition_rounds.open_close')->name('runden.close');
 
         Route::middleware('can:imports.write')->group(function (): void {
@@ -615,6 +616,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/entsperren', [ParentAccessController::class, 'unlock'])->whereUuid('access')->name('parent_accesses.unlock');
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
+                Route::post('/elternzugaenge/personen/{guardian}/vermerk-setzen', [ParentAccessController::class, 'denyAccess'])->whereUuid('guardian')->name('parent_accesses.deny');
                 // Vermerk «kein Elternzugang» entfernen: nur die Verwaltung (Auflage 755, #343)
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
             });

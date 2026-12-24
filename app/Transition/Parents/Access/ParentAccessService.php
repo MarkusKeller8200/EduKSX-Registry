@@ -457,7 +457,11 @@ final class ParentAccessService
      */
     public function setNoAccess(TransitionGuardian $guardian, bool $on, ?Actor $actor = null): void
     {
-        $this->assertWritable($guardian->student);
+        // Setzen geht auch während der Sperre nach dem Zurückspielen einer Sicherung: den seither gesetzten Vermerk nachtragen (Auflage 1536)
+        $student = $guardian->student;
+        if (! ($on && self::enabled() && $student->round->isHeld() && $student->not_entering_at === null)) {
+            $this->assertWritable($student);
+        }
         if (! $on) {
             $access = self::find($guardian);
             if ($access === null || $access->no_access_at === null) {
@@ -643,7 +647,9 @@ final class ParentAccessService
             abort(404);
         }
         if (! self::studentOpen($student)) {
-            throw ValidationException::withMessages(['parent_access' => 'Für dieses Kind ist kein Elternzugang mehr möglich.']);
+            throw ValidationException::withMessages(['parent_access' => $student->round->isHeld()
+                ? 'Nach dem Zurückspielen einer Sicherung ist die Einschulung gesperrt. Bitte zuerst den Stand bestätigen.'
+                : 'Für dieses Kind ist kein Elternzugang mehr möglich.']);
         }
     }
 

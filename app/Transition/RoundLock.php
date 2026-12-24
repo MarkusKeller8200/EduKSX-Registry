@@ -10,6 +10,8 @@ final class RoundLock
 {
     public const MESSAGE = 'Die Einschulung ist abgeschlossen. Die Angaben sind nur noch lesbar.';
 
+    public const HELD = 'Nach dem Zurückspielen einer Sicherung ist die Einschulung gesperrt. Bitte zuerst den Stand bestätigen. Es geht nichts hinaus.';
+
     public const ENDED = 'Die Einschulung ist nicht mehr offen. Es wurde nichts gespeichert.';
 
     /**
@@ -24,6 +26,14 @@ final class RoundLock
         }
 
         return $round;
+    }
+
+    /** Vor jedem Versand der Verwaltung: nichts aus einem unbestätigten Stand hinausgeben (Auflage 1534). */
+    public static function assertNotHeld(TransitionRound $round, string $field = 'round'): void
+    {
+        if ($round->isHeld()) {
+            throw ValidationException::withMessages([$field => self::HELD]);
+        }
     }
 
     public static function assertWritable(TransitionRound $round, string $field = 'round'): void

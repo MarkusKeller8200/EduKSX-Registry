@@ -16,6 +16,7 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Assistant\MunicipalityReviewService;
 use App\Transition\ClassStatus;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -137,6 +138,9 @@ final class InvitationService
         return DB::transaction(function () use ($round, $expected): int {
             /** @var TransitionRound $locked */
             $locked = TransitionRound::query()->lockForUpdate()->findOrFail($round->id);
+            if ($locked->isHeld()) {
+                throw new InvalidArgumentException(RoundLock::HELD);
+            }
             if (! $locked->isAccessible()) {
                 throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Einschulung offen ist.');
             }

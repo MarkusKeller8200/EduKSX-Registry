@@ -21,6 +21,7 @@ use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
+use App\Transition\RestoreHold;
 use App\Transition\RoundClosing;
 use App\Transition\RoundDataDeletion;
 use App\Transition\RoundLock;
@@ -151,7 +152,7 @@ class TransitionRoundController extends Controller
                 ? PlacementExport::count($round)
                 : null,
             // Importdateien für CMI und Escola (#142): nur ob verfügbar (Klasseneinteilung abgeschlossen), nur mit allen Rechten der Route
-            'escola_file' => $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('transition_students.export_special_details') && $shows('student_languages.export_protected') && $shows('student_origins.export_protected') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
+            'escola_file' => ! $round->isHeld() && $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('transition_students.export_special_details') && $shows('student_languages.export_protected') && $shows('student_origins.export_protected') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
                 ? ['available' => EscolaImportFile::available($round)]
                 : null,
             // Löschvorschlag ohne Schullaufbahn (#363, Auflage 1251): nur Datum und Zahl, nur mit «Einschulungen verwalten»; fällig erst
@@ -200,6 +201,9 @@ class TransitionRoundController extends Controller
         if ($round->accessEnded()) {
             throw ValidationException::withMessages(['open' => 'Das Schuljahr dieser Einschulung hat begonnen. Sie lässt sich nicht mehr eröffnen.']);
         }
+        if (! $round->schoolYearOpenable()) {
+            throw ValidationException::withMessages(['open' => 'Eröffnen lässt sich nur eine Einschulung, deren Schuljahr noch nicht begonnen hat und höchstens zwei Jahre voraus liegt. Bitte das Schuljahr prüfen.']);
+        }
         $this->changeStatus($request, $round, 'open', 'Bitte bestätigen Sie das Eröffnen.', 'round.opened', ['classes' => $round->classes()->count()]);
 
         return redirect()->route('verwaltung.runden.show', $round)
@@ -246,6 +250,26 @@ class TransitionRoundController extends Controller
         } catch (StaleModel) {
             throw ValidationException::withMessages([$field => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
+    }
+
+    /** Nach dem Zurückspielen einer Sicherung: Stand geprüft, Zugänge gelten wieder (#510, Auflage 1516). */
+    public function confirmRestored(Request $request, TransitionRound $round): RedirectResponse
+    {
+        $request->validate([
+            'confirm' => ['accepted'],
+            'lock_version' => ['required', 'integer'],
+        ], ['confirm.accepted' => 'Bitte bestätigen Sie den Stand.']);
+        try {
+            $round->assertLockVersion($request->input('lock_version'));
+            $confirmed = RestoreHold::confirm($round);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['restored' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+        if (! $confirmed) {
+            throw ValidationException::withMessages(['restored' => 'Die Einschulung ist nicht gesperrt.']);
+        }
+
+        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Stand bestätigt. Die Zugänge gelten wieder.');
     }
 
     /**
@@ -362,6 +386,9 @@ class TransitionRoundController extends Controller
             'access_ends_on' => $round->accessEndsAt()->toDateString(),
             'access_ended' => $round->accessEnded(),
             'reopened' => $round->isReopened(),
+            // gesperrt nach dem Zurückspielen einer Sicherung (Auflage 1516)
+            'held_since' => $round->isHeld() ? $round->restored_at?->toDateString() : null,
+            'held_backup_at' => $round->isHeld() && $round->restored_backup_at !== null ? $round->restored_backup_at->copy()->setTimezone('Europe/Zurich')->format('d.m.Y, H:i').' Uhr' : null,
             // Zugang für andere endet mit dem früheren der beiden Daten
             'last_access_on' => $round->lastAccessOn()->toDateString(),
             'reopening_ends_on' => $round->isReopened() ? $round->reopeningEndsOn()->toDateString() : null,

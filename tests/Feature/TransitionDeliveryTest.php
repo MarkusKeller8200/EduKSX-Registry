@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Support\Organization;
 use App\Transition\IdentTransitionClient;
+use App\Transition\RestoreHold;
 use App\Transition\TransitionDelivery;
 use App\Transition\TransitionReporting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -446,5 +447,58 @@ final class TransitionDeliveryTest extends TestCase
         } finally {
             Organization::set($previous);
         }
+    }
+
+    /** Nach dem Zurückspielen geht der unbestätigte offene Stand nicht hinaus und wird nicht neu nummeriert (Auflage 1516). */
+    public function test_gesperrte_einschulung_meldet_erst_nach_dem_bestaetigen(): void
+    {
+        $scope = $this->act('eroeffnen');
+        TransitionDelivery::send();
+        $reported = $this->ident[$scope->reference];
+        // Ident kennt einen neueren Stand als die Sicherung; dazu steht hier eine Änderung aus
+        $this->ident[$scope->reference]['sequence'] = 7;
+        RestoreHold::hold();
+        $this->requests = [];
+        $this->assertSame(['differences' => 0, 'failed' => 0], TransitionDelivery::reconcile());
+        $this->addClass('6y');
+        $sequence = $this->scope()->sequence;
+        TransitionDelivery::send();
+        TransitionDelivery::reconcile();
+        $this->assertSame(['GET'], array_values(array_unique(array_map(fn (Request $r): string => $r->method(), $this->requests))));
+        $this->assertSame($sequence, $this->scope()->sequence);
+        $this->assertSame($reported['classes'], $this->ident[$scope->reference]['classes']);
+
+        RestoreHold::confirm($this->round->refresh());
+        TransitionDelivery::send();
+        $this->travel(5)->minutes();
+        TransitionDelivery::send();
+        $this->assertSame(8, $this->ident[$scope->reference]['sequence']);
+        $this->assertCount(count($reported['classes']) + 1, $this->ident[$scope->reference]['classes']);
+        $this->assertTrue($this->scope()->isConfirmed());
+    }
+
+    /** Den Abschluss, den Ident schon kennt, übernimmt der Abgleich auch während der Sperre, selbst wenn hier noch etwas aussteht. */
+    public function test_gesperrte_einschulung_uebernimmt_den_abschluss_aus_ident(): void
+    {
+        $scope = $this->act('eroeffnen');
+        TransitionDelivery::send();
+        $this->ident[$scope->reference]['state'] = 'closed';
+        $this->ident[$scope->reference]['sequence'] = 5;
+        $this->addClass('6y');
+        RestoreHold::hold();
+        $this->assertSame(1, TransitionDelivery::reconcile()['differences']);
+        $this->assertSame(TransitionScope::CLOSED, $this->scope()->state);
+        $this->assertTrue(TransitionReporting::closedInIdentOnly($this->round->refresh()));
+    }
+
+    /** Ein Abschluss geht trotz Sperre hinaus. */
+    public function test_abschluss_geht_trotz_sperre_hinaus(): void
+    {
+        $scope = $this->act('eroeffnen');
+        TransitionDelivery::send();
+        RestoreHold::hold();
+        $this->act('abschliessen');
+        TransitionDelivery::send();
+        $this->assertSame('closed', $this->ident[$scope->reference]['state']);
     }
 }

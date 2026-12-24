@@ -80,21 +80,21 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_scopes' => [
-                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand und Nummer; heute ohne Meldung',
+                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand, Nummer und Stand der Bestätigung; heute ohne Meldung',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
-                'retention' => 'solange die Einschulung besteht, danach bis zum bestätigten Abschluss (Löschung folgt mit der Meldung, Auflage 1512)',
+                'retention' => 'solange die Einschulung besteht, danach bis 30 Tage nach dem bestätigten Abschluss, unbestätigt höchstens 12 Monate (Dauern ZU PRÜFEN, Löschung folgt mit der Meldung, Auflage 1512)',
                 'proposal' => true,
             ],
             'transition_scope_municipalities' => [
                 'purpose' => 'Zufällige Kennung der abgebenden Gemeinde in einem Übertritt (#510)',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
-                'retention' => 'bis zum Abschluss der Einschulung',
+                'retention' => 'bis zum Abschluss der Einschulung; wird der Übertritt gemeldet, bis 30 Tage nach der Bestätigung durch EduKSX-Ident, unbestätigt höchstens 12 Monate (Dauern ZU PRÜFEN, Löschung folgt mit der Meldung, Auflage 1512)',
                 'proposal' => true,
             ],
             'transition_scope_classes' => [
                 'purpose' => 'Zufällige Kennung der Klasse in einem Übertritt (#510)',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
-                'retention' => 'bis zum Abschluss der Einschulung, mit der Klasse',
+                'retention' => 'bis zum Abschluss der Einschulung, mit der Klasse; wird der Übertritt gemeldet, bis 30 Tage nach der Bestätigung durch EduKSX-Ident, unbestätigt höchstens 12 Monate (Dauern ZU PRÜFEN, Löschung folgt mit der Meldung, Auflage 1512)',
                 'proposal' => true,
             ],
             'sending_municipalities' => [

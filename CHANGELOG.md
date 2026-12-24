@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Stand des Übertritts für EduKSX-Ident, Hinweis auf ausstehende Abschlüsse (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8, UT13):** Die Registry
+  stellt den Stand eines Übertritts nach dem Schema der Architektur zusammen, nur mit zufälligen Kennungen, Schuljahr, Zustand und Nummer. Die
+  Einschulung und Administration › System zeigen, wenn EduKSX-Ident einen Abschluss noch nicht bestätigt hat, ab 30 Tagen als Fehler. Der Schalter
+  `REGISTRY_IDENT_TRANSITIONS` ist ab Werk aus, mit echten Daten gesperrt und vor Paket 5 ausserhalb der Tests ohne Wirkung; gesendet wird noch
+  nichts. Migration `2026_12_24_000400`. Auflagen 1509–1512, 1524.
 - **Wiederöffnen einer Einschulung nur für Korrekturen (#510 Paket 2, KONZEPT-IDENT UT2, UT3, UT8):** Wiederöffnen verlangt einen Grund aus
   einer festen Liste. Die Einschulung heisst danach «Wiedergeöffnet» und schliesst nach 30 Tagen selbsttätig (`registry:wiedergeoeffnete-schliessen`,
   täglich 00:25). Freigaben der Gemeinden enden mit dem Abschluss: Nach dem Wiederöffnen hat nur Zugang, wer neu eingeladen ist, nie über eine Rolle

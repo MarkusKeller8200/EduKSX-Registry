@@ -26,6 +26,7 @@ use App\Transition\RoundLock;
 use App\Transition\RoundReopenReason;
 use App\Transition\RoundStatus;
 use App\Transition\SchoolModel;
+use App\Transition\TransitionReporting;
 use App\Transition\TransitionScopes;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -129,6 +130,8 @@ class TransitionRoundController extends Controller
                 // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
                 'open_students_count' => $this->openStudentsCount($round),
                 'closed_at' => $round->closed_at?->toIso8601String(),
+                // Abschluss von EduKSX-Ident noch nicht bestätigt (#510, UT8)
+                'ident_closing_pending' => TransitionReporting::closingPending($round),
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
                 'schedule' => RoundSchedule::dates($round),
                 'schedule_hints' => RoundSchedule::hints($round),

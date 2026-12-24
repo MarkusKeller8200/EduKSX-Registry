@@ -15,6 +15,11 @@ return [
         'new_accounts' => filter_var(env('REGISTRY_IDENT_NEW_ACCOUNTS', false), FILTER_VALIDATE_BOOL),
     ],
 
+    // Übertritt an EduKSX-Ident melden (#510, App\Transition\TransitionReporting): ab Werk aus, noch nicht einschaltbar
+    'ident_transitions' => [
+        'enabled' => filter_var(env('REGISTRY_IDENT_TRANSITIONS', false), FILTER_VALIDATE_BOOL),
+    ],
+
     // Funktionsadressen für Meldungen zu den Notfallkonten (#432 R21, NK5): mindestens zwei, mit Komma getrennt
     'emergency_notice' => env('REGISTRY_EMERGENCY_NOTICE'),
 

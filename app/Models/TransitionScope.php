@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string $state «open» oder «closed» (endgültig)
  * @property int $sequence
  * @property Carbon|null $closed_at erster Abschluss
+ * @property Carbon|null $reporting_since wird seither an Ident gemeldet; leer = nie
+ * @property int|null $confirmed_sequence zuletzt von Ident bestätigte Nummer
  * @property-read TransitionRound|null $round
  */
 class TransitionScope extends Model
@@ -37,7 +39,7 @@ class TransitionScope extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['school_year_start' => 'integer', 'sequence' => 'integer', 'closed_at' => 'datetime'];
+        return ['school_year_start' => 'integer', 'sequence' => 'integer', 'closed_at' => 'datetime', 'reporting_since' => 'datetime', 'confirmed_sequence' => 'integer'];
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

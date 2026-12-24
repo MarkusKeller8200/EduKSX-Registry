@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-24: Stand des Übertritts für EduKSX-Ident zusammengestellt, Hinweis auf ausstehende Abschlüsse bei der Einschulung und unter System, Schalter ab Werk aus und noch nicht einschaltbar (#510 Paket 3, KONZEPT-IDENT §3d). Eine Migration; gesendet wird noch nichts. Status: Im Test.
+>
 > 2026-12-24: Wiederöffnen einer Einschulung mit Grund und selbsttätigem Schliessen nach 30 Tagen, neue Freigabe je Person, zufällige Kennungen für die spätere Meldung an EduKSX-Ident (#510 Paket 2, KONZEPT-IDENT §3d). Eine Migration; gemeldet wird noch nichts. Status: Im Test.
 >
 > 2026-12-24: Einschulung eröffnen als eigene Aktion, Zugang für Gemeinden, Lehrpersonen und Eltern nur bei offener Einschulung und höchstens bis zum Beginn des Sek-Schuljahres (#510 Paket 1, KONZEPT-IDENT §3d). Eine Migration; die Meldung an EduKSX-Ident ist noch nicht gebaut. Status: Im Test.

@@ -60,6 +60,8 @@ type Round = {
     lock_version: number;
     open_students_count: number;
     closed_at: string | null;
+    /** Abschluss von EduKSX-Ident noch nicht bestätigt (#510) */
+    ident_closing_pending: boolean;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
     /** alle Termine chronologisch mit Warnung Ferien/Wochenende (#329) */
@@ -379,6 +381,14 @@ export default function RoundShow({
                     {round.access_ended
                         ? ''
                         : ' Frühere Zugänge bleiben beendet. Klassenlehrpersonen und Gemeinden lassen sich nur einzeln neu einladen, Eltern erhalten keinen Zugang mehr.'}
+                </Alert>
+            ) : null}
+            {round.ident_closing_pending ? (
+                <Alert variant="warning">
+                    Der Abschluss in EduKSX-Ident steht noch aus. In der
+                    Registry sind die bisherigen Zugänge schon beendet. Sie
+                    müssen nichts tun. Steht der Hinweis nach 30 Tagen noch da,
+                    melden Sie es bitte der Administration.
                 </Alert>
             ) : null}
             {draft && !round.access_ended ? (

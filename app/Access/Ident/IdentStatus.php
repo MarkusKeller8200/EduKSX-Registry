@@ -7,6 +7,7 @@ use App\Access\AccountRights;
 use App\Access\EmergencyAccounts;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\TransitionReporting;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Access\ManifestRelease;
@@ -71,6 +72,9 @@ final class IdentStatus
 
         if (($reconciliation = self::reconciliation()) !== null) {
             $checks[] = ['name' => 'Bestandsabgleich', ...$reconciliation];
+        }
+        if (($transitions = self::transitions()) !== null) {
+            $checks[] = ['name' => 'Meldung der Übertritte', ...$transitions];
         }
 
         return $checks;
@@ -183,6 +187,33 @@ final class IdentStatus
         }
 
         return self::ok($text);
+    }
+
+    /**
+     * Meldung der Übertritte (#510, UT8): ausstehende Abschlüsse zählen auch bei ausgeschaltetem Schalter. Nur Zahlen, keine Einschulung.
+     *
+     * @return array{status: 'ok'|'warning'|'error', text: string}|null
+     */
+    private static function transitions(): ?array
+    {
+        ['pending' => $pending, 'overdue' => $overdue] = TransitionReporting::counts();
+        if (! TransitionReporting::wanted() && $pending === 0) {
+            return null;
+        }
+        $problems = TransitionReporting::wanted() ? TransitionReporting::problems() : [];
+        $texts = $problems === [] ? [] : ['Eingeschaltet, aber ohne Wirkung: Neue Übertritte werden nicht gemeldet. Grund: '.implode(' ', $problems)];
+        if ($pending > 0) {
+            $texts[] = "Abschluss in EduKSX-Ident steht noch aus: {$pending}. In der Registry sind die bisherigen Zugänge schon beendet.";
+        }
+        if ($overdue > 0) {
+            $texts[] = 'Davon seit mindestens '.TransitionReporting::OVERDUE_DAYS." Tagen: {$overdue}. Bitte dem Betrieb melden.";
+        }
+
+        return match (true) {
+            $overdue > 0 => self::error(implode(' ', $texts)),
+            $texts !== [] => self::warning(implode(' ', $texts)),
+            default => self::ok('eingeschaltet'),
+        };
     }
 
     /** @return array{status: 'ok'|'warning'|'error', text: string} */

@@ -187,6 +187,8 @@ final class RegistryDataClasses
                 'state' => self::I,
                 'sequence' => self::I,
                 'closed_at' => self::I,
+                'reporting_since' => self::I,
+                'confirmed_sequence' => self::I,
             ],
             'transition_scope_municipalities' => $standard + [
                 'transition_scope_id' => self::I,

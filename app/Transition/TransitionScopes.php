@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 /**
  * Stand eines Übertritts für EduKSX-Ident (#510, KONZEPT-IDENT UT2, UT3, UT8): nur zufällige Kennungen, Zustand und eine fortlaufende
  * Nummer, die mit jeder Änderung in derselben Transaktion steigt. «Abgeschlossen» ist endgültig, auch wenn die Schule die Einschulung für
- * Korrekturen wieder öffnet. Gemeldet wird noch nichts (Pakete 3 und 4).
+ * Korrekturen wieder öffnet. Den Stand für die Meldung stellt TransitionReport zusammen; gesendet wird noch nichts (Paket 4).
  */
 final class TransitionScopes
 {
@@ -28,6 +28,7 @@ final class TransitionScopes
             'school_year_start' => $round->school_year_start,
             'state' => TransitionScope::OPEN,
             'sequence' => 1,
+            'reporting_since' => TransitionReporting::enabled() ? now() : null,
         ])->save();
         self::align($scope, $round->id);
 
@@ -53,7 +54,8 @@ final class TransitionScopes
 
     /**
      * Beim Abschluss, in der Transaktion der Einschulung. Ein zweiter Abschluss nach dem Wiederöffnen ändert nichts, der erste zählt für die
-     * Fristen. Die Kennungen der Gemeinden und Klassen sind nie gemeldet worden und braucht danach niemand mehr: gelöscht.
+     * Fristen. Wurde der Übertritt nie gemeldet, braucht die Kennungen der Gemeinden und Klassen danach niemand mehr: gelöscht. Sonst gehören
+     * sie zum letzten Stand und bleiben, bis Ident den Abschluss bestätigt hat (Löschung mit Paket 4, Auflage 1512).
      */
     public static function close(TransitionRound $round): void
     {
@@ -62,6 +64,9 @@ final class TransitionScopes
             return;
         }
         $scope->forceFill(['state' => TransitionScope::CLOSED, 'closed_at' => now(), 'sequence' => $scope->sequence + 1])->save();
+        if ($scope->reporting_since !== null) {
+            return;
+        }
         TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->delete();
         TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->delete();
     }

@@ -81,7 +81,7 @@ export default function IdentAccount({
                 {reopenings ? (
                     <p>
                         {reopenings.count > 0
-                            ? `Seit Ihrer letzten Anmeldung mit einer Funktion der Schulverwaltung hat die Administration Ihr Konto ${reopenings.count === 1 ? 'einmal' : `${reopenings.count}-mal`} von Hand geöffnet.${!reopenings.led && reopenings.last ? ' Das letzte Öffnen von Hand ist damit gebraucht. Das gilt nur, wenn Ihre Schule wieder EduKSX-Ident zugeordnet ist.' : reopenings.reviewed ? ' Es war das letzte Mal, nach einer Prüfung durch zwei Personen.' : reopenings.last ? ' Es war das letzte Mal, ausser nach einer Prüfung durch zwei Personen.' : ''} `
+                            ? `Seit Ihrer letzten Anmeldung über EduKSX-Ident mit einer Funktion der Schulverwaltung hat die Administration Ihr Konto ${reopenings.count === 1 ? 'einmal' : `${reopenings.count}-mal`} von Hand mit einer Frist geöffnet.${!reopenings.led && reopenings.last ? ' Das letzte Öffnen von Hand${reopenings.reviewed ? ', nach einer Prüfung durch zwei Personen,' : ''} ist damit gebraucht. Das gilt nur, wenn Ihre Schule wieder EduKSX-Ident zugeordnet ist.' : reopenings.reviewed ? ' Es war das letzte Mal, nach einer Prüfung durch zwei Personen.' : reopenings.last ? ' Es war das letzte Mal, ausser nach einer Prüfung durch zwei Personen.' : ''} `
                             : null}
                         {reopenings.paused_days > 0
                             ? `Ihre Frist ruhte ${reopenings.paused_days === 1 ? 'einen Tag' : `${reopenings.paused_days} Tage`}, weil die Anmeldung mit EduKSX-Ident nicht möglich war. `
@@ -146,7 +146,9 @@ export default function IdentAccount({
                 {links.length === 0 ? (
                     decision ||
                     state.released_elsewhere ||
-                    (state.blocked_at && !state.released_until) ? null : (
+                    (state.blocked_at && !state.released_until) ? null : !enabled ? (
+<p>Ihr Konto ist nicht verknüpft.</p>
+) : (
                         <p>
                             Ihr Konto ist nicht verknüpft. So verknüpfen Sie es:
                             abmelden, auf der Anmeldeseite «Mit EduKSX-Ident

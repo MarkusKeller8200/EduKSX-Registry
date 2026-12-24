@@ -161,7 +161,7 @@ final class AccountDisclosure
             'Anmeldung mit einer Funktion der Schulverwaltung nötig bis' => self::date($user->ident_login_due_on),
             'Tage, an denen diese Frist ruhte' => $user->ident_login_paused_days > 0 ? (string) $user->ident_login_paused_days : null,
             'Letzter gezählter Ruhetag' => self::date($user->ident_login_paused_on),
-            'Von Hand geöffnet seit der letzten solchen Anmeldung' => $user->ident_reopened_count !== null ? $user->ident_reopened_count.'-mal' : null,
+            'Von Hand mit Frist geöffnet seit der letzten Anmeldung über EduKSX-Ident mit einer Funktion der Schulverwaltung' => $user->ident_reopened_count !== null ? $user->ident_reopened_count.'-mal' : null,
             'Letztes Öffnen von Hand' => $user->ident_last_reopening ? 'gebraucht' : null,
             'Öffnen nach Prüfung' => $user->ident_reviewed_reopening ? 'gebraucht' : null,
             'Öffnen nach Prüfung beantragt am' => self::time($user->reopening_requested_at),

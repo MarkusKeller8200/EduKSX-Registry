@@ -73,7 +73,7 @@ final class AccountDisclosureTest extends TestCase
         $values = $this->values($user->refresh());
         $expected = [
             'Gesperrt seit' => '10.01.2027, 05:40', 'Grund der Sperre' => 'nach dem Öffnen nicht rechtzeitig angemeldet', 'Zugang ruhte vor der Sperre seit' => '02.01.2027, 05:40',
-            'Von Hand geöffnet seit der letzten solchen Anmeldung' => '2-mal', 'Letztes Öffnen von Hand' => 'gebraucht', 'Tage, an denen diese Frist ruhte' => '3', 'Nach einer Löschmeldung behalten am' => '11.01.2027, 09:00',
+            'Von Hand mit Frist geöffnet seit der letzten Anmeldung über EduKSX-Ident mit einer Funktion der Schulverwaltung' => '2-mal', 'Letztes Öffnen von Hand' => 'gebraucht', 'Tage, an denen diese Frist ruhte' => '3', 'Nach einer Löschmeldung behalten am' => '11.01.2027, 09:00',
             'Grund des Antrags auf Öffnen' => 'Das Konto war nicht mit EduKSX-Ident verknüpft.', 'Angelegt durch' => 'eine andere Person', 'Beantragt durch' => 'eine andere Person',
             'Gilt ab' => '01.01.2027, 12:00', 'Geschäftsnummer' => 'SP 2027-1', 'Aussteller' => 'https://ident.example',
         ];

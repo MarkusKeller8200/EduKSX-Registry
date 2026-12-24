@@ -108,7 +108,7 @@ class DeliveryImportController extends ImportController
         return $delivery;
     }
 
-    /** Einschulung und Lieferung erneut unter Sperre: Endet der Zugang seit der Prüfung oben, wird nichts übernommen (Auflagen 1506, 1527). */
+    /** Einschulung und Lieferung erneut unter Sperre: Endet der Zugang seit der Prüfung oben, wird nichts übernommen (Auflagen 1506, 1529). */
     protected function lockRound(ImportRun $run): void
     {
         $round = RoundLock::assertAccessible($run->transition_round_id, 'run');

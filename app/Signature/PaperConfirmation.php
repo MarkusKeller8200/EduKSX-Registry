@@ -141,6 +141,18 @@ final class PaperConfirmation
         };
     }
 
+    /** Liegt für den digitalen Auftrag dieser Art das entsprechende Papier vor? */
+    public static function confirmedForKind(TransitionStudent $student, string $kind): bool
+    {
+        $document = match ($kind) {
+            SignatureRequest::KIND_SPECIAL_NEEDS => DocumentCodes::SPECIAL_NEEDS,
+            SignatureRequest::KIND_SECOND_DECISION => DocumentCodes::SECOND_DECISION,
+            default => SchoolModel::schoolFormFor($student) ? DocumentCodes::FORM : DocumentCodes::FIRST_DECISION,
+        };
+
+        return self::confirmedOn($student, $document) !== null;
+    }
+
     private static function decision(TransitionStudent $student, string $document): ?PlacementDecision
     {
         $stage = $document === DocumentCodes::SECOND_DECISION ? 2 : 1;

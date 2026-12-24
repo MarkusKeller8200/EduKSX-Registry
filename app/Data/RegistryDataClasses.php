@@ -529,6 +529,7 @@ final class RegistryDataClasses
                 'stored_at' => self::I,
                 'remote_deleted_at' => self::I,
                 'withdrawn_at' => self::I,
+                'round_ended_at' => self::I,
                 'last_polled_at' => self::I,
                 'next_poll_at' => self::I,
                 'failure_code' => self::I,

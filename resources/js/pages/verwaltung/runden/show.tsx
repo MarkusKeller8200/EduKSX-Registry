@@ -59,6 +59,8 @@ type Round = {
     last_access_on: string;
     lock_version: number;
     open_students_count: number;
+    /** laufende digitale Unterschriften, ohne Rückseite (#513, Auflage 1527) */
+    running_signatures_count: number;
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
@@ -1018,7 +1020,13 @@ export default function RoundShow({
                     round.open_students_count === 0
                         ? 'Alle Formulare sind abgeschlossen.'
                         : `${round.open_students_count} Kind(er) haben noch kein abgeschlossenes Formular.`
-                } Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Gemeinden und Eltern. Meldungen der Eltern, Gesprächstermine und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.`}
+                }${
+                    round.running_signatures_count === 0
+                        ? ''
+                        : round.running_signatures_count === 1
+                          ? ' Eine digitale Unterschrift zu Formular oder Zuteilungsentscheid läuft noch.'
+                          : ` ${round.running_signatures_count} digitale Unterschriften zu Formular oder Zuteilungsentscheid laufen noch.`
+                } Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Gemeinden und Eltern. Meldungen der Eltern, Gesprächstermine und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.`}
                 confirmLabel="Abschliessen"
                 tone="destructive"
                 onConfirm={() => {

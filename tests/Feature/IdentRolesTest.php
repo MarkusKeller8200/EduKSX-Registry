@@ -701,7 +701,7 @@ final class IdentRolesTest extends TestCase
         $this->assertNotContains(true, RoleModel::map($user));
     }
 
-    /** Auflage 1528: Bei späterem Stichtag der Registry bleibt der 31. Juli das Ende einer Zuweisung (UT8). */
+    /** Auflage 1530: Bei späterem Stichtag der Registry bleibt der 31. Juli das Ende einer Zuweisung (UT8). */
     public function test_spaeterer_stichtag_verlaengert_keine_zuweisung(): void
     {
         config(['registry.school_year.cutoff' => '08-15']);

@@ -26,19 +26,23 @@ use App\Signature\SignatureWorkflow;
 use App\Signature\SigneeInput;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\RoundClosing;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -870,11 +874,11 @@ final class SignatureTest extends TestCase
     }
 
     /** Dienst, der nach dem Anlegen beim Fake einen Eingriff ausführt (Wettlauf nachstellen). */
-    private function interceptingService(\Closure $afterCreate): SignatureService
+    private function interceptingService(\Closure $afterCreate, ?\Closure $beforeWithdraw = null): SignatureService
     {
-        return new class($this->fake, $afterCreate) implements SignatureService
+        return new class($this->fake, $afterCreate, $beforeWithdraw) implements SignatureService
         {
-            public function __construct(private readonly FakeSignatureService $inner, private readonly \Closure $afterCreate) {}
+            public function __construct(private readonly FakeSignatureService $inner, private readonly \Closure $afterCreate, private readonly ?\Closure $beforeWithdraw) {}
 
             public function provider(): string
             {
@@ -901,6 +905,9 @@ final class SignatureTest extends TestCase
 
             public function withdraw(string $documentId): void
             {
+                if ($this->beforeWithdraw !== null) {
+                    ($this->beforeWithdraw)($documentId);
+                }
                 $this->inner->withdraw($documentId);
             }
 
@@ -909,6 +916,336 @@ final class SignatureTest extends TestCase
                 $this->inner->delete($documentId);
             }
         };
+    }
+
+    private function sendBoth(bool $fakeQueue = false): void
+    {
+        $this->signInTeacher();
+        if ($fakeQueue) {
+            Queue::fake();
+        }
+        $this->submitted();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+    }
+
+    private function closeRound(): TestResponse
+    {
+        return $this->post('/verwaltung/einschulungen/'.$this->round->id.'/abschliessen', ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function eventDetails(string $action): array
+    {
+        return array_values(DB::table('security_events')->where('action', $action)->pluck('details')
+            ->map(fn (mixed $details): array => (array) json_decode((string) $details, true))->all());
+    }
+
+    /** #513, Auflage 1519: Der Abschluss zieht laufende Unterschriften zurück, abgelegte bleiben. */
+    public function test_abschluss_zieht_laufende_zurueck_und_laesst_abgelegte(): void
+    {
+        $this->sendBoth();
+        $stored = $this->request('form');
+        $running = $this->request('special_needs');
+        $admin = $this->signIn('admin');
+        // die Rückseite zählt nie mit (Auflage 1527)
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('round.running_signatures_count', 1));
+        $this->fake->sign((string) $stored->provider_document_id);
+        app(SignatureWorkflow::class)->poll($stored);
+        $stored->refresh();
+        $this->assertSame('stored', $stored->status);
+        $this->fake->sign((string) $running->provider_document_id, all: false);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('round.running_signatures_count', 0));
+
+        $this->closeRound()->assertSessionHasNoErrors();
+
+        $running->refresh();
+        $this->assertSame('withdrawn', $running->status);
+        $this->assertNotNull($running->round_ended_at);
+        $this->assertNotNull($running->remote_deleted_at);
+        $this->assertContains('withdraw:'.$running->provider_document_id, $this->fake->calls);
+        $this->assertFalse($this->fake->exists((string) $running->provider_document_id));
+        $before = $stored->getAttributes();
+        $this->assertSame($before, $stored->refresh()->getAttributes());
+        $this->assertSame(1, SignedDocument::query()->where('signature_request_id', $stored->id)->count());
+
+        $withdrawn = $this->eventDetails('signatures.withdrawn');
+        $this->assertCount(1, $withdrawn);
+        $this->assertSame('round_closed', $withdrawn[0]['reason']);
+        $this->assertTrue(DB::table('security_events')->where('action', 'signatures.withdrawn')->where('actor_id', $admin->id)->exists());
+    }
+
+    /** Beim Dienst schon fertig unterschrieben, hier noch nicht abgeglichen: abholen statt löschen, auch nach einem Fehler. */
+    public function test_abschluss_holt_eben_fertig_unterschriebene_ab(): void
+    {
+        $this->sendBoth();
+        $form = $this->request('form');
+        $special = $this->request('special_needs');
+        $this->fake->sign((string) $form->provider_document_id);
+        $this->fake->sign((string) $special->provider_document_id);
+        $this->signIn('admin');
+        $this->fake->failNext('status', 'rate_limited');
+
+        $this->closeRound()->assertSessionHasNoErrors();
+        $this->assertSame(1, SignatureRequest::query()->where('status', 'stored')->count());
+        $this->assertSame(1, SignatureRequest::query()->where('status', 'withdrawn')->whereNull('remote_deleted_at')->count());
+
+        $this->travel(SignatureWorkflow::pollMinutes() + 1)->minutes();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        foreach ([$form, $special] as $request) {
+            $this->assertSame('stored', $request->refresh()->status);
+            $this->assertNull($request->withdrawn_at);
+            $this->assertNull($request->round_ended_at);
+            $this->assertSame(1, SignedDocument::query()->where('signature_request_id', $request->id)->count());
+        }
+        $this->assertCount(2, $this->eventDetails('signatures.restored'));
+    }
+
+    /** Unterschrieben zwischen Nachlesen und Zurückziehen: Der Dienst meldet einen Konflikt, das Dokument bleibt erhalten. */
+    public function test_unterschrift_waehrend_des_zurueckziehens_bleibt_erhalten(): void
+    {
+        $this->sendBoth();
+        $form = $this->request('form');
+        $workflow = new SignatureWorkflow($this->interceptingService(fn () => null, function (string $documentId): void {
+            $this->fake->sign($documentId);
+        }), app(FormPdf::class));
+        Queue::fake();
+        DB::transaction(fn () => $workflow->endRound($this->round, 'round_closed'));
+        $workflow->deleteRemote($form->refresh());
+
+        $this->assertSame('completed', $form->refresh()->status);
+        $this->assertTrue($this->fake->exists((string) $form->provider_document_id));
+    }
+
+    /** Gilt das Dokument nicht mehr (neuer Stand des Formulars, von Hand zurückgezogen), wird es gelöscht statt abgeholt. */
+    public function test_ueberholtes_dokument_wird_nicht_wieder_aufgenommen(): void
+    {
+        $this->sendBoth();
+        $form = $this->request('form');
+        $special = $this->request('special_needs');
+        $this->fake->sign((string) $form->provider_document_id);
+        $this->fake->sign((string) $special->provider_document_id);
+        $workflow = app(SignatureWorkflow::class);
+        $workflow->withdraw($special, $this->signIn('editor'));
+        Queue::fake();
+        DB::transaction(fn () => $workflow->endRound($this->round, 'round_closed'));
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->forceFill(['submitted_at' => now()->addMinute()])->save();
+        $workflow->deleteRemote($form->refresh());
+
+        foreach ([$form, $special] as $request) {
+            $this->assertSame('withdrawn', $request->refresh()->status);
+            $this->assertNotNull($request->remote_deleted_at);
+        }
+        $this->assertSame(0, SignedDocument::query()->count());
+    }
+
+    /**
+     * Beim Dienst fertig unterschrieben, aber hier nicht mehr gültig: Papier zählt je Dokument, dazu Dauer und Löschfrist.
+     *
+     * @param  string|null  $stored  Dokumentart, die trotzdem abgeholt wird
+     */
+    #[DataProvider('restoreLimits')]
+    public function test_abholen_nach_dem_ende_nur_wenn_das_dokument_noch_gilt(string $case, ?string $stored): void
+    {
+        $this->sendBoth();
+        $workflow = app(SignatureWorkflow::class);
+        Queue::fake();
+        $requests = [$this->request('form'), $this->request('special_needs')];
+        DB::transaction(fn () => $workflow->endRound($this->round->refresh(), 'round_closed'));
+        $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
+        match ($case) {
+            'rueckseite_papier' => $form->forceFill(['paper_signature_confirmed_at' => now()])->save(),
+            'formular_papier' => $form->forceFill(['form_paper_confirmed_at' => now()])->save(),
+            'nach_sieben_tagen' => $this->travel(8)->days(),
+            'loeschfrist_vorbei' => $this->afterSpecialNeedsRetention(),
+            default => null,
+        };
+        foreach ($requests as $request) {
+            $this->fake->sign((string) $request->provider_document_id);
+            $workflow->deleteRemote($request->refresh());
+            $kept = $case === 'gueltig' || $request->document_kind === $stored;
+            $this->assertSame($kept ? 'completed' : 'withdrawn', $request->refresh()->status, $request->document_kind);
+            $this->assertSame($kept, $request->remote_deleted_at === null);
+        }
+    }
+
+    private function afterSpecialNeedsRetention(): void
+    {
+        $this->travelTo(Carbon::parse($this->round->school_year_start.'-11-01 08:00'));
+        SignatureRequest::query()->update(['round_ended_at' => now(), 'sent_at' => now()]);
+        // der Stand des Fake-Treibers läuft nach 30 Tagen ab: neu setzen
+        foreach (SignatureRequest::query()->pluck('provider_document_id') as $id) {
+            Cache::put('signature-fake:'.$id, ['status' => 'in_progress', 'signees' => []], now()->addDay());
+        }
+        TransitionForm::query()->update(['submitted_at' => now()]);
+    }
+
+    /** @return array<string, array{string, string|null}> */
+    public static function restoreLimits(): array
+    {
+        return [
+            'gültig' => ['gueltig', null],
+            'Rückseite auf Papier' => ['rueckseite_papier', 'form'],
+            'Formular auf Papier' => ['formular_papier', 'special_needs'],
+            'mehr als sieben Tage' => ['nach_sieben_tagen', null],
+            'Löschfrist der Rückseite vorbei' => ['loeschfrist_vorbei', 'form'],
+        ];
+    }
+
+    /** Beim Dienst verschwunden oder Löschfrist vorbei: beenden statt endlos versuchen bzw. verspätet ablegen. */
+    public function test_abholen_endet_ohne_dokument_oder_nach_der_loeschfrist(): void
+    {
+        $this->sendBoth();
+        $workflow = app(SignatureWorkflow::class);
+        Queue::fake();
+        $form = $this->request('form');
+        $special = $this->request('special_needs');
+        foreach ([$form, $special] as $request) {
+            $this->fake->sign((string) $request->provider_document_id);
+            $workflow->poll($request);
+            $this->assertSame('completed', $request->status);
+        }
+        $this->fake->failNext('download', 'not_found');
+        $workflow->fetch($form);
+        $this->assertSame(['expired', 'not_found'], [$form->refresh()->status, $form->failure_code]);
+        $this->assertNotNull($form->remote_deleted_at);
+        $this->assertNull($form->next_poll_at);
+
+        $this->travelTo(Carbon::parse($this->round->school_year_start.'-11-01 08:00'));
+        $workflow->fetch($special);
+        $this->assertSame(['expired', 'retention_ended'], [$special->refresh()->status, $special->failure_code]);
+        $workflow->deleteRemote($special);
+        $this->assertNotNull($special->refresh()->remote_deleted_at);
+        $this->assertSame(0, SignedDocument::query()->count());
+    }
+
+    /** Fertig unterschrieben, aber nicht abholbar: täglich weiter, nie aufgeben (Auflage 1528). */
+    public function test_abholen_wird_nicht_aufgegeben(): void
+    {
+        config(['registry.signature.max_attempts' => 1]);
+        $this->sendBoth();
+        $form = $this->request('form');
+        $this->fake->sign((string) $form->provider_document_id);
+        $this->fake->failNext('download', 'unreachable');
+        app(SignatureWorkflow::class)->poll($form);
+        $this->assertSame('completed', $form->refresh()->status);
+        $this->assertTrue($form->next_poll_at?->isFuture());
+
+        $this->travel(25)->hours();
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('stored', $form->refresh()->status);
+    }
+
+    /** Der Abschluss hängt nie am Dienst; Zurückziehen und Löschen folgen mit dem Abgleich, auch nach vielen Fehlern (1528). */
+    public function test_abschluss_gelingt_ohne_erreichbaren_dienst(): void
+    {
+        config(['registry.signature.max_attempts' => 2]);
+        $this->sendBoth();
+        $this->signIn('admin');
+        Queue::fake();
+        $this->closeRound()->assertSessionHasNoErrors();
+        $this->assertTrue($this->round->refresh()->isClosed());
+        $form = $this->request('form');
+        $this->assertSame('withdrawn', $form->status);
+
+        $workflow = app(SignatureWorkflow::class);
+        foreach (['status', 'withdraw', 'delete'] as $method) {
+            $this->fake->failNext($method, 'unreachable');
+            $workflow->deleteRemote($form->refresh());
+            $this->assertNull($form->refresh()->remote_deleted_at);
+            $this->assertNotNull($form->next_poll_at);
+        }
+        $this->assertSame(2, $form->attempts);
+        $this->assertCount(1, $this->eventDetails('signatures.sync_failed'));
+        $this->assertTrue($this->fake->exists((string) $form->provider_document_id));
+
+        $workflow->deleteRemote($form);
+        $this->assertNotNull($form->refresh()->remote_deleted_at);
+        $this->assertFalse($this->fake->exists((string) $form->provider_document_id));
+    }
+
+    /** Ohne Abschluss endet der Übertritt mit dem Beginn des Sek-Schuljahres; der Abgleich zieht zurück. */
+    public function test_beginn_des_sek_schuljahres_zieht_laufende_zurueck(): void
+    {
+        $this->sendBoth();
+        $form = $this->request('form');
+        $this->round->refresh()->forceFill(['access_ends_on' => now()->addDays(3)->toDateString()])->save();
+        $this->travelTo($this->round->accessEndsAt()->subMinute());
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('sent', $form->refresh()->status);
+
+        $this->travelTo($this->round->accessEndsAt());
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('withdrawn', $form->refresh()->status);
+        $this->assertNotNull($form->remote_deleted_at);
+        $this->assertSame('withdrawn', $this->request('special_needs')->status);
+        $this->assertSame(['round_ended', 'round_ended'], array_column($this->eventDetails('signatures.withdrawn'), 'reason'));
+        $this->assertFalse($this->round->refresh()->isClosed());
+
+        // danach sendet auch die Verwaltung nichts mehr
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/formular/erneut-senden')
+            ->assertSessionHasErrors(['signature' => 'Formular: '.SignatureWorkflow::ROUND_NOT_OPEN]);
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertCount(2, $this->eventDetails('signatures.withdrawn'));
+        $this->assertCount(2, $this->fake->created);
+    }
+
+    /** Vorbereitete Einschulung: nichts senden, eine laufende Unterschrift bleibt dabei erhalten. */
+    public function test_erneut_senden_ausserhalb_offener_einschulung_laesst_laufende_stehen(): void
+    {
+        $this->sendBoth();
+        $form = $this->request('form');
+        $this->round->refresh()->forceFill(['status' => RoundStatus::Draft])->save();
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/formular/erneut-senden')->assertSessionHasErrors('signature');
+        $this->artisan('registry:signaturen-abgleichen')->assertSuccessful();
+        $this->assertSame('sent', $form->refresh()->status);
+
+        $result = app(SignatureWorkflow::class)->initiate(TransitionStudent::query()->findOrFail($this->student->id), ['form'], User::query()->firstOrFail(), $this->teacher);
+        $this->assertSame([], $result['created']);
+        $this->assertSame(['form' => [SignatureWorkflow::ROUND_NOT_OPEN]], $result['problems']);
+    }
+
+    /** Zwischen Auftrag und Versand endet der Übertritt: Es geht nichts hinaus. */
+    public function test_versand_prueft_offene_einschulung_erneut(): void
+    {
+        $this->sendBoth(fakeQueue: true);
+        $form = $this->request('form');
+        $this->assertSame('prepared', $form->status);
+        $this->travelTo($this->round->refresh()->accessEndsAt());
+
+        (new SendSignatureRequest($form->id, $form->organization_id))->handle(app(SignatureWorkflow::class));
+
+        $form->refresh();
+        $this->assertSame('failed', $form->status);
+        $this->assertSame('round_not_open', $form->failure_code);
+        $this->assertSame([], $this->fake->created);
+    }
+
+    /** Abschluss, während der Versand beim Dienst anlegt: Das neue Dokument wird dort zurückgezogen und gelöscht. */
+    public function test_abschluss_waehrend_versand_raeumt_neues_dokument_auf(): void
+    {
+        $this->sendBoth(fakeQueue: true);
+        $form = $this->request('form');
+        $this->app->instance(SignatureService::class, $this->interceptingService(function (): void {
+            app(RoundClosing::class)->close($this->round->refresh());
+        }));
+
+        (new SendSignatureRequest($form->id, $form->organization_id))->handle(app(SignatureWorkflow::class));
+
+        $this->assertSame('withdrawn', $form->refresh()->status);
+        $created = collect($this->fake->calls)->first(fn (string $c): bool => str_starts_with($c, 'create:'));
+        $this->assertIsString($created);
+        $documentId = substr($created, strlen('create:'));
+        $this->assertContains('withdraw:'.$documentId, $this->fake->calls);
+        $this->assertFalse($this->fake->exists($documentId));
+        // der zweite, noch nicht übernommene Auftrag wird nicht mehr versendet
+        $other = $this->request('special_needs');
+        $this->assertSame('withdrawn', $other->status);
+        (new SendSignatureRequest($other->id, $other->organization_id))->handle(app(SignatureWorkflow::class));
+        $this->assertCount(1, $this->fake->created);
     }
 
     public function test_recht_signature_requests_write_nur_editor_und_admin(): void

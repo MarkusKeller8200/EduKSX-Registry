@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $stored_at
  * @property Carbon|null $remote_deleted_at
  * @property Carbon|null $withdrawn_at
+ * @property Carbon|null $round_ended_at
  * @property Carbon|null $last_polled_at
  * @property Carbon|null $next_poll_at
  * @property string|null $failure_code
@@ -91,6 +92,7 @@ class SignatureRequest extends Model
             'stored_at' => 'datetime',
             'remote_deleted_at' => 'datetime',
             'withdrawn_at' => 'datetime',
+            'round_ended_at' => 'datetime',
             'last_polled_at' => 'datetime',
             'next_poll_at' => 'datetime',
             'attempts' => 'integer',

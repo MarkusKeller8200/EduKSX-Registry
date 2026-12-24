@@ -47,7 +47,7 @@ final class TransitionTokens
             ->where('sending_municipality_id', $municipality->id)->exists() ? $round : null;
     }
 
-    /** Zuweisungen enden spätestens am 31. Juli (UT8), auch wenn die Registry einen späteren Stichtag führt (Auflage 1528). */
+    /** Zuweisungen enden spätestens am 31. Juli (UT8), auch wenn die Registry einen späteren Stichtag führt (Auflage 1530). */
     private static function endsAt(TransitionRound $round): CarbonImmutable
     {
         $latest = CarbonImmutable::create($round->school_year_start, 8, 1, 0, 0, 0, RetentionDates::TIMEZONE);

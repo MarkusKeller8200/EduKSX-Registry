@@ -404,7 +404,7 @@ export default function RoundShow({
                     <dt className="font-medium">Zugang für andere</dt>
                     <dd>
                         {accessible
-                            ? `Gemeinden, Klassenlehrpersonen und Eltern bis zum Abschluss, spätestens bis vor dem ${formatDate(round.access_ends_on)}`
+                            ? `Gemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
                             : 'keiner'}
                     </dd>
                     <dt className="font-medium">Frist ZE1</dt>

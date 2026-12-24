@@ -10,6 +10,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\HashKey;
 use App\Support\Organization;
+use App\Transition\RoundLock;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\DataClasses;
@@ -220,6 +221,7 @@ final class ParentAccessService
         ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::LINK);
         $expires = self::linkExpiry($student);
         DB::transaction(function () use ($access, $student, $guardian, $token, $hash, $expires, $type, $fill, $variant): void {
+            RoundLock::assertAccessible($student->transition_round_id, 'parent_access');
             $access->forceFill([
                 'link_token_hash' => $hash,
                 'link_expires_at' => $expires,
@@ -262,7 +264,8 @@ final class ParentAccessService
         }
         $code = ParentCode::generate();
         $normalized = (string) ParentCode::normalize($code);
-        DB::transaction(function () use ($access, $normalized, $existing): void {
+        DB::transaction(function () use ($access, $guardian, $normalized, $existing): void {
+            RoundLock::assertAccessible($guardian->student->transition_round_id, 'parent_access');
             $access->forceFill([
                 'code_hash' => ParentCode::hash($access->id, $normalized),
                 'code_issued_at' => now(),

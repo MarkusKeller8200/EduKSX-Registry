@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Http\Controllers\Primar\DeliveryImportController;
+use App\Http\Controllers\Verwaltung\ImportController;
 use App\Models\AccessLink;
+use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
@@ -12,8 +16,10 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Access\InvitationService;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Import\ImportStarter;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\RoundLock;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -254,6 +260,9 @@ final class TransitionOpeningTest extends TestCase
         $student = $this->student->refresh()->load('round');
         $class = $this->class->refresh()->load('round');
         $teacher = $this->teacher->refresh();
+        $run = new ImportRun(['transition_round_id' => $this->round->id]);
+        $file = (string) tempnam(sys_get_temp_dir(), 'liste');
+        file_put_contents($file, "Nachname;Vorname\nMuster;Mia\n");
         DB::table('transition_rounds')->where('id', $this->round->id)->update(['status' => 'closed', 'closed_at' => now()]);
 
         $writes = [
@@ -261,6 +270,10 @@ final class TransitionOpeningTest extends TestCase
             fn () => app(TransitionFormService::class)->save($student, [], 0),
             fn () => app(TransitionFormService::class)->submit($student, 0),
             fn () => app(InvitationService::class)->issue($class, $teacher),
+            fn () => (fn () => $this->lockRound($run))->call(app(ImportController::class)),
+            fn () => (fn () => $this->lockRound($run))->call(app(DeliveryImportController::class)),
+            fn () => app(ImportStarter::class)->start($class->round, $delivery->municipality, $file, null),
+            fn () => app(ConversationWaivers::class)->waive($student, new ParentAccess),
             fn () => RoundLock::assertAccessible($this->round->id),
         ];
         foreach ($writes as $i => $write) {
@@ -272,6 +285,8 @@ final class TransitionOpeningTest extends TestCase
             }
         }
         $this->assertSame(0, AccessLink::query()->count());
+        $this->assertSame(0, ImportRun::query()->count());
+        unlink($file);
     }
 
     public function test_wiederoeffnen_nach_dem_enddatum_gibt_keinen_zugang(): void

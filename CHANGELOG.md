@@ -14,7 +14,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   laufenden Sitzungen. Nach dem Eröffnen ist das Schuljahr fest. Neue und entfernte Klassen einer offenen Einschulung stehen im
   Sicherheitsprotokoll. Migration `2026_12_24_000200`. **Vor dem Update prüfen:** Bei «Vorbereitet» haben Primar-Verwaltungen und Eltern
   danach keinen Zugang mehr, bis die Schule eröffnet; offene Einschulungen, deren Sek-Schuljahr schon begonnen hat, sind für sie zu; das
-  Schuljahr offener Einschulungen muss stimmen. Auflagen 1506, 1508, 1517.
+  Schuljahr offener Einschulungen und der Stichtag unter Einstellungen müssen stimmen. Auflagen 1506, 1508, 1517.
 - **Konto nur noch für den Halt (#508, KONZEPT-ROLLEN GR11):** Hat eine Person in EduKSX-Ident nur noch eine Funktion für den Halt im
   Sicherheitsprotokoll, bleibt ihr Konto dafür benutzbar: offen sind nur die Seiten zum Halt. Diese Anmeldung beendet keine Frist nach
   einem Öffnen und öffnet kein gesperrtes Konto. Das Öffnen nach Prüfung zu zweit gilt nach jeder Sperre von Hand seit dem letzten Öffnen.

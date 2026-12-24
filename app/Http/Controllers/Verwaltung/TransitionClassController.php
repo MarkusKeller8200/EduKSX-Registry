@@ -206,6 +206,9 @@ class TransitionClassController extends Controller
             throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
         } catch (StaleModel) {
             throw ValidationException::withMessages(['email' => 'Die Lehrperson wurde gerade geändert. Bitte die Seite neu laden und erneut versuchen.']);
+        } catch (InvalidArgumentException) {
+            // Einschulung im selben Moment abgeschlossen: Adresse gespeichert, neue Links nicht
+            throw ValidationException::withMessages(['email' => 'Die Adresse ist gespeichert. Neue Links gibt es nicht, weil die Einschulung nicht mehr offen ist.']);
         }
 
         return back()->with('status', $sent > 0

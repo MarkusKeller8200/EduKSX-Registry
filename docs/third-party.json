@@ -728,64 +728,6 @@
       }
     },
     {
-      "id": "npm:@rollup/rollup-linux-x64-gnu",
-      "group": "laufzeit",
-      "name": "@rollup/rollup-linux-x64-gnu",
-      "use": "Plattform-Binärdatei für den Bau (Linux)",
-      "license": "MIT",
-      "url": "https://github.com/rollup/rollup",
-      "check": {
-        "type": "npm",
-        "package": "@rollup/rollup-linux-x64-gnu"
-      },
-      "repo": "rollup/rollup",
-      "vermarkten": {
-        "stufe": "frei"
-      },
-      "checked": {
-        "version": "4.70.2",
-        "license": "MIT",
-        "date": "2026-12-10"
-      },
-      "repo_info": {
-        "stars": 26313,
-        "archived": false,
-        "pushed": "2026-12-11",
-        "full_name": "rollup/rollup",
-        "license": "eigene",
-        "date": "2026-12-11"
-      }
-    },
-    {
-      "id": "npm:@rollup/rollup-win32-x64-msvc",
-      "group": "laufzeit",
-      "name": "@rollup/rollup-win32-x64-msvc",
-      "use": "Plattform-Binärdatei für den Bau (Windows)",
-      "license": "MIT",
-      "url": "https://github.com/rollup/rollup",
-      "check": {
-        "type": "npm",
-        "package": "@rollup/rollup-win32-x64-msvc"
-      },
-      "repo": "rollup/rollup",
-      "vermarkten": {
-        "stufe": "frei"
-      },
-      "checked": {
-        "version": "4.70.2",
-        "license": "MIT",
-        "date": "2026-12-10"
-      },
-      "repo_info": {
-        "stars": 26313,
-        "archived": false,
-        "pushed": "2026-12-11",
-        "full_name": "rollup/rollup",
-        "license": "eigene",
-        "date": "2026-12-11"
-      }
-    },
-    {
       "id": "npm:@tailwindcss/oxide-linux-x64-gnu",
       "group": "laufzeit",
       "name": "@tailwindcss/oxide-linux-x64-gnu",

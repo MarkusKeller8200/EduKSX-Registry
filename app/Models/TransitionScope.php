@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Übertritt, wie ihn EduKSX-Ident kennt (KONZEPT-IDENT UT2, UT3, #510): zufällige Kennung, Schuljahr der Aufnahme, Zustand und fortlaufende
- * Nummer. Geschrieben nur über App\Transition\TransitionScopes und TransitionReporting. Ohne Änderungshistorie, damit Kennungen nicht länger bleiben als nötig.
+ * Nummer. Geschrieben nur über App\Transition\TransitionScopes, TransitionReporting und TransitionDelivery. Ohne Änderungshistorie, damit Kennungen nicht länger bleiben als nötig.
  *
  * @property string $id
  * @property string $organization_id
@@ -25,6 +25,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $confirmed_sequence zuletzt von Ident bestätigte Nummer
  * @property Carbon|null $confirmed_at
  * @property array{sending_organizations: list<string>, classes: list<string>}|null $final_report letzter Stand beim Abschluss, nur Kennungen
+ * @property int $attempts erfolglose Versuche seit der letzten Bestätigung
+ * @property Carbon|null $next_attempt_at
+ * @property string|null $last_error Ursache aus IdentTransitionClient::ERRORS
  * @property-read TransitionRound|null $round
  */
 class TransitionScope extends Model
@@ -42,7 +45,14 @@ class TransitionScope extends Model
     protected function casts(): array
     {
         return ['school_year_start' => 'integer', 'sequence' => 'integer', 'closed_at' => 'datetime',
-            'reported_at' => 'datetime', 'confirmed_sequence' => 'integer', 'confirmed_at' => 'datetime', 'final_report' => 'array'];
+            'reported_at' => 'datetime', 'confirmed_sequence' => 'integer', 'confirmed_at' => 'datetime', 'final_report' => 'array',
+            'attempts' => 'integer', 'next_attempt_at' => 'datetime'];
+    }
+
+    /** Hat Ident genau diesen Stand bestätigt? */
+    public function isConfirmed(): bool
+    {
+        return $this->confirmed_sequence === $this->sequence;
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

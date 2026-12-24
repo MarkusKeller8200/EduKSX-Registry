@@ -36,6 +36,9 @@ $perSchool('registry:lieferungen-abschliessen', true)->dailyAt('00:20')->name('r
 // Wiedergeöffnete Einschulungen nach 30 Tagen schliessen (#510)
 $perSchool('registry:wiedergeoeffnete-schliessen', true)->dailyAt('00:25')->name('registry-reopened-rounds-close')->withoutOverlapping()->onOneServer();
 
+// Übertritte für EduKSX-Ident aufräumen (#510, Auflage 1512)
+$perSchool('registry:uebertritte-aufraeumen')->dailyAt('03:27')->name('registry-transition-scopes-prune')->withoutOverlapping();
+
 // Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen (#225, Auflage 741)
 $perSchool('registry:elternmeldungen-aufraeumen')->dailyAt('03:29')->name('registry-parent-reports-prune')->withoutOverlapping();
 

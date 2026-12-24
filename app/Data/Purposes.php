@@ -80,9 +80,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_scopes' => [
-                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand und Nummer; heute ohne Meldung',
+                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand, Nummer und bestätigter Stand; heute ohne Meldung',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
-                'retention' => 'solange die Einschulung besteht, danach bis zum bestätigten Abschluss (Löschung folgt mit der Meldung, Auflage 1512)',
+                'retention' => 'mit der Einschulung, bei gemeldeten Übertritten frühestens 30 Tage nach dem bestätigten Abschluss; letzter Stand (nur Kennungen) 30 Tage nach der Bestätigung (Dauer ZU PRÜFEN)',
                 'proposal' => true,
             ],
             'transition_scope_municipalities' => [

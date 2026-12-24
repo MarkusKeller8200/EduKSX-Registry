@@ -44,7 +44,7 @@ unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der
 | --- | --- | --- | --- | --- |
 | 1 | Eröffnen als eigene Aktion mit Bestätigung, kein Weg zurück auf «Vorbereitet», Schuljahr danach fest. Eröffnen, Wiederöffnen, Abschliessen und jede Änderung an Gemeinden oder Klassen eines offenen Übertritts im Sicherheitsprotokoll, nur mit IDs und Anzahl. **Eine** Prüfung «Übertritt offen» mit Enddatum bei jedem Zugriff und auf allen Wegen: Seiten, Schreiben (in der Transaktion), Downloads, Kalender-Abo, laufende Sitzungen; für Lehrpersonen, Primar-Verwaltung und Eltern. Enddatum ohne Abschluss erreicht: Hinweis an die Schulverwaltung | 1, 4, 8 | E2 | Im Test |
 | 2 | Datenmodell für Kennungen, Stand und Nummer (Abschnitt 4), Abschluss und Löschung. Zustand «Wiedergeöffnet» mit Grund und selbsttätigem Schliessen nach 30 Tagen; Gemeinden erhalten danach nur mit neuer Einladung und nur für die eingeladene Person Zugang, Lehrpersonen nur mit einzeln gesendetem Link, Eltern keinen | 1, 2, 3, 8 | E1 samt Nachtrag im Konzept, E5 | Im Test |
-| 3 | Stand zusammenstellen und fortlaufend nummerieren; Anzeige «Abschluss in Ident steht noch aus» bei der Einschulung und unter Administration › System; Schalter und Sperre | 2, 3, 8, 10 | 2 | Offen |
+| 3 | Stand zusammenstellen und fortlaufend nummerieren; Anzeige «Abschluss in Ident steht noch aus» bei der Einschulung und unter Administration › System; Schalter und Sperre. Versendet wird erst mit Paket 4 | 2, 3, 8, 10 | 2 | Im Test |
 | 4 | Meldung von Server zu Server mit kurzlebigem Dienst-Token und eigenem Scope, festes Ziel, nur TLS; Antwort gegen das Schema prüfen, nie als Text speichern; Wiederholung, täglicher Abgleich | 3, 8, 10 | 3, EduKSX-Architektur #427; Gesamttest mit EduKSX-Ident #37 | Offen |
 | 5 | Neues Recht zum Eröffnen und Abschliessen; Token aus Ident gilt nur für den offenen Übertritt, den es nennt | 4, 8 | E3, Manifest, #427 | Offen |
 | 6 | Fall B: Einladung der Leitung, Vorschläge, Bestätigung je Person (Abschnitt 5). Rolle für abgebende Lehrpersonen und Sperre gegen doppelten Zugang für dieselbe Person und Klasse, in beide Richtungen, auch beim Versand eines Links | 6, 9, 12 | 5, EduKSX-Ident #37 samt UT12, Manifest | Offen |
@@ -55,7 +55,7 @@ unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der
 
 | Tabelle | Zweck | Wichtige Regeln | Status |
 | --- | --- | --- | --- |
-| `transition_scopes` | Ein Übertritt, wie ihn Ident kennt: Einschulung, Schuljahr, Zustand, Nummer, zuletzt bestätigte Nummer, nächster Versuch, letzter Fehler aus fester Liste | Kennung zufällig (UUID v4), in eigener Spalte statt im Primärschlüssel. «Abgeschlossen» geht nie zurück. Bleibt nach dem Löschen der Einschulung, bis Ident den Abschluss bestätigt hat (mit Paket 4; bis dahin wird nichts gemeldet) | Im Test (Kennung, Zustand, Nummer); Bestätigung und Versuche mit Paket 4 |
+| `transition_scopes` | Ein Übertritt, wie ihn Ident kennt: Einschulung, Schuljahr, Zustand, Nummer, zuletzt bestätigte Nummer, nächster Versuch, letzter Fehler aus fester Liste | Kennung zufällig (UUID v4), in eigener Spalte statt im Primärschlüssel. «Abgeschlossen» geht nie zurück. Bleibt nach dem Löschen der Einschulung, bis Ident den Abschluss bestätigt hat (mit Paket 4; bis dahin wird nichts gemeldet) | Im Test (Kennung, Zustand, Nummer, bestätigte Nummer); Versuche und Fehler mit Paket 4 |
 | `transition_scope_municipalities` | Kennung der abgebenden Schulgemeinde in diesem Übertritt | Je Übertritt neu, damit Jahre nicht verknüpfbar sind (Empfehlung an #427). Heute vergleicht die Registry die Plattform-ID im Token; dann sind Auflagen 1398 und 1404 nachzuführen | Im Test |
 | `transition_scope_classes` | Kennung der Klasse in diesem Übertritt | Wechselt die Klasse die Gemeinde, entsteht eine neue Kennung | Im Test |
 | `transition_assignment_proposals` | Vorschläge aus Fall A und B | Angaben zur Person verschlüsselt, Verfall nach 14 Tagen, abgelehnte sofort gelöscht, bestätigte nach der Übernahme durch Ident; ohne Eintrag in der Änderungshistorie, weil diese länger bliebe | Offen |
@@ -66,8 +66,9 @@ unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der
   Klassen, die Anzahl Kinder oder Zeitpunkte. Auch Fehlermeldungen und Protokoll nennen keine Namen.
 - **Bestehende Einschulungen** meldet erst ein Befehl beim Einschalten, nicht die Migration.
 - **Aufbewahrung (Dauern ZU PRÜFEN, EduKSX-Architektur #22):** Nie gemeldete Übertritte gehen mit der Einschulung, ihre Kennungen der
-  Gemeinden und Klassen schon mit dem Abschluss (Stand Paket 2). Sobald gemeldet wird (Paket 4), gilt: Kennungen der Gemeinden und Klassen
-  werden 30 Tage nach dem bestätigten Abschluss gelöscht, auch wenn die Einschulung noch besteht; vom Übertritt bleiben nur Kennung, Zustand und
+  Gemeinden und Klassen schon mit dem Abschluss. Kann Ident den Übertritt schon kennen, bleibt beim Abschluss nur der letzte Stand aus
+  Kennungen ohne Zuordnung zu Klasse oder Gemeinde, damit eine wiederholte Meldung gleich bleibt (Paket 3). Er wird 30 Tage nach dem
+  bestätigten Abschluss gelöscht, auch wenn die Einschulung noch besteht; vom Übertritt bleiben nur Kennung, Zustand und
   Nummer, bis die Einschulung gelöscht ist und 30 Tage vergangen sind. Unbestätigte Abschlüsse erscheinen ab 30 Tagen als Fehler unter System;
   spätestens nach 12 Monaten erledigt sie die Schule von Hand, nachdem das Ende in Ident geprüft ist, mit Eintrag im Protokoll. Ein Token mit
   unbekannter Kennung gibt keinen Zugriff.
@@ -88,11 +89,11 @@ unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der
 | Fall | Verhalten | Status |
 | --- | --- | --- |
 | Ident nicht erreichbar | Eröffnen, Ändern und Abschliessen gelingen immer; die Meldung folgt nach (UT10) | Offen |
-| Abschluss nicht bestätigt | Wiederholen mit wachsendem Abstand ohne Ende, Hinweis bei der Einschulung und unter System | Offen |
+| Abschluss nicht bestätigt | Wiederholen mit wachsendem Abstand ohne Ende, Hinweis bei der Einschulung und unter System | Hinweise Im Test (Paket 3); Wiederholen offen (Paket 4) |
 | Ident meldet neueren Stand | Nummer anheben, neu melden; ein Abschluss bei Ident gilt | Offen |
-| Schalter wird ausgeschaltet | Neue Übertritte werden nicht mehr gemeldet; ausstehende Abschlüsse gehen weiter hinaus, bis Ident bestätigt | Offen |
+| Schalter wird ausgeschaltet | Neue Übertritte werden nicht mehr gemeldet; ausstehende Abschlüsse gehen weiter hinaus, bis Ident bestätigt | Stand Im Test (Paket 3); Versand offen (Paket 4) |
 | Sicherung zurückgespielt | Zugänge zum Übertritt bleiben gesperrt, bis die Schulverwaltung den Stand bestätigt; verfallene Vorschläge werden vorher gelöscht | Offen |
-| Einschulung gelöscht | Der Übertritt wird vorher abgeschlossen und bis zur Bestätigung gemeldet | Offen |
+| Einschulung gelöscht | Der Übertritt wird vorher abgeschlossen und bis zur Bestätigung gemeldet; ohne diesen Schritt holt es der tägliche Lauf nach | Im Test (Paket 3); heute löscht nichts eine Einschulung endgültig |
 
 ## 7. Tests
 

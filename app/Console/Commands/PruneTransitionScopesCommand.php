@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Transition\TransitionReporting;
+use Illuminate\Console\Command;
+
+/** Übertritte für EduKSX-Ident aufräumen (#510, Auflage 1512); läuft täglich. */
+class PruneTransitionScopesCommand extends Command
+{
+    protected $signature = 'registry:uebertritte-aufraeumen';
+
+    protected $description = 'Kennungen abgeschlossener Übertritte 30 Tage nach der Bestätigung durch EduKSX-Ident löschen';
+
+    public function handle(): int
+    {
+        $pruned = TransitionReporting::prune();
+        $this->info("Letzte Stände gelöscht: {$pruned['reports']}. Übertritte ohne Einschulung gelöscht: {$pruned['scopes']}.");
+
+        return self::SUCCESS;
+    }
+}

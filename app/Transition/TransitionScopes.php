@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 /**
  * Stand eines Übertritts für EduKSX-Ident (#510, KONZEPT-IDENT UT2, UT3, UT8): nur zufällige Kennungen, Zustand und eine fortlaufende
  * Nummer, die mit jeder Änderung in derselben Transaktion steigt. «Abgeschlossen» ist endgültig, auch wenn die Schule die Einschulung für
- * Korrekturen wieder öffnet. Gemeldet wird noch nichts (Pakete 3 und 4).
+ * Korrekturen wieder öffnet. Was davon gemeldet wird, regelt TransitionReporting.
  */
 final class TransitionScopes
 {
@@ -53,15 +53,33 @@ final class TransitionScopes
 
     /**
      * Beim Abschluss, in der Transaktion der Einschulung. Ein zweiter Abschluss nach dem Wiederöffnen ändert nichts, der erste zählt für die
-     * Fristen. Die Kennungen der Gemeinden und Klassen sind nie gemeldet worden und braucht danach niemand mehr: gelöscht.
+     * Fristen. Die Kennungen der Gemeinden und Klassen verlieren damit ihre Zuordnung; nur wenn Ident den Übertritt schon kennen kann, bleiben sie
+     * als letzter Stand, bis der Abschluss bestätigt ist (Auflage 1512).
      */
     public static function close(TransitionRound $round): void
     {
-        $scope = self::locked($round->id);
-        if ($scope === null || $scope->state === TransitionScope::CLOSED) {
-            return;
+        $scope = TransitionScope::query()->where('transition_round_id', $round->id)->first();
+        if ($scope !== null) {
+            self::closeScope($scope);
         }
-        $scope->forceFill(['state' => TransitionScope::CLOSED, 'closed_at' => now(), 'sequence' => $scope->sequence + 1])->save();
+    }
+
+    public static function closeScope(TransitionScope $scope): void
+    {
+        DB::transaction(function () use ($scope): void {
+            $locked = TransitionScope::query()->whereKey($scope->id)->lockForUpdate()->first();
+            if ($locked !== null && $locked->state === TransitionScope::OPEN) {
+                self::finish($locked);
+            }
+        });
+    }
+
+    private static function finish(TransitionScope $scope): void
+    {
+        $scope->forceFill([
+            'state' => TransitionScope::CLOSED, 'closed_at' => now(), 'sequence' => $scope->sequence + 1,
+            'final_report' => $scope->reported_at !== null ? TransitionReporting::references($scope) : null,
+        ])->save();
         TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->delete();
         TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->delete();
     }

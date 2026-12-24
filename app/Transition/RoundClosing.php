@@ -3,6 +3,7 @@
 namespace App\Transition;
 
 use App\Models\TransitionRound;
+use App\Signature\SignatureWorkflow;
 use App\Transition\Access\InvitationService;
 use App\Transition\Calendar\CalendarFeed;
 use App\Transition\Delivery\MunicipalityDeliveries;
@@ -23,7 +24,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class RoundClosing
 {
-    public function __construct(private readonly InvitationService $invitations) {}
+    public function __construct(
+        private readonly InvitationService $invitations,
+        private readonly SignatureWorkflow $signatures,
+    ) {}
 
     /** In einer Transaktion: Abschluss und Eintrag gemeinsam oder gar nicht (Auflage 1508). */
     public function close(TransitionRound $round, bool $automatic = false): void
@@ -45,6 +49,8 @@ final class RoundClosing
             // Elterninfo der Klassen und Verzichte (#291, #294, Auflagen 1122, 1132)
             ClassParentInfos::forgetRound($round);
             ConversationWaivers::forgetRound($round);
+            // laufende digitale Unterschriften (#513, Auflage 1519); fertig unterschriebene bleiben
+            $this->signatures->endRound($round, 'round_closed', $automatic ? Actor::system() : null);
 
             SecurityLog::record('round.closed', $round->organization_id, [
                 'round_id' => $round->id, 'automatic' => $automatic, 'revoked_links' => $this->invitations->revokeRound($round),

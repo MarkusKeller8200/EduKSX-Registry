@@ -10,6 +10,7 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
@@ -129,6 +130,7 @@ class TransitionRoundController extends Controller
                 'lock_version' => $round->lock_version,
                 // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
                 'open_students_count' => $this->openStudentsCount($round),
+                'running_signatures_count' => SignatureWorkflow::runningCount($round),
                 'closed_at' => $round->closed_at?->toIso8601String(),
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
                 'schedule' => RoundSchedule::dates($round),
@@ -265,7 +267,7 @@ class TransitionRoundController extends Controller
             throw ValidationException::withMessages(['close' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
 
-        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung abgeschlossen. Alle Links der Klassenlehrpersonen sind ungültig.');
+        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung abgeschlossen. Alle Links der Klassenlehrpersonen sind ungültig, laufende digitale Unterschriften zurückgezogen.');
     }
 
     /** Erinnerung an alle Klassen mit offenen Formularen (G2, #20); höchstens einmal am Tag je Lehrperson. */

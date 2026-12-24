@@ -16,10 +16,10 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 
 | Nr. | Frage | Empfehlung | Folge | Status |
 | --- | --- | --- | --- | --- |
-| P1 | Wie erhält die Leitung ihre Rolle? IA13 überträgt nur eine Klasse oder ein einzelnes Kind, nicht die ganze Gemeinde | IA13 um die abgebende Schulgemeinde erweitern, gleicher Weg mit Einlösecode | Nachtrag in EduKSX-Architektur. Ohne ihn behält die Leitung ihr heutiges Konto in der Registry, mit Enddatum, zweitem Faktor und Bestätigung über den zweiten Kanal | Offen |
-| P2 | Darf eine Lehrperson mit Konto die Rückseite und die AHV-Nummer erfassen? Für Rechte dieser Schutzstufe verlangt das Rollenkonzept eine zweite Person, UT14 kennt nur eine | Zuerst ohne besonders schützenswerte Angaben (Rückseite, Zuteilungsentscheide prüfen) und ohne AHV-Nummer, die das Manifest der Registry gleich streng einstuft. Eine Ausnahme im Konzept getrennt prüfen | Weniger Risiko zum Start, dafür kein voller Ersatz des Links. Vor dem Weiterverfolgen steht immer derselbe allgemeine Hinweis; warum jemand einen Link braucht, wird nie erfragt | Offen |
-| P3 | Nur Lehrpersonen vorschlagen, die bei der Klasse schon erfasst sind? | Ja | Keine neuen Personalien, eindeutige Prüfung auf doppelten Zugang | Offen |
-| P4 | Darf die Schulverwaltung ohne Rechteverwaltung vorprüfen und den Code senden? | Ja; Auswahl und Bestätigung bleiben bei der Rechteverwaltung (UT5, UT14) | Beide sehen Name und Klasse, «eingelöst» nur die Rechteverwaltung; sonst macht sie alles | Offen |
+| P1 | Wie erhält die Leitung ihre Rolle? IA13 überträgt nur eine Klasse oder ein einzelnes Kind, nicht die ganze Gemeinde | IA13 um die abgebende Schulgemeinde erweitern, gleicher Weg mit Einlösecode | Nachtrag in EduKSX-Architektur. Ohne ihn behält die Leitung ihr heutiges Konto in der Registry, mit Enddatum, zweitem Faktor und Bestätigung über den zweiten Kanal | 🟢 Erledigt: «Über Ident, Konzept ergänzen» (25.12.2026); Nachtrag EduKSX-Architektur #443 |
+| P2 | Darf eine Lehrperson mit Konto die Rückseite und die AHV-Nummer erfassen? Für Rechte dieser Schutzstufe verlangt das Rollenkonzept eine zweite Person, UT14 kennt nur eine | Zuerst ohne besonders schützenswerte Angaben (Rückseite, Zuteilungsentscheide prüfen) und ohne AHV-Nummer, die das Manifest der Registry gleich streng einstuft. Eine Ausnahme im Konzept getrennt prüfen | Weniger Risiko zum Start, dafür kein voller Ersatz des Links. Vor dem Weiterverfolgen steht immer derselbe allgemeine Hinweis; warum jemand einen Link braucht, wird nie erfragt | 🟢 Erledigt: «Vorerst nein, dafür der Link» (25.12.2026) |
+| P3 | Nur Lehrpersonen vorschlagen, die bei der Klasse schon erfasst sind? | Ja | Keine neuen Personalien, eindeutige Prüfung auf doppelten Zugang | 🟢 Erledigt: «Nur bei der Klasse schon erfasste» (25.12.2026) |
+| P4 | Darf die Schulverwaltung ohne Rechteverwaltung vorprüfen und den Code senden? | Ja; Auswahl und Bestätigung bleiben bei der Rechteverwaltung (UT5, UT14) | Beide sehen Name und Klasse, «eingelöst» nur die Rechteverwaltung; sonst macht sie alles | 🟢 Erledigt: «Leitung und Sekretariat» (25.12.2026) |
 
 ## 2. Ausgangslage
 
@@ -36,7 +36,7 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 
 | Nr. | Wer | Schritt | Zustand | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Schulverwaltung | Lädt die Leitung ein und bestätigt ihre Identität über einen zweiten Kanal | Leitung bestätigt | Offen (P1) |
+| 1 | Schulverwaltung | Lädt die Leitung ein und bestätigt ihre Identität über einen zweiten Kanal | Leitung bestätigt | Offen, nach EduKSX-Architektur #443 |
 | 2 | Leitung | Wählt bei einer eigenen Klasse eine erfasste Lehrperson: «Zugang vorschlagen» | vorgeschlagen | Offen |
 | 3 | Schulverwaltung | Lehnt ab, sendet stattdessen einen Link oder verfolgt weiter. Beim Weiterverfolgen wird zuerst der Code bei Ident hinterlegt, dann geht die Mail an die Lehrperson. Sie nennt, wer vorgeschlagen hat, wo es Auskunft gibt und bis wann der Code gilt | gelöscht oder weiterverfolgt | Offen |
 | 4 | Lehrperson | Meldet sich bei Ident an und löst den Code ein; noch keine Rechte. Sie kann den Vorschlag bei Ident zurückziehen | «eingelöst», nur für die Rechteverwaltung sichtbar | Offen |
@@ -87,7 +87,7 @@ erscheinen im Leseprotokoll wie beim Link. **Auskunft (1542):** Vorschläge und 
 | Recht | Rolle | Geltungsbereich | Status |
 | --- | --- | --- | --- |
 | Zugang vorschlagen | Leitung der abgebenden Schulverwaltung | Übertritt und eigene Gemeinde | Offen |
-| Vorschläge prüfen, Code senden | Leitung der Schülerverwaltung, Sekretariat | Schule | Offen (P4) |
+| Vorschläge prüfen, Code senden | Leitung der Schülerverwaltung, Sekretariat | Schule | Offen |
 | Auswahl übergeben | Rechteverwaltung (`org_admin`), nur in einer Sitzung über Ident | Schule | Offen |
 | Eigene Klasse bearbeiten | neu: abgebende Lehrperson (`transition.teacher`), Enddatum Pflicht | nur Übertritt, Gemeinde und Klasse | Offen |
 

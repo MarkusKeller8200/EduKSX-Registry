@@ -39,7 +39,7 @@ class StatisticsController extends Controller
                 'id' => $round->id,
                 'name' => $round->name,
                 'school_year_long' => $round->schoolYearLabel('lang'),
-                'status_label' => $round->status->label(),
+                'status_label' => $round->statusLabel(),
             ] : null,
             'statistics' => $round !== null ? RoundStatistics::for($round, $sensitive) : null,
             'sensitive' => $sensitive,

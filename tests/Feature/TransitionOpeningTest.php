@@ -296,7 +296,7 @@ final class TransitionOpeningTest extends TestCase
         $this->travelTo('2027-09-01 10:00:00');
         $this->flushSession();
         $this->signIn('admin');
-        $this->post($this->url('/wieder-oeffnen'), ['confirm' => true, 'lock_version' => $this->round->lock_version])->assertSessionHasNoErrors();
+        $this->post($this->url('/wieder-oeffnen'), ['confirm' => true, 'reason' => 'correction', 'lock_version' => $this->round->lock_version])->assertSessionHasNoErrors();
         $this->assertSame('open', $this->round->refresh()->status->value);
         $this->assertFalse($this->round->isAccessible());
         $this->post('/uebertritt/einladung', ['token' => $token])->assertSessionHasErrors('token');

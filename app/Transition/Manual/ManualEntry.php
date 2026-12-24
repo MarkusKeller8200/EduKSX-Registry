@@ -87,7 +87,7 @@ final class ManualEntry
                 // Einschulung zuerst sperren, in derselben Reihenfolge wie beim Abschluss
                 $round = TransitionRound::query()->whereKey($delivery->transition_round_id)->sharedLock()->first();
                 $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->first();
-                if (! $locked instanceof MunicipalityDelivery || ! $round instanceof TransitionRound || ! $round->isAccessible()
+                if (! $locked instanceof MunicipalityDelivery || ! $round instanceof TransitionRound || ! $locked->grants($user)
                     || MunicipalityDeliveries::municipalityOf($user)?->id !== $locked->sending_municipality_id) {
                     abort(404);
                 }

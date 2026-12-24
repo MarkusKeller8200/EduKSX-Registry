@@ -70,9 +70,7 @@ class MunicipalityController extends Controller
                 ];
             })->values()->all(),
             // Schulhäuser und Klassen je offener Einschulung (#180)
-            'rounds' => $municipality === null ? [] : MunicipalityDelivery::query()->where('sending_municipality_id', $municipality->id)
-                ->whereHas('round', fn ($q) => $q->accessible())->with('round')->get()
-                ->sortBy(fn (MunicipalityDelivery $d): string => $d->due_on->toDateString())
+            'rounds' => MunicipalityDeliveries::grantedTo($user)
                 ->map(fn (MunicipalityDelivery $d): array => [
                     'name' => $d->round->name, 'classes_url' => route('primar.klassen', $d->round, false),
                 ])->values()->all(),

@@ -112,7 +112,7 @@ class AllocationController extends Controller
                 'id' => $round->id,
                 'name' => $round->name,
                 'status' => $round->status->value,
-                'status_label' => $round->status->label(),
+                'status_label' => $round->statusLabel(),
             ],
             'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all(),
             'steps' => $steps,

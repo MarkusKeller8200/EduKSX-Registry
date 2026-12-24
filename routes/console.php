@@ -33,6 +33,9 @@ $perSchool('registry:primar-personen-aufraeumen', true)->dailyAt('03:23')->name(
 // Lieferungen der Gemeinden nach Ablauf der Frist schliessen und Vermerke löschen (#322, Auflage 1421)
 $perSchool('registry:lieferungen-abschliessen', true)->dailyAt('00:20')->name('registry-deliveries-close')->withoutOverlapping()->onOneServer();
 
+// Wiedergeöffnete Einschulungen nach 30 Tagen schliessen (#510)
+$perSchool('registry:wiedergeoeffnete-schliessen', true)->dailyAt('00:25')->name('registry-reopened-rounds-close')->withoutOverlapping()->onOneServer();
+
 // Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen (#225, Auflage 741)
 $perSchool('registry:elternmeldungen-aufraeumen')->dailyAt('03:29')->name('registry-parent-reports-prune')->withoutOverlapping();
 

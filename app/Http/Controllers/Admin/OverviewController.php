@@ -72,7 +72,7 @@ class OverviewController extends Controller
             'school_year' => $round->schoolYearLabel(),
             'school_year_long' => $round->schoolYearLabel('lang'),
             'status' => $round->status->value,
-            'status_label' => $round->status->label(),
+            'status_label' => $round->statusLabel(),
             'deadlines' => [
                 ['label' => 'Einteilungsgesuche bis', 'date' => $date($round->placement_requests_due_on)],
                 ['label' => 'Zuteilungsentscheid 1 bis', 'date' => $date($round->submission_due_on)],

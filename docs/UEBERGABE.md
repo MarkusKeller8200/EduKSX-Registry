@@ -35,7 +35,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |
-| Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E4, Pakete 1 bis 8. Paket 1 im Test. Als Issue: Unterschriften beim Abschluss beenden (#513, `triage`). Meldung wartet auf EduKSX-Architektur #427 | In Arbeit |
+| Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E3, E4 offen), Pakete 1 bis 8. Pakete 1 und 2 im Test, als Nächstes 3 und 4; 5 und 6 ändern das Manifest (Testumgebung nicht vor dem 30.12.2026, 18:42 Uhr). Als Issue: Unterschriften beim Abschluss beenden (#513, `triage`). | In Arbeit |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |

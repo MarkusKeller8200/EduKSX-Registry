@@ -74,10 +74,10 @@ final class ParentAccessService
             && hash_equals($access->email_hash, self::emailHash((string) $guardian->email));
     }
 
-    /** Kind und Einschulung erlauben einen Elternzugang (eintretend, Übertritt offen)? */
+    /** Kind und Einschulung erlauben einen Elternzugang (eintretend, Übertritt offen)? Nach dem Wiederöffnen keiner mehr (UT8, #510). */
     public static function studentOpen(TransitionStudent $student): bool
     {
-        return $student->not_entering_at === null && $student->round->isAccessible();
+        return $student->not_entering_at === null && $student->round->isAccessible() && ! $student->round->isReopened();
     }
 
     /** Darf sich jemand mit diesem Zugang anmelden bzw. angemeldet bleiben? */

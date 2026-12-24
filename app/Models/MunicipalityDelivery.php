@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Access\AccountRights;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Retention\RetentionDates;
+use App\Transition\TransitionScopes;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -32,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $completed_at Lieferung abgeschlossen (#159 Teil B); ein neuer Import setzt zurück
  * @property string|null $completed_by_id
  * @property bool $completed_automatically nach Ablauf der Frist selbsttätig geschlossen (RS9)
+ * @property Carbon|null $ended_at Freigabe mit dem Abschluss der Einschulung beendet (#510); nur eine neue Einladung hebt das auf
  * @property int $lock_version
  * @property-read TransitionRound $round
  * @property-read SendingMunicipality $municipality
@@ -50,6 +53,12 @@ class MunicipalityDelivery extends Model
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0, 'completed_automatically' => false];
 
+    protected static function booted(): void
+    {
+        // neue abgebende Gemeinde im Übertritt für EduKSX-Ident (#510, UT2)
+        static::created(fn (MunicipalityDelivery $delivery) => TransitionScopes::sync($delivery->transition_round_id));
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -60,6 +69,7 @@ class MunicipalityDelivery extends Model
             'delivered_at' => 'datetime',
             'completed_at' => 'datetime',
             'completed_automatically' => 'boolean',
+            'ended_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }
@@ -103,6 +113,16 @@ class MunicipalityDelivery extends Model
     public function isClosed(): bool
     {
         return $this->completed_at !== null || $this->isExpired();
+    }
+
+    /**
+     * Darf diese Person die Lieferung sehen und bearbeiten (KONZEPT-IDENT UT8, #510)? Nach dem Wiederöffnen nur die neu eingeladene Person
+     * selbst und nie über Rollen aus EduKSX-Ident, dort bleibt der Übertritt abgeschlossen. Die Gemeinde prüft MunicipalityDeliveries.
+     */
+    public function grants(User $user): bool
+    {
+        return $this->ended_at === null && $this->round->isAccessible()
+            && (! $this->round->isReopened() || ($this->invited_user_id === $user->id && ! AccountRights::managedInIdent($user)));
     }
 
     public function isOverdue(): bool

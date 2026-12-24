@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\ClassStatus;
 use App\Transition\NameKey;
 use App\Transition\RoundStatus;
+use App\Transition\TransitionScopes;
 use Database\Factories\TransitionClassFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -67,11 +68,18 @@ class TransitionClass extends Model
             }
         });
         // Änderungen an einem offenen Übertritt (KONZEPT-IDENT UT4, #510) im Sicherheitsprotokoll, nur mit IDs
-        static::created(fn (TransitionClass $class) => $class->recordOpenRound('round.class_added'));
-        static::deleted(fn (TransitionClass $class) => $class->recordOpenRound('round.class_removed'));
+        static::created(function (TransitionClass $class): void {
+            $class->recordOpenRound('round.class_added');
+            TransitionScopes::sync($class->transition_round_id);
+        });
+        static::deleted(function (TransitionClass $class): void {
+            $class->recordOpenRound('round.class_removed');
+            TransitionScopes::sync($class->transition_round_id, removed: true);
+        });
         static::updated(function (TransitionClass $class): void {
             if ($class->wasChanged('sending_municipality_id')) {
                 $class->recordOpenRound('round.class_moved', ['previous_municipality_id' => $class->getOriginal('sending_municipality_id')]);
+                TransitionScopes::sync($class->transition_round_id);
             }
         });
         // Klasse löschen: Kinder bleiben und kommen auf «ohne Klasse» (#159 Teil B; Fremdschlüssel ohne Cascade)

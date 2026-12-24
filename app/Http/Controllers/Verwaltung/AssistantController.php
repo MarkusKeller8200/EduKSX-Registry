@@ -29,7 +29,7 @@ class AssistantController extends Controller
                 'id' => $round->id,
                 'name' => $round->name,
                 'status' => $round->status->value,
-                'status_label' => $round->status->label(),
+                'status_label' => $round->statusLabel(),
             ],
             'steps' => $steps,
             'offices' => array_values(array_unique(array_column($steps, 'office'))),

@@ -37,6 +37,8 @@ export type DeliveryMunicipality = {
         overdue: boolean;
         expired: boolean;
         completed_automatically: boolean;
+        /** Freigabe mit dem Abschluss der Einschulung beendet (#510) */
+        ended: boolean;
     } | null;
 };
 
@@ -122,7 +124,14 @@ export default function MunicipalityDeliveries({
                         visible.map((m) => (
                             <TableRow key={m.id}>
                                 <TableCell>{m.name}</TableCell>
-                                <TableCell>{status(m)}</TableCell>
+                                <TableCell>
+                                    {status(m)}
+                                    {m.delivery?.ended ? (
+                                        <span className="block text-xs text-muted-foreground">
+                                            Zugang mit dem Abschluss beendet
+                                        </span>
+                                    ) : null}
+                                </TableCell>
                                 <TableCell>
                                     {m.delivery !== null
                                         ? formatDate(m.delivery.due_on)
@@ -154,6 +163,7 @@ export default function MunicipalityDeliveries({
                                                 </Link>
                                             )}
                                             {m.delivery !== null &&
+                                            !m.delivery.ended &&
                                             m.delivery.delivered_on === null ? (
                                                 <Button
                                                     variant="outline"
@@ -165,7 +175,8 @@ export default function MunicipalityDeliveries({
                                                     Erinnern
                                                 </Button>
                                             ) : null}
-                                            {m.delivery !== null ? (
+                                            {m.delivery !== null &&
+                                            !m.delivery.ended ? (
                                                 <Button
                                                     variant="outline"
                                                     aria-label={`Frist für ${m.name} ändern`}

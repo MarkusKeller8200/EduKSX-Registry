@@ -42,7 +42,7 @@ final class OpenSchoolYear extends BaseStep
 
     public function progress(RoundSnapshot $snapshot): string
     {
-        return 'Einschulung '.mb_strtolower($snapshot->round->status->label()).', '.$this->scheduled($snapshot).' von '.self::required().' Terminen im Terminplan';
+        return 'Einschulung '.mb_strtolower($snapshot->round->statusLabel()).', '.$this->scheduled($snapshot).' von '.self::required().' Terminen im Terminplan';
     }
 
     /** @return array{href: string, label: string} */

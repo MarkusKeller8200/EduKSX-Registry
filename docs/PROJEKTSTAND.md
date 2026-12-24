@@ -1,7 +1,7 @@
 # EduKSX-Registry – Projektstand
 
 > Stand 2026-12-24: Version **0.5.0** (Release vom 18.12.2026); nächste Version 0.6.0 (Meilenstein Nr. 11), daneben Meilenstein
-> «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`, noch nicht veröffentlicht: Anmeldung und Konten über EduKSX-Ident (#430–#436, ab Werk
+> «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`, noch nicht veröffentlicht: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
 > aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
 > `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.
 

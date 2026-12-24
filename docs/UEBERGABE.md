@@ -1,8 +1,8 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
 Stand: **2026-12-24 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
-daneben Meilenstein «Echtbetrieb» (Nr. 5). In Arbeit für 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486, #497); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.12.0-beta.12, `@eduksx/ui` 0.13.0.
+daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.12.0-beta.12, `@eduksx/ui` 0.13.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -482,6 +482,12 @@ Branch `claude/project-thread-mp57ct`. Demo-Instanz für interessierte Schulen (
 Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNotDemo`, `registry:demo-zuruecksetzen`,
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
+
+## Start nächster Chat (Übergabe 2026-12-24, nach 0.5.0)
+
+- Zuerst die Nachträge ab 2026-12-22 oben lesen: Sie nennen Stand und offene Punkte je Issue. Die Abschnitte darunter sind älter.
+- Viele Issues stehen auf `_3 Beta-Test`; die Testlisten hakt Projektverantwortliche:r ab.
+- EduKSX-Ident und das Rollenmodell aus dem Core sind ab Werk aus; vor dem Einschalten gelten die Punkte in den Plänen unter `docs/plan/`.
 
 ## Start nächster Chat (Nachtrag 2026-12-14, Kontakt und Anschrift #314)
 

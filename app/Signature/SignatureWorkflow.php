@@ -76,6 +76,7 @@ final class SignatureWorkflow
         'withdrawn_remote' => 'Deepsign hat den Auftrag zurückgezogen (Frist abgelaufen).',
         'not_found' => 'Der Auftrag ist bei Deepsign nicht mehr vorhanden.',
         'internal_error' => 'Interner Fehler beim Erzeugen des Dokuments.',
+        'retention_ended' => 'Die Löschfrist ist abgelaufen, das Dokument wurde nicht mehr abgeholt.',
         'round_not_open' => 'Die Einschulung war beim Versand nicht offen.',
     ];
 
@@ -500,9 +501,21 @@ final class SignatureWorkflow
         if ($request->status !== 'completed' || $request->provider_document_id === null) {
             return;
         }
+        if ($this->deleteAfter($request)->isPast()) {
+            // Löschfrist vorbei (Auflage 154): nicht mehr ablegen, nur beim Dienst löschen
+            $request->forceFill(['status' => 'expired', 'failure_code' => 'retention_ended', 'attempts' => 0, 'next_poll_at' => now()])->save();
+            DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+
+            return;
+        }
         try {
             $bytes = $this->service->download($request->provider_document_id);
         } catch (SignatureException $e) {
+            if ($e->errorCode === 'not_found') {
+                $request->forceFill(['status' => 'expired', 'failure_code' => 'not_found', 'remote_deleted_at' => now(), 'next_poll_at' => null])->save();
+
+                return;
+            }
             $this->backoff($request, $e->errorCode);
 
             return;

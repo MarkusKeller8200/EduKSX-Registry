@@ -1093,6 +1093,33 @@ final class SignatureTest extends TestCase
         ];
     }
 
+    /** Beim Dienst verschwunden oder Löschfrist vorbei: beenden statt endlos versuchen bzw. verspätet ablegen. */
+    public function test_abholen_endet_ohne_dokument_oder_nach_der_loeschfrist(): void
+    {
+        $this->sendBoth();
+        $workflow = app(SignatureWorkflow::class);
+        Queue::fake();
+        $form = $this->request('form');
+        $special = $this->request('special_needs');
+        foreach ([$form, $special] as $request) {
+            $this->fake->sign((string) $request->provider_document_id);
+            $workflow->poll($request);
+            $this->assertSame('completed', $request->status);
+        }
+        $this->fake->failNext('download', 'not_found');
+        $workflow->fetch($form);
+        $this->assertSame(['expired', 'not_found'], [$form->refresh()->status, $form->failure_code]);
+        $this->assertNotNull($form->remote_deleted_at);
+        $this->assertNull($form->next_poll_at);
+
+        $this->travelTo(Carbon::parse($this->round->school_year_start.'-11-01 08:00'));
+        $workflow->fetch($special);
+        $this->assertSame(['expired', 'retention_ended'], [$special->refresh()->status, $special->failure_code]);
+        $workflow->deleteRemote($special);
+        $this->assertNotNull($special->refresh()->remote_deleted_at);
+        $this->assertSame(0, SignedDocument::query()->count());
+    }
+
     /** Fertig unterschrieben, aber nicht abholbar: täglich weiter, nie aufgeben (Auflage 1526). */
     public function test_abholen_wird_nicht_aufgegeben(): void
     {

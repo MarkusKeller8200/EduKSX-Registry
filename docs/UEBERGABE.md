@@ -1,13 +1,20 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-11 (Version 0.3.0, Arbeit an 0.4.0)** – Release 0.3.0, nächste Version 0.4.0 (Meilenstein Nr. 8).
-In Arbeit für 0.4.0: Menü Übertritt neu und Bereich «Zuteilung» (Sammel-Issue #189, Pakete Z0–Z9, siehe Nachtrag
-2026-12-11) sowie Leitfaden Zweitgespräche (#213–#218, siehe Nachtrag 2026-12-11, Leitfaden). Neu in 0.3.0: Klasseneinteilung (#31), Primar-Verwaltung von Hand (#180), Versand nach Mailart (#131),
-Vorbereitung und Planung (#155–#159), Demo-Modus (#162), Info-Seiten, Core-Updates per Renovate (#173, bis #405), Wartung (#105,
-#172, #2). DEV wird bei jedem Push auf `main` ausgerollt.
+Stand: **2026-12-24 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
+daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.12.0-beta.12, `@eduksx/ui` 0.13.0.
+DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-24: Stand geprüft
+
+| Punkt | Status |
+| --- | --- |
+| Kopfzeilen von Übergabe und Projektstand auf 0.5.0 nachgeführt | Erledigt (24.12.2026) |
+| «Ruht seit» auf der eigenen Seite zu EduKSX-Ident in Ortszeit statt UTC; zwei Tests scheiterten zwischen Mitternacht und 1 Uhr (Sommer 2 Uhr) (#503) | Im Test |
+| Tabellen «Terminplan» und «Fehlende Unterschriften» auf `Table` aus `@eduksx/ui` umstellen (#504) | Offen |
 
 ## Nachtrag 2026-12-23: Konten aus Ident, Abmelden, Auskunft, Suchmaschinen
 
@@ -478,6 +485,12 @@ Branch `claude/project-thread-mp57ct`. Demo-Instanz für interessierte Schulen (
 Markus im Issue. Code: `app/Demo/`, `DemoController`, `EnsureDemoMode`/`EnsureNotDemo`, `registry:demo-zuruecksetzen`,
 Seiten `resources/js/pages/demo/`. Offen vor Inbetriebnahme: Einrichtung bei Infomaniak nach DEPLOY.md «Demo-Instanz»,
 Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12 Monate für die Meldungen bestätigen.
+
+## Start nächster Chat (Übergabe 2026-12-24, nach 0.5.0)
+
+- Zuerst die Nachträge ab 2026-12-22 oben lesen: Sie nennen Stand und offene Punkte je Issue. Die Abschnitte darunter sind älter.
+- Viele Issues stehen auf `_3 Beta-Test`; die Testlisten hakt Projektverantwortliche:r ab.
+- EduKSX-Ident und das Rollenmodell aus dem Core sind ab Werk aus; vor dem Einschalten gelten die Punkte in den Plänen unter `docs/plan/`.
 
 ## Start nächster Chat (Nachtrag 2026-12-14, Kontakt und Anschrift #314)
 

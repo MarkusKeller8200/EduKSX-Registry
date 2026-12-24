@@ -354,10 +354,10 @@ final class IdentReplacementTest extends TestCase
         $this->as($this->second);
         $refused('oeffnen-bestaetigen');   // verwaltet Konten erst seit heute
         DB::table(Federation::TABLE)->where('account_id', $this->second->id)->update(['linked_at' => now()->subDays(8)]);
-        $this->since = now()->utc()->subDays(3)->toDateString();   // der Tag aus Ident geht vor
+        $this->since = now('UTC')->subDays(3)->toDateString();   // der Tag aus Ident (UTC) geht vor
         $this->as($this->second);
         $refused('oeffnen-bestaetigen');
-        $this->since = now()->utc()->subDays(8)->toDateString();   // Ident nennt den Tag in UTC
+        $this->since = now('UTC')->subDays(8)->toDateString();
         $this->as($this->second);
         $this->post("{$base}/oeffnen-bestaetigen")->assertSessionHasNoErrors();
 

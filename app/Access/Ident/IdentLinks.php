@@ -11,7 +11,6 @@ use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Testing\TestMode;
 use Carbon\CarbonImmutable;
-use DateTimeZone;
 use EduKSX\Core\Access\DormantAssignments;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Data\Actor;
@@ -118,7 +117,8 @@ final class IdentLinks
     {
         return array_map(fn (array $row): array => [
             'label' => AccessFunctions::label((string) $row['role']),
-            'since' => $row['dormant_at']->setTimezone(new DateTimeZone('Europe/Zurich'))->format('Y-m-d'),
+            // gespeichert in UTC, der Tag gilt in Ortszeit
+            'since' => Carbon::instance($row['dormant_at'])->setTimezone(config('app.timezone'))->toDateString(),
             // endet um Mitternacht Ortszeit; in UTC ist das noch der letzte gültige Tag
             'until' => $row['valid_until']?->format('Y-m-d'),
         ], DormantAssignments::of($user->id));

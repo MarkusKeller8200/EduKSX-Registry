@@ -1,12 +1,9 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-12: Version **0.4.0** (Release, Meilenstein 0.4.0 geschlossen; nächster Meilenstein 0.5.0, danach
-> Meilenstein «Echtbetrieb» Nr. 5). Neu in 0.4.0: Bereich «Zuteilung» (#189, Z0–Z9), Leitfaden Zweitgespräche
-> (#213–#218), Elternzugang (#224–#228, Schalter aus), Scan einlesen (#231), Export für CMI und Escola (#142),
-> Demo für Interessierte (#240), Sitemap (#238), Testmail mit Fehlergrund (#143), AHV-Prüfung aus Core (#161),
-> Seitenstil D überall (#245). Rückfragen zum CMI/Escola-Export in #247. Seit 0.4.0 (Echtbetrieb): Lösch-Job
-> `registry:loeschfristen` (#22, PR #254, Fristen als Vorschlag), Auskunft nach § 20 IDG (#23, PR #263), Abklärung
-> Vorabkontrolle (#8), Image mit cosign signiert (#332, Prüfung auf den Servern offen). Älteres: PROJEKTSTAND-ARCHIV.md.
+> Stand 2026-12-24: Version **0.5.0** (Release vom 18.12.2026); nächste Version 0.6.0 (Meilenstein Nr. 11), daneben Meilenstein
+> «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`, noch nicht veröffentlicht: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
+> aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
+> `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
@@ -237,7 +234,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.13.0, `eduksx/core` ^0.7.0 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.13.0, `eduksx/core` ^0.12.0-beta.12 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

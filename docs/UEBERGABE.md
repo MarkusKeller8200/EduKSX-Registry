@@ -26,7 +26,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497, `SubjectAccessTexts`); Texte fachlich und rechtlich bestätigen vor dem Echtbetrieb (#45) | In Arbeit |
 | Dependabot-PR 404 (npm) ist rot: `vite-plus` 1.11.0 braucht den Alias `vite` und `overrides.vite` auf derselben Version wie sein Kern (8.4.4000 statt 8.4.2000); die zwei Einträge `@rollup/rollup-*` sind ungenutzt und können weg | Offen |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
-| Abgleich gesperrter Konten mit KONZEPT-ROLLEN GR11: umgesetzt. Im Konzept zu klären (EduKSX-Architektur #422): Eine Anmeldung nur mit einer Funktion für den Halt sperrt ein bestehendes Konto nicht | Offen |
+| Abgleich gesperrter Konten mit KONZEPT-ROLLEN GR11: umgesetzt. Im Konzept zu klären (EduKSX-Architektur #422): Eine Anmeldung nur mit einer Funktion für den Halt sperrt ein bestehendes Konto nicht; Ruhetage bleiben nach dem letzten Öffnen am gesperrten Konto; nach einer neuen Zuordnung gilt «letztes Öffnen gebraucht» weiter, auch wenn die Schule das Konto dazwischen selbst geöffnet hat | Offen |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |

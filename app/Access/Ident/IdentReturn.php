@@ -119,6 +119,12 @@ final class IdentReturn
             && ($user->ident_login_due_on === null || $user->ident_login_due_on->toDateString() < today()->toDateString());
     }
 
+    /** Angaben zum Öffnen von Hand oder zur ruhenden Frist, die das Konto noch trägt, auch ohne Zuordnung zu Ident (1472, 1493) */
+    public static function hasTraces(User $user): bool
+    {
+        return ($user->ident_reopened_count ?? 0) > 0 || $user->ident_last_reopening || $user->ident_login_paused_days > 0;
+    }
+
     /** @return 'review'|'never'|null Ist das letzte Öffnen gebraucht, auch wenn seine Frist noch läuft? Dann geht es ohne diese Frist nur noch nach Prüfung oder nie mehr. */
     public static function lastUsed(User $user): ?string
     {

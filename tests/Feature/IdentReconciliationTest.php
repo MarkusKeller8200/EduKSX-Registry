@@ -14,6 +14,7 @@ use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Access\Ident\IdentStatus;
 use App\Access\RoleRequests;
+use App\Auth\TwoFactor;
 use App\Http\Controllers\Admin\UserController;
 use App\Mail\AccountNoticeMail;
 use App\Mail\Templates\MailTemplates;
@@ -440,6 +441,14 @@ final class IdentReconciliationTest extends TestCase
         $this->assertFalse(IdentReturn::exhausted($this->user));
         app(AccountAdministration::class)->enable($admin, $this->user);   // ohne Ident entscheidet die Schule frei
         $this->assertSame([true, 2, true, 0, null], [$this->user->refresh()->isActive(), $this->user->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_login_paused_days, $this->user->ident_login_due_on]);
+
+        // die Person sieht die Angaben weiterhin, auch ohne Verknüpfung und Anbindung
+        DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
+        $federation = config('eduksx.federation');
+        config(['eduksx.federation.routes' => false]);
+        $this->assertTrue(IdentLinks::visible($this->user));
+        $this->actingAs($this->user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()])->get('/konto/ident')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('enabled', false)->where('reopenings', ['count' => 2, 'last' => true, 'reviewed' => false, 'paused_days' => 0, 'led' => false]));
+        config(['eduksx.federation' => $federation]);
 
         // erneut zugeordnet: «nur einmal» gilt weiter, bis zur angenommenen Anmeldung
         IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));

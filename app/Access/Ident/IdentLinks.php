@@ -39,12 +39,12 @@ final class IdentLinks
     /** VK5: kein anderer Weg zur Anmeldung */
     public const ONLY_LOGIN = 'Dieses Konto hat kein eigenes Passwort; die Verknüpfung mit EduKSX-Ident ist seine einzige Anmeldung. Umstellen geht nur auf dem Server, mit schriftlichem Auftrag der Schule (registry:ident-konto-umstellen).';
 
-    /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre oder ruhende Funktion besteht (1380). */
+    /** Seite im Personenmenü zeigen: wenn die Anbindung an ist oder noch eine Verknüpfung, Sperre, ruhende Funktion oder Angabe zum Öffnen von Hand besteht (1380, 1472). */
     public static function visible(User $user): bool
     {
         return (IdentLogin::enabled() && ! $user->is_test_persona && (! $user->isPrimaryOffice() || RoleModel::withoutRealData())) || IdentityLinks::isLinked($user->id)
             || DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->exists()
-            || (RoleModel::active() && DormantAssignments::of($user->id) !== []);
+            || (RoleModel::active() && DormantAssignments::of($user->id) !== []) || IdentReturn::hasTraces($user);
     }
 
     /**

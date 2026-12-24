@@ -12,6 +12,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Server zu Server an Ident, mit Wiederholung bis zur Bestätigung und täglichem Abgleich. Der Abschluss in der Registry wartet nie darauf.
   **Noch nicht einschaltbar** (folgt mit Paket 5) und mit echtem Ident nicht erprobt. Neue Einstellung `EDUKSX_IDENT_TRANSITIONS_TOKEN` (eigenes
   Dienst-Token), Befehle `registry:uebertritte-melden` und `registry:uebertritt-erledigen`. Migration `2026_12_24_000500`. Auflagen 1509–1512, 1525, 1526.
+- **Alte Scans mit AHV-Nummer geschützt (#446):** Auf früher gedruckten Formularen kann die AHV-Nummer stehen. Solche Scans und ihre Kopien in
+  der Auskunft gibt es nur noch mit dem Recht, die AHV-Nummer zu lesen; auf der Seite des Kindes steht der Grund. Betroffen sind alle beim
+  Update vorhandenen Scans des Formulars und schon gedruckte Blätter. Migration `2026_12_24_000700`. Auflagen 1350, 1529, 1530.
 - **Meldung zum Übertritt vorbereitet (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8):** Die Registry stellt den Stand für EduKSX-Ident zusammen und
   hält fest, was Ident bestätigt hat. Steht der Abschluss in Ident noch aus, zeigen das die Einschulung und Administration › System.
   Versendet wird noch nichts: Der Schalter `REGISTRY_IDENT_TRANSITIONS` ist ab Werk aus, noch ohne Wirkung und mit echten Daten gesperrt.

@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $state_hash
  * @property string $code verschlüsselt, kompakt (12 Zeichen)
  * @property string $code_hash
+ * @property bool $may_show_social_security_number vor #446 vergebener Code: auf dem Blatt kann die AHV-Nummer stehen (Auflage 1350)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionStudent $student
@@ -37,7 +38,7 @@ class DocumentCode extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['code' => 'encrypted'];
+        return ['code' => 'encrypted', 'may_show_social_security_number' => 'boolean'];
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

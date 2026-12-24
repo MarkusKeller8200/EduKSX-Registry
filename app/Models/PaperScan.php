@@ -29,6 +29,7 @@ use InvalidArgumentException;
  * @property string $sha256
  * @property int $size_bytes
  * @property int $pages
+ * @property bool $may_show_social_security_number altes Formular, auf dem die AHV-Nummer stehen kann (#446, Auflage 1350)
  * @property string|null $uploaded_by_id
  * @property Carbon $delete_after
  * @property Carbon|null $created_at
@@ -43,7 +44,7 @@ class PaperScan extends Model
     public const MAX_BYTES = 21 * 1024 * 1024;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'document', 'document_code_id', 'pages', 'uploaded_by_id', 'delete_after'];
+    protected $fillable = ['transition_student_id', 'document', 'document_code_id', 'pages', 'may_show_social_security_number', 'uploaded_by_id', 'delete_after'];
 
     /** @var list<string> */
     protected $hidden = ['content'];
@@ -54,6 +55,7 @@ class PaperScan extends Model
         return [
             'size_bytes' => 'integer',
             'pages' => 'integer',
+            'may_show_social_security_number' => 'boolean',
             'delete_after' => 'datetime',
         ];
     }
@@ -96,6 +98,16 @@ class PaperScan extends Model
     }
 
     /**
+     * Kann auf dem Blatt die AHV-Nummer stehen (#446, Auflage 1350)? Auch der Vermerk am Dokumentcode zählt: Ein früherer Code,
+     * der nach einem Rückweg kurz lief, setzt ihn am Scan nicht.
+     */
+    public function mayShowSocialSecurityNumber(): bool
+    {
+        return $this->may_show_social_security_number
+            || ($this->document_code_id !== null && DocumentCode::query()->whereKey($this->document_code_id)->where('may_show_social_security_number', true)->exists());
+    }
+
+    /**
      * Ohne Inhalt laden (Listen, Stand).
      *
      * @param  Builder<PaperScan>  $query
@@ -103,7 +115,7 @@ class PaperScan extends Model
     public function scopeWithoutContent(Builder $query): void
     {
         $query->select(['id', 'organization_id', 'transition_student_id', 'document', 'document_code_id', 'key_ref', 'sha256',
-            'size_bytes', 'pages', 'uploaded_by_id', 'delete_after', 'created_at', 'updated_at']);
+            'size_bytes', 'pages', 'may_show_social_security_number', 'uploaded_by_id', 'delete_after', 'created_at', 'updated_at']);
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

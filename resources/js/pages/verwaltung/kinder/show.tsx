@@ -205,7 +205,8 @@ type Props = {
         pages: number;
         stored_on: string | null;
         delete_after: string;
-        url: string;
+        /** null: altes Formular, auf dem die AHV-Nummer stehen kann, ohne Recht darauf (#446) */
+        url: string | null;
     }[];
     submitted: boolean;
     reopened_at: string | null;
@@ -526,6 +527,10 @@ function SocialSecurityNumberEditor({
             />
         </>
     );
+}
+
+function scanLabel(scan: { label: string; pages: number }): string {
+    return `${scan.label} (Scan, ${scan.pages === 1 ? '1 Seite' : `${scan.pages} Seiten`})`;
 }
 
 export default function AdminStudentShow(props: Props) {
@@ -851,16 +856,24 @@ export default function AdminStudentShow(props: Props) {
                                 <ul className="flex flex-col gap-1">
                                     {props.scans.map((scan) => (
                                         <li key={scan.document}>
-                                            <a
-                                                href={scan.url}
-                                                className="inline-flex min-h-11 items-center underline underline-offset-4"
-                                            >
-                                                {scan.label} (Scan,{' '}
-                                                {scan.pages === 1
-                                                    ? '1 Seite'
-                                                    : `${scan.pages} Seiten`}
-                                                )
-                                            </a>
+                                            {scan.url !== null ? (
+                                                <a
+                                                    href={scan.url}
+                                                    className="inline-flex min-h-11 items-center underline underline-offset-4"
+                                                >
+                                                    {scanLabel(scan)}
+                                                </a>
+                                            ) : (
+                                                <>
+                                                    {scanLabel(scan)}
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        Altes Blatt, auf dem die
+                                                        AHV-Nummer stehen kann.
+                                                        Öffnen nur mit dem Recht
+                                                        auf die AHV-Nummer.
+                                                    </span>
+                                                </>
+                                            )}
                                             <span className="block text-xs text-muted-foreground">
                                                 abgelegt am{' '}
                                                 {formatDate(scan.stored_on)},

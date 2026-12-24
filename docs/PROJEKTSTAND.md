@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-25: Detailplan für die Vorschläge der abgebenden Schulgemeinde ([Paket 6](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md), #510). Nur Planung, kein Code. Status: Offen.
+>
 > 2026-12-24: Nach dem Zurückspielen einer Sicherung bleiben die Zugänge zu offenen Einschulungen gesperrt, bis die Schulverwaltung den Stand bestätigt (#510, Auflage 1516). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-24: Eigenes Recht zum Eröffnen, Abschliessen und Wiederöffnen für Leitung der Schülerverwaltung und Sekretariat; Rollen aus EduKSX-Ident gelten nur für den offenen Übertritt, den sie nennen (#510 Paket 5, KONZEPT-IDENT §3d). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe nötig). Status: Im Test.

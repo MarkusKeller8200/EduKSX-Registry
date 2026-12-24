@@ -243,7 +243,7 @@ export default function SchoolShow({
                     <Field
                         label="Plattform-ID"
                         error={form.errors.platform_id}
-                        hint="Kennung der Gemeinde in EduKSX-Connect und EduKSX-Ident. Ohne sie gelten Funktionen aus EduKSX-Ident für diese Gemeinde nicht."
+                        hint="Kennung der Gemeinde in EduKSX-Connect. Für Funktionen aus EduKSX-Ident zählt die Kennung im jeweiligen Übertritt."
                     >
                         <Input
                             value={form.data.platform_id}

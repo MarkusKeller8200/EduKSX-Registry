@@ -15,7 +15,7 @@ return [
         'new_accounts' => filter_var(env('REGISTRY_IDENT_NEW_ACCOUNTS', false), FILTER_VALIDATE_BOOL),
     ],
 
-    // Übertritt an EduKSX-Ident melden (#510, App\Transition\TransitionReporting): ab Werk aus, heute noch ohne Wirkung
+    // Übertritt an EduKSX-Ident melden (#510, App\Transition\TransitionReporting): ab Werk aus, mit echten Daten gesperrt
     'ident_transitions' => [
         'enabled' => filter_var(env('REGISTRY_IDENT_TRANSITIONS', false), FILTER_VALIDATE_BOOL),
         'url' => env('EDUKSX_IDENT_URL'),

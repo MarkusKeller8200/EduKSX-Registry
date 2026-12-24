@@ -149,7 +149,7 @@ class OrganizationController extends Controller
                 'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
                 'sort_order' => (int) $data['sort_order'],
             ]);
-            // Plattform-ID bestimmt, für wen Funktionen aus Ident gelten (Auflage 1404): Sicherheitsereignis in derselben Transaktion, nur IDs
+            // Plattform-ID ordnet die Gemeinde auf der Plattform zu (Auflage 1404; für Rollen aus Ident zählt sie seit #510 nicht mehr): Sicherheitsereignis in derselben Transaktion, nur IDs
             if ($municipality->platform_id !== $platformBefore) {
                 $actor = $request->user();
                 SecurityLog::record('municipality.platform_id_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],

@@ -178,14 +178,17 @@ final class TransitionReportingTest extends TestCase
     {
         $this->act('eroeffnen');
         $this->assertTrue(TransitionReporting::active());
-        // Produktion und unbekannte Umgebung sperren; auf test und dev noch nicht verfügbar (Auflage 1511)
-        foreach (['production' => 'echten Daten', 'irgendwas' => 'echten Daten', 'staging' => 'nicht verfügbar', 'local' => 'nicht verfügbar'] as $environment => $reason) {
+        // Produktion und unbekannte Umgebung sperren; auf dev und test lässt sich die Meldung einschalten (Auflagen 1510, 1511)
+        foreach (['production', 'irgendwas'] as $environment) {
             $this->app['env'] = $environment;
             $this->assertFalse(TransitionReporting::active(), $environment);
             $this->assertSame(0, TransitionReporting::pending()->count());
-            $this->assertStringContainsString($reason, (string) (TransitionReporting::check()['text'] ?? ''));
+            $this->assertStringContainsString('echten Daten', (string) (TransitionReporting::check()['text'] ?? ''));
         }
-        $this->app['env'] = 'testing';
+        foreach (['local', 'staging', 'testing'] as $environment) {
+            $this->app['env'] = $environment;
+            $this->assertTrue(TransitionReporting::active(), $environment);
+        }
         config(['registry.ident_transitions.enabled' => false]);
         $this->assertFalse(TransitionReporting::active());
         $this->assertNull(TransitionReporting::check());

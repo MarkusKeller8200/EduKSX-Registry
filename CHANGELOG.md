@@ -8,9 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Übertritt eröffnen und abschliessen mit eigenem Recht, Zugänge aus EduKSX-Ident an den Übertritt gebunden (#510 Paket 5, KONZEPT-IDENT UT2, UT4,
+  UT8):** Neues Recht `transition_rounds.open_close` für Leitung der Schülerverwaltung und Sekretariat, auch für das Wiederöffnen. Funktionen einer
+  Primarschulgemeinde aus Ident gelten nur noch mit der Kennung des offenen Übertritts und der Gemeinde darin, nicht mehr mit der Plattform-ID.
+  Die Meldung an Ident lässt sich auf dev und test einschalten ([DEPLOY.md](DEPLOY.md)). **Das Rechte-Manifest ändert sich:** Es braucht eine neue
+  Freigabe durch zwei Personen; auf registry-test nicht vor dem 30.12.2026, 18:42 Uhr. Auflagen 1398, 1404, 1507, 1508, 1511, 1527.
 - **Übertritt an EduKSX-Ident melden (#510 Paket 4, KONZEPT-IDENT IA11, UT3, UT8, UT10):** Eröffnen, geänderte Klassen und Abschluss gehen von
   Server zu Server an Ident, mit Wiederholung bis zur Bestätigung und täglichem Abgleich. Der Abschluss in der Registry wartet nie darauf.
-  **Noch nicht einschaltbar** (folgt mit Paket 5) und mit echtem Ident nicht erprobt. Neue Einstellung `EDUKSX_IDENT_TRANSITIONS_TOKEN` (eigenes
+  **Seit Paket 5 auf dev und test einschaltbar** und mit echtem Ident nicht erprobt. Neue Einstellung `EDUKSX_IDENT_TRANSITIONS_TOKEN` (eigenes
   Dienst-Token), Befehle `registry:uebertritte-melden` und `registry:uebertritt-erledigen`. Migration `2026_12_24_000500`. Auflagen 1509–1512, 1525, 1526.
 - **Meldung zum Übertritt vorbereitet (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8):** Die Registry stellt den Stand für EduKSX-Ident zusammen und
   hält fest, was Ident bestätigt hat. Steht der Abschluss in Ident noch aus, zeigen das die Einschulung und Administration › System.

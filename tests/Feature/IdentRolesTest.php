@@ -18,18 +18,28 @@ use App\Auth\TwoFactor;
 use App\Http\Middleware\RequireIdentLogin;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Mail\SecondTalkRequestMail;
+use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondTalkRequest;
 use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
 use App\Models\TransitionForm;
+use App\Models\TransitionRound;
+use App\Models\TransitionScope;
+use App\Models\TransitionScopeMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use App\Support\SchoolYear;
 use App\Testing\TestMode;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Process\SecondTalkRequests;
+use App\Transition\TransitionScopes;
+use App\Transition\TransitionTokens;
 use Database\Factories\UserFactory;
+use DateTimeImmutable;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
@@ -59,6 +69,8 @@ final class IdentRolesTest extends TestCase
     use RefreshDatabase, RoleModelFixtures, TransitionFixtures, WithIdent;
 
     private int $security = 0;
+
+    private ?TransitionRound $transition = null;
 
     /** @var array<string, mixed>|null freigegebener Stand in Ident; null = alles freigegeben */
     private ?array $released = null;
@@ -620,14 +632,44 @@ final class IdentRolesTest extends TestCase
         $this->assertSame($before, User::query()->count());
     }
 
-    /** Primar-Konto, verknüpft; die Gemeinde trägt ihre Kennung der Plattform (#433). */
-    private function office(string $platform = '019a0000-0000-7000-8000-00000000000a'): User
+    /** Primar-Konto, verknüpft, mit Lieferauftrag in einem offenen Übertritt (#433, #510). */
+    private function office(): User
     {
+        $municipality = SendingMunicipality::factory()->create(['platform_id' => '019a0000-0000-7000-8000-00000000000a']);
         $user = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => User::PRIMARY_OFFICE]);
-        $user->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create(['platform_id' => $platform])->id])->save();
+        $user->forceFill(['sending_municipality_id' => $municipality->id])->save();
         $this->linkIdent($user);
+        $this->transition = $this->transition($municipality, SchoolYear::current() + 1);
 
         return $user;
+    }
+
+    /** Offener Übertritt mit dieser und einer zweiten Gemeinde. */
+    private function transition(SendingMunicipality $municipality, int $year): TransitionRound
+    {
+        $round = TransitionRound::factory()->open()->create(['school_year_start' => $year, 'submission_due_on' => now()->addWeek()->toDateString()]);
+        foreach ([$municipality, SendingMunicipality::factory()->create()] as $sender) {
+            (new MunicipalityDelivery)->forceFill(['organization_id' => Organization::id(), 'transition_round_id' => $round->id, 'sending_municipality_id' => $sender->id,
+                'due_on' => now()->addWeek()->toDateString(), 'invited_at' => now()])->save();
+        }
+        TransitionScopes::open($round);
+
+        return $round;
+    }
+
+    /**
+     * Geltungsbereiche, wie Ident sie nach der Meldung führt (UT2): Kennung des Übertritts und der Gemeinde darin.
+     *
+     * @return array<string, string>
+     */
+    private function bound(?TransitionRound $round = null, bool $own = true): array
+    {
+        $round ??= $this->transition;
+        $scope = TransitionScope::query()->where('transition_round_id', $round?->id)->sole();
+        $ids = SendingMunicipality::query()->where('platform_id', '019a0000-0000-7000-8000-00000000000a')->pluck('id');
+
+        return ['organization' => Organization::id(), 'transition' => $scope->reference, 'sending_organization' => (string) TransitionScopeMunicipality::query()
+            ->where('transition_scope_id', $scope->id)->whereIn('sending_municipality_id', $ids, not: ! $own)->sole()->reference];
     }
 
     /** @param  array<string, string>  $scopes */
@@ -643,7 +685,7 @@ final class IdentRolesTest extends TestCase
     {
         $this->rolesFromIdent();
         $user = $this->office();
-        $this->primaryRole(['organization' => Organization::id(), 'sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $this->primaryRole($this->bound());
 
         $this->viaIdent()->assertRedirect(route('login.target'));
         $this->get(route('login.target'))->assertRedirect(route('primar.index'));
@@ -659,13 +701,39 @@ final class IdentRolesTest extends TestCase
         $this->assertNotContains(true, RoleModel::map($user));
     }
 
+    /** Auflage 1528: Bei späterem Stichtag der Registry bleibt der 31. Juli das Ende einer Zuweisung (UT8). */
+    public function test_spaeterer_stichtag_verlaengert_keine_zuweisung(): void
+    {
+        config(['registry.school_year.cutoff' => '08-15']);
+        $this->office();
+        $round = $this->transition;
+        $this->assertNotNull($round);
+        $round->forceFill(['access_ends_on' => null])->save();
+        $municipality = SendingMunicipality::query()->where('platform_id', '019a0000-0000-7000-8000-00000000000a')->sole();
+        $this->assertSame($round->school_year_start.'-08-15', $round->accessEndsAt()->toDateString());
+
+        $until = fn (string $day): ?TransitionRound => TransitionTokens::round($this->bound(), $municipality, new DateTimeImmutable($round->school_year_start.$day));
+        $this->assertNull($until('-08-14T22:00:00Z'));
+        $this->assertNull($until('-07-31T22:00:01Z'));
+        $this->assertSame($round->id, $until('-07-31T22:00:00Z')?->id);   // Mitternacht nach dem 31. Juli in Zürich
+    }
+
     /** #433 P2, P4, P5: Fremde, fehlende oder schulweite Gemeinde, falsche Funktion und zu spätes Ende geben keine Rechte. */
     #[DataProvider('misfits')]
-    public function test_primar_konto_ohne_passende_funktion(?string $municipality, ?string $until, string ...$roles): void
+    public function test_primar_konto_ohne_passende_funktion(string $case, ?string $until, string ...$roles): void
     {
         $this->rolesFromIdent();
         $user = $this->office();
-        $this->primaryRole(['organization' => Organization::id()] + ($municipality !== null ? ['sending_organization' => $municipality] : []), $until, ...$roles);
+        $own = $this->bound();
+        $this->primaryRole(match ($case) {
+            'fremd' => $this->bound(own: false),
+            'schulweit' => ['organization' => Organization::id()],
+            'ohne Übertritt' => array_diff_key($own, ['transition' => 1]),
+            'Kennung der Plattform' => ['sending_organization' => '019a0000-0000-7000-8000-00000000000a'] + $own,
+            'unbekannter Übertritt' => ['transition' => (string) Str::uuid()] + $own,
+            'nur eine Klasse' => $own + ['transition_class' => (string) Str::uuid()],
+            default => $own,
+        }, $until, ...$roles);
         $this->viaIdent();
         $this->assertAuthenticatedAs($user);
 
@@ -686,14 +754,16 @@ final class IdentRolesTest extends TestCase
     /** @return array<string, list<string|null>> */
     public static function misfits(): array
     {
-        $own = '019a0000-0000-7000-8000-00000000000a';
-
         return [
-            'fremd' => ['019a0000-0000-7000-8000-00000000000b', null],
-            'schulweit' => [null, null],
-            'zu spät' => [$own, '2099-07-31T22:00:00Z'],
-            'unbefristet' => [$own, ''],
-            'Funktionen der Sek' => [$own, null, 'school_head', 'manager', 'approver'],
+            'fremde Gemeinde' => ['fremd', null],
+            'schulweit' => ['schulweit', null],
+            'ohne Übertritt' => ['ohne Übertritt', null],
+            'Kennung der Plattform' => ['Kennung der Plattform', null],
+            'unbekannter Übertritt' => ['unbekannter Übertritt', null],
+            'nur eine Klasse' => ['nur eine Klasse', null],
+            'zu spät' => ['eigen', '2099-07-31T22:00:00Z'],
+            'unbefristet' => ['eigen', ''],
+            'Funktionen der Sek' => ['eigen', null, 'school_head', 'manager', 'approver'],
         ];
     }
 
@@ -718,17 +788,18 @@ final class IdentRolesTest extends TestCase
         $this->assertNull(session(Federation::SESSION_PROVIDER));
     }
 
-    /** Ohne Kennung an der Gemeinde, nach dem Archivieren und bei einem Konto der Sek gelten die Primar-Funktionen nie. */
+    /** Nach dem Archivieren der Gemeinde und bei einem Konto der Sek gelten die Primar-Funktionen nie. */
     public function test_primar_funktion_ohne_gemeinde(): void
     {
         $this->rolesFromIdent();
         $user = $this->office();
-        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $this->primaryRole($this->bound());
         $this->viaIdent();
         $this->get('/primar')->assertOk();
-        SendingMunicipality::query()->update(['platform_id' => null]);
-        $this->get('/primar')->assertRedirect(route('ident.required'));
-        SendingMunicipality::query()->update(['platform_id' => '019a0000-0000-7000-8000-00000000000a', 'archived_at' => now()]);
+        // die Kennung der Plattform zählt nicht mehr, nur jene im Übertritt (UT2)
+        SendingMunicipality::query()->whereKey($user->sending_municipality_id)->update(['platform_id' => null]);
+        $this->get('/primar')->assertOk();
+        SendingMunicipality::query()->update(['archived_at' => now()]);
         $this->get('/primar')->assertRedirect(route('ident.required'));
         $this->flushSession();
         auth()->logout();
@@ -742,20 +813,79 @@ final class IdentRolesTest extends TestCase
         $this->assertNotContains(true, RoleModel::map($staff));
     }
 
+    /** KONZEPT-IDENT UT8, #510: Das Token gilt nur für den offenen Übertritt, den es nennt. */
+    public function test_token_gilt_nur_fuer_den_genannten_uebertritt(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $named = $this->transition;
+        $this->assertNotNull($named);
+        $other = $this->transition(SendingMunicipality::query()->whereKey($user->sending_municipality_id)->sole(), SchoolYear::current() + 2);
+        $this->primaryRole($this->bound());
+        $this->viaIdent();
+
+        $this->get('/primar')->assertOk();
+        $this->assertSame([$named->id], MunicipalityDeliveries::grantedTo($user)->pluck('transition_round_id')->all());
+        $this->get('/primar/einschulungen/'.$named->id.'/kinder')->assertOk();
+        $this->get('/primar/einschulungen/'.$other->id.'/kinder')->assertNotFound();
+        $this->post('/primar/einschulungen/'.$other->id.'/schulhaeuser', ['name' => 'Schulhaus Muster'])->assertNotFound();
+        // ausserhalb der eigenen Sitzung über Ident ist nichts bekannt
+        $this->flushSession();
+        $this->login($user);
+        $this->assertNull(MunicipalityDeliveries::openFor($user, $named));
+    }
+
+    /** Dasselbe Token gibt nach dem Abschluss, nach dem Wiederöffnen und nach dem Abschluss allein in Ident keine Rechte mehr. */
+    #[DataProvider('endings')]
+    public function test_altes_token_nach_dem_ende_des_uebertritts(string $ending): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $this->primaryRole($this->bound());
+        $this->viaIdent();
+        $this->get('/primar')->assertOk();
+        $round = $this->transition;
+        $this->assertNotNull($round);
+        if ($ending === 'nur in Ident') {
+            TransitionScopes::closeScope(TransitionScope::query()->sole());
+        } elseif ($ending === 'Gemeinde entfernt') {
+            MunicipalityDelivery::query()->where('sending_municipality_id', $user->sending_municipality_id)->delete();
+            TransitionScopes::sync($round->id);
+        } elseif ($ending === 'Enddatum') {
+            $round->forceFill(['access_ends_on' => now()->toDateString()])->save();
+        } else {
+            TransitionScopes::close($round);
+            $round->forceFill($ending === 'abgeschlossen' ? ['status' => 'closed', 'closed_at' => now()] : ['reopened_at' => now()])->save();
+        }
+
+        $this->get('/primar')->assertRedirect(route('ident.required'));
+        $this->assertNotContains(true, RoleModel::map($user));
+        $this->assertNull(MunicipalityDeliveries::openFor($user, $round->refresh()));
+        $this->post('/primar/einschulungen/'.$round->id.'/schulhaeuser', ['name' => 'Schulhaus Muster'])->assertRedirect(route('ident.required'));
+        $this->assertSame(0, SendingSchool::query()->count());
+    }
+
+    /** @return array<string, list<string>> */
+    public static function endings(): array
+    {
+        return ['abgeschlossen' => ['abgeschlossen'], 'wiedergeöffnet' => ['wiedergeöffnet'], 'nur in Ident' => ['nur in Ident'],
+            'Gemeinde entfernt' => ['Gemeinde entfernt'], 'Enddatum' => ['Enddatum']];
+    }
+
     /** Auflage 1405: Nennt das Token zwei Gemeinden, gilt nur die eigene, auch bei einer Prüfung mit Geltungsbereich. */
     public function test_token_mit_zwei_gemeinden_gibt_nur_die_eigene(): void
     {
         $this->rolesFromIdent();
         $user = $this->office();
-        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $this->primaryRole($this->bound());
         $own = $this->ident->roles['registry'];
-        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000b']);
+        $this->primaryRole($this->bound(own: false));
         $this->ident->roles = ['registry' => [...$own, ...$this->ident->roles['registry']]];
         $this->viaIdent();
         $this->get('/primar')->assertOk();
 
         $this->assertTrue(Gate::forUser($user)->allows('primary_deliveries.write'));
-        $this->assertFalse(Gate::forUser($user)->allows('primary_deliveries.write', [['sending_organization' => ['019a0000-0000-7000-8000-00000000000b']]]));
+        $this->assertFalse(Gate::forUser($user)->allows('primary_deliveries.write', [array_map(fn (string $id): array => [$id], $this->bound(own: false))]));
     }
 
     /** Ein veralteter Sperrstand sperrt nur die heiklen Rechte; die Gemeinde passt trotzdem. */
@@ -763,7 +893,7 @@ final class IdentRolesTest extends TestCase
     {
         $this->rolesFromIdent();
         $user = $this->office();
-        $this->primaryRole(['sending_organization' => '019a0000-0000-7000-8000-00000000000a']);
+        $this->primaryRole($this->bound());
         $this->viaIdent();
         DB::table('access_states')->where('source', AccessState::IDENT)->update(['synced_at' => now()->utc()->subMinutes(5)]);
 
@@ -792,7 +922,7 @@ final class IdentRolesTest extends TestCase
         auth()->logout();
         DB::table('identity_links')->where('account_id', $user->id)->delete();
         $primary = $this->office();
-        $this->primaryRole(['organization' => Organization::id(), 'sending_organization' => '019a0000-0000-7000-8000-00000000000a'], null, 'manager');
+        $this->primaryRole($this->bound(), null, 'manager');
         $this->viaIdent();
         $this->assertAuthenticatedAs($primary);
         $this->get('/primar')->assertRedirect(route('ident.required'));

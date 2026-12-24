@@ -264,7 +264,7 @@ anders vermerkt):
   je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
   «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).
 - **Eröffnen und Ende des Zugangs (#510, KONZEPT-IDENT UT4, UT8):** Eröffnen ist eine eigene Aktion mit Bestätigung und Protokoll
-  (`round.opened`), Recht `transition_rounds.admin`; kein Weg zurück auf «Vorbereitet», das Schuljahr ist danach fest. Lehrpersonen,
+  (`round.opened`), Recht `transition_rounds.open_close` (Leitung der Schülerverwaltung und Sekretariat, #510 E3); kein Weg zurück auf «Vorbereitet», das Schuljahr ist danach fest. Lehrpersonen,
   Primar-Verwaltungen und Eltern haben nur bei offener Einschulung Zugang, spätestens bis zum Beginn des Sek-Schuljahres
   (`TransitionRound::isAccessible()`, für Listen `accessible()`). Das Ende steht seit dem Eröffnen in `access_ends_on`; ein später
   verschobener Stichtag kann es nur vorverlegen. Schreiben prüft erneut in der Transaktion (`RoundLock::assertAccessible()`).
@@ -274,11 +274,14 @@ anders vermerkt):
 - **Stand für EduKSX-Ident (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8):** `TransitionReporting` stellt die Meldung zusammen (nur zufällige
   Kennungen, Schuljahr, Zustand, Nummer) und führt die zuletzt bestätigte Nummer. Ein ausstehender Abschluss steht bei der Einschulung
   und unter Administration › System. Den Versand macht `TransitionDelivery` (jede Minute, mit Wiederholung und täglichem
-  Abgleich); einschalten lässt er sich frühestens mit Paket 5.
+  Abgleich); einschalten lässt er sich auf dev und test.
+- **Rollen aus EduKSX-Ident im Übertritt (#510 Paket 5, UT2, UT8):** Eine Zuweisung gilt nur für den offenen Übertritt und die Gemeinde, deren
+  Kennungen sie nennt (`TransitionTokens`), und höchstens bis zu dessen Ende. Nach Abschluss oder Wiederöffnen gilt sie nicht mehr. Die
+  Plattform-ID der Gemeinde zählt nur noch bei Rollen, die in der Registry vergeben sind.
 - **H2 Abschluss (#21):** eigene Aktion mit Bestätigung (Anzahl Kinder ohne abgeschlossenes Formular), Recht
-  `transition_rounds.admin`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
+  `transition_rounds.open_close`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur
-  mit `transition_rounds.admin` (F11 vorläufig) und protokolliert; Links bleiben ungültig. Beginn der Löschfristen
+  mit `transition_rounds.open_close` und protokolliert; Links bleiben ungültig. Beginn der Löschfristen
   ist nicht `closed_at`, sondern der Beginn des Sek-Schuljahrs (U56, #22, Auflage 144).
 - **Verzahnung mit der digitalen Unterschrift (#16, beim Zusammenführen 2026-12-06):** Wiederöffnen (D4) zieht
   laufende Aufträge des Kindes bei Deepsign zurück und setzt unterschriebene bzw. abgelegte auf «ersetzt»

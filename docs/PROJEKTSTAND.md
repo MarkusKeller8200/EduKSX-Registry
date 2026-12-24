@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-24: Eigenes Recht zum Eröffnen, Abschliessen und Wiederöffnen für Leitung der Schülerverwaltung und Sekretariat; Rollen aus EduKSX-Ident gelten nur für den offenen Übertritt, den sie nennen (#510 Paket 5, KONZEPT-IDENT §3d). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe nötig). Status: Im Test.
+>
 > 2026-12-24: Versand der Meldung zum Übertritt an EduKSX-Ident mit Wiederholung und täglichem Abgleich (#510 Paket 4, KONZEPT-IDENT §3d). Eine Migration; noch nicht einschaltbar, mit echtem Ident nicht erprobt. Status: Im Test.
 >
 > 2026-12-24: Stand des Übertritts für EduKSX-Ident zusammengestellt, ausstehender Abschluss angezeigt (#510 Paket 3, KONZEPT-IDENT §3d). Eine Migration; Schalter ohne Wirkung, versendet wird noch nichts. Status: Im Test.

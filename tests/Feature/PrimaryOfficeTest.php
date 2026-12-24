@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Support\HomeRoute;
 use App\Testing\TestMode;
 use App\Transition\Import\ImportFields;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -271,6 +272,29 @@ final class PrimaryOfficeTest extends TestCase
             ->where('municipalities.0.name', 'Primarschule Beispielhausen')
             ->where('municipalities.0.delivery.delivered_on', now()->toDateString())
             ->where('municipalities.0.students_count', 2));
+    }
+
+    /** Auflage 1528: Endet der Zugang zwischen Prüfung und Übernahme, wird nichts übernommen. */
+    public function test_ende_des_zugangs_waehrend_der_uebernahme(): void
+    {
+        $user = $this->primaryOffice();
+        $delivery = $this->deliveryFor($user);
+        $this->actAs($user);
+        $run = $this->prepare($this->csv('Bärtschi'));
+
+        $ended = false;
+        DB::listen(function (QueryExecuted $query) use ($delivery, &$ended): void {
+            // erste Abfrage nach der Prüfung des Laufs: Sperre der Einschulung in der Transaktion
+            if (! $ended && DB::transactionLevel() > 1 && str_contains($query->sql, 'from "transition_rounds"')) {
+                $ended = true;
+                DB::table('municipality_deliveries')->where('id', $delivery->id)->update(['ended_at' => now()]);
+            }
+        });
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertNotFound();
+
+        $this->assertTrue($ended);
+        $this->assertSame(0, TransitionStudent::query()->count());
+        $this->assertNull($delivery->refresh()->delivered_at);
     }
 
     public function test_erneuter_upload_ueberschreibt_bestehende_kinder_nicht(): void

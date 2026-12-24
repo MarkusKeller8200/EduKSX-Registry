@@ -59,8 +59,9 @@ return [
         'parent_reports.write' => $right('Meldungen der Eltern zu den Personalien übernehmen oder verwerfen', more: ['audit' => true]),
         'second_talks.write' => $right('Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'),
         'second_talk_teachers.write' => $right('Lehrpersonen der Sekundarschule für Zweitgespräche melden'),
-        // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage
-        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'sending_organization']]),
+        // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage.
+        // Aus EduKSX-Ident nur zusammen mit dem Übertritt, den die Zuweisung nennt (UT8, App\Transition\TransitionTokens)
+        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
 
         // Erhöhter Schutz (E77, DB-Standard B2b RS7, DB-E36): je Zweck ein Recht, nur Schulverwaltung für Lernende
         // Der Core verlangt je Ressource ein Grundrecht (E77 h); allein zeigt es nichts
@@ -78,7 +79,9 @@ return [
         ]),
 
         // Folgenreich
-        'transition_rounds.admin' => $right('Einschulungen abschliessen, wieder öffnen und löschen, E-Mail-Adresse einer Klassenlehrperson ändern', protection: 'privileged'),
+        // eigenes Recht (KONZEPT-IDENT UT4): Leitung der Schülerverwaltung und Sekretariat, eine Person genügt (#510 E3)
+        'transition_rounds.open_close' => $right('Übertritt eröffnen, abschliessen und wieder öffnen', protection: 'privileged'),
+        'transition_rounds.admin' => $right('Übertrittsdaten einer Einschulung löschen, in die Schullaufbahn übernehmen, E-Mail-Adresse einer Klassenlehrperson ändern', protection: 'privileged'),
         'transition_students.mark_not_entering' => $right('Kind als nicht eintretend markieren (löscht K2–K5 endgültig)', protection: 'privileged'),
         'career_events.admin' => $right('Ereignisse der Schullaufbahn löschen', protection: 'privileged'),
         'learners.delete' => $right('Ausgetretene Personen der Schullaufbahn nach Ablauf der Frist löschen (mit Ereignissen, Klassen und Massnahmen)', protection: 'privileged'),
@@ -131,7 +134,7 @@ return [
         // Core (access.approvals.approve); dieses Recht sorgt dafür, dass er für die Vergabe eine zweite Person verlangt
         'roles.confirm' => $right('Als zweite Person genehmigen', 'access', 'privileged', ['approval' => true]),
         'primary_offices.invite' => $right('Schulverwaltung einer Primarschulgemeinde einladen und erinnern', 'access', 'privileged'),
-        'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true, 'scope_types' => ['organization', 'sending_organization']]),
+        'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
 
         // Technik: keine Daten und keine Anzahl von Lernenden (Auflage 1330)
         'settings.write' => $right('Einstellungen ändern', 'technical', 'privileged'),
@@ -151,6 +154,7 @@ return [
         'editor' => $editor,
         'secretariat' => [
             ...$editor,
+            'transition_rounds.open_close',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected',
@@ -159,7 +163,7 @@ return [
         // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
         'manager' => [
             ...$editor,
-            'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
+            'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
             'transition_students.read_protected', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',

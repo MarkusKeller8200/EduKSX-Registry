@@ -105,6 +105,26 @@ final class TransitionOpeningTest extends TestCase
         $this->assertSame(1, DB::table('security_events')->whereIn('action', ['round.opened', 'round.reopened'])->count());
     }
 
+    /** UT4, Entscheid E3: Das Sekretariat eröffnet und schliesst allein ab, erhält aber nicht die übrigen Rechte der Leitung. */
+    public function test_sekretariat_eroeffnet_und_schliesst_ab(): void
+    {
+        $this->round->forceFill(['status' => 'draft'])->save();
+        $url = '/verwaltung/einschulungen/'.$this->round->id;
+        $send = fn (string $action, array $more = []) => $this->post($url.'/'.$action, ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version] + $more);
+        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+            $this->signIn($role);
+            foreach (['eroeffnen', 'abschliessen', 'wieder-oeffnen'] as $action) {
+                $send($action)->assertForbidden();
+            }
+        }
+        $this->signIn('secretariat');
+        foreach ([['eroeffnen', [], 'open'], ['abschliessen', [], 'closed'], ['wieder-oeffnen', ['reason' => 'correction'], 'open']] as [$action, $more, $status]) {
+            $send($action, $more)->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertSame($status, $this->round->refresh()->status->value);
+        }
+        $this->put('/verwaltung/lehrpersonen/'.$this->teacher->id.'/email', [])->assertForbidden();
+    }
+
     public function test_kein_weg_zurueck_und_schuljahr_nach_dem_eroeffnen_fest(): void
     {
         $this->signIn('admin');

@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-24: Versand der Meldung zum Übertritt an EduKSX-Ident mit Wiederholung und täglichem Abgleich (#510 Paket 4, KONZEPT-IDENT §3d). Eine Migration; noch nicht einschaltbar, mit echtem Ident nicht erprobt. Status: Im Test.
+>
 > 2026-12-24: Stand des Übertritts für EduKSX-Ident zusammengestellt, ausstehender Abschluss angezeigt (#510 Paket 3, KONZEPT-IDENT §3d). Eine Migration; Schalter ohne Wirkung, versendet wird noch nichts. Status: Im Test.
 >
 > 2026-12-24: Wiederöffnen einer Einschulung mit Grund und selbsttätigem Schliessen nach 30 Tagen, neue Freigabe je Person, zufällige Kennungen für die spätere Meldung an EduKSX-Ident (#510 Paket 2, KONZEPT-IDENT §3d). Eine Migration; gemeldet wird noch nichts. Status: Im Test.

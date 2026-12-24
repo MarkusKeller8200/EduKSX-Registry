@@ -2,6 +2,7 @@
 
 use App\Demo\DemoMode;
 use App\Support\Organization;
+use App\Transition\TransitionReporting;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Schedule;
 
@@ -35,6 +36,10 @@ $perSchool('registry:lieferungen-abschliessen', true)->dailyAt('00:20')->name('r
 
 // Wiedergeöffnete Einschulungen nach 30 Tagen schliessen (#510)
 $perSchool('registry:wiedergeoeffnete-schliessen', true)->dailyAt('00:25')->name('registry-reopened-rounds-close')->withoutOverlapping()->onOneServer();
+
+// Übertritte an EduKSX-Ident melden und täglich abgleichen (#510, UT3, UT8); ohne Einschalten geschieht nichts
+$perSchool('registry:uebertritte-melden')->everyMinute()->name('registry-transitions-report')->when(TransitionReporting::allowed(...))->withoutOverlapping(10)->onOneServer();
+$perSchool('registry:uebertritte-melden --abgleich')->dailyAt('04:21')->name('registry-transitions-reconcile')->when(TransitionReporting::allowed(...))->withoutOverlapping()->onOneServer();
 
 // Übertritte für EduKSX-Ident aufräumen (#510, Auflage 1512)
 $perSchool('registry:uebertritte-aufraeumen')->dailyAt('03:27')->name('registry-transition-scopes-prune')->withoutOverlapping();

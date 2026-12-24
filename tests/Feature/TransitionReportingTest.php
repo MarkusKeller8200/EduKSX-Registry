@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * Meldung zum Übertritt an EduKSX-Ident (#510 Paket 3, KONZEPT-IDENT UT2, UT3, UT8, Auflagen 1509–1512): Inhalt nach Schema, ausstehender
- * Stand, Schalter und Sperre, Löschung. Versendet wird noch nichts. Alle Angaben sind erfunden.
+ * Stand, Schalter und Sperre, Löschung. Versand: TransitionDeliveryTest. Alle Angaben sind erfunden.
  */
 final class TransitionReportingTest extends TestCase
 {
@@ -33,7 +33,7 @@ final class TransitionReportingTest extends TestCase
         $this->createClassWithStudents();
         $this->round->forceFill(['school_year_start' => 2027, 'links_valid_until_on' => '2027-06-30', 'status' => 'draft'])->save();
         $this->signIn('admin');
-        config(['registry.ident_transitions.enabled' => true]);
+        config(['registry.ident_transitions' => ['enabled' => true, 'url' => 'https://ident.example', 'token' => 'fake-token-0001']]);
     }
 
     /** @param  array<string, mixed>  $more */

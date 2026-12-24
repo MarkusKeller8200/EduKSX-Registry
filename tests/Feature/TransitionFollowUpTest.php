@@ -143,12 +143,8 @@ final class TransitionFollowUpTest extends TestCase
         $this->assertSame($admin->id, DB::table('security_events')->where('action', 'round.closed')->value('actor_id'));
 
         $round = $this->round->refresh();
-        $this->put('/verwaltung/einschulungen/'.$round->id, [
-            'school_year_start' => $round->school_year_start,
-            'submission_due_on' => $round->submission_due_on->toDateString(),
-            'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
-            'status' => 'open', 'lock_version' => $round->lock_version,
-        ])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/einschulungen/'.$round->id.'/wieder-oeffnen', ['confirm' => true, 'lock_version' => $round->lock_version])
+            ->assertSessionHasNoErrors();
         $this->assertSame($admin->id, DB::table('security_events')->where('action', 'round.reopened')->value('actor_id'));
         $this->assertSame('user', DB::table('security_events')->where('action', 'round.reopened')->value('actor_type'));
     }

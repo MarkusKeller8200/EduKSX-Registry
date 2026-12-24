@@ -27,6 +27,7 @@ type Round = {
     links_valid_until_on: string;
     status: string;
     status_label: string;
+    access_ended: boolean;
     classes_count: number;
     students_count: number;
 };
@@ -204,6 +205,10 @@ export default function RoundsIndex({
                                         </TableCell>
                                         <TableCell>
                                             {round.status_label}
+                                            {round.status === 'open' &&
+                                            round.access_ended
+                                                ? ' – bitte abschliessen'
+                                                : null}
                                         </TableCell>
                                         <TableCell>
                                             <Link

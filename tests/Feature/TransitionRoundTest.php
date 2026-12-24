@@ -95,11 +95,11 @@ final class TransitionRoundTest extends TestCase
     {
         $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
         $this->signIn('editor');
-        $data = ['school_year_start' => 2027, 'name' => 'Einschulung SJ 27/28 (Probe)', 'submission_due_on' => '2027-04-15', 'links_valid_until_on' => '2027-06-30', 'status' => 'open'];
+        $data = ['school_year_start' => 2027, 'name' => 'Einschulung SJ 27/28 (Probe)', 'submission_due_on' => '2027-04-15', 'links_valid_until_on' => '2027-06-30'];
 
         $this->put('/verwaltung/einschulungen/'.$round->id, $data + ['lock_version' => 0])->assertRedirect('/verwaltung/einschulungen/'.$round->id);
         $round->refresh();
-        $this->assertSame('open', $round->status->value);
+        $this->assertSame('draft', $round->status->value);
         $this->assertSame('2027-04-15', $round->submission_due_on->toDateString());
         $this->assertSame(1, $round->lock_version);
 

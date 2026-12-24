@@ -183,6 +183,8 @@ final class RegistryDataClasses
                 'submission_due_on' => self::I,
                 'second_submission_due_on' => self::I,
                 'links_valid_until_on' => self::I,
+                // Ende des Zugangs für abgebende Schulen und Eltern (#510)
+                'access_ends_on' => self::I,
                 'placement_requests_due_on' => self::I,
                 'status' => self::I,
                 'closed_at' => self::I,

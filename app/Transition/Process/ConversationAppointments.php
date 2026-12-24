@@ -127,6 +127,7 @@ final class ConversationAppointments
         self::assertWritable($student);
         try {
             $appointment = DB::transaction(function () use ($student, $slot): ConversationAppointment {
+                RoundLock::assertAccessible($student->transition_round_id, 'slot');
                 /** @var ConversationSlot|null $fresh */
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->first();
                 if ($fresh === null || $fresh->released_at === null || ! self::beforeChangeLimit($fresh->starts_at)) {

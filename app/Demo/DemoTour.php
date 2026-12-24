@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Testing\TestMode;
 use App\Transition\ClassStatus;
 use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\RoundStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -282,7 +281,7 @@ final class DemoTour
     /** Klasse für die Sicht der KLP: eine Klasse «in Arbeit» der laufenden Einschulung, sonst irgendeine offene. */
     public static function teacherClass(): ?TransitionClass
     {
-        $open = fn () => TransitionClass::query()->whereHas('round', fn ($q) => $q->where('status', RoundStatus::Open->value))->whereHas('teachers');
+        $open = fn () => TransitionClass::query()->whereHas('round', fn ($q) => $q->accessible())->whereHas('teachers');
 
         return $open()->where('status', ClassStatus::InProgress->value)->orderBy('name')->first()
             ?? $open()->orderBy('status')->orderBy('name')->first();
@@ -350,7 +349,7 @@ final class DemoTour
     private static function students(\Closure $filter, string $note): array
     {
         $query = TransitionStudent::query()->whereNull('not_entering_at')
-            ->whereHas('round', fn ($q) => $q->where('status', RoundStatus::Open->value));
+            ->whereHas('round', fn ($q) => $q->accessible());
         $filter($query);
 
         return array_values($query->orderBy('family_name')->orderBy('given_name')->limit(3)->get()

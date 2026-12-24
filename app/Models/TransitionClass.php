@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\ClassStatus;
 use App\Transition\NameKey;
+use App\Transition\RoundStatus;
 use Database\Factories\TransitionClassFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 6. Klasse einer abgebenden Schule in einer Einschulung (Übertrittsdaten, U5).
@@ -63,11 +66,34 @@ class TransitionClass extends Model
                 }
             }
         });
+        // Änderungen an einem offenen Übertritt (KONZEPT-IDENT UT4, #510) im Sicherheitsprotokoll, nur mit IDs
+        static::created(fn (TransitionClass $class) => $class->recordOpenRound('round.class_added'));
+        static::deleted(fn (TransitionClass $class) => $class->recordOpenRound('round.class_removed'));
+        static::updated(function (TransitionClass $class): void {
+            if ($class->wasChanged('sending_municipality_id')) {
+                $class->recordOpenRound('round.class_moved', ['previous_municipality_id' => $class->getOriginal('sending_municipality_id')]);
+            }
+        });
         // Klasse löschen: Kinder bleiben und kommen auf «ohne Klasse» (#159 Teil B; Fremdschlüssel ohne Cascade)
         static::deleting(function (TransitionClass $class): void {
             TransitionStudent::query()->where('transition_class_id', $class->id)->get()
                 ->each(fn (TransitionStudent $student) => $student->forceFill(['transition_class_id' => null])->save());
         });
+    }
+
+    /**
+     * Erst nach dem Commit: das Ereignis entsteht nur für eine gespeicherte Änderung.
+     *
+     * @param  array<string, mixed>  $more
+     */
+    private function recordOpenRound(string $action, array $more = []): void
+    {
+        $round = TransitionRound::query()->find($this->transition_round_id);
+        if ($round === null || $round->status !== RoundStatus::Open) {
+            return;
+        }
+        $details = ['round_id' => $round->id, 'class_id' => $this->id, 'municipality_id' => $this->sending_municipality_id] + $more;
+        DB::afterCommit(fn () => SecurityLog::record($action, $round->organization_id, $details));
     }
 
     /** @return array<string, string> */

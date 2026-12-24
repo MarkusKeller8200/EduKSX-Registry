@@ -7,8 +7,6 @@ import {
     Checkbox,
     buttonClasses,
     Dialog,
-    Field,
-    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -51,6 +49,9 @@ type Round = {
     reminder_days_before: number | null;
     status: string;
     status_label: string;
+    /** Zugang der Gemeinden, Lehrpersonen und Eltern (#510) */
+    access_ends_on: string;
+    access_ended: boolean;
     lock_version: number;
     open_students_count: number;
     closed_at: string | null;
@@ -123,9 +124,26 @@ const IMPORT_STATUS: Record<string, string> = {
     discarded: 'Verworfen',
 };
 
+/** Formular «Einschulung bearbeiten» aus dem geladenen Stand, auch bei jedem Öffnen des Dialogs. */
+function roundData(round: Round): RoundFormData & { lock_version: number } {
+    return {
+        school_year_start: String(round.school_year_start),
+        name: round.name,
+        submission_due_on: round.submission_due_on,
+        second_submission_due_on: round.second_submission_due_on ?? '',
+        links_valid_until_on: round.links_valid_until_on,
+        placement_requests_due_on: round.placement_requests_due_on ?? '',
+        reminder_days_before:
+            round.reminder_days_before === null
+                ? ''
+                : String(round.reminder_days_before),
+        lock_version: round.lock_version,
+    };
+}
+
 /**
  * V2 Einschulung: Angaben, Stand je Gemeinde, Importe (Stories B1, A1); Erinnerungen (G2) und Abschluss mit
- * Bestätigung (H2). Abgeschlossen: nur lesen, Wiederöffnen nur mit «Einschulungen abschliessen».
+ * Bestätigung (H2). Eröffnen, Abschliessen und Wiederöffnen sind eigene Aktionen (#510). Abgeschlossen: nur lesen.
  */
 export default function RoundShow({
     round,
@@ -167,8 +185,12 @@ export default function RoundShow({
         auth?.can['class_assignments.write'] === true &&
         auth?.can['placement_decisions.read_sensitive'] === true;
     const closed = round.status === 'closed';
+    const draft = round.status === 'draft';
+    const accessible = round.status === 'open' && !round.access_ended;
     const [editing, setEditing] = useState(false);
     const [closing, setClosing] = useState(false);
+    const [opening, setOpening] = useState(false);
+    const [reopening, setReopening] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [archived, setArchived] = useState(false);
     const [archiveError, setArchiveError] = useState<string | null>(null);
@@ -187,22 +209,9 @@ export default function RoundShow({
     const scheduleList = round.schedule_list ?? [];
     const scheduleWarnings = scheduleList.filter((e) => e.warning !== null);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const form = useForm<
-        RoundFormData & { status: string; lock_version: number }
-    >({
-        school_year_start: String(round.school_year_start),
-        name: round.name,
-        submission_due_on: round.submission_due_on,
-        second_submission_due_on: round.second_submission_due_on ?? '',
-        links_valid_until_on: round.links_valid_until_on,
-        placement_requests_due_on: round.placement_requests_due_on ?? '',
-        reminder_days_before:
-            round.reminder_days_before === null
-                ? ''
-                : String(round.reminder_days_before),
-        status: round.status,
-        lock_version: round.lock_version,
-    });
+    const form = useForm<RoundFormData & { lock_version: number }>(
+        roundData(round),
+    );
 
     const submit = () => {
         form.put(`/verwaltung/einschulungen/${round.id}`, {
@@ -285,7 +294,7 @@ export default function RoundShow({
                                     : 'Übersicht Klasseneinteilung'}
                             </Link>
                         ) : null}
-                        {canRemind && round.status === 'open' ? (
+                        {canRemind && accessible ? (
                             <Button
                                 variant="outline"
                                 onClick={() => setReminding(true)}
@@ -293,12 +302,29 @@ export default function RoundShow({
                                 Offene Klassen erinnern
                             </Button>
                         ) : null}
-                        {canWrite && (!closed || canAdmin) ? (
+                        {canWrite && !closed ? (
                             <Button
                                 variant="outline"
-                                onClick={() => setEditing(true)}
+                                onClick={() => {
+                                    form.setData(roundData(round));
+                                    form.clearErrors();
+                                    setEditing(true);
+                                }}
                             >
-                                {closed ? 'Wieder öffnen …' : 'Bearbeiten'}
+                                Bearbeiten
+                            </Button>
+                        ) : null}
+                        {canAdmin && draft && !round.access_ended ? (
+                            <Button onClick={() => setOpening(true)}>
+                                Einschulung eröffnen
+                            </Button>
+                        ) : null}
+                        {canAdmin && closed ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => setReopening(true)}
+                            >
+                                Wieder öffnen …
                             </Button>
                         ) : null}
                         {canAdmin && !closed ? (
@@ -332,13 +358,33 @@ export default function RoundShow({
                     Klassenlehrpersonen gelten nicht mehr.
                 </Alert>
             ) : null}
+            {draft && !round.access_ended ? (
+                <Alert variant="info">
+                    Die Einschulung ist vorbereitet. Gemeinden und
+                    Klassenlehrpersonen erhalten erst nach dem Eröffnen Zugang.
+                    {canAdmin
+                        ? ''
+                        : ' Eröffnen kann sie eine Person mit dem Recht «Einschulungen abschliessen».'}
+                </Alert>
+            ) : null}
+            {!closed && round.access_ended ? (
+                <Alert variant="warning">
+                    {draft
+                        ? `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Die Einschulung lässt sich nicht mehr eröffnen. Bitte das Schuljahr prüfen.`
+                        : `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Gemeinden, Klassenlehrpersonen und Eltern haben keinen Zugang mehr. Bitte die Einschulung abschliessen.`}
+                </Alert>
+            ) : null}
             {errors.close ||
+            errors.open ||
+            errors.reopen ||
             errors.reminder ||
             errors.round ||
             errors.archived ||
             errors.confirm ? (
                 <Alert variant="destructive" announce>
                     {errors.close ??
+                        errors.open ??
+                        errors.reopen ??
                         errors.reminder ??
                         errors.round ??
                         errors.archived ??
@@ -355,6 +401,12 @@ export default function RoundShow({
                     <dd>{round.school_year}</dd>
                     <dt className="font-medium">Status</dt>
                     <dd>{round.status_label}</dd>
+                    <dt className="font-medium">Zugang für andere</dt>
+                    <dd>
+                        {accessible
+                            ? `Gemeinden, Klassenlehrpersonen und Eltern bis zum Abschluss, spätestens bis vor dem ${formatDate(round.access_ends_on)}`
+                            : 'keiner'}
+                    </dd>
                     <dt className="font-medium">Frist ZE1</dt>
                     <dd>{formatDate(round.submission_due_on)}</dd>
                     <dt className="font-medium">Frist ZE2</dt>
@@ -475,7 +527,7 @@ export default function RoundShow({
 
             <MunicipalityDeliveries
                 municipalities={municipalities}
-                canInvite={canInvite && !closed}
+                canInvite={canInvite && accessible}
             />
 
             <PageSection
@@ -755,38 +807,17 @@ export default function RoundShow({
                 }
             >
                 <div className="flex flex-col gap-4">
-                    {closed ? (
-                        <p>
-                            Abgeschlossen: Nur der Status lässt sich ändern.
-                            Frühere Links bleiben ungültig; nach dem
-                            Wiederöffnen bitte die Zugänge neu senden.
-                        </p>
-                    ) : (
-                        <RoundFields
-                            data={form.data}
-                            errors={form.errors}
-                            setData={(key, value) => form.setData(key, value)}
-                        />
-                    )}
-                    <Field
-                        label="Status"
-                        hint="Abschliessen über «Einschulung abschliessen»"
-                        error={form.errors.status ?? form.errors.lock_version}
-                        required
-                    >
-                        <NativeSelect
-                            value={form.data.status}
-                            onChange={(e) =>
-                                form.setData('status', e.target.value)
-                            }
-                        >
-                            <option value="draft">Vorbereitet</option>
-                            <option value="open">Offen</option>
-                            {closed ? (
-                                <option value="closed">Abgeschlossen</option>
-                            ) : null}
-                        </NativeSelect>
-                    </Field>
+                    {form.errors.lock_version ? (
+                        <Alert variant="destructive" announce>
+                            {form.errors.lock_version}
+                        </Alert>
+                    ) : null}
+                    <RoundFields
+                        data={form.data}
+                        errors={form.errors}
+                        setData={(key, value) => form.setData(key, value)}
+                        yearFixed={!draft}
+                    />
                 </div>
             </Dialog>
             <Dialog
@@ -877,6 +908,38 @@ export default function RoundShow({
                     />
                 </div>
             </AlertDialog>
+            <AlertDialog
+                open={opening}
+                onOpenChange={setOpening}
+                title="Einschulung eröffnen?"
+                description={`Danach können Sie Gemeinden und Klassenlehrpersonen einladen. Der Zugang endet mit dem Abschluss, spätestens mit dem Beginn des Sek-Schuljahres am ${formatDate(round.access_ends_on)}. Das Schuljahr lässt sich danach nicht mehr ändern, und die Einschulung lässt sich nicht auf «Vorbereitet» zurücksetzen.`}
+                confirmLabel="Eröffnen"
+                onConfirm={() => {
+                    router.post(
+                        `/verwaltung/einschulungen/${round.id}/eroeffnen`,
+                        { confirm: true, lock_version: round.lock_version },
+                    );
+                    setOpening(false);
+                }}
+            />
+            <AlertDialog
+                open={reopening}
+                onOpenChange={setReopening}
+                title="Einschulung wieder öffnen?"
+                description={`Die Angaben lassen sich danach wieder ändern. ${
+                    round.access_ended
+                        ? 'Gemeinden, Klassenlehrpersonen und Eltern erhalten keinen Zugang mehr, weil das Sek-Schuljahr begonnen hat.'
+                        : 'Frühere Links der Klassenlehrpersonen und Zugänge der Eltern bleiben ungültig; bitte bei Bedarf neu senden. Eingeladene Gemeinden mit laufender Frist haben wieder Zugang.'
+                } Das Wiederöffnen wird protokolliert.`}
+                confirmLabel="Wieder öffnen"
+                onConfirm={() => {
+                    router.post(
+                        `/verwaltung/einschulungen/${round.id}/wieder-oeffnen`,
+                        { confirm: true, lock_version: round.lock_version },
+                    );
+                    setReopening(false);
+                }}
+            />
             <AlertDialog
                 open={closing}
                 onOpenChange={setClosing}

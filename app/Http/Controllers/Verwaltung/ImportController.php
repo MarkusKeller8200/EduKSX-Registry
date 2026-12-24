@@ -19,6 +19,7 @@ use App\Transition\Import\ImportMatcher;
 use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
 use App\Transition\ImportStatus;
+use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
@@ -308,6 +309,12 @@ class ImportController extends Controller
         ]);
     }
 
+    /** Erneut in der Transaktion, unter Sperre: Ein gleichzeitiger Abschluss lässt keine Übernahme mehr zu (#510). */
+    protected function lockRound(ImportRun $run): void
+    {
+        RoundLock::assertWritable(TransitionRound::query()->whereKey($run->transition_round_id)->sharedLock()->firstOrFail(), 'run');
+    }
+
     public function apply(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
     {
         $this->authorizeRun($request, $run);
@@ -333,6 +340,7 @@ class ImportController extends Controller
         $this->authorizeWrite($request, $run);
         // Übernahme und Eintrag gemeinsam oder gar nicht (Auflage 1430): wer welche Feldgruppe geschrieben hat, ohne Werte
         $counts = DB::transaction(function () use ($applier, $run, $include, $accepted, $request): array {
+            $this->lockRound($run);
             $counts = $applier->apply($run, $include, $accepted);
             SecurityLog::record('imports.applied', $run->organization_id, [
                 'import_run_id' => $run->id, 'students' => $counts['students'] ?? 0,

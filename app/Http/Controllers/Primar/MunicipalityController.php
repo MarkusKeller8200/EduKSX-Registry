@@ -12,7 +12,6 @@ use App\Models\MunicipalityDelivery;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
-use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -72,7 +71,7 @@ class MunicipalityController extends Controller
             })->values()->all(),
             // Schulhäuser und Klassen je offener Einschulung (#180)
             'rounds' => $municipality === null ? [] : MunicipalityDelivery::query()->where('sending_municipality_id', $municipality->id)
-                ->whereHas('round', fn ($q) => $q->where('status', '!=', RoundStatus::Closed->value))->with('round')->get()
+                ->whereHas('round', fn ($q) => $q->accessible())->with('round')->get()
                 ->sortBy(fn (MunicipalityDelivery $d): string => $d->due_on->toDateString())
                 ->map(fn (MunicipalityDelivery $d): array => [
                     'name' => $d->round->name, 'classes_url' => route('primar.klassen', $d->round, false),

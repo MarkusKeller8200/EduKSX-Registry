@@ -250,7 +250,8 @@ export default function PrimaryOffices({
                         </p>
                         {round === null && canInvite ? (
                             <SectionNote>
-                                Zum Einladen zuerst ein Schuljahr eröffnen. Die
+                                Zum Einladen zuerst die Einschulung eröffnen,
+                                vorher haben die Gemeinden keinen Zugang. Die
                                 Einladung nennt die Einschulung und die Frist
                                 für die Liste.
                             </SectionNote>

@@ -40,7 +40,6 @@ use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
-use App\Transition\RoundStatus;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use App\Transition\StudentView;
@@ -242,7 +241,7 @@ class TransitionClassController extends Controller
     public function remind(TransitionClass $class, Reminders $reminders): RedirectResponse
     {
         $round = $class->round;
-        if ($round->status !== RoundStatus::Open) {
+        if (! $round->isAccessible()) {
             throw ValidationException::withMessages(['reminder' => 'Erinnerungen gehen nur bei offener Einschulung.']);
         }
         $sent = $reminders->sendNow($round, $class);

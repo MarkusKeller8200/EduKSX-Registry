@@ -10,7 +10,6 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\HashKey;
 use App\Support\Organization;
-use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\DataClasses;
@@ -74,10 +73,10 @@ final class ParentAccessService
             && hash_equals($access->email_hash, self::emailHash((string) $guardian->email));
     }
 
-    /** Kind und Einschulung erlauben einen Elternzugang (eintretend, Einschulung nicht abgeschlossen)? */
+    /** Kind und Einschulung erlauben einen Elternzugang (eintretend, Übertritt offen)? */
     public static function studentOpen(TransitionStudent $student): bool
     {
-        return $student->not_entering_at === null && $student->round->status !== RoundStatus::Closed;
+        return $student->not_entering_at === null && $student->round->isAccessible();
     }
 
     /** Darf sich jemand mit diesem Zugang anmelden bzw. angemeldet bleiben? */

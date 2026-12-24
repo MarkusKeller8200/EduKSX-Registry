@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,7 @@ final class ParentPreinformation
         }
         // Kind und Einschulung immer aus dem Zugang (kein zusammengesetzter Fremdschlüssel, Migration 030800)
         $write = fn () => DB::transaction(function () use ($access, $student, $response): void {
+            RoundLock::assertAccessible($student->transition_round_id, 'response');
             $row = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->lockForUpdate()->first()
                 ?? new ParentPreliminaryResponse;
             $row->forceFill([

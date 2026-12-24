@@ -18,6 +18,7 @@ use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\TransitionDataEraser;
 use App\Transition\ReopenReason;
+use App\Transition\RoundLock;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -124,6 +125,7 @@ final class TransitionFormService
     public function save(TransitionStudent $student, array $data, int $version): void
     {
         DB::transaction(function () use ($student, $data, $version): void {
+            RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
             /** @var array<string, mixed> $personal */
             $personal = (array) ($data['personal'] ?? []);
@@ -305,6 +307,7 @@ final class TransitionFormService
     public function submit(TransitionStudent $student, int $version): void
     {
         DB::transaction(function () use ($student, $version): void {
+            RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
             $student->refresh();
             $student->setRelation('form', $form);
@@ -371,6 +374,7 @@ final class TransitionFormService
     public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete, int $version): void
     {
         DB::transaction(function () use ($student, $data, $complete, $version): void {
+            RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
             TransitionMeasure::query()->where('transition_student_id', $student->id)->get()->each->delete();
             /** @var list<array<string, mixed>> $measures */

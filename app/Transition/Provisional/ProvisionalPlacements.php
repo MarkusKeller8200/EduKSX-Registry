@@ -9,6 +9,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Deadline;
 use App\Transition\Parents\Info\ClassParentInfos;
+use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -68,6 +69,7 @@ final class ProvisionalPlacements
         }
 
         $write = fn () => DB::transaction(function () use ($student, $division, $clean, $lockVersion): void {
+            RoundLock::assertAccessible($student->transition_round_id, 'division');
             $row = ProvisionalPlacement::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
             if ($row !== null && $row->lock_version !== $lockVersion) {
                 throw self::conflict();

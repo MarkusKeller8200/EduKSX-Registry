@@ -7,7 +7,6 @@ use App\Models\MunicipalityDelivery;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\MunicipalityCounts;
-use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,7 +29,7 @@ class HomeController extends Controller
         $municipality = MunicipalityDeliveries::municipalityOf($user);
         $deliveries = $municipality === null ? collect() : MunicipalityDelivery::query()
             ->where('sending_municipality_id', $municipality->id)
-            ->whereHas('round', fn ($q) => $q->where('status', '!=', RoundStatus::Closed->value))
+            ->whereHas('round', fn ($q) => $q->accessible())
             ->with('round')->orderBy('due_on')->get();
 
         return Inertia::render('primar/start', [
@@ -72,7 +71,7 @@ class HomeController extends Controller
         $municipality = MunicipalityDeliveries::municipalityOf($user);
         $delivery = $municipality === null ? null : MunicipalityDelivery::query()
             ->where('sending_municipality_id', $municipality->id)
-            ->whereHas('round', fn ($q) => $q->where('status', '!=', RoundStatus::Closed->value))
+            ->whereHas('round', fn ($q) => $q->accessible())
             ->orderBy('due_on')->first();
         if ($delivery === null) {
             return redirect()->route('primar.index');

@@ -16,7 +16,6 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Assistant\MunicipalityReviewService;
 use App\Transition\ClassStatus;
-use App\Transition\RoundStatus;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -33,7 +32,7 @@ final class InvitationService
     public function issue(TransitionClass $class, TransitionTeacher $teacher): AccessLink
     {
         $round = $class->round;
-        if ($round->status !== RoundStatus::Open) {
+        if (! $round->isAccessible()) {
             throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Einschulung offen ist.');
         }
         if (! $class->teachers()->whereKey($teacher->id)->exists()) {
@@ -43,6 +42,10 @@ final class InvitationService
         $expires = $this->expiry($round->links_valid_until_on);
 
         $link = DB::transaction(function () use ($class, $teacher, $token, $hash, $expires, $round): AccessLink {
+            // erneut unter Sperre: Kein Link entsteht neben einem gleichzeitigen Abschluss und lebt beim Wiederöffnen auf
+            if (TransitionRound::query()->whereKey($round->id)->sharedLock()->first()?->isAccessible() !== true) {
+                throw new InvalidArgumentException('Die Einschulung ist nicht mehr offen.');
+            }
             // alter Link wird ungültig
             AccessLink::query()->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id)
                 ->whereNull('revoked_at')->get()->each(fn (AccessLink $old) => $old->forceFill(['revoked_at' => now()])->save());
@@ -133,7 +136,7 @@ final class InvitationService
         return DB::transaction(function () use ($round, $expected): int {
             /** @var TransitionRound $locked */
             $locked = TransitionRound::query()->lockForUpdate()->findOrFail($round->id);
-            if ($locked->status !== RoundStatus::Open) {
+            if (! $locked->isAccessible()) {
                 throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Einschulung offen ist.');
             }
             $send = $this->pending($locked)['send'];
@@ -184,7 +187,7 @@ final class InvitationService
         });
         // Akteur hält SecurityLog über DataChanges::actor() fest (angemeldetes Konto, Auflage 140)
         SecurityLog::record('teacher.email_changed', Organization::id(), ['teacher_id' => $teacher->id, 'revoked_links' => $revoked]);
-        if ($teacher->round->status !== RoundStatus::Open) {
+        if (! $teacher->round->isAccessible()) {
             $this->notifyEmailChanged($teacher, $previous, $actor, 0);
 
             return 0;
@@ -267,6 +270,6 @@ final class InvitationService
     {
         return $link->revoked_at === null
             && $link->expires_at->isFuture()
-            && $link->transitionClass->round->status === RoundStatus::Open;
+            && $link->transitionClass->round->isAccessible();
     }
 }

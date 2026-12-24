@@ -143,7 +143,7 @@ final class RegistrySettings
         // Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (config/registry.php), ohne Sperre: .env.example setzt den Wert immer
         $settings->define('school_year.cutoff', ['default' => fn (): string => (string) config('registry.school_year.cutoff', '08-01')] + $day(
             'Stichtag Schuljahr', '08-01',
-            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Eröffnen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
+            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Eröffnen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
         ));
         $settings->define('rounds.placement_requests_due', $day(
             'Einteilungsgesuche bis', '03-15', 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.',

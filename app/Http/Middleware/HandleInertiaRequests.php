@@ -18,7 +18,6 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\RoundStatus;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -215,7 +214,7 @@ class HandleInertiaRequests extends Middleware
             ], TestMode::existingPersonas()),
             'classes' => TransitionClass::query()
                 ->with(['school', 'round'])
-                ->whereHas('round', fn ($q) => $q->where('status', RoundStatus::Open->value))
+                ->whereHas('round', fn ($q) => $q->accessible())
                 ->orderBy('name')->limit(100)->get()
                 ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'label' => $c->name.' – '.$c->school->name.' ('.$c->round->name.')'])
                 ->values()->all(),

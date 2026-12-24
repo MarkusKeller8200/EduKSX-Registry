@@ -117,7 +117,8 @@ final class IdentLinks
     {
         return array_map(fn (array $row): array => [
             'label' => AccessFunctions::label((string) $row['role']),
-            'since' => $row['dormant_at']->format('Y-m-d'),
+            // gespeichert in UTC, der Tag gilt in Ortszeit
+            'since' => Carbon::instance($row['dormant_at'])->setTimezone(config('app.timezone'))->toDateString(),
             'until' => $row['valid_until']?->format('Y-m-d'),
         ], DormantAssignments::of($user->id));
     }

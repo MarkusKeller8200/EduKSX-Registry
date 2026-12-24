@@ -891,6 +891,7 @@ final class IdentRolesTest extends TestCase
     /** Auflage 1380: Die Person sieht selbst, welche ihrer Funktionen ruhen. */
     public function test_ruhende_funktionen_auf_der_eigenen_seite(): void
     {
+        $this->travelTo(now()->setTime(0, 30));   // kurz nach Mitternacht ist in UTC noch der Vortag
         $this->rolesFromIdent(led: false);
         $user = $this->linked('pedagogy.principal');
         $this->artisan('eduksx:zuweisungen-pruefen');

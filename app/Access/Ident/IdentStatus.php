@@ -7,6 +7,7 @@ use App\Access\AccountRights;
 use App\Access\EmergencyAccounts;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\TransitionReporting;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Access\ManifestRelease;
@@ -69,6 +70,9 @@ final class IdentStatus
             $checks[] = ['name' => 'Zurückgehaltene Sperren', ...self::error('EduKSX-Ident hat das letzte Konto mit Administration als gesperrt gemeldet, hier blieb es aktiv. Ein weiteres Konto mit Administration anlegen und dieses unter Benutzer sperren; danach lässt es sich bei Bedarf wieder entsperren.')];
         }
 
+        if (($transitions = TransitionReporting::check()) !== null) {
+            $checks[] = ['name' => 'Übertritt', ...$transitions];
+        }
         if (($reconciliation = self::reconciliation()) !== null) {
             $checks[] = ['name' => 'Bestandsabgleich', ...$reconciliation];
         }

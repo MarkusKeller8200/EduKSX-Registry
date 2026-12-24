@@ -155,6 +155,7 @@ export default function RoundShow({
     municipalities,
     imports,
     reopen_reasons: reopenReasons,
+    ident_closing_pending_since: identClosingPendingSince,
     export: exportCounts,
     escola_file: escolaFile,
     data_deletion: dataDeletion,
@@ -164,6 +165,8 @@ export default function RoundShow({
     municipalities: Municipality[];
     imports: ImportRun[];
     reopen_reasons: { value: string; label: string }[];
+    /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
+    ident_closing_pending_since: string | null;
     export: ExportCounts | null;
     escola_file: EscolaFile | null;
     data_deletion: {
@@ -369,6 +372,14 @@ export default function RoundShow({
                     {round.closed_at ? ` (${formatDate(round.closed_at)})` : ''}
                     . Alle Angaben sind nur noch lesbar, die Links der
                     Klassenlehrpersonen gelten nicht mehr.
+                </Alert>
+            ) : null}
+            {identClosingPendingSince ? (
+                <Alert variant="warning">
+                    Der Abschluss vom {formatDate(identClosingPendingSince)} ist
+                    in EduKSX-Ident noch nicht bestätigt. In der Registry gibt
+                    es über EduKSX-Ident trotzdem keinen Zugang mehr. Die
+                    Registry wiederholt die Meldung.
                 </Alert>
             ) : null}
             {round.reopened ? (

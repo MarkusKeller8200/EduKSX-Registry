@@ -26,6 +26,7 @@ use App\Transition\RoundLock;
 use App\Transition\RoundReopenReason;
 use App\Transition\RoundStatus;
 use App\Transition\SchoolModel;
+use App\Transition\TransitionReporting;
 use App\Transition\TransitionScopes;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -137,6 +138,8 @@ class TransitionRoundController extends Controller
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             'municipalities' => $municipalities,
+            // Abschluss in EduKSX-Ident steht noch aus (UT8, #510)
+            'ident_closing_pending_since' => TransitionReporting::closingPendingSince($round),
             'reopen_reasons' => RoundReopenReason::options(),
             'imports' => $imports,
             // Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit beiden Rechten (Auflage 275)

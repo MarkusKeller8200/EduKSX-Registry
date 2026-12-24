@@ -262,6 +262,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **«Ruht seit» einen Tag zu früh (#503):** Die eigene Seite zu EduKSX-Ident zeigt bei ruhenden Funktionen den Tag in Ortszeit; kurz nach
+  Mitternacht stand dort der Vortag.
 - **«Übertrittsdaten löschen» beachtet Verfahren:** Nach der Übernahme in die Schullaufbahn bleiben Kinder mit hängigem Rekurs oder
   laufender Rekursfrist zurückgestellt, wie schon beim automatischen Löschen.
 - **Gesperrte Konten:** Wer ein Konto nach Prüfung als zweite Person öffnet, muss Konten seit mindestens 7 Tagen verwalten. Ruhetage zählen

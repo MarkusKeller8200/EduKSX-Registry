@@ -3,6 +3,14 @@
 Ältere Einträge aus [PROJEKTSTAND.md](PROJEKTSTAND.md) und [UEBERGABE.md](UEBERGABE.md), neueste oben. Hierher
 verschieben, wenn die aktuellen Dateien zu lang werden; nichts löschen.
 
+> Stand 2026-12-12: Version **0.4.0** (Release, Meilenstein 0.4.0 geschlossen; nächster Meilenstein 0.5.0, danach
+> Meilenstein «Echtbetrieb» Nr. 5). Neu in 0.4.0: Bereich «Zuteilung» (#189, Z0–Z9), Leitfaden Zweitgespräche
+> (#213–#218), Elternzugang (#224–#228, Schalter aus), Scan einlesen (#231), Export für CMI und Escola (#142),
+> Demo für Interessierte (#240), Sitemap (#238), Testmail mit Fehlergrund (#143), AHV-Prüfung aus Core (#161),
+> Seitenstil D überall (#245). Rückfragen zum CMI/Escola-Export in #247. Seit 0.4.0 (Echtbetrieb): Lösch-Job
+> `registry:loeschfristen` (#22, PR #254, Fristen als Vorschlag), Auskunft nach § 20 IDG (#23, PR #263), Abklärung
+> Vorabkontrolle (#8), Image mit cosign signiert (#332, Prüfung auf den Servern offen). Älteres: PROJEKTSTAND-ARCHIV.md.
+
 ## UEBERGABE – «Start nächster Chat» vom 2026-12-08, Vormittag (abgelöst am 2026-12-08, E-Mail-Versand)
 
 **Zuerst lesen:** CLAUDE.md → AGENTS.md (inkl. «Projektregeln»: Beta) → dieser Abschnitt → PROJEKTSTAND.md →

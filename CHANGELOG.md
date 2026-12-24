@@ -267,7 +267,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **«Übertrittsdaten löschen» beachtet Verfahren:** Nach der Übernahme in die Schullaufbahn bleiben Kinder mit hängigem Rekurs oder
   laufender Rekursfrist zurückgestellt, wie schon beim automatischen Löschen.
 - **Gesperrte Konten:** Wer ein Konto nach Prüfung als zweite Person öffnet, muss Konten seit mindestens 7 Tagen verwalten. Ruhetage zählen
-  auch nach dem Ende der Frist, ein Grund zum Behalten bleibt beim Ende der Zuordnung zu EduKSX-Ident, und die Hinweise sagen, wenn nur
+  auch nach dem Ende der Frist, Zahl der Öffnungen und Grund zum Behalten bleiben beim Ende der Zuordnung zu EduKSX-Ident, und die Hinweise sagen, wenn nur
   noch die Löschung bleibt.
 - **Ruhende Funktionen unter «Mein Konto»:** Das Datum stimmt auch, wenn die Funktion kurz nach Mitternacht ruhend wurde.
 - **Fehlerlisten:** Datenbankfehler nennen auch die Fehlernummer, damit sich unter SQLite eine Sperre von einem Defekt unterscheiden lässt.

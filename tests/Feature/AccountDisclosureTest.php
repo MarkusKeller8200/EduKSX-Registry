@@ -50,7 +50,7 @@ final class AccountDisclosureTest extends TestCase
         $user = User::factory()->role('editor')->withTwoFactor()->create(['name' => 'Lea Beispiel', 'email' => 'lea@schule.example']);
         DB::table('users')->where('id', $user->id)->update([
             'created_by_id' => $this->admin->id, 'disabled_at' => '2027-01-10 05:40:00', 'lock_reason' => IdentReturn::NOT_RETURNED, 'ident_rested_at' => '2027-01-02 05:40:00',
-            'ident_reopened_count' => 2, 'ident_last_reopening' => true, 'ident_login_paused_days' => 3, 'ident_kept_at' => '2027-01-11 09:00:00',
+            'ident_reopened_count' => 2, 'ident_last_reopening' => true, 'ident_hold_only_on' => '2027-01-09', 'ident_login_paused_days' => 3, 'ident_kept_at' => '2027-01-11 09:00:00',
             'reopening_requested_at' => '2027-01-31 09:00:00', 'reopening_requested_by_id' => $this->admin->id, 'reopening_reason' => 'link_missing',
         ]);
         IdentityLinks::block('https://ident.example', $user->id, $this->admin->id, 'fake-sub-0001');

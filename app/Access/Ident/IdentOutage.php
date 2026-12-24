@@ -94,7 +94,8 @@ final class IdentOutage
                 User::withoutTimestamps(fn (): bool => $user->forceFill([
                     'ident_login_due_on' => $user->ident_login_due_on?->copy()->addDays($days), 'ident_login_paused_days' => $user->ident_login_paused_days + $days, 'ident_login_paused_on' => null,
                 ])->save());
-                if ($user->isActive() && $user->ident_login_due_on !== null && $user->ident_login_due_on->toDateString() >= today()->toDateString()) {
+                // nur für den Halt offen: Nach der Frist folgt keine Sperre, das neue Ende steht auf der eigenen Seite (#508)
+                if ($user->isActive() && $user->ident_hold_only_on === null && $user->ident_login_due_on !== null && $user->ident_login_due_on->toDateString() >= today()->toDateString()) {
                     Mail::to($user->email)->queue((new AccountNoticeMail('ident_login_extended', $user->name, dueOn: $user->ident_login_due_on->format('d.m.Y')))->afterCommit());
                 }
             });

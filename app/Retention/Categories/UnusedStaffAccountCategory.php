@@ -62,11 +62,12 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
                     if (! $user instanceof User) {
                         return false;
                     }
+                    $viaIdent = $user->isIdentOnly() || $user->ident_hold_only_on !== null;   // das Sperren leert den Vermerk
                     $user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::UNUSED]
                         + (IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : []))->save();
                     app(AccountAdministration::class)->endSessions($user);
                     AccountLog::log('account.disabled', $user->organization_id, null, ['user_id' => $user->id, 'via' => 'retention', 'lock_reason' => IdentReturn::UNUSED]);
-                    Mail::to($user->email)->queue((new AccountNoticeMail($user->isIdentOnly() ? 'ident_unused_disabled' : 'unused_disabled', $user->name))->afterCommit());
+                    Mail::to($user->email)->queue((new AccountNoticeMail($viaIdent ? 'ident_unused_disabled' : 'unused_disabled', $user->name))->afterCommit());
 
                     return true;
                 });
@@ -93,7 +94,7 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
             ->where('created_at', '<=', $before)
             ->where('updated_at', '<=', $asOf->subDays(self::GRACE_DAYS))
             ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()))
-            ->where(fn (Builder $q) => $q->whereNotNull('ident_only_at')
+            ->where(fn (Builder $q) => $q->whereNotNull('ident_only_at')->orWhereNotNull('ident_hold_only_on')   // nur noch für den Halt, auch verknüpft (#508)
                 ->orWhereNotExists(fn (QueryBuilder $l) => $l->from(Federation::TABLE)->whereRaw('account_id = '.self::ID)));
         if (IdentRoles::leads()) {
             return $query;   // lokale Zuweisungen ruhen (MX9)

@@ -9,7 +9,9 @@ use App\Access\RoleRequests;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Retention\RetentionDates;
+use App\Support\Organization;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
@@ -46,7 +48,10 @@ final class IdentReturn
     /** Tage für die Anmeldung nach dem Öffnen (GR11, ZU PRÜFEN) */
     public const LOGIN_DAYS = 90;
 
-    /** Angaben zum Öffnen von Hand, geleert erst mit der angenommenen Anmeldung; eine Prüfung oder das Ende der Zuordnung ändert sie nicht (1472, #484) */
+    /** Monate nach dem Ende der Zuordnung, bis Zahl, Merkmal und Ruhetage gelöscht sind (GR11, ZU PRÜFEN) */
+    public const FORGET_MONTHS = 12;
+
+    /** Angaben zum Öffnen von Hand, geleert mit der angenommenen Anmeldung oder 12 Monate nach dem Ende der Zuordnung; eine Prüfung ändert sie nicht (1472, #484, #508) */
     public const SETTLED = ['ident_reopened_count' => null, 'ident_last_reopening' => false, 'ident_reviewed_reopening' => false];
 
     /** Hat die Registry das verknüpfte Konto selbst gesperrt? Dann öffnet es Ident; von Hand nur {@see reopenable()}. */
@@ -104,12 +109,13 @@ final class IdentReturn
 
     /**
      * Nimmt eine Sperre der Schule den Grund der Registry weg, bleibt mit der Zählung erkennbar, dass das Öffnen eine Frist braucht (#484).
+     * Ebenso bei einem Konto, das nur noch für den Halt offen war (#508): Sonst gälte es nach dem Öffnen wieder als benutzt.
      *
      * @return array{ident_reopened_count?: int}
      */
     public static function keepsDeadline(User $user): array
     {
-        return $user->lock_reason !== null && IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : [];
+        return ($user->lock_reason !== null || $user->ident_hold_only_on !== null) && IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : [];
     }
 
     /** Ist das letzte Öffnen von Hand gebraucht und seine Frist vorbei? Dann öffnet niemand mehr das Konto von Hand. */
@@ -232,7 +238,7 @@ final class IdentReturn
 
     /**
      * Anmeldung festhalten. Solange eine Frist läuft, zählt für die 12 Monate nur eine mit passender Funktion (GR11, #401):
-     * Dann schreibt {@see arrived()} das Datum.
+     * Dann schreibt {@see arrived()} das Datum, auch bei einer nur für den Halt.
      */
     public static function loggedIn(User $user): void
     {
@@ -241,13 +247,45 @@ final class IdentReturn
         }
     }
 
-    /** Nach einer angenommenen Anmeldung: Nur eine Funktion der Verwaltung Sek beendet die Frist, nicht z. B. eine nur für den Halt. */
+    /**
+     * Nach der Anmeldung: Nur eine mit einer Funktion der Verwaltung Sek ist angenommen und beendet die Frist. Eine nur mit einer
+     * Funktion für den Halt zählt allein für die 12 Monate; das Konto gilt danach ausserhalb der Seiten zum Halt wie gesperrt
+     * ({@see User::isInUse()}, EduKSX-Architektur #422 Punkt 2).
+     */
     public static function arrived(User $user, ?ModuleAssignment $assignment): void
     {
-        if (($user->ident_login_due_on !== null || $user->ident_reopened_count !== null || $user->ident_last_reopening)
-            && IdentRoles::enabled() && IdentNewAccounts::qualifies($assignment)) {
-            $user->forceFill(['ident_login_due_on' => null, 'last_login_on' => today()] + self::SETTLED)->save();
+        if (! IdentRoles::enabled()) {
+            return;
         }
+        if (IdentNewAccounts::qualifies($assignment)) {
+            if ($user->ident_login_due_on !== null || $user->ident_reopened_count !== null || $user->ident_last_reopening || $user->ident_hold_only_on !== null) {
+                $user->forceFill(['ident_login_due_on' => null, 'ident_hold_only_on' => null, 'last_login_on' => today()] + self::SETTLED)->save();
+            }
+        } elseif ($assignment !== null && ! $user->isPrimaryOffice() && IdentRoles::leads() && strtolower((string) $assignment->organizationId) === strtolower(Organization::id()) && IdentNewAccounts::onlyHold($assignment->roles)) {
+            if ($user->ident_hold_only_on === null) {
+                app(AccountAdministration::class)->endSessions($user, request()->hasSession() ? request()->session()->getId() : null);   // bisherige Sitzungen mit anderen Funktionen
+            }
+            $user->forceFill(['ident_hold_only_on' => $user->ident_hold_only_on ?? today(), 'last_login_on' => today()])->save();
+        }
+    }
+
+    /**
+     * Fällt in einer laufenden Sitzung die letzte andere Funktion weg, enden alle Sitzungen; die nächste Anmeldung gilt nur für den
+     * Halt (EduKSX-Architektur #422 Punkt 2).
+     *
+     * @return bool false = schon vermerkt
+     */
+    public static function leftWithHold(User $user): bool
+    {
+        // in einem UPDATE: Von gleichzeitigen Anfragen vermerkt es nur eine
+        if (User::query()->whereKey($user->id)->whereNull('ident_hold_only_on')->update(['ident_hold_only_on' => today()->toDateString()]) !== 1) {
+            return false;
+        }
+        $user->refresh();
+        app(AccountAdministration::class)->endSessions($user);
+        AccountLog::log('session.role_ended', $user->organization_id, Actor::system(), ['user_id' => $user->id]);   // ohne Rolle (GR11)
+
+        return true;
     }
 
     /**
@@ -267,6 +305,7 @@ final class IdentReturn
             ->update(['ident_login_due_on' => null, 'ident_login_paused_days' => self::pausedAfterEnd(), 'ident_login_paused_on' => null]);
         // verfallene Anträge auf das Öffnen nach Prüfung nicht aufbewahren (1491)
         User::query()->where('reopening_requested_at', '<=', now()->subDays(RoleRequests::validDays()))->update(['reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
+        self::forget();
         if (! IdentRoles::leads() || IdentReconciliation::restorePending()) {
             return 0;
         }
@@ -277,6 +316,13 @@ final class IdentReturn
             $expired += (int) DB::transaction(function () use ($due, $id): bool {
                 $user = $due()->whereKey($id)->lockForUpdate()->first();
                 if (! $user instanceof User) {
+                    return false;
+                }
+                // nur noch für den Halt gebraucht: Offen bleiben allein dessen Seiten; nach 12 Monaten ohne Anmeldung sperrt UnusedStaffAccountCategory (#422)
+                if ($user->isActive() && $user->ident_hold_only_on !== null) {
+                    User::withoutTimestamps(fn (): bool => $user->forceFill(['ident_login_due_on' => null])->save());
+                    AccountLog::log('account.login_due_ended', $user->organization_id, Actor::system(), ['user_id' => $user->id]);   // ohne Rolle (GR11)
+
                     return false;
                 }
                 $previous = $user->lock_reason;
@@ -291,6 +337,25 @@ final class IdentReturn
         }
 
         return $expired;
+    }
+
+    /** Zahl, Merkmal und Ruhetage 12 Monate nach dem Ende der Zuordnung löschen, wenn keine neue besteht (EduKSX-Architektur #422 Punkt 6). */
+    private static function forget(): void
+    {
+        if (IdentHandover::led()) {
+            return;
+        }
+        $ended = IdentTransitions::installed() ? DB::table(IdentTransitions::TABLE)->where('organization_id', strtolower(Organization::id()))->value('ended_at') : null;
+        if ($ended === null || CarbonImmutable::parse((string) $ended, 'UTC')->addMonthsNoOverflow(self::FORGET_MONTHS)->isFuture()) {
+            return;
+        }
+        // ohne «geändert am»: Das Löschen ist keine Änderung am Konto
+        $accounts = User::withoutTimestamps(fn (): int => User::query()->where(fn (Builder $q) => $q->whereNotNull('ident_reopened_count')->orWhere('ident_last_reopening', true)
+            ->orWhere('ident_reviewed_reopening', true)->orWhere('ident_login_paused_days', '>', 0))
+            ->update(self::SETTLED + ['ident_login_paused_days' => 0]));
+        if ($accounts > 0) {
+            AccountLog::record('account.reopening_forgotten', Organization::id(), ['accounts' => $accounts]);
+        }
     }
 
     /** Ruhetage nach dem Ende der Frist, für ein UPDATE: Sie bleiben nur am gesperrten Konto, das sich noch nach Prüfung öffnen lässt (1493). */

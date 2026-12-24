@@ -2,6 +2,8 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentNewAccounts;
+use App\Access\Ident\IdentRoles;
 use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Access\AccessAdmin;
@@ -180,6 +182,21 @@ final class AuditHoldArea
     }
 
     /**
+     * Ist die Person über Ident nur für den Halt angemeldet (GR11, EduKSX-Architektur #422 Punkt 2)? Kommt in der Sitzung eine
+     * andere Funktion dazu, gilt sie erst mit der nächsten Anmeldung.
+     */
+    public static function only(User $user): bool
+    {
+        if (! RoleModel::viaIdent($user) || ! IdentRoles::leads() || $user->isPrimaryOffice()) {
+            return false;
+        }
+        $claim = request()->attributes->get(AccessGates::ROLE_CLAIM);
+        $roles = $claim instanceof RoleClaim ? array_column($claim->entriesAt(now()->toDateTimeImmutable()), 'role') : [];
+
+        return $user->ident_hold_only_on !== null || IdentNewAccounts::onlyHold($roles);
+    }
+
+    /**
      * Menüpunkte nach den wirksamen Zuweisungen. Ohne Zuweisung bleibt es bei einer kleinen Abfrage je Seite.
      *
      * @return array<string, bool>
@@ -196,15 +213,16 @@ final class AuditHoldArea
                 || DB::table('access_assignments')->where('organization_id', Organization::id())->where('subject', $user->id)
                     ->where('state', Assignments::ACTIVE)->whereNull('dormant_at')->exists())
             && AccessAdmin::available();
+        $others = $open && ! self::only($user);
 
         return [
             'audit_holds.open' => $open && (RoleModel::viaIdent($user) ? self::holdsViaIdent() : $can(AccessAdministration::AUDIT_HOLD)),
-            'access_assignments.open' => $open && $canAssign(AccessAdministration::ASSIGNMENTS_READ, AccessAdministration::ASSIGNMENTS_CREATE,
+            'access_assignments.open' => $others && $canAssign(AccessAdministration::ASSIGNMENTS_READ, AccessAdministration::ASSIGNMENTS_CREATE,
                 AccessAdministration::APPROVALS_REVIEW, AccessAdministration::APPROVALS_APPROVE),
-            'access_reviews.open' => $open && $canAssign(AccessAdministration::REVIEWS_MANAGE),
-            'access_proposals.open' => $open && AccessFunctions::open() && $can(AccessAdministration::ASSIGNMENTS_CREATE),
-            'access_mapping.open' => $open && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ),
-            'access_release.open' => $open && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ, AccessAdministration::APPROVALS_APPROVE),
+            'access_reviews.open' => $others && $canAssign(AccessAdministration::REVIEWS_MANAGE),
+            'access_proposals.open' => $others && AccessFunctions::open() && $can(AccessAdministration::ASSIGNMENTS_CREATE),
+            'access_mapping.open' => $others && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ),
+            'access_release.open' => $others && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ, AccessAdministration::APPROVALS_APPROVE),
         ];
     }
 }

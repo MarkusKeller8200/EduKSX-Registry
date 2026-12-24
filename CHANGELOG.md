@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Konto nur noch für den Halt (#508, KONZEPT-ROLLEN GR11):** Hat eine Person in EduKSX-Ident nur noch eine Funktion für den Halt im
+  Sicherheitsprotokoll, bleibt ihr Konto dafür benutzbar: offen sind nur die Seiten zum Halt. Diese Anmeldung beendet keine Frist nach
+  einem Öffnen und öffnet kein gesperrtes Konto. Das Öffnen nach Prüfung zu zweit gilt nach jeder Sperre von Hand seit dem letzten Öffnen.
+  Zahl der Öffnungen, Merkmal und Ruhetage werden 12 Monate nach dem Ende der Zuordnung zu EduKSX-Ident gelöscht. Migration
+  `2026_12_24_000100`, zwei Mailvorlagen angepasst. Auflagen 1472, 1491, 1505.
 - **Lokal im Docker testen mit einem Skript (#501):** `scripts/container-aktualisieren.sh` (Windows: `.cmd`) holt das Repository, baut
   das Image und ersetzt den Container `eduksx-registry`; Daten bleiben erhalten. Das Ausrollen auf dev, test und Produktion ist
   unverändert.

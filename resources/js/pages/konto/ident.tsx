@@ -28,6 +28,7 @@ export default function IdentAccount({
     dormant,
     identOnlySince,
     loginDueOn,
+    holdOnlyOn,
     endsSooner,
 }: {
     enabled: boolean;
@@ -57,6 +58,8 @@ export default function IdentAccount({
     identOnlySince: string | null;
     /** Frist zur Anmeldung nach dem Wiederöffnen des Kontos (#432) */
     loginDueOn: string | null;
+    /** seither nur Anmeldungen mit einer Funktion für den Halt */
+    holdOnlyOn: string | null;
     endsSooner: boolean;
 }) {
     const [busy, setBusy] = useState(false);
@@ -73,7 +76,11 @@ export default function IdentAccount({
                       : 'Mit einer Verknüpfung melden Sie sich auch über EduKSX-Ident an. E-Mail und Passwort bleiben gültig, der Code aus der Authenticator-App bleibt nötig.'}
             </PageBand>
             <PageSection title="Verknüpfung" columns={1}>
-                {loginDueOn ? (
+                {holdOnlyOn ? (
+                    <Alert variant="info">
+                        {`Seit dem ${formatDate(holdOnlyOn)} melden Sie sich nur mit einer Funktion für den Halt im Sicherheitsprotokoll an. Offen sind deshalb nur die Seiten zum Halt. Eine Anmeldung mit einer Funktion der Schulverwaltung öffnet das Konto wieder ganz.${loginDueOn ? ` Bis ${formatDate(loginDueOn)} läuft noch die Frist nach dem letzten Öffnen; danach bleiben nur die Seiten zum Halt offen.` : ''} Nach 12 Monaten ohne Anmeldung wird das Konto gesperrt.`}
+                    </Alert>
+                ) : loginDueOn ? (
                     <Alert variant="info">
                         {`Ihr Konto war gesperrt und ist wieder offen. Melden Sie sich bis ${formatDate(loginDueOn)} mit EduKSX-Ident an. Nur eine Anmeldung mit einer Funktion der Schulverwaltung in der Registry beendet diese Frist; sonst wird das Konto danach wieder gesperrt.${endsSooner ? ' Nach 12 Monaten ohne Anmeldung kann das früher geschehen.' : ''}`}
                     </Alert>
@@ -88,7 +95,9 @@ export default function IdentAccount({
                             : null}
                         Diese Angaben löscht die Registry mit Ihrer nächsten
                         Anmeldung über EduKSX-Ident mit einer Funktion der
-                        Schulverwaltung, spätestens mit dem Konto.
+                        Schulverwaltung, spätestens 12 Monate nach dem Ende der
+                        Zuordnung Ihrer Schule zu EduKSX-Ident oder mit dem
+                        Konto.
                     </p>
                 ) : null}
                 {!enabled ? (

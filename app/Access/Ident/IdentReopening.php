@@ -29,7 +29,7 @@ final class IdentReopening
 {
     public const REASONS = [
         'link_missing' => 'Das Konto war nicht mit EduKSX-Ident verknüpft.',
-        'locked_by_school' => 'Die Schule hatte das Konto in dieser Zeit gesperrt.',
+        'locked_by_school' => 'Die Schule hatte das Konto nach dem letzten Öffnen gesperrt.',
     ];
 
     /** Weshalb sich das Öffnen nach Prüfung nicht beantragen oder bestätigen lässt; null = möglich. */
@@ -42,7 +42,7 @@ final class IdentReopening
             AccountErasure::isRequested($target) => 'Die Löschung ist beantragt. Bitte zuerst den Antrag ablehnen oder zurückziehen.',
             // verknüpfen kann nur, wer sich dabei anmeldet; nach der Frist gelöst, fehlte die Verknüpfung vorher nicht
             $reason === 'link_missing' && (IdentityLinks::isLinked($target->id) || self::unlinkedAfterDeadline($target)) => 'Die Verknüpfung mit EduKSX-Ident bestand bis zum Ende der Frist. Dieser Grund trifft nicht zu.',
-            $reason === 'locked_by_school' && ! self::lockedInDeadline($target) => 'Das Sicherheitsprotokoll nennt in dieser Frist keine Sperre durch die Schule. Dieser Grund trifft nicht zu.',
+            $reason === 'locked_by_school' && ! self::lockedSinceOpening($target) => 'Das Sicherheitsprotokoll nennt seit dem letzten Öffnen keine Sperre durch die Schule. Dieser Grund trifft nicht zu.',
             default => null,
         };
     }
@@ -55,9 +55,14 @@ final class IdentReopening
                 ->orWhere(fn (Builder $account) => $account->where('target_type', 'account')->where('target_id', strtolower($target->id))))->exists();
     }
 
-    private static function lockedInDeadline(User $target): bool
+    /**
+     * Jede Sperre von Hand seit dem letzten Öffnen, auch wenn die Schule das Konto dazwischen ohne Zuordnung selbst öffnete
+     * (EduKSX-Architektur #422 Punkt 5). War die Frist da schon abgelaufen und das Konto gesperrt, hinderte die Schule niemanden.
+     */
+    private static function lockedSinceOpening(User $target): bool
     {
-        return self::events('account.disabled', $target)->where('actor_type', 'user')->whereBetween('occurred_at', self::lastPeriod($target))->exists();
+        return self::events('account.disabled', $target)->where('actor_type', 'user')->where('occurred_at', '>=', self::lastPeriod($target)[0])
+            ->where(fn (Builder $q) => $q->whereNull('details->previous_lock_reason')->orWhereNotIn('details->previous_lock_reason', [IdentReturn::NOT_RETURNED, IdentReturn::UNUSED]))->exists();
     }
 
     /**

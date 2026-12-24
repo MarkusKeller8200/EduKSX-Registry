@@ -14,8 +14,8 @@
     },
     "dependencies": {
         "@eduksx/ui": "^0.13.0",
-        "@inertiajs/react": "^3.0.0",
-        "@inertiajs/vite": "^3.0.0",
+        "@inertiajs/react": "^3.12.0",
+        "@inertiajs/vite": "^3.12.0",
         "@tailwindcss/vite": "^4.1.11",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.2.0",
@@ -29,7 +29,7 @@
         "tailwind-merge": "^3.0.1",
         "tailwindcss": "^4.0.0",
         "tw-animate-css": "^1.5.0",
-        "typescript": "^7.0.2",
+        "typescript": "^7.1.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000"
     },
     "devDependencies": {
@@ -37,7 +37,7 @@
         "@rolldown/plugin-babel": "^0.3.1",
         "@types/node": "^26.6.12",
         "babel-plugin-react-compiler": "^1.0.0",
-        "vite-plus": "1.11.0"
+        "vite-plus": "1.11.1"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1",

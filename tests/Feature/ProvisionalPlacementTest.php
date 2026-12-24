@@ -177,7 +177,7 @@ class ProvisionalPlacementTest extends TestCase
             'Models/ProvisionalPlacement.php', 'Transition/Provisional/ProvisionalPlacements.php',
             'Http/Controllers/Uebertritt/ProvisionalPlacementController.php', 'Http/Controllers/Uebertritt/StudentController.php',
             'Transition/SubjectAccess/SubjectAccessReport.php', 'Models/PlacementDecision.php', 'Models/TransitionStudent.php',
-            'Transition/Process/TransitionDataEraser.php', 'Http/Controllers/Verwaltung/TransitionRoundController.php',
+            'Transition/Process/TransitionDataEraser.php', 'Transition/RoundClosing.php',
             'Retention/HistoryRetention.php', 'Retention/RetentionCatalog.php', 'Retention/Categories/PersonalCategory.php',
             'Data/RegistryDataClasses.php', 'Data/Purposes.php',
             // Elternansicht nur mit Schalter UND Freigabe (#294, F1, Auflagen 1110–1112)

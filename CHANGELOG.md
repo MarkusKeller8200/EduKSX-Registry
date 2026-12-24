@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Wiederöffnen einer Einschulung nur für Korrekturen (#510 Paket 2, KONZEPT-IDENT UT2, UT3, UT8):** Wiederöffnen verlangt einen Grund aus
+  einer festen Liste. Die Einschulung heisst danach «Wiedergeöffnet» und schliesst nach 30 Tagen selbsttätig (`registry:wiedergeoeffnete-schliessen`,
+  täglich 00:25). Freigaben der Gemeinden enden mit dem Abschluss: Nach dem Wiederöffnen hat nur Zugang, wer neu eingeladen ist, nie über eine Rolle
+  aus EduKSX-Ident. Links für Lehrpersonen gibt es nur einzeln, Zugänge für Eltern keine. Beim Eröffnen vergibt die Registry zufällige Kennungen
+  für Übertritt, Gemeinden und Klassen; gemeldet wird noch nichts. Migration `2026_12_24_000300`. **Vor dem Update:** Schon abgeschlossene
+  Einschulungen beenden dabei ihre Freigaben; heute offene, früher einmal wiedergeöffnete Einschulungen gelten als normal offen und schliessen nicht
+  selbsttätig. Auflagen 1507, 1509, 1512, 1520–1523.
 - **Einschulung eröffnen als eigener Schritt, Zugang mit festem Ende (#510 Paket 1, KONZEPT-IDENT UT1, UT4, UT8):** «Eröffnen» und «Wieder
   öffnen» sind eigene Aktionen mit Bestätigung und Eintrag im Sicherheitsprotokoll, nur für Personen, die Einschulungen abschliessen dürfen.
   Gemeinden, Klassenlehrpersonen und Eltern haben nur bei offener Einschulung Zugang, spätestens bis zum Beginn des Sek-Schuljahres, auch in

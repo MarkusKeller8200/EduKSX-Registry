@@ -370,12 +370,12 @@ final class TransitionWorkflowTest extends TestCase
     {
         $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
         $url = '/verwaltung/einschulungen/'.$this->round->id.'/wieder-oeffnen';
-        $data = ['confirm' => true, 'lock_version' => $this->round->lock_version];
+        $data = ['confirm' => true, 'reason' => 'correction', 'lock_version' => $this->round->lock_version];
         $this->signIn('editor');
         $this->post($url, $data)->assertForbidden();
 
         $this->signIn('admin');
-        $this->post($url, ['lock_version' => $this->round->lock_version])->assertSessionHasErrors('confirm');
+        $this->post($url, ['reason' => 'correction', 'lock_version' => $this->round->lock_version])->assertSessionHasErrors('confirm');
         $this->post($url, $data)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('open', $this->round->refresh()->status->value);
         $this->assertNull($this->round->closed_at);

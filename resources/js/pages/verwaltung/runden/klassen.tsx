@@ -74,10 +74,12 @@ function linkState(teacher: Teacher): string {
 function EmailDialog({
     teacher,
     roundOpen,
+    reopened,
     onClose,
 }: {
     teacher: Teacher | null;
     roundOpen: boolean;
+    reopened: boolean;
     onClose: () => void;
 }) {
     const form = useForm({ email: teacher?.email ?? '' });
@@ -88,9 +90,11 @@ function EmailDialog({
             onOpenChange={(open) => (open ? null : onClose())}
             title="E-Mail-Adresse ändern"
             description={
-                roundOpen
-                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse, die bisherige Adresse erhält eine Mitteilung ohne Link.'
-                    : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                roundOpen && reopened
+                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Nur für Klassen mit gerade gültigem Link geht ein neuer Link an die neue Adresse. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                    : roundOpen
+                      ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse, die bisherige Adresse erhält eine Mitteilung ohne Link.'
+                      : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
             }
             footer={
                 <>
@@ -106,7 +110,9 @@ function EmailDialog({
                             )
                         }
                     >
-                        {roundOpen ? 'Ändern und Link senden' : 'Ändern'}
+                        {roundOpen && !reopened
+                            ? 'Ändern und Link senden'
+                            : 'Ändern'}
                     </Button>
                 </>
             }
@@ -199,6 +205,7 @@ export default function RoundClasses({
         id: string;
         name: string;
         status: string;
+        reopened: boolean;
         submission_due_on: string;
         links_valid_until_on: string;
     };
@@ -440,6 +447,7 @@ export default function RoundClasses({
                 key={editingEmail?.id ?? 'none'}
                 teacher={editingEmail}
                 roundOpen={round.status === 'open'}
+                reopened={round.reopened}
                 onClose={() => setEditingEmail(null)}
             />
             <DeadlineDialog

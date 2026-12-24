@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Transition;
+
+use App\Models\MunicipalityDelivery;
+use App\Models\TransitionClass;
+use App\Models\TransitionRound;
+use App\Models\TransitionScope;
+use App\Models\TransitionScopeClass;
+use App\Models\TransitionScopeMunicipality;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Stand eines Übertritts für EduKSX-Ident (#510, KONZEPT-IDENT UT2, UT3, UT8): nur zufällige Kennungen, Zustand und eine fortlaufende
+ * Nummer, die mit jeder Änderung in derselben Transaktion steigt. «Abgeschlossen» ist endgültig, auch wenn die Schule die Einschulung für
+ * Korrekturen wieder öffnet. Gemeldet wird noch nichts (Pakete 3 und 4).
+ */
+final class TransitionScopes
+{
+    /** Beim Eröffnen, in der Transaktion der Einschulung. */
+    public static function open(TransitionRound $round): TransitionScope
+    {
+        $scope = new TransitionScope;
+        $scope->forceFill([
+            'transition_round_id' => $round->id,
+            'reference' => self::reference(),
+            'school_year_start' => $round->school_year_start,
+            'state' => TransitionScope::OPEN,
+            'sequence' => 1,
+        ])->save();
+        self::align($scope, $round->id);
+
+        return $scope;
+    }
+
+    /**
+     * Klassen und Gemeinden abgleichen; bei einer Änderung steigt die Nummer. Ohne Übertritt (vor dieser Funktion eröffnet) und nach dem
+     * Abschluss ändert sich nichts. `$removed`: Eine Zeile ist schon mit der gelöschten Klasse weggefallen.
+     */
+    public static function sync(string $roundId, bool $removed = false): void
+    {
+        DB::transaction(function () use ($roundId, $removed): void {
+            $scope = self::locked($roundId);
+            if ($scope === null || $scope->state === TransitionScope::CLOSED) {
+                return;
+            }
+            if (self::align($scope, $roundId) || $removed) {
+                $scope->forceFill(['sequence' => $scope->sequence + 1])->save();
+            }
+        });
+    }
+
+    /**
+     * Beim Abschluss, in der Transaktion der Einschulung. Ein zweiter Abschluss nach dem Wiederöffnen ändert nichts, der erste zählt für die
+     * Fristen. Die Kennungen der Gemeinden und Klassen sind nie gemeldet worden und braucht danach niemand mehr: gelöscht.
+     */
+    public static function close(TransitionRound $round): void
+    {
+        $scope = self::locked($round->id);
+        if ($scope === null || $scope->state === TransitionScope::CLOSED) {
+            return;
+        }
+        $scope->forceFill(['state' => TransitionScope::CLOSED, 'closed_at' => now(), 'sequence' => $scope->sequence + 1])->save();
+        TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->delete();
+        TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->delete();
+    }
+
+    private static function locked(string $roundId): ?TransitionScope
+    {
+        return TransitionScope::query()->where('transition_round_id', $roundId)->lockForUpdate()->first();
+    }
+
+    private static function align(TransitionScope $scope, string $roundId): bool
+    {
+        /** @var array<string, string> $classes Klasse → Gemeinde */
+        $classes = TransitionClass::query()->where('transition_round_id', $roundId)->pluck('sending_municipality_id', 'id')->all();
+        $municipalities = MunicipalityDelivery::query()->where('transition_round_id', $roundId)->pluck('sending_municipality_id')
+            ->merge(array_values($classes))->unique()->values()->all();
+        $changed = false;
+
+        $known = TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->get();
+        foreach ($known as $row) {
+            if (($classes[$row->transition_class_id] ?? null) === $row->sending_municipality_id) {
+                unset($classes[$row->transition_class_id]);
+            } else {
+                // weg oder in einer anderen Gemeinde: Die alte Kennung gilt nie wieder
+                $row->delete();
+                $changed = true;
+            }
+        }
+        foreach ($classes as $classId => $municipalityId) {
+            (new TransitionScopeClass)->forceFill([
+                'transition_scope_id' => $scope->id, 'transition_class_id' => $classId,
+                'sending_municipality_id' => $municipalityId, 'reference' => self::reference(),
+            ])->save();
+            $changed = true;
+        }
+
+        $known = TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->get();
+        foreach ($known->whereNotIn('sending_municipality_id', $municipalities) as $row) {
+            $row->delete();
+            $changed = true;
+        }
+        foreach (array_diff($municipalities, $known->pluck('sending_municipality_id')->all()) as $municipalityId) {
+            (new TransitionScopeMunicipality)->forceFill([
+                'transition_scope_id' => $scope->id, 'sending_municipality_id' => $municipalityId, 'reference' => self::reference(),
+            ])->save();
+            $changed = true;
+        }
+
+        return $changed;
+    }
+
+    /** UUID v4: ohne Zeitanteil und nicht ableitbar (UT2). */
+    private static function reference(): string
+    {
+        return (string) Str::uuid();
+    }
+}

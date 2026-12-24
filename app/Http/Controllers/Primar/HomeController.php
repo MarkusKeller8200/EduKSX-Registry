@@ -27,10 +27,7 @@ class HomeController extends Controller
             abort(403);
         }
         $municipality = MunicipalityDeliveries::municipalityOf($user);
-        $deliveries = $municipality === null ? collect() : MunicipalityDelivery::query()
-            ->where('sending_municipality_id', $municipality->id)
-            ->whereHas('round', fn ($q) => $q->accessible())
-            ->with('round')->orderBy('due_on')->get();
+        $deliveries = MunicipalityDeliveries::grantedTo($user);
 
         return Inertia::render('primar/start', [
             'municipality' => $municipality?->name,
@@ -68,11 +65,7 @@ class HomeController extends Controller
         if (! $user instanceof User) {
             abort(403);
         }
-        $municipality = MunicipalityDeliveries::municipalityOf($user);
-        $delivery = $municipality === null ? null : MunicipalityDelivery::query()
-            ->where('sending_municipality_id', $municipality->id)
-            ->whereHas('round', fn ($q) => $q->accessible())
-            ->orderBy('due_on')->first();
+        $delivery = MunicipalityDeliveries::grantedTo($user)->first();
         if ($delivery === null) {
             return redirect()->route('primar.index');
         }

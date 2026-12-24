@@ -162,6 +162,8 @@ final class RegistryDataClasses
                 'completed_at' => self::I,
                 'completed_by_id' => self::I,
                 'completed_automatically' => self::I,
+                // mit dem Abschluss der Einschulung beendet (#510)
+                'ended_at' => self::I,
                 'lock_version' => self::I,
             ],
             'role_requests' => $standard + [
@@ -177,6 +179,26 @@ final class RegistryDataClasses
                 'expires_at' => self::I,
                 'lock_version' => self::I,
             ],
+            // Übertritt für EduKSX-Ident (#510, UT2): nur zufällige Kennungen, Zustand und Nummer
+            'transition_scopes' => $standard + [
+                'transition_round_id' => self::I,
+                'reference' => self::I,
+                'school_year_start' => self::I,
+                'state' => self::I,
+                'sequence' => self::I,
+                'closed_at' => self::I,
+            ],
+            'transition_scope_municipalities' => $standard + [
+                'transition_scope_id' => self::I,
+                'sending_municipality_id' => self::I,
+                'reference' => self::I,
+            ],
+            'transition_scope_classes' => $standard + [
+                'transition_scope_id' => self::I,
+                'transition_class_id' => self::I,
+                'sending_municipality_id' => self::I,
+                'reference' => self::I,
+            ],
             'transition_rounds' => $standard + [
                 'name' => self::I,
                 'school_year_start' => self::I,
@@ -185,6 +207,7 @@ final class RegistryDataClasses
                 'links_valid_until_on' => self::I,
                 // Ende des Zugangs für abgebende Schulen und Eltern (#510)
                 'access_ends_on' => self::I,
+                'reopened_at' => self::I,
                 'placement_requests_due_on' => self::I,
                 'status' => self::I,
                 'closed_at' => self::I,

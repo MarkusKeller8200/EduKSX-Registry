@@ -4,6 +4,7 @@ namespace App\Transition\Delivery;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Access\AccountRights;
 use App\Jobs\SendTransitionMail;
 use App\Mail\DeliveryInvitationMail;
 use App\Mail\DeliveryReceivedMail;
@@ -22,6 +23,7 @@ use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +61,13 @@ final class MunicipalityDeliveries
     private function createInvitation(User $actor, TransitionRound $round, SendingMunicipality $municipality, string $name, string $email, Carbon $dueOn, ?string $subject, ?string $text): MunicipalityDelivery
     {
         return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text): MunicipalityDelivery {
+            $round = $this->lockedRound($round->id);
+            $this->denyBeyondReopening($round, $dueOn);
             [$user, $created] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
+            // UT8 (#510): In EduKSX-Ident bleibt der Übertritt abgeschlossen
+            if ($round->isReopened() && AccountRights::managedInIdent($user)) {
+                $this->deny('email', 'Dieses Konto hat seine Rollen aus EduKSX-Ident. Nach dem Wiederöffnen erhält es keinen Zugang mehr.');
+            }
             $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
                 ->where('sending_municipality_id', $municipality->id)->lockForUpdate()->first()
                 ?? new MunicipalityDelivery(['transition_round_id' => $round->id, 'sending_municipality_id' => $municipality->id]);
@@ -95,6 +103,7 @@ final class MunicipalityDeliveries
         if ($delivery->delivered_at !== null) {
             $this->deny('delivery', 'Die Liste ist schon geliefert.');
         }
+        $this->denyEnded($delivery);
         $user = $delivery->invitedUser;
         if (! $user instanceof User || ! $user->isActive() || $user->sending_municipality_id !== $delivery->sending_municipality_id) {
             $this->deny('delivery', 'Die eingeladene Person hat kein aktives Konto mehr. Bitte erneut einladen.');
@@ -116,12 +125,15 @@ final class MunicipalityDeliveries
     public function changeDue(User $actor, MunicipalityDelivery $delivery, Carbon $dueOn): void
     {
         $this->denyClosed($delivery->round);
+        $this->denyEnded($delivery);
         if ($dueOn->copy()->endOfDay()->isPast()) {
             $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
         }
         $this->denyAfterCutoff($delivery->round);
         DB::transaction(function () use ($actor, $delivery, $dueOn): void {
+            $this->denyBeyondReopening($this->lockedRound($delivery->transition_round_id), $dueOn);
             $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            $this->denyEnded($locked);
             $reopened = $this->renew($locked);
             $locked->forceFill(['due_on' => $dueOn->toDateString()])->save();
             SecurityLog::record('delivery.due_changed', $locked->organization_id, ['delivery_id' => $locked->id, 'reopened' => $reopened], actor: new Actor('user', $actor->id));
@@ -130,18 +142,20 @@ final class MunicipalityDeliveries
 
     /**
      * Neue Frist nach Ablauf der alten: Eine selbsttätig geschlossene Lieferung ist wieder offen, frühere Angaben bleiben für die
-     * Primarverwaltung unsichtbar (Auflage 1433). Einen Abschluss durch eine Person hebt die neue Frist nicht auf.
+     * Primarverwaltung unsichtbar (Auflage 1433). Einen Abschluss durch eine Person hebt die neue Frist nicht auf. Eine mit der Einschulung
+     * beendete Freigabe beginnt mit der neuen Einladung von vorn (#510).
      */
     private function renew(MunicipalityDelivery $delivery): bool
     {
-        if (! $delivery->exists || ! $delivery->isExpired()) {
+        $ended = $delivery->ended_at !== null;
+        if (! $delivery->exists || (! $ended && ! $delivery->isExpired())) {
             return false;
         }
         DeliveryFields::forget($delivery);
-        if ($delivery->completed_at !== null && ! $delivery->completed_automatically) {
+        if (! $ended && $delivery->completed_at !== null && ! $delivery->completed_automatically) {
             return false;
         }
-        $delivery->forceFill(['completed_at' => null, 'completed_automatically' => false]);
+        $delivery->forceFill(['completed_at' => null, 'completed_automatically' => false, 'ended_at' => null] + ($ended ? ['completed_by_id' => null] : []));
 
         return true;
     }
@@ -152,19 +166,48 @@ final class MunicipalityDeliveries
         $min = now()->addDays(14)->startOfDay();
         $due = $round->submission_due_on->copy()->subDays(21)->startOfDay();
 
-        return $due->greaterThan($min) ? $due : $min;
+        $due = $due->greaterThan($min) ? $due : $min;
+        // nach dem Wiederöffnen höchstens bis zum selbsttätigen Schliessen (UT8, Auflage 1523)
+        $last = Carbon::parse($round->lastAccessOn()->toDateString());
+
+        return $round->isReopened() && $last->lessThan($due) ? $last : $due;
     }
 
     /** Lieferauftrag der Gemeinde der Person für diese Einschulung, wenn sie ihn bearbeiten darf; sonst null (Auflage 250). */
     public static function openFor(User $user, TransitionRound $round): ?MunicipalityDelivery
     {
         $municipality = self::municipalityOf($user);
-        if ($municipality === null || ! $round->isAccessible()) {
+        if ($municipality === null) {
             return null;
         }
-
-        return MunicipalityDelivery::query()->where('transition_round_id', $round->id)
+        $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
             ->where('sending_municipality_id', $municipality->id)->first();
+
+        return $delivery?->grants($user) === true ? $delivery : null;
+    }
+
+    /**
+     * Alle Lieferaufträge, die diese Person bearbeiten darf, nächste Frist zuerst.
+     *
+     * @return Collection<int, MunicipalityDelivery>
+     */
+    public static function grantedTo(User $user): Collection
+    {
+        $municipality = self::municipalityOf($user);
+
+        return $municipality === null ? new Collection : MunicipalityDelivery::query()
+            ->where('sending_municipality_id', $municipality->id)->whereNull('ended_at')
+            ->whereHas('round', fn ($q) => $q->accessible())->with('round')->orderBy('due_on')->get()
+            ->filter(fn (MunicipalityDelivery $delivery): bool => $delivery->grants($user))->values();
+    }
+
+    /** Beim Abschluss der Einschulung, in deren Transaktion: Alle Freigaben enden und leben beim Wiederöffnen nicht auf (UT8, #510). */
+    public static function endRound(TransitionRound $round): int
+    {
+        $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->whereNull('ended_at')->lockForUpdate()->get();
+        $deliveries->each(fn (MunicipalityDelivery $delivery) => $delivery->forceFill(['ended_at' => now()])->save());
+
+        return $deliveries->count();
     }
 
     /** Aktive, nicht archivierte Gemeinde eines aktiven Kontos der Primar-Verwaltung derselben Organisation. */
@@ -242,7 +285,7 @@ final class MunicipalityDeliveries
     {
         DB::transaction(function () use ($run, $user): void {
             $delivery = MunicipalityDelivery::query()->where('transition_round_id', $run->transition_round_id)
-                ->where('sending_municipality_id', $run->sending_municipality_id)->whereNotNull('completed_at')
+                ->where('sending_municipality_id', $run->sending_municipality_id)->whereNotNull('completed_at')->whereNull('ended_at')
                 ->lockForUpdate()->first();
             if ($delivery instanceof MunicipalityDelivery && ! $delivery->isExpired()) {
                 $delivery->forceFill(['completed_at' => null, 'completed_by_id' => null])->save();
@@ -276,6 +319,9 @@ final class MunicipalityDeliveries
         }
         DB::transaction(function () use ($user, $delivery): void {
             $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->grants($user)) {
+                abort(404);
+            }
             if ($locked->completed_at !== null) {
                 return;
             }
@@ -355,6 +401,31 @@ final class MunicipalityDeliveries
             $this->deny('delivery', $round->accessEnded()
                 ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.'
                 : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Gemeinde keinen Zugang.');
+        }
+    }
+
+    /** Eine neue Freigabe reicht nie über das Schliessen hinaus (UT8, Auflage 1523). */
+    private function denyBeyondReopening(TransitionRound $round, Carbon $dueOn): void
+    {
+        if ($round->isReopened() && $dueOn->toDateString() > $round->lastAccessOn()->toDateString()) {
+            $this->deny('due_on', 'Die Einschulung ist nur bis '.$round->lastAccessOn()->format('d.m.Y').' wieder geöffnet. Bitte eine frühere Frist wählen.');
+        }
+    }
+
+    /** Als Erstes in der Transaktion: Ein gleichzeitiger Abschluss wartet oder gewinnt, seine beendeten Freigaben leben nicht auf (Auflage 1522). */
+    private function lockedRound(string $roundId): TransitionRound
+    {
+        $round = TransitionRound::query()->whereKey($roundId)->sharedLock()->firstOrFail();
+        $this->denyClosed($round);
+        $this->denyUnopened($round);
+
+        return $round;
+    }
+
+    private function denyEnded(MunicipalityDelivery $delivery): void
+    {
+        if ($delivery->ended_at !== null) {
+            $this->deny('delivery', 'Die Freigabe dieser Gemeinde ist mit dem Abschluss beendet. Bitte die Gemeinde neu einladen.');
         }
     }
 

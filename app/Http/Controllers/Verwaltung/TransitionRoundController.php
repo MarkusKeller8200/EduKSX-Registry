@@ -13,26 +13,20 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
-use App\Transition\Access\InvitationService;
 use App\Transition\Assistant\Assistant;
-use App\Transition\Calendar\CalendarFeed;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
-use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\Parents\Info\ClassParentInfos;
-use App\Transition\Parents\Preinfo\ParentPreinformation;
-use App\Transition\Parents\Reports\ParentReports;
-use App\Transition\Parents\Slots\ConversationSlots;
-use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\RoundSchedule;
-use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\Reminders;
+use App\Transition\RoundClosing;
 use App\Transition\RoundDataDeletion;
 use App\Transition\RoundLock;
+use App\Transition\RoundReopenReason;
 use App\Transition\RoundStatus;
 use App\Transition\SchoolModel;
+use App\Transition\TransitionScopes;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -113,6 +107,7 @@ class TransitionRoundController extends Controller
                     'overdue' => $delivery->isOverdue(),
                     'completed_automatically' => $delivery->completed_automatically,
                     'expired' => $delivery->isExpired(),
+                    'ended' => $delivery->ended_at !== null,
                 ] : null,
             ];
         })->values()->all();
@@ -142,6 +137,7 @@ class TransitionRoundController extends Controller
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             'municipalities' => $municipalities,
+            'reopen_reasons' => RoundReopenReason::options(),
             'imports' => $imports,
             // Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit beiden Rechten (Auflage 275)
             'export' => AccountRights::granted($request->user(), 'transition_students.export', 'placement_decisions.read_sensitive')
@@ -209,12 +205,16 @@ class TransitionRoundController extends Controller
         if (! $round->isClosed()) {
             throw ValidationException::withMessages(['reopen' => 'Die Einschulung ist nicht abgeschlossen.']);
         }
-        $this->changeStatus($request, $round, 'reopen', 'Bitte bestätigen Sie das Wiederöffnen.', 'round.reopened');
+        // fester Grund statt Freitext und selbsttätiges Schliessen nach 30 Tagen (Entscheid 24.12.2026)
+        $data = $request->validate(['reason' => ['required', Rule::enum(RoundReopenReason::class)]], [
+            'reason.required' => 'Bitte einen Grund wählen.', 'reason.enum' => 'Bitte einen Grund aus der Liste wählen.',
+        ]);
+        $this->changeStatus($request, $round, 'reopen', 'Bitte bestätigen Sie das Wiederöffnen.', 'round.reopened', ['reason' => $data['reason']]);
 
         return redirect()->route('verwaltung.runden.show', $round)
             ->with('status', $round->accessEnded()
                 ? 'Einschulung für Korrekturen wieder geöffnet. Zugänge für Gemeinden, Lehrpersonen und Eltern gibt es nicht mehr.'
-                : 'Einschulung wieder geöffnet. Frühere Links bleiben ungültig; bitte Zugänge neu senden.');
+                : 'Einschulung für Korrekturen wieder geöffnet. Frühere Zugänge bleiben beendet; bei Bedarf Links einzeln neu senden oder Gemeinden neu einladen.');
     }
 
     /** @param  array<string, mixed>  $details */
@@ -229,7 +229,11 @@ class TransitionRoundController extends Controller
             $round->assertLockVersion($request->input('lock_version'));
             // Änderung und Eintrag gemeinsam oder gar nicht (Auflage 1508)
             DB::transaction(function () use ($round, $event, $details): void {
-                $round->forceFill(['status' => RoundStatus::Open->value, 'closed_at' => null])->save();
+                $reopened = $round->isClosed();
+                $round->forceFill(['status' => RoundStatus::Open->value, 'closed_at' => null] + ($reopened ? ['reopened_at' => now()] : []))->save();
+                if (! $reopened) {
+                    TransitionScopes::open($round);
+                }
                 SecurityLog::record($event, Organization::id(), ['round_id' => $round->id] + $details);
             });
         } catch (StaleModel) {
@@ -241,7 +245,7 @@ class TransitionRoundController extends Controller
      * Einschulung abschliessen (H2, #21): nach Bestätigung mit der Anzahl offener Kinder; alle Links und Codes werden
      * ungültig, danach ist alles nur noch lesbar. Ab `closed_at` laufen die Löschfristen (#22).
      */
-    public function close(Request $request, TransitionRound $round, InvitationService $invitations): RedirectResponse
+    public function close(Request $request, TransitionRound $round, RoundClosing $closing): RedirectResponse
     {
         if ($round->isClosed()) {
             throw ValidationException::withMessages(['close' => 'Die Einschulung ist bereits abgeschlossen.']);
@@ -252,28 +256,8 @@ class TransitionRoundController extends Controller
         ], ['confirm.accepted' => 'Bitte bestätigen Sie den Abschluss.']);
 
         try {
-            DB::transaction(function () use ($request, $round, $invitations): void {
-                $round->assertLockVersion($request->input('lock_version'));
-                $round->forceFill(['status' => RoundStatus::Closed->value, 'closed_at' => now()])->save();
-
-                // Elternzugänge und Elternfunktionen (#224–#228, Auflagen 741, 743, 744): mit dem Abschluss gelöscht
-                $reports = ParentReports::forgetRound($round);
-                ConversationSlots::forgetRound($round);
-                ParentPreinformation::forgetRound($round);
-                // provisorische Zuteilung der KLP (#288, Auflage 1103)
-                ProvisionalPlacements::forgetRound($round);
-                // Kalender-Abos der Lehrpersonen (#290, Auflage 1142)
-                CalendarFeed::forgetRound($round);
-                // Elterninfo der Klassen und Verzichte (#291, #294, Auflagen 1122, 1132)
-                ClassParentInfos::forgetRound($round);
-                ConversationWaivers::forgetRound($round);
-
-                // Abschluss und Eintrag gemeinsam oder gar nicht (Auflage 1508)
-                SecurityLog::record('round.closed', Organization::id(), [
-                    'round_id' => $round->id, 'revoked_links' => $invitations->revokeRound($round),
-                    'deleted_parent_accesses' => ParentAccessService::forgetRound($round), 'deleted_parent_reports' => $reports,
-                ]);
-            });
+            $round->assertLockVersion($request->input('lock_version'));
+            $closing->close($round);
         } catch (StaleModel) {
             throw ValidationException::withMessages(['close' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
@@ -366,10 +350,14 @@ class TransitionRoundController extends Controller
             'placement_requests_due_on' => $round->placement_requests_due_on?->toDateString(),
             'reminder_days_before' => $round->reminder_days_before,
             'status' => $round->status->value,
-            'status_label' => $round->status->label(),
+            'status_label' => $round->statusLabel(),
             // Zugang der Gemeinden, Klassenlehrpersonen und Eltern (UT8, #510): bis zum Beginn des Sek-Schuljahres
             'access_ends_on' => $round->accessEndsAt()->toDateString(),
             'access_ended' => $round->accessEnded(),
+            'reopened' => $round->isReopened(),
+            // Zugang für andere endet mit dem früheren der beiden Daten
+            'last_access_on' => $round->lastAccessOn()->toDateString(),
+            'reopening_ends_on' => $round->isReopened() ? $round->reopeningEndsOn()->toDateString() : null,
         ];
     }
 }

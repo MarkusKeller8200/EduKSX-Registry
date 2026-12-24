@@ -79,6 +79,24 @@ final class Purposes
                 'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN)',
                 'proposal' => true,
             ],
+            'transition_scopes' => [
+                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand und Nummer; heute ohne Meldung',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'solange die Einschulung besteht, danach bis zum bestätigten Abschluss (Löschung folgt mit der Meldung, Auflage 1512)',
+                'proposal' => true,
+            ],
+            'transition_scope_municipalities' => [
+                'purpose' => 'Zufällige Kennung der abgebenden Gemeinde in einem Übertritt (#510)',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis zum Abschluss der Einschulung',
+                'proposal' => true,
+            ],
+            'transition_scope_classes' => [
+                'purpose' => 'Zufällige Kennung der Klasse in einem Übertritt (#510)',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis zum Abschluss der Einschulung, mit der Klasse',
+                'proposal' => true,
+            ],
             'sending_municipalities' => [
                 'purpose' => 'Abgebende Kreisgemeinden und Importprofil',
                 'legal_basis' => self::LEGAL_BASIS,

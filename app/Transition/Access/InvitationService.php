@@ -39,7 +39,8 @@ final class InvitationService
             throw new InvalidArgumentException('Die Lehrperson gehört nicht zu dieser Klasse.');
         }
         ['token' => $token, 'hash' => $hash] = AccessToken::generate();
-        $expires = $this->expiry($round->links_valid_until_on);
+        $expires = $this->expiry($round->isReopened() && $round->lastAccessOn()->toDateString() < $round->links_valid_until_on->toDateString()
+            ? Carbon::parse($round->lastAccessOn()->toDateString()) : $round->links_valid_until_on);
 
         $link = DB::transaction(function () use ($class, $teacher, $token, $hash, $expires, $round): AccessLink {
             // erneut unter Sperre: Kein Link entsteht neben einem gleichzeitigen Abschluss und lebt beim Wiederöffnen auf
@@ -139,6 +140,9 @@ final class InvitationService
             if (! $locked->isAccessible()) {
                 throw new InvalidArgumentException('Zugänge können erst versendet werden, wenn die Einschulung offen ist.');
             }
+            if ($locked->isReopened()) {
+                throw new InvalidArgumentException('Nach dem Wiederöffnen gibt es nur einzelne Links. Bitte unter «Klassen und Zugänge» je Person senden.');
+            }
             $send = $this->pending($locked)['send'];
             if ($send === []) {
                 throw new InvalidArgumentException('Es sind keine Einladungen offen.');
@@ -170,13 +174,15 @@ final class InvitationService
     /**
      * E-Mail-Adresse einer Klassenlehrperson ändern (C3, #18): alle bisherigen Links der Person werden widerrufen; ist die
      * Einschulung offen, geht für jede Klasse mit bisherigem Link ein neuer Link an die neue Adresse (Klassen ohne
-     * Einladung bleiben bei «Link senden», Auflage 138). Gibt die Anzahl neuer Links zurück.
+     * Einladung bleiben bei «Link senden», Auflage 138). Nach dem Wiederöffnen zählen nur Klassen mit gerade gültigem Link (Auflage 1521).
+     * Gibt die Anzahl neuer Links zurück.
      * Sicherheitsprotokoll nur mit IDs (keine Adressen); die Historie hält die Änderung als «changed» fest.
      */
     public function changeEmail(TransitionTeacher $teacher, string $email, ?User $actor = null): int
     {
         /** @var list<string> $classIds Klassen, für die bisher ein Link bestand */
         $classIds = AccessLink::query()->where('transition_teacher_id', $teacher->id)
+            ->when($teacher->round->isReopened(), fn (Builder $q) => $q->whereNull('revoked_at')->where('expires_at', '>', now()))
             ->distinct()->pluck('transition_class_id')->map(fn ($id): string => (string) $id)->values()->all();
         $previous = $teacher->email;
         $revoked = DB::transaction(function () use ($teacher, $email): int {

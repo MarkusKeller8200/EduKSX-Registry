@@ -85,7 +85,7 @@ class TransitionClassController extends Controller
 
         return Inertia::render('verwaltung/runden/klassen', [
             'round' => [
-                'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value,
+                'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'reopened' => $round->isReopened(),
                 'submission_due_on' => $round->submission_due_on->toDateString(),
                 'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
             ],

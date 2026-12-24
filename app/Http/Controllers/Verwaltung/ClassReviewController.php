@@ -58,7 +58,7 @@ class ClassReviewController extends Controller
         $parentNames = AccountRights::granted($user, 'transition_students.read_personal');
         $parentIssues = ParentAddressCheck::byMunicipality($round);
         $closed = $round->isClosed();
-        $pending = $canInvite && ! $closed ? $invitations->pending($round) : null;
+        $pending = $canInvite && ! $closed && ! $round->isReopened() ? $invitations->pending($round) : null;
 
         return Inertia::render('verwaltung/runden/pruefliste', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'closed' => $closed],

@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property RoundStatus $status
  * @property Carbon|null $access_ends_on Ende des Zugangs, beim Eröffnen festgehalten (#510); massgebend ist accessEndsAt()
  * @property Carbon|null $closed_at
+ * @property Carbon|null $reopened_at zuletzt für Korrekturen wieder geöffnet (#510); bleibt nach dem erneuten Abschluss
  * @property Carbon|null $info_event_on Terminplan (#66, U28): Infoveranstaltung Eltern
  * @property Carbon|null $preliminary_talk_due_on Terminplan: Gespräch voraussichtliche Zuteilung bis
  * @property Carbon|null $assessment_due_on Terminplan: Gesamtbeurteilung und Empfehlung bis
@@ -63,6 +64,9 @@ class TransitionRound extends Model
 {
     /** @use HasFactory<TransitionRoundFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges, SoftDeletes;
+
+    /** Tage, bis eine wiedergeöffnete Einschulung selbsttätig schliesst (Entscheid 24.12.2026). */
+    public const REOPEN_DAYS = 30;
 
     /** @var list<string> */
     protected $fillable = ['name', 'school_year_start', 'submission_due_on', 'second_submission_due_on', 'links_valid_until_on', 'placement_requests_due_on', 'reminder_days_before', 'status',
@@ -101,6 +105,7 @@ class TransitionRound extends Model
             'placement_requests_due_on' => 'date',
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
+            'reopened_at' => 'datetime',
             'access_ends_on' => 'date',
             'career_transferred_at' => 'datetime',
             'placement_completed_at' => 'datetime',
@@ -141,12 +146,37 @@ class TransitionRound extends Model
     }
 
     /**
+     * Wiedergeöffnet (KONZEPT-IDENT UT8, #510): nur für Korrekturen der aufnehmenden Schule. In EduKSX-Ident bleibt der Übertritt
+     * abgeschlossen. Andere erhalten nur neu und einzeln Zugang (neuer Link, neue Einladung der Gemeinde), Eltern keinen mehr.
+     */
+    public function isReopened(): bool
+    {
+        return $this->status === RoundStatus::Open && $this->reopened_at !== null;
+    }
+
+    /** Letzter Tag nach dem Wiederöffnen; danach schliesst die Einschulung selbsttätig (RoundClosing). */
+    public function reopeningEndsOn(): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->reopened_at ?? now())->setTimezone(RetentionDates::TIMEZONE)->startOfDay()->addDays(self::REOPEN_DAYS);
+    }
+
+    public function reopeningExpired(): bool
+    {
+        return now()->greaterThanOrEqualTo($this->reopeningEndsOn()->addDay());
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->isReopened() ? 'Wiedergeöffnet' : $this->status->label();
+    }
+
+    /**
      * Übertritt offen (KONZEPT-IDENT UT8, #510): Nur dann haben Lehrpersonen, Primar-Verwaltungen und Eltern Zugang. Er endet mit dem
      * Abschluss, spätestens mit dem Beginn des Sek-Schuljahres. Gilt für alle Wege; für Listen `accessible()`.
      */
     public function isAccessible(): bool
     {
-        return $this->status === RoundStatus::Open && ! $this->accessEnded();
+        return $this->status === RoundStatus::Open && ! $this->accessEnded() && ! ($this->isReopened() && $this->reopeningExpired());
     }
 
     /** Beginn des Sek-Schuljahres: ab dann kein Zugang mehr, auch ohne Abschluss. Es gilt das frühere von heutigem Stichtag und Stand beim Eröffnen. */
@@ -159,6 +189,14 @@ class TransitionRound extends Model
         $fixed = CarbonImmutable::parse($this->access_ends_on->toDateString(), RetentionDates::TIMEZONE);
 
         return $fixed->lessThan($cutoff) ? $fixed : $cutoff;
+    }
+
+    /** Letzter Tag, an dem andere Zugang haben können; nach dem Wiederöffnen zugleich das Ende jeder neuen Freigabe (UT8, Auflage 1523). */
+    public function lastAccessOn(): CarbonImmutable
+    {
+        $last = $this->accessEndsAt()->subDay();
+
+        return $this->isReopened() && $this->reopeningEndsOn()->lessThan($last) ? $this->reopeningEndsOn() : $last;
     }
 
     public function accessEnded(): bool
@@ -174,6 +212,8 @@ class TransitionRound extends Model
     public function scopeAccessible(Builder $query): void
     {
         $query->where('status', RoundStatus::Open->value)->where('school_year_start', '>', SchoolYear::current())
+            ->where(fn (Builder $q) => $q->whereNull('reopened_at')
+                ->orWhere('reopened_at', '>=', now(RetentionDates::TIMEZONE)->startOfDay()->subDays(self::REOPEN_DAYS)->setTimezone((string) config('app.timezone'))))
             ->where(fn (Builder $q) => $q->whereNull('access_ends_on')->orWhereDate('access_ends_on', '>', now(RetentionDates::TIMEZONE)->toDateString()));
     }
 

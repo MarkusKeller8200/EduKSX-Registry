@@ -7,6 +7,7 @@ import {
     Checkbox,
     buttonClasses,
     Dialog,
+    RadioGroup,
     Table,
     TableBody,
     TableCaption,
@@ -52,6 +53,10 @@ type Round = {
     /** Zugang der Gemeinden, Lehrpersonen und Eltern (#510) */
     access_ends_on: string;
     access_ended: boolean;
+    /** nach dem Abschluss für Korrekturen wieder geöffnet, schliesst selbsttätig */
+    reopened: boolean;
+    reopening_ends_on: string | null;
+    last_access_on: string;
     lock_version: number;
     open_students_count: number;
     closed_at: string | null;
@@ -149,6 +154,7 @@ export default function RoundShow({
     round,
     municipalities,
     imports,
+    reopen_reasons: reopenReasons,
     export: exportCounts,
     escola_file: escolaFile,
     data_deletion: dataDeletion,
@@ -157,6 +163,7 @@ export default function RoundShow({
     round: Round;
     municipalities: Municipality[];
     imports: ImportRun[];
+    reopen_reasons: { value: string; label: string }[];
     export: ExportCounts | null;
     escola_file: EscolaFile | null;
     data_deletion: {
@@ -191,6 +198,8 @@ export default function RoundShow({
     const [closing, setClosing] = useState(false);
     const [opening, setOpening] = useState(false);
     const [reopening, setReopening] = useState(false);
+    const [reason, setReason] = useState('');
+    const [reasonError, setReasonError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [archived, setArchived] = useState(false);
     const [archiveError, setArchiveError] = useState<string | null>(null);
@@ -322,7 +331,11 @@ export default function RoundShow({
                         {canAdmin && closed ? (
                             <Button
                                 variant="outline"
-                                onClick={() => setReopening(true)}
+                                onClick={() => {
+                                    setReason('');
+                                    setReasonError(null);
+                                    setReopening(true);
+                                }}
                             >
                                 Wieder öffnen …
                             </Button>
@@ -358,6 +371,16 @@ export default function RoundShow({
                     Klassenlehrpersonen gelten nicht mehr.
                 </Alert>
             ) : null}
+            {round.reopened ? (
+                <Alert variant="info">
+                    Die Einschulung ist für Korrekturen wieder geöffnet. Sie
+                    schliesst nach dem {formatDate(round.reopening_ends_on)} von
+                    selbst.
+                    {round.access_ended
+                        ? ''
+                        : ' Frühere Zugänge bleiben beendet. Klassenlehrpersonen und Gemeinden lassen sich nur einzeln neu einladen, Eltern erhalten keinen Zugang mehr.'}
+                </Alert>
+            ) : null}
             {draft && !round.access_ended ? (
                 <Alert variant="info">
                     Die Einschulung ist vorbereitet. Gemeinden und
@@ -377,6 +400,7 @@ export default function RoundShow({
             {errors.close ||
             errors.open ||
             errors.reopen ||
+            errors.reason ||
             errors.reminder ||
             errors.round ||
             errors.archived ||
@@ -385,6 +409,7 @@ export default function RoundShow({
                     {errors.close ??
                         errors.open ??
                         errors.reopen ??
+                        errors.reason ??
                         errors.reminder ??
                         errors.round ??
                         errors.archived ??
@@ -403,9 +428,11 @@ export default function RoundShow({
                     <dd>{round.status_label}</dd>
                     <dt className="font-medium">Zugang für andere</dt>
                     <dd>
-                        {accessible
-                            ? `Gemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
-                            : 'keiner'}
+                        {accessible && round.reopened
+                            ? `nur neu eingeladene Personen, spätestens bis ${formatDate(round.last_access_on)}`
+                            : accessible
+                              ? `Gemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
+                              : 'keiner'}
                     </dd>
                     <dt className="font-medium">Frist ZE1</dt>
                     <dd>{formatDate(round.submission_due_on)}</dd>
@@ -929,17 +956,38 @@ export default function RoundShow({
                 description={`Die Angaben lassen sich danach wieder ändern. ${
                     round.access_ended
                         ? 'Gemeinden, Klassenlehrpersonen und Eltern erhalten keinen Zugang mehr, weil das Sek-Schuljahr begonnen hat.'
-                        : 'Frühere Links der Klassenlehrpersonen und Zugänge der Eltern bleiben ungültig; bitte bei Bedarf neu senden. Eingeladene Gemeinden mit laufender Frist haben wieder Zugang.'
-                } Das Wiederöffnen wird protokolliert.`}
+                        : 'Frühere Zugänge bleiben beendet. Bei Bedarf können Sie Klassenlehrpersonen und Gemeinden einzeln neu einladen; Eltern erhalten keinen Zugang mehr.'
+                } Nach 30 Tagen schliesst die Einschulung von selbst. Das Wiederöffnen wird mit dem Grund protokolliert.`}
                 confirmLabel="Wieder öffnen"
                 onConfirm={() => {
+                    if (reason === '') {
+                        setReasonError('Bitte einen Grund wählen.');
+                        return;
+                    }
                     router.post(
                         `/verwaltung/einschulungen/${round.id}/wieder-oeffnen`,
-                        { confirm: true, lock_version: round.lock_version },
+                        {
+                            confirm: true,
+                            reason,
+                            lock_version: round.lock_version,
+                        },
                     );
                     setReopening(false);
                 }}
-            />
+            >
+                <RadioGroup
+                    legend="Grund"
+                    name="reason"
+                    required
+                    value={reason}
+                    onChange={(value) => {
+                        setReason(value);
+                        setReasonError(null);
+                    }}
+                    error={reasonError ?? undefined}
+                    options={reopenReasons}
+                />
+            </AlertDialog>
             <AlertDialog
                 open={closing}
                 onOpenChange={setClosing}

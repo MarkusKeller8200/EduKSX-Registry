@@ -39,7 +39,7 @@ final class ImportRunCategory extends RecordCategory
     protected function hold(Model $record, TransitionRound $round, CarbonImmutable $asOf): ?string
     {
         $open = MunicipalityDelivery::query()->where('transition_round_id', $round->id)
-            ->where('sending_municipality_id', $record->sending_municipality_id)->whereNull('completed_at')->exists();
+            ->where('sending_municipality_id', $record->sending_municipality_id)->whereNull('completed_at')->whereNull('ended_at')->exists();
 
         return $open ? 'dependency' : null;
     }

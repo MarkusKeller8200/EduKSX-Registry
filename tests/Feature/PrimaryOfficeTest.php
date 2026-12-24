@@ -274,7 +274,7 @@ final class PrimaryOfficeTest extends TestCase
             ->where('municipalities.0.students_count', 2));
     }
 
-    /** Auflage 1530: Endet der Zugang zwischen Prüfung und Übernahme, wird nichts übernommen. */
+    /** Auflage 1532: Endet der Zugang zwischen Prüfung und Übernahme, wird nichts übernommen. */
     public function test_ende_des_zugangs_waehrend_der_uebernahme(): void
     {
         $user = $this->primaryOffice();

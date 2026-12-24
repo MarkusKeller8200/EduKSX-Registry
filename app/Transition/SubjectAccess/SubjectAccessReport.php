@@ -56,6 +56,7 @@ use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
 use App\Transition\ReopenReason;
+use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -155,6 +156,12 @@ final class SubjectAccessReport
 
     /** Ohne Option «Kopien beilegen» (Auflagen 942, 1005) */
     public const COPIES_NOT_INCLUDED = 'Inhalt der signierten Dokumente und Scans: nur als Liste mit Datum; Kopien nur mit der Option «Kopien beilegen».';
+
+    /** Vermerk statt der Kopie eines alten Formulars ohne das Recht auf die AHV-Nummer (#446, Auflage 1350) */
+    public const COPY_SOCIAL_SECURITY_NUMBER = 'nicht beigelegt: Auf diesem älteren Blatt kann die AHV-Nummer stehen. Einsicht oder Kopie ab dem Original auf Papier auf Anfrage bei der Schulverwaltung.';
+
+    /** Hinweis am Anfang der Auskunft dazu (Auflage 1529) */
+    public const COPIES_OLD_FORM_OMITTED = 'Der Scan des Übertrittsformulars ist nicht beigelegt, weil auf diesem älteren Blatt die AHV-Nummer stehen kann. Einsicht oder Kopie ab dem Original auf Papier gibt die Schulverwaltung auf Anfrage.';
 
     /** Ordner der Kopien im ZIP (#259) */
     public const COPIES_FOLDER = 'Kopien';
@@ -256,6 +263,9 @@ final class SubjectAccessReport
 
     /** @var array<string, true> Leseprotokolle nach dem Erstellen */
     private array $reads = [];
+
+    /** Kopie eines alten Formulars wegen der AHV-Nummer nicht beigelegt (Auflage 1529) */
+    private bool $oldFormOmitted = false;
 
     /** @var list<array{type: 'scan'|'signed', id: string, path: string}> beigelegte Kopien (nur IDs und Pfad, ohne Inhalt) */
     private array $copyList = [];
@@ -461,6 +471,7 @@ final class SubjectAccessReport
                 $this->copies ? 'Kopien beigelegt: '.count($this->copyList).' Datei'.(count($this->copyList) === 1 ? '' : 'en').' im Ordner «'.self::COPIES_FOLDER.'» (Verweis «Kopie» bei den Scans und signierten Dokumenten).' : null,
                 $this->copies ? self::COPIES_NOTICE : null,
                 $this->copies && ! AccountRights::has($this->user, 'transition_students.read_protected') ? self::COPIES_FORM_OMITTED : null,
+                $this->oldFormOmitted ? self::COPIES_OLD_FORM_OMITTED : null,
                 $this->copies && ! $this->can('transition_students.read_special_needs') ? self::COPIES_SPECIAL_OMITTED : null,
                 $subject['type'] === 'learner' ? self::LEARNER_PART_NOTICE : null,
                 $subject['type'] === 'learner' && $this->linkedStudent() ? self::LEARNER_TRANSITION_NOTICE : null,
@@ -788,13 +799,13 @@ final class SubjectAccessReport
         $categories[] = $this->category('scans', 'Scans unterschriebener Blätter (Liste)', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             return PaperScan::query()->where('transition_student_id', $s->id)
                 ->when(! $k4, fn ($q) => $q->where('document', '!=', DocumentCodes::SPECIAL_NEEDS))
-                ->select(['id', 'document', 'pages', 'created_at', 'delete_after'])->orderBy('document')->get()
+                ->select(['id', 'document', 'pages', 'document_code_id', 'may_show_social_security_number', 'created_at', 'delete_after'])->orderBy('document')->get()
                 ->map(fn (PaperScan $p): array => $this->fields([
                     'Dokument' => DocumentCodes::LABELS[$p->document] ?? $p->document,
                     'Seiten' => (string) $p->pages,
                     'Abgelegt am' => self::date($p->created_at),
                     'Wird gelöscht am' => self::date($p->delete_after),
-                    'Kopie' => $this->addCopy('scan', $p->id, 'scan-'.$p->document, $p->created_at, $p->document === DocumentCodes::SPECIAL_NEEDS),
+                    'Kopie' => $this->addCopy('scan', $p->id, 'scan-'.$p->document, $p->created_at, $p->document === DocumentCodes::SPECIAL_NEEDS, $p->mayShowSocialSecurityNumber()),
                 ]))->values()->all();
         }, fn (): bool => PaperScan::query()->where('transition_student_id', $s->id)->exists());
 
@@ -1274,11 +1285,20 @@ final class SubjectAccessReport
      *
      * @param  'scan'|'signed'  $type
      */
-    private function addCopy(string $type, string $id, string $base, mixed $date, bool $special): ?string
+    private function addCopy(string $type, string $id, string $base, mixed $date, bool $special, bool $socialSecurityNumber = false): ?string
     {
         // das Formular zeigt Nationalität und Erstsprache (1357)
         if (! $this->copies || (str_ends_with($base, '-formular') && ! $this->can('transition_students.read_protected'))) {
             return null;
+        }
+        // altes Formular: dieselbe Regel wie für die AHV-Nummer selbst (#446, Auflage 1350)
+        if ($socialSecurityNumber) {
+            if (! $this->can(PaperScans::SOCIAL_SECURITY_NUMBER)) {
+                $this->oldFormOmitted = true;
+
+                return self::COPY_SOCIAL_SECURITY_NUMBER;
+            }
+            $this->reads['ahv'] = true;
         }
         $stem = $base.($date instanceof DateTimeInterface ? '-'.Carbon::instance($date)->setTimezone('Europe/Zurich')->format('Y-m-d') : '');
         $name = $stem.'.pdf';

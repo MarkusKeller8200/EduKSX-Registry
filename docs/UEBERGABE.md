@@ -40,7 +40,8 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |
-| AHV-Nummer auf dem Unterschriftsblatt (#446): seit Auflage 1423 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |
+| AHV-Nummer auf dem Unterschriftsblatt (#446): Blatt seit Auflage 1423 ohne Nummer; alte Scans und ihre Kopien nur mit dem Recht auf die AHV-Nummer | Im Test |
+| Alte Formular-Scans, die keine Rolle öffnen kann: löschen, ersetzen oder aufbewahren (#520, Auflage 1530) | Offen |
 
 ## Nachtrag 2026-12-22 (5): Anmeldung mit EduKSX-Ident (#430)
 

@@ -901,6 +901,7 @@ final class RegistryDataClasses
                 'state_hash' => self::I,
                 'code' => self::P,
                 'code_hash' => self::X,
+                'may_show_social_security_number' => self::I,
             ],
             // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
             'paper_scans' => $standard + [
@@ -912,6 +913,7 @@ final class RegistryDataClasses
                 'sha256' => self::I,
                 'size_bytes' => self::I,
                 'pages' => self::I,
+                'may_show_social_security_number' => self::I,
                 'uploaded_by_id' => self::I,
                 'delete_after' => self::I,
             ],

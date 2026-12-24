@@ -242,8 +242,16 @@ class PaperScanController extends Controller
         if ($scan === null) {
             abort(404);
         }
+        // altes Formular: dieselbe Regel wie für die AHV-Nummer selbst (#446, Auflage 1350); zuerst, damit eine Ablehnung nicht als Zugriff zählt
+        $socialSecurityNumber = $scan->mayShowSocialSecurityNumber();
+        if ($socialSecurityNumber) {
+            AccountRights::authorizeStudent($user, PaperScans::SOCIAL_SECURITY_NUMBER, $student->id);
+        }
         if ($document === DocumentCodes::FORM) {
             AccountRights::authorizeSignedForm($user, $student->id);
+        }
+        if ($socialSecurityNumber) {
+            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
         }
         $document === DocumentCodes::SPECIAL_NEEDS
             ? ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id)

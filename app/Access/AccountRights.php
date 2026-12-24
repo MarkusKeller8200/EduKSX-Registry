@@ -87,8 +87,14 @@ final class AccountRights
      */
     public static function authorizeSignedForm(User $user, string $studentId): void
     {
-        if (! self::grantedOrFail($user, self::PROTECTED, [$studentId])) {
-            RoleModel::allowsRecords($user, self::PROTECTED, [$studentId]);   // gezielter Zugriff: Ablehnung steht im Protokoll
+        self::authorizeStudent($user, self::PROTECTED, $studentId);
+    }
+
+    /** Gezielter Zugriff auf eine Angabe mit erhöhtem Schutz eines Kindes: 403 ohne Recht, die Ablehnung steht im Protokoll. */
+    public static function authorizeStudent(User $user, string $ability, string $studentId): void
+    {
+        if (! self::grantedOrFail($user, $ability, [$studentId])) {
+            RoleModel::allowsRecords($user, $ability, [$studentId]);
             abort(403);
         }
     }

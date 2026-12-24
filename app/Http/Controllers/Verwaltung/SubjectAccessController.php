@@ -13,6 +13,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\MemoryZip;
 use App\Support\Organization;
+use App\Transition\Scan\PaperScans;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
@@ -76,6 +77,7 @@ class SubjectAccessController extends Controller
             'handling' => SubjectAccessReport::HANDLING,
             'copies' => [
                 'special_omitted' => ! AccountRights::has($user, 'transition_students.read_special_needs'),
+                'old_form_omitted' => PaperScans::oldFormWithheld($user, $student),
                 'max_mb' => self::copiesMaxMb(),
                 'notice' => SubjectAccessReport::COPIES_NOTICE,
             ],

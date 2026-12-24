@@ -30,7 +30,7 @@ final class Reminders
     public function sendDue(TransitionRound $round, ?Carbon $now = null): int
     {
         $now ??= now();
-        if ($round->status !== RoundStatus::Open || $round->reminder_days_before === null) {
+        if (! $round->isAccessible() || $round->reminder_days_before === null) {
             return 0;
         }
         $sent = 0;
@@ -53,7 +53,7 @@ final class Reminders
     public function sendNow(TransitionRound $round, ?TransitionClass $only = null, ?Carbon $now = null): int
     {
         $now ??= now();
-        if ($round->status !== RoundStatus::Open) {
+        if (! $round->isAccessible()) {
             return 0;
         }
         $sent = 0;
@@ -95,7 +95,7 @@ final class Reminders
     {
         $now ??= now();
         $due = $round->signatures_due_on;
-        if ($round->status !== RoundStatus::Open || $round->reminder_days_before === null || $due === null || $now->greaterThan($due->copy()->endOfDay())) {
+        if (! $round->isAccessible() || $round->reminder_days_before === null || $due === null || $now->greaterThan($due->copy()->endOfDay())) {
             return 0;
         }
         $windowStart = $due->copy()->subDays($round->reminder_days_before)->startOfDay();
@@ -111,7 +111,7 @@ final class Reminders
     {
         $now ??= now();
         $due = $round->signatures_due_on;
-        if ($round->status !== RoundStatus::Open || $due === null || $now->greaterThan($due->copy()->endOfDay())) {
+        if (! $round->isAccessible() || $due === null || $now->greaterThan($due->copy()->endOfDay())) {
             return 0;
         }
 

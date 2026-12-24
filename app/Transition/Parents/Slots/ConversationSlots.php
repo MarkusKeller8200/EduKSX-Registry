@@ -58,6 +58,7 @@ final class ConversationSlots
         }
         try {
             DB::transaction(function () use ($class, $first, $duration, $count, $place): void {
+                RoundLock::assertAccessible($class->transition_round_id, 'slot');
                 // Kalender mit Drag & Drop (#289): keine Überschneidung mit bestehenden Fenstern der Klasse
                 self::assertNoOverlap($class->id, $first, $first->copy()->addMinutes($duration * $count), null);
                 for ($i = 0; $i < $count; $i++) {

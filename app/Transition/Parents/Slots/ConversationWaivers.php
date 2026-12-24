@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Process\ConversationAppointments;
+use App\Transition\RoundLock;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ final class ConversationWaivers
             throw ValidationException::withMessages(['waiver' => 'Die Frist ist abgelaufen. Bitte wenden Sie sich an die Klassenlehrperson.']);
         }
         DB::transaction(function () use ($student): void {
+            RoundLock::assertAccessible($student->transition_round_id, 'waiver');
             if (ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['waiver' => 'Es ist bereits ein Termin geplant. Bitte sagen Sie zuerst den Termin ab oder wenden Sie sich an die Klassenlehrperson.']);
             }

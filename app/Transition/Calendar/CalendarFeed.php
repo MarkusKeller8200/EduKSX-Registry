@@ -5,7 +5,9 @@ namespace App\Transition\Calendar;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Support\Organization;
+use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Psr\Http\Message\ResponseInterface;
@@ -61,7 +63,10 @@ final class CalendarFeed
         if (strlen($url) > 2000 || ($problem = self::problem($url)) !== null) {
             throw ValidationException::withMessages(['calendar_feed_url' => $problem ?? 'Die Adresse ist zu lang.']);
         }
-        $teacher->forceFill(['calendar_feed_url' => $url])->save();
+        DB::transaction(function () use ($teacher, $url): void {
+            RoundLock::assertAccessible($teacher->transition_round_id, 'calendar_feed_url');
+            $teacher->forceFill(['calendar_feed_url' => $url])->save();
+        });
         SecurityLog::record('calendar_feed.saved', Organization::id(), ['teacher_id' => $teacher->id]);
     }
 

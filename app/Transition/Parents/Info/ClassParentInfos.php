@@ -9,6 +9,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\RoundLock;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -147,6 +148,7 @@ final class ClassParentInfos
     private function writeLocked(TransitionClass $class, int $lockVersion, array $values, string $event): ClassParentInfo
     {
         return DB::transaction(function () use ($class, $lockVersion, $values, $event): ClassParentInfo {
+            RoundLock::assertAccessible($class->transition_round_id, 'lock_version');
             /** @var ClassParentInfo|null $info */
             $info = ClassParentInfo::query()->where('transition_class_id', $class->id)->lockForUpdate()->first();
             if (($info->lock_version ?? 0) !== $lockVersion) {

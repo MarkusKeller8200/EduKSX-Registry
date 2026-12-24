@@ -7,6 +7,7 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Transition\ImportStatus;
+use App\Transition\RoundLock;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -62,6 +63,7 @@ final class ImportStarter
         }
 
         return DB::transaction(function () use ($round, $municipality, $content, $format, $parsed, $headers, $rows, $dropped, $userId, $deniedGroups): ImportRun {
+            RoundLock::assertWritable(TransitionRound::query()->whereKey($round->id)->sharedLock()->firstOrFail(), 'file');
             $run = ImportRun::query()->create([
                 'transition_round_id' => $round->id,
                 'sending_municipality_id' => $municipality->id,

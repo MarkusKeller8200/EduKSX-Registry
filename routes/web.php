@@ -363,6 +363,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/einschulungen', [TransitionRoundController::class, 'store'])->middleware('can:transition_rounds.write')->name('runden.store');
         Route::get('/einschulungen/{round}', [TransitionRoundController::class, 'show'])->middleware('can:transition_rounds.read')->name('runden.show');
         Route::put('/einschulungen/{round}', [TransitionRoundController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.update');
+        // Eröffnen und Wiederöffnen (#510): eigene Aktionen mit Bestätigung und Protokoll
+        Route::post('/einschulungen/{round}/eroeffnen', [TransitionRoundController::class, 'open'])->middleware('can:transition_rounds.admin')->name('runden.open');
+        Route::post('/einschulungen/{round}/wieder-oeffnen', [TransitionRoundController::class, 'reopen'])->middleware('can:transition_rounds.admin')->name('runden.reopen');
         // Abschluss der Einschulung (H2, #21): alle Links ungültig, danach nur lesen
         Route::post('/einschulungen/{round}/abschliessen', [TransitionRoundController::class, 'close'])->middleware('can:transition_rounds.admin')->name('runden.close');
 

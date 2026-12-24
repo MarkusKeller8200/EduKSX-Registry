@@ -270,7 +270,6 @@ final class TransitionWorkflowTest extends TestCase
             'submission_due_on' => $this->round->submission_due_on->toDateString(),
             'links_valid_until_on' => $this->round->links_valid_until_on->toDateString(),
             'reminder_days_before' => 7,
-            'status' => 'open',
             'lock_version' => $this->round->lock_version,
         ];
         $this->put('/verwaltung/einschulungen/'.$this->round->id, $data)->assertSessionHasNoErrors();
@@ -360,8 +359,8 @@ final class TransitionWorkflowTest extends TestCase
             'school_year_start' => $round->school_year_start, 'name' => 'Geändert',
             'submission_due_on' => $round->submission_due_on->toDateString(),
             'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
-            'status' => 'closed', 'lock_version' => $round->lock_version,
-        ])->assertSessionHasErrors('status');
+            'lock_version' => $round->lock_version,
+        ])->assertSessionHasErrors('name');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen')->assertNotFound();
         $this->assertNotSame('Geändert', $round->refresh()->name);
         $this->assertSame('klp.6a@example.org', $this->teacher->refresh()->email);
@@ -370,18 +369,14 @@ final class TransitionWorkflowTest extends TestCase
     public function test_wiederoeffnen_der_einschulung_nur_mit_recht_und_protokolliert(): void
     {
         $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
-        $data = [
-            'school_year_start' => $this->round->school_year_start,
-            'submission_due_on' => $this->round->submission_due_on->toDateString(),
-            'links_valid_until_on' => $this->round->links_valid_until_on->toDateString(),
-            'status' => 'open',
-            'lock_version' => $this->round->lock_version,
-        ];
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/wieder-oeffnen';
+        $data = ['confirm' => true, 'lock_version' => $this->round->lock_version];
         $this->signIn('editor');
-        $this->put('/verwaltung/einschulungen/'.$this->round->id, $data)->assertForbidden();
+        $this->post($url, $data)->assertForbidden();
 
         $this->signIn('admin');
-        $this->put('/verwaltung/einschulungen/'.$this->round->id, $data)->assertRedirect();
+        $this->post($url, ['lock_version' => $this->round->lock_version])->assertSessionHasErrors('confirm');
+        $this->post($url, $data)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('open', $this->round->refresh()->status->value);
         $this->assertNull($this->round->closed_at);
         $this->assertTrue(DB::table('security_events')->where('action', 'round.reopened')->exists());

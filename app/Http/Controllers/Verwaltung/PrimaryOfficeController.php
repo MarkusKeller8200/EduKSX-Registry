@@ -15,7 +15,6 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
-use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,7 +24,7 @@ use Inertia\Response;
  * «Vorbereitung und Planung» › Schulen erfassen (#157, #158): je Primarschulgemeinde Name, Domain, Funktionsadresse
  * und Telefon, dazu die Konten der
  * Schulverwaltung (Rolle primary_office) und «offen», solange keine Person ein aktives Konto hat oder eingeladen ist.
- * Eingeladen wird über die bestehende Einladung aus P2 (#111) für die neueste nicht abgeschlossene Einschulung, mit
+ * Eingeladen wird über die bestehende Einladung aus P2 (#111) für die neueste offene Einschulung (#510), mit
  * Text aus der Vorlage der Einstellungen, vor dem Versand bearbeitbar.
  *
  * Datensparsam: je Konto nur Name, Stand und Admin, keine E-Mail-Adresse, kein Datum der letzten Anmeldung; nur bei
@@ -39,7 +38,7 @@ class PrimaryOfficeController extends Controller
 
     public function index(): Response
     {
-        $round = TransitionRound::query()->where('status', '!=', RoundStatus::Closed->value)
+        $round = TransitionRound::query()->accessible()
             ->orderByDesc('school_year_start')->first();
         $deliveries = $round instanceof TransitionRound
             ? MunicipalityDelivery::query()->where('transition_round_id', $round->id)->get()->keyBy('sending_municipality_id')

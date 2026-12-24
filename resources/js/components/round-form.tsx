@@ -15,16 +15,23 @@ export function RoundFields({
     data,
     errors,
     setData,
+    yearFixed = false,
 }: {
     data: RoundFormData;
     errors: Partial<Record<keyof RoundFormData, string>>;
     setData: (key: keyof RoundFormData, value: string) => void;
+    /** Schuljahr nach dem Eröffnen fest (#510) */
+    yearFixed?: boolean;
 }) {
     return (
         <div className="flex flex-col gap-4">
             <Field
                 label="Schuljahr (Beginn)"
-                hint="Eintritt in die Sekundarstufe, z. B. 2027 für 2027/28"
+                hint={
+                    yearFixed
+                        ? 'Nach dem Eröffnen nicht mehr änderbar'
+                        : 'Eintritt in die Sekundarstufe, z. B. 2027 für 2027/28'
+                }
                 error={errors.school_year_start}
                 required
             >
@@ -34,6 +41,7 @@ export function RoundFields({
                     min={2000}
                     max={2100}
                     value={data.school_year_start}
+                    readOnly={yearFixed}
                     onChange={(e) =>
                         setData('school_year_start', e.target.value)
                     }

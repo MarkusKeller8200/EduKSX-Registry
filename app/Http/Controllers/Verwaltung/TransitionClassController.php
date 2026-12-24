@@ -40,7 +40,6 @@ use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
-use App\Transition\RoundStatus;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use App\Transition\StudentView;
@@ -207,6 +206,9 @@ class TransitionClassController extends Controller
             throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
         } catch (StaleModel) {
             throw ValidationException::withMessages(['email' => 'Die Lehrperson wurde gerade geändert. Bitte die Seite neu laden und erneut versuchen.']);
+        } catch (InvalidArgumentException) {
+            // Einschulung im selben Moment abgeschlossen: Adresse gespeichert, neue Links nicht
+            throw ValidationException::withMessages(['email' => 'Die Adresse ist gespeichert. Neue Links gibt es nicht, weil die Einschulung nicht mehr offen ist.']);
         }
 
         return back()->with('status', $sent > 0
@@ -242,7 +244,7 @@ class TransitionClassController extends Controller
     public function remind(TransitionClass $class, Reminders $reminders): RedirectResponse
     {
         $round = $class->round;
-        if ($round->status !== RoundStatus::Open) {
+        if (! $round->isAccessible()) {
             throw ValidationException::withMessages(['reminder' => 'Erinnerungen gehen nur bei offener Einschulung.']);
         }
         $sent = $reminders->sendNow($round, $class);

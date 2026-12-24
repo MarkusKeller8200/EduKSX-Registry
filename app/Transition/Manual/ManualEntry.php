@@ -15,7 +15,6 @@ use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\ClassStatus;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
-use App\Transition\RoundStatus;
 use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -85,9 +84,10 @@ final class ManualEntry
         try {
             /** @var array{0: T, 1: MunicipalityDelivery|null} $outcome */
             $outcome = DB::transaction(function () use ($user, $delivery, $callback, $deliver): array {
+                // Einschulung zuerst sperren, in derselben Reihenfolge wie beim Abschluss
+                $round = TransitionRound::query()->whereKey($delivery->transition_round_id)->sharedLock()->first();
                 $locked = MunicipalityDelivery::query()->whereKey($delivery->id)->lockForUpdate()->first();
-                $round = TransitionRound::query()->whereKey($delivery->transition_round_id)->first();
-                if (! $locked instanceof MunicipalityDelivery || ! $round instanceof TransitionRound || $round->status === RoundStatus::Closed
+                if (! $locked instanceof MunicipalityDelivery || ! $round instanceof TransitionRound || ! $round->isAccessible()
                     || MunicipalityDeliveries::municipalityOf($user)?->id !== $locked->sending_municipality_id) {
                     abort(404);
                 }

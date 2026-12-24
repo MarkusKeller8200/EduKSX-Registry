@@ -16,7 +16,6 @@ use App\Testing\TestMode;
 use App\Transition\Access\AccessToken;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TransitionSession;
-use App\Transition\RoundStatus;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\FederatedSessions;
@@ -114,7 +113,7 @@ final class TestModeController extends Controller
             ->whereNull('revoked_at')->whereNull('locked_at')->latest('created_at')->get()
             ->first(fn (AccessLink $l): bool => InvitationService::usable($l));
         if ($link === null) {
-            if ($class->round->status !== RoundStatus::Open) {
+            if (! $class->round->isAccessible()) {
                 return back()->with('status', 'Testmodus: Die Einschulung ist nicht offen; die Sicht der Klassenlehrperson ist erst dann möglich.');
             }
             $teacher = $class->teachers()->first();

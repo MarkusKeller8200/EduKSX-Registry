@@ -58,8 +58,12 @@ final class AccessTest extends TestCase
         $this->post('/verwaltung/einschulungen', $this->roundData())->assertRedirect();
         $round = TransitionRound::query()->firstOrFail();
 
-        $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
-            ->assertForbidden();
+        foreach (['eroeffnen', 'abschliessen', 'wieder-oeffnen'] as $action) {
+            $this->post('/verwaltung/einschulungen/'.$round->id.'/'.$action, ['confirm' => true, 'lock_version' => $round->lock_version])->assertForbidden();
+        }
+        // «Bearbeiten» ändert den Status nie (#510)
+        $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData() + ['status' => 'open', 'lock_version' => $round->lock_version])
+            ->assertSessionHasNoErrors();
         $this->assertSame('draft', $round->refresh()->status->value);
     }
 
@@ -70,7 +74,9 @@ final class AccessTest extends TestCase
 
         // Abschliessen nur über die eigene Aktion (H2, #21), nicht über «Bearbeiten»
         $this->put('/verwaltung/einschulungen/'.$round->id, $this->roundData() + ['status' => 'closed', 'lock_version' => $round->lock_version])
-            ->assertSessionHasErrors('status');
+            ->assertSessionHasNoErrors();
+        $round->refresh();
+        $this->assertSame('draft', $round->status->value);
         $this->post('/verwaltung/einschulungen/'.$round->id.'/abschliessen', ['confirm' => true, 'lock_version' => $round->lock_version])
             ->assertRedirect('/verwaltung/einschulungen/'.$round->id);
         $round->refresh();

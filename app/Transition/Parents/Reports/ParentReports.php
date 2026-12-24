@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RelationshipType;
+use App\Transition\RoundLock;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -125,6 +126,7 @@ final class ParentReports
         $guardianId = $target === self::GUARDIAN ? $access->transition_guardian_id : null;
 
         $write = fn (): ParentReportItem => DB::transaction(function () use ($access, $student, $target, $field, $value, $guardianId): ParentReportItem {
+            RoundLock::assertAccessible($student->transition_round_id, 'value');
             ParentReportItem::query()->where('transition_student_id', $student->id)->where('target', $target)
                 ->where('field', $field)->where('status', ParentReportItem::OPEN)
                 ->where('parent_access_id', $access->id)->get()->each->delete();
@@ -172,6 +174,7 @@ final class ParentReports
         }
         try {
             DB::transaction(function () use ($access, $student, $clean, $taken): void {
+                RoundLock::assertAccessible($student->transition_round_id, 'last_name');
                 // erneut in der Transaktion: inzwischen erfasst oder von der anderen Person gemeldet?
                 if (! self::canReportSecond($student)) {
                     throw $taken();

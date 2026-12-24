@@ -32,6 +32,7 @@ use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
+use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -261,6 +262,7 @@ class StudentController extends Controller
             throw ValidationException::withMessages(['social_security_number' => 'Die AHV-Nummer ist ungültig. Bitte die Eingabe kontrollieren.']);
         }
         DB::transaction(function () use ($request, $student, $value): void {
+            RoundLock::assertAccessible($student->transition_round_id, 'social_security_number');
             $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->firstOrFail();
             $this->authorizeStudent($request, $fresh);
             if (! self::socialSecurityNumberOpen($fresh)) {

@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-24: Einschulung eröffnen als eigene Aktion, Zugang für Gemeinden, Lehrpersonen und Eltern nur bei offener Einschulung und höchstens bis zum Beginn des Sek-Schuljahres (#510 Paket 1, KONZEPT-IDENT §3d). Eine Migration; die Meldung an EduKSX-Ident ist noch nicht gebaut. Status: Im Test.
+>
 > 2026-12-23: Auskunft zum Konto einer mitarbeitenden Person, auch gesperrt oder ersetzt (#486): Seite zum Ausdrucken unter Administration › Benutzer. Keine Migration. Status: Im Test.
 >
 > 2026-12-23: Randfälle beim Öffnen gesperrter Konten (#484, GR11, EduKSX-Architektur #401, #403): Öffnen nach Prüfung zu zweit, Frist auch nach 12 Monaten und nach «Behalten», Ruhen bei einem Ausfall. Eine Migration; mit echtem Ident nicht erprobt. Status: Im Test.

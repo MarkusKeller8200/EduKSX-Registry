@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Retention\RetentionDates;
 use App\Support\SchoolYear;
 use App\Transition\RoundStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\TransitionRoundFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $links_valid_until_on
  * @property Carbon|null $placement_requests_due_on
  * @property RoundStatus $status
+ * @property Carbon|null $access_ends_on Ende des Zugangs, beim Eröffnen festgehalten (#510); massgebend ist accessEndsAt()
  * @property Carbon|null $closed_at
  * @property Carbon|null $info_event_on Terminplan (#66, U28): Infoveranstaltung Eltern
  * @property Carbon|null $preliminary_talk_due_on Terminplan: Gespräch voraussichtliche Zuteilung bis
@@ -72,6 +76,18 @@ class TransitionRound extends Model
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III', 'school_form' => true, 'special_needs_page' => true];
 
+    protected static function booted(): void
+    {
+        // Ende des Zugangs beim Eröffnen festhalten: ein später verschobener Stichtag verlängert ihn nicht (Auflage 1506)
+        static::saving(function (TransitionRound $round): void {
+            if ($round->status === RoundStatus::Draft) {
+                $round->access_ends_on = null;
+            } elseif ($round->access_ends_on === null || $round->isDirty('school_year_start')) {
+                $round->access_ends_on = Carbon::parse(RetentionDates::cutoff($round)->toDateString());
+            }
+        });
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -85,6 +101,7 @@ class TransitionRound extends Model
             'placement_requests_due_on' => 'date',
             'status' => RoundStatus::class,
             'closed_at' => 'datetime',
+            'access_ends_on' => 'date',
             'career_transferred_at' => 'datetime',
             'placement_completed_at' => 'datetime',
             'reminder_days_before' => 'integer',
@@ -121,6 +138,43 @@ class TransitionRound extends Model
     public function isClosed(): bool
     {
         return $this->status === RoundStatus::Closed;
+    }
+
+    /**
+     * Übertritt offen (KONZEPT-IDENT UT8, #510): Nur dann haben Lehrpersonen, Primar-Verwaltungen und Eltern Zugang. Er endet mit dem
+     * Abschluss, spätestens mit dem Beginn des Sek-Schuljahres. Gilt für alle Wege; für Listen `accessible()`.
+     */
+    public function isAccessible(): bool
+    {
+        return $this->status === RoundStatus::Open && ! $this->accessEnded();
+    }
+
+    /** Beginn des Sek-Schuljahres: ab dann kein Zugang mehr, auch ohne Abschluss. Es gilt das frühere von heutigem Stichtag und Stand beim Eröffnen. */
+    public function accessEndsAt(): CarbonImmutable
+    {
+        $cutoff = RetentionDates::cutoff($this);
+        if ($this->access_ends_on === null) {
+            return $cutoff;
+        }
+        $fixed = CarbonImmutable::parse($this->access_ends_on->toDateString(), RetentionDates::TIMEZONE);
+
+        return $fixed->lessThan($cutoff) ? $fixed : $cutoff;
+    }
+
+    public function accessEnded(): bool
+    {
+        return now()->greaterThanOrEqualTo($this->accessEndsAt());
+    }
+
+    /**
+     * Wie `isAccessible()` für Abfragen: Das Sek-Schuljahr der Einschulung hat noch nicht begonnen.
+     *
+     * @param  Builder<TransitionRound>  $query
+     */
+    public function scopeAccessible(Builder $query): void
+    {
+        $query->where('status', RoundStatus::Open->value)->where('school_year_start', '>', SchoolYear::current())
+            ->where(fn (Builder $q) => $q->whereNull('access_ends_on')->orWhereDate('access_ends_on', '>', now(RetentionDates::TIMEZONE)->toDateString()));
     }
 
     /** @return HasMany<TransitionClass, $this> */

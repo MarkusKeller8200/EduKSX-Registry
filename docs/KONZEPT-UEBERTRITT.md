@@ -263,6 +263,11 @@ anders vermerkt):
   `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
   je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
   «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).
+- **Eröffnen und Ende des Zugangs (#510, KONZEPT-IDENT UT4, UT8):** Eröffnen ist eine eigene Aktion mit Bestätigung und Protokoll
+  (`round.opened`), Recht `transition_rounds.admin`; kein Weg zurück auf «Vorbereitet», das Schuljahr ist danach fest. Lehrpersonen,
+  Primar-Verwaltungen und Eltern haben nur bei offener Einschulung Zugang, spätestens bis zum Beginn des Sek-Schuljahres
+  (`TransitionRound::isAccessible()`, für Listen `accessible()`). Das Ende steht seit dem Eröffnen in `access_ends_on`; ein später
+  verschobener Stichtag kann es nur vorverlegen. Schreiben prüft erneut in der Transaktion (`RoundLock::assertAccessible()`).
 - **H2 Abschluss (#21):** eigene Aktion mit Bestätigung (Anzahl Kinder ohne abgeschlossenes Formular), Recht
   `transition_rounds.admin`; alle Links werden widerrufen (Codes damit wertlos). Danach lehnt die Verwaltung jede
   Änderung ab (Bearbeiten, Import, Adresse, Frist, Wiederöffnen, Unterschrift bestätigen, Erinnerung). Wiederöffnen nur

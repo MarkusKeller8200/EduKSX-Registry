@@ -14,6 +14,7 @@ use App\Transition\Import\ImportFileException;
 use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
 use App\Transition\Manual\ManualEntry;
+use App\Transition\RoundLock;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -105,6 +106,11 @@ class DeliveryImportController extends ImportController
         }
 
         return $delivery;
+    }
+
+    protected function lockRound(ImportRun $run): void
+    {
+        RoundLock::assertAccessible($run->transition_round_id, 'run');
     }
 
     protected function authorizeDiscard(Request $request, ImportRun $run): void

@@ -46,6 +46,7 @@ final class MunicipalityDeliveries
             $this->deny('due_on', 'Die Frist liegt in der Vergangenheit.');
         }
         $this->denyAfterCutoff($round);
+        $this->denyUnopened($round);
 
         try {
             return $this->createInvitation($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text);
@@ -90,6 +91,7 @@ final class MunicipalityDeliveries
     {
         $round = $delivery->round;
         $this->denyClosed($round);
+        $this->denyUnopened($round);
         if ($delivery->delivered_at !== null) {
             $this->deny('delivery', 'Die Liste ist schon geliefert.');
         }
@@ -157,7 +159,7 @@ final class MunicipalityDeliveries
     public static function openFor(User $user, TransitionRound $round): ?MunicipalityDelivery
     {
         $municipality = self::municipalityOf($user);
-        if ($municipality === null || $round->status === RoundStatus::Closed) {
+        if ($municipality === null || ! $round->isAccessible()) {
             return null;
         }
 
@@ -343,6 +345,16 @@ final class MunicipalityDeliveries
     {
         if (now()->greaterThanOrEqualTo(RetentionDates::cutoff($round))) {
             $this->deny('due_on', 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.');
+        }
+    }
+
+    /** Vor dem Eröffnen hätte die Gemeinde keinen Zugang (UT8, #510). */
+    private function denyUnopened(TransitionRound $round): void
+    {
+        if (! $round->isAccessible()) {
+            $this->deny('delivery', $round->accessEnded()
+                ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.'
+                : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Gemeinde keinen Zugang.');
         }
     }
 

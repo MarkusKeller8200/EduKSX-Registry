@@ -85,7 +85,7 @@
 
 > 2026-12-22: Wartende Primar-Konten: Status nach der Sperre geprüft, Löschlauf läuft nach einem Fehler weiter (#417, PR #423).
 
-> 2026-12-22: Eine Demo «registry-demo» ersetzt `registry-schulung` und `registry-demo-test` (#242, AD29). Stack läuft, alte Instanzen samt Daten gelöscht. Neue Test-Images kommen von selbst auf die Demo. Vorlage nach Updates mit neuen Migrationen neu erzeugt (Im Test); Rest der Testliste offen.
+> 2026-12-22: Eine Demo «registry-demo» ersetzt `registry-schulung` und `registry-demo-test` (#242, AD29). Stack läuft, alte Instanzen samt Daten gelöscht. Neue Test-Images kommen von selbst auf die Demo. Vorlage nach Updates mit neuen Migrationen neu erzeugt (geprüft 23.12.2026). Offen: Test mit zweitem Browser, Auflagen 829, 830 und 987.
 
 > 2026-12-22: Sicherheitsprotokoll mit Fristen je Kategorie, leerer Hülle und Halt (#410, vier Migrationen), Kontolöschung ohne Rest im Protokoll, Notfallbefehl `registry:sitzungen-beenden` (#408). Auflagen 1284–1287.
 

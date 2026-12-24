@@ -80,10 +80,10 @@ dort nicht). `registry-test` bleibt.
 | Absender der Demo-Mails «EduKSX-Registry Demo» statt «Laravel»: im Demo-Postfach geprüft | Erledigt (23.12.2026) |
 | Nach Mitternacht sind Eingaben weg und neue Zufallsdaten da | Erledigt (geprüft 23.12.2026) |
 | Neues Test-Image kommt innert 10 Minuten von selbst auf die Demo (Abgleich in MarKusSX-Operation) | Erledigt (geprüft 23.12.2026, 26042c1) |
-| Nach einem Update mit neuen Migrationen antwortete die Demo mit 500, weil Vorlage und Spielwiesen den alten Datenbankstand hatten. Das Startskript erzeugt die Vorlage jetzt neu (`DemoSandbox::templateCurrent`) | Im Test |
+| Nach einem Update mit neuen Migrationen antwortete die Demo mit 500, weil Vorlage und Spielwiesen den alten Datenbankstand hatten. Das Startskript erzeugt die Vorlage jetzt neu (`DemoSandbox::templateCurrent`, PR #463) | Erledigt (geprüft auf der Demo 23.12.2026) |
 | Rest der Testliste in #242: zweiter Browser | Offen |
 | Verantwortliche Stelle, Vertrag mit dem Hoster, IP-Logs (829, 987), **blockierend vor dem Echtbetrieb**; Start der Demo bis dahin befristet zugelassen (Entscheid Markus 22.12.2026); Vorabkontrolle (830) | Offen (Projektverantwortliche:r) |
-| Container-Logs der Demo höchstens 7 Tage (986): eingerichtet, erster Lauf am 24.12.2026 prüfen | Im Test |
+| Container-Logs der Demo höchstens 7 Tage (986): montags und donnerstags neue Container, erster Lauf laut Komodo erfolgreich | Erledigt (24.12.2026) |
 | Link ab Produktion, Formular «Ich habe Interesse» und Frist der Interesse-Mails (832): erst mit einer produktiven Registry | Offen |
 
 ## Nachtrag 2026-12-22 (3): Sicherheitsprotokoll und Sitzungsende (#410, #408)

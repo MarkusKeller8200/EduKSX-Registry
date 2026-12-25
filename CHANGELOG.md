@@ -8,6 +8,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Entwicklermodus (#537, KONZEPT-ADMIN AD34):** Auf dev und test zeigt die Suche (`Ctrl+K`) mit «UI-Bausteine anzeigen oder ausblenden», welche
+  gemeinsamen Bausteine eine Seite nutzt; eigene Bausteine der Registry sind gestrichelt. Neues Recht `system.develop`: heute für die
+  Administration, im neuen Rollenmodell mit der eigenen Rolle `developer`. In Produktion und in der Demo hat es niemand. **Das Rechte-Manifest
+  ändert sich:** Es braucht eine neue Freigabe durch zwei Personen.
+- **Schalter lesen `off` und `no` als aus (#534):** Gilt neu auch für alle Schalter `REGISTRY_…`, `GLOSSARY_EMBED_ENABLED` und `DEEPSIGN_PROBELAUF`;
+  bisher schalteten sie ein. Ein Tippfehler gilt wie die Vorgabe des Schalters; Probelauf von Deepsign, Testmodus und Demo bleiben dann zum Schutz ein.
+  **Vor dem Update die `.env` prüfen:** `DEEPSIGN_PROBELAUF=off` sendet neu echt ([DEPLOY.md](DEPLOY.md)). Auflage 1549.
+- **Zwei Tabellen wie die übrigen (#504):** «Termine chronologisch» und «Fehlende Unterschriften je Klasse» nutzen die Tabelle aus `@eduksx/ui`.
+- **`@eduksx/ui` 0.15.0 und npm-Pakete übernommen:** Im Theme «EduKSX - Orange» sind Knöpfe und Abzeichen hell neu kräftiger orange (#FF8A00);
+  dünne Markierungen wie gewählte Reiter und Rahmen nutzen das neue Token `primary-mark` und bleiben gut sichtbar. Die Fusszeile erscheint im
+  gemeinsamen, ruhigeren Stil; auf dem Handy öffnen ihre Links mit einem Knopf. Der Mail-Client kommt aus `@eduksx/ui/core`. Dazu Inertia 3.12, TypeScript 7.1 und
+  `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001.
 - **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
   EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
   `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für

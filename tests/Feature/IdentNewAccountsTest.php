@@ -174,6 +174,8 @@ final class IdentNewAccountsTest extends TestCase
         return [
             'Bearbeiten' => [['editor'], true],
             'nur Halt' => [['audit_hold'], false],
+            'nur Entwicklermodus' => [['developer'], false],
+            'Entwicklermodus und Technik' => [['developer', 'technician'], true],
             'Halt und Schulleitung' => [['audit_hold', 'school_head'], true],
             'Primarschulgemeinde' => [['primary_office'], false],
             'Primar und Sek' => [['editor', 'primary_office'], false],
@@ -183,7 +185,7 @@ final class IdentNewAccountsTest extends TestCase
     /** Eine neue Rolle im Manifest muss jemand bewusst einordnen. */
     public function test_jede_rolle_ist_eingeordnet(): void
     {
-        $known = [...IdentNewAccounts::ROLES, ...IdentNewAccounts::EXCLUDED, 'audit_hold', 'emergency'];
+        $known = [...IdentNewAccounts::ROLES, ...IdentNewAccounts::EXCLUDED, 'audit_hold', IdentNewAccounts::DEVELOPER, 'emergency'];
         $roles = array_keys((require config_path('access/core.php'))['roles']);
         $this->assertEqualsCanonicalizing($roles, $known);
     }

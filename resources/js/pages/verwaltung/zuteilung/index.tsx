@@ -5,6 +5,13 @@ import {
     Button,
     Field,
     NativeSelect,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
     buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
@@ -180,7 +187,7 @@ export default function AllocationOverview({
                             aria-current={step.current ? 'step' : undefined}
                             className={
                                 step.current
-                                    ? 'rounded-lg border-2 border-primary bg-card p-4'
+                                    ? 'rounded-lg border-2 border-primary-mark bg-card p-4'
                                     : 'rounded-lg border border-border bg-card p-4'
                             }
                         >
@@ -240,52 +247,42 @@ export default function AllocationOverview({
                     {signatures.classes.length === 0 ? (
                         <p className="text-sm">Noch keine Klassen.</p>
                     ) : (
-                        <table className="w-full text-left text-sm">
-                            <caption className="sr-only">
+                        <Table scrollLabel="Fehlende Unterschriften je Klasse">
+                            <TableCaption className="sr-only">
                                 Fehlende Unterschriften je Klasse
-                            </caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" className="py-1 pr-4">
-                                        Schulhaus
-                                    </th>
-                                    <th scope="col" className="py-1 pr-4">
-                                        Klasse
-                                    </th>
-                                    <th scope="col" className="py-1 pr-4">
-                                        Ohne Unterschrift
-                                    </th>
-                                    <th scope="col" className="py-1">
-                                        Kinder
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Schulhaus</TableHead>
+                                    <TableHead>Klasse</TableHead>
+                                    <TableHead>Ohne Unterschrift</TableHead>
+                                    <TableHead>Kinder</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {signatures.classes.map((c) => (
-                                    <tr key={c.id} className="border-t">
-                                        <td className="py-1 pr-4">
-                                            {c.school}
-                                        </td>
-                                        <td className="py-1 pr-4">
+                                    <TableRow key={c.id}>
+                                        <TableCell>{c.school}</TableCell>
+                                        <TableCell>
                                             <Link
                                                 href={`/verwaltung/klassen/${c.id}`}
                                                 className="underline underline-offset-4"
                                             >
                                                 {c.name}
                                             </Link>
-                                        </td>
-                                        <td className="py-1 pr-4">
+                                        </TableCell>
+                                        <TableCell>
                                             {c.missing > 0 ? (
                                                 <strong>{c.missing}</strong>
                                             ) : (
                                                 'alle unterschrieben'
                                             )}
-                                        </td>
-                                        <td className="py-1">{c.total}</td>
-                                    </tr>
+                                        </TableCell>
+                                        <TableCell>{c.total}</TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     )}
                     <Alert variant="info" title="Eltern unterschreiben nicht">
                         Sind die Eltern mit dem Zuteilungsentscheid 1 nicht mehr

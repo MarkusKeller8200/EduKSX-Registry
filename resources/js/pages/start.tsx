@@ -217,7 +217,7 @@ export default function Start({
                                     </Card>
                                 ) : null}
                                 {demoUrl !== null ? (
-                                    <Card className="border-primary/40">
+                                    <Card className="border-primary-mark/40">
                                         <CardHeader
                                             level={2}
                                             title="Demo ansehen"

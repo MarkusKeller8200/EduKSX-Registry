@@ -178,7 +178,7 @@ function TransitionNav({
                                 className={cn(
                                     'inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap',
                                     current
-                                        ? 'border-primary text-foreground'
+                                        ? 'border-primary-mark text-foreground'
                                         : 'border-transparent text-muted-foreground hover:text-foreground',
                                     FOCUS_RING,
                                 )}

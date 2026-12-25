@@ -142,6 +142,8 @@ return [
         'system.write' => $right('System bedienen (Warteschlange, Wartung)', 'technical', 'privileged'),
         'service_accounts.manage' => $right('Servicekonten und Token verwalten', 'technical', 'privileged'),
         'developer.read' => $right('Technische Angaben ansehen (Entwickler, nicht in Produktion)', 'technical', 'privileged'),
+        // Entwicklermodus (#537, KONZEPT-ROLLEN §4): zeigt keine Daten und öffnet die Administration nicht
+        'system.develop' => $right('Entwicklermodus: Bausteine der Oberfläche zeigen (nicht in Produktion)', 'technical', 'privileged'),
 
         // Einziges Recht der Notfallkonten (App\Access\EmergencyAccounts): keine Daten der Schule
         'ident_connection.read' => $right('Zustand der Anbindung an EduKSX-Ident ansehen und prüfen', 'technical', 'privileged', [
@@ -170,6 +172,8 @@ return [
             'class_assignments.write', 'parent_access.write', 'parent_reports.write',
         ],
         'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],
+        // nur der Entwicklermodus, ohne die Rechte der Technik (KONZEPT-ADMIN AD34); ohne Vorgabe in der Zuordnung
+        'developer' => ['system.develop'],
         'account_manager' => ['users.manage'],
         'school_head' => [
             ...$reader,
@@ -193,7 +197,7 @@ return [
         'primary_office' => ['primary_deliveries.write'],
         'primary_staff_manager' => ['primary_staff.manage'],
     ],
-    // Vorlage; die Schule passt sie auf der Seite «Zuordnung» an. «reader» hat keine Vorgabe
+    // Vorlage; die Schule passt sie auf der Seite «Zuordnung» an. «reader» und «developer» haben keine Vorgabe
     'function_roles' => [
         'administration.clerk' => ['editor', 'primary_office_inviter'],
         'administration.pupils' => ['secretariat', 'primary_office_inviter'],

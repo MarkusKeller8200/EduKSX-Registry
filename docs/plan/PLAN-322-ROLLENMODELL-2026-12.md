@@ -69,7 +69,7 @@ heisst `sensitive` (M6), immer mit zweiter Person und Protokoll.
 | Weitergabe und Auswertung | `transition_students.export`, `transition_students.export_ahv_sensitive`, `escola_transfers.write`, `statistics.read_sensitive` | fachlich | privilegiert | **ja** |
 | Auskunft | `subject_access.export` | Kontrolle | privilegiert | **ja** |
 | Konten | `users.manage`, `primary_offices.invite`, `primary_staff.manage` | Rechteverwaltung | privilegiert | nein |
-| Technik | `settings.write`, `system.read`, `system.write`, `service_accounts.manage`, `developer.read` | Technik | privilegiert | nein |
+| Technik | `settings.write`, `system.read`, `system.write`, `service_accounts.manage`, `developer.read`, `system.develop` (#537) | Technik | privilegiert | nein |
 | Nicht im Manifest | `administration.access` (abgeleitet), `roles.confirm` (Rechte des Core) | – | – | – |
 
 Neu heikel sind `escola_transfers.write` (überträgt die Rückseite mit sonderpädagogischen Angaben) und
@@ -117,7 +117,7 @@ die heute `read_personal` hat.
 | Schulverwaltung allgemein (`administration.clerk`) | `editor`, `primary_office_inviter` | wie heute «Bearbeiten», ohne AHV-Nummer und besondere Angaben | Bearbeiten | Offen |
 | Fachbereich Lernende (`administration.pupils`) | `secretariat`, `primary_office_inviter` | wie heute «Sekretariat», mit AHV-Nummer und besonderen Angaben | Sekretariat | Offen |
 | Leitung Fachbereich Lernende (`administration.pupils_head`) | `manager`, `primary_office_inviter` | Fachlicher Teil von «Administration», mit Export, Escola, Einteilung, Löschen, Statistik. Importiert besondere Angaben, sieht sie aber nicht (1432). Ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik, wie heute | Administration | Offen |
-| Systemadministration (`ict.system_admin`) | `technician` | alle Rechte der Gruppe Technik, keine Daten der Lernenden und keine Kinderzahlen, auch nicht auf Übersicht, System und im Mail-Protokoll (1330) | Administration | Offen |
+| Systemadministration (`ict.system_admin`) | `technician` | alle Rechte der Gruppe Technik ausser `system.develop`, keine Daten der Lernenden und keine Kinderzahlen, auch nicht auf Übersicht, System und im Mail-Protokoll (1330) | Administration | Offen |
 | Organisations-Admin (`org_admin`) | `account_manager` | `users.manage`: Konten anlegen, sperren, Faktor zurücksetzen. Zuweisungen über den Core | Administration | Offen |
 | Schulleitung (`pedagogy.principal`) | `school_head` | wie heute, ohne «Rollenanträge bestätigen» | Schulleitung Sek | Offen |
 | Fachbereich Sonderpädagogik (`administration.special_needs`), Schulische Heilpädagogik (`pedagogy.special_needs_teacher`) | `special_needs` | wie heute «Sonderpädagogik» | Sonderpädagogik | Offen |
@@ -127,6 +127,7 @@ die heute `read_personal` hat.
 | Präsidium (`board.president`), Datenverantwortung (`governance.data_owner`) | `approver` | `roles.confirm`, sieht keine Daten. Damit verlangt der Core für die Vergabe eine zweite Person (1368) | – | Im Test |
 | Datenschutz, Informationssicherheit | keine | nur Rechte des Core. Die kleine Rolle für den Halt kommt mit #432 | – | Offen |
 | Nur lesen | `reader` | wie heute «Lesen» | Lesen | Offen: ohne Vorgabe, die Schule bestimmt je Person eine passende Funktion |
+| Entwicklung (#537) | `developer` | nur `system.develop`, keine Daten; wirkt nie in Produktion | Administration | Im Test: ohne Vorgabe, auf dev und test von Hand zuordnen |
 
 - Die Bindung an die Gemeinde bleibt am Konto (`sending_municipality_id`) und wird bei jeder Abfrage geprüft. Der
   Geltungsbereich «Abgebende Schulgemeinde» kommt mit #433.

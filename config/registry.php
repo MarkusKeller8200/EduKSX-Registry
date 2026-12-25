@@ -2,6 +2,9 @@
 
 // Einstellungen des Moduls registry (ausser eduksx/core). Übertritt Primar → Sek: docs/KONZEPT-UEBERTRITT.md.
 
+// Wahr/Falsch-Schalter (#534): «off», «no», «false», «0» und leer sind aus; ein unbekannter Wert gilt wie die Vorgabe
+$switch = static fn (mixed $value, bool $default): bool => filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? $default;
+
 return [
     // Rollenmodell aus dem Core (#322): aus, vorbereiten oder ein (App\Access\RoleModel)
     'access_core' => (string) env('REGISTRY_ACCESS_CORE', 'aus'),
@@ -137,7 +140,7 @@ return [
     | Suchmaschinen (#238, Entscheid Markus 12.12.2026): öffentliche Seiten nur in Produktion indexierbar
     | (config/eduksx.php › search_index). Vorgabe für Administration › Einstellungen › Suchmaschinen; false = alles noindex.
     */
-    'search_index' => (bool) env('REGISTRY_SUCHMASCHINEN', true),
+    'search_index' => $switch(env('REGISTRY_SUCHMASCHINEN', true), true),
 
     /*
     | Versionsanzeige nach dem Schema von EduKSX-Core (AppVersion): Stufe je Umgebung (dev | beta | rc | stabil, fehlt =
@@ -228,14 +231,15 @@ return [
     | docker/compose.traefik.yaml). Ausschalten mit GLOSSARY_EMBED_ENABLED=false; in Produktion erst nach Auflagen 103
     | und 104 (Auflage 105).
     */
-    'glossary' => (function (): array {
+    'glossary' => (function () use ($switch): array {
         $allowed = ['https://glossary.eduksx.ch', 'https://glossary-dev.markussx.ch'];
         $origin = in_array(env('GLOSSARY_EMBED_ORIGIN'), $allowed, true) ? (string) env('GLOSSARY_EMBED_ORIGIN') : $allowed[0];
         $version = '1.2.0';
+        // Vorgabe: an, ausser in Produktion (Auflage 105); ausdrücklich gesetzter Wert gilt immer
+        $default = ! in_array(env('APP_ENV'), ['production', 'prod'], true);
 
         return [
-            // Vorgabe: an, ausser in Produktion (Auflage 105); ausdrücklich gesetzter Wert gilt immer
-            'enabled' => (bool) env('GLOSSARY_EMBED_ENABLED', ! in_array(env('APP_ENV'), ['production', 'prod'], true)),
+            'enabled' => $switch(env('GLOSSARY_EMBED_ENABLED', $default), $default),
             'origin' => $origin,
             'version' => $version,
             'src' => $origin.'/embed/v'.$version.'/glossary.js',
@@ -264,7 +268,7 @@ return [
     | Knopf, alle Adressen 404.
     */
     'parent_mail' => [
-        'enabled' => (bool) env('REGISTRY_PARENT_DECISION_MAIL', false),
+        'enabled' => $switch(env('REGISTRY_PARENT_DECISION_MAIL', false), false),
     ],
 
     /*
@@ -282,7 +286,7 @@ return [
     |   je Code 3 Versuche, je Zugang 1 je Minute und 10 je Tag
     */
     'parents' => [
-        'enabled' => (bool) env('REGISTRY_PARENT_ACCESS', false),
+        'enabled' => $switch(env('REGISTRY_PARENT_ACCESS', false), false),
         'confirm_hours' => 72,
         'link_days_after_appointment' => 7,
         'link_max_days' => 30,
@@ -311,7 +315,8 @@ return [
         'connector_url' => rtrim((string) env('DEEPSIGN_CONNECTOR_URL', ''), '/'),
         'connector_api_key' => (string) env('DEEPSIGN_CONNECTOR_API_KEY', ''),
         'webhook_secret' => (string) env('DEEPSIGN_WEBHOOK_SECRET', ''),
-        'dry_run' => (bool) env('DEEPSIGN_PROBELAUF', ! in_array(env('APP_ENV'), ['production', 'prod'], true)),
+        // unbekannter Wert (Tippfehler): Probelauf, damit nichts ungewollt an Deepsign geht (#534)
+        'dry_run' => $switch(env('DEEPSIGN_PROBELAUF', ! in_array(env('APP_ENV'), ['production', 'prod'], true)), true),
         'test_recipient' => strtolower(trim((string) env('REGISTRY_SIGNATURE_TEST_RECIPIENT', ''))),
         'poll_minutes' => max(1, (int) env('REGISTRY_SIGNATURE_POLL_MINUTES', 15)),
         'timeout_seconds' => 60,
@@ -444,7 +449,8 @@ return [
     | E-Mail-Liste in REGISTRY_TEST_MODE_TESTERS (Komma), nie im Repository.
     */
     'test_mode' => [
-        'enabled' => (bool) env('REGISTRY_TEST_MODE', false),
+        // unbekannter Wert (Tippfehler): an wie bisher, sonst fiele die Umleitung der Mails still weg (#534, Auflage 1549)
+        'enabled' => $switch(env('REGISTRY_TEST_MODE', false), true),
         'testers' => array_values(array_filter(array_map(
             fn (string $email): string => strtolower(trim($email)),
             explode(',', (string) env('REGISTRY_TEST_MODE_TESTERS', '')),
@@ -464,18 +470,19 @@ return [
     | - escola_transfer (#346): direkte Übertragung ins Escola-Dossier und Sammellauf (die CSV-Dateien bleiben)
     */
     'features' => [
-        'class_assignment' => (bool) env('REGISTRY_CLASS_ASSIGNMENT', false),
-        'career' => (bool) env('REGISTRY_CAREER', false),
-        'escola_transfer' => (bool) env('REGISTRY_ESCOLA_TRANSFER', false),
+        'class_assignment' => $switch(env('REGISTRY_CLASS_ASSIGNMENT', false), false),
+        'career' => $switch(env('REGISTRY_CAREER', false), false),
+        'escola_transfer' => $switch(env('REGISTRY_ESCOLA_TRANSFER', false), false),
         // Wege der Unterschrift neben dem Papier, das immer gilt (#347): Deepsign und Unterschriftsfeld vor Ort
-        'deepsign' => (bool) env('REGISTRY_SIGNATURE_DEEPSIGN', false),
-        'onsite_signature' => (bool) env('REGISTRY_SIGNATURE_ONSITE', false),
+        'deepsign' => $switch(env('REGISTRY_SIGNATURE_DEEPSIGN', false), false),
+        'onsite_signature' => $switch(env('REGISTRY_SIGNATURE_ONSITE', false), false),
     ],
 
     // Demo-Modus (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz für interessierte Schulen. Nur in der Umgebung «demo»
     // (bzw. local/testing) auf dem Demo-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht.
     'demo' => [
-        'enabled' => (bool) env('REGISTRY_DEMO', false),
+        // unbekannter Wert (Tippfehler): an wie bisher, damit keine Mail die Demo verlässt (#534, Auflage 1549)
+        'enabled' => $switch(env('REGISTRY_DEMO', false), true),
         // Demo-Code (optional, #240): leer = Einstieg ohne Code; gesetzt mindestens 12 Zeichen
         'code' => (string) env('REGISTRY_DEMO_CODE', ''),
         // Empfänger des Formulars «Ich habe Interesse» (#240); einzige Mail, die die Demo wirklich versendet. Nur in der

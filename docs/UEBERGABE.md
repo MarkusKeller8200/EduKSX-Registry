@@ -2,7 +2,7 @@
 
 Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.13.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.15.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -28,7 +28,7 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 | --- | --- |
 | Kopfzeilen von Übergabe und Projektstand auf 0.5.0 nachgeführt | Erledigt (24.12.2026) |
 | «Ruht seit» auf der eigenen Seite zu EduKSX-Ident in Ortszeit statt UTC; zwei Tests scheiterten zwischen Mitternacht und 1 Uhr (Sommer 2 Uhr) (#503) | Im Test |
-| Tabellen «Terminplan» und «Fehlende Unterschriften» auf `Table` aus `@eduksx/ui` umstellen (#504) | Offen |
+| Tabellen «Terminplan» und «Fehlende Unterschriften» auf `Table` aus `@eduksx/ui` umstellen (#504) | Im Test |
 | Laufende digitale Unterschriften enden mit dem Übertritt (#513, Auflage 1519); mit echtem Deepsign nicht erprobt | Im Test |
 
 ## Nachtrag 2026-12-23: Konten aus Ident, Abmelden, Auskunft, Suchmaschinen
@@ -47,11 +47,14 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Nachkontrolle vom 23. Dezember (PR 499): Rekurs-Sperre beim Löschen nach der Übernahme, Öffnen nach Prüfung, Hinweise | Im Test |
 | Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497, `SubjectAccessTexts`); Texte fachlich und rechtlich bestätigen vor dem Echtbetrieb (#45) | In Arbeit |
 | npm-Updates aus Dependabot-PR 404 mit passender `vite`-Version (`vite-plus` 1.11.0 verlangt Alias und `overrides.vite` 8.4.4000); ungenutzte Einträge `@rollup/rollup-*` entfernt. Bei jedem Update von `vite-plus` beide Stellen mitziehen | Im Test |
+| `@eduksx/ui` 0.15.0, Inertia 3.12, TypeScript 7.1, `vite-plus` 1.11.1 mit `vite` 8.4.4001 (ersetzt PR 516 und 536). Die neuen Angaben der Fusszeile (Impressum, API, KI-Hinweise, Datenlizenz) folgen mit den Pflichtseiten (#397) | Im Test |
+| TCPDF 7.0.34 (PR 515) nicht übernommen: setzt 14 PDF-Bibliotheken auf ältere Versionen zurück; auf TCPDF 7.1.2 oder neuer nach der Wartezeit von Dependabot warten | Offen |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |
 | Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E4 offen), Pakete 1 bis 8. Pakete 1 bis 5 und die Sperre nach dem Zurückspielen einer Sicherung (1516, 1534–1536) im Test; Paket 6 ist vom Konzept her frei (EduKSX-Architektur #439, UT14, IA13), [Detailplan](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md) geprüft, Entscheide P1 bis P4 getroffen (25.12.2026; Leitung über Ident: Abschnitt 3a; Klärungen UT16 eingearbeitet, offen nur die Frist für die Rolle der Leitung (ZU PRÜFEN)), Auflagen 1537–1546; gebaut wird nach EduKSX-Ident #37; die Grenze für das Schuljahr beim Eröffnen (UT15) ist im Test; Gesamttest von 4 und 5, sobald EduKSX-Ident #37 den Endpunkt hat; 5 und 6 ändern das Manifest (neue Freigabe der Rechte nötig). | In Arbeit |
-| Umstieg auf Core 0.13.0-beta.1 (#529): «Rollen vergeben» bleibt zu, `assignable_roles` und `overview_roles` kommen erst ins Manifest, wenn EduKSX-Ident auf Core 0.13.0 läuft; danach die fertige 0.13.0. Projektverantwortliche:r gab den Stand am 25.12.2026 für registry-test frei; weil sich das Rechte-Manifest geändert hat, unter «Freigabe» die Rechte neu beantragen und durch eine zweite Person bestätigen, danach `eduksx:rollen-uebernehmen` ([DEPLOY.md](../DEPLOY.md), #322). `REGISTRY_…`-Schalter lesen `off` weiterhin als ein (#534). Rechteübersicht #530, Notfallkonten #531, Benutzerverwaltung #532 (`triage`) | Im Test |
+| Umstieg auf Core 0.13.0-beta.1 (#529): «Rollen vergeben» bleibt zu, `assignable_roles` und `overview_roles` kommen erst ins Manifest, wenn EduKSX-Ident auf Core 0.13.0 läuft; danach die fertige 0.13.0. Projektverantwortliche:r gab den Stand am 25.12.2026 für registry-test frei; weil sich das Rechte-Manifest geändert hat, unter «Freigabe» die Rechte neu beantragen und durch eine zweite Person bestätigen, danach `eduksx:rollen-uebernehmen` ([DEPLOY.md](../DEPLOY.md), #322). `REGISTRY_…`-Schalter lesen `off` seit #534 als aus (Im Test). Rechteübersicht #530, Notfallkonten #531, Benutzerverwaltung #532 (`triage`) | Im Test |
+| Entwicklermodus (#537, AD34): Im heutigen Rollenmodell hat ihn die Administration. Mit `REGISTRY_ACCESS_CORE=vorbereiten` oder `ein` das geänderte Rechte-Manifest unter «Freigabe» neu bestätigen; danach die Rolle `developer` auf «Zuordnung» einer Funktion geben, sonst fehlt der Modus, auch den Testpersonen. Allein begründet sie kein Konto aus EduKSX-Ident | Im Test |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (#533, 1501): Sitzungen nur mit `Federation::invalidate()` verwerfen (`SessionInvalidateTest`); nur mit Rollen aus Ident, Ablauf der Sitzung noch offen (1501, EduKSX-Core #538); mit echtem Ident nicht erprobt | Im Test |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521): mit Core 0.13.0-beta.1 (#529) | Im Test |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |

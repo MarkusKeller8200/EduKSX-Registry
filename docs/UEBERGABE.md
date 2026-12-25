@@ -15,7 +15,8 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 
 | Punkt | Status |
 | --- | --- |
-| Geschlossen: #272, #322, #389, #394, #395, #420, #425, #430–#434, #436, #441–#443, #446, #461, #477, #481, #484, #486, #488, #492, #497, #501, #503, #508, #513, #529, #533 | Erledigt (25.12.2026) |
+| Geschlossen: #272, #322, #371, #389, #394, #395, #420, #425, #430–#434, #436, #441–#443, #446, #461, #477, #481, #484, #486, #488, #492, #497, #501, #503, #504, #508, #513, #529, #533, #534 | Erledigt (25.12.2026) |
+| Escola und Deepsign gegen einen Connector-Server mit Vertrag 2.0 erproben (aus #371): steht in #145 (`triage`) | Offen |
 | Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
 | Übertritt an EduKSX-Ident melden (#510): bleibt offen, Pakete 6 bis 8 fehlen | In Arbeit |
 | Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
@@ -28,7 +29,7 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 | --- | --- |
 | Kopfzeilen von Übergabe und Projektstand auf 0.5.0 nachgeführt | Erledigt (24.12.2026) |
 | «Ruht seit» auf der eigenen Seite zu EduKSX-Ident in Ortszeit statt UTC; zwei Tests scheiterten zwischen Mitternacht und 1 Uhr (Sommer 2 Uhr) (#503) | Im Test |
-| Tabellen «Terminplan» und «Fehlende Unterschriften» auf `Table` aus `@eduksx/ui` umstellen (#504) | Im Test |
+| Tabellen «Terminplan» und «Fehlende Unterschriften» auf `Table` aus `@eduksx/ui` umstellen (#504) | Erledigt (25.12.2026) |
 | Laufende digitale Unterschriften enden mit dem Übertritt (#513, Auflage 1519); mit echtem Deepsign nicht erprobt | Im Test |
 
 ## Nachtrag 2026-12-23: Konten aus Ident, Abmelden, Auskunft, Suchmaschinen
@@ -49,7 +50,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | npm-Updates aus Dependabot-PR 404 mit passender `vite`-Version (`vite-plus` 1.11.0 verlangt Alias und `overrides.vite` 8.4.4000); ungenutzte Einträge `@rollup/rollup-*` entfernt. Bei jedem Update von `vite-plus` beide Stellen mitziehen | Im Test |
 | `@eduksx/ui` 0.16.0 (Stile «Campus» und «Bühne» noch nicht zur Wahl, #545, `triage`), Inertia 3.12, TypeScript 7.1, `vite-plus` 1.11.1 mit `vite` 8.4.4001 (ersetzt PR 516 und 536). Die neuen Angaben der Fusszeile (Impressum, API, KI-Hinweise, Datenlizenz) folgen mit den Pflichtseiten (#397) | Im Test |
 | TCPDF 7.0.34 (PR 515) nicht übernommen: setzt 14 PDF-Bibliotheken auf ältere Versionen zurück; auf TCPDF 7.1.2 oder neuer nach der Wartezeit von Dependabot warten | Offen |
-| Aufrufe von Escola und Deepsign nach Vertrag 2.0 der Connectors (#371, Auflage 1561): nur mit nachgestellten Antworten geprüft, mit echtem Connector-Server nicht erprobt; Reihenfolge in [DEPLOY.md](../DEPLOY.md) | Im Test |
+| Aufrufe von Escola und Deepsign nach Vertrag 2.0 der Connectors (#371, Auflage 1561): nur mit nachgestellten Antworten geprüft, mit echtem Connector-Server nicht erprobt; Reihenfolge in [DEPLOY.md](../DEPLOY.md) | Erledigt (25.12.2026) |
 | Vor dem Einschalten von Escola: verweigertes Löschen (EduKSX-Connectors #345, 1561) und gescheitertes Abmelden im Protokoll (#548), beide `triage` | Offen |
 | Eigene Aufrufe durch das Paket `eduksx/connectors-client` ersetzen (#547, `triage`): wartet auf dessen Version 0.1.0 und drei fehlende Aufrufe (EduKSX-Connectors-Client #10) | Offen |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |

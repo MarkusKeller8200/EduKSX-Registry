@@ -180,7 +180,7 @@ export default function AllocationOverview({
                             aria-current={step.current ? 'step' : undefined}
                             className={
                                 step.current
-                                    ? 'rounded-lg border-2 border-primary bg-card p-4'
+                                    ? 'rounded-lg border-2 border-primary-mark bg-card p-4'
                                     : 'rounded-lg border border-border bg-card p-4'
                             }
                         >

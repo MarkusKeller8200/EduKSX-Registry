@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **`@eduksx/ui` 0.15.0 und npm-Pakete übernommen:** Im Theme «EduKSX - Orange» sind Knöpfe und Abzeichen hell neu kräftiger orange (#FF8A00);
+  dünne Markierungen wie gewählte Reiter und Rahmen nutzen das neue Token `primary-mark` und bleiben gut sichtbar. Die Fusszeile erscheint im
+  gemeinsamen, ruhigeren Stil; auf dem Handy öffnen ihre Links mit einem Knopf. Der Mail-Client kommt aus `@eduksx/ui/core`. Dazu Inertia 3.12, TypeScript 7.1 und
+  `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001.
 - **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
   EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
   `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für

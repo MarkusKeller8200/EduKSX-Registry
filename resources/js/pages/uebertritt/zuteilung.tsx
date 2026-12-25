@@ -115,7 +115,7 @@ function PlacementRow({
                 <TableCell key={d.value} className="text-center">
                     <input
                         type="radio"
-                        className={`size-5 accent-primary ${FOCUS_RING}`}
+                        className={`size-5 accent-primary-mark ${FOCUS_RING}`}
                         name={`division-${student.id}`}
                         value={d.value}
                         checked={student.division === d.value}

@@ -2,7 +2,7 @@
 
 Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.13.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.15.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -33,6 +33,8 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Nachkontrolle vom 23. Dezember (PR 499): Rekurs-Sperre beim Löschen nach der Übernahme, Öffnen nach Prüfung, Hinweise | Im Test |
 | Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497, `SubjectAccessTexts`); Texte fachlich und rechtlich bestätigen vor dem Echtbetrieb (#45) | In Arbeit |
 | npm-Updates aus Dependabot-PR 404 mit passender `vite`-Version (`vite-plus` 1.11.0 verlangt Alias und `overrides.vite` 8.4.4000); ungenutzte Einträge `@rollup/rollup-*` entfernt. Bei jedem Update von `vite-plus` beide Stellen mitziehen | Im Test |
+| `@eduksx/ui` 0.15.0, Inertia 3.12, TypeScript 7.1, `vite-plus` 1.11.1 mit `vite` 8.4.4001 (ersetzt PR 516 und 536). Die neuen Angaben der Fusszeile (Impressum, API, KI-Hinweise, Datenlizenz) folgen mit den Pflichtseiten (#397) | Im Test |
+| TCPDF 7.0.34 (PR 515) nicht übernommen: setzt 14 PDF-Bibliotheken auf ältere Versionen zurück; auf TCPDF 7.1.2 oder neuer nach der Wartezeit von Dependabot warten | Offen |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |

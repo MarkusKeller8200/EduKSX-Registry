@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
-import { createCoreMailClient, MailProblem } from '@eduksx/ui';
+import { MailProblem } from '@eduksx/ui';
+import { createCoreMailClient } from '@eduksx/ui/core';
 import type { MailClient, MailConnectionInput } from '@eduksx/ui';
 
 /** Bestätigungsseite der Administration (frischer zweiter Faktor, Auflage 85). */

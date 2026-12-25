@@ -146,7 +146,7 @@ export function PageSection({
 /** Wichtiger Hinweis in der Erklärung unter dem Titel (statt eines grossen Hinweiskastens über der Seite). */
 export function SectionNote({ children }: { children: ReactNode }) {
     return (
-        <p className="rounded-md border-l-4 border-l-primary bg-muted px-3 py-2 wrap-anywhere text-foreground">
+        <p className="rounded-md border-l-4 border-l-primary-mark bg-muted px-3 py-2 wrap-anywhere text-foreground">
             {children}
         </p>
     );

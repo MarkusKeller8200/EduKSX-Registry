@@ -1,6 +1,6 @@
 # Detailplan Paket 6: Vorschläge der abgebenden Schulgemeinde (#510)
 
-**Stand:** 25.12.2026, Entwurf, geprüft durch `privacy-reviewer` («mit Auflagen» → 1537 bis 1542) und `database-designer`; Befunde eingearbeitet. Nachtrag zur Leitung (Abschnitt 3a) geprüft durch `privacy-reviewer` («mit Auflagen» → 1543 bis 1545), eingearbeitet. Gehört zum [Plan 510](PLAN-510-UEBERTRITT-IDENT-2026-12.md), Abschnitt 5. Massgebend ist KONZEPT-IDENT §3d (UT1 bis UT15,
+**Stand:** 25.12.2026, Entwurf, geprüft durch `privacy-reviewer` («mit Auflagen» → 1537 bis 1542) und `database-designer`; Befunde eingearbeitet. Nachtrag zur Leitung (Abschnitt 3a) geprüft durch `privacy-reviewer` («mit Auflagen» → 1543 bis 1545), ebenso die Klärungen nach UT16 («mit Auflagen» → 1546); eingearbeitet. Gehört zum [Plan 510](PLAN-510-UEBERTRITT-IDENT-2026-12.md), Abschnitt 5. Massgebend ist KONZEPT-IDENT §3d (UT1 bis UT16,
 IA13) in EduKSX-Architektur. Auftrag vom 25.12.2026 (Kachel «Jetzt planen, Bau nach Ident»): Gebaut wird, sobald EduKSX-Ident #37 seinen Teil hat.
 **Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt. «Annahme» heisst: im Konzept nicht festgelegt.
 
@@ -82,9 +82,9 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 
 | Tabelle | Felder und Zweck | Schutz und Löschung | Status |
 | --- | --- | --- | --- |
-| `transition_claims` | Übertritt, Kennung des Codes, nächster Versuch: gespeichert **vor** dem Aufruf an Ident, damit kein Code dort vergessen geht. Ein Code ohne Vorschlag und ohne Einladung ist zu löschen | Ohne Bezug zur Person. Löschen nach Erfolg bei Ident oder nach bestätigtem Abschluss | Offen |
-| `transition_assignment_proposals` | Klasse und Lehrperson (wer, wofür); vorgeschlagen von (Bindung der Leitung; Auskunft); Zustand und Verfall; Verweis auf den Code; Identität bestätigt durch und am (zweiter Kanal, wenn Ident die abgebende Organisation nicht führt); Einmalwert und Ende der Übergabe (gleiche Übergabe wiederholen) | Nur Verweise, keine Kopie von Name oder Adresse, kein Freitext, keine Änderungshistorie. Löschen sofort bei Ablehnung, Rückzug durch die Schule, Abschluss und Übernahme, sonst 14 Tage nach dem Vorschlagen. Der Einmalwert endet mit der Übergabe; deren Kennung bei Ident wird nie gespeichert | Offen |
-| `transition_lead_invitations` | Gemeinde im gemeldeten Übertritt; eingeladen von; Verweis auf den Code; Zustand und Verfall; Prüfkennzeichen abgeglichen durch und am; Einmalwert und Ende der Übergabe; Adresse, damit die Schule offene Einladungen unterscheiden und prüfen kann | Adresse verschlüsselt und nie im Protokoll, kein Name, kein Freitext, keine Änderungshistorie. Löschen sofort bei Rückzug, Abschluss, Wegfall der Gemeinde und Übernahme, sonst 14 Tage nach der Einladung, zusammen mit dem Code | Offen |
+| `transition_claims` | Übertritt, Kennung des Codes, nächster Versuch; nach dem Auftrag zum Beenden auch die Kennung der Zuweisung, bis Ident es bestätigt. Gespeichert **vor** dem Aufruf an Ident, damit kein Code dort vergessen geht. Ein Code ohne Vorschlag und ohne Einladung ist zu löschen | Ohne Bezug zur Person. Löschen nach Erfolg bei Ident oder nach bestätigtem Abschluss | Offen |
+| `transition_assignment_proposals` | Klasse und Lehrperson (wer, wofür); vorgeschlagen von (Bindung der Leitung; Auskunft); Zustand und Verfall; Verweis auf den Code und Zahl der versendeten Codes; Identität bestätigt durch und am (zweiter Kanal, wenn Ident die abgebende Organisation nicht führt); Einmalwert und Ende der Übergabe (gleiche Übergabe wiederholen) | Nur Verweise, keine Kopie von Name oder Adresse, kein Freitext, keine Änderungshistorie. Löschen sofort bei Ablehnung, Rückzug durch die Schule, Abschluss und Übernahme, sonst 14 Tage nach dem Vorschlagen. Der Einmalwert endet mit der Übergabe; deren Kennung bei Ident liegt nur in der Sitzung, höchstens 10 Minuten | Offen |
+| `transition_lead_invitations` | Gemeinde im gemeldeten Übertritt; eingeladen von; Verweis auf den Code und Zahl der versendeten Codes; Zustand und Verfall; Prüfkennzeichen abgeglichen durch und am; Einmalwert und Ende der Übergabe; Adresse, damit die Schule offene Einladungen unterscheiden und prüfen kann | Adresse verschlüsselt und nie im Protokoll, kein Name, kein Freitext, keine Änderungshistorie. Löschen sofort bei Rückzug, Abschluss, Wegfall der Gemeinde und Übernahme, sonst 14 Tage nach der Einladung, zusammen mit dem Code | Offen |
 | `transition_lead_bindings` | Gemeinde im gemeldeten Übertritt, Kennung der Zuweisung, Konto (ab der ersten Anmeldung), Enddatum | Wie die Bindung der Lehrperson. Vorschläge verweisen darauf und werden mit ihr gelöscht (CASCADE) | Offen |
 | `transition_assignment_bindings` | Klasse, Lehrperson, Kennung der Zuweisung, Konto (ab der ersten Anmeldung), Enddatum | Ohne Änderungshistorie. Beim Ende sofort gelöscht; der Nachweis steht nur mit IDs im Sicherheitsprotokoll | Offen |
 
@@ -101,7 +101,7 @@ auch fehlgeschlagene. Zwecke und Fristen kommen in das Verzeichnis und den Lösc
 | Verweise | Vorschlag und Bindung zeigen mit `organization_id` auf die Lehrperson der Klasse (`transition_class_teachers`) und auf die Klasse im gemeldeten Übertritt (`transition_scope_classes`, dort neuer eindeutiger Index), je mit CASCADE. So setzt die Datenbank Lösen, Wegfall, Gemeindewechsel und Abschluss selbst durch; eine eigene Spalte «Übertritt» entfällt | Offen |
 | Leitung | Einladung und Bindung zeigen auf die Gemeinde im gemeldeten Übertritt (`transition_scope_municipalities`) mit CASCADE. Je Code eine Einladung, je Zuweisung eine Bindung. Die Höchstzahl drei wird unter der Sperre der Einschulung gezählt | Offen |
 | Eindeutig | Vorschlag je Klasse und Lehrperson, je Code, je Einmalwert; Bindung je Klasse und Lehrperson, je Zuweisung; Code je Kennung | Offen |
-| CHECK | Neuer Vorschlag genau dann ohne Code; Einmalwert und Übergabeende nur bei «übergeben»; «bestätigt durch» nur mit «am»; Verfall Pflicht | Offen |
+| CHECK | Neuer Vorschlag genau dann ohne Code; Einmalwert und Übergabeende nur bei «übergeben»; «bestätigt durch» nur mit «am»; Verfall Pflicht; versendete Codes 0 bis 3 | Offen |
 | Konto | Wird das Konto gelöscht, endet die Bindung (CASCADE), sonst liesse sie sich neu belegen. Verweise auf Mitarbeitende: SET NULL | Offen |
 | Migration | Additiv und abwärtskompatibel, ohne Datenübernahme. Zurück nur bei leerem Register der Codes. Schalter erst nach vollständigem Rollout ein; vor einem Rückschritt Bindungen beenden | Offen |
 
@@ -141,7 +141,7 @@ Einschulung, Lieferung, Klasse, Lehrperson, Übertritt bei Ident, dann Code, Vor
 | Link einzeln senden | Ein neuer Vorschlag ist damit entschieden und gelöscht. Ist er weiterverfolgt oder besteht eine Bindung: abgelehnt, zuerst zurückziehen oder beenden | Offen |
 | Links gesammelt senden | Überspringt Vorschläge und Bindungen, nennt nur die Zahl | Offen |
 | Weiterverfolgen, Übergeben | Nur ohne gültigen Link und ohne bestehende Bindung, beide Male geprüft | Offen |
-| Übernahme aus Ident | Erneut geprüft; bei gültigem Link entsteht keine Bindung, Hinweis «in Ident beenden» | Offen |
+| Übernahme aus Ident | Erneut geprüft; bei gültigem Link entsteht keine Bindung, Hinweis an die Rechteverwaltung, sie dort zu beenden | Offen |
 | Adresse ändern (Schulverwaltung) | Offener Vorschlag endet samt Code; bei einer Bindung geht kein neuer Link hinaus | Offen |
 | Adresse ändern, Lehrperson lösen (Gemeinde) | Bis zur abgeschlossenen Lieferung frei, danach gesperrt, unabhängig vom Ausgang (1537). Vorher endet ein offener Vorschlag samt Code | Offen |
 
@@ -151,12 +151,28 @@ Restrisiko: dieselbe Person mit zwei Adressen; die Schulverwaltung prüft den Na
 
 | Aufruf | Wann | Bei Fehlern | Status |
 | --- | --- | --- | --- |
-| Code hinterlegen | Weiterverfolgen | Mail erst nach Erfolg. Antwort unklar: Code verwerfen, Löschen vormerken, neue Kennung | Offen |
+| Code hinterlegen, mit dem Fristende des Vorschlags oder der Einladung (`expires_at`) | Weiterverfolgen, Einladen, neuer Link | Mail erst nach Erfolg. Antwort unklar: Code verwerfen, Löschen vormerken, neue Kennung; das zählt nicht als Versuch | Offen |
 | Stand der Codes lesen | Ansicht der Schulverwaltung | Fehlende Kennung gilt als «offen» | Offen |
-| Code löschen | Ablehnung, Rückzug, Verfall | Wiederholen bis Erfolg oder Abschluss | Offen |
+| Code löschen, samt offener Übergabe | Ablehnung, Rückzug, Verfall, vor einem neuen Link | Wiederholen bis Erfolg oder Abschluss | Offen |
 | Auswahl übergeben | je Person ein Eintrag mit Funktionsrolle (`function_role`), nie mit Modulrolle; den Bereich `transition` ergänzt Ident | Gleicher Einmalwert mit gleichem Inhalt hat keine zweite Wirkung | Offen |
+| Zuweisung beenden | Rechteverwaltung, einzeln | Später wiederholen, auch bei 429; unbekannt gilt als beendet. Der Zugang ist unabhängig davon gesperrt | Offen |
 | Zuweisungen lesen | Rückkehr von Ident, bei offener Übergabe, täglich | Ein Ausfall beendet keine Bindung | Offen |
 
+- **Neuer Link:** nur auf Auftrag der Schulverwaltung, nie von selbst. Zuerst muss der alte Code bei Ident gelöscht sein; danach
+  liest die Registry die Zuweisungen und prüft Abschnitt 6 erneut. Alte Mail, Übergabe und Abgleich der Identität verfallen (1546). Höchstens drei versendete Codes je
+  Vorschlag oder Einladung; die Frist verlängert sich nicht. Die Leitung sieht weder neue Codes noch ihre Zahl.
+- **Adressen:** Einlöse- und Bestätigungsseite nennt Ident (`redeem_url`, `confirmation_url`). Die Registry verwendet sie nur, wenn Schema, Host und Port nach
+  dem Zerlegen zum eingetragenen Ident passen und kein Benutzerteil vorkommt. Sonst geht nichts hinaus, und die Adresse steht in keinem Protokoll.
+- **Rückkehr:** Die Kennung der Übergabe liegt höchstens 10 Minuten in der Sitzung der handelnden Person. Angenommen wird nur eine Rückkehr mit genau dieser
+  Kennung, danach wird sie gelöscht. Ist die Übergabe bei Ident verfallen, kommt die Person nicht zurück; die Registry liest das Ergebnis dann beim Öffnen
+  der Seite.
+- **Prüfkennzeichen:** nach SP23, in Fall B aus Übertritt und Kennung des Codes, geprüft gegen die Prüfwerte im Architektur-Repository. Nur für die
+  Rechteverwaltung sichtbar, nie in Mail, Adresse, Protokoll oder Export.
+- **Einzelne Zuweisung beenden:** Die Registry sperrt den Zugang sofort selbst. Das Beenden bei Ident löst nur die Rechteverwaltung aus; bis dahin erscheint
+  ein Hinweis. Person (ID) und Zeit stehen im Sicherheitsprotokoll. Fällt eine Klasse oder Gemeinde weg, genügt die Meldung.
+- **Token:** je Zuweisung der Übertritt, genau ein weiterer Bereich und das Enddatum (Pflicht, sonst keine Rolle). Zuweisungen werden einzeln ausgewertet,
+  nie zusammengefasst. Die Gemeinde einer Klasse nimmt die Registry aus dem eigenen
+  Bestand; heute verlangt `TransitionTokens` sie im Token (Anpassung in 6g).
 - Eigenes Token nur für `ident:transitions.assign`, getrennt von jenem der Meldung, höchstens 90 Tage gültig (UT3).
 - Vor dem Weiterverfolgen und Übergeben: Ident hat den aktuellen Stand samt Klasse bestätigt; Übertritt offen, nicht wiedergeöffnet, nicht gesperrt.
 - Enddatum ist das frühere aus letztem Zugangstag und 31. Juli.
@@ -197,21 +213,23 @@ Kaskade; Migration vor und zurück; Token ohne Bindung, mit fremder Klasse oder 
 Abschluss ohne Zugriff; gleiche Anzeige, Sperre und Meldung für die Leitung bei Link, Ident und Ablehnung; fremde Gemeinde 404; kein Code in Datenbank, Protokoll oder
 Versandprotokoll; verlorene Antwort und Ausfall ohne doppelte Wirkung; Kennung eines Codes nie zweimal; Übergabe verfällt und gelingt beim zweiten Mal;
 Sicherung mit altem Vorschlag; Sperre mit echten Daten bei Aktion, Versand, Abgleich und Befehl; Anfragen und Antworten gegen die Schemas;
-vierte Leitung abgewiesen; Ende der Rolle löscht nur deren Vorschläge; Leitung aus Ident verwaltet keine Personen der Gemeinde.
+vierte Leitung abgewiesen; Ende der Rolle löscht nur deren Vorschläge; Leitung aus Ident verwaltet keine Personen der Gemeinde; Adresse von
+Ident mit fremdem Host, Port oder Benutzerteil; Rückkehr mit fremder oder abgelaufener Kennung; vierter Code abgewiesen; mehrere
+Zuweisungen im Token nie zusammengefasst; Prüfwerte nach SP23.
 
 ## 11. Zurückmelden an EduKSX-Architektur
 
-Gesammelt in EduKSX-Architektur #443; die offenen Punkte sind dort noch nicht freigegeben.
+Beantwortet mit EduKSX-Architektur #443 (UT6, UT14, UT16, SP23), ausser der Frist für die Rolle der Leitung.
 
 | Punkt | Vorschlag | Status |
 | --- | --- | --- |
 | Rolle der Leitung hat in IA13 keinen Weg (P1) | Geltungsbereich «abgebende Schulgemeinde» ergänzen | 🟢 Erledigt (EduKSX-Architektur #443 Punkt 1) |
 | Rechte mit zweiter Person gegen UT14 (P2) | Ausnahme oder Ausschluss festhalten | 🟢 Erledigt: ausgeschlossen (#443 Punkt 2) |
-| «Erledigt» (UT14) gegen sofortiges Löschen (UT6) | Die Leitung sieht nur offene Vorschläge, «erledigt» heisst: nicht mehr in der Liste | Offen |
-| Frist des Vorschlags und Frist des Codes, je 14 Tage | Der Code endet mit dem Vorschlag | Offen |
-| Zurückgezogener oder abgewiesener Code sieht aus wie «offen» | «Neuen Code senden» mit neuer Kennung | Offen |
-| Adresse der Seite von Ident, Rücksprung und Berechnung des Prüfkennzeichens | Festlegen | Offen |
-| Löscht das Löschen eines Codes auch eine offene Übergabe? | Ja | Offen |
-| Die Registry kann eine einzelne Zuweisung nicht beenden | Hinweis an die Rechteverwaltung; Aufruf prüfen | Offen |
+| «Erledigt» (UT14) gegen sofortiges Löschen (UT6) | Die Leitung sieht nur offene Vorschläge, «erledigt» heisst: nicht mehr in der Liste | 🟢 Erledigt (UT16) |
+| Frist des Vorschlags und Frist des Codes, je 14 Tage | Der Code endet mit dem Vorschlag | 🟢 Erledigt (UT16) |
+| Zurückgezogener oder abgewiesener Code sieht aus wie «offen» | «Neuen Link senden» mit neuer Kennung, höchstens drei | 🟢 Erledigt (UT16) |
+| Adresse der Seite von Ident, Rücksprung und Berechnung des Prüfkennzeichens | Festlegen | 🟢 Erledigt (UT16) |
+| Löscht das Löschen eines Codes auch eine offene Übergabe? | Ja | 🟢 Erledigt (UT16) |
+| Die Registry kann eine einzelne Zuweisung nicht beenden | Eigener Aufruf, nur durch die Rechteverwaltung ausgelöst | 🟢 Erledigt (UT16) |
 | Muss die Rolle der Leitung ohne Bindung an eine Organisation in Ident kürzer befristet sein? | Im Konzept ZU PRÜFEN (UT6, UT13) | Offen |
-| Trägt das Token Übertritt, Gemeinde und Klasse zusammen? | Ausdrücklich festhalten | Offen |
+| Trägt das Token Übertritt, Gemeinde und Klasse zusammen? | Ausdrücklich festhalten | 🟢 Erledigt (UT16) |

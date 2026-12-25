@@ -1,13 +1,11 @@
 # Ausrollen von EduKSX-Registry
 
-Gleiches Muster wie EduKSX-Glossary: GitHub baut ein Image (`ghcr.io/markuskeller8200/eduksx-registry`), der Workflow
-**deploy** meldet sich per SSH als Benutzer `deploy` auf dem Server an und darf dort nur
-`/usr/local/bin/registry-deploy` ausführen ([docker/server/registry-deploy.sh](docker/server/registry-deploy.sh)):
-compose-Dateien übernehmen, Image holen, starten, `/up` prüfen, bei Fehler zurück auf das vorherige Image.
+GitHub baut ein Image (`ghcr.io/markuskeller8200/eduksx-registry`), die Server holen es selbst. Aus GitHub meldet sich
+kein Workflow mehr per SSH auf einem Server an (#426).
 
 | Umgebung | Server | Adresse | Wann | Daten |
 |---|---|---|---|---|
-| dev | Hostinger-VPS (neben Glossary und Intranet, Traefik) | `registry-dev.markussx.ch` | jeder Merge auf `main`; Feature-Branch von Hand (Actions → image → Run workflow) | **nur erfundene Testdaten** (DB B12), kein echter Mailversand |
+| dev | Hostinger-VPS (neben Glossary und Intranet, Traefik, Komodo) | `registry-dev.markussx.ch` | jeder Merge auf `main`: Komodo holt das Image-Tag `:main` alle 10 Minuten selbst; andere Branches zeigt dev nicht | **nur erfundene Testdaten** (DB B12), kein echter Mailversand |
 | test | eduksx-test-01 (Repo MarKusSX-Operation, Stack `eduksx-test/registry`, Caddy, Komodo) | `registry-test.eduksx.ch` | Image-Tag `:test`, gesetzt per Actions → test-freigeben → Run workflow (Standard `main`); Komodo holt es selbst | **nur erfundene Testdaten**, kein echter Mailversand |
 | prod | noch offen (Schweiz, ohne Cloudflare-Proxy; KONZEPT-UEBERTRITT §6) | – | – | erst nach Freigabe Datenschutz |
 | weitere Schule | eigene Instanz, auch auf demselben Server (`REGISTRY_INSTANCE`, eigener Ordner und Schlüssel) | Domain der Schule | von Hand mit eigenem Schlüssel | eigene DB, eigener `APP_KEY`, eigene Sicherung |
@@ -20,62 +18,22 @@ Weitere Schulen («eine Schule, eine Instanz», #126): Anleitung [docs/BETRIEB-S
 [docker/schule.env.example](docker/schule.env.example) (Sek-Formular aus, Rückseite an). dev bleibt unverändert:
 ohne `REGISTRY_INSTANCE` heissen Projekt, Volume und Traefik-Router wie bisher `registry`.
 
-## Einmalig auf dem Server (hPanel → VPS → Browser-Terminal, als root)
+## dev (Komodo)
 
-Der Benutzer `deploy` besteht bereits (Glossary). Für Registry kommt ein eigener Schlüssel dazu.
+1. Ein Merge auf `main` startet den Workflow **image**: Er wartet auf die grüne CI, baut das Image und setzt `:main`. Reine
+   Doku-Änderungen bauen kein Image.
+2. Komodo prüft alle 10 Minuten, ob `:main` neu ist, holt es, startet die Container und prüft die Anwendung. Scheitert die
+   Prüfung, läuft wieder das vorherige Image.
+3. Kontrolle: `https://registry-dev.markussx.ch/version.json` nennt unter `build` den Commit, `/up` antwortet. Zustand und
+   Protokoll des Ausrollens stehen in Komodo beim Stack.
 
-```bash
-# 1. Ordner und Umgebung
-install -d -m 750 -o deploy -g deploy /docker/registry
-cat > /docker/registry/.env <<'ENV'
-COMPOSE_FILE=compose.yaml:compose.traefik.yaml
-REGISTRY_HOST=registry-dev.markussx.ch
-APP_ENV=staging
-APP_DEBUG=false
-LOG_LEVEL=info
-MAIL_MAILER=log
-MAIL_LOG_CHANNEL=stderr
-EDUKSX_MAIL_ENVIRONMENT=true
-EDUKSX_AUTH_LOCAL=true
-ENV
-chown deploy:deploy /docker/registry/.env && chmod 600 /docker/registry/.env
+Einen Feature-Branch auf dev anschauen geht nicht mehr. Dafür gibt es den lokalen Container (`docker/compose.lokal.yaml`,
+README). Der Stack, seine Umgebung (`/docker/registry/.env`) und Zugänge gehören zur Betriebsplattform (MarKusSX-Operation).
 
-# 2. Erzwungener Befehl
-curl -fsSL https://raw.githubusercontent.com/MarkusKeller8200/EduKSX-Registry/main/docker/server/registry-deploy.sh \
-  -o /tmp/registry-deploy.sh
-less /tmp/registry-deploy.sh                       # kurz ansehen
-install -m 755 -o root -g root /tmp/registry-deploy.sh /usr/local/bin/registry-deploy
+DNS: `A registry-dev → 76.13.156.138` (gleiche IP wie glossary-dev), **nur DNS** (graue Wolke, kein Cloudflare-Proxy).
 
-# 3. Schlüssel nur für Registry, darf nur registry-deploy ausführen
-ssh-keygen -t ed25519 -N "" -C "github-deploy-registry-deploy" -f /root/registry-deploy-neu
-printf 'command="/usr/local/bin/registry-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty %s\n' \
-  "$(cat /root/registry-deploy-neu.pub)" >> /home/deploy/.ssh/authorized_keys
-cat /root/registry-deploy-neu                      # → Secret VPS_SSH_KEY (ganzer Inhalt)
-```
-
-## DNS (markussx.ch)
-
-`A registry-dev → 76.13.156.138` (gleiche IP wie glossary-dev), **nur DNS** (graue Wolke, kein Cloudflare-Proxy).
-
-## GitHub (EduKSX-Registry)
-
-| Wo | Eintrag |
-|---|---|
-| Settings → Environments → **New environment** `dev` → Secrets | `VPS_SSH_KEY` = Inhalt von `/root/registry-deploy-neu`; `VPS_KNOWN_HOSTS` = gleicher Wert wie im Glossary (sonst `ssh-keyscan -t ed25519 76.13.156.138`) |
-| Environment **dev** → Variables | `VPS_HOST=76.13.156.138`, `VPS_USER=deploy`, `REGISTRY_HOST=registry-dev.markussx.ch` |
-| Settings → Secrets and variables → Actions → **Variables** (Repository) | `DEPLOY_ENABLED=true` |
-
-## Erstes Ausrollen
-
-1. Actions → **image** → Run workflow (Branch `main` oder ein Feature-Branch). Baut, prüft und rollt aus.
-2. Nach dem ersten Lauf ist das Paket privat: GitHub → Profil → Packages → `eduksx-registry` → Package settings →
-   Change visibility → **Public** (der Server holt ohne Anmeldung). Danach Actions → **deploy** → Run workflow mit dem Tag
-   aus der Zusammenfassung von **image**.
-3. Prüfen: `https://registry-dev.markussx.ch/up` antwortet.
-4. Erstes Verwaltungskonto (sobald Etappe 1 auf dev läuft), im Browser-Terminal:
-   `cd /docker/registry && docker compose exec app php artisan registry:konto-anlegen` (Name und E-Mail erfunden
-   bzw. dienstlich, TOTP beim ersten Login einrichten).
-5. Aufräumen: `shred -u /root/registry-deploy-neu` (privater Schlüssel nur noch in GitHub).
+Erstes Verwaltungskonto auf einer neuen Instanz, im Terminal des Servers: `cd /docker/registry && docker compose exec app
+php artisan registry:konto-anlegen` (Name und E-Mail erfunden bzw. dienstlich, TOTP beim ersten Login einrichten).
 
 Dienste: `app` (Web), `worker` (verschickt Mails aus der Warteschlange), `scheduler` (Aufräumen). `APP_KEY` und auf dev
 auch `REGISTRY_SPECIAL_NEEDS_KEY` (Rückseite) und `REGISTRY_SPECIAL_DETAILS_KEY` (besondere Angaben der
@@ -142,7 +100,7 @@ auf eduksx-test-01 und in Produktion setzen `APP_STUFE` im Repo MarKusSX-Operati
 
 Die Basis-Images im `Dockerfile` sind per Digest festgelegt; neue Stände schlägt Dependabot wöchentlich als Pull Request
 vor. Die CI im Pull Request baut kein Image. Darum vor dem Merge den Workflow **image** von Hand auf dem Branch des
-Pull Requests starten, «deploy» abwählen und den grünen Lauf abwarten.
+Pull Requests starten und den grünen Lauf abwarten.
 
 ## Signatur prüfen (#332)
 
@@ -158,7 +116,7 @@ gh attestation verify oci://ghcr.io/markuskeller8200/eduksx-registry@sha256:<dig
 ```
 
 Die Identität ist bewusst eng gefasst: nur der Workflow `image` auf `main`. Images von einem anderen Branch (von Hand
-gebaut, nur für dev) bestehen diese Prüfung nicht. Für die Prüfung eine aktuelle cosign-Version verwenden; signiert
+gebaut) bestehen diese Prüfung nicht. Für die Prüfung eine aktuelle cosign-Version verwenden; signiert
 wird mit der Version aus `cosign-installer` v4.
 
 Die Signatur steht im öffentlichen Sigstore-Protokoll (Rekor) mit Repository, Workflow, Branch und Commit – keine
@@ -771,7 +729,7 @@ grep -q 'compose.postgres.yaml' .env || { grep -q '^COMPOSE_FILE=' .env \
   || echo 'COMPOSE_FILE=compose.yaml:compose.traefik.yaml:compose.postgres.yaml' >> .env; }
 ```
 
-Danach wie gewohnt ausrollen (Workflow **deploy** bzw. `registry-deploy dateien` und `ausrollen`). Der Container `app`
+Danach ausrollen (`registry-deploy dateien` und `ausrollen`, `docs/BETRIEB-SCHULE.md` § 5). Der Container `app`
 wartet auf die Datenbank und führt die Migrationen aus. Prüfen: `docker compose ps` zeigt `db` als «healthy»,
 `https://<adresse>/health` meldet `database` und `migrations` als `ok`, Administration › Entwickler › Umgebung zeigt
 `DB_CONNECTION=pgsql`.

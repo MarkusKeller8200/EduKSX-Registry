@@ -1,6 +1,6 @@
 #!/bin/sh
-# Erzwungener Befehl für den Deploy-Schlüssel von EduKSX-Registry (Muster wie EduKSX-Glossary).
-# Der Schlüssel in GitHub kann damit nur diese Befehle ausführen – keine Shell, kein Bauen, kein anderes Image.
+# Erzwungener Befehl für den Deploy-Schlüssel einer weiteren Schule (docs/BETRIEB-SCHULE.md §5). dev und test nutzen ihn
+# nicht mehr: Dort holt Komodo das Image selbst (#426). Der Schlüssel kann damit nur diese Befehle ausführen – keine Shell, kein Bauen, kein anderes Image.
 #
 # Einrichtung (einmalig als root, Anleitung in DEPLOY.md):
 #   install -m 755 -o root -g root registry-deploy.sh /usr/local/bin/registry-deploy

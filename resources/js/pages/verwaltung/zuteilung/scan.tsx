@@ -36,6 +36,7 @@ type Entry = {
         | 'ready'
         | 'confirmed'
         | 'scan_missing'
+        | 'paper_only'
         | 'stale'
         | 'not_confirmable'
         | 'no_right'
@@ -112,10 +113,13 @@ export default function ScanImport({
     const byNumber = new Map(pages.map((p) => [p.page, p]));
     const loaded = pages.length > 0;
     const assigned = entries.filter((e) =>
-        ['ready', 'scan_missing', 'confirmed'].includes(e.status),
+        ['ready', 'scan_missing', 'paper_only', 'confirmed'].includes(e.status),
     );
     const problems = entries.filter(
-        (e) => !['ready', 'scan_missing', 'confirmed'].includes(e.status),
+        (e) =>
+            !['ready', 'scan_missing', 'paper_only', 'confirmed'].includes(
+                e.status,
+            ),
     );
     const known = new Set(entries.flatMap((e) => e.pages));
     const withoutCode = pages.filter((p) => !known.has(p.page) && !p.code);

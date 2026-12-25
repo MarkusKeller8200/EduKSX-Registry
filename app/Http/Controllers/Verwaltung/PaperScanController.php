@@ -75,6 +75,7 @@ class PaperScanController extends Controller
         'ready' => 'bereit',
         'confirmed' => 'abgelegt',
         'scan_missing' => 'Papier bestätigt, Scan fehlt',
+        'paper_only' => 'Papier bestätigt, Scan nicht gespeichert (altes Blatt)',
         'stale' => 'älterer Stand',
         'not_confirmable' => 'noch nicht abgeschlossen',
         'no_right' => 'kein Recht',
@@ -218,6 +219,12 @@ class PaperScanController extends Controller
         } catch (HttpExceptionInterface) {
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
+        // altes Blatt, auf dem die AHV-Nummer stehen kann: Das Papier zählt, der Scan wird nicht gespeichert (#520, Auflage 1530)
+        if ($row->may_show_social_security_number) {
+            $this->update($request, $index, 'paper_only');
+
+            return redirect()->route('verwaltung.zuteilung.scan');
+        }
         // Bestätigung und Ablage sind getrennt: scheitert die Ablage, bleibt der Eintrag «Papier bestätigt, Scan fehlt»
         try {
             $scans->store($student->refresh(), $row, $jpegs, $user);
@@ -287,6 +294,9 @@ class PaperScanController extends Controller
         }
         if (PaperConfirmation::confirmedOn($row->student, $row->document) === null) {
             return 'ready';
+        }
+        if ($row->may_show_social_security_number) {
+            return 'paper_only';
         }
 
         return PaperScans::exists($row->transition_student_id, $row->document) ? 'confirmed' : 'scan_missing';

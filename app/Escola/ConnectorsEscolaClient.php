@@ -2,6 +2,7 @@
 
 namespace App\Escola;
 
+use App\Support\ConnectorsResponse;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -11,11 +12,12 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Treiber «connectors»: Escola-API in EduKSX-Connectors (`apis/escola`, Vertrag in deren README): Anmeldung
- * POST /auth/login {benutzername, passwort} → {status, session, methoden}, /auth/2fa/methode, /auth/2fa {code},
- * /auth/2fa/erneut, /auth/logout (Kopf X-Escola-Session); GET /schueler?ohne_klasse=true, GET /schueler/{id};
- * Dokumente GET /schueler/{id}/dokumente[?ordner_id=], POST /schueler/{id}/dokumente/{ordner}?dateiname=…&probelauf=…
- * (Rohdaten), DELETE /schueler/{id}/dokumente/{datei}?probelauf=false. Schlüssel im Kopf X-API-Key.
+ * Treiber «connectors»: Escola-API in EduKSX-Connectors (`apis/escola`, Vertrag 2.0, Pfade englisch unter /api/v1, Felder wie
+ * bisher): Anmeldung POST /api/v1/auth/login {benutzername, passwort} → {status, session, methoden}, …/auth/2fa/method,
+ * …/auth/2fa {code}, …/auth/2fa/resend, …/auth/logout (Kopf X-Escola-Session); GET /api/v1/students?ohne_klasse=true,
+ * GET …/students/{id}; Dokumente GET …/students/{id}/documents[?ordner_id=],
+ * POST …/students/{id}/documents/{ordner}?dateiname=…&probelauf=… (Rohdaten),
+ * DELETE …/students/{id}/documents/{datei}?probelauf=false. Schlüssel im Kopf X-API-Key.
  *
  * Allowlist vor jedem Aufruf mit Schüler-ID (Auflage 150). Keine Rohantworten, Tokens oder Namen in Ausnahmen
  * (Auflage 165): Fehler werden auf feste Codes abgebildet, die HTTP-Ausnahmen von Laravel werden nicht verwendet.
@@ -42,7 +44,7 @@ final class ConnectorsEscolaClient implements EscolaClient
 
     public function login(string $username, string $password): EscolaLogin
     {
-        $response = $this->call(null, fn (PendingRequest $http): Response => $http->post('/auth/login', [
+        $response = $this->call(null, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/login', [
             'benutzername' => $username,
             'passwort' => $password,
         ]));
@@ -69,7 +71,7 @@ final class ConnectorsEscolaClient implements EscolaClient
         if (preg_match(self::METHOD_PATTERN, $method) !== 1) {
             throw new EscolaException('invalid_request');
         }
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/auth/2fa/methode', ['methode' => $method]));
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/2fa/method', ['methode' => $method]));
         if ($response->status() !== 200) {
             throw $response->status() === 401 ? new EscolaException('code_invalid') : EscolaException::fromStatus($response->status());
         }
@@ -77,7 +79,7 @@ final class ConnectorsEscolaClient implements EscolaClient
 
     public function verifyCode(string $token, string $code): bool
     {
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/auth/2fa', ['code' => $code]));
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/2fa', ['code' => $code]));
         if ($response->status() === 401) {
             throw new EscolaException('code_invalid');
         }
@@ -90,7 +92,7 @@ final class ConnectorsEscolaClient implements EscolaClient
 
     public function resendCode(string $token): void
     {
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/auth/2fa/erneut'));
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/2fa/resend'));
         if ($response->status() !== 200) {
             throw $response->status() === 401 ? new EscolaException('code_invalid') : EscolaException::fromStatus($response->status());
         }
@@ -99,7 +101,7 @@ final class ConnectorsEscolaClient implements EscolaClient
     public function logout(string $token): void
     {
         try {
-            $this->call($token, fn (PendingRequest $http): Response => $http->post('/auth/logout'));
+            $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/logout'));
         } catch (Throwable) {
             // Abmelden ist Aufräumen: Fehler (nicht erreichbar, schon abgemeldet) ändern nichts am Ablauf
         }
@@ -113,7 +115,7 @@ final class ConnectorsEscolaClient implements EscolaClient
         }
         // Die Connectors-Escola-API kennt keinen Namensfilter: ganze Liste laden, hier filtern, nichts speichern
         // (Register Auflage 158; Namensfilter als Issue in EduKSX-Connectors, #45)
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/schueler', ['ohne_klasse' => 'true']));
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/api/v1/students', ['ohne_klasse' => 'true']));
         if ($response->status() !== 200) {
             throw EscolaException::fromStatus($response->status());
         }
@@ -143,7 +145,7 @@ final class ConnectorsEscolaClient implements EscolaClient
     public function student(string $token, int $studentId): EscolaStudent
     {
         $id = $this->allowlist->assert($studentId);
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/schueler/'.$id, ['abschnitte' => 'name,personalien']));
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/api/v1/students/'.$id, ['abschnitte' => 'name,personalien']));
         if ($response->status() !== 200) {
             throw EscolaException::fromStatus($response->status());
         }
@@ -160,7 +162,7 @@ final class ConnectorsEscolaClient implements EscolaClient
     {
         $id = $this->allowlist->assert($studentId);
         $query = $folderId !== null ? ['ordner_id' => $folderId] : [];
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/schueler/'.$id.'/dokumente', $query));
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->get('/api/v1/students/'.$id.'/documents', $query));
         if ($response->status() !== 200) {
             throw EscolaException::fromStatus($response->status());
         }
@@ -205,7 +207,7 @@ final class ConnectorsEscolaClient implements EscolaClient
         $query = http_build_query(['dateiname' => $fileName, 'probelauf' => $dryRun ? 'true' : 'false']);
         $response = $this->call($token, fn (PendingRequest $http): Response => $http
             ->withBody($pdf, 'application/pdf')
-            ->post('/schueler/'.$id.'/dokumente/'.$folderId.'?'.$query));
+            ->post('/api/v1/students/'.$id.'/documents/'.$folderId.'?'.$query));
         if ($response->status() !== 200) {
             throw EscolaException::fromStatus($response->status());
         }
@@ -223,9 +225,16 @@ final class ConnectorsEscolaClient implements EscolaClient
     public function delete(string $token, int $studentId, int $fileId): void
     {
         $id = $this->allowlist->assert($studentId);
-        $response = $this->call($token, fn (PendingRequest $http): Response => $http->delete('/schueler/'.$id.'/dokumente/'.$fileId.'?probelauf=false'));
-        if ($response->status() !== 200 && $response->status() !== 404) {
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->delete('/api/v1/students/'.$id.'/documents/'.$fileId.'?probelauf=false'));
+        if ($response->status() === 404) {
+            return;
+        }
+        if ($response->status() !== 200) {
             throw EscolaException::fromStatus($response->status());
+        }
+        // gelöscht nur mit ausdrücklicher Bestätigung (Auflage 1561)
+        if ($response->json('geloescht') !== true) {
+            throw new EscolaException('invalid_response');
         }
     }
 
@@ -243,7 +252,7 @@ final class ConnectorsEscolaClient implements EscolaClient
             $headers['X-Escola-Session'] = $token;
         }
         try {
-            return $request(Http::baseUrl($this->baseUrl)
+            $response = $request(Http::baseUrl($this->baseUrl)
                 ->withHeaders($headers)
                 ->acceptJson()
                 ->connectTimeout(10)
@@ -251,6 +260,12 @@ final class ConnectorsEscolaClient implements EscolaClient
         } catch (ConnectionException) {
             throw new EscolaException('unreachable');
         }
+        // Pfad fehlt beim Connector: nie als «nicht gefunden» (= gelöscht) werten
+        if (ConnectorsResponse::routeMissing($response)) {
+            throw new EscolaException('provider_error');
+        }
+
+        return $response;
     }
 
     /**

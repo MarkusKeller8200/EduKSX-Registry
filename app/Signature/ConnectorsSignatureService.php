@@ -2,15 +2,17 @@
 
 namespace App\Signature;
 
+use App\Support\ConnectorsResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Treiber «connectors»: Deepsign-API in EduKSX-Connectors (`apis/deepsign`, Vertrag in deren README):
- * POST /dokumente (multipart datei + auftrag), GET /dokumente/{id}, GET /dokumente/{id}/signiert (X-Sha256),
- * POST /dokumente/{id}/zurueckziehen, DELETE /dokumente/{id}; Schlüssel im Kopf X-API-Key; schreibende Aufrufe mit
+ * Treiber «connectors»: Deepsign-API in EduKSX-Connectors (`apis/deepsign`, Vertrag 2.0, Pfade
+ * englisch unter /api/v1, Felder wie bisher): POST /api/v1/documents (multipart datei + auftrag),
+ * GET …/documents/{id}, GET …/documents/{id}/signed (X-Sha256), POST …/documents/{id}/withdraw,
+ * DELETE …/documents/{id}; Schlüssel im Kopf X-API-Key; schreibende Aufrufe mit
  * ?probelauf=true, solange registry.signature.dry_run gilt (Vorgabe ausserhalb Produktion).
  *
  * Positionen: FormPdf rechnet in Millimetern ab der linken oberen Ecke; Deepsign erwartet nach Annahme PDF-Punkte
@@ -72,7 +74,7 @@ final class ConnectorsSignatureService implements SignatureService
         }
         $response = $this->call(fn (PendingRequest $http): Response => $http
             ->attach('datei', $document->pdf, 'dokument.pdf', ['Content-Type' => 'application/pdf'])
-            ->post($this->write('/dokumente'), ['auftrag' => (string) json_encode($order, JSON_UNESCAPED_UNICODE)]));
+            ->post($this->write('/api/v1/documents'), ['auftrag' => (string) json_encode($order, JSON_UNESCAPED_UNICODE)]));
         if ($response->status() === 200 && $response->json('probelauf') === true) {
             throw new SignatureException('dry_run');
         }
@@ -97,7 +99,7 @@ final class ConnectorsSignatureService implements SignatureService
 
     public function status(string $documentId): RemoteStatus
     {
-        $response = $this->call(fn (PendingRequest $http): Response => $http->get('/dokumente/'.self::id($documentId)));
+        $response = $this->call(fn (PendingRequest $http): Response => $http->get('/api/v1/documents/'.self::id($documentId)));
         if ($response->status() !== 200) {
             throw SignatureException::fromStatus($response->status());
         }
@@ -118,7 +120,7 @@ final class ConnectorsSignatureService implements SignatureService
 
     public function download(string $documentId): string
     {
-        $response = $this->call(fn (PendingRequest $http): Response => $http->accept('application/pdf')->get('/dokumente/'.self::id($documentId).'/signiert'));
+        $response = $this->call(fn (PendingRequest $http): Response => $http->accept('application/pdf')->get('/api/v1/documents/'.self::id($documentId).'/signed'));
         if ($response->status() !== 200) {
             throw SignatureException::fromStatus($response->status());
         }
@@ -133,7 +135,7 @@ final class ConnectorsSignatureService implements SignatureService
 
     public function withdraw(string $documentId): void
     {
-        $response = $this->call(fn (PendingRequest $http): Response => $http->post($this->write('/dokumente/'.self::id($documentId).'/zurueckziehen')));
+        $response = $this->call(fn (PendingRequest $http): Response => $http->post($this->write('/api/v1/documents/'.self::id($documentId).'/withdraw')));
         if ($response->status() !== 200) {
             throw SignatureException::fromStatus($response->status());
         }
@@ -141,9 +143,19 @@ final class ConnectorsSignatureService implements SignatureService
 
     public function delete(string $documentId): void
     {
-        $response = $this->call(fn (PendingRequest $http): Response => $http->delete($this->write('/dokumente/'.self::id($documentId))));
-        if ($response->status() !== 200 && $response->status() !== 404) {
+        $response = $this->call(fn (PendingRequest $http): Response => $http->delete($this->write('/api/v1/documents/'.self::id($documentId))));
+        if ($response->status() === 404) {
+            return;
+        }
+        if ($response->status() !== 200) {
             throw SignatureException::fromStatus($response->status());
+        }
+        // gelöscht nur mit ausdrücklicher Bestätigung, nie im Probelauf (Auflage 1561)
+        if ($response->json('probelauf') === true) {
+            throw new SignatureException('dry_run');
+        }
+        if ($response->json('geloescht') !== true) {
+            throw new SignatureException('invalid_response');
         }
     }
 
@@ -154,7 +166,7 @@ final class ConnectorsSignatureService implements SignatureService
             throw new SignatureException('not_configured');
         }
         try {
-            return $request(Http::baseUrl($this->baseUrl)
+            $response = $request(Http::baseUrl($this->baseUrl)
                 ->withHeaders(['X-API-Key' => $this->apiKey])
                 ->acceptJson()
                 ->connectTimeout(10)
@@ -162,6 +174,12 @@ final class ConnectorsSignatureService implements SignatureService
         } catch (ConnectionException) {
             throw new SignatureException('unreachable');
         }
+        // Pfad fehlt beim Connector: nie als «nicht gefunden» (= gelöscht) werten
+        if (ConnectorsResponse::routeMissing($response)) {
+            throw new SignatureException('provider_error');
+        }
+
+        return $response;
     }
 
     private function write(string $path): string

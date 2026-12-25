@@ -597,13 +597,13 @@ final class EscolaTransferTest extends TestCase
     {
         $base = 'https://connectors.example/escola';
         Http::fake([
-            $base.'/auth/login' => Http::response(['status' => '2fa_erforderlich', 'session' => 'sitzungstoken-erfunden-123', 'methoden' => [['method' => 'sms', 'label' => 'SMS an 079 000 00 01', 'maskedPhoneNumber' => '079 *** ** 01']]]),
-            $base.'/auth/2fa' => Http::response(['status' => 'angemeldet', 'session' => 'sitzungstoken-erfunden-123']),
-            $base.'/schueler/650/dokumente?ordner_id=64' => Http::response(['id' => 64, 'name' => 'Übertritt', 'pfad' => ['Schüler:innen-Dokumente', 'Übertritt'], 'sichtbar_eltern' => false, 'sichtbar_schueler' => false, 'unterordner' => [], 'dateien' => [['folderFileId' => 1, 'name' => 'Alt', 'extension' => 'pdf']]]),
-            $base.'/schueler/650/dokumente/64*' => Http::response(['person_id' => 650, 'ordner_id' => 64, 'ordner' => 'Schüler:innen-Dokumente / Übertritt', 'datei' => 'Uebertritt-Formular-signiert.pdf', 'groesse' => 8, 'probelauf' => false, 'datei_id' => 7001]),
-            $base.'/schueler/650/dokumente/7001*' => Http::response(['geloescht' => true]),
-            $base.'/schueler/650*' => Http::response(['detail' => 'Interner Fehler mit Rohtext Bärtschi'], 500),
-            $base.'/auth/logout' => Http::response(['status' => 'abgemeldet']),
+            $base.'/api/v1/auth/login' => Http::response(['status' => '2fa_erforderlich', 'session' => 'sitzungstoken-erfunden-123', 'methoden' => [['method' => 'sms', 'label' => 'SMS an 079 000 00 01', 'maskedPhoneNumber' => '079 *** ** 01']]]),
+            $base.'/api/v1/auth/2fa' => Http::response(['status' => 'angemeldet', 'session' => 'sitzungstoken-erfunden-123']),
+            $base.'/api/v1/students/650/documents?ordner_id=64' => Http::response(['id' => 64, 'name' => 'Übertritt', 'pfad' => ['Schüler:innen-Dokumente', 'Übertritt'], 'sichtbar_eltern' => false, 'sichtbar_schueler' => false, 'unterordner' => [], 'dateien' => [['folderFileId' => 1, 'name' => 'Alt', 'extension' => 'pdf']]]),
+            $base.'/api/v1/students/650/documents/64*' => Http::response(['person_id' => 650, 'ordner_id' => 64, 'ordner' => 'Schüler:innen-Dokumente / Übertritt', 'datei' => 'Uebertritt-Formular-signiert.pdf', 'groesse' => 8, 'probelauf' => false, 'datei_id' => 7001]),
+            $base.'/api/v1/students/650/documents/7001*' => Http::response(['geloescht' => true]),
+            $base.'/api/v1/students/650*' => Http::response(['detail' => 'Interner Fehler mit Rohtext Bärtschi'], 500),
+            $base.'/api/v1/auth/logout' => Http::response(['status' => 'abgemeldet']),
         ]);
         $driver = new ConnectorsEscolaClient($base, 'test-api-key', new EscolaAllowlist([650], true));
 
@@ -627,15 +627,15 @@ final class EscolaTransferTest extends TestCase
         }
         $driver->logout($login->token);
 
-        Http::assertSent(fn (HttpRequest $r): bool => $r->url() === $base.'/auth/login'
+        Http::assertSent(fn (HttpRequest $r): bool => $r->url() === $base.'/api/v1/auth/login'
             && $r['benutzername'] === 'verwaltung.test' && $r['passwort'] === self::PASSWORD
             && $r->hasHeader('X-API-Key', 'test-api-key') && ! $r->hasHeader('X-Escola-Session'));
-        Http::assertSent(fn (HttpRequest $r): bool => str_starts_with($r->url(), $base.'/schueler/650/dokumente/64?')
+        Http::assertSent(fn (HttpRequest $r): bool => str_starts_with($r->url(), $base.'/api/v1/students/650/documents/64?')
             && str_contains($r->url(), 'probelauf=false') && str_contains($r->url(), 'dateiname=Uebertritt-Formular-signiert.pdf')
             && $r->method() === 'POST' && $r->body() === '%PDF-1.4' && $r->hasHeader('Content-Type', 'application/pdf')
             && $r->hasHeader('X-Escola-Session', 'sitzungstoken-erfunden-123'));
-        Http::assertSent(fn (HttpRequest $r): bool => $r->method() === 'DELETE' && $r->url() === $base.'/schueler/650/dokumente/7001?probelauf=false');
-        Http::assertSent(fn (HttpRequest $r): bool => $r->url() === $base.'/auth/logout' && $r->hasHeader('X-Escola-Session', 'sitzungstoken-erfunden-123'));
+        Http::assertSent(fn (HttpRequest $r): bool => $r->method() === 'DELETE' && $r->url() === $base.'/api/v1/students/650/documents/7001?probelauf=false');
+        Http::assertSent(fn (HttpRequest $r): bool => $r->url() === $base.'/api/v1/auth/logout' && $r->hasHeader('X-Escola-Session', 'sitzungstoken-erfunden-123'));
 
         // ohne Adresse oder Schlüssel kein Aufruf
         try {
@@ -644,6 +644,77 @@ final class EscolaTransferTest extends TestCase
         } catch (EscolaException $e) {
             $this->assertSame('not_configured', $e->code());
         }
+    }
+
+    /** Vertrag 2.0 der Connectors (#371): jeder Aufruf geht an den englischen Pfad unter /api/v1. */
+    public function test_connectors_treiber_pfade_vertrag_2(): void
+    {
+        $base = 'https://connectors.example/escola';
+        $token = 'sitzungstoken-erfunden-123';
+        $sent = [];
+        Http::fake(function (HttpRequest $r) use (&$sent, $base, $token) {
+            $path = substr($r->url(), strlen($base));
+            $sent[] = $r->method().' '.$path;
+
+            return Http::response(match (true) {
+                str_starts_with($path, '/api/v1/auth/') => ['status' => 'angemeldet', 'session' => $token],
+                $path === '/api/v1/students?ohne_klasse=true' => [['id' => 650, 'nachname' => 'Muster', 'vorname' => 'Kim', 'klasse' => null]],
+                str_starts_with($path, '/api/v1/students/650/documents/7001?') => ['geloescht' => true],
+                str_starts_with($path, '/api/v1/students/650/documents/64?') => ['person_id' => 650, 'ordner_id' => 64, 'probelauf' => true],
+                str_starts_with($path, '/api/v1/students/650/documents') => ['id' => 1, 'name' => 'Dokumente', 'unterordner' => [], 'dateien' => []],
+                default => ['id' => 650, 'felder' => ['name' => 'Muster', 'vorname' => 'Kim', 'geburtstag' => '01.02.2014']],
+            });
+        });
+        $driver = new ConnectorsEscolaClient($base, 'test-api-key', new EscolaAllowlist([650], true));
+
+        $driver->login('verwaltung.test', self::PASSWORD);
+        $driver->chooseMethod($token, 'sms');
+        $driver->resendCode($token);
+        $driver->verifyCode($token, '123456');
+        $this->assertCount(1, $driver->searchStudents($token, 'Muster'));
+        $this->assertSame('2014-02-01', $driver->student($token, 650)->bornOn);
+        $driver->folder($token, 650);
+        $driver->folder($token, 650, 64);
+        $driver->upload($token, 650, 64, 'a.pdf', '%PDF-1.4', true);
+        $driver->delete($token, 650, 7001);
+        $driver->logout($token);
+
+        $this->assertSame([
+            'POST /api/v1/auth/login',
+            'POST /api/v1/auth/2fa/method',
+            'POST /api/v1/auth/2fa/resend',
+            'POST /api/v1/auth/2fa',
+            'GET /api/v1/students?ohne_klasse=true',
+            'GET /api/v1/students/650?abschnitte=name%2Cpersonalien',
+            'GET /api/v1/students/650/documents',
+            'GET /api/v1/students/650/documents?ordner_id=64',
+            'POST /api/v1/students/650/documents/64?dateiname=a.pdf&probelauf=true',
+            'DELETE /api/v1/students/650/documents/7001?probelauf=false',
+            'POST /api/v1/auth/logout',
+        ], $sent);
+    }
+
+    /** #371, Auflage 1561: Ohne Bestätigung oder bei fehlendem Pfad (alter Connector-Server, Proxy) gilt die Datei nicht als gelöscht. */
+    public function test_connectors_treiber_geloescht_nur_mit_bestaetigung(): void
+    {
+        $base = 'https://connectors.example/escola';
+        Http::fake([
+            $base.'/api/v1/students/650/documents/1?*' => Http::response(['detail' => 'Not Found'], 404),
+            $base.'/api/v1/students/650/documents/2?*' => Http::response('<h1>404</h1>', 404),
+            $base.'/api/v1/students/650/documents/3?*' => Http::response(['detail' => 'Der Eintrag wurde nicht gefunden.'], 404),
+            $base.'/api/v1/students/650/documents/4?*' => Http::response('<h1>Wartung</h1>'),
+        ]);
+        $driver = new ConnectorsEscolaClient($base, 'test-api-key', new EscolaAllowlist([650], true));
+        foreach ([1 => 'provider_error', 2 => 'provider_error', 4 => 'invalid_response'] as $fileId => $code) {
+            try {
+                $driver->delete('sitzungstoken-erfunden-123', 650, $fileId);
+                $this->fail('Fehler erwartet');
+            } catch (EscolaException $e) {
+                $this->assertSame($code, $e->code());
+            }
+        }
+        $driver->delete('sitzungstoken-erfunden-123', 650, 3);
+        Http::assertSentCount(4);
     }
 
     /** Review PR #91: Doppelklick bzw. zweite Person – je Kind höchstens eine Übertragung gleichzeitig. */

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Aufrufe der Connectors nach Vertrag 2.0 (#371):** Escola und Deepsign laufen über die englischen Pfade unter `/api/v1/`; Felder und
+  Einstellungen bleiben gleich. Fehlt ein Pfad beim Connector-Server, meldet die Registry einen Fehler, statt ein Dokument als gelöscht zu
+  führen; als gelöscht gilt es nur mit ausdrücklicher Bestätigung, nie im Probelauf. Beide Bereiche sind ab Werk aus. Der Connector-Server muss beim Einschalten den Vertrag 2.0 haben ([DEPLOY.md](DEPLOY.md)). Auflage 1561.
 - **Entwicklermodus (#537, KONZEPT-ADMIN AD34):** Auf dev und test zeigt die Suche (`Ctrl+K`) mit «UI-Bausteine anzeigen oder ausblenden», welche
   gemeinsamen Bausteine eine Seite nutzt; eigene Bausteine der Registry sind gestrichelt. Neues Recht `system.develop`: heute für die
   Administration, im neuen Rollenmodell mit der eigenen Rolle `developer`. In Produktion und in der Demo hat es niemand. **Das Rechte-Manifest

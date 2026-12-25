@@ -612,39 +612,33 @@ export default function RoundShow({
                 {scheduleList.length === 0 ? (
                     <p className="text-sm">Noch keine Termine erfasst.</p>
                 ) : (
-                    <table className="w-full text-left text-sm">
-                        <caption className="sr-only">
+                    <Table scrollLabel="Termine chronologisch">
+                        <TableCaption className="sr-only">
                             Termine chronologisch
-                        </caption>
-                        <thead>
-                            <tr>
-                                <th scope="col" className="py-1 pr-4">
-                                    Datum
-                                </th>
-                                <th scope="col" className="py-1 pr-4">
-                                    Termin
-                                </th>
-                                <th scope="col" className="py-1">
-                                    Hinweis
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                        </TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Datum</TableHead>
+                                <TableHead>Termin</TableHead>
+                                <TableHead>Hinweis</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {scheduleList.map((e) => (
-                                <tr key={e.key} className="border-t">
-                                    <td className="py-1 pr-4 whitespace-nowrap">
+                                <TableRow key={e.key}>
+                                    <TableCell className="whitespace-nowrap">
                                         {formatDate(e.date)}
-                                    </td>
-                                    <td className="py-1 pr-4">{e.label}</td>
-                                    <td className="py-1">
+                                    </TableCell>
+                                    <TableCell>{e.label}</TableCell>
+                                    <TableCell>
                                         {e.warning
                                             ? `Achtung: ${e.warning}`
                                             : ''}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 )}
                 <div className="print:hidden">
                     <Button variant="outline" onClick={() => window.print()}>

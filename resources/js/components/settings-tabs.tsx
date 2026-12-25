@@ -41,7 +41,7 @@ export default function SettingsTabs() {
                                 className={cn(
                                     '-mb-px inline-block border-b-2 px-3 py-2',
                                     current
-                                        ? 'border-primary font-medium'
+                                        ? 'border-primary-mark font-medium'
                                         : 'border-transparent hover:border-border',
                                     FOCUS_RING,
                                 )}

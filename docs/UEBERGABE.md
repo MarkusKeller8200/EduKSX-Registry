@@ -2,7 +2,7 @@
 
 Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.12.0, `@eduksx/ui` 0.13.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.13.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -37,8 +37,9 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |
 | Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E4 offen), Pakete 1 bis 8. Pakete 1 bis 5 und die Sperre nach dem Zurückspielen einer Sicherung (1516, 1534–1536) im Test; Paket 6 ist vom Konzept her frei (EduKSX-Architektur #439, UT14, IA13), [Detailplan](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md) geprüft, Entscheide P1 bis P4 getroffen (25.12.2026; Leitung über Ident: Abschnitt 3a; Klärungen UT16 eingearbeitet, offen nur die Frist für die Rolle der Leitung (ZU PRÜFEN)), Auflagen 1537–1546; gebaut wird nach EduKSX-Ident #37; die Grenze für das Schuljahr beim Eröffnen (UT15) ist im Test; Gesamttest von 4 und 5, sobald EduKSX-Ident #37 den Endpunkt hat; 5 und 6 ändern das Manifest (Testumgebung nicht vor dem 30.12.2026, 18:42 Uhr). | In Arbeit |
-| Neue Anmeldung nach unvollständiger Abmeldung bei Ident (1501, EduKSX-Core #518) | Offen |
-| Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521) | Offen |
+| Umstieg auf Core 0.13.0-beta.1 (#529): «Rollen vergeben» bleibt zu, `assignable_roles` und `overview_roles` kommen erst ins Manifest, wenn EduKSX-Ident auf Core 0.13.0 läuft; danach die fertige 0.13.0. Merge erst nach der Freigabe des bisherigen Stands auf registry-test (ab 30.12.2026, 18:42 Uhr). `REGISTRY_…`-Schalter lesen `off` weiterhin als ein (#534). Rechteübersicht #530, Notfallkonten #531, Benutzerverwaltung #532 (`triage`) | Im Test |
+| Neue Anmeldung nach unvollständiger Abmeldung bei Ident (#533, 1501): Sitzungen nur mit `Federation::invalidate()` verwerfen (`SessionInvalidateTest`); nur mit Rollen aus Ident, Ablauf der Sitzung noch offen (1501, EduKSX-Core #538); mit echtem Ident nicht erprobt | Im Test |
+| Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521): mit Core 0.13.0-beta.1 (#529) | Im Test |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |
 | AHV-Nummer auf dem Unterschriftsblatt (#446): Blatt seit Auflage 1423 ohne Nummer; alte Scans und ihre Kopien nur mit dem Recht auf die AHV-Nummer | Im Test |
 | Alte Formular-Scans, die keine Rolle öffnen kann: löschen, ersetzen oder aufbewahren (#520, Auflage 1530) | Offen |

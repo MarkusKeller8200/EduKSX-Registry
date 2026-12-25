@@ -8,6 +8,7 @@ use App\Testing\TestMode;
 use App\Transition\Access\TransitionSession;
 use Closure;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,8 +34,7 @@ final class TestModeGuard
         $tester = $hasTester ? TestMode::tester($request) : null;
         if (($hasTester && ($tester === null || ! $persona)) || ($persona && ! $hasTester)) {
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Federation::invalidate($request->session());   // Vermerk bleibt: Ident fragt neu (#533)
 
             return $request->expectsJson() && ! $request->header('X-Inertia')
                 ? response()->json(['message' => 'Testmodus beendet. Bitte neu anmelden.'], 401)

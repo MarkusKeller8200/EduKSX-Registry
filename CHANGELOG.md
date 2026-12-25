@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
+  EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
+  `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für
+  Suchmaschinen gesperrt.
+- **Nach einer unvollständigen Abmeldung fragt EduKSX-Ident neu (#533, Auflage 1501):** War die Sitzung bei Ident nach dem Abmelden womöglich noch
+  offen, verlangt die nächste Anmeldung im selben Browser dort die Angaben neu, auch nach einer lokalen Anmeldung dazwischen, einer
+  abgebrochenen Anmeldung oder einem Wechsel in den Testmodus. Gilt nur mit Rollen aus Ident (`REGISTRY_IDENT_ROLES`, ab Werk aus).
 - **Fertige Core 0.12.0 übernommen (#432):** Statt der Vorabversion beta.12. Am Code geändert hat sich nur das Zurückspielen einer Sicherung über den
   Core, das in der Registry ausgeschaltet ist. Keine Migration, Rechte-Manifest unverändert.
 - **Grenzen für das Schuljahr beim Eröffnen (#510, KONZEPT-IDENT UT15):** Eine Einschulung lässt sich nur eröffnen, wenn ihr Schuljahr noch nicht

@@ -6,6 +6,7 @@ use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Models\User;
 use Closure;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,8 +22,7 @@ final class EnsureTwoFactorConfirmed
         $user = $request->user();
         if (! $user instanceof User || ! ($user->isIdentOnly() ? IdentRoles::session($request) : $user->hasTwoFactor()) || ! $user->mayEnter() || ! TwoFactor::proven($request)) {
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Federation::invalidate($request->session());   // Vermerk bleibt: Ident fragt neu (#533)
 
             return $request->expectsJson()
                 ? response()->json(['message' => 'Anmeldung mit zweitem Faktor nötig.'], 401)

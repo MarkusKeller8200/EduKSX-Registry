@@ -130,6 +130,55 @@ final class IdentLoginTest extends TestCase
         $this->get($target)->assertRedirect('/anmelden');
     }
 
+    /** Auflage 1501: Blieb die Sitzung bei Ident offen, verlangt die nächste Anmeldung dort die Angaben neu, auch nach einer lokalen dazwischen (#533). */
+    public function test_nach_offener_abmeldung_fragt_ident_neu(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent();
+        $this->post('/anmelden/code', ['code' => $this->code($user)]);
+        config(['eduksx.federation.providers.ident.kind' => 'ident']);   // wie mit eingeschaltetem Rollenmodell
+        $this->post('/abmelden')->assertRedirect(route('ident.signed-out'));
+
+        $remo = $this->person('remo@schule.example');
+        $this->post('/anmelden', ['email' => $remo->email, 'password' => UserFactory::PASSWORD]);
+        $this->post('/anmelden/code', ['code' => $this->code($remo)]);
+        $this->assertAuthenticatedAs($remo);
+        $this->post('/abmelden')->assertRedirect('/anmelden');
+        $this->assertGuest();
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {   // auch wenn die erste Anmeldung abgebrochen wird
+            $this->get('/anmelden/extern/ident')->assertRedirectContains('prompt=login');
+        }
+    }
+
+    /** Auflage 1501: Bei Ident angemeldet, hier aber mit einem anderen Konto weitergemacht. */
+    public function test_nach_abgebrochener_anmeldung_fragt_ident_neu(): void
+    {
+        $this->linkIdent($this->person());
+        $remo = $this->person('remo@schule.example');
+        $this->viaIdent()->assertRedirect('/anmelden/code');
+        config(['eduksx.federation.providers.ident.kind' => 'ident']);   // wie mit eingeschaltetem Rollenmodell
+
+        $this->post('/anmelden', ['email' => $remo->email, 'password' => UserFactory::PASSWORD]);
+        $this->post('/anmelden/code', ['code' => $this->code($remo)]);
+        $this->post('/abmelden')->assertRedirect('/anmelden');
+
+        $this->get('/anmelden/extern/ident')->assertRedirectContains('prompt=login');
+    }
+
+    public function test_ohne_offene_abmeldung_fragt_ident_nicht_neu(): void
+    {
+        $remo = $this->person('remo@schule.example');
+        $this->post('/anmelden', ['email' => $remo->email, 'password' => UserFactory::PASSWORD]);
+        $this->post('/anmelden/code', ['code' => $this->code($remo)]);
+        $this->post('/abmelden')->assertRedirect('/anmelden');
+
+        $location = (string) $this->get('/anmelden/extern/ident')->headers->get('Location');
+        $this->assertStringStartsWith(FakeIdent::ISSUER, $location);
+        $this->assertStringNotContainsString('prompt=login', $location);
+    }
+
     public function test_lokale_anmeldung_nach_offenem_ident_vergisst_ident(): void
     {
         $this->linkIdent($this->person());

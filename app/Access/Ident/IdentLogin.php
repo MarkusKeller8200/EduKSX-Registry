@@ -145,10 +145,14 @@ final class IdentLogin
 
     /**
      * Zustand einer Anmeldung mit Ident aus der Sitzung nehmen: vor jeder anderen Anmeldung, damit das Abmelden nicht zu
-     * Ident führt und eine offene Verknüpfung nicht im nächsten Konto landet.
+     * Ident führt und eine offene Verknüpfung nicht im nächsten Konto landet. Bei Ident bleibt die Person womöglich angemeldet:
+     * Mit Rollen aus Ident verlangt die nächste Anmeldung dort darum die Angaben neu (Auflage 1501).
      */
     public static function forget(Request $request): void
     {
+        if (self::session($request) && config('eduksx.federation.providers.'.self::PROVIDER.'.kind') === 'ident') {
+            $request->session()->put(Federation::SESSION_REAUTHENTICATE, self::PROVIDER);
+        }
         $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, FederatedSessions::SESSION, self::SESSION_PENDING]);
     }
 

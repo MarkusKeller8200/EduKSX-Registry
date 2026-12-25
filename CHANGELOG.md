@@ -16,10 +16,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bisher schalteten sie ein. Ein Tippfehler gilt wie die Vorgabe des Schalters; Probelauf von Deepsign, Testmodus und Demo bleiben dann zum Schutz ein.
   **Vor dem Update die `.env` prüfen:** `DEEPSIGN_PROBELAUF=off` sendet neu echt ([DEPLOY.md](DEPLOY.md)). Auflage 1549.
 - **Zwei Tabellen wie die übrigen (#504):** «Termine chronologisch» und «Fehlende Unterschriften je Klasse» nutzen die Tabelle aus `@eduksx/ui`.
-- **`@eduksx/ui` 0.15.0 und npm-Pakete übernommen:** Im Theme «EduKSX - Orange» sind Knöpfe und Abzeichen hell neu kräftiger orange (#FF8A00);
+- **`@eduksx/ui` 0.16.0 und npm-Pakete übernommen:** Im Theme «EduKSX - Orange» sind Knöpfe und Abzeichen hell neu kräftiger orange (#FF8A00);
   dünne Markierungen wie gewählte Reiter und Rahmen nutzen das neue Token `primary-mark` und bleiben gut sichtbar. Die Fusszeile erscheint im
   gemeinsamen, ruhigeren Stil; auf dem Handy öffnen ihre Links mit einem Knopf. Der Mail-Client kommt aus `@eduksx/ui/core`. Dazu Inertia 3.12, TypeScript 7.1 und
-  `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001.
+  `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001. Mit 0.16.0 bleibt die Schrift auf dem Hauptknopf beim Darüberfahren und Drücken gut
+  lesbar, lange Umschalter brechen auf dem Handy um und die Fusszeile passt dort in eine Zeile. Die neuen Stile «Campus» und «Bühne» stehen noch
+  nicht zur Wahl (#545).
 - **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
   EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
   `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für

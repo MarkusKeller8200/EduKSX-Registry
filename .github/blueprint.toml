@@ -308,6 +308,17 @@ basis = false
 images = [{ name = "web", dockerfile = "Dockerfile", kontext = "." }]
 signieren = true                  # cosign-Signatur und Herkunftsnachweis bei jedem Push (nicht bei Pull Requests)
 
+[lokal]
+# Auf dem eigenen Rechner in Docker bauen und starten (#551, my-github-blueprint#246), nur mit erfundenen Daten. Einstieg
+# docker/lokal.sh mit festem Vertrag (docs/GITHUB-ABLAUF.md §6, ab Blueprint 0.17.0).
+aktiv = true
+projekt = "eduksx-registry"       # Compose-Projektname, gleich wie «name:» in docker/compose.lokal.yaml
+compose = ["docker/compose.yaml", "docker/compose.lokal.yaml"]
+dienst = "app"                    # Dienst, dessen Adresse am Schluss genannt wird
+port = 80                         # Port dieses Dienstes im Container
+dateien = ["docker/.env"]         # nicht versionierte Dateien, die der Start braucht; fehlt sie, legt lokal.sh sie an
+volumes = []                      # alle Volumes entstehen über Compose
+
 [konformitaet]
 # Workflow «Konformität prüfen»: monatlich die Pflichtregeln prüfen (About, Dokumente, Issues/Meilensteine,
 # Versionierung, Umgebungen, KI-Übergabe) und Abweichungen in einem Issue sammeln. Vom Blueprint aus:

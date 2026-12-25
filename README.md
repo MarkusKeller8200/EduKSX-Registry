@@ -26,7 +26,9 @@ legt das Skript den Ordner `EduKSX-Registry` an. Daten bleiben im Volume, Einste
 (Port: `REGISTRY_PORT`, beim ersten Start der erste freie ab 8080); startet
 der neue Stand nicht, läuft das vorherige Image wieder (die Datenbank wird nicht zurückgesetzt). Konto für den ersten Test:
 `docker exec eduksx-registry php artisan registry:konto-anlegen verwaltung@schule.example --rolle=admin`. Dev, test und
-Produktion sind davon getrennt ([DEPLOY.md](DEPLOY.md)).
+Produktion sind davon getrennt ([DEPLOY.md](DEPLOY.md)). Ohne GitHub geht es mit `docker/lokal.sh`: `--ohne-pull` baut den
+ausgecheckten Stand und startet ihn, `--nur-bauen` baut nur das Image (Vertrag für Werkzeuge: `docs/GITHUB-ABLAUF.md` §6 des
+GitHub-Blueprints ab 0.17.0, Angaben dazu in `.github/blueprint.toml` unter `[lokal]`).
 
 Nur erfundene Testdaten verwenden – das Modul bearbeitet besonders schützenswerte Personendaten
 ([docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md)).

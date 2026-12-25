@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { MailProblem } from '@eduksx/ui';
-import type { MailClient, MailConnectionInput } from '@eduksx/ui';
 import { createCoreMailClient } from '@eduksx/ui/core';
+import type { MailClient, MailConnectionInput } from '@eduksx/ui';
 
 /** Bestätigungsseite der Administration (frischer zweiter Faktor, Auflage 85). */
 export const STEP_UP_PATH = '/admin/bestaetigen';

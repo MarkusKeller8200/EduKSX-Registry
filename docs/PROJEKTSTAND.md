@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-25: `@eduksx/ui` 0.15.0 übernommen und Entwicklermodus eingebaut (#537, KONZEPT-ADMIN AD34). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe durch zwei Personen). Status: Im Test.
+> 2026-12-25: Entwicklermodus eingebaut (#537, KONZEPT-ADMIN AD34). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe durch zwei Personen). Status: Im Test.
 >
 > 2026-12-25: Core 0.13.0-beta.1 übernommen (#529) und Sitzungen nur noch mit `Federation::invalidate()` verworfen (#533, 1501). Keine Migration, Manifest unverändert; mit echtem Ident nicht erprobt. Status: Im Test.
 >

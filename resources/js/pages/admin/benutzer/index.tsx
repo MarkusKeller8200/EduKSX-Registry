@@ -144,7 +144,7 @@ export default function UsersIndex({
                             <li key={row.id}>
                                 <Link
                                     href={`/admin/benutzer/${row.id}`}
-                                    className="font-medium text-link underline"
+                                    className="font-medium underline underline-offset-4"
                                 >
                                     {row.name}
                                 </Link>

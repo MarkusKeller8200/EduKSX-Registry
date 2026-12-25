@@ -12,6 +12,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   gemeinsamen Bausteine eine Seite nutzt; eigene Bausteine der Registry sind gestrichelt. Neues Recht `system.develop`: heute für die
   Administration, im neuen Rollenmodell mit der eigenen Rolle `developer`. In Produktion und in der Demo hat es niemand. **Das Rechte-Manifest
   ändert sich:** Es braucht eine neue Freigabe durch zwei Personen.
+- **`@eduksx/ui` 0.15.0 und npm-Pakete übernommen:** Im Theme «EduKSX - Orange» sind Knöpfe und Abzeichen hell neu kräftiger orange (#FF8A00);
+  dünne Markierungen wie gewählte Reiter und Rahmen nutzen das neue Token `primary-mark` und bleiben gut sichtbar. Die Fusszeile erscheint im
+  gemeinsamen, ruhigeren Stil; auf dem Handy öffnen ihre Links mit einem Knopf. Der Mail-Client kommt aus `@eduksx/ui/core`. Dazu Inertia 3.12, TypeScript 7.1 und
+  `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001.
 - **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
   EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
   `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für
@@ -227,8 +231,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
-- **Aussehen nach EduKSX-UI 0.15.0 (#537):** Knöpfe und Auswahl sind hell im CI-Orange #FF8A00, dünne Markierungen bleiben dunkler
-  (`primary-mark`). Die Fusszeile ist dieselbe wie in allen EduKSX-Modulen und nennt neu das Impressum.
 - **Verständliche Texte in der Auskunft (#497):** Zweck, Rechtsgrundlage und Löschfrist stehen je Kategorie in einfacher Sprache, ohne
   interne Nummern und Kürzel, und nur mit der Frist, die dort gilt. Noch nicht bestätigte Angaben tragen «(vorläufig)».
 - **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von

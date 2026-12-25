@@ -36,7 +36,7 @@ final class FeatureSwitchTest extends TestCase
     {
         $config = (string) file_get_contents(config_path('registry.php'));
         foreach (['class_assignment' => 'REGISTRY_CLASS_ASSIGNMENT', 'career' => 'REGISTRY_CAREER', 'escola_transfer' => 'REGISTRY_ESCOLA_TRANSFER', 'deepsign' => 'REGISTRY_SIGNATURE_DEEPSIGN', 'onsite_signature' => 'REGISTRY_SIGNATURE_ONSITE'] as $feature => $variable) {
-            $this->assertStringContainsString("'".$feature."' => (bool) env('".$variable."', false)", $config);
+            $this->assertStringContainsString("'".$feature."' => \$switch(env('".$variable."', false), false)", $config);
             config(['registry.features.'.$feature => false]);
             $this->assertFalse(Features::enabled($feature));
         }

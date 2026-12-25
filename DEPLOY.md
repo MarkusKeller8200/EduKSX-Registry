@@ -406,11 +406,15 @@ Funktion wieder nennt» geändert, ergänzen Sie den Platzhalter `{frist}`; fehl
 
 Status: Im Test.
 
-Keine Migration. Vor dem Update in der `.env` jeder Instanz nach Schaltern mit `off` oder `no` suchen:
+Keine Migration. Vor dem Update in der `.env` jeder Instanz nach Schaltern mit `off`, `no` oder unbekannten Werten suchen:
 
 - `EDUKSX_…` aus `config/eduksx.php`: `off` und `no` schalten neu aus, bisher schalteten sie ein. Mit `EDUKSX_MAIL_ENVIRONMENT=off` gilt danach
   die Mailverbindung aus der Oberfläche.
-- `REGISTRY_…`: Zum Ausschalten nur `false` verwenden, `off` und `no` schalten hier weiterhin ein (#534).
+- `REGISTRY_…`, `GLOSSARY_EMBED_ENABLED` und `DEEPSIGN_PROBELAUF`: Seit #534 schalten `off` und `no` auch hier aus, bisher schalteten sie ein.
+  **Vor dem Update `DEEPSIGN_PROBELAUF` prüfen:** `off` oder `no` hiess bisher Probelauf, neu wird echt gesendet, wo Deepsign eingerichtet ist.
+- Andere Werte als `true`, `on`, `yes`, `1` und `false`, `off`, `no`, `0` (auch `ein`, `ja`, `aus`, `nein`) schalteten bisher ein. Neu gilt die
+  Vorgabe des Schalters, meist aus; `REGISTRY_SUCHMASCHINEN=aus` bleibt also an. Ausnahme zum Schutz: Bei `DEEPSIGN_PROBELAUF`, `REGISTRY_TEST_MODE`
+  und `REGISTRY_DEMO` heisst ein unbekannter Wert weiterhin ein (Auflage 1549).
 
 ## Update auf `eduksx/core` 0.12.0-beta.11 (#432)
 

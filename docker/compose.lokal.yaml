@@ -1,5 +1,5 @@
-# Nur für lokales Testen im eigenen Docker (#501), Zusatz zu compose.yaml. Start: scripts/container-aktualisieren.sh
-# Dev, test und Produktion nutzen diese Datei nicht. Nur erfundene Testdaten.
+# Nur für lokales Testen im eigenen Docker (#501), Zusatz zu compose.yaml. Start: docker/lokal.sh
+# Dev, test und Produktion nutzen diese Datei nicht; registry-deploy überträgt sie nicht. Nur erfundene Testdaten.
 # Eigenes Compose-Projekt und Volume (eduksx-registry_registry-storage), getrennt von jeder ausgerollten Instanz.
 name: eduksx-registry
 

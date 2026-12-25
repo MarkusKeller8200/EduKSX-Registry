@@ -18,6 +18,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Kein Ausrollen per SSH mehr aus GitHub (#426):** Der Workflow `deploy` ist entfernt, dev holt neue Images über Komodo. Das Skript
   `registry-deploy` bleibt für Instanzen weiterer Schulen, weil es vor jedem Update die Datenbank sichert ([DEPLOY.md](DEPLOY.md)).
 - **Fremdkomponenten geprüft (#235):** Alle Lizenzen sind unverändert, die Übersicht ist nachgeführt.
+- **Einheitlicher Einstieg für lokales Docker (#551):** `docker/lokal.sh --ohne-pull` baut den ausgecheckten Stand und ersetzt den Container,
+  `--nur-bauen` baut nur das Image. Die letzte Zeile nennt Adresse und Commit, damit ein Werkzeug neue Stände von selbst starten kann.
+  Stürzen Worker oder Scheduler dauernd ab, gilt der Start neu als misslungen und das vorherige Image läuft wieder.
+  `scripts/container-aktualisieren.sh` holt weiterhin zuerst den neusten Stand. An dev, test und Produktion ändert sich nichts.
 - **Aufrufe der Connectors nach Vertrag 2.0 (#371):** Escola und Deepsign laufen über die englischen Pfade unter `/api/v1/`; Felder und
   Einstellungen bleiben gleich. Fehlt ein Pfad beim Connector-Server, meldet die Registry einen Fehler, statt ein Dokument als gelöscht zu
   führen; als gelöscht gilt es nur mit ausdrücklicher Bestätigung, nie im Probelauf. Beide Bereiche sind ab Werk aus. Der Connector-Server muss beim Einschalten den Vertrag 2.0 haben ([DEPLOY.md](DEPLOY.md)). Auflage 1561.

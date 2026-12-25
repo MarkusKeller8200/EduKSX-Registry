@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
+  EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
+  `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für
+  Suchmaschinen gesperrt.
+- **Nach einer unvollständigen Abmeldung fragt EduKSX-Ident neu (#533, Auflage 1501):** War die Sitzung bei Ident nach dem Abmelden womöglich noch
+  offen, verlangt die nächste Anmeldung im selben Browser dort die Angaben neu, auch nach einer lokalen Anmeldung dazwischen, einer
+  abgebrochenen Anmeldung oder einem Wechsel in den Testmodus. Gilt nur mit Rollen aus Ident (`REGISTRY_IDENT_ROLES`, ab Werk aus).
 - **Fertige Core 0.12.0 übernommen (#432):** Statt der Vorabversion beta.12. Am Code geändert hat sich nur das Zurückspielen einer Sicherung über den
   Core, das in der Registry ausgeschaltet ist. Keine Migration, Rechte-Manifest unverändert.
 - **Grenzen für das Schuljahr beim Eröffnen (#510, KONZEPT-IDENT UT15):** Eine Einschulung lässt sich nur eröffnen, wenn ihr Schuljahr noch nicht
@@ -22,7 +29,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   UT8):** Neues Recht `transition_rounds.open_close` für Leitung der Schülerverwaltung und Sekretariat, auch für das Wiederöffnen. Funktionen einer
   Primarschulgemeinde aus Ident gelten nur noch mit der Kennung des offenen Übertritts und der Gemeinde darin, nicht mehr mit der Plattform-ID.
   Die Meldung an Ident lässt sich auf dev und test einschalten ([DEPLOY.md](DEPLOY.md)). **Das Rechte-Manifest ändert sich:** Es braucht eine neue
-  Freigabe durch zwei Personen; auf registry-test nicht vor dem 30.12.2026, 18:42 Uhr. Auflagen 1398, 1404, 1507, 1508, 1511, 1531.
+  Freigabe durch zwei Personen. Auflagen 1398, 1404, 1507, 1508, 1511, 1531.
 - **Übertritt an EduKSX-Ident melden (#510 Paket 4, KONZEPT-IDENT IA11, UT3, UT8, UT10):** Eröffnen, geänderte Klassen und Abschluss gehen von
   Server zu Server an Ident, mit Wiederholung bis zur Bestätigung und täglichem Abgleich. Der Abschluss in der Registry wartet nie darauf.
   **Seit Paket 5 auf dev und test einschaltbar** und mit echtem Ident nicht erprobt. Neue Einstellung `EDUKSX_IDENT_TRANSITIONS_TOKEN` (eigenes

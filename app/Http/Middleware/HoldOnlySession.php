@@ -8,6 +8,7 @@ use App\Escola\EscolaSession;
 use App\Models\User;
 use Closure;
 use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -45,8 +46,7 @@ final class HoldOnlySession
             $this->escola->end($request, 'registry_logout');
             IdentClaims::forget($request);
             Auth::guard('web')->logout();
-            $session->invalidate();
-            $session->regenerateToken();
+            Federation::invalidate($session);   // Vermerk bleibt: Ident fragt neu (#533)
             Inertia::clearHistory();
             $message = 'Ihre Funktionen in EduKSX-Ident haben sich geändert. Bitte melden Sie sich neu an.';
 

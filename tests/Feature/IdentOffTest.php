@@ -66,6 +66,10 @@ final class IdentOffTest extends TestCase
             $this->assertFalse((require config_path('eduksx.php'))['federation']['routes']);
             unset($_ENV['REGISTRY_TENANTS'], $_SERVER['REGISTRY_TENANTS']);
             $this->assertTrue((require config_path('eduksx.php'))['federation']['routes']);
+            foreach (['off', 'no', 'false', '0', ''] as $off) {   // wie im Core (EduKSX-Core #512)
+                $_ENV['EDUKSX_AUTH_LOCAL'] = $_SERVER['EDUKSX_AUTH_LOCAL'] = $off;
+                $this->assertFalse((require config_path('eduksx.php'))['federation']['routes'], $off);
+            }
         } finally {
             foreach (array_keys($environment) as $name) {
                 unset($_ENV[$name], $_SERVER[$name]);

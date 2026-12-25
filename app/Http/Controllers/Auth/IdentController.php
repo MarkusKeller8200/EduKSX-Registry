@@ -84,8 +84,7 @@ class IdentController extends Controller
         $escola->end($request, 'registry_logout');
         IdentClaims::forget($request);
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Federation::invalidate($request->session());   // Vermerk bleibt: Ident fragt neu (#533)
         Inertia::clearHistory();   // wirkt mit der nächsten Seite der Registry: Bei Ident kann sich eine andere Person anmelden (#492)
         LocalLogin::log('session.logout', $user->organization_id, new Actor('user', $user->id));
 

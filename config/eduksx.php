@@ -6,9 +6,12 @@ use App\Support\RegistrySettings;
 
 // Konfiguration von eduksx/core (Vorlage: vendor/eduksx/core/config/eduksx.php); Modulschlüssel fest «registry».
 
+// Schalter wie im Core (EduKSX-Core #512): «off» und «no» gelten als aus, ein unbekannter Wert als ein
+$switch = static fn (string $key): bool => filter_var(env($key, false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true;
+
 // Anmeldung mit EduKSX-Ident (#430): ein, sobald Aussteller und Client-ID gesetzt sind; ergänzt das lokale Login. Mit
 // mehreren Domains in REGISTRY_TENANTS aus: Ident meldet Sperren an eine Adresse, andere Schulen erreichte sie nicht
-$ident = (bool) env('EDUKSX_AUTH_LOCAL', false) && (string) env('EDUKSX_IDENT_ISSUER') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID') !== ''
+$ident = $switch('EDUKSX_AUTH_LOCAL') && (string) env('EDUKSX_IDENT_ISSUER') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID') !== ''
     && ! str_contains(trim((string) env('REGISTRY_TENANTS', ''), ', '), ',');
 
 return [
@@ -195,7 +198,7 @@ return [
         'features' => ['list' => true, 'create' => false, 'download' => false, 'restore_command' => false],
         'sensitive' => true,
         'download_sensitive' => false,
-        'self_hosted' => (bool) env('EDUKSX_SELF_HOSTED', false),
+        'self_hosted' => $switch('EDUKSX_SELF_HOSTED'),
         'public_key' => null,
         'path' => env('EDUKSX_BACKUP_PATH'),
         'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),
@@ -225,7 +228,7 @@ return [
     */
     'mail' => [
         'table' => 'mail_connections',
-        'environment' => (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
+        'environment' => $switch('EDUKSX_MAIL_ENVIRONMENT'),
         'routes' => false,
         'path' => 'admin/mail-connections',
         'middleware' => null,
@@ -251,7 +254,7 @@ return [
     | (AN5).
     */
     'auth' => [
-        'local' => (bool) env('EDUKSX_AUTH_LOCAL', false),
+        'local' => $switch('EDUKSX_AUTH_LOCAL'),
         'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*', 'notfall', 'notfall/*'],
         'login_path' => '/anmelden',
         'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
@@ -306,7 +309,7 @@ return [
     'access_state' => [
         'enabled' => true,
         'local' => true,
-        'local_production' => (bool) env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false),
+        'local_production' => $switch('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION'),
         'local_with_ident' => false,            // lokale Zuweisungen neben Rollen aus Ident: folgt mit #432
         'ident_url' => null,
         'token' => null,
@@ -319,7 +322,7 @@ return [
     | bestätigte Löschungen meldet registry:ident-geloeschte-melden. Tabellen: Migration 2026_12_18_140000.
     */
     'ident_reconciliation' => [
-        'enabled' => $ident && (bool) env('EDUKSX_IDENT_RECONCILIATION', false),
+        'enabled' => $ident && $switch('EDUKSX_IDENT_RECONCILIATION'),
         'ident_url' => env('EDUKSX_IDENT_URL'),
         'token' => env('EDUKSX_IDENT_RECONCILIATION_TOKEN'),   // eigenes Dienst-Token mit Scope ident:accounts.status
         'hourly' => false,

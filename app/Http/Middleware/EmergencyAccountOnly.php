@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use Closure;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,8 +31,7 @@ final class EmergencyAccountOnly
         $now = now()->getTimestamp();
         if ($now - (int) $session->get(self::SEEN, $now) > self::IDLE_SECONDS) {
             Auth::guard('web')->logout();
-            $session->invalidate();
-            $session->regenerateToken();
+            Federation::invalidate($session);   // Vermerk bleibt: Ident fragt neu (#533)
 
             return $request->expectsJson() && $request->header('X-Inertia') === null
                 ? response()->json(['message' => 'Die Sitzung ist abgelaufen.'], 401)

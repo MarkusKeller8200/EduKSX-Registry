@@ -42,7 +42,7 @@ final class SitemapTest extends TestCase
         // (#415, geprüft in AuditHoldPagesTest::test_uebrige_seiten_der_rechteverwaltung_bleiben_zu)
         '/verwaltung/rechte', '/verwaltung/rechte/zuordnung/{id}', '/verwaltung/rechte/inspektor',
         '/verwaltung/rechte/protokoll', '/verwaltung/rechte/plattform', '/verwaltung/rechte/rollen',
-        '/verwaltung/rechte/rollen/{key}',
+        '/verwaltung/rechte/rollen/{key}', '/verwaltung/rechte/rollen-vergeben',
         // Verknüpfen mit EduKSX-Ident abbrechen: Weiterleitung (#430)
         '/anmelden/ident/abbrechen',
         '/notfall',   // nur für die zwei Notfallkonten, die sonst nichts erreichen (#432 R21)

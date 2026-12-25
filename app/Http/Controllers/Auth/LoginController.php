@@ -100,8 +100,7 @@ class LoginController extends Controller
             return IdentLogin::logout($request);   // danach auch bei EduKSX-Ident abmelden (#430)
         }
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Federation::invalidate($request->session());   // Vermerk bleibt: Ident fragt neu (#533)
         Inertia::clearHistory();   // verschlüsselte Seiten im Verlauf des Browsers unlesbar machen (#433, Auflage 1407)
         if ($user instanceof User) {
             LocalLogin::log('session.logout', $user->organization_id, new Actor('user', $user->id));

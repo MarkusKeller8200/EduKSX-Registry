@@ -38,7 +38,7 @@ Datenschutzprüfung des Plans vom 24.12.2026: «mit Auflagen», eingearbeitet ([
 ## 3. Pakete
 
 Je Paket ein Pull Request, die Merges entscheidet Projektverantwortliche:r einzeln. Pakete 1 bis 4a lassen das Manifest (`config/access/core.php`)
-unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte; auf der Testumgebung darum nicht vor dem 30.12.2026, 18:42 Uhr.
+unverändert. Ändert es sich, braucht es eine neue Freigabe der Rechte.
 
 | Paket | Inhalt | UT | Hängt ab von | Status |
 | --- | --- | --- | --- | --- |

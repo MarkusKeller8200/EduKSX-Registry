@@ -29,6 +29,7 @@ final class FooterTest extends TestCase
             ->where('footer.helpHref', '/hilfe')
             ->where('footer.privacyHref', self::REPO.'/blob/main/docs/DATENSCHUTZ.md')
             ->where('footer.legalHref', '/rechtliches')
+            ->where('footer.imprintHref', '/rechtliches#impressum')
             // Quellcode der laufenden Version (AGPL-3.0 §13): ohne Commit der Tag der Version
             ->where('footer.sourceUrl', self::REPO.'/tree/v'.$version)
             ->where('footer.issuesUrl', self::REPO.'/issues/new/choose'));

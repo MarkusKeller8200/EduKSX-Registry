@@ -17,7 +17,7 @@ final class AccessManifestTest extends TestCase
     private const SUCCESSORS = [
         'reader' => ['reader'],
         'editor' => ['editor', 'primary_office_inviter'],
-        'admin' => ['manager', 'primary_office_inviter', 'technician', 'account_manager'],
+        'admin' => ['manager', 'primary_office_inviter', 'technician', 'developer', 'account_manager'],
         'school_head' => ['school_head'],
         'special_needs' => ['special_needs'],
         'secretariat' => ['secretariat', 'primary_office_inviter'],
@@ -71,7 +71,7 @@ final class AccessManifestTest extends TestCase
     public function test_trennung_der_funktionen(): void
     {
         ['abilities' => $abilities, 'roles' => $roles, 'function_roles' => $functions] = $this->manifest();
-        foreach (['technician' => 'technical', 'account_manager' => 'access', 'primary_office_inviter' => 'access', 'primary_staff_manager' => 'access'] as $role => $category) {
+        foreach (['technician' => 'technical', 'developer' => 'technical', 'account_manager' => 'access', 'primary_office_inviter' => 'access', 'primary_staff_manager' => 'access'] as $role => $category) {
             foreach ($roles[$role] as $ability) {
                 $this->assertSame($category, $abilities[$ability]['category'], $ability);
             }
@@ -92,6 +92,10 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         // UT4: eine Person der Schulverwaltung für Lernende genügt (#510 E3)
         $this->assertSame(['secretariat', 'manager'], $with('transition_rounds.open_close'));
+        // Entwicklermodus (#537): eigene Rolle mit nur diesem Recht; die Schule ordnet sie bewusst zu
+        $this->assertSame(['developer'], $with('system.develop'));
+        $this->assertSame(['system.develop'], $roles['developer']);
+        $this->assertNotContains('developer', array_merge(...array_values($functions)));
         $this->assertNotContains('reader', array_merge(...array_values($functions)));
     }
 

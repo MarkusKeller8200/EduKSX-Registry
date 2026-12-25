@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-25: `@eduksx/ui` 0.15.0 übernommen und Entwicklermodus eingebaut (#537, KONZEPT-ADMIN AD34). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe durch zwei Personen). Status: Im Test.
+>
 > 2026-12-25: Core 0.13.0-beta.1 übernommen (#529) und Sitzungen nur noch mit `Federation::invalidate()` verworfen (#533, 1501). Keine Migration, Manifest unverändert; mit echtem Ident nicht erprobt. Status: Im Test.
 >
 > 2026-12-25: Fertige Core 0.12.0 übernommen (#432). Keine Migration, Manifest unverändert. Status: Im Test.
@@ -256,7 +258,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.13.0, `eduksx/core` ^0.13.0-beta.1 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.15.0, `eduksx/core` ^0.13.0-beta.1 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

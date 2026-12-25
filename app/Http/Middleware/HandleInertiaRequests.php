@@ -122,6 +122,7 @@ class HandleInertiaRequests extends Middleware
             // Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation
             'privacyHref' => $repository.'/blob/main/docs/DATENSCHUTZ.md',
             'legalHref' => '/rechtliches',
+            'imprintHref' => '/rechtliches#impressum',
             'sourceUrl' => $repository.'/tree/'.$ref,
             // Je Umgebung (REGISTRY_ISSUES_URL, Auflage 168); leer = Link entfällt
             'issuesUrl' => $issues !== '' ? $issues : null,

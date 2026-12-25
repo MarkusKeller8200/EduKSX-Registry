@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-// EDX-UI:suche EDX-UI:erscheinungsbild EDX-UI:ansicht
+// EDX-UI:suche EDX-UI:erscheinungsbild EDX-UI:ansicht EDX-UI:entwicklermodus
 import {
     APPEARANCE_COMMAND,
     APPEARANCE_DEFAULTS,
@@ -12,6 +12,7 @@ import {
     useContrast,
     ViewAlignToggle,
 } from '@eduksx/ui';
+import { DeveloperMode, developerModeCommands } from '@eduksx/ui/experimental';
 import type {
     Appearance,
     CommandItem,
@@ -38,6 +39,9 @@ export type SearchPage = { label: string; href: string; hint?: string };
  *
  * Die Suche findet nur Seiten, die die Person ohnehin im Menü sieht, und die gemeinsamen Befehle; sie sucht nicht in
  * Datensätzen (Kinder, Personen). Eine Suche in Datensätzen braucht eine eigene Prüfung des Datenschutzes.
+ *
+ * Mit dem Recht `system.develop` kommt der Entwicklermodus dazu (#537): Er zeigt, welche Bausteine aus `@eduksx/ui` die
+ * Seite nutzt, und liest nur deren Namen. Die Wahl liegt in `sessionStorage` (`eduksx:ui-bausteine`).
  */
 export default function HeaderTools({
     pages = [],
@@ -56,6 +60,9 @@ export default function HeaderTools({
     const [scheme, setScheme] = useColorScheme();
     const [kontrast, setKontrast] = useContrast();
     const { defaults, themes } = useSchoolAppearance();
+    // Entwicklermodus (#537, DS39): Der Server gibt das Recht nur auf dev und test, nie in Produktion
+    const developer =
+        usePage<SharedProps>().props.auth?.can['system.develop'] === true;
 
     const items = useMemo<CommandItem[]>(
         () => [
@@ -98,8 +105,9 @@ export default function HeaderTools({
                 onSelect: () => setKontrast(!kontrast),
             },
             APPEARANCE_COMMAND,
+            ...developerModeCommands(developer),
         ],
-        [pages, kontrast, setScheme, setKontrast],
+        [pages, kontrast, setScheme, setKontrast, developer],
     );
 
     return (
@@ -126,6 +134,7 @@ export default function HeaderTools({
                 themes={themes}
                 defaultsLabel={`Vorgabe der Schule: ${themes.find((t) => t.key === defaults.theme)?.name ?? 'EduKSX - Orange'}, Normal.`}
             />
+            <DeveloperMode allowed={developer} />
         </>
     );
 }

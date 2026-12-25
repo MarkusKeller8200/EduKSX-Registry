@@ -288,7 +288,7 @@ export default function SlotCalendar({
                         draggable
                         onDragStart={startDrag('new', duration)}
                         onDragEnd={() => setPreview(null)}
-                        className="flex min-h-11 cursor-grab items-center rounded-md border-2 border-dashed border-primary bg-primary/10 px-3 text-sm font-medium active:cursor-grabbing"
+                        className="flex min-h-11 cursor-grab items-center rounded-md border-2 border-dashed border-primary-mark bg-primary/10 px-3 text-sm font-medium active:cursor-grabbing"
                         title="In den Kalender ziehen"
                     >
                         Neues Fenster ({duration} Min.) – in den Kalender ziehen
@@ -410,7 +410,7 @@ export default function SlotCalendar({
                                 ))}
                             {preview && preview.date === date ? (
                                 <div
-                                    className="pointer-events-none absolute inset-x-1 rounded-md border-2 border-dashed border-primary bg-primary/10 text-xs"
+                                    className="pointer-events-none absolute inset-x-1 rounded-md border-2 border-dashed border-primary-mark bg-primary/10 text-xs"
                                     style={{
                                         top: (preview.start - from) * PX,
                                         height: preview.length * PX,
@@ -447,8 +447,8 @@ export default function SlotCalendar({
                                                 s.booked_by
                                                     ? 'border-success bg-success/15'
                                                     : s.released
-                                                      ? 'border-primary bg-primary/15'
-                                                      : 'border-dashed border-primary bg-background',
+                                                      ? 'border-primary-mark bg-primary/15'
+                                                      : 'border-dashed border-primary-mark bg-background',
                                                 movable &&
                                                     'cursor-grab active:cursor-grabbing',
                                             )}
@@ -510,11 +510,11 @@ export default function SlotCalendar({
             ) : null}
             <ul className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                 <li>
-                    <span className="mr-1 inline-block size-3 rounded-sm border border-dashed border-primary align-middle" />
+                    <span className="mr-1 inline-block size-3 rounded-sm border border-dashed border-primary-mark align-middle" />
                     nicht freigegeben
                 </li>
                 <li>
-                    <span className="mr-1 inline-block size-3 rounded-sm border border-primary bg-primary/15 align-middle" />
+                    <span className="mr-1 inline-block size-3 rounded-sm border border-primary-mark bg-primary/15 align-middle" />
                     frei für Eltern
                 </li>
                 <li>

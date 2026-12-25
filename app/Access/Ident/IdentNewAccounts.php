@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  */
 final class IdentNewAccounts
 {
-    /** Funktionen, die ein Konto begründen. `audit_hold` allein genügt nicht; `emergency` vergibt nur der Server. */
+    /** Funktionen, die ein Konto begründen. `audit_hold` und `developer` allein genügen nicht; `emergency` vergibt nur der Server. */
     public const ROLES = [
         'reader', 'editor', 'secretariat', 'manager', 'technician', 'account_manager', 'school_head', 'special_needs', 'approver',
         'subject_access', 'primary_office_inviter',
@@ -32,6 +32,9 @@ final class IdentNewAccounts
 
     /** Funktion nur für den Halt im Sicherheitsprotokoll */
     public const HOLD = 'audit_hold';
+
+    /** Entwicklermodus (#537): zeigt keine Daten und wirkt nie in Produktion, begründet darum allein kein Konto (§ 8 IDG) */
+    public const DEVELOPER = 'developer';
 
     /** Personen einer Primarschulgemeinde brauchen eine Gemeinde und eine Bestätigung (#433). */
     public const EXCLUDED = ['primary_office', 'primary_staff_manager'];

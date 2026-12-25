@@ -86,6 +86,10 @@ final class RoleModelTest extends TestCase
             $map = AccountRights::map($user);
             // roles.confirm gehört neu der Genehmigung des Core, nicht mehr der Schulleitung
             unset($before[$role]['roles.confirm'], $map['roles.confirm']);
+            // Entwicklermodus (#537): neu nur mit der eigenen Rolle «developer», keine Funktion hat sie als Vorgabe
+            $this->assertSame($role === 'admin', $before[$role]['system.develop'], $role);
+            $this->assertFalse($map['system.develop'], $role);
+            unset($before[$role]['system.develop'], $map['system.develop']);
             $this->assertSame($before[$role], $map, $role);
         }
         $this->assertSame([], $this->entries(), 'Anzeige und Prüfungen zu anderen Konten stehen nie im Protokoll');

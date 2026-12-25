@@ -46,6 +46,7 @@
 | `student_origins.read_protected` | Herkunft lesen: Nationalität, Heimatort und Herkunftsland | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_origins.write_protected` | Nationalität, Heimatort und Herkunftsland importieren | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `subject_access.export` | Auskunft nach § 20 IDG über ein Kind, eine erziehungsberechtigte Person oder eine Person der Schullaufbahn erstellen (Inhalt nach den eigenen Leserechten) | `registry:subject_access.admin` | privileged, besonders schützenswert |  |  |  |  |  |  |  |  | ✓ | – |
+| `system.develop` | Entwicklermodus: Bausteine der Oberfläche zeigen (nicht in Produktion) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `transition_rounds.admin` | Übertrittsdaten einer Einschulung löschen, in die Schullaufbahn übernehmen, E-Mail-Adresse einer Klassenlehrperson ändern | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |

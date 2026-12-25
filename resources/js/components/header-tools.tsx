@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import {
     APPEARANCE_COMMAND,
     APPEARANCE_DEFAULTS,
+    APPEARANCE_STYLES,
     APPEARANCE_THEMES,
     AppearanceButton,
     ColorSchemeToggle,
@@ -24,6 +25,12 @@ import type {
 import { useMemo } from 'react';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import type { SharedProps } from '@/types/shared';
+
+/**
+ * Freigegebene Stile (DS20): vorerst nur «Klassisch»; mit einem einzigen Stil zeigt das Fenster weder «Stil» noch
+ * «Modul-Symbole». «Campus» und «Bühne» brauchen zuerst die Schrift Space Grotesk und eine angepasste Seitenfläche.
+ */
+const STYLES = APPEARANCE_STYLES.filter((style) => style.key === 'klassisch');
 
 /** Eine Seite für die Suche: Titel, Adresse und optional der Bereich als Zusatz rechts. */
 export type SearchPage = { label: string; href: string; hint?: string };
@@ -132,6 +139,7 @@ export default function HeaderTools({
             <AppearanceButton
                 defaults={defaults}
                 themes={themes}
+                styles={STYLES}
                 defaultsLabel={`Vorgabe der Schule: ${themes.find((t) => t.key === defaults.theme)?.name ?? 'EduKSX - Orange'}, Normal.`}
             />
             <DeveloperMode allowed={developer} />

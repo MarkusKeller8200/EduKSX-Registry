@@ -27,7 +27,7 @@
       "id": "npm:@eduksx/ui",
       "group": "laufzeit",
       "name": "@eduksx/ui",
-      "use": "Gemeinsame Oberfläche der EduKSX-Module (Layout, Komponenten, Farben, Verwaltung der Mail-Verbindungen `MailConnections`); Release-Tarball v0.10.0 (u. a. Seitenleiste `SidebarLayout`/`SideNav` und `Breadcrumbs`)",
+      "use": "Gemeinsame Oberfläche der EduKSX-Module (Layout, Komponenten, Farben, Verwaltung der Mail-Verbindungen `MailConnections`); Release-Tarball v0.16.0 (u. a. Seitenleiste `SidebarLayout`/`SideNav` und `Breadcrumbs`)",
       "license": "MIT",
       "url": "https://github.com/MarkusKeller8200/EduKSX-UI",
       "check": {

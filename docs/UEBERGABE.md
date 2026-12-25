@@ -52,6 +52,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Aufrufe von Escola und Deepsign nach Vertrag 2.0 der Connectors (#371, Auflage 1561): nur mit nachgestellten Antworten geprüft, mit echtem Connector-Server nicht erprobt; Reihenfolge in [DEPLOY.md](../DEPLOY.md) | Im Test |
 | Vor dem Einschalten von Escola: verweigertes Löschen (EduKSX-Connectors #345, 1561) und gescheitertes Abmelden im Protokoll (#548), beide `triage` | Offen |
 | Eigene Aufrufe durch das Paket `eduksx/connectors-client` ersetzen (#547, `triage`): wartet auf dessen Version 0.1.0 und drei fehlende Aufrufe (EduKSX-Connectors-Client #10) | Offen |
+| Einheitlicher Einstieg `docker/lokal.sh` für lokales Docker (#551), damit der Entwicklungsrechner neue Stände von selbst baut; Testliste im Issue offen | Im Test |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |

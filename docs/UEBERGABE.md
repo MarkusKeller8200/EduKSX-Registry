@@ -1,8 +1,8 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-24 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
+Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.12.0-beta.12, `@eduksx/ui` 0.13.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.12.0, `@eduksx/ui` 0.13.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -64,7 +64,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Notfallkonten auf test einrichten: `REGISTRY_EMERGENCY_NOTICE` setzen, beide Konten anlegen, Zugangsdaten versiegeln, Anmeldung üben (Projektverantwortliche:r, `DEPLOY.md`) | Offen |
 | Feste Rolle der Notfallkonten: Umgehung entfernt, der Core prüft sie seit 0.12.0-beta.5 (EduKSX-Core #481) | Im Test |
 | Konten der Primar-Verwaltung über Ident (#433): Plan `docs/plan/PLAN-433-PRIMAR-IDENT-2026-12.md`. Teil 1 gebaut: verknüpfen, anmelden, Rechte nur für die eigene Gemeinde (`RoleModel::fitting()`). Teil 2 gebaut: Schule zuordnen und zurück (`IdentHandover`, Seite, `registry:ident-zuordnung`). Auflagen 1397–1409 | Im Test |
-| Core 0.12.0-beta.12 übernommen (Voraussetzung für #432; beta.12 ohne Migration): seit beta.5 sechs weitere Migrationen; Rechte aus Ident gelten erst nach der Freigabe der Schule in Ident ab 0.4.0-beta.5 (1450); neu gibt eine andere Person die Verknüpfung frei (1442). Eine fertige Version der Registry erst mit der fertigen Core 0.12.0 | Im Test |
+| Core 0.12.0 übernommen (Voraussetzung für #432; gegenüber beta.12 ohne Migration): seit beta.5 sechs weitere Migrationen; Rechte aus Ident gelten erst nach der Freigabe der Schule in Ident ab 0.4.0-beta.5 (1450); neu gibt eine andere Person die Verknüpfung frei (1442). Die fertige Core 0.12.0 liegt vor. Auf registry-test noch zu prüfen, sobald möglich: Notfallkonto und Wecken eines gesperrten Kontos (EduKSX-Core #532) | Im Test |
 | Abmeldung durch Ident beendet die Sitzung (#434): gebaut, Schalter `EDUKSX_IDENT_BACKCHANNEL_LOGOUT` ab Werk aus; mit Zitadel auf test erproben (`DEPLOY.md`) | Im Test |
 | «Nur noch Ident» (#28): Modus umschalten und mit einem Notfallkonto zurückstellen | Offen |
 

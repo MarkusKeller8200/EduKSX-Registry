@@ -1,12 +1,14 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-24: Version **0.5.0** (Release vom 18.12.2026); nächste Version 0.6.0 (Meilenstein Nr. 11), daneben Meilenstein
+> Stand 2026-12-25: Version **0.5.0** (Release vom 18.12.2026); nächste Version 0.6.0 (Meilenstein Nr. 11), daneben Meilenstein
 > «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`, noch nicht veröffentlicht: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
 > aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
 > `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
+> 2026-12-25: Fertige Core 0.12.0 übernommen (#432). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-25: Detailplan für die Vorschläge der abgebenden Schulgemeinde ([Paket 6](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md), #510). Nur Planung, kein Code. Status: Offen.
 >
 > 2026-12-24: Nach dem Zurückspielen einer Sicherung bleiben die Zugänge zu offenen Einschulungen gesperrt, bis die Schulverwaltung den Stand bestätigt (#510, Auflage 1516). Eine Migration, Manifest unverändert. Status: Im Test.
@@ -252,7 +254,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.13.0, `eduksx/core` ^0.12.0-beta.12 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.13.0, `eduksx/core` ^0.12.0 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

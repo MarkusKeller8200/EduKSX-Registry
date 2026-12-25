@@ -1362,7 +1362,10 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1539 | Beendete Bindungen leben nie wieder auf, auch nicht durch den Abgleich mit EduKSX-Ident oder das Zurückspielen einer Sicherung | Plan 510 Paket 6, Abschnitte 7, 8 | OFFEN – vor 6b |
 | 1540 | Der Zugang der Lehrperson über EduKSX-Ident umfasst keine besonders schützenswerten Angaben und keine AHV-Nummer, auch nicht als Stand, Zähler oder PDF. Der Grund für einen Link wird weder erfragt noch gespeichert | Plan 510 Paket 6, P2, Abschnitt 5 | OFFEN – vor 6c |
 | 1541 | Protokoll zu Vorschlag, Entscheid, Übergabe, Beginn und Ende nur mit IDs, ohne Adresse, Code und dessen Kennung; Leseprotokoll wie beim Link | Plan 510 Paket 6, Abschnitt 4 | OFFEN – vor 6b |
-| 1542 | Vorschläge und Bindungen stehen in der Auskunft an die Lehrperson | Plan 510 Paket 6, Abschnitt 4 | OFFEN – vor 6e |
+| 1542 | Vorschläge und Bindungen stehen in der Auskunft an die Lehrperson, Einladung, Adresse und Bindung in jener an die Leitung | Plan 510 Paket 6, Abschnitt 4 | OFFEN – vor 6e |
+| 1543 | Endet die Rolle der Leitung einer abgebenden Gemeinde, werden ihre unbestätigten Vorschläge sofort gelöscht, samt Codes bei EduKSX-Ident und wartenden Mails, auch beim Löschen des Kontos; Nachweis nur mit IDs | Plan 510 Paket 6, Abschnitt 3a; UT6 | OFFEN – vor 6e |
+| 1544 | Rollen aus EduKSX-Ident geben nie die Personenverwaltung einer Gemeinde, auch kein Zurücksetzen von Passwörtern; durchgesetzt in der Registry, mit Test | Plan 510 Paket 6, Abschnitt 3a | OFFEN – vor 6c |
+| 1545 | Leitung über EduKSX-Ident: Übergabe erst nach dem Abgleich über den zweiten Kanal; nie zugleich ein aktives lokales Konto; Adresse der Einladung verschlüsselt, höchstens 14 Tage | Plan 510 Paket 6, Abschnitt 3a; UT6 | OFFEN – vor 6h |
 
 ## Entscheide
 
@@ -1422,4 +1425,4 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 2026-12-24 | Alte Scans mit AHV-Nummer (#446) | Prüfung privacy-reviewer «mit Auflagen» → 1529 vor dem Merge behoben; 1530 offen, vor Echtbetrieb | Freigegeben durch Projektverantwortliche:r am 24.12.2026 (Kachel) |
 | 2026-12-24 | Eigenes Recht zum Eröffnen und Abschliessen, Tokens an den Übertritt gebunden (#510 Paket 5) | Prüfung privacy-reviewer «mit Auflagen» → 1532, 1533 und Texte vor dem Merge behoben | E3 am 24.12.2026 durch Projektverantwortliche:r entschieden (Leitung der Schülerverwaltung und Sekretariat) |
 | 2026-12-24 | Zugänge nach dem Zurückspielen einer Sicherung gesperrt (#510, Auflage 1516) | Prüfung privacy-reviewer «unbedenklich mit Auflagen» → 1534–1536, vor dem Merge behoben | Umsetzung freigegeben durch Projektverantwortliche:r am 24.12.2026 (Plan 510) |
-| 2026-12-25 | Detailplan: Vorschläge der abgebenden Schulgemeinde (#510 Paket 6) | Prüfung privacy-reviewer «mit Auflagen» → 1537–1542, 1513 und 1516 angepasst, in den Plan eingearbeitet | Nur Planung beauftragt durch Projektverantwortliche:r am 25.12.2026; Entscheide P1 bis P4 getroffen (25.12.2026; P1 braucht EduKSX-Architektur #443), Umsetzung nach EduKSX-Ident #37 |
+| 2026-12-25 | Detailplan: Vorschläge der abgebenden Schulgemeinde (#510 Paket 6) | Prüfung privacy-reviewer «mit Auflagen» → 1537–1542, 1513 und 1516 angepasst; Nachtrag zur Leitung «mit Auflagen» → 1543–1545; in den Plan eingearbeitet | Nur Planung beauftragt durch Projektverantwortliche:r am 25.12.2026; Entscheide P1 bis P4 getroffen (25.12.2026; Konzept zu P1: EduKSX-Architektur #443 Punkt 1), Umsetzung nach EduKSX-Ident #37 |

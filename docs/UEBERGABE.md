@@ -8,6 +8,20 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-25: Issues im Test abgeschlossen
+
+Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind abgehakt, geschlossen und der Version 0.6.0 zugeordnet.
+«Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Geschlossen: #272, #322, #389, #394, #395, #420, #425, #430–#434, #436, #441–#443, #446, #461, #477, #481, #484, #486, #488, #492, #497, #501, #503, #508, #513, #529, #533 | Erledigt (25.12.2026) |
+| Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
+| Übertritt an EduKSX-Ident melden (#510): bleibt offen, Pakete 6 bis 8 fehlen | In Arbeit |
+| Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
+| Fertige Core-Version 0.13.0 übernehmen (#540, `triage`, 0.6.0) | Offen |
+| Schulleitung sieht nur ihr Schulhaus: aus der Testliste von #322 nach #439 (`triage`) | Offen |
+
 ## Nachtrag 2026-12-24: Stand geprüft
 
 | Punkt | Status |

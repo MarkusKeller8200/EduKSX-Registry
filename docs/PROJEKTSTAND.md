@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-25: 31 Issues im Beta-Test auf Entscheid von Projektverantwortliche:r abgehakt, geschlossen und der Version 0.6.0 zugeordnet; «Im Test» unten gilt für sie als erledigt. Mit echtem Ident nicht erprobt (#539). Liste in der Übergabe. Status: Erledigt.
+> 2026-12-25: 34 Issues im Beta-Test auf Entscheid von Projektverantwortliche:r abgehakt, geschlossen und der Version 0.6.0 zugeordnet; «Im Test» unten gilt für sie als erledigt. Mit echtem Ident nicht erprobt (#539). Liste in der Übergabe. Status: Erledigt.
 >
 > 2026-12-25: Entwicklermodus eingebaut (#537, KONZEPT-ADMIN AD34). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe durch zwei Personen). Status: Im Test.
 >

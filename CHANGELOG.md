@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Fertige Core 0.12.0 übernommen (#432):** Statt der Vorabversion beta.12. Am Code geändert hat sich nur das Zurückspielen einer Sicherung über den
+  Core, das in der Registry ausgeschaltet ist. Keine Migration, Rechte-Manifest unverändert.
 - **Grenzen für das Schuljahr beim Eröffnen (#510, KONZEPT-IDENT UT15):** Eine Einschulung lässt sich nur eröffnen, wenn ihr Schuljahr noch nicht
   begonnen hat und höchstens zwei Jahre nach dem laufenden Kalenderjahr beginnt; EduKSX-Ident weist andere ab.
 - **Zugänge nach dem Zurückspielen einer Sicherung gesperrt (#510, Auflage 1516):** Gemeinden, Klassenlehrpersonen und Eltern haben keinen Zugang

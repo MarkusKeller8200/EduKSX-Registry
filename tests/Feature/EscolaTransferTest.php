@@ -209,6 +209,49 @@ final class EscolaTransferTest extends TestCase
         $this->assertNotEmpty($this->securityEvents('escola.logout'));
     }
 
+    /** #548: Ein gescheitertes Abmelden steht als Fehlschlag im Protokoll, der Ablauf bleibt gleich. */
+    public function test_gescheitertes_abmelden_steht_als_fehlschlag_im_protokoll(): void
+    {
+        $this->signIn('admin');
+        $token = $this->escolaLogin();
+        $this->fake->failNext('logout', 'unreachable');
+        $this->post('/verwaltung/escola/abmelden')->assertRedirect();
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('escola.active', false));
+
+        // Scheduler: abgelaufene Sitzung, Escola antwortet mit einem Fehler
+        $this->escolaLogin();
+        $this->travel(16)->minutes();
+        $this->fake->failNext('logout', 'provider_error');
+        $this->artisan('registry:escola-abmelden')->assertSuccessful();
+
+        $events = array_map(fn (array $event): array => [$event['result'], json_decode((string) $event['details'], true)], $this->securityEvents('escola.logout'));
+        $this->assertEquals([
+            ['failed', ['reason' => 'user', 'error' => 'unreachable']],
+            ['failed', ['reason' => 'expired', 'error' => 'provider_error', 'count' => 1]],
+        ], $events);
+        $this->assertStringNotContainsString($token, (string) json_encode($this->securityEvents('escola.logout')));
+    }
+
+    /** #548: Der Treiber meldet ein nicht bestätigtes Abmelden nur mit festem Code, ohne Token und Fremdtext. */
+    public function test_connectors_treiber_meldet_gescheitertes_abmelden(): void
+    {
+        $base = 'https://connectors.example/escola';
+        $driver = new ConnectorsEscolaClient($base, 'test-api-key', new EscolaAllowlist([650], true));
+        Http::fakeSequence($base.'/*')->push(['detail' => 'Rohtext Bärtschi'], 500)->push(['detail' => 'Not Found'], 404)->push(['status' => 'abgemeldet']);
+        foreach (['provider_error', 'provider_error'] as $code) {
+            try {
+                $driver->logout('sitzungstoken-erfunden-123');
+                $this->fail('Fehler erwartet');
+            } catch (EscolaException $e) {
+                $this->assertSame($code, $e->code());
+                $this->assertStringNotContainsString('Bärtschi', $e->getMessage());
+                $this->assertStringNotContainsString('sitzungstoken', $e->getMessage());
+            }
+        }
+        $driver->logout('sitzungstoken-erfunden-123');
+        Http::assertSentCount(3);
+    }
+
     public function test_zuordnung_anzeigen_und_bestaetigen(): void
     {
         $this->storedDocuments();

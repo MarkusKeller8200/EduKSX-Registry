@@ -110,8 +110,7 @@ ssh -i <schluessel> deploy@<server> "registry-deploy ausrollen ghcr.io/markuskel
 ssh -i <schluessel> deploy@<server> status
 ```
 
-Danach
-`shred -u /root/<instanz>-deploy-neu`, sobald der Schlüssel an seinem Ort liegt.
+Danach `shred -u /root/<instanz>-deploy-neu`, sobald der Schlüssel an seinem Ort liegt.
 
 Prüfen: `https://<adresse>/up` antwortet; `cd /docker/<instanz> && docker compose ps` zeigt `app`, `worker`, `scheduler`;
 `docker volume ls` zeigt `<instanz>_registry-storage` neben `registry_registry-storage`, mit PostgreSQL zusätzlich
@@ -223,7 +222,8 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   Konten neu gesperrt sind und bei wie vielen die Löschung zu prüfen ist, ohne Namen. Ohne Funktionsadresse der
   Schulleitung (Administration › Einstellungen) endet der Befehl mit Fehlercode.
 - **Von Hand anwenden**, z. B. nach einer Wiederherstellung (Auflage 920):
-  `docker compose exec app php artisan registry:loeschfristen`. Der Befehl ist wiederholbar; ein zweiter Lauf löscht
+  `docker compose exec app php artisan registry:loeschfristen` und danach `registry:scans-aufraeumen` (alte
+  Formular-Scans mit möglicher AHV-Nummer, Auflage 1530). Der erste Befehl ist wiederholbar; ein zweiter Lauf löscht
   nichts doppelt. Endet er mit Fehlercode, stehen Anzahl und Fehlerart (ohne Inhalte) im Sicherheitsprotokoll unter
   `retention.failed`; nach Behebung erneut laufen lassen. Mit mehreren Schulen laufen alle Schulen weiter; der
   Scheduler meldet am Schluss nur, wie viele Schulen mit Fehlercode geendet haben (ohne Daten).

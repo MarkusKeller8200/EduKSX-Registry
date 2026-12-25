@@ -43,6 +43,8 @@ type Entry = {
         | 'unknown';
     status_label: string;
     selectable: boolean;
+    /** false: Auf dem Blatt kann die AHV-Nummer stehen, nur das Papier zählt (#520) */
+    stores_scan: boolean;
     student: {
         id: string;
         name: string;
@@ -71,6 +73,10 @@ function pagesLabel(pages: number[]): string {
     return pages.length === 1
         ? `Seite ${pages[0]}`
         : `Seiten ${pages.join(', ')}`;
+}
+
+function entriesLabel(count: number): string {
+    return `${count} ${count === 1 ? 'Eintrag' : 'Einträge'}`;
 }
 
 /**
@@ -129,6 +135,8 @@ export default function ScanImport({
             !excluded.has(e.index) &&
             e.pages.every((n) => byNumber.has(n)),
     );
+
+    const withoutScan = selected.filter((e) => !e.stores_scan).length;
 
     function check(list: ScanPage[]) {
         setChecking(true);
@@ -211,7 +219,7 @@ export default function ScanImport({
                     confirm: true,
                     batch: batch ?? '',
                     page_numbers: entry.pages,
-                    pages: files,
+                    ...(entry.stores_scan ? { pages: files } : {}),
                 },
                 {
                     forceFormData: true,
@@ -226,12 +234,17 @@ export default function ScanImport({
 
     async function storeAll() {
         const list = selected;
-        let done = 0;
+        let stored = 0;
+        let paperOnly = 0;
         let failed = 0;
         for (const [i, entry] of list.entries()) {
             setStoring(`Eintrag ${i + 1} von ${list.length} wird abgelegt …`);
             if (await store(entry)) {
-                done++;
+                if (entry.stores_scan) {
+                    stored++;
+                } else {
+                    paperOnly++;
+                }
             } else {
                 failed++;
             }
@@ -241,10 +254,19 @@ export default function ScanImport({
         setChecked(false);
         setTried(false);
         setSummary(
-            `Papier liegt vor, Scan abgelegt: ${done} ${done === 1 ? 'Eintrag' : 'Einträge'}` +
-                (failed > 0
-                    ? `. ${failed} nicht möglich, siehe Meldung oben und Spalte «Stand».`
-                    : '.'),
+            [
+                stored > 0 || paperOnly === 0
+                    ? `Papier liegt vor, Scan abgelegt: ${entriesLabel(stored)}.`
+                    : '',
+                paperOnly > 0
+                    ? `Papier liegt vor, Scan nicht gespeichert: ${entriesLabel(paperOnly)}. Dort kann die AHV-Nummer stehen; das Papier bitte aufbewahren.`
+                    : '',
+                failed > 0
+                    ? `${failed} nicht möglich, siehe Meldung oben und Spalte «Stand».`
+                    : '',
+            ]
+                .filter(Boolean)
+                .join(' '),
         );
     }
 
@@ -288,7 +310,9 @@ export default function ScanImport({
                             Abgelegte Scans werden nach der Löschfrist
                             automatisch gelöscht, ebenso wenn die Verwaltung das
                             Formular wieder öffnet. Die Datei auf dem Scanner
-                            oder Laufwerk bitte danach löschen.
+                            oder Laufwerk bitte danach löschen. Kann auf einem
+                            Formular die AHV-Nummer stehen, wird nur das Papier
+                            bestätigt und der Scan nicht gespeichert.
                         </p>
                     </>
                 }
@@ -432,7 +456,15 @@ export default function ScanImport({
                                                 {formatDate(e.printed_on)}
                                             </span>
                                         </TableCell>
-                                        <TableCell>{e.status_label}</TableCell>
+                                        <TableCell>
+                                            {e.status_label}
+                                            {e.selectable && !e.stores_scan ? (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    AHV-Nummer möglich: Der Scan
+                                                    wird nicht gespeichert.
+                                                </span>
+                                            ) : null}
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -600,7 +632,7 @@ export default function ScanImport({
                     }
                 }}
                 title="Papier liegt vor?"
-                description={`Für ${selected.length} ${selected.length === 1 ? 'Eintrag' : 'Einträge'} wird «Papier liegt vor» bestätigt und der Scan verschlüsselt abgelegt. Ein erkannter Code beweist keine Unterschrift: Bestätigen Sie nur, wenn die Unterschriften der Eltern auf dem Papier geprüft sind. Eine laufende digitale Unterschrift dieser Dokumente wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert.`}
+                description={`Für ${selected.length} ${selected.length === 1 ? 'Eintrag' : 'Einträge'} wird «Papier liegt vor» bestätigt und der Scan verschlüsselt abgelegt.${withoutScan > 0 ? ` Bei ${withoutScan} davon kann die AHV-Nummer auf dem Blatt stehen: Der Scan wird nicht gespeichert, das Papier bitte aufbewahren.` : ''} Ein erkannter Code beweist keine Unterschrift: Bestätigen Sie nur, wenn die Unterschriften der Eltern auf dem Papier geprüft sind. Eine laufende digitale Unterschrift dieser Dokumente wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert.`}
                 confirmLabel="Bestätigen und ablegen"
                 tone="default"
                 onConfirm={() => {

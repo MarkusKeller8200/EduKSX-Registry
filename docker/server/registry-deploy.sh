@@ -1,8 +1,9 @@
 #!/bin/sh
 # Erzwungener Befehl für den Deploy-Schlüssel einer weiteren Schule (docs/BETRIEB-SCHULE.md §5). dev und test nutzen ihn
-# nicht mehr: Dort holt Komodo das Image selbst (#426). Der Schlüssel kann damit nur diese Befehle ausführen – keine Shell, kein Bauen, kein anderes Image.
+# nicht mehr: Dort holt Komodo das Image selbst (#426). Der Schlüssel kann damit nur diese Befehle ausführen – keine
+# Shell, kein Bauen, kein anderes Image.
 #
-# Einrichtung (einmalig als root, Anleitung in DEPLOY.md):
+# Einrichtung (einmalig als root, Anleitung in docs/BETRIEB-SCHULE.md §5):
 #   install -m 755 -o root -g root registry-deploy.sh /usr/local/bin/registry-deploy
 #   in /home/deploy/.ssh/authorized_keys vor dem Schlüssel von EduKSX-Registry:
 #   command="/usr/local/bin/registry-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 …

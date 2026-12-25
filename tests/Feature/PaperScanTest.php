@@ -366,7 +366,9 @@ final class PaperScanTest extends TestCase
         $this->signIn('admin');
         $pages = ['pages' => [['page' => 1, 'code' => $this->code('formular')]]];
         $this->post(self::URL, $pages)->assertSessionHasNoErrors();
-        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.status', 'ready')->where('entries.0.stores_scan', false));
+        // der Browser schickt das Bild gar nicht erst mit
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true])->assertSessionHasNoErrors();
         $this->assertSame(0, PaperScan::query()->count());
         $this->assertNotNull(PaperConfirmation::confirmedOn($student->refresh()->load('form'), 'formular'));
         // auch beim erneuten Einlesen nicht als «Scan fehlt» zum Ablegen angeboten

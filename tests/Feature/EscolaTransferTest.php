@@ -207,6 +207,13 @@ final class EscolaTransferTest extends TestCase
         $this->artisan('registry:escola-abmelden')->assertSuccessful();
         $this->assertFalse($this->fake->isActive($token));
         $this->assertNotEmpty($this->securityEvents('escola.logout'));
+
+        // Die Person kommt zurück: kein zweites Abmelden, sonst stünde ein falscher Fehlschlag im Protokoll (#548)
+        $before = count($this->securityEvents('escola.logout'));
+        $this->fake->failNext('logout', 'session_expired');
+        $this->withSession([TwoFactor::SESSION_STEP_UP => now()->getTimestamp()]);
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->where('escola.active', false));
+        $this->assertCount($before, $this->securityEvents('escola.logout'));
     }
 
     /** #548: Ein gescheitertes Abmelden steht als Fehlschlag im Protokoll, der Ablauf bleibt gleich. */
@@ -237,8 +244,8 @@ final class EscolaTransferTest extends TestCase
     {
         $base = 'https://connectors.example/escola';
         $driver = new ConnectorsEscolaClient($base, 'test-api-key', new EscolaAllowlist([650], true));
-        Http::fakeSequence($base.'/*')->push(['detail' => 'Rohtext Bärtschi'], 500)->push(['detail' => 'Not Found'], 404)->push(['status' => 'abgemeldet']);
-        foreach (['provider_error', 'provider_error'] as $code) {
+        Http::fakeSequence($base.'/*')->push(['detail' => 'Rohtext Bärtschi'], 500)->push(['detail' => 'Not Found'], 404)->push(['detail' => 'Wartung'], 503)->push(['status' => 'abgemeldet']);
+        foreach (['provider_error', 'provider_error', 'provider_error'] as $code) {
             try {
                 $driver->logout('sitzungstoken-erfunden-123');
                 $this->fail('Fehler erwartet');
@@ -249,7 +256,7 @@ final class EscolaTransferTest extends TestCase
             }
         }
         $driver->logout('sitzungstoken-erfunden-123');
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
     }
 
     public function test_zuordnung_anzeigen_und_bestaetigen(): void

@@ -37,6 +37,9 @@ final class EscolaSession
 
     private const CACHE_PREFIX = 'escola-session:';
 
+    /** Vom Scheduler bestätigt abgemeldet (ein Tag, ohne Token) */
+    private const DONE_PREFIX = 'escola-session:done:';
+
     private const INDEX_KEY = 'escola-session:index';
 
     public function __construct(private readonly EscolaClient $client) {}
@@ -135,8 +138,12 @@ final class EscolaSession
         }
         $request->session()->forget(self::SESSION_KEY);
         $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS);
+        $handle = (string) ($state['handle'] ?? '');
+        if ($handle !== '' && Cache::pull(self::DONE_PREFIX.$handle) === true) {
+            return;   // der Scheduler hat sie schon abgemeldet und protokolliert; ein zweiter Versuch stünde als Fehlschlag da
+        }
         $error = $this->logout((string) ($state['token'] ?? ''));
-        self::forget((string) ($state['handle'] ?? ''));
+        self::forget($handle);
         if ($error !== null) {
             SecurityLog::step('escola.logout', null, 'failed', Organization::id(), ['reason' => $reason, 'error' => $error]);
 
@@ -159,6 +166,7 @@ final class EscolaSession
             if (is_string($encrypted)) {
                 $error = $this->logout($encrypted);
                 if ($error === null) {
+                    Cache::put(self::DONE_PREFIX.$handle, true, now()->addDay());
                     $count++;
                 } else {
                     $failed[$error] = ($failed[$error] ?? 0) + 1;

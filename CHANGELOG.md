@@ -11,10 +11,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Stile «Campus» und «Bühne» (#545):** Unter «Erscheinungsbild» lässt sich neben dem Theme der Stil wählen, dazu die Modul-Symbole. Vorgabe
   bleibt «Klassisch». Die Schrift Space Grotesk liefert die Registry selbst aus, ohne fremde Quelle; auf Papier fehlt die farbige Fläche.
 - **Alte Formular-Scans werden gelöscht (#520, Auflage 1530):** Scans, auf denen die AHV-Nummer stehen kann, löscht der tägliche Lauf in der
-  Nacht nach dem Update **endgültig**. Das Papier gilt weiter, «Papier liegt vor» bleibt. Liest jemand ein solches altes Blatt neu ein,
-  wird das Papier bestätigt und der Scan nicht gespeichert.
+  Nacht nach dem Update **endgültig**. Das Papier gilt weiter, «Papier liegt vor» bleibt. Liest jemand ein solches Blatt neu ein,
+  wird das Papier bestätigt und der Scan nicht gespeichert. Vor dem Update prüfen, dass die Originale vorliegen.
 - **Escola: gescheitertes Abmelden im Protokoll (#548):** Bestätigt Escola das Abmelden nicht, steht es als Fehlschlag mit festem Code im
-  Sicherheitsprotokoll. Der Ablauf bleibt gleich. Escola ist ab Werk aus.
+  Sicherheitsprotokoll. Hat der Scheduler schon abgemeldet, folgt kein zweiter Versuch. Escola ist ab Werk aus.
 - **Kein Ausrollen per SSH mehr aus GitHub (#426):** Der Workflow `deploy` ist entfernt, dev holt neue Images über Komodo. Das Skript
   `registry-deploy` bleibt für Instanzen weiterer Schulen, weil es vor jedem Update die Datenbank sichert ([DEPLOY.md](DEPLOY.md)).
 - **Fremdkomponenten geprüft (#235):** Alle Lizenzen sind unverändert, die Übersicht ist nachgeführt.

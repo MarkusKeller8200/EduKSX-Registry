@@ -17,8 +17,9 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Gescheitertes Abmelden bei Escola im Protokoll (#548) | Im Test |
 | Stile «Campus» und «Bühne» zur Wahl, Vorgabe «Klassisch» (#545, Entscheid vom 26.12.2026). Vor jedem Update von `@eduksx/ui` auch diese Stile prüfen: `node scripts/barrierefreiheit.mjs <Adresse> campus` bzw. `buehne` | Im Test |
 | Alte Formular-Scans löschen, Papier bleibt (#520, Entscheid vom 26.12.2026, Auflage 1530) | Im Test |
-| Workflow `deploy` entfernt (#426). `docker/server/registry-deploy.sh` bleibt abweichend vom Issue: Instanzen weiterer Schulen rollen damit aus, mit Sicherung vor dem Update (1255, 1256). Secrets und Variablen der Umgebung «dev» (`VPS_…`, `DEPLOY_ENABLED`) räumt die Betriebsplattform auf | Im Test |
+| Workflow `deploy` entfernt (#426). `docker/server/registry-deploy.sh` bleibt abweichend vom Issue: Instanzen weiterer Schulen rollen damit aus, mit Sicherung vor dem Update (1255, 1256). Secrets und Variablen der Umgebung «dev» (`VPS_…`, `DEPLOY_ENABLED`) und den Schlüssel in `/home/deploy/.ssh/authorized_keys` auf dem dev-Server räumt die Betriebsplattform auf | Im Test |
 | Fremdkomponenten nachgeführt (#235) | Im Test |
+| Scan neu gedruckter Formulare wieder speichern (#556, `triage`), Barrierefreiheit auch in «Campus» und «Bühne» regelmässig prüfen (#557, `triage`) | Offen |
 | Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279): umgesetzt, nur noch abhaken | Im Test |
 | Eigene Rechte anzeigen (#530), Notfallkonten (#531), Benutzerverwaltung (#532) | Offen |
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
@@ -664,7 +665,7 @@ im Banner «Seite behalten» (Schnellwechsel); Migration `2026_12_09_070100`, Au
   `REGISTRY_TEST_MODE_TESTERS`) und `REGISTRY_ALLOWED_EMAIL_DOMAINS` (nicht leer, Domain der Adresse) setzen, danach
   `docker compose up -d --remove-orphans`.
 - PR #139 ändert `docker/server/registry-deploy.sh` (Instanz gegen Ordner, fremde Adresse abgelehnt). Auf dev wirkt das
-  erst nach Neuinstallation nach `/usr/local/bin/registry-deploy` (DEPLOY.md, «Einmalig auf dem Server», Schritt 2);
+  erst nach Neuinstallation nach `/usr/local/bin/registry-deploy` (`docs/BETRIEB-SCHULE.md` §5);
   das alte Skript rollt dev weiter aus, nötig wird das neue erst für eine zweite Instanz.
 - Neue Rolle und Rechte (ROLLEN-RECHTE.md):
   - Rolle `primary_office`: an genau eine Primarschulgemeinde gebunden, erbt nicht `reader`; Konten nur über die
@@ -753,7 +754,7 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 - Vor dem Release keine offenen PRs; Meilenstein 0.2.0 ohne offene Issues (#31 nach 0.3.0 verschoben).
 - `release.py set 0.2.0` (CHANGELOG «Unveröffentlicht» → [0.2.0]), Tag `v0.2.0` über `release.yml`, Meilenstein
   0.2.0 geschlossen. Meilenstein 0.3.0 (Nr. 7) angelegt, Issues #142–#146 neu.
-- Deploy: DEV über «image» → deploy-dev beim Merge auf `main`. Test/Prod gibt es noch nicht (DEPLOY.md: erst nach
+- Deploy: DEV über «image» beim Merge auf `main`, Komodo holt das Image (#426). Test/Prod gibt es noch nicht (DEPLOY.md: erst nach
   Freigabe Datenschutz).
 
 ### Sitzung 2026-12-08 – Vorabversionen 0.2.0-beta.2 und beta.3

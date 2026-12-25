@@ -8,6 +8,20 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-25: Issues im Test abgeschlossen
+
+Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind abgehakt, geschlossen und der Version 0.6.0 zugeordnet.
+«Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Geschlossen: #272, #322, #389, #394, #395, #420, #425, #430–#434, #436, #441–#443, #446, #461, #477, #481, #484, #486, #488, #492, #497, #501, #503, #508, #513, #529, #533 | Erledigt (25.12.2026) |
+| Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
+| Übertritt an EduKSX-Ident melden (#510): bleibt offen, Pakete 6 bis 8 fehlen | In Arbeit |
+| Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
+| Fertige Core-Version 0.13.0 übernehmen (#540, `triage`, 0.6.0) | Offen |
+| Schulleitung sieht nur ihr Schulhaus: aus der Testliste von #322 nach #439 (`triage`) | Offen |
+
 ## Nachtrag 2026-12-24: Stand geprüft
 
 | Punkt | Status |
@@ -40,6 +54,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |
 | Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E4 offen), Pakete 1 bis 8. Pakete 1 bis 5 und die Sperre nach dem Zurückspielen einer Sicherung (1516, 1534–1536) im Test; Paket 6 ist vom Konzept her frei (EduKSX-Architektur #439, UT14, IA13), [Detailplan](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md) geprüft, Entscheide P1 bis P4 getroffen (25.12.2026; Leitung über Ident: Abschnitt 3a; Klärungen UT16 eingearbeitet, offen nur die Frist für die Rolle der Leitung (ZU PRÜFEN)), Auflagen 1537–1546; gebaut wird nach EduKSX-Ident #37; die Grenze für das Schuljahr beim Eröffnen (UT15) ist im Test; Gesamttest von 4 und 5, sobald EduKSX-Ident #37 den Endpunkt hat; 5 und 6 ändern das Manifest (neue Freigabe der Rechte nötig). | In Arbeit |
 | Umstieg auf Core 0.13.0-beta.1 (#529): «Rollen vergeben» bleibt zu, `assignable_roles` und `overview_roles` kommen erst ins Manifest, wenn EduKSX-Ident auf Core 0.13.0 läuft; danach die fertige 0.13.0. Projektverantwortliche:r gab den Stand am 25.12.2026 für registry-test frei; weil sich das Rechte-Manifest geändert hat, unter «Freigabe» die Rechte neu beantragen und durch eine zweite Person bestätigen, danach `eduksx:rollen-uebernehmen` ([DEPLOY.md](../DEPLOY.md), #322). `REGISTRY_…`-Schalter lesen `off` seit #534 als aus (Im Test). Rechteübersicht #530, Notfallkonten #531, Benutzerverwaltung #532 (`triage`) | Im Test |
+| Entwicklermodus (#537, AD34): Im heutigen Rollenmodell hat ihn die Administration. Mit `REGISTRY_ACCESS_CORE=vorbereiten` oder `ein` das geänderte Rechte-Manifest unter «Freigabe» neu bestätigen; danach die Rolle `developer` auf «Zuordnung» einer Funktion geben, sonst fehlt der Modus, auch den Testpersonen. Allein begründet sie kein Konto aus EduKSX-Ident | Im Test |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (#533, 1501): Sitzungen nur mit `Federation::invalidate()` verwerfen (`SessionInvalidateTest`); nur mit Rollen aus Ident, Ablauf der Sitzung noch offen (1501, EduKSX-Core #538); mit echtem Ident nicht erprobt | Im Test |
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521): mit Core 0.13.0-beta.1 (#529) | Im Test |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |

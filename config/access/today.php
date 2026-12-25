@@ -79,6 +79,8 @@ return [
         'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
         'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
+        // Entwicklermodus (#537, EduKSX-Architektur KONZEPT-ROLLEN §4): zeigt Namen von Bausteinen der Oberfläche, keine Daten
+        'system.develop' => ['scope_action' => 'admin', 'label' => 'Entwicklermodus: Bausteine der Oberfläche zeigen (nicht in Produktion)'],
         // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
         // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
         // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
@@ -134,7 +136,7 @@ return [
             'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
             'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
-            'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read',
+            'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read', 'system.develop',
             'transition_students.mark_not_entering',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',

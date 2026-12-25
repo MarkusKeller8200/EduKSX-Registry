@@ -64,6 +64,9 @@ class AppServiceProvider extends ServiceProvider
     /** Umgebungen, in denen Einstellungen › Entwickler erlaubt ist (AD12). */
     public const DEVELOPER_ENVIRONMENTS = ['local', 'staging', 'testing'];
 
+    /** Rechte, die es nur in diesen Umgebungen gibt */
+    private const DEVELOPER_ABILITIES = ['developer.read', 'system.develop'];
+
     /**
      * Register any application services.
      */
@@ -223,7 +226,7 @@ class AppServiceProvider extends ServiceProvider
         // Anmeldung mit EduKSX-Ident, Sperren und Löschungen von dort (#430)
         IdentConnection::register();
 
-        // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): developer.read nie in Produktion –
+        // Einstellungen › Entwickler (KONZEPT-ADMIN AD12) und Entwicklermodus (AD34, #537): nie in Produktion –
         // erlaubt nur in den Umgebungen local, staging (dev) und testing, damit auch eine falsch benannte Produktion sperrt
         Gate::before(fn (mixed $user, string $ability): ?bool => self::abilityOffered($ability) ? null : false);
 
@@ -300,9 +303,9 @@ class AppServiceProvider extends ServiceProvider
         return array_values(array_unique($paths));
     }
 
-    /** Gibt es dieses Recht in dieser Umgebung? developer.read nie in Produktion (AD12). */
+    /** Gibt es dieses Recht in dieser Umgebung? developer.read und system.develop nie in Produktion (AD12, AD34). */
     public static function abilityOffered(string $ability): bool
     {
-        return $ability !== 'developer.read' || app()->environment(self::DEVELOPER_ENVIRONMENTS);
+        return ! in_array($ability, self::DEVELOPER_ABILITIES, true) || app()->environment(self::DEVELOPER_ENVIRONMENTS);
     }
 }

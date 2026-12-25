@@ -93,11 +93,19 @@ final class AccountRightsTest extends TestCase
     public function test_technische_angaben_nie_in_produktion(): void
     {
         $user = $this->account('admin');
-        $this->assertTrue(AccountRights::has($user, 'developer.read'));
-        app()->detectEnvironment(fn (): string => 'production');
-        $this->assertFalse(AccountRights::has($user, 'developer.read'));
-        $this->assertFalse(AccountRights::map($user)['developer.read']);
-        $this->assertFalse(Gate::forUser($user)->allows('developer.read'));
+        foreach (['production', 'demo', 'testing'] as $environment) {
+            app()->detectEnvironment(fn (): string => $environment);
+            foreach (['developer.read', 'system.develop'] as $ability) {
+                $offered = $environment === 'testing';
+                $this->assertSame($offered, AccountRights::has($user, $ability), "{$environment}: {$ability}");
+                $this->assertSame($offered, AccountRights::map($user)[$ability], "{$environment}: {$ability}");
+                $this->assertSame($offered, Gate::forUser($user)->allows($ability), "{$environment}: {$ability}");
+            }
+        }
+        // Entwicklermodus (#537): sonst hat ihn niemand
+        foreach (['editor', 'secretariat', 'school_head', 'reader'] as $role) {
+            $this->assertFalse(AccountRights::has($this->account($role), 'system.develop'), $role);
+        }
     }
 
     /**

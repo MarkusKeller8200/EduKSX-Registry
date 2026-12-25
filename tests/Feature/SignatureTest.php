@@ -317,7 +317,7 @@ final class SignatureTest extends TestCase
     public function test_falsche_pruefsumme_wird_nicht_abgelegt(): void
     {
         Http::fake([
-            'connectors.example/dokumente/doc-1/signiert' => Http::response("%PDF-1.4\nerfunden\n", 200, ['X-Sha256' => str_repeat('0', 64)]),
+            'connectors.example/api/v1/documents/doc-1/signed' => Http::response("%PDF-1.4\nerfunden\n", 200, ['X-Sha256' => str_repeat('0', 64)]),
         ]);
         Http::preventStrayRequests();
         $service = new ConnectorsSignatureService('https://connectors.example', 'erfundener-schluessel', false);
@@ -332,11 +332,11 @@ final class SignatureTest extends TestCase
     public function test_connectors_treiber_vertrag(): void
     {
         Http::fake([
-            'connectors.example/dokumente?probelauf=true' => Http::response(['probelauf' => true, 'sha256' => str_repeat('a', 64)], 200),
-            'connectors.example/dokumente' => Http::response(['dokument_id' => 'doc-1', 'vollstaendig' => true, 'unterzeichnende' => [['nr' => 1, 'signee_id' => 'sig-1'], ['nr' => 2, 'signee_id' => 'sig-2']]], 201),
-            'connectors.example/dokumente/doc-1' => Http::response(['dokument_id' => 'doc-1', 'status' => 'zur_unterschrift', 'unterzeichnende' => [['signee_id' => 'sig-1', 'status' => 'unterschrieben'], ['signee_id' => 'sig-2', 'status' => 'eingeladen']]]),
-            'connectors.example/dokumente/doc-2' => Http::response(['detail' => 'Deepsign: geheimer Fremdtext erika.elternteil@eltern.example'], 502),
-            'connectors.example/dokumente/doc-3*' => Http::response(['detail' => 'Bei Deepsign nicht gefunden'], 404),
+            'connectors.example/api/v1/documents?probelauf=true' => Http::response(['probelauf' => true, 'sha256' => str_repeat('a', 64)], 200),
+            'connectors.example/api/v1/documents' => Http::response(['dokument_id' => 'doc-1', 'vollstaendig' => true, 'unterzeichnende' => [['nr' => 1, 'signee_id' => 'sig-1'], ['nr' => 2, 'signee_id' => 'sig-2']]], 201),
+            'connectors.example/api/v1/documents/doc-1' => Http::response(['dokument_id' => 'doc-1', 'status' => 'zur_unterschrift', 'unterzeichnende' => [['signee_id' => 'sig-1', 'status' => 'unterschrieben'], ['signee_id' => 'sig-2', 'status' => 'eingeladen']]]),
+            'connectors.example/api/v1/documents/doc-2' => Http::response(['detail' => 'Deepsign: geheimer Fremdtext erika.elternteil@eltern.example'], 502),
+            'connectors.example/api/v1/documents/doc-3*' => Http::response(['detail' => 'Bei Deepsign nicht gefunden'], 404),
         ]);
         Http::preventStrayRequests();
         $document = new SignatureDocument('Übertrittsformular Sek Bülach – Ref. 0A1B2C3D', '0A1B2C3D', "%PDF-1.4\n", [
@@ -348,7 +348,7 @@ final class SignatureTest extends TestCase
         $this->assertSame('doc-1', $created->documentId);
         $this->assertSame(['sig-1', 'sig-2'], $created->signeeRefs);
         Http::assertSent(function (HttpRequest $request): bool {
-            if ($request->url() !== 'https://connectors.example/dokumente') {
+            if ($request->url() !== 'https://connectors.example/api/v1/documents') {
                 return false;
             }
             $order = null;
@@ -397,7 +397,36 @@ final class SignatureTest extends TestCase
         }
         // gelöscht gilt als gelöscht; schreibende Aufrufe im Probelauf mit ?probelauf=true
         $service->delete('doc-3');
-        Http::assertSent(fn (HttpRequest $r): bool => $r->method() === 'DELETE' && str_ends_with($r->url(), '/dokumente/doc-3?probelauf=true'));
+        Http::assertSent(fn (HttpRequest $r): bool => $r->method() === 'DELETE' && str_ends_with($r->url(), '/api/v1/documents/doc-3?probelauf=true'));
+    }
+
+    /** Vertrag 2.0 der Connectors (#371): Abholen und Zurückziehen auf den neuen Pfaden, gelöscht nur mit Bestätigung (Auflage 1561). */
+    public function test_connectors_treiber_pfade_vertrag_2(): void
+    {
+        $pdf = "%PDF-1.4\nerfunden\n";
+        Http::fake([
+            'connectors.example/api/v1/documents/doc-1/signed' => Http::response($pdf, 200, ['X-Sha256' => hash('sha256', $pdf)]),
+            'connectors.example/api/v1/documents/doc-1/withdraw' => Http::response(['probelauf' => false, 'status' => 'zurueckgezogen']),
+            'connectors.example/api/v1/documents/doc-1' => Http::response(['detail' => 'Not Found'], 404),
+            'connectors.example/api/v1/documents/doc-2' => Http::response(['probelauf' => true, 'status' => 'zurueckgezogen']),
+            'connectors.example/api/v1/documents/doc-3' => Http::response('<h1>Wartung</h1>'),
+            'connectors.example/api/v1/documents/doc-4' => Http::response(['probelauf' => false, 'geloescht' => true]),
+        ]);
+        Http::preventStrayRequests();
+        $service = new ConnectorsSignatureService('https://connectors.example', 'erfundener-schluessel', false);
+
+        $this->assertSame($pdf, $service->download('doc-1'));
+        $service->withdraw('doc-1');
+        Http::assertSent(fn (HttpRequest $r): bool => $r->method() === 'POST' && $r->url() === 'https://connectors.example/api/v1/documents/doc-1/withdraw');
+        $service->delete('doc-4');
+        foreach (['doc-1' => 'provider_error', 'doc-2' => 'dry_run', 'doc-3' => 'invalid_response'] as $id => $code) {
+            try {
+                $service->delete($id);
+                $this->fail('Ohne Bestätigung gelöscht: '.$id);
+            } catch (SignatureException $e) {
+                $this->assertSame($code, $e->errorCode);
+            }
+        }
     }
 
     public function test_webhook_nur_mit_gueltigem_token_und_hmac(): void

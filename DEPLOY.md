@@ -93,6 +93,11 @@ auf dev in `/docker/registry/.env` `REGISTRY_ESCOLA_DRIVER=connectors`, `ESCOLA_
 Connectors-API braucht `ESCOLA_DOKUMENTE=1`, `ESCOLA_SCHREIBEN=1` und einen API-Key. Schlüssel trägt
 Projektverantwortliche:r ein. Der `scheduler` meldet abgelaufene Escola-Anmeldungen jede Minute ab
 (`registry:escola-abmelden`); er muss laufen.
+Stand der Connectors (#371): Die Registry ruft Escola und Deepsign nach Vertrag 2.0 auf (Pfade unter `/api/v1/`). `ESCOLA_CONNECTOR_URL` und
+`DEEPSIGN_CONNECTOR_URL` nennen nur die Adresse der API, ohne `/api/v1`, am Connector-Server zum Beispiel `https://<server>/escola`.
+Reihenfolge: zuerst den Connector-Server auf Vertrag 2.0 bringen (`/escola/plugin.json` und
+`/deepsign/plugin.json` melden unter `x-eduksx.vertrag` `2.0` oder neuer), dann die Registry ausrollen, erst
+danach `REGISTRY_…_DRIVER=connectors` und den Bereich einschalten. Alte Pfade gibt es am Connector-Server nicht mehr.
 Ereignisse an connect (#82): Ohne `REGISTRY_EVENTS_TARGET_URL` und `REGISTRY_EVENTS_SIGNING_KEYS` sendet registry
 nichts; die Ereignisse bleiben in der Outbox und werden nach 90 Tagen gelöscht. Für einen Test mit connect beide Werte in
 `/docker/registry/.env` setzen (nur https, Schlüssel ≥ 32 Zeichen, trägt Projektverantwortliche:r ein). Der `scheduler`

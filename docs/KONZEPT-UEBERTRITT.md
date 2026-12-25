@@ -42,7 +42,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U17 | Datensparsamkeit | Empfehlungen des privacy-reviewer (AHV-Nummer und Nationalität weglassen, «Psychotherapie» nicht benennen, keine Namen von Therapeut:innen, Elternkontakte reduzieren) werden **nicht** übernommen: Das Sekretariat bzw. die Fachabteilung Lernende braucht alle Formularfelder, auch die AHV-Nummer. Die AHV-Nummer (K3, `transition_students.read_ahv_sensitive`) liest vorerst **nur** die neue Rolle `secretariat` («Sekretariat / Fachabteilung Lernende»: Rechte von `editor` plus K3, ohne K4 nach U15, Vergabe wie Schulleitung nur auf schriftlichen Auftrag und im Vier-Augen-Prinzip); die Schulleitung Sek liest sie nicht mehr (#27) **Seit 23.12.2026 (#322, EduKSX-Architektur RS10, RS11):** Die AHV-Nummer steht nicht mehr im Formular; die Klassenlehrperson trägt nur eine fehlende nach. Die Nationalität bleibt im Formular und ist für sie bis zum Abschluss der Klasse sichtbar. | BESCHLOSSEN 2026-12-06 (#27) |
 | U18 | Signatur | digitale Unterschrift über **Deepsign**, Stufe **AES** (fortgeschritten, mit Zwei-Faktor); ersetzt U3 | BESCHLOSSEN 2026-12-04 |
 | U19 | Konto Deepsign | Konto der Sek Bülach bei DeepCloud/Deepsign mit API-Zugang (Client-ID, Service-User) | BESCHLOSSEN 2026-12-04 |
-| U20 | Escola | Ablage im Escola-Schülerdossier über **EduKSX-Connectors** `apis/escola` (`POST /schueler/{id}/dokumente/{ordner_id}`, Schreiben nur mit Schalter, Standard Probelauf) | BESCHLOSSEN 2026-12-04 |
+| U20 | Escola | Ablage im Escola-Schülerdossier über **EduKSX-Connectors** `apis/escola` (`POST /api/v1/students/{id}/documents/{folder_id}`, Pfade nach Vertrag 2.0 seit #371, Schreiben nur mit Schalter, Standard Probelauf) | BESCHLOSSEN 2026-12-04 |
 | U21 | Ort der Anbindungen | Fremd-APIs gehören nach EduKSX-Connectors; Deepsign kommt als `apis/deepsign` dazu; registry ruft die Dienste per HTTP | BESCHLOSSEN 2026-12-04 |
 | U22 | Rückseite digital | Rückseite von Anfang an über Deepsign signiert (eigenes Dokument, nur KLP + Eltern). Weicht bewusst von Datenschutz-Auflage 64 (Soll: bis DSFA Papier) ab; Echtbetrieb ohnehin bis DSFA gesperrt | BESCHLOSSEN 2026-12-04 |
 | U23 | Status Signatur | Webhook direkt an registry (befristete Ausnahme zu U21) plus Abfrage alle 15 Minuten als Absicherung | BESCHLOSSEN 2026-12-04 |
@@ -311,8 +311,8 @@ anders vermerkt):
 - Escola-Dossier (#17, 2026-12-06, Plan #16/#17 mit Nachtrag, Entscheid E4): Schnittstelle `App\Escola\EscolaClient`
   (Treiber `connectors` → `apis/escola` in EduKSX-Connectors, `fake`), Ablauf in `App\Escola\EscolaTransfers`, Seiten
   unter `/verwaltung/escola` (Recht `escola_transfers.write`, nur `admin`, frischer zweiter Faktor). Annahmen:
-  Kandidaten aus `GET /schueler?ohne_klasse=true` (ohne Klasse bzw. zukünftig) nach Nachname, Geburtsdatum aus
-  `GET /schueler/{id}` (`felder.geburtstag`); Zielordner nach Name unterhalb des Wurzelordners (Pfad mit «/»);
+  Kandidaten aus `GET /api/v1/students?ohne_klasse=true` (ohne Klasse bzw. zukünftig) nach Nachname, Geburtsdatum aus
+  `GET /api/v1/students/{id}` (`felder.geburtstag`); Zielordner nach Name unterhalb des Wurzelordners (Pfad mit «/»);
   Sichtbarkeit aus `sichtbar_eltern`/`sichtbar_schueler` von Ordner und Eintrag im übergeordneten Ordner, fehlt sie
   ganz → Abbruch – **ZU PRÜFEN am Testkonto (Ordnernamen, Felder)**. Nach jeder Übertragung und jedem Rückgängig
   meldet registry bei Escola ab; ein weiteres Kind verlangt eine neue Escola-Anmeldung.

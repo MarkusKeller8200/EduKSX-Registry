@@ -1,8 +1,9 @@
 # Plan: Schulleitung sieht nur Kinder ihres Schulhauses (#439)
 
 **Stand:** 25.12.2026, Entwurf, geprüft durch `architect` (12 Befunde) und `privacy-reviewer` («mit Auflagen» → 1551 bis 1560); Befunde
-eingearbeitet. Paket 5 aus [PLAN-322](PLAN-322-ROLLENMODELL-2026-12.md) Abschnitt 5 und 6; Auftrag zum Planen vom 25.12.2026
-(Kachel «Plan für #439 schreiben»). Noch nicht zum Bau freigegeben.
+eingearbeitet. **Freigegeben am 25.12.2026** von Projektverantwortliche:r (Kachel «Freigeben, Bau nach TEST») mit allen Empfehlungen H1 bis H5. Paket 5 aus [PLAN-322](PLAN-322-ROLLENMODELL-2026-12.md) Abschnitt 5 und 6; Auftrag zum Planen vom 25.12.2026
+(Kachel «Plan für #439 schreiben»). Der Bau beginnt, sobald
+Paket 4 aus PLAN-322 auf test erprobt ist.
 **Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt. «Annahme» heisst: im Konzept nicht festgelegt.
 
 **Ziel:** Eine Schulleitung sieht und bearbeitet nur Kinder ihres Schulhauses, auch in Suche, Listen, Dateien und Zahlen. Das ist die
@@ -15,11 +16,11 @@ Test scheitert, sobald eine neue Seite die Regel auslässt. Es braucht keine neu
 
 | Nr. | Frage | Empfehlung | Folge | Status |
 | --- | --- | --- | --- | --- |
-| H1 | Welches Schulhaus gilt, solange ein Kind noch nicht eingeteilt ist? | Das Schulhaus aus der Regel «Primarschulhaus → Sek-Schulhaus». Ohne Regel hat das Kind kein Schulhaus und bleibt für alle Schulleitungen sichtbar | Die Beschränkung wirkt schon während des Übertritts und nicht erst nach der Klasseneinteilung. Gleich rechnet heute die Anfrage zum Zweitgespräch | Offen |
-| H2 | Wer sieht Kinder, deren Schulhaus keine Schulleitung hat oder archiviert ist? | Nur die Verwaltung. Sie ordnet eine Schulleitung oder Stellvertretung zu | Fällt eine Schulleitung aus, sehen nicht plötzlich alle anderen diese Kinder. Die Rückseite sieht bis dahin nur die Rolle Sonderpädagogik, die Verwaltung hat dieses Recht nicht. Ändert den Rückfall der Zweitgespräche (Auflage 718, bestätigt am 11.12.2026) | Offen |
-| H3 | Wer pflegt Schulhäuser, ihre Schulleitungen und die Regeln? | Nur die Verwaltung, und niemand ordnet sich selbst zu | Sonst könnte sich jede Schulleitung selbst ein weiteres Schulhaus geben. Kinder und Klassen ihres Schulhauses bearbeitet sie weiterhin | Offen |
-| H4 | Was zeigt die Statistik einer Schulleitung? | Nur Kinder, die sie auch einzeln sieht | Zahlen der ganzen Schule liessen sich mit den eigenen Kindern verrechnen (Auflagen 121, 183) | Offen |
-| H5 | Wer sieht sonderpädagogische Massnahmen in der Schullaufbahn, wenn kein Schulhaus bekannt ist? | Keine Schulleitung, nur die Rolle Sonderpädagogik | Betrifft vor allem von Hand erfasste Personen. Strenger als im Übertritt, weil dort die Regel das Schulhaus meist schon bestimmt | Offen |
+| H1 | Welches Schulhaus gilt, solange ein Kind noch nicht eingeteilt ist? | Das Schulhaus aus der Regel «Primarschulhaus → Sek-Schulhaus». Ohne Regel hat das Kind kein Schulhaus und bleibt für alle Schulleitungen sichtbar | Die Beschränkung wirkt schon während des Übertritts und nicht erst nach der Klasseneinteilung. Gleich rechnet heute die Anfrage zum Zweitgespräch | 🟢 Erledigt: wie empfohlen (25.12.2026) |
+| H2 | Wer sieht Kinder, deren Schulhaus keine Schulleitung hat oder archiviert ist? | Nur die Verwaltung. Sie ordnet eine Schulleitung oder Stellvertretung zu | Fällt eine Schulleitung aus, sehen nicht plötzlich alle anderen diese Kinder. Die Rückseite sieht bis dahin nur die Rolle Sonderpädagogik, die Verwaltung hat dieses Recht nicht. Ändert den Rückfall der Zweitgespräche (Auflage 718, bestätigt am 11.12.2026) | 🟢 Erledigt: wie empfohlen (25.12.2026) |
+| H3 | Wer pflegt Schulhäuser, ihre Schulleitungen und die Regeln? | Nur die Verwaltung, und niemand ordnet sich selbst zu | Sonst könnte sich jede Schulleitung selbst ein weiteres Schulhaus geben. Kinder und Klassen ihres Schulhauses bearbeitet sie weiterhin | 🟢 Erledigt: wie empfohlen (25.12.2026) |
+| H4 | Was zeigt die Statistik einer Schulleitung? | Nur Kinder, die sie auch einzeln sieht | Zahlen der ganzen Schule liessen sich mit den eigenen Kindern verrechnen (Auflagen 121, 183) | 🟢 Erledigt: wie empfohlen (25.12.2026) |
+| H5 | Wer sieht sonderpädagogische Massnahmen in der Schullaufbahn, wenn kein Schulhaus bekannt ist? | Keine Schulleitung, nur die Rolle Sonderpädagogik | Betrifft vor allem von Hand erfasste Personen. Strenger als im Übertritt, weil dort die Regel das Schulhaus meist schon bestimmt | 🟢 Erledigt: wie empfohlen (25.12.2026) |
 
 ## 2. Ausgangslage
 
@@ -84,7 +85,7 @@ Nicht betroffen: CSV- und Importdateien, Übertragung an Escola, Scan-Import und
 
 | Nr. | Inhalt | Braucht | Status |
 | --- | --- | --- | --- |
-| 5a | Neues Recht, Schreibwege für Schulhäuser, Regeln und Klassen, Selbstzuordnung gesperrt (1552), Protokoll (1556), Übersicht nach R12. Danach gibt die Schule das neue Recht frei und ordnet die Schulleitungen zu | Freigabe dieses Plans, H1 bis H5 | Offen |
+| 5a | Neues Recht, Schreibwege für Schulhäuser, Regeln und Klassen, Selbstzuordnung gesperrt (1552), Protokoll (1556), Übersicht nach R12. Danach gibt die Schule das neue Recht frei und ordnet die Schulleitungen zu | Paket 4 aus PLAN-322 auf test erprobt | Offen |
 | 5b | Gemeinsame Regel, zentrale Sperre, Test über alle Adressen, Übertritt vollständig (Listen, Dateien, Zahlen, Mitteilungen, Wünsche, Auskunft, Statistik) | 5a, Schulleitungen zugeordnet | Offen |
 | 5c | Klasseneinteilung | 5b; vor dem Einschalten von `REGISTRY_CLASS_ASSIGNMENT` | Offen |
 | 5d | Schullaufbahn und Massnahmen | 5b; vor dem Einschalten von `REGISTRY_CAREER` | Offen |

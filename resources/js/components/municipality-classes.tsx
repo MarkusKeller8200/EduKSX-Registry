@@ -25,6 +25,8 @@ import {
 } from '@/components/municipality-people';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { RowActions } from '@/components/row-actions';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 import type { SharedProps } from '@/types/shared';
 
 export type School = {
@@ -91,23 +93,23 @@ export function MunicipalityClasses({
     });
     const pageError = errors.school ?? errors.class ?? errors.person;
 
+    const schoolValues = (target: School | 'new') =>
+        target === 'new'
+            ? {
+                  name: '',
+                  postal_street: '',
+                  postal_locality: '',
+                  lock_version: 0,
+              }
+            : {
+                  name: target.name,
+                  postal_street: target.postal_street,
+                  postal_locality: target.postal_locality,
+                  lock_version: target.lock_version,
+              };
     const openSchool = (target: School | 'new') => {
         schoolForm.clearErrors();
-        schoolForm.setData(
-            target === 'new'
-                ? {
-                      name: '',
-                      postal_street: '',
-                      postal_locality: '',
-                      lock_version: 0,
-                  }
-                : {
-                      name: target.name,
-                      postal_street: target.postal_street,
-                      postal_locality: target.postal_locality,
-                      lock_version: target.lock_version,
-                  },
-        );
+        schoolForm.setData(schoolValues(target));
         setSchool(target);
     };
     const saveSchool = () => {
@@ -337,12 +339,16 @@ export function MunicipalityClasses({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                schoolForm.data,
+                                school === null || school === 'new'
+                                    ? {}
+                                    : schoolValues(school),
+                            )}
                             loading={schoolForm.processing}
                             onClick={saveSchool}
-                        >
-                            Speichern
-                        </Button>
+                        />
                     </>
                 }
             >
@@ -413,12 +419,19 @@ export function MunicipalityClasses({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                classForm.data,
+                                klass?.klass
+                                    ? {
+                                          name: klass.klass.name,
+                                          school_id: klass.klass.school_id,
+                                      }
+                                    : {},
+                            )}
                             loading={classForm.processing}
                             onClick={saveClass}
-                        >
-                            Speichern
-                        </Button>
+                        />
                     </>
                 }
             >

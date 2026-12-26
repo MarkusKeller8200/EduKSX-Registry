@@ -22,6 +22,8 @@ import { useState } from 'react';
 import type { Round, School } from '@/components/municipality-classes';
 import { TablePanel } from '@/components/page-layout';
 import { RowActions } from '@/components/row-actions';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type Teacher = {
     id: string;
@@ -101,29 +103,29 @@ export function MunicipalityPeople({
     const schoolName = (id: string) =>
         schools.find((s) => s.id === id)?.name ?? '';
 
+    const teacherValues = (target: Teacher | 'new') =>
+        target === 'new'
+            ? {
+                  given_name: '',
+                  family_name: '',
+                  email: '',
+                  phone: '',
+                  note: '',
+                  class_ids: [],
+                  lock_version: 0,
+              }
+            : {
+                  given_name: target.given_name,
+                  family_name: target.family_name,
+                  email: target.email,
+                  phone: target.phone ?? '',
+                  note: target.note ?? '',
+                  class_ids: target.class_ids,
+                  lock_version: target.lock_version,
+              };
     const openTeacher = (target: Teacher | 'new') => {
         teacherForm.clearErrors();
-        teacherForm.setData(
-            target === 'new'
-                ? {
-                      given_name: '',
-                      family_name: '',
-                      email: '',
-                      phone: '',
-                      note: '',
-                      class_ids: [],
-                      lock_version: 0,
-                  }
-                : {
-                      given_name: target.given_name,
-                      family_name: target.family_name,
-                      email: target.email,
-                      phone: target.phone ?? '',
-                      note: target.note ?? '',
-                      class_ids: target.class_ids,
-                      lock_version: target.lock_version,
-                  },
-        );
+        teacherForm.setData(teacherValues(target));
         setTeacher(target);
     };
     const saveTeacher = () => {
@@ -140,25 +142,25 @@ export function MunicipalityPeople({
             teacherForm.put(`${base}/lehrpersonen/${editing.id}`, options);
         }
     };
+    const headValues = (target: Head | 'new') =>
+        target === 'new'
+            ? {
+                  given_name: '',
+                  family_name: '',
+                  email: '',
+                  school_id: schools.length === 1 ? schools[0].id : '',
+                  lock_version: 0,
+              }
+            : {
+                  given_name: target.given_name,
+                  family_name: target.family_name,
+                  email: target.email,
+                  school_id: target.school_id,
+                  lock_version: target.lock_version,
+              };
     const openHead = (target: Head | 'new') => {
         headForm.clearErrors();
-        headForm.setData(
-            target === 'new'
-                ? {
-                      given_name: '',
-                      family_name: '',
-                      email: '',
-                      school_id: schools.length === 1 ? schools[0].id : '',
-                      lock_version: 0,
-                  }
-                : {
-                      given_name: target.given_name,
-                      family_name: target.family_name,
-                      email: target.email,
-                      school_id: target.school_id,
-                      lock_version: target.lock_version,
-                  },
-        );
+        headForm.setData(headValues(target));
         setHead(target);
     };
     const saveHead = () => {
@@ -351,12 +353,26 @@ export function MunicipalityPeople({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                {
+                                    ...teacherForm.data,
+                                    class_ids: [
+                                        ...teacherForm.data.class_ids,
+                                    ].sort(),
+                                },
+                                editing === null
+                                    ? {}
+                                    : {
+                                          ...teacherValues(editing),
+                                          class_ids: [
+                                              ...editing.class_ids,
+                                          ].sort(),
+                                      },
+                            )}
                             loading={teacherForm.processing}
                             onClick={saveTeacher}
-                        >
-                            Speichern
-                        </Button>
+                        />
                     </>
                 }
             >
@@ -508,12 +524,16 @@ export function MunicipalityPeople({
                         <Button variant="outline" onClick={() => setHead(null)}>
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                headForm.data,
+                                head === null || head === 'new'
+                                    ? {}
+                                    : headValues(head),
+                            )}
                             loading={headForm.processing}
                             onClick={saveHead}
-                        >
-                            Speichern
-                        </Button>
+                        />
                     </>
                 }
             >

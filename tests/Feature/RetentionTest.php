@@ -479,6 +479,32 @@ final class RetentionTest extends TestCase
         $this->assertSame(1, Artisan::call('registry:loeschfristen', ['--vorschau' => true]));
     }
 
+    /** Auflage 1570: Hinweise je Termin mit den Arbeitsständen, auch bei abgeschlossener oder gelöschter Einschulung. */
+    public function test_hinweise_je_termin_nach_dreissig_tagen(): void
+    {
+        $notes = ['info_event_on' => 'Raum reservieren.'];
+        $this->round->forceFill(['schedule_notes' => $notes])->save();
+        $open = TransitionRound::factory()->open()->create(['school_year_start' => 2026, 'schedule_notes' => $notes]);
+        $deleted = TransitionRound::factory()->create(['school_year_start' => 2025, 'schedule_notes' => $notes]);
+        $deleted->delete();
+        $later = TransitionRound::factory()->create(['school_year_start' => 2028, 'schedule_notes' => $notes]);
+        $stored = fn (TransitionRound $round): ?array => TransitionRound::query()->withTrashed()->findOrFail($round->id)->schedule_notes;
+
+        $this->at('2027-08-30 23:59:59');
+        $this->run_();
+        $this->assertSame($notes, $stored($this->round));
+
+        $this->at('2027-08-31 00:00:00');
+        $this->run_(preview: true);
+        $this->assertSame($notes, $stored($this->round));
+        $this->run_();
+        foreach ([$this->round, $open, $deleted] as $round) {
+            $this->assertNull($stored($round));
+        }
+        $this->assertSame($notes, $stored($later));
+        $this->assertSame(1, $this->event('round_work')['deleted']);
+    }
+
     public function test_mandanten_getrennt_und_soft_geloeschte_einschulung_erfasst(): void
     {
         $foreign = Organization::run(self::OTHER_ORGANIZATION, function (): TransitionStudent {

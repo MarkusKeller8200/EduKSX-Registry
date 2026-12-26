@@ -5324,6 +5324,29 @@
                         "description": "Stand der Einschulung (optimistisches Sperren).",
                         "example": 3
                     },
+                    "pre_information_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Vorinformation an Primarschulen und Lehrpersonen (#577, optional; im Jahr vor dem Schulbeginn).",
+                        "example": "2026-12-15"
+                    },
+                    "schedule_notes": {
+                        "type": "object",
+                        "description": "Interner Hinweis je Termin (#573), Schlüssel = Terminfeld (auch die Fristen placement_requests_due_on, submission_due_on, second_submission_due_on, links_valid_until_on), einzeilig; keine Namen und keine Angaben zu Personen. Fehlt das Feld, bleiben die Hinweise; leere Texte löschen.",
+                        "additionalProperties": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        },
+                        "example": {
+                            "info_event_on": "Raum reservieren."
+                        }
+                    },
                     "info_event_on": {
                         "type": [
                             "string",
@@ -5359,6 +5382,42 @@
                         "format": "date",
                         "description": "Aufnahmeprüfung Gymnasium (#563, optional).",
                         "example": "2027-03-08"
+                    },
+                    "transfer_talks_from_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Übertrittsgespräche von (#580, optional).",
+                        "example": "2027-03-03"
+                    },
+                    "transfer_talks_to_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Übertrittsgespräche bis (#580, optional; nicht vor «von»).",
+                        "example": "2027-03-24"
+                    },
+                    "board_decision_due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Entscheid der Behörde bei Uneinigkeit bis (#580, optional).",
+                        "example": "2027-06-30"
+                    },
+                    "first_regrading_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Erster Umstufungstermin (#580, optional).",
+                        "example": "2027-12-01"
                     },
                     "gymnasium_results_on": {
                         "type": [

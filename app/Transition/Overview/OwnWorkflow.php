@@ -16,6 +16,9 @@ use App\Models\MunicipalityDelivery;
  */
 final class OwnWorkflow
 {
+    /** Erster Schritt für beide Gruppen (#577). */
+    private const PRE_INFORMATION = ['Vorinformation an Primarschulen und Lehrpersonen', 'Sekundarschule', ['pre_information_on'], null];
+
     /**
      * @param  list<ScheduleEntry>  $entries  schon nach der Positivliste gefiltert
      * @return list<OwnStep>
@@ -25,6 +28,7 @@ final class OwnWorkflow
         $day = fn (mixed $date): string => $date->format('d.m.Y');
 
         return self::steps($entries, [
+            self::PRE_INFORMATION,
             ['Liste der Kinder liefern', 'Schulverwaltung Primar', ['template_sent_on', 'data_delivery_due_on'],
                 $delivery->delivered_at !== null
                     ? 'Liste geliefert am '.$day($delivery->delivered_at)
@@ -44,7 +48,7 @@ final class OwnWorkflow
     {
         $done = fn (string $key, string $label): string => $label.': '.($own['checklist'][$key] ?? 0).' von '.$own['students'];
 
-        return self::steps($entries, self::common($done));
+        return self::steps($entries, [self::PRE_INFORMATION, ...self::common($done)]);
     }
 
     /**
@@ -57,7 +61,7 @@ final class OwnWorkflow
 
         return [
             ['Eltern informieren', 'Sekundarschule', ['info_event_on'], null],
-            ['Gespräche führen und Empfehlung abgeben', 'Klassenlehrperson', ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on'],
+            ['Gespräche führen und Empfehlung abgeben', 'Klassenlehrperson', ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on'],
                 $status('conversation', 'Gespräch erledigt')],
             ['Einteilungsgesuche', 'Eltern', ['placement_requests_due_on'], null],
             ['Zuteilungsentscheid erfassen und abschliessen', 'Klassenlehrperson', ['submission_due_on', 'second_submission_due_on'],
@@ -65,7 +69,7 @@ final class OwnWorkflow
             ['Unterschriften einholen', 'Klassenlehrperson', ['signatures_due_on'], $status('signature', 'Unterschrieben')],
             ['Aufnahmeprüfung Gymnasium', 'Eltern', ['gymnasium_exam_on', 'gymnasium_results_on'], null],
             ['Einteilung durch die Sekundarschule', 'Sekundarschule', ['placement_from_on', 'placement_to_on'], null],
-            ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on'], null],
+            ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on', 'first_regrading_on'], null],
         ];
     }
 

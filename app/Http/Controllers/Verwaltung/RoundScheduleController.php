@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  * Terminplan einer Einschulung nach Handreichung VSA (#66, U28): Infoveranstaltung, Gespräch voraussichtliche
  * Zuteilung, Gesamtbeurteilung, Promotionssitzung der Schulpflege, wirksam ab. Recht transition_rounds.write. Die
  * Reihenfolge ist nur ein Hinweis (RoundSchedule::hints), gespeichert wird auch bei Abweichung. Abgeschlossene
- * Einschulung: nur lesen (H2).
+ * Einschulung: nur lesen (H2). Je Termin ein freiwilliger interner Hinweis (#573), ohne Angaben zu Personen.
  */
 class RoundScheduleController extends Controller
 {
@@ -26,17 +26,31 @@ class RoundScheduleController extends Controller
         foreach (array_keys(RoundSchedule::FIELDS) as $field) {
             $rules[$field] = ['nullable', 'date_format:Y-m-d'];
         }
-        // Einteilung durch die Sekundarschule (#563): «bis» nicht vor «von», wenn beide gesetzt sind
-        if ($request->filled('placement_from_on')) {
-            $rules['placement_to_on'][] = 'after_or_equal:placement_from_on';
+        // Interner Hinweis je Termin (#573): nur bekannte Schlüssel, einzeilig, höchstens 200 Zeichen
+        $rules['schedule_notes'] = ['sometimes', 'array:'.implode(',', RoundSchedule::noteKeys())];
+        $rules['schedule_notes.*'] = ['nullable', 'string', 'max:'.RoundSchedule::NOTE_MAX, 'not_regex:/[\x00-\x1F\x7F]/'];
+        // Zeiträume (#563, #580): «bis» nicht vor «von», wenn beide gesetzt sind
+        $messages = [];
+        foreach (RoundSchedule::RANGES as $from => [$to, $label]) {
+            if ($request->filled($from)) {
+                $rules[$to][] = 'after_or_equal:'.$from;
+            }
+            $messages[$to.'.after_or_equal'] = '«'.$label.' bis» liegt nicht vor «von».';
         }
-        $data = $request->validate($rules, [
-            'placement_to_on.after_or_equal' => '«Einteilung durch die Sekundarschule bis» liegt nicht vor «von».',
+        $data = $request->validate($rules, $messages + [
+            'schedule_notes.array' => 'Unbekannter Termin beim Hinweis.',
+            'schedule_notes.*.string' => 'Der Hinweis ist kein Text.',
+            'schedule_notes.*.max' => 'Ein Hinweis darf höchstens '.RoundSchedule::NOTE_MAX.' Zeichen haben.',
+            'schedule_notes.*.not_regex' => 'Ein Hinweis darf keine Zeilenumbrüche oder Steuerzeichen enthalten.',
         ]);
         try {
             $round->assertLockVersion($data['lock_version']);
             foreach (array_keys(RoundSchedule::FIELDS) as $field) {
                 $round->setAttribute($field, $data[$field] ?? null);
+            }
+            if (array_key_exists('schedule_notes', $data)) {
+                $notes = array_filter($data['schedule_notes'], fn (?string $note): bool => $note !== null && $note !== '');
+                $round->schedule_notes = $notes === [] ? null : $notes;
             }
             $round->save();
         } catch (StaleModel) {

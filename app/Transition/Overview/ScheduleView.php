@@ -2,8 +2,10 @@
 
 namespace App\Transition\Overview;
 
+use App\Models\SchoolLogo;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
+use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use App\Transition\Deadline;
 use App\Transition\Process\RoundSchedule;
@@ -19,23 +21,32 @@ final class ScheduleView
 {
     /** Termine aus dem verschickten Terminplan: für Schulverwaltung Primar und Klassenlehrpersonen. */
     public const PUBLIC_KEYS = [
-        'template_sent_on', 'info_event_on', 'data_delivery_due_on', 'links_sent_on', 'preliminary_talk_due_on',
+        'pre_information_on', 'template_sent_on', 'info_event_on', 'data_delivery_due_on', 'links_sent_on', 'preliminary_talk_due_on',
         'assessment_due_on', 'gymnasium_exam_on', 'gymnasium_results_on', 'placement_requests_due_on', 'submission_due_on', 'signatures_due_on',
         'placement_from_on', 'placement_to_on', 'attachments_due_on', 'decision_letters_on', 'links_valid_until_on',
-        'effective_on',
+        'effective_on', 'transfer_talks_from_on', 'transfer_talks_to_on', 'first_regrading_on',
     ];
 
-    /** «von» und «bis» der Einteilung stehen als ein Zeitraum. */
-    private const PLACEMENT_LABEL = 'Einteilung durch die Sekundarschule';
-
     /**
-     * Verwaltung Sek: alle gesetzten Termine.
+     * Verwaltung Sek: alle gesetzten Termine. Mit `$withNotes` (nur mit `transition_rounds.write`, Auflage 1572) je mit
+     * internem Hinweis (#573); sonst, wie bei den anderen Gruppen, ohne den Schlüssel `note`.
      *
-     * @return list<ScheduleEntry>
+     * @return list<array{key: string, label: string, date: string, until: string|null, note?: string|null}>
      */
-    public static function all(TransitionRound $round): array
+    public static function all(TransitionRound $round, bool $withNotes): array
     {
-        return self::entries($round, null);
+        if (! $withNotes) {
+            return self::entries($round, null);
+        }
+        $notes = RoundSchedule::notes($round);
+
+        return array_map(function (array $entry) use ($notes): array {
+            // ein Zeitraum trägt die Hinweise zu «von» und «bis»
+            $keys = $entry['until'] !== null ? [$entry['key'], RoundSchedule::RANGES[$entry['key']][0]] : [$entry['key']];
+            $note = implode(' ', array_filter(array_map(fn (string $key): ?string => $notes[$key] ?? null, $keys)));
+
+            return $entry + ['note' => $note === '' ? null : $note];
+        }, self::entries($round, null));
     }
 
     /** @return list<ScheduleEntry> Schulverwaltung einer Primarschulgemeinde */
@@ -67,6 +78,16 @@ final class ScheduleView
         return $entries;
     }
 
+    /**
+     * Kopf des Druckblatts der Terminliste (#574), mit dem Logo der Schule, falls hinterlegt (#578).
+     *
+     * @return array{school: string, logo: string|null, school_year: string}
+     */
+    public static function sheet(TransitionRound $round): array
+    {
+        return ['school' => RegistrySettings::school()['name'], 'logo' => SchoolLogo::url(), 'school_year' => $round->schoolYearLabel('lang')];
+    }
+
     /** @return list<array{name: string, from: string, until: string}> */
     public static function holidays(): array
     {
@@ -87,19 +108,16 @@ final class ScheduleView
                 $dates[$entry['key']] = $entry;
             }
         }
-        $until = isset($dates['placement_from_on'], $dates['placement_to_on']) ? $dates['placement_to_on']['date'] : null;
+        // «bis» steckt im Zeitraum, wenn auch «von» gesetzt und sichtbar ist
+        foreach (RoundSchedule::RANGES as $from => [$to, $label]) {
+            if (isset($dates[$from], $dates[$to])) {
+                $dates[$from] = ['label' => $label, 'until' => $dates[$to]['date']] + $dates[$from];
+                unset($dates[$to]);
+            }
+        }
         $result = [];
         foreach ($dates as $key => $entry) {
-            if ($key === 'placement_to_on' && $until !== null) {
-                continue;
-            }
-            $range = $key === 'placement_from_on' && $until !== null;
-            $result[] = [
-                'key' => $key,
-                'label' => $range ? self::PLACEMENT_LABEL : $entry['label'],
-                'date' => $entry['date'],
-                'until' => $range ? $until : null,
-            ];
+            $result[] = ['key' => $key, 'label' => $entry['label'], 'date' => $entry['date'], 'until' => $entry['until'] ?? null];
         }
 
         return $result;

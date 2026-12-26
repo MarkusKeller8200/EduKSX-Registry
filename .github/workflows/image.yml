@@ -1,9 +1,9 @@
 name: image
 
 # Docker-Image in der GitHub Container Registry (Muster EduKSX-Glossary, DEPLOY.md).
-# main → ghcr.io/markuskeller8200/eduksx-registry:main und :main-<sha> → Ausrollen auf dev (Hostinger).
-# Von Hand (Run workflow) auf einem anderen Branch → :<branch>-<sha>, z. B. zum Anschauen eines Feature-Branches auf
-# dev; Ausrollen nur, wenn «deploy» angekreuzt ist. dev hat nur erfundene Testdaten (DB B12).
+# main → ghcr.io/markuskeller8200/eduksx-registry:main und :main-<sha>. Dieser Workflow rollt nichts aus: Komodo holt «:main»
+# auf dev selbst (alle 10 Minuten, #426). Von Hand (Run workflow) auf einem anderen Branch → :<branch>-<sha>, nur um zu
+# prüfen, ob das Image baut.
 # Signiert mit cosign (ohne Schlüssel, über GitHub OIDC) und mit Herkunftsnachweis (attest-build-provenance), #332.
 on:
   push:
@@ -14,11 +14,6 @@ on:
       - '!docs/**'
       - '!.github/dependabot.yml'
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: 'Danach auf dev ausrollen'
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -189,13 +184,3 @@ jobs:
             echo "- Tags: \`${TAGS//,/\`, \`}\`"
             echo "- Prüfen: \`cosign verify $IMAGE@$DIGEST --certificate-identity 'https://github.com/${GITHUB_REPOSITORY}/.github/workflows/image.yml@${GITHUB_REF}' --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
           } >> "$GITHUB_STEP_SUMMARY"
-
-  deploy-dev:
-    needs: image
-    # !cancelled() und Ergebnis von «image» ausdrücklich: Ohne Statusfunktion gilt success() über die ganze Kette, und
-    # der (gewollt) übersprungene Job «ci» würde das Ausrollen mit überspringen (#202).
-    if: ${{ !cancelled() && needs.image.result == 'success' && (github.ref_name == 'main' || inputs.deploy) }}
-    uses: ./.github/workflows/deploy.yml
-    secrets: inherit
-    with:
-      tag: ${{ needs.image.outputs.tag }}

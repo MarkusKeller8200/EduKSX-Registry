@@ -8,6 +8,23 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-26: Issues für 0.6.0
+
+Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
+
+| Punkt | Status |
+| --- | --- |
+| Gescheitertes Abmelden bei Escola im Protokoll (#548) | Im Test |
+| Stile «Campus» und «Bühne» zur Wahl, Vorgabe «Klassisch» (#545, Entscheid vom 26.12.2026). Vor jedem Update von `@eduksx/ui` auch diese Stile prüfen: `node scripts/barrierefreiheit.mjs <Adresse> campus` bzw. `buehne` | Im Test |
+| Alte Formular-Scans löschen, Papier bleibt (#520, Entscheid vom 26.12.2026, Auflage 1530) | Im Test |
+| Workflow `deploy` entfernt (#426). `docker/server/registry-deploy.sh` bleibt abweichend vom Issue: Instanzen weiterer Schulen rollen damit aus, mit Sicherung vor dem Update (1255, 1256). Secrets und Variablen der Umgebung «dev» (`VPS_…`, `DEPLOY_ENABLED`) und den Schlüssel in `/home/deploy/.ssh/authorized_keys` auf dem dev-Server räumt die Betriebsplattform auf | Im Test |
+| Fremdkomponenten nachgeführt (#235) | Im Test |
+| Scan neu gedruckter Formulare wieder speichern (#556, `triage`), Barrierefreiheit auch in «Campus» und «Bühne» regelmässig prüfen (#557, `triage`) | Offen |
+| Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279): umgesetzt, nur noch abhaken | Im Test |
+| Eigene Rechte anzeigen (#530), Notfallkonten (#531), Benutzerverwaltung (#532) | Offen |
+| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
+| Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |
+
 ## Nachtrag 2026-12-25: Issues im Test abgeschlossen
 
 Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind abgehakt, geschlossen und der Version 0.6.0 zugeordnet.
@@ -48,10 +65,10 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Nachkontrolle vom 23. Dezember (PR 499): Rekurs-Sperre beim Löschen nach der Übernahme, Öffnen nach Prüfung, Hinweise | Im Test |
 | Auskunft: Zweck und Löschfrist verständlich, ohne interne Vermerke (#497, `SubjectAccessTexts`); Texte fachlich und rechtlich bestätigen vor dem Echtbetrieb (#45) | In Arbeit |
 | npm-Updates aus Dependabot-PR 404 mit passender `vite`-Version (`vite-plus` 1.11.0 verlangt Alias und `overrides.vite` 8.4.4000); ungenutzte Einträge `@rollup/rollup-*` entfernt. Bei jedem Update von `vite-plus` beide Stellen mitziehen | Im Test |
-| `@eduksx/ui` 0.16.0 (Stile «Campus» und «Bühne» noch nicht zur Wahl, #545, `triage`), Inertia 3.12, TypeScript 7.1, `vite-plus` 1.11.1 mit `vite` 8.4.4001 (ersetzt PR 516 und 536). Die neuen Angaben der Fusszeile (Impressum, API, KI-Hinweise, Datenlizenz) folgen mit den Pflichtseiten (#397) | Im Test |
+| `@eduksx/ui` 0.16.0 (Stile «Campus» und «Bühne»: #545), Inertia 3.12, TypeScript 7.1, `vite-plus` 1.11.1 mit `vite` 8.4.4001 (ersetzt PR 516 und 536). Die neuen Angaben der Fusszeile (Impressum, API, KI-Hinweise, Datenlizenz) folgen mit den Pflichtseiten (#397) | Im Test |
 | TCPDF 7.0.34 (PR 515) nicht übernommen: setzt 14 PDF-Bibliotheken auf ältere Versionen zurück; auf TCPDF 7.1.2 oder neuer nach der Wartezeit von Dependabot warten | Offen |
 | Aufrufe von Escola und Deepsign nach Vertrag 2.0 der Connectors (#371, Auflage 1561): nur mit nachgestellten Antworten geprüft, mit echtem Connector-Server nicht erprobt; Reihenfolge in [DEPLOY.md](../DEPLOY.md) | Erledigt (25.12.2026) |
-| Vor dem Einschalten von Escola: verweigertes Löschen (EduKSX-Connectors #345, 1561) und gescheitertes Abmelden im Protokoll (#548), beide `triage` | Offen |
+| Vor dem Einschalten von Escola: verweigertes Löschen (EduKSX-Connectors #345, 1561), `triage`; gescheitertes Abmelden im Protokoll ist umgesetzt (#548) | Offen |
 | Eigene Aufrufe durch das Paket `eduksx/connectors-client` ersetzen (#547, `triage`): wartet auf dessen Version 0.1.0 und drei fehlende Aufrufe (EduKSX-Connectors-Client #10) | Offen |
 | Einheitlicher Einstieg `docker/lokal.sh` für lokales Docker (#551): Der Entwicklungsrechner baut neue Stände von `main` von selbst; erster Build dort mit bisherigem Port und Datenbestand geprüft | Erledigt (26.12.2026) |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
@@ -64,7 +81,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Suchmaschinen gesperrt lassen, wenn Einstellungen nicht lesbar sind (802, EduKSX-Core #521): mit Core 0.13.0-beta.1 (#529) | Im Test |
 | Knöpfe und Menü ohne Eintrag im Sicherheitsprotokoll (#437): mit #322 erfüllt; Abschluss durch Projektverantwortliche:r | Offen |
 | AHV-Nummer auf dem Unterschriftsblatt (#446): Blatt seit Auflage 1423 ohne Nummer; alte Scans und ihre Kopien nur mit dem Recht auf die AHV-Nummer | Im Test |
-| Alte Formular-Scans, die keine Rolle öffnen kann: löschen, ersetzen oder aufbewahren (#520, Auflage 1530) | Offen |
+| Alte Formular-Scans, die keine Rolle öffnen kann: löschen (#520, Auflage 1530) | Im Test |
 
 ## Nachtrag 2026-12-22 (5): Anmeldung mit EduKSX-Ident (#430)
 
@@ -649,7 +666,7 @@ im Banner «Seite behalten» (Schnellwechsel); Migration `2026_12_09_070100`, Au
   `REGISTRY_TEST_MODE_TESTERS`) und `REGISTRY_ALLOWED_EMAIL_DOMAINS` (nicht leer, Domain der Adresse) setzen, danach
   `docker compose up -d --remove-orphans`.
 - PR #139 ändert `docker/server/registry-deploy.sh` (Instanz gegen Ordner, fremde Adresse abgelehnt). Auf dev wirkt das
-  erst nach Neuinstallation nach `/usr/local/bin/registry-deploy` (DEPLOY.md, «Einmalig auf dem Server», Schritt 2);
+  erst nach Neuinstallation nach `/usr/local/bin/registry-deploy` (`docs/BETRIEB-SCHULE.md` §5);
   das alte Skript rollt dev weiter aus, nötig wird das neue erst für eine zweite Instanz.
 - Neue Rolle und Rechte (ROLLEN-RECHTE.md):
   - Rolle `primary_office`: an genau eine Primarschulgemeinde gebunden, erbt nicht `reader`; Konten nur über die
@@ -738,7 +755,7 @@ gelegentlich gekürzt nach `PROJEKTSTAND-ARCHIV.md` verschieben.
 - Vor dem Release keine offenen PRs; Meilenstein 0.2.0 ohne offene Issues (#31 nach 0.3.0 verschoben).
 - `release.py set 0.2.0` (CHANGELOG «Unveröffentlicht» → [0.2.0]), Tag `v0.2.0` über `release.yml`, Meilenstein
   0.2.0 geschlossen. Meilenstein 0.3.0 (Nr. 7) angelegt, Issues #142–#146 neu.
-- Deploy: DEV über «image» → deploy-dev beim Merge auf `main`. Test/Prod gibt es noch nicht (DEPLOY.md: erst nach
+- Deploy: DEV über «image» beim Merge auf `main`, Komodo holt das Image (#426). Test/Prod gibt es noch nicht (DEPLOY.md: erst nach
   Freigabe Datenschutz).
 
 ### Sitzung 2026-12-08 – Vorabversionen 0.2.0-beta.2 und beta.3

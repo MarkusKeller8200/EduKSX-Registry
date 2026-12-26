@@ -257,4 +257,4 @@ Datenbank (Plan nach Prüfung `database-designer`, EMPFOHLEN):
   Deploy-Schlüssel mit `REGISTRY_TARGET`; das Skript prüft, dass Instanz und Ordner übereinstimmen. Mails nennen den
   Namen der Schule aus den Einstellungen. Auflage 331 umgesetzt, 339 Vorlage umgesetzt (Rechtsgrundlage und DSFA je
   Schule ZU PRÜFEN). Offen: Vorgaben «Kontakt und Anschrift Sekundarschule» (bis #314 «Sekundarschule (Formular)») sind die Angaben der Sek Bülach, bis die Schule sie
-  ändert (Prüfliste der Anleitung); Ausrollen weiterer Schulen nicht über den Workflow **deploy**.
+  ändert (Prüfliste der Anleitung); Ausrollen weiterer Schulen von Hand mit eigenem Schlüssel, nicht über GitHub (#426).

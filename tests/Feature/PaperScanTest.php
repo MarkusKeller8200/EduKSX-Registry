@@ -8,6 +8,7 @@ use App\Models\PaperScan;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
+use App\Signature\PaperConfirmation;
 use App\Transition\Form\DocumentCode;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
@@ -326,12 +327,12 @@ final class PaperScanTest extends TestCase
     {
         $student = $this->prepared();
         app(FormPdf::class)->formBytes($student);
-        // vor dem Update gedrucktes Blatt, erst jetzt eingescannt: Der Code trägt den Vermerk
-        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        // vor dem Update abgelegter Scan, bis zum nächsten täglichen Lauf noch da: Der Code trägt den Vermerk
         $this->signIn('admin');
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
         $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
-        $this->assertTrue(PaperScan::query()->sole()->may_show_social_security_number);
+        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        PaperScan::query()->update(['may_show_social_security_number' => true]);
 
         $url = '/verwaltung/kinder/'.$student->id;
         foreach (['admin', 'school_head'] as $role) {
@@ -354,6 +355,53 @@ final class PaperScanTest extends TestCase
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('scans.0.url', $url.'/scan/formular.pdf'));
         $this->get($url.'/scan/formular.pdf')->assertOk();
         $this->assertDatabaseHas('security_events', ['action' => 'social_security_numbers.read']);
+    }
+
+    /** #520, Auflage 1530: Von einem alten Blatt zählt das Papier, der Scan wird nicht gespeichert. */
+    public function test_altes_blatt_bestaetigt_das_papier_ohne_den_scan_zu_speichern(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->formBytes($student);
+        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        $this->signIn('admin');
+        $pages = ['pages' => [['page' => 1, 'code' => $this->code('formular')]]];
+        $this->post(self::URL, $pages)->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.status', 'ready')->where('entries.0.stores_scan', false));
+        // der Browser schickt das Bild gar nicht erst mit
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertSame(0, PaperScan::query()->count());
+        $this->assertNotNull(PaperConfirmation::confirmedOn($student->refresh()->load('form'), 'formular'));
+        // auch beim erneuten Einlesen nicht als «Scan fehlt» zum Ablegen angeboten
+        foreach ([null, $pages] as $again) {
+            if ($again !== null) {
+                $this->post(self::URL, $again)->assertSessionHasNoErrors();
+            }
+            $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries.0.status', 'paper_only')->where('entries.0.selectable', false));
+        }
+    }
+
+    /** #520, Auflage 1530: Der tägliche Lauf löscht alte Formular-Scans, «Papier liegt vor» und andere Scans bleiben. */
+    public function test_taeglicher_lauf_loescht_alte_formulare(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->formBytes($student);
+        $this->signIn('admin');
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
+        $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
+        $other = new PaperScan(['transition_student_id' => $student->id, 'document' => 'ze1', 'pages' => 1, 'delete_after' => now()->addYear()]);
+        $other->setPdf('%PDF-1.4 erfunden');
+        $other->save();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(2, PaperScan::query()->count());
+        $this->assertDatabaseMissing('security_events', ['action' => 'paper_scans.deleted']);
+
+        // nur der Code trägt den Vermerk
+        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(['ze1'], PaperScan::query()->pluck('document')->all());
+        $this->assertNotNull(PaperConfirmation::confirmedOn($student->refresh()->load('form'), 'formular'));
+        $details = json_decode((string) DB::table('security_events')->where('action', 'paper_scans.deleted')->sole()->details, true);
+        $this->assertEquals(['document' => 'formular', 'count' => 1, 'cause' => 'old_form'], $details);
     }
 
     /** Das Update kennzeichnet vorhandene Formulare und Codes, andere Blätter nicht. */

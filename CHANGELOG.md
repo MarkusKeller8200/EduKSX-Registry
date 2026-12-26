@@ -8,6 +8,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Stile «Campus» und «Bühne» (#545):** Unter «Erscheinungsbild» lässt sich neben dem Theme der Stil wählen, dazu die Modul-Symbole. Vorgabe
+  bleibt «Klassisch». Die Schrift Space Grotesk liefert die Registry selbst aus, ohne fremde Quelle; auf Papier fehlt die farbige Fläche.
+- **Alte Formular-Scans werden gelöscht (#520, Auflage 1530):** Scans, auf denen die AHV-Nummer stehen kann, löscht der tägliche Lauf in der
+  Nacht nach dem Update **endgültig**. Das Papier gilt weiter, «Papier liegt vor» bleibt. Liest jemand ein solches Blatt neu ein,
+  wird das Papier bestätigt und der Scan nicht gespeichert. Vor dem Update prüfen, dass die Originale vorliegen.
+- **Escola: gescheitertes Abmelden im Protokoll (#548):** Bestätigt Escola das Abmelden nicht, steht es als Fehlschlag mit festem Code im
+  Sicherheitsprotokoll. Hat der Scheduler schon abgemeldet, folgt kein zweiter Versuch. Escola ist ab Werk aus.
+- **Kein Ausrollen per SSH mehr aus GitHub (#426):** Der Workflow `deploy` ist entfernt, dev holt neue Images über Komodo. Das Skript
+  `registry-deploy` bleibt für Instanzen weiterer Schulen, weil es vor jedem Update die Datenbank sichert ([DEPLOY.md](DEPLOY.md)).
+- **Fremdkomponenten geprüft (#235):** Alle Lizenzen sind unverändert, die Übersicht ist nachgeführt.
 - **Einheitlicher Einstieg für lokales Docker (#551):** `docker/lokal.sh --ohne-pull` baut den ausgecheckten Stand und ersetzt den Container,
   `--nur-bauen` baut nur das Image. Die letzte Zeile nennt Adresse und Commit, damit ein Werkzeug neue Stände von selbst starten kann.
   Stürzen Worker oder Scheduler dauernd ab, gilt der Start neu als misslungen und das vorherige Image läuft wieder.
@@ -27,8 +37,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   dünne Markierungen wie gewählte Reiter und Rahmen nutzen das neue Token `primary-mark` und bleiben gut sichtbar. Die Fusszeile erscheint im
   gemeinsamen, ruhigeren Stil; auf dem Handy öffnen ihre Links mit einem Knopf. Der Mail-Client kommt aus `@eduksx/ui/core`. Dazu Inertia 3.12, TypeScript 7.1 und
   `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001. Mit 0.16.0 bleibt die Schrift auf dem Hauptknopf beim Darüberfahren und Drücken gut
-  lesbar, lange Umschalter brechen auf dem Handy um und die Fusszeile passt dort in eine Zeile. Die neuen Stile «Campus» und «Bühne» stehen noch
-  nicht zur Wahl (#545).
+  lesbar, lange Umschalter brechen auf dem Handy um und die Fusszeile passt dort in eine Zeile.
 - **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
   EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
   `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für

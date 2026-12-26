@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Escola-Anmeldung der Verwaltung (Auflage 156): Das Token der Connectors-Sitzung liegt nur serverseitig, nie in einer
@@ -35,6 +36,9 @@ final class EscolaSession
     ];
 
     private const CACHE_PREFIX = 'escola-session:';
+
+    /** Vom Scheduler bestätigt abgemeldet (ein Tag, ohne Token) */
+    private const DONE_PREFIX = 'escola-session:done:';
 
     private const INDEX_KEY = 'escola-session:index';
 
@@ -134,12 +138,17 @@ final class EscolaSession
         }
         $request->session()->forget(self::SESSION_KEY);
         $request->session()->forget(EscolaTransfers::SESSION_DRY_RUNS);
-        try {
-            $this->client->logout(Crypt::decryptString((string) ($state['token'] ?? '')));
-        } catch (DecryptException) {
-            // nichts abzumelden
+        $handle = (string) ($state['handle'] ?? '');
+        if ($handle !== '' && Cache::pull(self::DONE_PREFIX.$handle) === true) {
+            return;   // der Scheduler hat sie schon abgemeldet und protokolliert; ein zweiter Versuch stünde als Fehlschlag da
         }
-        self::forget((string) ($state['handle'] ?? ''));
+        $error = $this->logout((string) ($state['token'] ?? ''));
+        self::forget($handle);
+        if ($error !== null) {
+            SecurityLog::step('escola.logout', null, 'failed', Organization::id(), ['reason' => $reason, 'error' => $error]);
+
+            return;
+        }
         SecurityLog::record('escola.logout', Organization::id(), ['reason' => $reason]);
     }
 
@@ -148,17 +157,19 @@ final class EscolaSession
     {
         $now = now()->getTimestamp();
         $count = 0;
+        $failed = [];
         foreach (self::index() as $handle => $expires) {
             if ($expires > $now) {
                 continue;
             }
             $encrypted = Cache::get(self::CACHE_PREFIX.$handle);
             if (is_string($encrypted)) {
-                try {
-                    $this->client->logout(Crypt::decryptString($encrypted));
+                $error = $this->logout($encrypted);
+                if ($error === null) {
+                    Cache::put(self::DONE_PREFIX.$handle, true, now()->addDay());
                     $count++;
-                } catch (DecryptException) {
-                    // nichts abzumelden
+                } else {
+                    $failed[$error] = ($failed[$error] ?? 0) + 1;
                 }
             }
             self::forget($handle);
@@ -166,8 +177,31 @@ final class EscolaSession
         if ($count > 0) {
             SecurityLog::record('escola.logout', Organization::id(), ['reason' => 'expired', 'count' => $count], null);
         }
+        foreach ($failed as $error => $number) {
+            SecurityLog::step('escola.logout', null, 'failed', Organization::id(), ['reason' => 'expired', 'error' => $error, 'count' => $number]);
+        }
 
         return $count;
+    }
+
+    /**
+     * Bei Escola abmelden. Ein Fehlschlag ändert nichts am Ablauf, das Token wird trotzdem vergessen (#548).
+     *
+     * @return string|null fester Code des Fehlers ({@see EscolaException::CODES} oder token_unreadable), null = bestätigt abgemeldet
+     */
+    private function logout(string $encryptedToken): ?string
+    {
+        try {
+            $this->client->logout(Crypt::decryptString($encryptedToken));
+        } catch (DecryptException) {
+            return 'token_unreadable';
+        } catch (EscolaException $e) {
+            return $e->code();
+        } catch (Throwable) {
+            return 'provider_error';
+        }
+
+        return null;
     }
 
     /**

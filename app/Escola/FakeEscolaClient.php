@@ -97,6 +97,7 @@ final class FakeEscolaClient implements EscolaClient
 
     public function logout(string $token): void
     {
+        $this->maybeFail('logout');
         $this->calls[] = 'logout';
         Cache::forget(self::PREFIX.'session:'.$token);
     }

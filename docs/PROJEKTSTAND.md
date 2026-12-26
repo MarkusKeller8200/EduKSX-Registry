@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Stile «Campus» und «Bühne» (#545), alte Formular-Scans mit möglicher AHV-Nummer löschen (#520, Auflage 1530), gescheitertes Abmelden bei Escola im Protokoll (#548), Workflow `deploy` entfernt (#426), Fremdkomponenten nachgeführt (#235). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-25: 34 Issues im Beta-Test auf Entscheid von Projektverantwortliche:r abgehakt, geschlossen und der Version 0.6.0 zugeordnet; «Im Test» unten gilt für sie als erledigt. Mit echtem Ident nicht erprobt (#539). Liste in der Übergabe. Status: Erledigt.
 >
 > 2026-12-25: Entwicklermodus eingebaut (#537, KONZEPT-ADMIN AD34). Keine Migration, das Rechte-Manifest ändert sich (neue Freigabe durch zwei Personen). Status: Im Test.

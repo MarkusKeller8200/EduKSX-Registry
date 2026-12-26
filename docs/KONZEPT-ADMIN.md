@@ -138,7 +138,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   `localStorage` (`eduksx:ausrichtung`, `eduksx:ausrichtung-kopfzeile`), kein Cookie.
 - Kopfzeile rechts (`header-tools.tsx`, #250, EduKSX-UI KONZEPT-OBERFLAECHE §2–3): Suche und Befehle
   (`CommandPaletteButton`, `Ctrl/⌘ K`, `/`; DS23), Ansicht mit Vollbild (`view-width-tabs.tsx`, DS15), Farbschema,
-  Kontrast und Fenster «Erscheinungsbild» (`AppearanceButton`: Theme Orange/Blau/Violett/Neutral, Dichte, Animationen,
+  Kontrast und Fenster «Erscheinungsbild» (`AppearanceButton`: Stil Klassisch/Campus/Bühne mit Vorgabe Klassisch (#545), Modul-Symbole, Theme Orange/Blau/Violett/Neutral, Dichte, Animationen,
   Transparenz, Ausrichtung der Seite; DS11, DS20–DS22, DS37). Dieselben Werkzeuge in Verwaltung, Administration,
   Primar, Info-Seiten, Zugang der KLP und Elternzugang; die Anmeldeseiten folgen dem Baustein `AuthLayout` (ohne Kopfzeile). Die Suche findet nur
   Seiten aus dem Menü, das die Person sieht, und die gemeinsamen Befehle, **keine Datensätze** (Kinder, Personen:

@@ -26,12 +26,6 @@ import { useMemo } from 'react';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import type { SharedProps } from '@/types/shared';
 
-/**
- * Freigegebene Stile (DS20): vorerst nur «Klassisch»; mit einem einzigen Stil zeigt das Fenster weder «Stil» noch
- * «Modul-Symbole». «Campus» und «Bühne» brauchen zuerst die Schrift Space Grotesk und eine angepasste Seitenfläche.
- */
-const STYLES = APPEARANCE_STYLES.filter((style) => style.key === 'klassisch');
-
 /** Eine Seite für die Suche: Titel, Adresse und optional der Bereich als Zusatz rechts. */
 export type SearchPage = { label: string; href: string; hint?: string };
 
@@ -39,7 +33,8 @@ export type SearchPage = { label: string; href: string; hint?: string };
  * Werkzeuge rechts in der Kopfzeile, in jedem Layout gleich (EduKSX-UI KONZEPT-OBERFLAECHE §2.1, §3.1; KONZEPT-DESIGN
  * §6): zuerst die Suche (Lupe, `Ctrl/⌘ K`, `/`, DS23), dann Ansicht und Vollbild (DS15, nur ab Tablet), daneben die
  * Ausrichtung der Seite (DS37, nur wenn im Erscheinungsbild «Ausrichtung in der Kopfzeile zeigen» an ist), Farbschema
- * (DS16), Kontrast (DS19) und das Fenster «Erscheinungsbild» mit Theme, Dichte, Animationen und Transparenz (DS20–DS22).
+ * (DS16), Kontrast (DS19) und das Fenster «Erscheinungsbild» mit Stil, Modul-Symbolen, Theme, Dichte, Animationen und
+ * Transparenz (DS20–DS22). Angeboten sind alle Stile, Vorgabe ist «Klassisch» (#545).
  *
  * Alle Wahlen liegen nur im Browser (`localStorage`, feste Werte, kein Cookie, ohne Personenbezug – Datenschutz-Auflage
  * 96). Farbschema und Kontrast hält diese Komponente, damit Umschalter und Befehle der Suche denselben Zustand sehen.
@@ -139,8 +134,8 @@ export default function HeaderTools({
             <AppearanceButton
                 defaults={defaults}
                 themes={themes}
-                styles={STYLES}
-                defaultsLabel={`Vorgabe der Schule: ${themes.find((t) => t.key === defaults.theme)?.name ?? 'EduKSX - Orange'}, Normal.`}
+                styles={APPEARANCE_STYLES}
+                defaultsLabel={`Vorgabe der Schule: ${themes.find((t) => t.key === defaults.theme)?.name ?? 'EduKSX - Orange'}, Klassisch, Normal.`}
             />
             <DeveloperMode allowed={developer} />
         </>

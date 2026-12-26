@@ -5,12 +5,18 @@
 // Seitenleiste, jeweils hell und dunkel. Befunde «serious» und «critical» lassen den Lauf scheitern, «moderate» und
 // «minor» erscheinen als Warnung. Keine echten Daten, nichts verlässt den Runner.
 //
-// Aufruf: node scripts/barrierefreiheit.mjs [Basisadresse]  (Vorgabe http://127.0.0.1:8000)
+// Aufruf: node scripts/barrierefreiheit.mjs [Basisadresse] [Stil]  (Vorgabe http://127.0.0.1:8000, «klassisch»). Die Stile
+// «campus» und «buehne» (#545) vor jedem Update von @eduksx/ui von Hand prüfen.
 // Braucht `playwright` und `@axe-core/playwright` (in der CI mit `npm install --no-save` geholt, keine Abhängigkeit).
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
 const BASE = (process.argv[2] ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+const STIL = process.argv[3] ?? 'klassisch';
+if (!['klassisch', 'campus', 'buehne'].includes(STIL)) {
+    console.log(`Unbekannter Stil: ${STIL}`);
+    process.exit(1);
+}
 const FAIL = new Set(['serious', 'critical']);
 /** WCAG 2.1 AA wie in EduKSX-UI (axe-Tags) */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -71,6 +77,11 @@ const browser = await chromium.launch();
 const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
 });
+// Wahl des Stils wie im Fenster «Erscheinungsbild», vor dem ersten Zeichnen
+await context.addInitScript(
+    (stil) => localStorage.setItem('eduksx:stil', stil),
+    STIL,
+);
 const page = await context.newPage();
 const findings = [];
 const checked = [];
@@ -133,6 +144,6 @@ for (const f of findings) {
     );
 }
 console.log(
-    `${checked.length} Seiten hell und dunkel geprüft, ${failing.length} Befunde «serious»/«critical», ${findings.length - failing.length} Warnungen.`,
+    `${checked.length} Seiten hell und dunkel im Stil «${STIL}» geprüft, ${failing.length} Befunde «serious»/«critical», ${findings.length - failing.length} Warnungen.`,
 );
 process.exit(failing.length > 0 ? 1 : 0);

@@ -100,10 +100,10 @@ final class ConnectorsEscolaClient implements EscolaClient
 
     public function logout(string $token): void
     {
-        try {
-            $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/logout'));
-        } catch (Throwable) {
-            // Abmelden ist Aufräumen: Fehler (nicht erreichbar, schon abgemeldet) ändern nichts am Ablauf
+        $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/logout'));
+        if (! $response->successful()) {
+            // 503 ist hier ein Ausfall, keine abgelaufene Sitzung: Sie kann bei Escola noch offen sein
+            throw $response->status() === 503 ? new EscolaException('provider_error') : EscolaException::fromStatus($response->status());
         }
     }
 

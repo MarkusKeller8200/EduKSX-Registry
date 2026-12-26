@@ -1,7 +1,7 @@
 # Betrieb: eine Schule, eine Instanz
 
 Vorlage für jede weitere Schule (V1, [KONZEPT-MANDANTEN](KONZEPT-MANDANTEN.md) § 4 Stufe 2, #126): eigene Domain, eigene
-Datenbank, eigener `APP_KEY`, eigene Sicherung. Gleiches Image und gleiches Ausrollen wie dev ([DEPLOY.md](../DEPLOY.md));
+Datenbank, eigener `APP_KEY`, eigene Sicherung. Gleiches Image wie dev ([DEPLOY.md](../DEPLOY.md)), eigenes Ausrollen (§ 5);
 mehrere Instanzen laufen auf einem Server nebeneinander, ohne sich zu berühren. Umgebung aus der Vorlage
 [docker/schule.env.example](../docker/schule.env.example).
 
@@ -18,7 +18,7 @@ In den Beispielen steht `<instanz>` für den Namen der Instanz (nur `a-z`, `0-9`
 | Ordner | `/docker/registry` | `/docker/<instanz>` |
 | `REGISTRY_INSTANCE` | leer (= `registry`) | `<instanz>` (= Name des Ordners) |
 | Projekt, Volume, Traefik-Router | `registry`, `registry_registry-storage` | `<instanz>`, `<instanz>_registry-storage` |
-| Deploy-Schlüssel | `command="/usr/local/bin/registry-deploy"` | `command="REGISTRY_TARGET=/docker/<instanz> /usr/local/bin/registry-deploy"` |
+| Ausrollen | Komodo holt `:main` selbst (#426) | eigener Schlüssel mit `command="REGISTRY_TARGET=/docker/<instanz> /usr/local/bin/registry-deploy"` |
 | Sek-Formular / Rückseite | an / an | **aus / an** |
 
 ## 1. Voraussetzungen (vor dem ersten Schritt)
@@ -89,8 +89,11 @@ Echtbetrieb sind zudem 1250 (Abruf der Importdateien), 1251 (Löschfrist ohne Ü
 
 ## 5. Erzwungener Befehl und Ausrollen
 
-Das Skript `/usr/local/bin/registry-deploy` ist dasselbe wie für dev ([DEPLOY.md](../DEPLOY.md)); jede Instanz erhält
-einen **eigenen Schlüssel**, der nur ihren Ordner bedient:
+Das Skript [docker/server/registry-deploy.sh](../docker/server/registry-deploy.sh) übernimmt compose-Dateien, legt vor dem
+Update den Abzug der Datenbank an, holt das Image, prüft `/up` und kehrt bei einem Fehler zum vorherigen Image zurück. Einmal
+je Server als root installieren (`install -m 755 -o root -g root registry-deploy.sh /usr/local/bin/registry-deploy`). Jede
+Instanz erhält einen **eigenen Schlüssel**, der nur ihren Ordner bedient; ausgerollt wird von Hand, kein Workflow auf GitHub
+hat diesen Zugang:
 
 ```bash
 ssh-keygen -t ed25519 -N "" -C "registry-deploy-<instanz>" -f /root/<instanz>-deploy-neu
@@ -107,9 +110,7 @@ ssh -i <schluessel> deploy@<server> "registry-deploy ausrollen ghcr.io/markuskel
 ssh -i <schluessel> deploy@<server> status
 ```
 
-Der Workflow **deploy** rollt weiterhin nur dev aus. Eine eigene GitHub-Umgebung je Schule (eigene Secrets
-`VPS_SSH_KEY`, Variable `REGISTRY_HOST`) ist möglich, aber nicht Teil dieser Vorlage. Danach
-`shred -u /root/<instanz>-deploy-neu`, sobald der Schlüssel an seinem Ort liegt.
+Danach `shred -u /root/<instanz>-deploy-neu`, sobald der Schlüssel an seinem Ort liegt.
 
 Prüfen: `https://<adresse>/up` antwortet; `cd /docker/<instanz> && docker compose ps` zeigt `app`, `worker`, `scheduler`;
 `docker volume ls` zeigt `<instanz>_registry-storage` neben `registry_registry-storage`, mit PostgreSQL zusätzlich
@@ -221,7 +222,8 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   Konten neu gesperrt sind und bei wie vielen die Löschung zu prüfen ist, ohne Namen. Ohne Funktionsadresse der
   Schulleitung (Administration › Einstellungen) endet der Befehl mit Fehlercode.
 - **Von Hand anwenden**, z. B. nach einer Wiederherstellung (Auflage 920):
-  `docker compose exec app php artisan registry:loeschfristen`. Der Befehl ist wiederholbar; ein zweiter Lauf löscht
+  `docker compose exec app php artisan registry:loeschfristen` und danach `registry:scans-aufraeumen` (alte
+  Formular-Scans mit möglicher AHV-Nummer, Auflage 1530). Der erste Befehl ist wiederholbar; ein zweiter Lauf löscht
   nichts doppelt. Endet er mit Fehlercode, stehen Anzahl und Fehlerart (ohne Inhalte) im Sicherheitsprotokoll unter
   `retention.failed`; nach Behebung erneut laufen lassen. Mit mehreren Schulen laufen alle Schulen weiter; der
   Scheduler meldet am Schluss nur, wie viele Schulen mit Fehlercode geendet haben (ohne Daten).

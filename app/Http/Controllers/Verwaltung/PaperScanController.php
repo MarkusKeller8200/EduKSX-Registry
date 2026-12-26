@@ -75,6 +75,7 @@ class PaperScanController extends Controller
         'ready' => 'bereit',
         'confirmed' => 'abgelegt',
         'scan_missing' => 'Papier bestätigt, Scan fehlt',
+        'paper_only' => 'Papier bestätigt, Scan nicht gespeichert (AHV-Nummer möglich)',
         'stale' => 'älterer Stand',
         'not_confirmable' => 'noch nicht abgeschlossen',
         'no_right' => 'kein Recht',
@@ -185,23 +186,8 @@ class PaperScanController extends Controller
             $this->update($request, $index, $status);
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
-        $request->validate([
-            'pages' => ['required', 'array', 'min:1', 'max:'.ScanPdf::MAX_PAGES],
-            'pages.*' => ['required', 'file', 'mimetypes:image/jpeg', 'max:'.(ScanPdf::MAX_PAGE_BYTES / 1024)],
-        ], ['pages.required' => self::BAD_PAGES]);
-        /** @var list<UploadedFile> $files */
-        $files = array_values((array) $request->file('pages'));
-        if (count($files) !== count($entry['pages'])) {
-            throw ValidationException::withMessages(['scan' => self::PAGE_MISMATCH]);
-        }
-        $jpegs = array_map(fn (UploadedFile $file): string => (string) $file->get(), $files);
-        try {
-            foreach ($jpegs as $jpeg) {
-                ScanPdf::inspect($jpeg);
-            }
-        } catch (InvalidArgumentException) {
-            throw ValidationException::withMessages(['scan' => self::BAD_PAGES]);
-        }
+        // Blatt, auf dem die AHV-Nummer stehen kann: Das Papier zählt, der Scan wird weder verlangt noch gespeichert (#520, Auflage 1530)
+        $jpegs = $row->may_show_social_security_number ? null : $this->pages($request, $entry['pages']);
         $user = $request->user();
         if (! $user instanceof User) {
             abort(401);
@@ -217,6 +203,11 @@ class PaperScanController extends Controller
             throw ValidationException::withMessages(['scan' => $e->validator->errors()->first() ?: self::NOT_READY]);
         } catch (HttpExceptionInterface) {
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
+        }
+        if ($jpegs === null) {
+            $this->update($request, $index, 'paper_only');
+
+            return redirect()->route('verwaltung.zuteilung.scan');
         }
         // Bestätigung und Ablage sind getrennt: scheitert die Ablage, bleibt der Eintrag «Papier bestätigt, Scan fehlt»
         try {
@@ -261,6 +252,35 @@ class PaperScanController extends Controller
         return FormPdf::download($scan->pdf(), FormPdf::fileName('scan-'.$document, $student));
     }
 
+    /**
+     * Geprüfte Seiten des Eintrags als JPEG.
+     *
+     * @param  list<int>  $expected  Seiten des Eintrags
+     * @return list<string>
+     */
+    private function pages(Request $request, array $expected): array
+    {
+        $request->validate([
+            'pages' => ['required', 'array', 'min:1', 'max:'.ScanPdf::MAX_PAGES],
+            'pages.*' => ['required', 'file', 'mimetypes:image/jpeg', 'max:'.(ScanPdf::MAX_PAGE_BYTES / 1024)],
+        ], ['pages.required' => self::BAD_PAGES]);
+        /** @var list<UploadedFile> $files */
+        $files = array_values((array) $request->file('pages'));
+        if (count($files) !== count($expected)) {
+            throw ValidationException::withMessages(['scan' => self::PAGE_MISMATCH]);
+        }
+        $jpegs = array_map(fn (UploadedFile $file): string => (string) $file->get(), $files);
+        try {
+            foreach ($jpegs as $jpeg) {
+                ScanPdf::inspect($jpeg);
+            }
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['scan' => self::BAD_PAGES]);
+        }
+
+        return $jpegs;
+    }
+
     /** Recht für ZE2, je Anfrage einmal gefragt: Ein Stapel zählt im Zugriffsprotokoll als ein Zugriff. */
     private function mayReadDecisions(Request $request): bool
     {
@@ -287,6 +307,9 @@ class PaperScanController extends Controller
         }
         if (PaperConfirmation::confirmedOn($row->student, $row->document) === null) {
             return 'ready';
+        }
+        if ($row->may_show_social_security_number) {
+            return 'paper_only';
         }
 
         return PaperScans::exists($row->transition_student_id, $row->document) ? 'confirmed' : 'scan_missing';
@@ -358,6 +381,7 @@ class PaperScanController extends Controller
             'status' => $status,
             'status_label' => self::STATUS_LABELS[$status] ?? $status,
             'selectable' => in_array($status, ['ready', 'scan_missing'], true),
+            'stores_scan' => $row?->may_show_social_security_number !== true,
             'student' => $student === null ? null : [
                 'id' => $student->id,
                 'name' => trim($student->given_name.' '.$student->family_name),

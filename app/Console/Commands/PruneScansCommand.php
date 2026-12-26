@@ -3,11 +3,18 @@
 namespace App\Console\Commands;
 
 use App\Models\PaperScan;
+use App\Support\Organization;
+use App\Transition\Form\DocumentCodes;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 
 /**
  * Scans unterschriebener Blätter nach der Löschfrist löschen (#231, Auflage 773, vorläufig wie Auflage 154):
  * delete_after aus App\Transition\Scan\PaperScans::deleteAfter. Läuft täglich (routes/console.php).
+ *
+ * Dazu alte Scans des Formulars, auf denen die AHV-Nummer stehen kann (#520, Auflage 1530, Entscheid Projektverantwortliche:r
+ * vom 26.12.2026): gelöscht unabhängig von der Frist, auch nach dem Zurückspielen einer Sicherung. «Papier liegt vor» steht am
+ * Formular und bleibt.
  */
 class PruneScansCommand extends Command
 {
@@ -25,6 +32,19 @@ class PruneScansCommand extends Command
                 $deleted++;
             });
         $this->info("Scans gelöscht: {$deleted}.");
+
+        $old = 0;
+        PaperScan::query()->withoutContent()->where('document', DocumentCodes::FORM)
+            ->lazyById()->each(function (PaperScan $scan) use (&$old): void {
+                if ($scan->mayShowSocialSecurityNumber()) {
+                    $scan->delete();
+                    $old++;
+                }
+            });
+        if ($old > 0) {
+            SecurityLog::record('paper_scans.deleted', Organization::id(), ['document' => DocumentCodes::FORM, 'count' => $old, 'cause' => 'old_form']);
+        }
+        $this->info("Alte Formulare gelöscht: {$old}.");
 
         return self::SUCCESS;
     }

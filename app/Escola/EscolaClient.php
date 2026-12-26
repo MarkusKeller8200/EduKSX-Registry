@@ -37,7 +37,11 @@ interface EscolaClient
     /** @throws EscolaException */
     public function resendCode(string $token): void;
 
-    /** Bei Escola abmelden und die Sitzung der Connectors-API löschen; Fehler werden geschluckt. */
+    /**
+     * Bei Escola abmelden und die Sitzung der Connectors-API löschen.
+     *
+     * @throws EscolaException das Abmelden ist nicht bestätigt, die Sitzung bei Escola kann noch offen sein (#548)
+     */
     public function logout(string $token): void;
 
     /**

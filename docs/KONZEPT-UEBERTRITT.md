@@ -769,7 +769,8 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   JPEG-Seiten baut (`App\Transition\Scan\ScanPdf`). Tabelle `paper_scans` (Migration `2026_12_16_040100`): je Kind und
   Dokument der letzte Scan, verschlüsselt wie `signed_documents` (Rückseite mit dem K4-Schlüssel), Löschfrist wie
   Auflage 154 (6 Monate nach Ende der Einschulung, Rückseite spätestens 31. Oktober), Löschjob
-  `registry:scans-aufraeumen`; gelöscht auch beim Wiederöffnen, Verwerfen der Rückseite und «nicht eintretend».
+  `registry:scans-aufraeumen`; gelöscht auch beim Wiederöffnen, Verwerfen der Rückseite und «nicht eintretend». Alte
+  Formulare, auf denen die AHV-Nummer stehen kann, löscht derselbe Lauf sofort und speichert sie nicht neu (#520).
   Prüfliste: Seiten ohne Code, unbekannter Code, älterer Stand, noch nicht abgeschlossen, ZE2 ohne Recht; zuordnen nur
   über den gedruckten Code. Die Seite des Kindes verlinkt die Scans nach Recht des Dokuments (Rückseite
   `transition_students.read_special_needs`, sonst `placement_decisions.read_sensitive`).

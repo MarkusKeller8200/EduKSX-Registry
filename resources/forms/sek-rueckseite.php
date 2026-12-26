@@ -1,14 +1,14 @@
 <?php
 
 /*
- * Formular Sek Bülach, Rückseite «Sonderpädagogische Massnahmen» (K4, eigenes Dokument, Seite 2 der
+ * Formular der Sekundarschule, Rückseite «Sonderpädagogische Massnahmen» (K4, eigenes Dokument, Seite 2 der
  * Originaldatei SJ 27/28). Koordinaten in Millimetern ab der linken oberen Ecke (A4), aus den Vektoren der Vorlage.
  * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
 
 return [
-    'template' => 'resources/vorlagen/uebertrittsformular_sek_buelach.pdf',
-    'sha256' => '2fd6c5cb5e726e488da2b1fd65c4e3a61cf741aaf4e21864dd267f4ac767ecbf',
+    'template' => 'resources/vorlagen/uebertrittsformular_sek.pdf',
+    'sha256' => 'd3609db24ae1f12c2c15c0340ecfa4668dcc8705902996262a4d839d8367bc34',
     'page' => 2,
     'title' => 'Übertritt – Sonderpädagogische Massnahmen',
     'fields' => [
@@ -76,8 +76,8 @@ return [
         'special_attention_note' => ['type' => 'area', 'x' => 21.2, 'y' => 149.7, 'w' => 162.3, 'h' => 18],
         'special_needs_teacher_signed_on' => ['type' => 'text', 'x' => 143.2, 'y' => 173.7, 'w' => 32.9, 'h' => 4.2, 'align' => 'C'],
         'parents_confirmed_completeness_on' => ['type' => 'text', 'x' => 142.8, 'y' => 191.7, 'w' => 32.9, 'h' => 4.2, 'align' => 'C'],
-        // Hinweis und Einteilungsgesuche mit den Angaben der Schule (Platzhalter) und der Frist der Einschulung statt
-        // «Sekundarschule Bülach», «Bahnhofstrasse 3» und «Mitte März 2025» der Vorlage (U27)
+        // Hinweis und Einteilungsgesuche: Die Vorlage lässt die Stellen frei; Text mit den Angaben der Schule
+        // (Platzhalter) und der Frist der Einschulung (U27)
         'special_needs_note' => ['type' => 'cover', 'x' => 19.5, 'y' => 169.0, 'w' => 165, 'h' => 3.7, 'size' => 8, 'font' => 'helvetica'],
         'placement_requests' => ['type' => 'coverarea', 'x' => 15.9, 'y' => 203.0, 'w' => 171.6, 'h' => 8.6, 'size' => 10, 'font' => 'helvetica'],
         'remarks' => ['type' => 'check', 'x' => 14.7, 'y' => 219.7, 'size' => 3],

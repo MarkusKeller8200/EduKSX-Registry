@@ -5,7 +5,7 @@ Datenbank, eigener `APP_KEY`, eigene Sicherung. Gleiches Image wie dev ([DEPLOY.
 mehrere Instanzen laufen auf einem Server nebeneinander, ohne sich zu berühren. Umgebung aus der Vorlage
 [docker/schule.env.example](../docker/schule.env.example).
 
-**Entscheid Markus (08.12.2026):** Weitere Schulen verwenden das Formular der Sek Bülach **nicht** (nur ZE1/ZE2 nach
+**Entscheid Markus (08.12.2026):** Weitere Schulen verwenden das Formular der Sekundarschule **nicht** (nur ZE1/ZE2 nach
 VSA), aber die Rückseite «Sonderpädagogische Massnahmen» (Auflagen 331, 339 in [DATENSCHUTZ.md](DATENSCHUTZ.md) § 8).
 Seit #320 stellt die Administration das nach dem ersten Start ein (§ 8, Rubrik «Übertrittsformular»), nicht mehr die
 Umgebung.
@@ -13,7 +13,7 @@ Umgebung.
 In den Beispielen steht `<instanz>` für den Namen der Instanz (nur `a-z`, `0-9`, `-`, z. B. `registry-sek-muster`) und
 `<adresse>` für die Domain der Schule (z. B. `registry.sek-muster.example`). Nur erfundene Werte in Issues und Commits.
 
-| | dev (Sek Bülach, Testdaten) | weitere Schule |
+| | dev (Testdaten) | weitere Schule |
 |---|---|---|
 | Ordner | `/docker/registry` | `/docker/<instanz>` |
 | `REGISTRY_INSTANCE` | leer (= `registry`) | `<instanz>` (= Name des Ordners) |
@@ -30,7 +30,7 @@ echte Daten hinein; bis dahin nur erfundene Testdaten.
   geklärt (Auflage 308; CLOUD Act).
 - **Vertrag über das Bearbeiten im Auftrag** (§ 25 IDV) zwischen der Schule und der Betreiberin, mit
   Geheimhaltungspflicht und technischem Zugriff nur mit Mehrfaktor und Protokoll (Auflagen 305, 308).
-- **Eigene DSFA bzw. Vorabkontrolle der Schule** – die DSFA der Sek Bülach (#8) deckt keine andere Schule ab
+- **Eigene DSFA bzw. Vorabkontrolle der Schule** – die DSFA einer Schule (#8) deckt keine andere ab
   (Auflage 307). Für die Rückseite die Rechtsgrundlage ausdrücklich bestätigen (Auflage 339, ZU PRÜFEN).
 - **Datenschutzerklärung, Impressum und Kontakt** für Betroffenenrechte der Schule (Auflage 311).
 - Offene Auflagen vor dem Echtbetrieb ([DATENSCHUTZ.md](DATENSCHUTZ.md) § 8, Sammel-Issue #45) gelten auch hier.
@@ -64,7 +64,7 @@ Pflicht in `.env`:
 - Mailserver der Schule (`MAIL_*`). **`MAIL_MAILER` nie `log`** (Auflage 290).
 
 Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MODE=false`, `REGISTRY_FORM_LOGO` leer
-(kein Logo der Sek Bülach), Unterschrift und Escola `fake`, `REGISTRY_ESCOLA_WRITE_ALLOWLIST` leer,
+(kein Logo), Unterschrift und Escola `fake`, `REGISTRY_ESCOLA_WRITE_ALLOWLIST` leer,
 `REGISTRY_PARENT_DECISION_MAIL=false` (PDF an die Eltern per E-Mail, #205: erst nach den Mail-Auflagen 286, 287 und
 558 einschalten, Auflage 623), `REGISTRY_PARENT_ACCESS=false` (Elternzugang, #224: erst nach den Auflagen 731–734, 739,
 745, 746, 750, 751, 755, 286–288, 558 und 654 einschalten, Auflage 730; Betrieb siehe § 8a). Ruhende Bereiche der
@@ -260,13 +260,14 @@ Unter Administration › Einstellungen:
 
 Seit #320 stehen Angaben, Adressen und Domains der Schule nur noch hier, nicht mehr in `.env` (früher `REGISTRY_SCHOOL_*`,
 `REGISTRY_SCHOOL_FORM`, `REGISTRY_SPECIAL_NEEDS_PAGE`, `REGISTRY_ALLOWED_EMAIL_DOMAINS`, `REGISTRY_TEACHER_EMAIL_DOMAINS`,
-`REGISTRY_OFFICE_EMAIL`, `REGISTRY_SCHOOL_HEAD_EMAIL`). **Bis sie eingetragen sind, stehen die Angaben der Sek Bülach:**
+`REGISTRY_OFFICE_EMAIL`, `REGISTRY_SCHOOL_HEAD_EMAIL`). **Bis sie eingetragen sind, stehen überall die erfundenen
+Vorgaben «Sekundarschule Musterhausen» (#612), auch in Mails und PDF:**
 deshalb vor der ersten Einladung alle Punkte erledigen.
 
 1. **Kontakt und Anschrift Sekundarschule:** Name der Schule, Kontaktstelle, Strasse, PLZ und Ort, Telefon, E-Mail,
    Website und Adresse der Einteilungsgesuche **der eigenen Schule** eintragen. Die Angaben erscheinen
-   im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
-   «Sekundarschule Bülach» lautet.
+   im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Ohne `REGISTRY_FORM_LOGO` steht im Kopf des
+   Formulars der Name der Schule.
 
    **Logo der Schule** (in derselben Rubrik, sofort gespeichert): PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel, kein SVG. Es ist
    öffentlich abrufbar (`/schullogo`), steht im Kopf der gedruckten Terminliste (ohne Logo der Name der Schule) und liegt in der Datenbank, ist
@@ -326,7 +327,7 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Bestätigungslink) und Einmalcodes; um 03:29 löscht `registry:elternmeldungen-aufraeumen` entschiedene Meldungen nach 30 Tagen. Beide
   laufen mit dem Zeitplan des Containers.
 
-## 9. Prüfliste «keine Daten von Bülach»
+## 9. Prüfliste «keine Daten einer anderen Schule»
 
 Vor dem ersten Login und nochmals vor der ersten echten Einschulung abhaken:
 
@@ -335,12 +336,11 @@ Vor dem ersten Login und nochmals vor der ersten echten Einschulung abhaken:
 - [ ] Eigener `APP_KEY` (im Protokoll des ersten Starts: «Neuer Schlüssel APP_KEY erzeugt») und eigener
   `REGISTRY_SPECIAL_NEEDS_KEY`.
 - [ ] Eigene `EDUKSX_ORGANIZATION_ID` (nicht der Entwicklungswert aus `config/registry.php`).
-- [ ] `REGISTRY_FORM_LOGO` gesetzt und leer bzw. eigenes Logo – kein Logo der Sek Bülach im PDF (ZE1, Rückseite).
-- [ ] **`registry:gemeinden-anlegen` nicht ausgeführt** (legt die fünf Kreisgemeinden der Sek Bülach an); keine
-  Schulen, Klassen oder Listen von Bülach importiert.
+- [ ] `REGISTRY_FORM_LOGO` gesetzt und leer bzw. eigenes Logo – im PDF steht nichts von einer anderen Schule.
+- [ ] Keine Schulgemeinden, Schulen, Klassen oder Listen einer anderen Schule importiert.
 - [ ] Die Angaben unter «Kontakt und Anschrift Sekundarschule» zeigen die eigene Schule (Hilfe, Rechtliches, Info-Seiten,
   Einladung an die Klassenlehrperson, Kopf des PDF).
-- [ ] Absender (Verbindung bzw. Rückfall) und Mailserver der Schule; keine Adresse `@sekbuelach.ch`.
+- [ ] Absender (Verbindung bzw. Rückfall) und Mailserver der Schule; keine Adresse einer anderen Schule.
 - [ ] Kein Testmodus (`REGISTRY_TEST_MODE=false`), keine Testpersonen.
 - [ ] Unterschrift und Escola auf `fake`, bis die Schule eigene Verträge und Zugänge hat (Auflage 303); nie die Zugänge
   einer anderen Schule.

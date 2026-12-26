@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Abgebende Kreisgemeinde (Primarschulgemeinde). Übertrittsdaten bis Connect produktiv ist (U5); keine Mandantin.
+ * Abgebende Primarschulgemeinde. Übertrittsdaten bis Connect produktiv ist (U5); keine Mandantin.
  * In der Administration «Organisationen» (#44): Funktionsadresse, Vereinbarung (nur ja/nein, Datum, Ablageort),
  * Archivierung und Reihenfolge.
  *

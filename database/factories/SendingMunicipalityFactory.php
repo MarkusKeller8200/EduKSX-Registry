@@ -6,7 +6,7 @@ use App\Models\SendingMunicipality;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Erfundene Kreisgemeinde.
+ * Erfundene Primarschulgemeinde.
  *
  * @extends Factory<SendingMunicipality>
  */

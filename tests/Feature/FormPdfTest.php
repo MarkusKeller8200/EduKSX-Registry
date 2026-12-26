@@ -24,7 +24,7 @@ final class FormPdfTest extends TestCase
 {
     use RefreshDatabase, TransitionFixtures;
 
-    private const LAYOUTS = ['sek-buelach-formular', 'sek-buelach-rueckseite', 'ze1', 'ze2'];
+    private const LAYOUTS = ['sek-formular', 'sek-rueckseite', 'ze1', 'ze2'];
 
     protected function setUp(): void
     {
@@ -43,10 +43,10 @@ final class FormPdfTest extends TestCase
         }
     }
 
-    public function test_vorlage_sek_buelach_ohne_metadaten_und_javascript(): void
+    public function test_vorlage_ohne_metadaten_und_javascript(): void
     {
-        // Auflage 83: Originaldatei SJ 27/28 bereinigt (scripts/vorlage_bereinigen.py)
-        $bytes = (string) file_get_contents(base_path(OverlayPdf::layout('sek-buelach-formular')['template']));
+        // Auflage 83: Vorlage SJ 27/28 bereinigt (scripts/vorlage_bereinigen.py)
+        $bytes = (string) file_get_contents(base_path(OverlayPdf::layout('sek-formular')['template']));
         foreach (['/Author', '/Keywords', '/Creator', '/Producer', 'xpacket', '/JavaScript', '/OpenAction', '/ObjStm', '/Metadata', '/JS'] as $needle) {
             $this->assertStringNotContainsString($needle, $bytes, $needle);
         }
@@ -96,7 +96,7 @@ final class FormPdfTest extends TestCase
             }
         }
         // kurze Einträge bleiben unverändert
-        $fit = $overlay->fitLine(OverlayPdf::layout('sek-buelach-formular')['fields']['family_name'], 'Bärtschi');
+        $fit = $overlay->fitLine(OverlayPdf::layout('sek-formular')['fields']['family_name'], 'Bärtschi');
         $this->assertSame(['size' => OverlayPdf::SIZE, 'stretch' => 100, 'text' => 'Bärtschi'], array_intersect_key($fit, ['size' => 0, 'stretch' => 0, 'text' => 0]));
     }
 
@@ -142,7 +142,7 @@ final class FormPdfTest extends TestCase
         $values = app(FormPdf::class)->specialNeedsValues($student->refresh());
 
         $this->assertSame('15.03.2027', $values['placement_requests_due']);
-        $this->assertSame('Sehr gut begründete Wünsche, die nicht hier aufgeführt sind, können bis spätestens 15.03.2027 schriftlich direkt an die Sekundarschule Bülach, Trafostrasse 1, 8180 Bülach, gerichtet werden.', $values['placement_requests']);
+        $this->assertSame('Sehr gut begründete Wünsche, die nicht hier aufgeführt sind, können bis spätestens 15.03.2027 schriftlich direkt an die Sekundarschule Musterhausen, Musterweg 1, 8888 Musterhausen, gerichtet werden.', $values['placement_requests']);
         $this->assertTrue($values['other_therapy']);
         $this->assertTrue($values['other_therapy_suspend']);
         $this->assertSame('Reittherapie · Erfundene Fachperson', $values['other_therapy_person']);
@@ -171,26 +171,20 @@ final class FormPdfTest extends TestCase
         app(Settings::class)->set(['school.requests_address' => 'Schulverwaltung Musterhausen, Postfach, 9999 Musterhausen']);
         $this->assertStringContainsString('an die Schulverwaltung Musterhausen, Postfach, 9999 Musterhausen, gerichtet', FormPdf::specialNeedsSchoolValues('15.03.2028')['placement_requests']);
 
-        // Vorgabe: Logo der Instanz statt Name; leere Vorlage hat zwei Seiten und keine Formularfelder
-        config(['registry.school.logo' => 'resources/vorlagen/logo_sek_buelach.png']);
+        // Logo der Instanz statt Name; leere Vorlage hat zwei Seiten und keine Formularfelder
+        config(['registry.school.logo' => 'resources/vorlagen/logo_muster.png']);
         $this->assertFileExists((string) FormPdf::headerValues()['header_logo']);
         $this->assertNull(FormPdf::headerValues()['header_name']);
-        // nicht gesetzt: Logo der Sek Bülach nur mit deren Namen; PNG mit Transparenz → Name statt Logo
+        // nicht gesetzt: kein Logo, Name im Kopf (#612); PNG mit Transparenz → Name statt Logo
         config(['registry.school.logo' => null]);
-        $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
-        $this->assertNotNull(FormPdf::logo('Sekundarschule Bülach'));
-        // Name aus der Vorgabe (config) anders: kein Logo der Sek Bülach, auch nicht im Kopf
-        config(['registry.school.name' => 'Sekundarschule Musterhausen']);
-        $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
-        $this->assertNull(FormPdf::headerValues()['header_logo']);
+        $this->assertNull(FormPdf::logo());
         $this->assertSame('Sekundarschule Musterhausen', FormPdf::headerValues()['header_name']);
-        config(['registry.school.name' => 'Sekundarschule Bülach']);
         $transparent = tempnam(sys_get_temp_dir(), 'logo');
         file_put_contents($transparent, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII='));
         config(['registry.school.logo' => $transparent]);
-        $this->assertNull(FormPdf::logo('Sekundarschule Musterhausen'));
+        $this->assertNull(FormPdf::logo());
         unlink($transparent);
-        config(['registry.school.logo' => 'resources/vorlagen/logo_sek_buelach.png']);
+        config(['registry.school.logo' => 'resources/vorlagen/logo_muster.png']);
         $bytes = app(FormPdf::class)->blankFormBytes();
         $this->assertSame(2, preg_match_all('#/Type\s*/Page\b#', $bytes));
         $this->assertStringNotContainsString('/AcroForm', $bytes);
@@ -267,7 +261,7 @@ final class FormPdfTest extends TestCase
         ]);
         $student->refresh();
 
-        // U35: «auf dem Korrespondenzweg» statt Gesprächsdatum (Formular Sek Bülach und VSA-Formular ZE1)
+        // U35: «auf dem Korrespondenzweg» statt Gesprächsdatum (Formular der Sekundarschule und VSA-Formular ZE1)
         $this->assertSame(FormPdf::CORRESPONDENCE, app(FormPdf::class)->formValues($student)['conversation_on']);
         $ze1 = app(FormPdf::class)->placementDecisionValues($student, 1);
         $this->assertSame(FormPdf::CORRESPONDENCE, $ze1['conversation_on']);

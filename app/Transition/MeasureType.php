@@ -2,7 +2,7 @@
 
 namespace App\Transition;
 
-/** Sonderpädagogische Massnahme der 6. Klasse (Rückseite Formular Sek Bülach, K4). Gespeichert verschlüsselt. */
+/** Sonderpädagogische Massnahme der 6. Klasse (Rückseite Formular der Sekundarschule, K4). Gespeichert verschlüsselt. */
 enum MeasureType: string
 {
     case SpeechTherapy = 'speech_therapy';

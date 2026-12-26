@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Formular je Kind (Stories D1–D4, E1–E2, Formular Sek Bülach): Personalien prüfen, Erziehungsberechtigte, ZE1 mit
+ * Formular je Kind (Stories D1–D4, E1–E2, Formular der Sekundarschule): Personalien prüfen, Erziehungsberechtigte, ZE1 mit
  * Gymnasium/Privatschule, Elterngespräch, ZE2 bei Nichteinigung (U10, durch die KLP), Bemerkungen und Rückseite.
  * Entwurf jederzeit; Abschliessen prüft die Pflichtangaben. Nach dem Abschluss ist nichts mehr änderbar und die
  * Rückseite für die Klassenlehrperson nicht mehr lesbar (Auflage 40). Der Stand wird aus den Angaben berechnet, nie

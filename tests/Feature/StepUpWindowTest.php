@@ -101,7 +101,7 @@ class StepUpWindowTest extends TestCase
             'platform_id' => $municipality->refresh()->platform_id, 'has_agreement' => false, 'archived' => false, 'sort_order' => 0, 'lock_version' => $municipality->lock_version,
         ];
 
-        $this->put($url, ['name' => 'Testgemeinde H', 'contact_phone' => '044 000 00 00', 'postal_locality' => '8180 Testort', 'has_agreement' => true, 'agreement_signed_on' => today()->toDateString(), 'sort_order' => 5] + $base(), self::INERTIA)->assertRedirect()->assertSessionHasNoErrors();
+        $this->put($url, ['name' => 'Testgemeinde H', 'contact_phone' => '044 000 00 00', 'postal_locality' => '8888 Musterhausen', 'has_agreement' => true, 'agreement_signed_on' => today()->toDateString(), 'sort_order' => 5] + $base(), self::INERTIA)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('Testgemeinde H', $municipality->refresh()->name);
 
         foreach ([

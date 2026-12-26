@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Administration › Organisationen (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97): Kreisgemeinden (Primarschulgemeinden)
+| Administration › Organisationen (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97): Primarschulgemeinden
 | mit Funktionsadresse (keine Personennamen), Vereinbarung nur ja/nein, Datum und Ablageort (kein Upload),
 | Archivierung und Reihenfolge. Additiv über StrictSchema::addColumns. CHECK: ohne Vereinbarung sind Datum und
 | Ablageort leer; has_agreement nur 0/1 (SQLite; PostgreSQL boolean).

@@ -13,13 +13,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * Administration › Primarschulgemeinden = Kreisgemeinden (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97). Nur erfundene Daten.
+ * Administration › Primarschulgemeinden (#44, KONZEPT-ADMIN AD14, AD15, Auflage 97). Nur erfundene Daten.
  */
 final class AdminOrganizationsTest extends TestCase
 {
@@ -37,17 +36,6 @@ final class AdminOrganizationsTest extends TestCase
             $this->signIn($role);
             $this->get('/verwaltung/schulen')->assertOk();
         }
-    }
-
-    public function test_befehl_legt_die_fuenf_kreisgemeinden_einmal_an(): void
-    {
-        $this->assertSame(0, Artisan::call('registry:gemeinden-anlegen'));
-        $this->assertSame(0, Artisan::call('registry:gemeinden-anlegen'));
-
-        $this->assertSame(
-            ['Bachenbülach', 'Bülach', 'Hochfelden', 'Höri', 'Winkel'],
-            SendingMunicipality::query()->orderBy('sort_order')->pluck('name')->all(),
-        );
     }
 
     /** Auflage 1404: Die Plattform-ID ist je Schule eindeutig, jede Änderung steht im Sicherheitsprotokoll. */

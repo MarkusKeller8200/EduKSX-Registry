@@ -35,7 +35,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Import der Schülerliste einer Kreisgemeinde (Stories A1–A3, Bildschirme V3–V5): Datei → Spalten zuordnen → Vorschau
+ * Import der Schülerliste einer Primarschulgemeinde (Stories A1–A3, Bildschirme V3–V5): Datei → Spalten zuordnen → Vorschau
  * mit Fehlern und Dubletten → übernehmen oder verwerfen. Die Datei wird nur aus dem PHP-Temp gelesen und nie
  * gespeichert (Datenschutz-Auflage 22); die Fehlerliste zum Herunterladen enthält keine Namen (Auflage 23).
  */

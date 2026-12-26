@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
- * Kind im Übertritt (Übertrittsdaten bis Connect, U5) mit Personalien nach Formular Sek Bülach (U12, U13): K1 Name,
+ * Kind im Übertritt (Übertrittsdaten bis Connect, U5) mit Personalien nach Formular der Sekundarschule (U12, U13): K1 Name,
  * Vorname, Geburtsdatum, Klasse; K2 Nationalität, Erstsprache, Adresse, Telefon (verschlüsselt, read_personal);
  * K3 AHV-Nummer (verschlüsselt, read_ahv_sensitive). Weitere Felder der Gemeindeliste, auch Geschlecht und K5, in details
  * (#159 Teil B).

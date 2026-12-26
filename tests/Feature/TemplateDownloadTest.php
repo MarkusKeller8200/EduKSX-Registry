@@ -40,7 +40,7 @@ final class TemplateDownloadTest extends TestCase
         $this->createClassWithStudents();
         $this->signInTeacher();
 
-        $response = $this->get('/uebertritt/vorlagen/formular-sek-buelach')->assertOk();
+        $response = $this->get('/uebertritt/vorlagen/sek-formular')->assertOk();
         // Formular mit den Angaben der Schule erzeugt, nie zwischengespeichert, Dateiname ohne Schule und Kind
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('filename="Uebertrittsformular.pdf"', (string) $response->headers->get('Content-Disposition'));

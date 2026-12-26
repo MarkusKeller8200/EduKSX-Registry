@@ -9,9 +9,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Neu
 
 - **Terminliste drucken (#574):** Eigenes Blatt in A4 hoch mit Schule, Schuljahr, Stand, Wochentag, Terminen und Ferien, auf der Einschulung und
-  unter «Terminplan». Primar und Klassenlehrpersonen drucken nur ihre Termine, ohne Hinweise.
-- **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen, nur für die Verwaltung Sek sichtbar. Neue Schuljahre erhalten
-  Vorschläge, «Standardwerte einsetzen» füllt nur leere Hinweise. Bestehende Einschulungen bleiben leer. Neue Spalte, Migration beim Update.
+  unter «Terminplan». «Terminliste drucken» (auch Ctrl+P) druckt ohne Hinweise, für die Weitergabe; «Mit Hinweisen drucken (intern)» mit dem
+  Vermerk «Intern – nicht weitergeben». Primar und Klassenlehrpersonen drucken nur ihre Termine.
+- **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen ohne Angaben zu Personen, nur in der Verwaltung Sek mit dem Recht
+  «Einschulungen anlegen und bearbeiten» sichtbar. Neue Schuljahre erhalten Vorschläge, «Standardwerte einsetzen» füllt nur leere Hinweise.
+  Bestehende Einschulungen bleiben leer. Der Lösch-Job leert die Hinweise 30 Tage nach dem Stichtag, «Übertrittsdaten löschen» sofort. Neue
+  Spalte, Migration beim Update. Auflagen 1570–1573.
 - **Terminplan: Vorinformation an Primarschulen und Lehrpersonen (#577):** Freiwilliger Termin mit Vorgabe 15.12. im Jahr vor dem Schulbeginn, für
   Primar und Klassenlehrpersonen sichtbar und erster Schritt im Ablauf. Bestehende Einschulungen bleiben unverändert. Neue Spalte, Migration beim
   Update.

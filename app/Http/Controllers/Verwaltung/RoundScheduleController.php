@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  * Terminplan einer Einschulung nach Handreichung VSA (#66, U28): Infoveranstaltung, Gespräch voraussichtliche
  * Zuteilung, Gesamtbeurteilung, Promotionssitzung der Schulpflege, wirksam ab. Recht transition_rounds.write. Die
  * Reihenfolge ist nur ein Hinweis (RoundSchedule::hints), gespeichert wird auch bei Abweichung. Abgeschlossene
- * Einschulung: nur lesen (H2). Je Termin ein freiwilliger interner Hinweis (#573).
+ * Einschulung: nur lesen (H2). Je Termin ein freiwilliger interner Hinweis (#573), ohne Angaben zu Personen.
  */
 class RoundScheduleController extends Controller
 {

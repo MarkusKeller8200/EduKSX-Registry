@@ -58,7 +58,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $placement_from_on Terminplan (#563): Einteilung durch die Sekundarschule von
  * @property Carbon|null $placement_to_on Terminplan (#563): Einteilung durch die Sekundarschule bis
  * @property Carbon|null $pre_information_on Terminplan (#577): Vorinformation an Primarschulen und Lehrpersonen
- * @property array<string, string>|null $schedule_notes interner Hinweis je Termin (#573), nur Verwaltung Sek
+ * @property array<string, string>|null $schedule_notes interner Hinweis je Termin (#573), nur mit transition_rounds.write
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property Carbon|null $placement_completed_at Abschlussvermerk der Klasseneinteilung (#31, F8)
  * @property string|null $placement_completed_by_id
@@ -86,7 +86,7 @@ class TransitionRound extends Model
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
-    /** Interne Hinweise (#573) erscheinen nie in serialisierten Modellen; Ausgabe nur ausdrücklich für die Verwaltung Sek. @var list<string> */
+    /** Interne Hinweise (#573) erscheinen nie in serialisierten Modellen; Ausgabe nur ausdrücklich mit transition_rounds.write. @var list<string> */
     protected $hidden = ['schedule_notes'];
 
     /** @var array<string, mixed> */

@@ -2,7 +2,6 @@ import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
     Badge,
-    Button,
     Table,
     TableBody,
     TableCaption,
@@ -17,7 +16,7 @@ import type { Holiday } from '@/components/month-calendar';
 import { OverviewLayout, RoundSelect } from '@/components/overview-layout';
 import type { OverviewArea, OverviewRound } from '@/components/overview-layout';
 import { PageBand, TablePanel } from '@/components/page-layout';
-import SchedulePrintSheet from '@/components/schedule-print';
+import SchedulePrint from '@/components/schedule-print';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
 import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
@@ -39,6 +38,7 @@ export default function Schedule({
     entries,
     holidays,
     sheet,
+    notes = false,
     edit_url: editUrl,
 }: {
     area: OverviewArea;
@@ -47,6 +47,8 @@ export default function Schedule({
     entries: ScheduleEntry[];
     holidays: Holiday[];
     sheet: ScheduleSheetHead | null;
+    /** interne Hinweise (#573): nur Verwaltung Sek mit dem Recht zum Bearbeiten */
+    notes?: boolean;
     edit_url: string | null;
 }) {
     const list = [
@@ -110,16 +112,14 @@ export default function Schedule({
                                 <TableRow>
                                     <TableHead>Datum</TableHead>
                                     <TableHead>Termin</TableHead>
-                                    {area === 'sek' ? (
+                                    {notes ? (
                                         <TableHead>Hinweis</TableHead>
                                     ) : null}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {list.length === 0 ? (
-                                    <TableEmpty
-                                        colSpan={area === 'sek' ? 3 : 2}
-                                    >
+                                    <TableEmpty colSpan={notes ? 3 : 2}>
                                         Noch keine Termine erfasst.
                                     </TableEmpty>
                                 ) : (
@@ -129,7 +129,7 @@ export default function Schedule({
                                                 {formatRange(e.date, e.until)}
                                             </TableCell>
                                             <TableCell>{e.label}</TableCell>
-                                            {area === 'sek' ? (
+                                            {notes ? (
                                                 <TableCell>
                                                     {'note' in e ? e.note : ''}
                                                 </TableCell>
@@ -141,22 +141,12 @@ export default function Schedule({
                         </Table>
                     </TablePanel>
                     {sheet !== null ? (
-                        <>
-                            <div>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => window.print()}
-                                >
-                                    Terminliste drucken
-                                </Button>
-                            </div>
-                            <SchedulePrintSheet
-                                head={sheet}
-                                entries={entries}
-                                holidays={holidays}
-                                notes={area === 'sek'}
-                            />
-                        </>
+                        <SchedulePrint
+                            head={sheet}
+                            entries={entries}
+                            holidays={holidays}
+                            notes={notes}
+                        />
                     ) : null}
                 </>
             )}

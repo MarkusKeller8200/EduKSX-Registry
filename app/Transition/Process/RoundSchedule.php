@@ -67,7 +67,7 @@ final class RoundSchedule
     public const NOTE_MAX = 200;
 
     /**
-     * Vorschläge für die Hinweise eines neuen Schuljahrs (#573); intern, nur für die Verwaltung Sek.
+     * Vorschläge für die Hinweise eines neuen Schuljahrs (#573); intern, nur mit `transition_rounds.write` sichtbar.
      *
      * @var array<string, string>
      */
@@ -95,13 +95,20 @@ final class RoundSchedule
     }
 
     /**
-     * Gespeicherte Hinweise (#573). Nur an die Verwaltung Sek ausgeben.
+     * Gespeicherte Hinweise (#573). Nur an Konten mit `transition_rounds.write` ausgeben (Auflage 1572).
      *
      * @return array<string, string>
      */
     public static function notes(TransitionRound $round): array
     {
         return array_intersect_key($round->schedule_notes ?? [], array_flip(self::noteKeys()));
+    }
+
+    /** Hinweise einer Einschulung löschen (Auflage 1570): Lösch-Job und «Übertrittsdaten löschen». */
+    public static function clearNotes(TransitionRound $round): void
+    {
+        $round->schedule_notes = null;
+        $round->save();
     }
 
     /**

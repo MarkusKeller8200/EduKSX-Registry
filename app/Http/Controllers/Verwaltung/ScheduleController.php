@@ -33,6 +33,7 @@ class ScheduleController extends Controller
             'round' => $round !== null ? ['id' => $round->id, 'name' => $round->name] : null,
             'entries' => $round !== null ? ScheduleView::all($round) : [],
             'holidays' => ScheduleView::holidays(),
+            'sheet' => $round !== null ? ScheduleView::sheet($round) : null,
             'edit_url' => $write ? route('verwaltung.runden.show', $round, false) : null,
         ]);
     }

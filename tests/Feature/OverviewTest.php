@@ -355,7 +355,10 @@ final class OverviewTest extends TestCase
         $this->get('/verwaltung/terminplan')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => collect($entries)->firstWhere('key', 'info_event_on')['note'] === 'Raum reservieren.'));
         $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('round.schedule_notes.info_event_on', 'Raum reservieren.'));
+            ->where('round.schedule_notes.info_event_on', 'Raum reservieren.')
+            // Druckblatt (#574)
+            ->where('print_sheet.school_year', $round->schoolYearLabel('lang'))
+            ->where('print_sheet.entries', fn ($entries): bool => collect($entries)->firstWhere('key', 'info_event_on')['note'] === 'Raum reservieren.'));
     }
 
     /** Hinweise sind intern (#573): in keiner Antwort an Primar, Klassenlehrpersonen oder Eltern. */
@@ -375,6 +378,9 @@ final class OverviewTest extends TestCase
                 $this->assertStringNotContainsString('INTERNERHINWEIS', $json, $url);
                 $this->assertStringNotContainsString('"note":', $dates, $url);
                 $this->assertStringNotContainsString('schedule_notes', $json, $url);
+                if (str_ends_with($url, '/terminplan')) {
+                    $this->assertStringContainsString('"school_year":', $json, $url);
+                }
             }
         };
 

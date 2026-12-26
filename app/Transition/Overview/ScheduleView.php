@@ -4,6 +4,7 @@ namespace App\Transition\Overview;
 
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
+use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use App\Transition\Deadline;
 use App\Transition\Process\RoundSchedule;
@@ -74,6 +75,16 @@ final class ScheduleView
         usort($entries, fn (array $a, array $b): int => $a['date'] <=> $b['date']);
 
         return $entries;
+    }
+
+    /**
+     * Kopf des Druckblatts der Terminliste (#574).
+     *
+     * @return array{school: string, school_year: string}
+     */
+    public static function sheet(TransitionRound $round): array
+    {
+        return ['school' => RegistrySettings::school()['name'], 'school_year' => $round->schoolYearLabel('lang')];
     }
 
     /** @return list<array{name: string, from: string, until: string}> */

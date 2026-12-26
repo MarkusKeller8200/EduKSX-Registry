@@ -19,6 +19,7 @@ use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Overview\ScheduleView;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RestoreHold;
@@ -148,6 +149,8 @@ class TransitionRoundController extends Controller
                 'schedule_notes' => (object) RoundSchedule::notes($round),
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
+            // Druckblatt der Terminliste (#574): wie unter «Überblick › Terminplan», mit Hinweisen
+            'print_sheet' => ScheduleView::sheet($round) + ['entries' => ScheduleView::all($round), 'holidays' => ScheduleView::holidays()],
             'municipalities' => $municipalities,
             // «Standardwerte einsetzen» in den Formularen (#562): Jahr dieser Einschulung
             'default_dates' => RegistrySettings::roundDefaults($round->school_year_start),

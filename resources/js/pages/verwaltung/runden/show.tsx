@@ -30,6 +30,10 @@ import {
     withDefaultNotes,
     withDefaults,
 } from '@/components/round-form';
+import SchedulePrintSheet from '@/components/schedule-print';
+import type { ScheduleSheetHead } from '@/components/schedule-print';
+import type { Holiday } from '@/components/month-calendar';
+import type { ScheduleEntry } from '@/lib/schedule-format';
 import MunicipalityDeliveries, {
     type DeliveryMunicipality,
 } from '@/components/municipality-deliveries';
@@ -167,6 +171,7 @@ export default function RoundShow({
     municipalities,
     default_dates: defaultDates,
     default_notes: defaultNotes,
+    print_sheet: printSheet,
     imports,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
@@ -181,6 +186,10 @@ export default function RoundShow({
     /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
     default_dates: DefaultDates;
     default_notes: ScheduleNotes;
+    print_sheet: ScheduleSheetHead & {
+        entries: ScheduleEntry[];
+        holidays: Holiday[];
+    };
     imports: ImportRun[];
     reopen_reasons: { value: string; label: string }[];
     /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
@@ -666,6 +675,12 @@ export default function RoundShow({
                         Terminliste drucken
                     </Button>
                 </div>
+                <SchedulePrintSheet
+                    head={printSheet}
+                    entries={printSheet.entries}
+                    holidays={printSheet.holidays}
+                    notes
+                />
             </PageSection>
 
             <MunicipalityDeliveries

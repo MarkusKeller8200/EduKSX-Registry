@@ -10,6 +10,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Terminplan: Aufnahmeprüfung Gymnasium und Einteilung (#563):** Zwei freiwillige Termine, die Einteilung durch die Sekundarschule mit «von»
   und «bis», mit Vorgabe unter «Einstellungen › Stufenübertritt». Zur Einteilung gibt es keine Ferien-Warnung. Neue Spalten, Migration beim Update.
+- **Eigene Rollen und Rechte ansehen (#530):** Im Personenmenü zeigt «Rollen und Rechte», welche Rollen in dieser Anmeldung gelten, woher sie
+  kommen, bis wann sie gelten und was sie erlauben. Nicht wirksame Rollen stehen getrennt. Jede Person sieht nur ihre eigenen Angaben. Auflage 1562.
+- **Notfallkonten über den Core (#531):** Anlegen, Zurücksetzen, Sperren und Entfernen macht neu `eduksx:notfallkonto`, die zwei Funktionsadressen stehen in
+  `EDUKSX_EMERGENCY_CONTACTS`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` gelten noch bis 0.7.0. Eingerichtete Konten bleiben gültig. Einträge heissen neu
+  `breakglass.*`; die Meldung ist ein fester Text des Core und steht nicht mehr unter «Mail - Kommunikation». Auflage 1563.
 - **Stile «Campus» und «Bühne» (#545):** Unter «Erscheinungsbild» lässt sich neben dem Theme der Stil wählen, dazu die Modul-Symbole. Vorgabe
   bleibt «Klassisch». Die Schrift Space Grotesk liefert die Registry selbst aus, ohne fremde Quelle; auf Papier fehlt die farbige Fläche.
 - **Alte Formular-Scans werden gelöscht (#520, Auflage 1530):** Scans, auf denen die AHV-Nummer stehen kann, löscht der tägliche Lauf in der
@@ -259,6 +264,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Schule eine Vorgabe; Einteilungsgesuche neu 12.03. (bisher 15.03.), Zuteilungsentscheid 1 neu 30.03. (bisher 31.03.). Geänderte Einstellungen
   gehen weiterhin vor. Ein neu eröffnetes Schuljahr erhält alle Termine; bei bestehenden füllt «Standardwerte einsetzen» die Formulare.
   Damit sind auch die Termine der Zweitgespräche vorbelegt.
+- **Menü «Übertritt»: «Ablauf» direkt nach «Statistik» (#560):** Danach folgen wie bisher Vorbereitung und Planung, Schulen erfassen und
+  Kinder importieren. Die Sitemap zeigt dieselbe Reihenfolge.
 - **Verständliche Texte in der Auskunft (#497):** Zweck, Rechtsgrundlage und Löschfrist stehen je Kategorie in einfacher Sprache, ohne
   interne Nummern und Kürzel, und nur mit der Frist, die dort gilt. Noch nicht bestätigte Angaben tragen «(vorläufig)».
 - **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von

@@ -670,17 +670,24 @@ Status: Im Test. Zwei Konten für den Fall, dass EduKSX-Ident ausfällt. Sie geh
 Anbindung (`/notfall`), keine Daten der Schule. Nötig, bevor Ident die Schule führt. Voraussetzung: das neue Rollenmodell und
 `SESSION_DRIVER=database` (sonst beendet kein Befehl laufende Sitzungen).
 
-1. `REGISTRY_EMERGENCY_NOTICE` setzen: zwei Funktionsadressen, mit Komma getrennt. Mindestens eine darf nicht zu den Personen
+**Neue Namen seit 0.6.0 (#531):** Der Befehl heisst `eduksx:notfallkonto` (bisher `registry:notfallkonto`), die Adressen stehen in
+`EDUKSX_EMERGENCY_CONTACTS` (bisher `REGISTRY_EMERGENCY_NOTICE`). Die bisherigen Namen gelten noch bis 0.7.0. Eingerichtete Konten
+bleiben gültig. Vor dem
+Update die Warteschlange leerlaufen lassen (eine wartende Meldung im alten Format scheitert), danach auf der Seite «System» prüfen, ob
+beide «bereit» sind.
+
+1. `EDUKSX_EMERGENCY_CONTACTS` setzen: zwei Funktionsadressen, mit Komma getrennt. Mindestens eine darf nicht zu den Personen
    gehören, die Zugang zu den versiegelten Zugangsdaten haben. Vorher auf der Seite «Mail» eine Testmail an beide senden.
 2. Auf dem Server, mit Eingabe am Bildschirm und ohne Aufzeichnung der Konsole:
-   `registry:notfallkonto anlegen 1 --auftrag=<Geschäftsnummer>`, danach dasselbe mit `2`. Den Schlüssel in eine
+   `eduksx:notfallkonto anlegen 1 --auftrag=<Geschäftsnummer>`, danach dasselbe mit `2`. Den Schlüssel in eine
    Authenticator-App auf einem Gerät der Schule eintragen, nicht auf einem privaten Handy, und den Code eingeben.
 3. Anmeldename mit Passwort und das Gerät bzw. den Schlüssel **getrennt** versiegelt hinterlegen. Wer sie öffnen darf, regelt die
    Schule. Danach die Konsole leeren.
-4. `registry:notfallkonto status`: beide «bereit». Kommen beide Meldungen an? Einmal anmelden und dabei auch den Ausfall
+4. `eduksx:notfallkonto status`: beide «bereit». Der Hinweis, dass sich der Anmeldemodus noch nicht umschalten lässt, ist normal (#28),
+   der Befehl endet darum mit einem Fehlercode. Ob auch die Rolle wirkt, zeigt Administration › System. Kommen beide Meldungen an? Einmal anmelden und dabei auch den Ausfall
    von Ident und Mail üben, danach zurücksetzen. Einmal im Jahr wiederholen.
 
-**Nach jeder Verwendung:** `registry:notfallkonto zuruecksetzen <Nummer> --auftrag=…` und neu versiegeln. Das Protokoll nennt nur
+**Nach jeder Verwendung:** `eduksx:notfallkonto zuruecksetzen <Nummer> --auftrag=…` und neu versiegeln. Das Protokoll nennt nur
 das Konto; wer es wann und warum geöffnet hat, hält die Schule in einem eigenen Verzeichnis fest.
 
 **Nach einer Wiederherstellung** beide Konten zurücksetzen: Frühere Zugangsdaten gelten wieder, ohne
@@ -689,6 +696,10 @@ zurücksetzen oder entfernen.
 
 **Sperren und entfernen:** `sperren` oder `entfernen` statt `anlegen`. Sitzungen enden sofort. Sperren geht auch nach dem
 Rückweg auf die bisherigen Rollen, entfernen nur im neuen Rollenmodell.
+
+**Bei einem Vorfall:** das Konto sperren, nicht entfernen; Entfernen löscht seine Kennung aus dem Protokoll. Einträge `login.*` mit einem
+Halt sichern. Einträge `breakglass.*` erfasst kein Halt: Der Betrieb liest sie auf schriftlichen Auftrag vor Ablauf von 365 Tagen aus der
+Datenbank aus, legt sie geschützt im Geschäft ab und löscht sie mit dessen Abschluss.
 
 ## PostgreSQL im Betrieb (#333)
 

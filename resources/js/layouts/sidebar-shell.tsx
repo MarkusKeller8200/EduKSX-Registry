@@ -141,6 +141,12 @@ export default function SidebarShell({
                                         onSelect: () =>
                                             router.visit('/sitemap'),
                                     },
+                                    {
+                                        id: 'rechte',
+                                        label: 'Rollen und Rechte',
+                                        onSelect: () =>
+                                            router.visit('/konto/rechte'),
+                                    },
                                     ...(auth.ident
                                         ? [
                                               {

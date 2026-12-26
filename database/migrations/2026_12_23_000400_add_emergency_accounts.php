@@ -32,7 +32,7 @@ return new class extends Migration
     public function down(): void
     {
         if (DB::table('users')->where('role', 'emergency')->exists()) {
-            throw new RuntimeException('Es bestehen Notfallkonten; zuerst mit registry:notfallkonto entfernen.');
+            throw new RuntimeException('Es bestehen Notfallkonten; zuerst mit eduksx:notfallkonto entfernen.');
         }
         Schema::table('users', fn (Blueprint $t) => $t->dropUnique('users_emergency_no_unique'));
         Schema::table('users', fn (Blueprint $t) => $t->dropColumn('emergency_no'));

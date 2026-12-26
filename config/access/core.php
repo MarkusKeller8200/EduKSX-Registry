@@ -188,7 +188,7 @@ return [
             'career_measures.read', 'career_measures.write',
         ],
         'approver' => ['roles.confirm'],
-        // Plattformrolle, nur für die zwei Notfallkonten; setzt nur registry:notfallkonto
+        // Plattformrolle, nur für die zwei Notfallkonten; setzt nur eduksx:notfallkonto
         'emergency' => ['ident_connection.read'],
         // ohne Rechte in der Registry: Nur mit einer Rolle steht die Funktion im Token von Ident, das Recht auf den Halt gibt der Core (#432 R17)
         'audit_hold' => [],

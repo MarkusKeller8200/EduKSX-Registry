@@ -8,7 +8,6 @@ use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\AssignmentApproval;
 use App\Access\AuditHoldArea;
-use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentRoles;
@@ -43,7 +42,6 @@ use DateTimeImmutable;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
-use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\ReleasedState;
@@ -58,6 +56,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\EmergencyFixtures;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -66,7 +65,7 @@ use Tests\WithIdent;
 /** Rollen und zweiter Faktor aus EduKSX-Ident (#432, Pakete A und B). */
 final class IdentRolesTest extends TestCase
 {
-    use RefreshDatabase, RoleModelFixtures, TransitionFixtures, WithIdent;
+    use EmergencyFixtures, RefreshDatabase, RoleModelFixtures, TransitionFixtures, WithIdent;
 
     private int $security = 0;
 
@@ -701,6 +700,28 @@ final class IdentRolesTest extends TestCase
         $this->assertNotContains(true, RoleModel::map($user));
     }
 
+    /** #530: Die Übersicht zeigt nur Rollen, die zum Konto passen, mit der Herkunft EduKSX-Ident. */
+    public function test_eigene_rechte_ueber_ident(): void
+    {
+        $this->rolesFromIdent();
+        $this->office();   // Gemeinde und Übertritt für die unpassende Rolle
+        $this->ident->subject = 'verwaltung-0001';
+        $this->linkIdent($this->account(), 'verwaltung-0001');
+        $this->role('secretariat', 'administration.pupils');
+        $this->ident->roles['registry'][] = ['role' => 'primary_office', 'scopes' => $this->bound(), 'inherited' => false, 'assignment' => (string) Str::uuid7(),
+            'source_role' => 'transition.administration', 'valid_until' => now()->addMonth()->utc()->format('Y-m-d\TH:i:s\Z')];
+        $this->viaIdent();
+        $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', true)
+            ->has('data.roles', 1)->where('data.roles.0.name', 'Sekretariat')->where('data.roles.0.origin', 'ident')->where('data.roles.0.valid_until', null));
+
+        // ohne unpassende Rolle kein Hinweis
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        $this->role('secretariat', 'administration.pupils');
+        $this->viaIdent();
+        $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', false)->has('data.roles', 1));
+    }
+
     /** Auflage 1532: Bei späterem Stichtag der Registry bleibt der 31. Juli das Ende einer Zuweisung (UT8). */
     public function test_spaeterer_stichtag_verlaengert_keine_zuweisung(): void
     {
@@ -936,8 +957,8 @@ final class IdentRolesTest extends TestCase
     public function test_notfallkonto_bei_ausfall_von_ident(): void
     {
         $this->rolesFromIdent();
-        config(['registry.emergency_notice' => 'betrieb@schule.example,aufsicht@schule.example']);
-        $store = fn (): User => EmergencyAccounts::store(1, ['login' => EmergencyAccounts::loginName(1), 'password' => 'Ein-langes-Passwort-1-xyz', 'secret' => Totp::secret(), 'step' => 1], '2026-432');
+        config(['eduksx.federation.emergency_contacts' => 'betrieb@schule.example,aufsicht@schule.example']);
+        $store = fn (): User => $this->emergency(1);
         $user = $store();
         $shows = function (User $user, string $status): void {
             $this->login($user);

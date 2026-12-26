@@ -3,8 +3,9 @@
 namespace App\Access\Ident;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountDeletion;
 use App\Access\AccountLog;
-use App\Access\EmergencyAccounts;
+use App\Access\EmergencyAccounts as RegistryEmergencyAccounts;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
@@ -14,12 +15,15 @@ use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Support\HomeRoute;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\AccountNotice;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\AuthMode;
+use EduKSX\Core\Federation\EmergencyAccess;
+use EduKSX\Core\Federation\EmergencyAccounts;
 use EduKSX\Core\Federation\EndsFederatedSessions;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
@@ -46,7 +50,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten der Registry für die Anmeldung über eduksx/core und für Sperren und Löschungen aus EduKSX-Ident (#430).
  * Bestehende Konten verknüpft nur die Person selbst; neue entstehen nur nach dem Hinweis ({@see IdentNewAccounts}).
  */
-final class IdentAccounts implements AccountResolver, EndsFederatedSessions, ManagesIdentityLinks, ModeAccounts, OffersAccount, RedirectsLinks, RetiresAccounts, WakesMemberships
+final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFederatedSessions, ManagesIdentityLinks, ModeAccounts, OffersAccount, RedirectsLinks, RetiresAccounts, WakesMemberships
 {
     public function find(string $accountId): ?User
     {
@@ -58,10 +62,15 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
         return User::query()->where('email', Str::lower(trim($login)))->first();
     }
 
-    /** Auch Konten, die sich nicht über Ident anmelden dürfen: gleiche Antwort wie bei einem gesperrten Konto. */
+    /**
+     * Auch Konten, die sich nicht über Ident anmelden dürfen: gleiche Antwort wie bei einem gesperrten Konto. Bei einem Notfallkonto
+     * nur die Sperre selbst, sonst meldet der Core es nie als bereit (#531); {@see verifyPassword()} und {@see login()} weisen es ab.
+     */
     public function isLocked(Authenticatable $account): bool
     {
-        return ! IdentLogin::eligible(self::user($account));
+        $user = self::user($account);
+
+        return $user->isEmergency() ? ! $user->isActive() : ! IdentLogin::eligible($user);
     }
 
     public function isEmergency(Authenticatable $account): bool
@@ -77,11 +86,59 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
 
     /**
      * Immer false, damit niemand auf «Nur noch Ident» umschaltet, bevor die Registry das kann (#28). Ob die Konten bereit
-     * sind, sagt {@see EmergencyAccounts::ready()}.
+     * sind, sagt {@see RegistryEmergencyAccounts::ready()}.
      */
     public function emergencyAccountsReady(): bool
     {
         return false;
+    }
+
+    public function emergencyAccount(int $number): ?User
+    {
+        return RegistryEmergencyAccounts::find($number);
+    }
+
+    /** Nur im neuen Rollenmodell: Sonst hätte das Konto keine Rolle und zeigte nichts an. */
+    public function storeEmergencyAccount(int $number, string $login, #[\SensitiveParameter] string $password, #[\SensitiveParameter] string $totpSecret, int $totpStep): User
+    {
+        if (! RoleModel::active()) {
+            throw new AssignmentRefused(['Notfallkonten gibt es nur im neuen Rollenmodell (REGISTRY_ACCESS_CORE=ein und umgeschaltet). Nichts gespeichert, die Zugangsdaten gelten nicht.']);
+        }
+        $user = User::query()->where('emergency_no', $number)->lockForUpdate()->first() ?? new User;
+        $user->forceFill([
+            'name' => EmergencyAccess::label($number),
+            'email' => $login,
+            'password' => $password,
+            'role' => RegistryEmergencyAccounts::ROLE,
+            'emergency_no' => $number,
+            'two_factor_secret' => $totpSecret,
+            'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => null,   // Rückweg ist der Befehl auf dem Server
+            'two_factor_last_step' => $totpStep,
+            'disabled_at' => null,
+        ])->save();
+        app(AccountAdministration::class)->endSessions($user);
+
+        return $user;
+    }
+
+    public function hasEmergencyCode(Authenticatable $account): bool
+    {
+        return self::user($account)->hasTwoFactor();
+    }
+
+    public function lockEmergencyAccount(Authenticatable $account): void
+    {
+        $user = self::emergency($account);
+        $user->forceFill(['disabled_at' => now()])->save();
+        app(AccountAdministration::class)->endSessions($user);
+    }
+
+    /** Den Auftrag nennt der Eintrag des Core (`breakglass.removed`). */
+    public function removeEmergencyAccount(Authenticatable $account): void
+    {
+        $user = self::emergency($account);
+        AccountDeletion::delete($user, 'emergency_account.deleted', ['number' => $user->emergency_no]);
     }
 
     public function revokeLocalSessions(Authenticatable $except): void
@@ -106,7 +163,10 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
         return true;
     }
 
-    /** Mit den Grenzen der Anmeldeseite (Auflage 1300): Fehlversuche zählen auf beiden Wegen gemeinsam. */
+    /**
+     * Mit den Grenzen der Anmeldeseite (Auflage 1300): Fehlversuche zählen auf beiden Wegen gemeinsam. Ein Notfallkonto wird nie
+     * verknüpft (NK2): gleiche Antwort wie bei einem falschen Passwort.
+     */
     public function verifyPassword(Authenticatable $account, #[\SensitiveParameter] string $password): bool
     {
         $user = self::user($account);
@@ -117,11 +177,13 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
 
             return false;
         }
-        if (! $ok) {
+        if (! $ok || $user->isEmergency()) {
             LoginThrottle::hit($user->email, $address);
+
+            return false;
         }
 
-        return $ok;
+        return true;
     }
 
     public function verifySecondFactor(Authenticatable $account, #[\SensitiveParameter] string $code): bool
@@ -168,6 +230,9 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
     {
         $user = self::user($account);
+        if ($user->isEmergency()) {   // nie über Ident, auch nicht mit einer von Hand gesetzten Verknüpfung (NK2)
+            throw FederationFailed::because('account_locked');
+        }
         if (! $request->routeIs('eduksx.federation.link.confirm') && IdentRoles::enabled()) {
             // Ident hat den zweiten Faktor belegt (IdentRoles::assertLogin). Er gilt nicht als frische Bestätigung in der
             // Registry: Die Anmeldung dort kann älter sein (#432 R9, R10)
@@ -218,7 +283,7 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
 
     public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
     {
-        return IdentLinks::managementProblem(self::user($manager), self::user($account)) === null;
+        return ! self::user($account)->isEmergency() && IdentLinks::managementProblem(self::user($manager), self::user($account)) === null;
     }
 
     /** Alle Sitzungen: Gespeichert ist nicht erkennbar, welche über Ident begonnen haben. */
@@ -401,6 +466,14 @@ final class IdentAccounts implements AccountResolver, EndsFederatedSessions, Man
         app()->terminating(fn () => IdentHeld::report($accountId, $kind));
 
         throw new RuntimeException('Schutzregel hält die Meldung von Ident zurück.');
+    }
+
+    /** Nur ein Notfallkonto: Ein Fehler im Aufruf darf nie ein Konto einer Person sperren oder löschen. */
+    private static function emergency(Authenticatable $account): User
+    {
+        $user = self::user($account);
+
+        return $user->isEmergency() ? $user : throw new LogicException('Kein Notfallkonto.');
     }
 
     private static function user(Authenticatable $account): User

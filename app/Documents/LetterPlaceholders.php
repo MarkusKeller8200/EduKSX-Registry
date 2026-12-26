@@ -61,7 +61,7 @@ final class LetterPlaceholders
 
     private const CONTACTS = ['kontakt_administration' => 'Verantwortung Administration', 'kontakt_technik' => 'Verantwortung Technik'];
 
-    private const CONTACT_FIELDS = ['funktion' => ['Funktion', 'Schulverwaltung'], 'name' => ['Name', 'Petra Beispiel'],
+    private const CONTACT_FIELDS = ['funktion' => ['Funktion', 'Schulverwaltung'], 'name' => ['Name', 'Petra Muster'],
         'email' => ['E-Mail', 'verwaltung@sek-muster.example'], 'telefon' => ['Telefon', '044 000 00 00']];
 
     private const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

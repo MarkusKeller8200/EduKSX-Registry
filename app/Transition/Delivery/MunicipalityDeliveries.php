@@ -267,7 +267,7 @@ final class MunicipalityDeliveries
                 now()->format('d.m.Y'),
                 $counts['classes'][$delivery->sending_municipality_id] ?? 0,
                 $counts['students'][$delivery->sending_municipality_id] ?? 0,
-                route('verwaltung.schulen.index', ['einschulung' => $round->id]),
+                route('verwaltung.runden.pruefliste', $round),
             ));
         }
         SecurityLog::record('delivery.delivered', $round->organization_id, [

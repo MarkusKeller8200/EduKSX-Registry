@@ -55,7 +55,29 @@ final class PlanningPageTest extends TestCase
         ImportRun::factory()->create(['transition_round_id' => $round->id]);
 
         $this->get('/verwaltung/einschulungen/'.$round->id.'/import')->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->has('imports', 1));
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('imports', 1)->has('rounds', 1));
+    }
+
+    public function test_importe_abgeschlossener_einschulungen_bleiben_waehlbar(): void
+    {
+        $this->signIn('editor');
+        $closed = TransitionRound::factory()->create(['school_year_start' => 2026, 'status' => 'closed', 'closed_at' => now()]);
+        TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+        ImportRun::factory()->create(['transition_round_id' => $closed->id]);
+
+        $this->get('/verwaltung/einschulungen/'.$closed->id.'/import')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('imports', 1)->has('rounds', 2)->where('round.closed', true));
+    }
+
+    public function test_stand_je_gemeinde_waehlt_die_offene_oder_die_gewaehlte_einschulung(): void
+    {
+        $this->signIn('editor');
+        $closed = TransitionRound::factory()->create(['school_year_start' => 2026, 'status' => 'closed', 'closed_at' => now()]);
+        $open = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+
+        $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page->where('lists.round.id', $open->id)->has('lists.rounds', 2));
+        $this->get('/verwaltung/schulen?einschulung='.$closed->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('lists.round.id', $closed->id)->where('lists.accessible', false));
     }
 
     public function test_stand_je_gemeinde_ohne_einschulung(): void

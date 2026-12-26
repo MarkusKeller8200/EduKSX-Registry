@@ -57,6 +57,11 @@ class ImportController extends Controller
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),
             // Eingelesene Listen (#572, früher auf der Einschulung): wie dort nur mit «Einschulungen lesen»
+            // Auswahl der Einschulung, auch abgeschlossene: deren Importe bleiben auffindbar
+            'rounds' => $request->user()?->can('transition_rounds.read') === true
+                ? TransitionRound::query()->orderByDesc('school_year_start')->get()
+                    ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all()
+                : [],
             'imports' => $request->user()?->can('transition_rounds.read') === true
                 ? $round->importRuns()->with('municipality')->latest()->limit(20)->get()->map(fn (ImportRun $run): array => [
                     'id' => $run->id,

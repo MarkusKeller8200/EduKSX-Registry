@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Alert, Badge, Button, Field, Input, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import DemoHint from '@/components/demo-hint';
@@ -18,6 +18,8 @@ type Props = {
     maxRows: number;
     /** nur Verwaltung Sek mit «Einschulungen lesen» (#572) */
     imports?: ImportRun[] | null;
+    /** Auswahl der Einschulung, nur Verwaltung Sek (#572) */
+    rounds?: { id: string; name: string }[];
 };
 
 /** V3 Import – Datei: Gemeinde wählen oder neu erfassen, Excel- oder CSV-Datei wählen (Story A1, #24). */
@@ -30,6 +32,7 @@ export default function ImportCreate({
     maxKilobytes,
     maxRows,
     imports,
+    rounds = [],
 }: Props) {
     const form = useForm<{
         sending_municipality_id: string;
@@ -89,6 +92,24 @@ export default function ImportCreate({
                 Demo: Bitte nur die erfundenen Beispieldateien aus dem
                 Demo-Postfach importieren, nie echte Klassenlisten.
             </DemoHint>
+            {rounds.length > 1 ? (
+                <Field label="Einschulung">
+                    <NativeSelect
+                        value={round.id}
+                        onChange={(e) =>
+                            router.get(
+                                `/verwaltung/einschulungen/${e.target.value}/import`,
+                            )
+                        }
+                    >
+                        {rounds.map((r) => (
+                            <option key={r.id} value={r.id}>
+                                {r.name}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+            ) : null}
             {round.closed ? (
                 <Alert variant="warning">
                     Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr

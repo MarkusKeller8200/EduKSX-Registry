@@ -271,6 +271,7 @@ export default function PrimaryOffices({
                 <Alert variant="destructive">{errors.account}</Alert>
             ) : null}
             <PageSection
+                id="schulgemeinden"
                 title="Schulgemeinden und Konten"
                 description={
                     <>

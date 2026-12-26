@@ -289,7 +289,7 @@ final class MailTemplateCatalog
                 "Guten Tag\n\nDie Primarschulgemeinde {gemeinde} hat für «{einschulung}» am {geliefert_am} eine Liste geliefert ({klassen} Klassen, {kinder} Kinder).\n\nBitte prüfen Sie Klassen und Klassenlehrpersonen: {link}\n\nFreundliche Grüsse\n{signatur}",
             )),
             // Vereinbarung als PDF im Anhang (#585)
-            'vereinbarung-primar' => self::entry(MailGroup::Notices, 'Vereinbarung mit der Primarschulgemeinde', 'Funktions-E-Mail der Primarschulgemeinde', 'Wenn die Schulverwaltung Sek die Vereinbarung als PDF sendet (Schulen erfassen › Gemeinde).', 'secondary', ['gemeinde'], $one(
+            'vereinbarung-primar' => self::entry(MailGroup::Notices, 'Vereinbarung mit der Primarschulgemeinde', 'Funktions-E-Mail der Primarschulgemeinde', 'Wenn die Schulverwaltung Sek die Vereinbarung als PDF sendet (Schulgemeinde › Gemeinde).', 'secondary', ['gemeinde'], $one(
                 'Vereinbarung zum Übertritt in die Sekundarstufe ({gemeinde})',
                 "Guten Tag\n\nIm Anhang finden Sie die Vereinbarung über die Zusammenarbeit und den Datenaustausch beim Übertritt zwischen der Primarschulgemeinde {gemeinde} und der {schule}.\n\nBitte prüfen Sie das Dokument, lassen Sie es von den zuständigen Personen unterschreiben und senden Sie es an uns zurück: {adresse}. Sie erhalten danach ein beidseitig unterschriebenes Exemplar.\n\nBei Fragen erreichen Sie uns hier: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),

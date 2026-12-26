@@ -138,8 +138,8 @@ final class PrimaryOfficeTest extends TestCase
         $this->assertTrue(DB::table('security_events')->where('action', 'delivery.invited')->exists());
         $this->assertTrue(DB::table('security_events')->where('action', 'account.created')->exists());
 
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('municipalities.0.delivery.invited_name', 'Petra Meier')
+        $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('lists.municipalities.0.delivery.invited_name', 'Petra Meier')
             ->where('municipalities.0.invite_domain', 'beispielhausen.example'));
     }
 
@@ -267,11 +267,11 @@ final class PrimaryOfficeTest extends TestCase
         $this->assertSame('delivery_received', EmailDispatch::query()->where('message_type', 'delivery_received')->value('message_type'));
 
         // Sek sieht «geliefert» je Gemeinde
-        $this->signIn('reader');
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('municipalities.0.name', 'Primarschule Beispielhausen')
-            ->where('municipalities.0.delivery.delivered_on', now()->toDateString())
-            ->where('municipalities.0.students_count', 2));
+        $this->signIn('editor');
+        $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('lists.municipalities.0.name', 'Primarschule Beispielhausen')
+            ->where('lists.municipalities.0.delivery.delivered_on', now()->toDateString())
+            ->where('lists.municipalities.0.students_count', 2));
     }
 
     /** Auflage 1532: Endet der Zugang zwischen Prüfung und Übernahme, wird nichts übernommen. */

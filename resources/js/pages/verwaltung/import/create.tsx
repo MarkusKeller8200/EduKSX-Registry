@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import DemoHint from '@/components/demo-hint';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
+import ImportRuns, { type ImportRun } from '@/components/import-runs';
 
 type Props = {
     round: { id: string; name: string; closed: boolean };
@@ -15,6 +16,8 @@ type Props = {
     layout: ImportLayout;
     maxKilobytes: number;
     maxRows: number;
+    /** nur Verwaltung Sek mit «Einschulungen lesen» (#572) */
+    imports?: ImportRun[] | null;
 };
 
 /** V3 Import – Datei: Gemeinde wählen oder neu erfassen, Excel- oder CSV-Datei wählen (Story A1, #24). */
@@ -26,6 +29,7 @@ export default function ImportCreate({
     layout,
     maxKilobytes,
     maxRows,
+    imports,
 }: Props) {
     const form = useForm<{
         sending_municipality_id: string;
@@ -188,6 +192,7 @@ export default function ImportCreate({
                     </Field>
                 </PageSection>
             </form>
+            {imports ? <ImportRuns imports={imports} /> : null}
         </ImportFrame>
     );
 }

@@ -277,7 +277,7 @@ const STEPS: Step[] = [
             'Nicht mehr benötigte Daten nach Löschvorschlag löschen',
         ],
         registry:
-            'Schullaufbahn: Übernahme aus der Einschulung, Löschvorschlag',
+            'Abschluss und Export; Schullaufbahn: Übernahme aus der Einschulung, Löschvorschlag',
     },
 ];
 

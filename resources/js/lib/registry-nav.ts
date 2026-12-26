@@ -9,6 +9,7 @@ import {
     ClipboardCheck,
     Code,
     FileCheck,
+    FileDown,
     FileText,
     Gavel,
     Grid3x3,
@@ -148,6 +149,13 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/einschulung/import',
                 icon: icon(Upload),
             },
+            // Klassen der Primarschule mit Lehrpersonen, Zugängen und Stand (#572; vorher «Zuteilung › Klassen und Kinder»)
+            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
+                id: 'zuteilung-klassen',
+                label: 'Klassen und Zugänge',
+                href: '/verwaltung/zuteilung/klassen',
+                icon: icon(Users),
+            },
             // Elternzugänge (#224 E1c): Recht fehlt in den gemeinsamen Angaben, solange der Elternzugang aus ist
             has(can, 'transition_rounds.read', 'parent_access.write') && {
                 id: 'elternzugaenge',
@@ -161,6 +169,18 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 label: 'Meldungen der Eltern',
                 href: '/verwaltung/einschulung/elternmeldungen',
                 icon: icon(MessageSquareText),
+            },
+            // Exporte einer Einschulung (#572): Rechte wie die Route
+            has(
+                can,
+                'transition_rounds.read',
+                'transition_students.export',
+                'placement_decisions.read_sensitive',
+            ) && {
+                id: 'abschluss',
+                label: 'Abschluss und Export',
+                href: '/verwaltung/abschluss',
+                icon: icon(FileDown),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
@@ -184,12 +204,6 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 label: 'Übersicht',
                 href: '/verwaltung/zuteilung',
                 icon: icon(LayoutDashboard),
-            },
-            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
-                id: 'zuteilung-klassen',
-                label: 'Klassen und Kinder',
-                href: '/verwaltung/zuteilung/klassen',
-                icon: icon(Users),
             },
             has(can, 'transition_rounds.read', 'placement_decisions.read') && {
                 id: 'zuteilung-pruefliste',
@@ -560,11 +574,11 @@ export function primaryNav(): NavGroup[] {
 /** Treffer für die aktuelle Seite: Eintrag und Pfad von der Gruppe bis zum Eintrag. */
 /**
  * Seiten ohne eigenen Menüeintrag, die fachlich unter einem Eintrag liegen (Pfad und markierter Eintrag, §2.17):
- * Klassen und Kinder gehören zu «Vorbereitung und Planung», Importe zu «Kinder importieren», Klassenlisten der Sek zu
+ * Klasse und Kind gehören zu «Klassen und Zugänge», Importe zu «Kinder importieren», Klassenlisten der Sek zu
  * «Kinder einteilen».
  */
 const ALIASES: Record<string, string[]> = {
-    vorbereitung: ['/verwaltung/klassen', '/verwaltung/kinder'],
+    'zuteilung-klassen': ['/verwaltung/klassen', '/verwaltung/kinder'],
     import: ['/verwaltung/importe'],
     klasseneinteilung: ['/verwaltung/sek-klassen'],
     'primar-start': ['/primar/einschulungen'],

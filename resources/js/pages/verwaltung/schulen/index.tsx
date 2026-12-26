@@ -24,6 +24,10 @@ import {
     SectionNote,
     TablePanel,
 } from '@/components/page-layout';
+import MunicipalityDeliveries, {
+    type DeliveryMunicipality,
+} from '@/components/municipality-deliveries';
+import { RoundSelect } from '@/components/overview-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -121,6 +125,7 @@ export default function PrimaryOffices({
     template,
     values,
     limits,
+    lists,
 }: {
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
@@ -130,6 +135,13 @@ export default function PrimaryOffices({
     /** {schule} und die Platzhalter aus «Kontakt und Anschrift Sekundarschule» (#314): kontakt, kontaktstelle, adresse … */
     values: Record<string, string>;
     limits: { subject: number; text: number };
+    /** Stand der Listen je Gemeinde (#572); null ohne «Einschulungen lesen» */
+    lists: {
+        rounds: { id: string; name: string }[];
+        round: { id: string; name: string } | null;
+        accessible: boolean;
+        municipalities: DeliveryMunicipality[];
+    } | null;
 }) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -524,6 +536,27 @@ export default function PrimaryOffices({
                     </Table>
                 </TablePanel>
             </PageSection>
+
+            {lists !== null ? (
+                lists.round === null ? (
+                    <Alert variant="info">
+                        Noch keine Einschulung: Listen der Primarschulgemeinden
+                        gibt es erst mit einem Schuljahr.
+                    </Alert>
+                ) : (
+                    <>
+                        <RoundSelect
+                            url="/verwaltung/schulen"
+                            rounds={lists.rounds}
+                            round={lists.round}
+                        />
+                        <MunicipalityDeliveries
+                            municipalities={lists.municipalities}
+                            canInvite={canInvite && lists.accessible}
+                        />
+                    </>
+                )
+            ) : null}
 
             <Dialog
                 open={creating}

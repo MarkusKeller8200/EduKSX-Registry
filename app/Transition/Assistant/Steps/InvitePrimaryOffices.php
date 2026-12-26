@@ -47,7 +47,7 @@ final class InvitePrimaryOffices extends BaseStep
     public function link(RoundSnapshot $snapshot): ?array
     {
         return $snapshot->can('primary_offices.invite') && ! $snapshot->closed()
-            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'#listen-gemeinden', 'label' => 'Gemeinden einladen']
+            ? ['href' => '/verwaltung/schulen?einschulung='.$snapshot->round->id.'#listen-gemeinden', 'label' => 'Gemeinden einladen']
             : null;
     }
 

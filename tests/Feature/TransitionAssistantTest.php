@@ -186,7 +186,7 @@ final class TransitionAssistantTest extends TestCase
         $step = $this->step('invite_primary_offices', 'editor');
         $this->assertSame('open', $step['state']);
         $this->assertSame('0 von 2 Gemeinden eingeladen', $step['progress']);
-        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'#listen-gemeinden', $step['link']['href']);
+        $this->assertSame('/verwaltung/schulen?einschulung='.$this->round->id.'#listen-gemeinden', $step['link']['href']);
         $this->assertNull($this->step('invite_primary_offices', 'reader')['link']);
 
         $due = now()->addDays(20)->toDateString();

@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
     AlertDialog,
     Button,
@@ -25,7 +25,6 @@ export type DeliveryMunicipality = {
     /** Kinder ohne Klasse (#159 Teil B) */
     unassigned_count: number;
     archived: boolean;
-    invite_domain: string | null;
     delivery: {
         id: string;
         due_on: string;
@@ -73,9 +72,8 @@ function status(m: DeliveryMunicipality): string {
 }
 
 /**
- * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110): Stand je Gemeinde als Text, Klassen
- * und Kinder; mit Recht «erinnern» und «Frist ändern». «Einladen» führt seit #157 zu «Vorbereitung und Planung» ›
- * Schulverwaltungen (Text aus der Vorlage, vor dem Versand bearbeitbar).
+ * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110), auf «Schulen erfassen» (#572): Stand je
+ * Gemeinde als Text, Klassen und Kinder; mit Recht «erinnern» und «Frist ändern». Eingeladen wird in der Tabelle darüber.
  */
 export default function MunicipalityDeliveries({
     municipalities,
@@ -118,7 +116,7 @@ export default function MunicipalityDeliveries({
                     {visible.length === 0 ? (
                         <TableEmpty colSpan={canInvite ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
-                            Gemeinden unter «Vorbereitung und Planung».
+                            Gemeinden mit «Neue Gemeinde».
                         </TableEmpty>
                     ) : (
                         visible.map((m) => (
@@ -150,18 +148,6 @@ export default function MunicipalityDeliveries({
                                 {canInvite ? (
                                     <TableCell>
                                         <div className="flex flex-wrap gap-2">
-                                            {/* Einladen seit #157 unter «Vorbereitung und Planung» › Schulverwaltungen */}
-                                            {m.archived ? null : (
-                                                <Link
-                                                    href={`/verwaltung/schulen#gemeinde-${m.id}`}
-                                                    aria-label={`Schulverwaltung von ${m.name} einladen`}
-                                                    className="inline-flex items-center text-sm underline underline-offset-4"
-                                                >
-                                                    {m.delivery === null
-                                                        ? 'Einladen …'
-                                                        : 'Erneut einladen …'}
-                                                </Link>
-                                            )}
                                             {m.delivery !== null &&
                                             !m.delivery.ended &&
                                             m.delivery.delivered_on === null ? (

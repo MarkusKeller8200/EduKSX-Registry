@@ -7,7 +7,7 @@ use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
 
 /**
- * Einladung zum Gespräch über den Übertritt (#226 E3, Auflagen 740, 747): reine Text-Mail an eine bestätigte Adresse,
+ * Einladung zum Gespräch über den Übertritt (#226 E3, Auflagen 740, 747): Mail an eine bestätigte Adresse,
  * je Person eine eigene Mail. Nur Anrede mit dem Vornamen, Termin (Datum und Zeit, kein Ort) bzw. «Bitte wählen Sie
  * online einen Termin» (nur mit freien Zeitfenstern, sonst «Die Klassenlehrperson teilt Ihnen den Termin mit»), Link zum Elternzugang und Hinweis auf den Code vom Brief. Kein Name des Kindes, keine Klasse,
  * keine Abteilung, kein Code, kein Ortsname. Betreff und Einleitung kann die KLP unter «Elterninfo» frei formulieren

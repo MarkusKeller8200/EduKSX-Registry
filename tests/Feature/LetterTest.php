@@ -14,12 +14,14 @@ use App\Support\SchoolHolidays;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 
-/** Briefe einer Einschulung und ihre Platzhalter (#579, Auflagen 1581–1589). */
+/** Briefe einer Einschulung und ihre Platzhalter (#579, Auflagen 1581–1588). */
 final class LetterTest extends TestCase
 {
     use RefreshDatabase;
+    use RoleModelFixtures;
 
     private function round(): TransitionRound
     {
@@ -100,6 +102,52 @@ final class LetterTest extends TestCase
         }
         $this->get($url.'vereinbarung-primar.docx')->assertNotFound();
         $this->get($url.'terminplan.odt')->assertNotFound();
+    }
+
+    public function test_rechte_der_neuen_routen_im_rollenmodell_core(): void
+    {
+        $round = $this->round();
+        $this->switchOn();
+        $download = '/verwaltung/einschulungen/'.$round->id.'/briefe/terminplan.docx';
+        $drafts = ['/admin/mail/dokumente/terminplan/vorschau', '/admin/mail/vorlagen/zugang-klp/standard/vorschau'];
+
+        $this->login($this->account('administration.clerk'));
+        $this->get('/verwaltung/briefe')->assertOk();
+        $this->get($download)->assertOk();
+        foreach ($drafts as $url) {
+            $this->postJson($url, ['body' => 'x'])->assertForbidden();
+        }
+
+        $this->login($this->account('pedagogy.principal'));
+        $this->get('/verwaltung/briefe')->assertForbidden();
+        $this->get($download)->assertForbidden();
+
+        $this->login($this->account('ict.system_admin'));
+        $this->get('/verwaltung/briefe')->assertForbidden();
+        $this->get($download)->assertForbidden();
+        foreach ($drafts as $url) {
+            $this->postJson($url, ['body' => 'x'])->assertOk();
+        }
+    }
+
+    public function test_ferien_nur_mit_ganzem_namen_und_eindeutig(): void
+    {
+        $round = $this->round();
+        app(Settings::class)->set([SchoolHolidays::SETTING => implode("\n", [
+            'Sporttag 04.06.2027–04.06.2027', 'Sommersporttag 11.06.2027–11.06.2027', 'Pfingstferien 17.05.2027–21.05.2027',
+            'Auffahrtsbrücke 07.05.2027–07.05.2027', 'Frühlingsferien 26.04.2027–07.05.2027', 'Frühlingsferien 03.05.2027–07.05.2027',
+        ])], null);
+        $values = Letters::values($round);
+
+        $this->assertSame(['', ''], [$values['sportferien'], $values['sommerferien']]);
+        // Pfingstmontag (Ostern + 50) und Auffahrt berechnet
+        $this->assertSame('17.05.2027', $values['pfingstmontag']);
+        $this->assertSame('06.05.2027', $values['auffahrt']);
+        // zwei Treffer: nicht raten
+        $this->assertSame(['', ''], [$values['fruehlingsferien'], $values['fruehlingsferien_lang']]);
+        app(Settings::class)->set([DocumentTemplates::key('terminplan') => 'Ferien {fruehlingsferien}'], null);
+        $this->assertContains('Frühlingsferien', Letters::problems($round, 'terminplan')['missing']);
+        $this->assertStringContainsString('ENTWURF', (new Letters)->bytes($round, 'terminplan', 'docx'));
     }
 
     public function test_ohne_luecken_kein_entwurf(): void

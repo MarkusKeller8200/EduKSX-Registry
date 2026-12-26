@@ -7,7 +7,7 @@ use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
 
 /**
- * Zugangslink des Elternzugangs (#224 E1b, Auflagen 740, 747): reine Text-Mail, nur Anrede mit dem Vornamen der
+ * Zugangslink des Elternzugangs (#224 E1b, Auflagen 740, 747): Mail, nur Anrede mit dem Vornamen der
  * Empfängerin bzw. des Empfängers, Link (Token im URL-Fragment), Gültigkeit und Hinweis auf den Code vom Brief. Kein
  * Name des Kindes, keine Klasse, kein Code. Schluss mit der Signatur der Schulverwaltung Primar der Gemeinde (#315,
  * Auflage 1201). Nur an eine bestätigte Adresse (App\Jobs\SendParentMail prüft beim Senden erneut).

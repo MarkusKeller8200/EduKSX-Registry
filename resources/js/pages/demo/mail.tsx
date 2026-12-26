@@ -24,8 +24,8 @@ type Props = {
 };
 
 /**
- * Text der Mail mit anklickbaren Links (Einladungen sind reine Textmails). Anklickbar sind nur Links auf die Demo
- * selbst (#240, Auflage 823), alle anderen bleiben Text.
+ * Textfassung der Mail mit anklickbaren Links (die Mails gehen als Text und HTML). Anklickbar sind nur Links auf die
+ * Demo selbst (#240, Auflage 823), alle anderen bleiben Text.
  */
 function Linkified({ text, origin }: { text: string; origin: string }) {
     const parts = text.split(/(https?:\/\/[^\s<>"]+)/g);

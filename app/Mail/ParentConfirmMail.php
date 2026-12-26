@@ -7,7 +7,7 @@ use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
 
 /**
- * Bestätigung der Mailadresse einer erziehungsberechtigten Person (#224 E1a, Auflagen 740, 747): reine Text-Mail, nur
+ * Bestätigung der Mailadresse einer erziehungsberechtigten Person (#224 E1a, Auflagen 740, 747): Mail, nur
  * Anrede mit dem Vornamen der Empfängerin bzw. des Empfängers. Kein Name des Kindes, keine Klasse, kein Code. Schluss
  * mit der Signatur der Schulverwaltung Primar der Gemeinde (#315, Entscheid Markus 14.12.2026, Auflage 1201). Der
  * Link (Token im URL-Fragment) bestätigt erst per Knopf.

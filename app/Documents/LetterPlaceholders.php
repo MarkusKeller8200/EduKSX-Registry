@@ -7,7 +7,6 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
-use Illuminate\Support\Carbon;
 
 /**
  * Platzhalter der Briefe (#579): Termine der Einschulung, Ferien der Schule, Ort, Demo und Kontakte. Jeder Termin und jede
@@ -46,17 +45,18 @@ final class LetterPlaceholders
     ];
 
     /**
-     * Ferien der Schule im Kalenderjahr des Schulbeginns: Platzhalter => [Bedeutung, Teile des Namens, Tage nach Ostern
-     * (berechnet, wenn nicht erfasst)].
+     * Ferien der Schule im Kalenderjahr des Schulbeginns: Platzhalter => [Bedeutung, Muster des Namens, Tage nach Ostern
+     * (berechnet, wenn nicht erfasst)]. Ferien zählen nur mit ihrem ganzen Wort (nicht «Sporttag», «Pfingstferien»),
+     * einzelne Tage nur als eigenes Wort (nicht «Auffahrtsbrücke»).
      */
     private const HOLIDAYS = [
-        'sportferien' => ['Sportferien', ['sport'], null],
-        'gruendonnerstag' => ['Gründonnerstag', ['gründonnerstag', 'gruendonnerstag'], -3],
-        'ostern' => ['Ostern', ['oster'], null],
-        'fruehlingsferien' => ['Frühlingsferien', ['frühling', 'fruehling'], null],
-        'auffahrt' => ['Auffahrt', ['auffahrt'], 39],
-        'pfingstmontag' => ['Pfingstmontag', ['pfingst'], null],
-        'sommerferien' => ['Sommerferien', ['sommer'], null],
+        'sportferien' => ['Sportferien', '/sportferien/iu', null],
+        'gruendonnerstag' => ['Gründonnerstag', '/(?<!\p{L})gr(ü|ue)ndonnerstag(?!\p{L})/iu', -3],
+        'ostern' => ['Ostern', '/osterferien|(?<!\p{L})ostern(?!\p{L})/iu', null],
+        'fruehlingsferien' => ['Frühlingsferien', '/fr(ü|ue)hlingsferien/iu', null],
+        'auffahrt' => ['Auffahrt', '/(?<!\p{L})auffahrt(?!\p{L})/iu', 39],
+        'pfingstmontag' => ['Pfingstmontag', '/(?<!\p{L})pfingstmontag(?!\p{L})/iu', 50],
+        'sommerferien' => ['Sommerferien', '/sommerferien/iu', null],
     ];
 
     private const CONTACTS = ['kontakt_administration' => 'Verantwortung Administration', 'kontakt_technik' => 'Verantwortung Technik'];
@@ -142,9 +142,12 @@ final class LetterPlaceholders
             $values[$name] = $date === null ? '' : self::month($date);
         }
         $periods = array_values(array_filter(SchoolHolidays::periods(), fn (array $period): bool => $period['from']->year === $year));
-        foreach (self::HOLIDAYS as $name => [, $needles, $afterEaster]) {
-            [$from, $to] = self::holiday($periods, $needles);
-            if ($from === null && $afterEaster !== null) {
+        foreach (self::HOLIDAYS as $name => [, $pattern, $afterEaster]) {
+            $matches = array_values(array_filter($periods, fn (array $period): bool => preg_match($pattern, $period['name']) === 1));
+            // mehrere Treffer: nicht raten, der Brief zeigt «[fehlt: …]»
+            $from = count($matches) === 1 ? $matches[0]['from'] : null;
+            $to = count($matches) === 1 ? $matches[0]['to'] : null;
+            if ($matches === [] && $afterEaster !== null) {
                 $from = self::easter($year)->addDays($afterEaster);
             }
             $values += self::forms($name, $from, $to);
@@ -223,23 +226,5 @@ final class LetterPlaceholders
             $name.'_lang' => ' (ausgeschrieben)',
             default => '',
         };
-    }
-
-    /**
-     * @param  list<array{name: string, from: Carbon, to: Carbon}>  $periods
-     * @param  list<string>  $needles
-     * @return array{0: DateTimeInterface|null, 1: DateTimeInterface|null}
-     */
-    private static function holiday(array $periods, array $needles): array
-    {
-        foreach ($periods as $period) {
-            foreach ($needles as $needle) {
-                if (str_contains(mb_strtolower($period['name']), $needle)) {
-                    return [$period['from'], $period['to']];
-                }
-            }
-        }
-
-        return [null, null];
     }
 }

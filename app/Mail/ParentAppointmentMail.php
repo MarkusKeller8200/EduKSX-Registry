@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 
 /**
- * Terminbestätigung mit Kalenderdatei (#292, Paket L6, Entscheid F5, Auflagen 1130, 1131): reine Text-Mail an eine
+ * Terminbestätigung mit Kalenderdatei (#292, Paket L6, Entscheid F5, Auflagen 1130, 1131): Mail an eine
  * bestätigte Adresse, je Person eine eigene Mail. Anrede mit dem Vornamen, Termin (Datum, Zeit, Ort) und die ICS-Datei
  * (App\Transition\Parents\Slots\AppointmentIcs); kein Link, kein Name des Kindes, keine Klasse, kein Code. Erzeugt nur
  * durch App\Jobs\SendParentMail.

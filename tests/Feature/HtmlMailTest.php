@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Documents\DocumentDocx;
+use App\Documents\DocumentLogo;
+use App\Documents\DocumentPdf;
 use App\Mail\AccountConfirmationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\InvitationMail;
@@ -115,6 +118,58 @@ final class HtmlMailTest extends TestCase
         $this->assertSame('inline', $mail->getAttachments()[0]->getDisposition());
         $this->assertStringContainsString('href="https://registry.example/eltern/adresse#t=abc"', $html);
         $this->assertStringContainsString('https://registry.example/eltern/adresse#t=abc', (string) $mail->getTextBody());
+    }
+
+    public function test_fett_gilt_je_zeile_in_text_und_html_gleich(): void
+    {
+        $template = "**a\nb** und **c**";
+        $runs = MailMarkup::blocks($template, [])[0]['runs'];
+        $this->assertSame(MailMarkup::plain($template), implode('', array_column($runs, 'text')));
+        $this->assertSame("**a\nb** und c", MailMarkup::plain($template));
+        $this->assertSame(['c'], array_column(array_filter($runs, fn (array $run): bool => $run['bold']), 'text'));
+    }
+
+    public function test_grosses_logo_reist_verkleinert_mit(): void
+    {
+        // Rauschen lässt sich kaum komprimieren: die grösste Datei bei diesen Massen
+        $image = imagecreatetruecolor(1000, 185);
+        for ($x = 0; $x < 1000; $x++) {
+            for ($y = 0; $y < 185; $y++) {
+                imagesetpixel($image, $x, $y, random_int(0, 0xFFFFFF));
+            }
+        }
+        ob_start();
+        imagepng($image);
+        $original = (string) ob_get_clean();
+        SchoolLogo::store($original);
+
+        foreach ([1, 2] as $run) {   // zweiter Lauf aus dem Zwischenspeicher
+            $attached = $this->sent(new ParentConfirmMail('Erika', 'https://registry.example/a#t=abc', 48))->getAttachments()[0]->getBody();
+            [$width, $height] = (array) getimagesizefromstring($attached);
+            $this->assertLessThanOrEqual(454, $width, (string) $run);
+            $this->assertLessThanOrEqual(84, $height);
+            $this->assertLessThan(160_000, strlen($attached));
+        }
+        $this->assertGreaterThan(400_000, strlen($original));
+    }
+
+    public function test_defektes_logo_bricht_nichts_ab(): void
+    {
+        $image = imagecreatetruecolor(300, 90);
+        ob_start();
+        imagepng($image);
+        SchoolLogo::store((string) ob_get_clean());
+        $broken = substr((string) base64_decode(SchoolLogo::current()?->content ?? '', true), 0, 40);
+        SchoolLogo::current()?->forceFill(['content' => base64_encode($broken), 'sha256' => hash('sha256', $broken)])->save();
+
+        $this->assertNull(DocumentLogo::current());
+        $mail = $this->sent(new ParentConfirmMail('Erika', 'https://registry.example/a#t=abc', 48));
+        $this->assertStringNotContainsString('<img', (string) $mail->getHtmlBody());
+        $this->assertCount(0, $mail->getAttachments());
+        $blocks = [['type' => 'paragraph', 'runs' => [['text' => 'Text', 'bold' => false, 'open' => false]]]];
+        $meta = ['title' => 'T', 'sender' => 'Schule', 'footer' => 'F', 'draft' => false, 'parties' => [], 'logo' => DocumentLogo::current()];
+        $this->assertStringStartsWith('%PDF-', app(DocumentPdf::class)->render($blocks, $meta));
+        $this->assertStringStartsWith('PK', app(DocumentDocx::class)->render($blocks, $meta));
     }
 
     public function test_angefuegter_satz_steht_in_beiden_fassungen(): void

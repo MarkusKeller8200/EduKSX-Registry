@@ -18,6 +18,20 @@ const PREFIX: Partial<Record<Tool, string>> = {
     item: '- ',
 };
 
+/** Jede Zeile wird zur Terminzeile; Leerzeilen (bei mehreren Zeilen) und vorhandene Terminzeilen bleiben. */
+function rows(lines: string): string {
+    const several = lines.includes('\n');
+
+    return lines
+        .split('\n')
+        .map((line) =>
+            line.startsWith('|') || (several && line.trim() === '')
+                ? line
+                : `| Datum | ${line.trim() || 'Text'} |`,
+        )
+        .join('\n');
+}
+
 /**
  * Knöpfe der kleinen Auszeichnung (#579): wirken auf die Auswahl im Textfeld bzw. auf die Zeile der Schreibmarke. Wie
  * die Platzhalter nehmen sie den Fokus nicht (mousedown).
@@ -43,8 +57,19 @@ export default function TemplateTools({
         let select: [number, number];
         if (tool === 'bold') {
             const chosen = value.slice(start, end) || 'Text';
-            insert = `**${chosen}**`;
-            select = [start + 2, start + 2 + chosen.length];
+            // fett gilt je Zeile: Sternchen um den Text jeder Zeile, hinter dem Zeichen für Aufzählung oder Überschrift
+            insert = chosen
+                .split('\n')
+                .map((line) =>
+                    line.replace(
+                        /^(\s*(?:(?:#+|-) )?)(.*?\S)(\s*)$/,
+                        '$1**$2**$3',
+                    ),
+                )
+                .join('\n');
+            select = chosen.includes('\n')
+                ? [start, start + insert.length]
+                : [start + 2, start + 2 + chosen.length];
         } else {
             // ganze Zeilen
             start = value.lastIndexOf('\n', start - 1) + 1;
@@ -54,7 +79,7 @@ export default function TemplateTools({
             const prefix = PREFIX[tool];
             insert =
                 prefix === undefined
-                    ? `| bis {vorlage_versand} | ${lines} |`
+                    ? rows(lines)
                     : lines
                           .split('\n')
                           .map((line) => prefix + line.replace(/^(#+|-) /, ''))

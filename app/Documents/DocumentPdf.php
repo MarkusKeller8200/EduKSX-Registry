@@ -108,7 +108,7 @@ final class DocumentPdf
     /**
      * Logo auf die Höchstmasse verkleinert, Seitenverhältnis erhalten.
      *
-     * @param  Logo  $logo
+     * @param  array{width: int, height: int}  $logo
      * @return array{0: float, 1: float} Breite und Höhe in mm
      */
     public static function logoSize(array $logo): array

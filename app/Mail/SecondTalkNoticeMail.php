@@ -8,7 +8,7 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Mitteilung zum zweiten Übertrittsgespräch (#114, Datenschutz-Auflage 263) an die Lehrperson der Sekundarschule und
- * die Primar-Klassenlehrpersonen: reine Text-Mail ohne Link; Betreff ohne Namen; Kind nur als «Vorname N.», dazu Klasse,
+ * die Primar-Klassenlehrpersonen: Mail ohne Link; Betreff ohne Namen; Kind nur als «Vorname N.», dazu Klasse,
  * Schule, Termin, Ort und Lehrperson Sek. Kein «ZE2», keine Abteilung, Elternerklärung, Bemerkung oder Elternnamen.
  * Ohne Termin (#215, U51) heisst es «vorgesehen»; für das Vorgespräch nennt die Mail den Kontakt der jeweils anderen
  * Lehrperson (Name und dienstliche Adresse aus erlaubter Domain, Auflage 678); den Termin legt die Klassenlehrperson fest.

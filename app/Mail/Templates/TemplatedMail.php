@@ -3,7 +3,6 @@
 namespace App\Mail\Templates;
 
 use App\Documents\DocumentLogo;
-use App\Documents\DocumentPdf;
 use App\Models\SendingMunicipality;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -42,19 +41,13 @@ trait TemplatedMail
     public function content(): Content
     {
         $mail = $this->rendered();
-        $logo = DocumentLogo::current();
-        if ($logo !== null) {
-            // Masse wie im Kopf der Dokumente, in Bildpunkten (96 je Zoll)
-            [$width, $height] = DocumentPdf::logoSize($logo);
-            $logo += ['display_width' => (int) round($width * 96 / 25.4), 'display_height' => (int) round($height * 96 / 25.4)];
-        }
 
         return new Content(html: 'mail.custom-html', text: 'mail.custom-text', with: [
             'body' => $mail['body'],
             'blocks' => MailMarkup::blocks($mail['source'], $mail['values']),
             'title' => $mail['subject'],
             'school' => $mail['values']['schule'] ?? '',
-            'logo' => $logo,
+            'logo' => DocumentLogo::forMail(),
         ]);
     }
 

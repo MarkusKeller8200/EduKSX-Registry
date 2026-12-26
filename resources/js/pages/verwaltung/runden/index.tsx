@@ -34,7 +34,7 @@ type Round = {
 
 /**
  * V1 «Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
- * «Neues Schuljahr eröffnen» (Story B1) und die Aufgaben dieses Schritts. Jede Aufgabe erscheint nur mit dem Recht ihrer
+ * «Neues Schuljahr anlegen» (Story B1) und die Aufgaben dieses Schritts. Jede Aufgabe erscheint nur mit dem Recht ihrer
  * Seite; die Rechte selbst ändern sich nicht.
  */
 export default function RoundsIndex({
@@ -109,7 +109,7 @@ export default function RoundsIndex({
                 actions={
                     canWrite ? (
                         <Button onClick={() => setOpen(true)}>
-                            Neues Schuljahr eröffnen
+                            Neues Schuljahr anlegen
                         </Button>
                     ) : null
                 }
@@ -142,7 +142,7 @@ export default function RoundsIndex({
                 </nav>
             ) : null}
             <PageSection
-                title="Eröffnete Schuljahre"
+                title="Schuljahre"
                 panel={false}
                 description={
                     <p>
@@ -153,7 +153,7 @@ export default function RoundsIndex({
             >
                 <TablePanel>
                     <Table scrollLabel="Einschulungen">
-                        <TableCaption>Eröffnete Schuljahre</TableCaption>
+                        <TableCaption>Schuljahre</TableCaption>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Einschulung</TableHead>
@@ -169,9 +169,9 @@ export default function RoundsIndex({
                         <TableBody>
                             {rounds.length === 0 ? (
                                 <TableEmpty colSpan={8}>
-                                    Noch keine Einschulung. Eröffnen Sie das
+                                    Noch keine Einschulung. Legen Sie das
                                     kommende Schuljahr mit «Neues Schuljahr
-                                    eröffnen».
+                                    anlegen» an.
                                 </TableEmpty>
                             ) : (
                                 rounds.map((round) => (
@@ -229,7 +229,7 @@ export default function RoundsIndex({
             <Dialog
                 open={open}
                 onOpenChange={setOpen}
-                title="Neues Schuljahr eröffnen"
+                title="Neues Schuljahr anlegen"
                 description="Eine Einschulung je Schuljahr. Status zuerst «Vorbereitet»."
                 footer={
                     <>
@@ -240,11 +240,17 @@ export default function RoundsIndex({
                             Abbrechen
                         </Button>
                         <Button onClick={submit} loading={form.processing}>
-                            Eröffnen
+                            Anlegen
                         </Button>
                     </>
                 }
             >
+                <p className="mb-4 text-sm text-muted-foreground">
+                    Die übrigen Termine des Terminplans, die hier nicht stehen,
+                    kommen aus den Standardwerten (Einstellungen ›
+                    Stufenübertritt). Sie lassen sich danach unter «Terminplan
+                    bearbeiten» ändern.
+                </p>
                 <RoundFields
                     data={form.data}
                     errors={form.errors}

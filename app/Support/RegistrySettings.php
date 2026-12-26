@@ -7,6 +7,7 @@ use App\Mail\Templates\MailTemplates;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
+use App\Transition\Process\RoundSchedule;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
@@ -21,14 +22,14 @@ use Throwable;
  * Historie (`data_changes`). Die Definitionen stehen hier statt in config/eduksx.php, weil Vorgaben aus der
  * Konfiguration als Closure kommen und `php artisan optimize` keine Closures zwischenspeichert.
  *
- * Einstellbar (Entscheid Markus 2026-12-06): Schuljahr (Stichtag) und Standardfristen einer neuen Einschulung, die
+ * Einstellbar (Entscheid Markus 2026-12-06): Schuljahr (Stichtag) sowie Termine und Fristen einer neuen Einschulung, die
  * vorgeschlagene Erinnerung (Ergänzung #20) sowie Absendername und -adresse der Mails. Dazu (Entscheid Markus
  * 2026-12-08) die Angaben der Sekundarschule im Übertrittsformular, damit es auch andere Schulen nutzen können.
  * Keine Personendaten (nur Funktionsadressen der Schule).
  */
 final class RegistrySettings
 {
-    /** Vorgaben für ein neu eröffnetes Schuljahr (#63); Rubrik «Stufenübertritt» (#313, vorher «Neue Einschulung»). */
+    /** Vorgaben für ein neu angelegtes Schuljahr (#63); Rubrik «Stufenübertritt» (#313, vorher «Neue Einschulung»). */
     public const GROUP_ROUND = 'Stufenübertritt';
 
     public const GROUP_MAIL = 'Absender für die Server-Einstellung (Rückfall)';
@@ -107,13 +108,36 @@ final class RegistrySettings
         'school.website' => 'website',
     ];
 
-    /** Fristen einer neuen Einschulung: Feld der Einschulung → Schlüssel der Einstellung. */
+    /** Termine und Fristen einer neuen Einschulung (#63, #562): Feld der Einschulung → Schlüssel der Einstellung. */
     public const DEADLINES = [
+        'template_sent_on' => 'rounds.template_sent',
+        'data_delivery_due_on' => 'rounds.data_delivery_due',
+        'info_event_on' => 'rounds.info_event',
+        'links_sent_on' => 'rounds.links_sent',
+        'preliminary_talk_due_on' => 'rounds.preliminary_talk_due',
+        'assessment_due_on' => 'rounds.assessment_due',
+        'gymnasium_exam_on' => 'rounds.gymnasium_exam',
         'placement_requests_due_on' => 'rounds.placement_requests_due',
         'submission_due_on' => 'rounds.submission_due',
+        'second_talk_report_due_on' => 'rounds.second_talk_report_due',
+        'second_talks_from_on' => 'rounds.second_talks_from',
+        'signatures_due_on' => 'rounds.signatures_due',
+        'placement_from_on' => 'rounds.placement_from',
+        'placement_to_on' => 'rounds.placement_to',
         'second_submission_due_on' => 'rounds.second_submission_due',
+        'attachments_due_on' => 'rounds.attachments_due',
+        'decision_letters_on' => 'rounds.decision_letters',
+        'board_meeting_on' => 'rounds.board_meeting',
+        'effective_on' => 'rounds.effective',
         'links_valid_until_on' => 'rounds.links_valid_until',
     ];
+
+    /** Vorgabe der «Ferien der Schule» (#562): Terminplan Schuljahr 2027/28. */
+    private const DEFAULT_HOLIDAYS = "Sportferien 15.02.2027–26.02.2027\n"
+        ."Ostern 26.03.2027–29.03.2027\n"
+        ."Frühlingsferien 26.04.2027–07.05.2027\n"
+        ."Pfingstmontag 17.05.2027–17.05.2027\n"
+        .'Sommerferien 19.07.2027–20.08.2027';
 
     /**
      * Tage im Jahr: gespeichert und in der Umgebung als «MM-TT» (abwärtskompatibel, REGISTRY_SCHOOL_YEAR_CUTOFF), in der
@@ -127,9 +151,25 @@ final class RegistrySettings
     /** Schlüssel der Tage im Jahr (Stichtag und Standardfristen). */
     public const DAY_KEYS = [
         'school_year.cutoff',
+        'rounds.template_sent',
+        'rounds.data_delivery_due',
+        'rounds.info_event',
+        'rounds.links_sent',
+        'rounds.preliminary_talk_due',
+        'rounds.assessment_due',
+        'rounds.gymnasium_exam',
         'rounds.placement_requests_due',
         'rounds.submission_due',
+        'rounds.second_talk_report_due',
+        'rounds.second_talks_from',
+        'rounds.signatures_due',
+        'rounds.placement_from',
+        'rounds.placement_to',
         'rounds.second_submission_due',
+        'rounds.attachments_due',
+        'rounds.decision_letters',
+        'rounds.board_meeting',
+        'rounds.effective',
         'rounds.links_valid_until',
     ];
 
@@ -143,30 +183,79 @@ final class RegistrySettings
         // Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (config/registry.php), ohne Sperre: .env.example setzt den Wert immer
         $settings->define('school_year.cutoff', ['default' => fn (): string => (string) config('registry.school_year.cutoff', '08-01')] + $day(
             'Stichtag Schuljahr', '08-01',
-            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Eröffnen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
+            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Anlegen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
+        ));
+        $optional = 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.';
+        $settings->define('rounds.template_sent', $day(
+            RoundSchedule::FIELDS['template_sent_on'], '01-15', $optional,
+        ));
+        $settings->define('rounds.data_delivery_due', $day(
+            RoundSchedule::FIELDS['data_delivery_due_on'], '01-27', $optional,
+        ));
+        $settings->define('rounds.info_event', $day(
+            RoundSchedule::FIELDS['info_event_on'], '01-21', $optional,
+        ));
+        $settings->define('rounds.links_sent', $day(
+            RoundSchedule::FIELDS['links_sent_on'], '02-05', $optional,
+        ));
+        $settings->define('rounds.preliminary_talk_due', $day(
+            RoundSchedule::FIELDS['preliminary_talk_due_on'], '02-12', $optional,
+        ));
+        $settings->define('rounds.assessment_due', $day(
+            RoundSchedule::FIELDS['assessment_due_on'], '03-02', $optional,
+        ));
+        $settings->define('rounds.gymnasium_exam', $day(
+            RoundSchedule::FIELDS['gymnasium_exam_on'], '03-08', $optional,
         ));
         $settings->define('rounds.placement_requests_due', $day(
-            'Einteilungsgesuche bis', '03-15', 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.',
+            'Einteilungsgesuche bis', '03-12', $optional,
         ));
         $settings->define('rounds.submission_due', $day(
-            'Zuteilungsentscheid 1 bis', '03-31', 'Tag im Jahr des Schulbeginns (TT.MM.).',
+            'Zuteilungsentscheid 1 bis', '03-30', 'Tag im Jahr des Schulbeginns (TT.MM.).',
+        ));
+        $settings->define('rounds.second_talk_report_due', $day(
+            RoundSchedule::FIELDS['second_talk_report_due_on'], '03-30', $optional,
+        ));
+        $settings->define('rounds.second_talks_from', $day(
+            RoundSchedule::FIELDS['second_talks_from_on'], '04-05', $optional,
+        ));
+        $settings->define('rounds.signatures_due', $day(
+            RoundSchedule::FIELDS['signatures_due_on'], '04-09', $optional,
+        ));
+        $settings->define('rounds.placement_from', $day(
+            RoundSchedule::FIELDS['placement_from_on'], '04-26', $optional,
+        ));
+        $settings->define('rounds.placement_to', $day(
+            RoundSchedule::FIELDS['placement_to_on'], '05-07', $optional,
         ));
         $settings->define('rounds.second_submission_due', $day(
-            'Zuteilungsentscheid 2 bis', '05-15', 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.',
+            'Zuteilungsentscheid 2 bis', '05-15', $optional,
+        ));
+        $settings->define('rounds.attachments_due', $day(
+            RoundSchedule::FIELDS['attachments_due_on'], '05-24', $optional,
+        ));
+        $settings->define('rounds.decision_letters', $day(
+            RoundSchedule::FIELDS['decision_letters_on'], '05-28', $optional,
+        ));
+        $settings->define('rounds.board_meeting', $day(
+            RoundSchedule::FIELDS['board_meeting_on'], '06-10', $optional,
+        ));
+        $settings->define('rounds.effective', $day(
+            RoundSchedule::FIELDS['effective_on'], '08-23', $optional,
         ));
         $settings->define('rounds.links_valid_until', $day(
             'Zugänge gültig bis', '06-15', 'Tag im Jahr des Schulbeginns (TT.MM.).',
         ));
         // Ferien der Schule (#329, U73): Warnung im Terminplan, wenn ein Termin in die Ferien fällt
         $settings->define(SchoolHolidays::SETTING, [
-            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => 2000, 'default' => '', 'group' => self::GROUP_ROUND,
+            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => 2000, 'default' => self::DEFAULT_HOLIDAYS, 'group' => self::GROUP_ROUND,
             'pattern' => SchoolHolidays::PATTERN, 'pattern_hint' => 'Je Zeile «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027».',
             'hint' => 'Je Zeile ein Ferienabschnitt, z. B. «Sportferien 15.02.2027–26.02.2027». Fällt ein Termin des Terminplans in die Ferien oder auf ein Wochenende, zeigt die Einschulung eine Warnung (gespeichert wird trotzdem). Leer = nur Wochenenden.',
         ]);
         $settings->define('reminders.default_days_before', [
             'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,
             'default' => fn (): int => (int) config('registry.reminders.default_days_before', 5),
-            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag beim Eröffnen eines Schuljahrs; 0 = keine automatische Erinnerung.',
+            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag beim Anlegen eines Schuljahrs; 0 = keine automatische Erinnerung.',
         ]);
         $settings->define('mail.from_name', [
             'type' => 'text', 'label' => 'Absendername', 'max' => 100,
@@ -535,7 +624,7 @@ final class RegistrySettings
     }
 
     /**
-     * Vorgeschlagene Fristen einer neuen Einschulung (Y-m-d) im Jahr des Schulbeginns; ungültige oder leere → null.
+     * Vorgeschlagene Termine und Fristen einer neuen Einschulung (Y-m-d) im Jahr des Schulbeginns; ungültige oder leere → null.
      *
      * @return array<string, string|null>
      */

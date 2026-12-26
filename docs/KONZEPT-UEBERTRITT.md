@@ -326,6 +326,9 @@ Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P
   `effective_on` in `transition_rounds`; eigener Dialog «Terminplan bearbeiten» (Recht `transition_rounds.write`,
   `RoundScheduleController`). Die Reihenfolge prüft `App\Transition\Process\RoundSchedule` nur als Hinweis («Bitte
   Reihenfolge prüfen»), gespeichert wird trotzdem. Die Frist Einteilungsgesuche ist nicht Teil der Reihenfolge.
+- **Standardwerte (#562, #563):** Alle Termine haben unter «Einstellungen › Stufenübertritt» eine Vorgabe (Tag im
+  Jahr), die ein neues Schuljahr erhält. #563: Spalten `gymnasium_exam_on`, `placement_from_on`, `placement_to_on`
+  (freiwillig, nicht Teil der Reihenfolge, Einteilung ohne Ferien-Warnung).
 - **Schulpflege und Rekurs (U29, U38):** Stufe 3 in `placement_decisions` mit `referred_on`, `decided_on`, `division`,
   `levels` (Stufen je Niveaufach, #124), `decision_reference`, `notified_on`; Rekurs an derselben Zeile
   (`appeal_filed_on`, `appeal_decided_on`, `appeal_outcome`, `appeal_division`, `appeal_levels`, `appeal_reference`).

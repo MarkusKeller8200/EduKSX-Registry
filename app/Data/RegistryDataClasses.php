@@ -251,6 +251,10 @@ final class RegistryDataClasses
                 'signatures_due_on' => self::I,
                 'attachments_due_on' => self::I,
                 'decision_letters_on' => self::I,
+                // Aufnahmeprüfung und Einteilung (#563): nur Termine
+                'gymnasium_exam_on' => self::I,
+                'placement_from_on' => self::I,
+                'placement_to_on' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,

@@ -27,10 +27,14 @@ final class RoundSchedule
         'preliminary_talk_due_on' => 'Gespräch voraussichtliche Zuteilung bis',
         // Begriff vereinheitlicht (#328, U72): Übertrittsempfehlung ist kein Entscheid
         'assessment_due_on' => 'Übertrittsempfehlung (Gesamtbeurteilung) bis',
+        'gymnasium_exam_on' => 'Aufnahmeprüfung Gymnasium',
         'second_talk_report_due_on' => 'Meldung Gespräche ohne Einigung bis',
         'second_talks_from_on' => 'Zweitgespräche ab',
         // Frist der Unterschriften (#326, U69): Erinnerung an die Klassenlehrpersonen davor
         'signatures_due_on' => 'Unterschriften der Eltern bis',
+        // Einteilung durch die Sekundarschule (#563), liegt mit Absicht in den Frühlingsferien
+        'placement_from_on' => 'Einteilung durch die Sekundarschule von',
+        'placement_to_on' => 'Einteilung durch die Sekundarschule bis',
         'board_meeting_on' => 'Promotionssitzung der Schulpflege',
         'attachments_due_on' => 'Abgabe Beilagen bis',
         'decision_letters_on' => 'Versand Zuteilungsbriefe',
@@ -42,7 +46,11 @@ final class RoundSchedule
      * «Terminplan vollständig».
      */
     public const OPTIONAL = ['second_talk_report_due_on', 'second_talks_from_on', 'template_sent_on', 'data_delivery_due_on',
-        'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on'];
+        'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
+        'gymnasium_exam_on', 'placement_from_on', 'placement_to_on'];
+
+    /** Termine, die mit Absicht in den Ferien liegen: keine Ferien-Warnung, nur Wochenende (#563). */
+    private const HOLIDAYS_INTENDED = ['placement_from_on', 'placement_to_on'];
 
     /** Fristen der Einschulung (Formular «Einschulung bearbeiten»), in der chronologischen Liste mit aufgeführt (#329). */
     public const DEADLINES = [
@@ -137,7 +145,7 @@ final class RoundSchedule
                 continue;
             }
             $entries[] = ['key' => $field, 'label' => $label, 'date' => $value->toDateString(),
-                'warning' => SchoolHolidays::warning($value, $periods), 'position' => $position];
+                'warning' => SchoolHolidays::warning($value, in_array($field, self::HOLIDAYS_INTENDED, true) ? [] : $periods), 'position' => $position];
         }
         usort($entries, fn (array $a, array $b): int => [$a['date'], $a['position']] <=> [$b['date'], $b['position']]);
 

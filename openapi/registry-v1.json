@@ -5351,6 +5351,15 @@
                         "description": "Gesamtbeurteilung und Empfehlung bis (Mitte März).",
                         "example": "2027-03-15"
                     },
+                    "gymnasium_exam_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Aufnahmeprüfung Gymnasium (#563, optional).",
+                        "example": "2027-03-08"
+                    },
                     "second_talk_report_due_on": {
                         "type": [
                             "string",
@@ -5368,6 +5377,24 @@
                         "format": "date",
                         "description": "Zweitgespräche ab (#213, optional). Mit einem der beiden Termine darf die Frist ZE2 vor der Frist ZE1 liegen.",
                         "example": "2027-02-22"
+                    },
+                    "placement_from_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Einteilung durch die Sekundarschule von (#563, optional).",
+                        "example": "2027-04-26"
+                    },
+                    "placement_to_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Einteilung durch die Sekundarschule bis (#563, optional); nicht vor «von».",
+                        "example": "2027-05-07"
                     },
                     "board_meeting_on": {
                         "type": [

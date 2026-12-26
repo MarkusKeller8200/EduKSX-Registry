@@ -10,6 +10,7 @@ use App\Models\SecondTalkTeacher;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Support\SchoolHolidays;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\Process\RoundSchedule;
@@ -80,6 +81,8 @@ final class SecondTalkGuideTest extends TestCase
     public function test_zeitplan_gespraeche_ohne_einigung_eigene_kette(): void
     {
         $this->signIn('editor');
+        // ohne die Vorgabe der Ferien (#562): die Fristen der Einschulung liegen relativ zu heute
+        app(Settings::class)->set([SchoolHolidays::SETTING => '']);
         $url = '/verwaltung/einschulungen/'.$this->round->id.'/terminplan';
         $year = $this->round->school_year_start;
         // ohne Zeitplan: ZE2 vor ZE1 ergibt einen Hinweis (Handreichung)

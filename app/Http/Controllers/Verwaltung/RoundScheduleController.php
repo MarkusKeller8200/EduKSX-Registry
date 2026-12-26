@@ -26,7 +26,13 @@ class RoundScheduleController extends Controller
         foreach (array_keys(RoundSchedule::FIELDS) as $field) {
             $rules[$field] = ['nullable', 'date_format:Y-m-d'];
         }
-        $data = $request->validate($rules);
+        // Einteilung durch die Sekundarschule (#563): «bis» nicht vor «von», wenn beide gesetzt sind
+        if ($request->filled('placement_from_on')) {
+            $rules['placement_to_on'][] = 'after_or_equal:placement_from_on';
+        }
+        $data = $request->validate($rules, [
+            'placement_to_on.after_or_equal' => '«Einteilung durch die Sekundarschule bis» liegt nicht vor «von».',
+        ]);
         try {
             $round->assertLockVersion($data['lock_version']);
             foreach (array_keys(RoundSchedule::FIELDS) as $field) {

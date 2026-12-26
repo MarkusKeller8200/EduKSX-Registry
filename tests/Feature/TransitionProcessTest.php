@@ -7,12 +7,14 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Support\SchoolHolidays;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\ReadLog;
 use App\Transition\ReopenReason;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,8 @@ final class TransitionProcessTest extends TestCase
         Mail::fake();
         config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->createClassWithStudents();
+        // Termine relativ zu heute: ohne die Vorgabe der Ferien (#562), sonst hängen die Meldungen vom Datum ab
+        app(Settings::class)->set([SchoolHolidays::SETTING => '']);
         // feste Fristen: die Hinweise zur Reihenfolge hängen davon ab
         $this->round->forceFill(['second_submission_due_on' => null])->save();
         $this->round->refresh();

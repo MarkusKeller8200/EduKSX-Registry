@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Terminplan: Aufnahmeprüfung Gymnasium und Einteilung (#563):** Zwei freiwillige Termine, die Einteilung durch die Sekundarschule mit «von»
+  und «bis», mit Vorgabe unter «Einstellungen › Stufenübertritt». Zur Einteilung gibt es keine Ferien-Warnung. Neue Spalten, Migration beim Update.
 - **Eigene Rollen und Rechte ansehen (#530):** Im Personenmenü zeigt «Rollen und Rechte», welche Rollen in dieser Anmeldung gelten, woher sie
   kommen, bis wann sie gelten und was sie erlauben. Nicht wirksame Rollen stehen getrennt. Jede Person sieht nur ihre eigenen Angaben. Auflage 1562.
 - **Notfallkonten über den Core (#531):** Anlegen, Zurücksetzen, Sperren und Entfernen macht neu `eduksx:notfallkonto`, die zwei Funktionsadressen stehen in
@@ -258,6 +260,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.
+  Eröffnet wird es wie bisher in einem eigenen Schritt.
+- **Terminplan 2027/28 als Standardwerte (#562):** Unter «Einstellungen › Stufenübertritt» haben alle Termine des Terminplans mit Datum und die Ferien der
+  Schule eine Vorgabe; Einteilungsgesuche neu 12.03. (bisher 15.03.), Zuteilungsentscheid 1 neu 30.03. (bisher 31.03.). Geänderte Einstellungen
+  gehen weiterhin vor. Ein neu angelegtes Schuljahr erhält alle Termine; bei bestehenden füllt «Standardwerte einsetzen» die Formulare.
+  Damit sind auch die Termine der Zweitgespräche vorbelegt.
 - **Menü «Übertritt»: «Ablauf» direkt nach «Statistik» (#560):** Danach folgen wie bisher Vorbereitung und Planung, Schulen erfassen und
   Kinder importieren. Die Sitemap zeigt dieselbe Reihenfolge.
 - **Verständliche Texte in der Auskunft (#497):** Zweck, Rechtsgrundlage und Löschfrist stehen je Kategorie in einfacher Sprache, ohne

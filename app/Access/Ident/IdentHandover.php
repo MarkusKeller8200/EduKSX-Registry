@@ -169,7 +169,7 @@ final class IdentHandover
             $confirmation === null ? 'Es fehlt eine gültige Bestätigung des Organisations-Admins (Administration › Benutzer › Zuordnung zu Ident, '.self::DAYS.' Tage gültig).' : null,
             $confirmation !== null && $reference !== null && $confirmation['reference'] !== $reference ? 'Die Geschäftsnummer stimmt nicht mit der Bestätigung überein.' : null,
             $confirmation !== null && ! $confirmation['current'] ? 'Die Liste der Konten ohne Verknüpfung hat sich seit der Bestätigung geändert. Der Organisations-Admin muss neu prüfen und bestätigen (Ablauf: DEPLOY.md).' : null,
-            EmergencyAccounts::problems() === [] && EmergencyAccounts::ready() ? null : 'Es braucht zwei bereite Notfallkonten (registry:notfallkonto status).',
+            EmergencyAccounts::ready() ? null : 'Es braucht zwei bereite Notfallkonten und zwei Funktionsadressen (eduksx:notfallkonto status).',
             DB::table(AuditHolds::TABLE)->where('state', 'open')->exists() ? 'Es gibt offene Anträge auf einen Halt. Bitte zuerst entscheiden.' : null,
             RoleRequests::schoolHeadAddress() === null ? 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen).' : null,
             self::sessionProblem(),

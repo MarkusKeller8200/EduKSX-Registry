@@ -28,6 +28,7 @@ use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
 use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
 use App\Http\Controllers\EmergencyController;
 use App\Http\Controllers\ListTemplateController;
+use App\Http\Controllers\OwnRightsController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
@@ -242,6 +243,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/', [EmergencyController::class, 'show'])->name('show');
         Route::post('/pruefen', [EmergencyController::class, 'check'])->middleware('throttle:6,1')->name('check');
     });
+    // Eigene Rollen und Rechte (#530): jedes Konto, nur für sich selbst
+    Route::get('/konto/rechte', OwnRightsController::class)->middleware('throttle:120,1,own-rights')->name('own-rights');
     // Anmeldung mit EduKSX-Ident (#430): eigene Verknüpfung ansehen und lösen, auch bei ausgeschalteter Anbindung
     Route::get('/konto/ident', [IdentController::class, 'show'])->name('ident.show');
     Route::get('/anmelden/ident/noetig', [IdentController::class, 'required'])->name('ident.required');

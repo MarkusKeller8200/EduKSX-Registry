@@ -483,6 +483,8 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
     info.push(
         { path: '/hilfe', label: 'Hilfe', reach: 'menu' },
         { path: '/rechtliches', label: 'Rechtliches', reach: 'menu' },
+        // Eigene Rollen und Rechte (#530): im Personenmenü
+        { path: '/konto/rechte', label: 'Rollen und Rechte', reach: 'menu' },
     );
     // Eigene Verknüpfung mit EduKSX-Ident (#430): im Personenmenü, nur wenn eingeschaltet oder verknüpft
     if (ident) {

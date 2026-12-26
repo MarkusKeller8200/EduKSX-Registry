@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Eigene Rollen und Rechte ansehen (#530):** Im Personenmenü zeigt «Rollen und Rechte», welche Rollen in dieser Anmeldung gelten, woher sie
+  kommen, bis wann sie gelten und was sie erlauben. Nicht wirksame Rollen stehen getrennt. Jede Person sieht nur ihre eigenen Angaben. Auflage 1562.
+- **Notfallkonten über den Core (#531):** Anlegen, Zurücksetzen, Sperren und Entfernen macht neu `eduksx:notfallkonto`, die zwei Funktionsadressen stehen in
+  `EDUKSX_EMERGENCY_CONTACTS`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` gelten noch bis 0.7.0. Eingerichtete Konten bleiben gültig. Einträge heissen neu
+  `breakglass.*`; die Meldung ist ein fester Text des Core und steht nicht mehr unter «Mail - Kommunikation». Auflage 1563.
 - **Stile «Campus» und «Bühne» (#545):** Unter «Erscheinungsbild» lässt sich neben dem Theme der Stil wählen, dazu die Modul-Symbole. Vorgabe
   bleibt «Klassisch». Die Schrift Space Grotesk liefert die Registry selbst aus, ohne fremde Quelle; auf Papier fehlt die farbige Fläche.
 - **Alte Formular-Scans werden gelöscht (#520, Auflage 1530):** Scans, auf denen die AHV-Nummer stehen kann, löscht der tägliche Lauf in der

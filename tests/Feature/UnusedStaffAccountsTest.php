@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentRoles;
 use App\Mail\AccountNoticeMail;
 use App\Mail\DueAccountsMail;
@@ -14,11 +13,11 @@ use App\Support\Organization;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\IdentTransitions;
-use EduKSX\Core\Auth\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\EmergencyFixtures;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 use Tests\WithIdent;
@@ -26,7 +25,7 @@ use Tests\WithIdent;
 /** Ungenutzte Konten sperren und an fällige erinnern (#432 O2 und R12). */
 final class UnusedStaffAccountsTest extends TestCase
 {
-    use RefreshDatabase, RoleModelFixtures;
+    use EmergencyFixtures, RefreshDatabase, RoleModelFixtures;
     use WithIdent { setUp as setUpIdent; }
 
     protected function setUp(): void
@@ -138,8 +137,8 @@ final class UnusedStaffAccountsTest extends TestCase
         $this->switchOn();
         $never = $this->aged($this->account());
         $primary = $this->aged(User::factory()->role(User::PRIMARY_OFFICE)->create(['sending_municipality_id' => SendingMunicipality::factory()->create()->id]));
-        config(['registry.emergency_notice' => 'betrieb@schule.example, aufsicht@schule.example']);
-        $emergency = EmergencyAccounts::store(1, ['login' => EmergencyAccounts::loginName(1), 'password' => 'Ein-langes-Passwort-1-xyz', 'secret' => Totp::secret(), 'step' => 1], '2026-432');
+        config(['eduksx.federation.emergency_contacts' => 'betrieb@schule.example, aufsicht@schule.example']);
+        $emergency = $this->emergency(1);
         $this->aged($emergency);
         DB::table('users')->update(['last_login_on' => null]);
 

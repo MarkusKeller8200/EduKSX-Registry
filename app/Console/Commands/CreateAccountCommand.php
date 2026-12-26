@@ -90,7 +90,7 @@ class CreateAccountCommand extends Command
 
         $user = User::query()->where('email', $email)->first();
         if ($user?->isEmergency() === true) {
-            $this->error('Das ist ein Notfallkonto. Dafür gibt es registry:notfallkonto.');
+            $this->error('Das ist ein Notfallkonto. Dafür gibt es eduksx:notfallkonto.');
 
             return self::FAILURE;
         }

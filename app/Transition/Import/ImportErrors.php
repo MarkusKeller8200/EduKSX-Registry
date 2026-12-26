@@ -45,7 +45,7 @@ final class ImportErrors
         'class.no_school' => 'Hinweis: Klasse ohne Schulhaus und ohne passende bestehende Klasse; das Kind kommt unter «ohne Klasse».',
         'class.ambiguous' => 'Hinweis: Klasse ohne Schulhaus passt auf mehrere Klassen; das Kind kommt unter «ohne Klasse».',
         'teacher.similar' => 'Hinweis: Klassenlehrperson nur ähnlich gefunden («!»); Vorschlag unten prüfen, sonst ohne Klassenlehrperson.',
-        'teacher.ambiguous' => 'Hinweis: Klassenlehrperson passt auf mehrere Lehrpersonen der Gemeinde; keine Zuordnung.',
+        'teacher.ambiguous' => 'Hinweis: Klassenlehrperson passt auf mehrere Lehrpersonen der Schulgemeinde; keine Zuordnung.',
         'teacher.not_found' => 'Hinweis: Klassenlehrperson nicht gefunden; ohne E-Mail wird keine neue angelegt.',
         'teacher.incomplete' => 'Hinweis: Klassenlehrperson mit E-Mail, aber ohne Name und Vorname; es wird keine neue angelegt.',
         // Abweichungen gegenüber einem früheren Import (nur Hinweis, nichts wird überschrieben)

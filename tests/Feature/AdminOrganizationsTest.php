@@ -32,7 +32,7 @@ final class AdminOrganizationsTest extends TestCase
             $this->signIn($role);
             $this->get('/verwaltung/schulen')->assertForbidden();
         }
-        // Schulen erfassen (#158): auch die Schulverwaltung Sek
+        // Schulgemeinde (#158): auch die Schulverwaltung Sek
         foreach (['editor', 'secretariat', 'admin'] as $role) {
             $this->signIn($role);
             $this->get('/verwaltung/schulen')->assertOk();

@@ -16,6 +16,7 @@ import {
     TableHeader,
     TableRow,
     Textarea,
+    buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import {
@@ -88,25 +89,25 @@ const ACTION_TEXT: Record<
     grant: {
         title: 'Admin setzen?',
         description:
-            'Die Person kann danach in ihrer Gemeinde Personen erfassen, bearbeiten und Passwörter zurücksetzen. Neue Personen bestätigt weiterhin die Sekundarschule.',
+            'Die Person kann danach in ihrer Schulgemeinde Personen erfassen, bearbeiten und Passwörter zurücksetzen. Neue Personen bestätigt weiterhin die Sekundarschule.',
         label: 'Admin setzen',
     },
     revoke: {
         title: 'Admin entziehen?',
         description:
-            'Die Person kann die Personen ihrer Gemeinde danach nur noch ansehen.',
+            'Die Person kann die Personen ihrer Schulgemeinde danach nur noch ansehen.',
         label: 'Admin entziehen',
     },
     renew: {
         title: 'Rolle bestätigen?',
         description:
-            'Die Person kann danach wieder die Liste ihrer Gemeinde liefern.',
+            'Die Person kann danach wieder die Liste ihrer Schulgemeinde liefern.',
         label: 'Rolle bestätigen',
     },
 };
 
 /**
- * «Vorbereitung und Planung» › Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Funktionsadresse und
+ * «Vorbereitung und Planung» › Schulgemeinde (#157, #158): Primarschulgemeinden mit Domain, Funktionsadresse und
  * Telefon (Bearbeiten und Importprofil auf der Unterseite) und je Gemeinde mindestens ein Konto der Schulverwaltung
  * (Rolle «Schulverwaltung Primarschule»). Aktive Gemeinden ohne aktives oder eingeladenes Konto sind «offen».
  * Einladen über die Einladung aus P2 (#111) für die laufende Einschulung; Betreff und Text kommen aus der Vorlage in
@@ -181,6 +182,23 @@ export default function PrimaryOffices({
                 .replaceAll('{einschulung}', round?.name ?? ''),
         );
 
+    /** Grund, warum «Einladen …» inaktiv ist; null = verfügbar */
+    const inviteBlocked = (m: Municipality): string | null => {
+        if (!canInvite) {
+            return 'Einladen: Ihnen fehlt das Recht dazu.';
+        }
+        if (m.archived) {
+            return 'Einladen: Die Schulgemeinde ist archiviert.';
+        }
+        if (round === null) {
+            return 'Einladen: Zuerst die Einschulung eröffnen.';
+        }
+        if (m.invite_domain === null) {
+            return 'Einladen: Zuerst unter «Bearbeiten» die Domain erfassen.';
+        }
+        return null;
+    };
+
     const startInvite = (m: Municipality) => {
         form.clearErrors();
         form.setData({
@@ -195,9 +213,9 @@ export default function PrimaryOffices({
 
     return (
         <AdminLayout>
-            <Head title="Vorbereitung und Planung – Schulen erfassen" />
+            <Head title="Vorbereitung und Planung – Schulgemeinde" />
             <PageBand
-                title="Schulen erfassen"
+                title="Schulgemeinde"
                 back={{
                     href: '/verwaltung/einschulungen',
                     label: 'Zurück zu Vorbereitung und Planung',
@@ -209,8 +227,8 @@ export default function PrimaryOffices({
                         ) : null}
                         <Badge variant="outline">
                             {municipalities.length === 1
-                                ? '1 Gemeinde'
-                                : `${municipalities.length} Gemeinden`}
+                                ? '1 Schulgemeinde'
+                                : `${municipalities.length} Schulgemeinden`}
                         </Badge>
                     </>
                 }
@@ -222,38 +240,38 @@ export default function PrimaryOffices({
                             setCreating(true);
                         }}
                     >
-                        Neue Gemeinde
+                        Neue Schulgemeinde
                     </Button>
                 }
             >
                 Primarschulgemeinden mit Domain und Funktionsadresse. Je
-                Gemeinde braucht es mindestens ein Konto der Schulverwaltung; es
-                entsteht mit der Einladung per E-Mail.
+                Schulgemeinde braucht es mindestens ein Konto der
+                Schulverwaltung; es entsteht mit der Einladung per E-Mail.
             </PageBand>
             {open > 0 && !(round === null && canInvite) ? (
                 <Alert variant="warning">
                     {open === 1
-                        ? '1 Gemeinde hat noch kein Konto der Schulverwaltung.'
-                        : `${open} Gemeinden haben noch kein Konto der Schulverwaltung.`}
+                        ? '1 Schulgemeinde hat noch kein Konto der Schulverwaltung.'
+                        : `${open} Schulgemeinden haben noch kein Konto der Schulverwaltung.`}
                 </Alert>
             ) : null}
             {errors.account !== undefined && action === null ? (
                 <Alert variant="destructive">{errors.account}</Alert>
             ) : null}
             <PageSection
-                title="Gemeinden und Konten"
+                title="Schulgemeinden und Konten"
                 description={
                     <>
                         <p>
-                            Je Gemeinde Domain, Funktionsadresse, Konten der
-                            Schulverwaltung und Stand der Liste.
+                            Je Schulgemeinde Domain, Funktionsadresse, Konten
+                            der Schulverwaltung und Stand der Liste.
                         </p>
                         {round === null && canInvite ? (
                             <SectionNote>
                                 Zum Einladen zuerst die Einschulung eröffnen,
-                                vorher haben die Gemeinden keinen Zugang. Die
-                                Einladung nennt die Einschulung und die Frist
-                                für die Liste.
+                                vorher haben die Schulgemeinden keinen Zugang.
+                                Die Einladung nennt die Einschulung und die
+                                Frist für die Liste.
                             </SectionNote>
                         ) : null}
                     </>
@@ -264,12 +282,12 @@ export default function PrimaryOffices({
                     <Table scrollLabel="Schulverwaltungen">
                         <TableCaption>
                             {round !== null
-                                ? `Gemeinden und Konten, Einladungen für ${round.name}`
-                                : 'Gemeinden und Konten'}
+                                ? `Schulgemeinden und Konten, Einladungen für ${round.name}`
+                                : 'Schulgemeinden und Konten'}
                         </TableCaption>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Gemeinde</TableHead>
+                                <TableHead>Schulgemeinde</TableHead>
                                 <TableHead>Domain</TableHead>
                                 <TableHead>
                                     Funktions-E-Mail und Telefon
@@ -285,7 +303,8 @@ export default function PrimaryOffices({
                             {municipalities.length === 0 ? (
                                 <TableEmpty colSpan={6}>
                                     Noch keine Primarschulgemeinde. Legen Sie
-                                    die Gemeinden mit «Neue Gemeinde» an.
+                                    die Schulgemeinden mit «Neue Schulgemeinde»
+                                    an.
                                 </TableEmpty>
                             ) : (
                                 municipalities.map((m) => (
@@ -485,37 +504,11 @@ export default function PrimaryOffices({
                                                   : 'Nicht eingeladen'}
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Link
-                                                    href={`/verwaltung/schulen/${m.id}`}
-                                                    aria-label={`${m.name} bearbeiten`}
-                                                    className="text-sm underline underline-offset-4"
-                                                >
-                                                    Bearbeiten
-                                                </Link>
-                                                {canInvite &&
-                                                round !== null &&
-                                                !m.archived ? (
-                                                    m.invite_domain === null ? (
-                                                        <span className="text-sm">
-                                                            Domain fehlt
-                                                        </span>
-                                                    ) : (
-                                                        <Button
-                                                            variant="outline"
-                                                            aria-label={`Schulverwaltung von ${m.name} einladen`}
-                                                            onClick={() =>
-                                                                startInvite(m)
-                                                            }
-                                                        >
-                                                            {m.invited_on ===
-                                                            null
-                                                                ? 'Einladen …'
-                                                                : 'Erneut einladen …'}
-                                                        </Button>
-                                                    )
-                                                ) : null}
-                                            </div>
+                                            <RowActions
+                                                municipality={m}
+                                                blocked={inviteBlocked(m)}
+                                                onInvite={() => startInvite(m)}
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -528,8 +521,8 @@ export default function PrimaryOffices({
             <Dialog
                 open={creating}
                 onOpenChange={setCreating}
-                title="Neue Gemeinde"
-                description="Danach Domain, Funktions-E-Mail und Telefon auf der Seite der Gemeinde ergänzen."
+                title="Neue Schulgemeinde"
+                description="Danach Domain, Funktions-E-Mail und Telefon auf der Seite der Schulgemeinde ergänzen."
                 footer={
                     <>
                         <Button
@@ -599,10 +592,10 @@ export default function PrimaryOffices({
                     ) : null}
                     {inviting?.will_be_admin ? (
                         <Alert variant="info">
-                            Die Gemeinde hat noch keine Person mit Admin. Wird
-                            ein neues Konto angelegt, wird diese Person Admin:
-                            Sie kann in ihrer Gemeinde weitere Personen
-                            erfassen; diese bestätigen Sie hier.
+                            Die Schulgemeinde hat noch keine Person mit Admin.
+                            Wird ein neues Konto angelegt, wird diese Person
+                            Admin: Sie kann in ihrer Schulgemeinde weitere
+                            Personen erfassen; diese bestätigen Sie hier.
                         </Alert>
                     ) : null}
                     <Field label="Name" error={form.errors.name} required>
@@ -691,5 +684,46 @@ export default function PrimaryOffices({
                 onConfirm={runAction}
             />
         </AdminLayout>
+    );
+}
+
+/** Aktionen einer Zeile, alle gleich gestaltet; nicht verfügbare bleiben sichtbar und nennen den Grund (#591). */
+function RowActions({
+    municipality: m,
+    blocked,
+    onInvite,
+}: {
+    municipality: Municipality;
+    blocked: string | null;
+    onInvite: () => void;
+}) {
+    const reasonId = `einladen-grund-${m.id}`;
+
+    return (
+        <>
+            <div className="flex flex-wrap items-center gap-2">
+                <Link
+                    href={`/verwaltung/schulen/${m.id}`}
+                    aria-label={`${m.name} bearbeiten`}
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    Bearbeiten
+                </Link>
+                <Button
+                    variant="outline"
+                    aria-label={`Schulverwaltung von ${m.name} einladen`}
+                    aria-describedby={blocked !== null ? reasonId : undefined}
+                    disabled={blocked !== null}
+                    onClick={onInvite}
+                >
+                    {m.invited_on === null ? 'Einladen …' : 'Erneut einladen …'}
+                </Button>
+            </div>
+            {blocked !== null ? (
+                <p id={reasonId} className="mt-1 text-sm text-muted-foreground">
+                    {blocked}
+                </p>
+            ) : null}
+        </>
     );
 }

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
+  heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
+- **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.
 - **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
   zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
   Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.

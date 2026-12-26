@@ -24,6 +24,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Erledigt (26.12.2026) |
 | Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` fallen mit #575 weg (`triage`, 0.7.0); Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |
 | Menü «Ablauf» nach «Statistik» (#560), Terminplan 2027/28 als Standardwerte (#562), Aufnahmeprüfung und Einteilung im Terminplan (#563), «Neues Schuljahr anlegen» (#566): auf Entscheid Projektverantwortliche:r abgehakt | Erledigt (26.12.2026) |
+| Aktionen der Schulgemeinden einheitlich (#591), «Schulgemeinde» statt «Gemeinde» samt Menüpunkt (#592), Hinweis beim Importprofil (#587) | Im Test |
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46) | Im Test |
 | Text der Vereinbarung: sieben offene Punkte ausfüllen, prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |

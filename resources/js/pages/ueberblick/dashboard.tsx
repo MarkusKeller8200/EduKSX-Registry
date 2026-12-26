@@ -88,7 +88,7 @@ export default function Dashboard({
                                 columns={1}
                             >
                                 {table.rows.length === 0 ? (
-                                    <p>Noch keine Gemeinde erfasst.</p>
+                                    <p>Noch keine Schulgemeinde erfasst.</p>
                                 ) : (
                                     table.columns.map((column) => (
                                         <StatBars

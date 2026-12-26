@@ -390,7 +390,7 @@ final class MunicipalityDeliveries
     private function denyAfterCutoff(TransitionRound $round): void
     {
         if (now()->greaterThanOrEqualTo(RetentionDates::cutoff($round))) {
-            $this->deny('due_on', 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.');
+            $this->deny('due_on', 'Das Schuljahr dieser Einschulung hat begonnen. Die Schulgemeinde kann nichts mehr liefern.');
         }
     }
 
@@ -402,8 +402,8 @@ final class MunicipalityDeliveries
                 $this->deny('delivery', 'Nach dem Zurückspielen einer Sicherung ist die Einschulung gesperrt. Bitte zuerst den Stand bestätigen.');
             }
             $this->deny('delivery', $round->accessEnded()
-                ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.'
-                : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Gemeinde keinen Zugang.');
+                ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Schulgemeinde kann nichts mehr liefern.'
+                : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Schulgemeinde keinen Zugang.');
         }
     }
 
@@ -428,7 +428,7 @@ final class MunicipalityDeliveries
     private function denyEnded(MunicipalityDelivery $delivery): void
     {
         if ($delivery->ended_at !== null) {
-            $this->deny('delivery', 'Die Freigabe dieser Gemeinde ist mit dem Abschluss beendet. Bitte die Gemeinde neu einladen.');
+            $this->deny('delivery', 'Die Freigabe dieser Schulgemeinde ist mit dem Abschluss beendet. Bitte die Schulgemeinde neu einladen.');
         }
     }
 

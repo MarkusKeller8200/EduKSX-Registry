@@ -28,9 +28,9 @@ final class StudentInput
     /** Felder je erziehungsberechtigter Person im Formular. */
     public const GUARDIAN_FIELDS = ['relationship', 'last_name', 'first_name', 'email', 'mobile_phone'];
 
-    public const DUPLICATE = 'Ein Kind mit diesem Namen, Vornamen und Geburtsdatum ist in Ihrer Gemeinde schon erfasst.';
+    public const DUPLICATE = 'Ein Kind mit diesem Namen, Vornamen und Geburtsdatum ist in Ihrer Schulgemeinde schon erfasst.';
 
-    public const DUPLICATE_REF = 'Diese externe ID ist in Ihrer Gemeinde schon vergeben.';
+    public const DUPLICATE_REF = 'Diese externe ID ist in Ihrer Schulgemeinde schon vergeben.';
 
     /**
      * @return array{student: array<string, string|null>, guardians: array<int, array<string, string|null>>, class_id: string|null}

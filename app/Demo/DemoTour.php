@@ -86,9 +86,9 @@ final class DemoTour
             'role' => 'Schulverwaltung Sekundarschule',
             'persona' => self::PERSONA_ALL,
             'path' => '/verwaltung/zuteilung/pruefliste',
-            'text' => 'Die Sekundarschule prüft die gelieferten Klassen je Gemeinde und lädt die Klassenlehrpersonen ein. Die Einladung landet in der Demo im Postfach statt bei echten Personen.',
+            'text' => 'Die Sekundarschule prüft die gelieferten Klassen je Schulgemeinde und lädt die Klassenlehrpersonen ein. Die Einladung landet in der Demo im Postfach statt bei echten Personen.',
             'try' => [
-                'Bestätigen Sie «geprüft» bei einer Gemeinde und senden Sie die Einladungen.',
+                'Bestätigen Sie «geprüft» bei einer Schulgemeinde und senden Sie die Einladungen.',
                 'Öffnen Sie danach das Demo-Postfach im Banner.',
             ],
         ],

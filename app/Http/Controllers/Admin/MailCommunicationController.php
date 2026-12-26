@@ -268,7 +268,7 @@ class MailCommunicationController extends Controller
                 'recipients' => $template['recipients'],
                 'trigger' => $template['trigger'],
                 'signature' => match ($template['signature']) {
-                    'municipality' => 'Signatur der Schulverwaltung Primar der Gemeinde (ohne eigene: Signatur der Sek)',
+                    'municipality' => 'Signatur der Schulverwaltung Primar der Schulgemeinde (ohne eigene: Signatur der Sek)',
                     default => 'Signatur der Schulverwaltung Sek',
                 },
                 'variant' => ['key' => $variant, 'label' => $default['label']],

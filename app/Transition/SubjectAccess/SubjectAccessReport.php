@@ -513,7 +513,7 @@ final class SubjectAccessReport
                 'Einschulung' => $s->round->name,
                 'Klasse (6. Klasse)' => $s->transitionClass?->name,
                 'Schule' => $s->transitionClass?->school?->name,
-                'Gemeinde' => $s->municipality->name,
+                'Schulgemeinde' => $s->municipality->name,
                 'Stand' => str_replace(['ZE1', 'ZE2'], ['Zuteilungsentscheid 1', 'Zuteilungsentscheid 2'], StudentStage::of($s, $sensitive)->label()),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),

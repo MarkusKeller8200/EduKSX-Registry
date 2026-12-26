@@ -15,7 +15,7 @@
         <section aria-labelledby="v-{{ $item['id'] }}">
             <h2 id="v-{{ $item['id'] }}">{{ $account?->name ?? 'Gelöschtes Konto' }}: {{ \App\Access\AccessFunctions::label($item['role']) }}</h2>
             <p>
-                {{ $account?->email }}@if ($account?->municipality !== null) · Gemeinde: {{ $account->municipality->name }}@endif
+                {{ $account?->email }}@if ($account?->municipality !== null) · Schulgemeinde: {{ $account->municipality->name }}@endif
                 · Bisherige Rolle: {{ \App\Access\RoleTakeover::label($item['previous_role']) }}
                 · Verfällt am {{ $item['expires_at']->setTimezone(new \DateTimeZone('Europe/Zurich'))->format('d.m.Y') }}
             </p>

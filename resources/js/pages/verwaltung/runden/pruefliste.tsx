@@ -135,8 +135,8 @@ export default function ClassReviewList({
                 badges={
                     <Badge variant="outline">
                         {municipalities.length === 1
-                            ? '1 Gemeinde'
-                            : `${municipalities.length} Gemeinden`}
+                            ? '1 Schulgemeinde'
+                            : `${municipalities.length} Schulgemeinden`}
                     </Badge>
                 }
             />
@@ -165,14 +165,14 @@ export default function ClassReviewList({
             {municipalities.length > 0 ? (
                 <PageSection
                     number={1}
-                    title="Gemeinden prüfen"
+                    title="Schulgemeinden prüfen"
                     panel={false}
                     description={
                         <p>
-                            Prüfen Sie je Gemeinde die Klassen und Adressen der
-                            Klassenlehrpersonen und bestätigen Sie danach
+                            Prüfen Sie je Schulgemeinde die Klassen und Adressen
+                            der Klassenlehrpersonen und bestätigen Sie danach
                             «geprüft». Einladungen gehen gesammelt nur an
-                            geprüfte Gemeinden. Ändert sich danach etwas
+                            geprüfte Schulgemeinden. Ändert sich danach etwas
                             (Import, Adresse, neue Klasse), ist die Bestätigung
                             veraltet.
                         </p>
@@ -399,7 +399,7 @@ export default function ClassReviewList({
                         <p>
                             {bulk.count === 0
                                 ? 'Keine Einladung offen.'
-                                : `${plural(bulk.count, 'Einladung', 'Einladungen')} an Klassenlehrpersonen geprüfter Gemeinden ohne gültigen Link.`}{' '}
+                                : `${plural(bulk.count, 'Einladung', 'Einladungen')} an Klassenlehrpersonen geprüfter Schulgemeinden ohne gültigen Link.`}{' '}
                             Übersprungen: {bulk.skipped.active_link} mit
                             gültigem Link, {bulk.skipped.invalid_email} mit
                             ungültiger Adresse,{' '}
@@ -408,7 +408,7 @@ export default function ClassReviewList({
                                 'Klasse',
                                 'Klassen',
                             )}{' '}
-                            nicht geprüfter Gemeinden,{' '}
+                            nicht geprüfter Schulgemeinden,{' '}
                             {plural(
                                 bulk.skipped.no_teacher,
                                 'Klasse',

@@ -51,6 +51,7 @@ final class SitemapTest extends TestCase
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung
+        '/admin/statistik',   // seit #564 /verwaltung/statistik
         '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
         '/primar/aktuell/{part}', '/admin/organisationen/{path?}', '/admin/primarschulgemeinden/{path?}',
         '/admin/einstellungen/zweiter-faktor', '/admin/mail', '/admin/mail/zweiter-faktor', '/verwaltung/escola/kinder/{student}/suche',

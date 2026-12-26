@@ -33,6 +33,7 @@ use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
+use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
 use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
@@ -41,6 +42,7 @@ use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\CalendarFeedController;
 use App\Http\Controllers\Uebertritt\ClassController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
+use App\Http\Controllers\Uebertritt\OverviewController as UebertrittOverviewController;
 use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
 use App\Http\Controllers\Uebertritt\ParentInfoController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
@@ -80,6 +82,7 @@ use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundDataDeletionController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
+use App\Http\Controllers\Verwaltung\ScheduleController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
@@ -265,6 +268,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('primar')->name('primar.')->middleware('can:primary_deliveries.write')->group(function (): void {
         Route::get('/', PrimaryHomeController::class)->name('index');
+        // Überblick (#564): nur die eigene Gemeinde
+        Route::get('/statistik', [PrimaryOverviewController::class, 'statistics'])->name('statistik');
+        Route::get('/ablauf', [PrimaryOverviewController::class, 'workflow'])->name('ablauf');
+        Route::get('/terminplan', [PrimaryOverviewController::class, 'schedule'])->name('terminplan');
         // Feste Menüadressen (Kinder, Klassen, Liste) auf den Lieferauftrag der eigenen Gemeinde mit der nächsten Frist
         Route::get('/aktuell/{part}', [PrimaryHomeController::class, 'go'])->whereIn('part', ['kinder', 'klassen', 'liste'])->name('go');
         Route::get('/einschulungen/{round}/liste', [DeliveryImportController::class, 'createDelivery'])->whereUuid('round')->name('import.create');
@@ -321,6 +328,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     */
     Route::prefix('verwaltung')->name('verwaltung.')->group(function (): void {
         Route::redirect('/', '/verwaltung/einschulungen');
+
+        // Überblick (#564): Dashboard und Statistik mit eigenem Leserecht, Terminplan für alle der Verwaltung Sek
+        Route::middleware('can:transition_statistics.read')->group(function (): void {
+            Route::get('/dashboard', [StatisticsController::class, 'dashboard'])->name('dashboard');
+            Route::get('/statistik', StatisticsController::class)->name('statistik');
+        });
+        Route::get('/terminplan', ScheduleController::class)->middleware('can:transition_rounds.read')->name('terminplan');
 
         // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
         Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');
@@ -689,6 +703,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     | Administration (#39, KONZEPT-ADMIN): nur mit zweitem Faktor und Recht «Administration öffnen»; jede Seite prüft
     | zusätzlich ihr eigenes Recht. Keine Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (U15).
     */
+    // frühere Adresse der Statistik (seit #564 unter «Überblick», ausserhalb der Administration)
+    Route::get('/admin/statistik', fn (Request $request) => redirect('/verwaltung/statistik'.($request->getQueryString() !== null ? '?'.$request->getQueryString() : ''), 302))
+        ->name('statistik.redirect');
+
     Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {
         Route::get('/', OverviewController::class)->name('uebersicht');
 
@@ -789,7 +807,6 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/entwickler', DeveloperController::class)->middleware('can:developer.read')->name('entwickler');
         // Umgebungsvariablen (#311): Geheimnisse verborgen, frischer zweiter Faktor, no-store und verschlüsselter Verlauf (1164)
         Route::get('/entwickler/umgebung', EnvironmentController::class)->middleware(['can:developer.read', 'two-factor.fresh', TransitionHeaders::class, EncryptHistoryMiddleware::class])->name('entwickler.umgebung');
-        Route::get('/statistik', StatisticsController::class)->middleware('can:statistics.read')->name('statistik');
         // Bestätigen und ablehnen: Schulleitung oder Administration (Entscheid S4, Recht roles.confirm)
         Route::middleware('can:roles.confirm')->prefix('rollenantraege')->name('rollenantraege.')->group(function (): void {
             Route::get('/', [UserController::class, 'requests'])->name('index');
@@ -820,6 +837,10 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
 
     Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
         Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
+        // Überblick (#564): nur die eigene Klasse
+        Route::get('/statistik', [UebertrittOverviewController::class, 'statistics'])->name('uebertritt.statistics');
+        Route::get('/ablauf', [UebertrittOverviewController::class, 'workflow'])->name('uebertritt.workflow');
+        Route::get('/terminplan', [UebertrittOverviewController::class, 'schedule'])->name('uebertritt.schedule');
         Route::post('/klasse/abschliessen', [ClassController::class, 'submit'])->name('uebertritt.class.submit');
         // Gespräche planen (#198, Z3): Termin des Zuteilungsgesprächs je Kind der eigenen Klasse, kein Versand an Eltern
         // Provisorische Zuteilung der Klasse (#288, Paket L2)

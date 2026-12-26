@@ -77,6 +77,8 @@ return [
         'system.write' => ['scope_action' => 'admin', 'label' => 'System bedienen (Warteschlange, Wartung)'],
         'statistics.read' => ['scope_action' => 'admin', 'label' => 'Statistik lesen (Aggregate, Kleinzahlregel)'],
         'statistics.read_sensitive' => ['scope_action' => 'admin', 'label' => 'Statistik mit Verteilung der Abteilungen lesen', 'sensitive' => true],
+        // Überblick › Dashboard und Statistik (#564): eigenes Recht ausserhalb der Administration (kein administration.access)
+        'transition_statistics.read' => ['scope_action' => 'admin', 'label' => 'Übersicht des Übertritts: Dashboard und Statistik (Aggregate, ohne Abteilungen und Zuteilungsentscheide)'],
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
         'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
         // Entwicklermodus (#537, EduKSX-Architektur KONZEPT-ROLLEN §4): zeigt Namen von Bausteinen der Oberfläche, keine Daten
@@ -135,7 +137,7 @@ return [
         'admin' => [
             'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
             'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
-            'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'escola_transfers.write',
+            'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read', 'system.develop',
             'transition_students.mark_not_entering',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
@@ -150,7 +152,7 @@ return [
         'school_head' => [
             'reader', 'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive',
             'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'placement_decisions.board_write',
-            'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive',
+            'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
             'career_events.read_sensitive',
             'career_measures.read', 'career_measures.write',
             'transition_students.mark_not_entering',
@@ -162,9 +164,11 @@ return [
         // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
         // Markus 14.12.2026)
         'secretariat' => ['editor', 'transition_rounds.open_close', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
-            'learners.delete'],
+            'learners.delete',
+            // Dashboard und Statistik ohne Abteilungen und Zuteilungsentscheide (#564)
+            'transition_statistics.read'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
-        // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
+        // eigene Gemeinde: Startseite /primar, Kinder, Schulhäuser und Klassen, Upload und «Überblick» (Auflage 250)
         'primary_office' => ['primary_deliveries.write'],
         // Schulverwaltung Primarschule – Admin (#159 Teil A): vergibt und entzieht nur die Schulverwaltung Sek
         'primary_office_admin' => ['primary_office', 'primary_staff.manage'],

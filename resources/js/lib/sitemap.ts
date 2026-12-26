@@ -578,6 +578,21 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 reach: 'menu',
             },
             {
+                path: '/uebertritt/statistik',
+                label: 'Statistik der Klasse',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/ablauf',
+                label: 'Ablauf',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/terminplan',
+                label: 'Terminplan',
+                reach: 'menu',
+            },
+            {
                 path: '/uebertritt/zuteilung',
                 label: 'Zuteilung (provisorisch)',
                 reach: 'menu',

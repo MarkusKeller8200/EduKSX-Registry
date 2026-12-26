@@ -3,6 +3,7 @@ import {
     Archive,
     ArrowRightLeft,
     Building2,
+    CalendarDays,
     CalendarRange,
     ChartColumn,
     ClipboardCheck,
@@ -85,24 +86,50 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
     const classAssignment = features?.class_assignment === true;
     const groups: NavGroup[] = [];
 
-    const transition = (
+    // Überblick (#564): erster Hauptmenüpunkt
+    const overview = (
         [
-            // Reihenfolge nach Wunsch Markus (26.12.2026): Statistik, Ablauf, Vorbereitung und Planung, Schulen erfassen.
-            // Route liegt unter /admin: auch «Administration öffnen» nötig
-            has(can, 'administration.access', 'statistics.read') && {
+            has(can, 'transition_statistics.read') && {
+                id: 'dashboard',
+                label: 'Dashboard',
+                href: '/verwaltung/dashboard',
+                icon: icon(LayoutDashboard),
+            },
+            has(can, 'transition_statistics.read') && {
                 id: 'statistik',
                 label: 'Statistik',
-                href: '/admin/statistik',
+                href: '/verwaltung/statistik',
                 icon: icon(ChartColumn),
             },
-            // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
-            // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
             has(can, 'transition_rounds.read') && {
                 id: 'ablauf',
                 label: 'Ablauf',
                 href: '/verwaltung/einschulung/ablauf',
                 icon: icon(Workflow),
             },
+            has(can, 'transition_rounds.read') && {
+                id: 'terminplan',
+                label: 'Terminplan',
+                href: '/verwaltung/terminplan',
+                icon: icon(CalendarDays),
+            },
+        ] as (NavLink | false)[]
+    ).filter((item): item is NavLink => item !== false);
+    if (overview.length > 0) {
+        groups.push({
+            id: 'ueberblick',
+            label: 'Überblick',
+            icon: icon(ChartColumn),
+            color: 'var(--chart-2)',
+            items: overview,
+        });
+    }
+
+    const transition = (
+        [
+            // Reihenfolge nach Wunsch Markus (26.12.2026): Vorbereitung und Planung, Schulen erfassen, Kinder importieren.
+            // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
+            // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
             has(can, 'transition_rounds.read') && {
                 id: 'vorbereitung',
                 label: 'Vorbereitung und Planung',
@@ -463,6 +490,32 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
 /** Seitenleiste der Schulverwaltung einer Primarschulgemeinde (#111, #159). */
 export function primaryNav(): NavGroup[] {
     return [
+        {
+            id: 'primar-ueberblick',
+            label: 'Überblick',
+            icon: icon(ChartColumn),
+            color: 'var(--chart-2)',
+            items: [
+                {
+                    id: 'primar-statistik',
+                    label: 'Statistik',
+                    href: '/primar/statistik',
+                    icon: icon(ChartColumn),
+                },
+                {
+                    id: 'primar-ablauf',
+                    label: 'Ablauf',
+                    href: '/primar/ablauf',
+                    icon: icon(Workflow),
+                },
+                {
+                    id: 'primar-terminplan',
+                    label: 'Terminplan',
+                    href: '/primar/terminplan',
+                    icon: icon(CalendarDays),
+                },
+            ],
+        },
         {
             id: 'primar',
             label: 'Schulverwaltung',

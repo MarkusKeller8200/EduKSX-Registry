@@ -53,6 +53,7 @@
 | `transition_rounds.open_close` | Übertritt eröffnen, abschliessen und wieder öffnen | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `transition_rounds.read` | Einschulungen lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
 | `transition_rounds.write` | Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
+| `transition_statistics.read` | Übersicht des Übertritts: Dashboard und Statistik (Aggregate, ohne Abteilungen und Zuteilungsentscheide) | `registry:transition_statistics.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |  |  |  | ✓ |
 | `transition_students.export` | Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola herunterladen (mit AHV und besonderen Angaben); nur Administration (Rolle admin, Auflage 854) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
 | `transition_students.export_ahv_sensitive` | AHV-Nummer in den Importdateien für CMI und Escola weitergeben | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
 | `transition_students.export_special_details` | Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |

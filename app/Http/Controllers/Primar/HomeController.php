@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Primar;
 use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
 use App\Models\User;
+use App\Statistics\PrimaryStatistics;
 use App\Transition\Delivery\MunicipalityDeliveries;
-use App\Transition\MunicipalityCounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,17 +32,18 @@ class HomeController extends Controller
         return Inertia::render('primar/start', [
             'municipality' => $municipality?->name,
             'deliveries' => $deliveries->map(function (MunicipalityDelivery $delivery): array {
-                $counts = $delivery->delivered_at !== null ? MunicipalityCounts::forRound($delivery->round) : null;
+                // gleiche Bezugsmenge wie Kinderliste und Statistik (#564, Auflage 1565)
+                $counts = $delivery->delivered_at !== null ? PrimaryStatistics::counts($delivery) : null;
 
                 return [
                     'round' => ['id' => $delivery->round->id, 'name' => $delivery->round->name],
                     'due_on' => $delivery->due_on->toDateString(),
                     'overdue' => $delivery->isOverdue(),
                     'delivered_on' => $delivery->delivered_at?->toDateString(),
-                    'classes' => $counts !== null ? ($counts['classes'][$delivery->sending_municipality_id] ?? 0) : null,
-                    'students' => $counts !== null ? ($counts['students'][$delivery->sending_municipality_id] ?? 0) : null,
-                    'unassigned' => $counts !== null ? ($counts['unassigned'][$delivery->sending_municipality_id] ?? 0) : null,
-                    'bista_incomplete' => $counts !== null ? ($counts['bista_incomplete'][$delivery->sending_municipality_id] ?? 0) : null,
+                    'classes' => $counts['classes'] ?? null,
+                    'students' => $counts['students'] ?? null,
+                    'unassigned' => $counts['unassigned'] ?? null,
+                    'bista_incomplete' => $counts['bista_incomplete'] ?? null,
                     'completed_automatically' => $delivery->completed_automatically,
                     'expired' => $delivery->isExpired(),
                     'completed_on' => $delivery->completed_at?->toDateString(),

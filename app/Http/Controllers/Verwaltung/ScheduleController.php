@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Controllers\Verwaltung;
+
+use App\Access\AccountRights;
+use App\Http\Controllers\Controller;
+use App\Models\TransitionRound;
+use App\Transition\CurrentRound;
+use App\Transition\Overview\ScheduleView;
+use App\Transition\RoundStatus;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Überblick › Terminplan der Verwaltung Sek (#564): alle Termine einer Einschulung und die Ferien, nur lesend. Der Link
+ * zum Bearbeiten erscheint nur mit `transition_rounds.write`.
+ */
+class ScheduleController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        $rounds = TransitionRound::query()->orderByDesc('school_year_start')->get();
+        $selected = $request->query('einschulung');
+        $round = is_string($selected) ? $rounds->firstWhere('id', $selected) : null;
+        $round ??= CurrentRound::find();
+        $write = $round !== null && $round->status !== RoundStatus::Closed
+            && AccountRights::granted($request->user(), 'transition_rounds.write');
+
+        return Inertia::render('ueberblick/terminplan', [
+            'area' => 'sek',
+            'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all(),
+            'round' => $round !== null ? ['id' => $round->id, 'name' => $round->name] : null,
+            'entries' => $round !== null ? ScheduleView::all($round) : [],
+            'holidays' => ScheduleView::holidays(),
+            'edit_url' => $write ? route('verwaltung.runden.show', $round, false) : null,
+        ]);
+    }
+}

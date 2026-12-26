@@ -107,6 +107,10 @@ const TRANSITION_NAV = [
         label: 'Übersicht',
         also: '/uebertritt/kinder',
     },
+    // Überblick (#564)
+    { href: '/uebertritt/statistik', label: 'Statistik', also: null },
+    { href: '/uebertritt/ablauf', label: 'Ablauf', also: null },
+    { href: '/uebertritt/terminplan', label: 'Terminplan', also: null },
     { href: '/uebertritt/zuteilung', label: 'Zuteilung', also: null },
     {
         href: '/uebertritt/terminfenster',

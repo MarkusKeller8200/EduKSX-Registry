@@ -53,7 +53,7 @@ type Statistics = {
 };
 
 /**
- * Administration › Statistik (#64, KONZEPT-ADMIN AD17, AD18; Kleinzahlregel #55): nur Aggregate je Gemeinde und
+ * Überblick › Statistik (#64, #564, KONZEPT-ADMIN AD17, AD18; Kleinzahlregel #55): nur Aggregate je Gemeinde und
  * Einschulung. Alle Werte kommen fertig unterdrückt vom Server («< 5», «–»); hier wird nichts nachgerechnet.
  * Kein Export (AD18). Die Verteilung der Abteilungen liefert der Server nur mit `statistics.read_sensitive`.
  */
@@ -72,13 +72,9 @@ export default function AdminStatistics({
 }) {
     return (
         <AdminLayout>
-            <Head title="Vorbereitung und Planung – Statistik" />
+            <Head title="Statistik" />
             <PageBand
                 title="Statistik"
-                back={{
-                    href: '/verwaltung/einschulungen',
-                    label: 'Zurück zu Vorbereitung und Planung',
-                }}
                 badges={
                     round !== null ? (
                         <>
@@ -106,7 +102,7 @@ export default function AdminStatistics({
                                 value={round.id}
                                 onChange={(e) =>
                                     router.get(
-                                        '/admin/statistik',
+                                        '/verwaltung/statistik',
                                         { einschulung: e.target.value },
                                         { preserveScroll: true },
                                     )
@@ -134,8 +130,9 @@ export default function AdminStatistics({
                             <>
                                 {!sensitive ? (
                                     <p>
-                                        Die Verteilung der Abteilungen und der
-                                        Anforderungsstufen sehen nur Personen
+                                        Die Verteilung der Abteilungen, die
+                                        Anforderungsstufen und die Zahlen zu den
+                                        Zuteilungsentscheiden sehen nur Personen
                                         mit dem Recht «Statistik mit Verteilung
                                         der Abteilungen lesen».
                                     </p>

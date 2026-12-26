@@ -10,7 +10,6 @@ use App\Models\TransitionForm;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
-use App\Models\User;
 use App\Statistics\SuppressionModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -32,14 +31,14 @@ final class AdminStatisticsTest extends TestCase
 
     public function test_rechte(): void
     {
-        $this->get('/admin/statistik')->assertRedirect('/anmelden');
-        foreach (['reader', 'editor', 'special_needs', 'secretariat'] as $role) {
+        $this->get('/verwaltung/statistik')->assertRedirect('/anmelden');
+        foreach (['reader', 'editor', 'special_needs'] as $role) {
             $this->signIn($role);
-            $this->get('/admin/statistik')->assertForbidden();
+            $this->get('/verwaltung/statistik')->assertForbidden();
         }
-        foreach (['admin', 'school_head'] as $role) {
+        foreach (['admin', 'school_head', 'secretariat'] as $role) {
             $this->signIn($role);
-            $this->get('/admin/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            $this->get('/verwaltung/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('admin/statistik')
                 ->where('round', null)
                 ->where('statistics', null));
@@ -126,7 +125,7 @@ final class AdminStatisticsTest extends TestCase
         TransitionMeasure::factory()->create(['transition_student_id' => $smallStudents[0]->id]);
 
         $this->signIn('admin');
-        $response = $this->get('/admin/statistik?einschulung='.$round->id)->assertOk();
+        $response = $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertOk();
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/statistik')
             ->where('round.id', $round->id)
@@ -171,24 +170,22 @@ final class AdminStatisticsTest extends TestCase
 
     public function test_statistik_nur_fuer_rollen_mit_einzelzugriff(): void
     {
-        // Auflagen 120, 121, 183: Live-Werte sind nur begründet, solange jede Rolle mit statistics.read die Einzeldaten sieht
-        $roles = (array) config('eduksx.access.roles');
-        foreach (array_keys($roles) as $role) {
-            // Zusatzrolle «Auskunft» (#23) ist keine Hauptrolle und hat statistics.read nicht
-            if ($role === User::SUBJECT_ACCESS) {
-                $this->assertNotContains('statistics.read', $roles[$role]);
-
-                continue;
-            }
-            // Rollen der Primar-Verwaltung nur mit Gemeinde (#111, #159)
-            $user = User::factory()->role((string) $role)->make();
-            if (in_array($role, User::PRIMARY_OFFICE_ROLES, true)) {
-                $user->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id]);
-            }
-            $user->save();
-            if (Gate::forUser($user)->allows('statistics.read')) {
-                $this->assertTrue(Gate::forUser($user)->allows('transition_rounds.read'), (string) $role);
-                $this->assertTrue(Gate::forUser($user)->allows('placement_decisions.read_sensitive'), (string) $role);
+        // Auflagen 120, 121, 183, 1564: Live-Werte nur, solange jede Rolle mit Statistik die Einschulungen lesen darf, und die
+        // Verteilung der Abteilungen nur, wenn sie die Zuteilungsentscheide liest. Beide Rollenmodelle.
+        foreach (['access.today.roles', 'access.core.roles'] as $model) {
+            $roles = (array) config($model);
+            // heutiges Modell: eine Rolle erbt über den Namen einer anderen
+            $expand = function (string $name) use (&$expand, $roles): array {
+                return array_merge(...array_map(fn (string $item): array => isset($roles[$item]) ? $expand($item) : [$item], $roles[$name]), ...[[]]);
+            };
+            foreach (array_keys($roles) as $role) {
+                $rights = $expand((string) $role);
+                if (in_array('transition_statistics.read', $rights, true)) {
+                    $this->assertContains('transition_rounds.read', $rights, $model.' '.$role);
+                }
+                if (in_array('statistics.read_sensitive', $rights, true)) {
+                    $this->assertContains('placement_decisions.read_sensitive', $rights, $model.' '.$role);
+                }
             }
         }
     }
@@ -203,17 +200,18 @@ final class AdminStatisticsTest extends TestCase
         // heute haben alle Rollen mit statistics.read auch read_sensitive; das Recht für diesen Test entziehen
         Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'statistics.read_sensitive' ? false : null);
 
-        $this->get('/admin/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sensitive', false)
             ->has('statistics.tables', 1)
-            ->where('statistics.tables.0.key', 'students'));
+            ->where('statistics.tables.0.key', 'students')
+            ->where('statistics.round_totals', fn ($totals): bool => collect($totals)->pluck('key')->intersect(['decided', 'ze2'])->isEmpty()));
     }
 
     public function test_kein_export(): void
     {
         $this->signIn('admin');
-        $this->get('/admin/statistik.csv')->assertNotFound();
-        $this->get('/admin/statistik/export')->assertNotFound();
+        $this->get('/verwaltung/statistik.csv')->assertNotFound();
+        $this->get('/verwaltung/statistik/export')->assertNotFound();
     }
 
     private function classIn(TransitionRound $round, string $municipality, int $sort): TransitionClass

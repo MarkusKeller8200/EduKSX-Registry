@@ -347,7 +347,7 @@ final class SchoolModelBoardTest extends TestCase
         $round = $this->statisticsRound();
         $this->signIn('admin');
 
-        $response = $this->get('/admin/statistik?einschulung='.$round->id)->assertOk();
+        $response = $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertOk();
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sensitive', true)
             ->has('statistics.tables', 3)
@@ -385,8 +385,8 @@ final class SchoolModelBoardTest extends TestCase
         }
         $this->assertStringNotContainsString('Stufenkind', (string) json_encode($response->viewData('page')));
         // kein Export
-        $this->get('/admin/statistik.csv')->assertNotFound();
-        $this->get('/admin/statistik/export')->assertNotFound();
+        $this->get('/verwaltung/statistik.csv')->assertNotFound();
+        $this->get('/verwaltung/statistik/export')->assertNotFound();
     }
 
     public function test_statistik_stufen_nur_mit_read_sensitive_und_nur_mit_niveaus(): void
@@ -394,7 +394,7 @@ final class SchoolModelBoardTest extends TestCase
         $round = $this->statisticsRound();
         $this->signIn('school_head');
         Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'statistics.read_sensitive' ? false : null);
-        $this->get('/admin/statistik?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sensitive', false)
             ->has('statistics.tables', 1)
             ->where('statistics.tables.0.key', 'students'));
@@ -405,7 +405,7 @@ final class SchoolModelBoardTest extends TestCase
         $round = $this->statisticsRound();
         $round->forceFill(['level_subjects' => ''])->save();
         $this->signIn('admin');
-        $this->get('/admin/statistik?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('statistics.tables', 2)
             ->where('statistics.tables.1.key', 'division'));
     }

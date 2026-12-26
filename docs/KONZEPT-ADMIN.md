@@ -254,3 +254,17 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-25: AD34 Entwicklermodus (#537); Datenschutz-Auflage 860 ergänzt.
 - 2026-12-26: AD45 Angaben der Primarschulgemeinde (#581); Datenschutz-Auflagen 1590, 1591.
 - 2026-12-26: AD8 Fristen der frischen Bestätigung gelockert (#590); Datenschutz-Auflage 1602.
+
+## Logo der Sekundarschule (#578, umgesetzt 26.12.2026)
+
+- **Ort und Recht:** «Einstellungen › Kontakt und Anschrift Sekundarschule», Recht `settings.write` mit frischem zweitem Faktor wie die übrigen
+  Angaben. Die Schulverwaltung (Sekretariat) hat dieses Recht nicht; ob sie das Logo selbst pflegen soll, ist OFFEN.
+- **Prüfung:** Art und Abmessungen aus dem Inhalt (PNG, JPEG), höchstens 1 MB und 2000 × 2000 Pixel, mit GD neu geschrieben (ohne Metadaten und
+  Angehängtes), kein SVG. EXIF-Drehung eines Fotos wird nicht angewendet; die Vorschau zeigt das Ergebnis.
+- **Ablage:** Tabelle `school_logos` (je Organisation höchstens eine Zeile, Base64). Datenbank statt Datei, weil die Sicherung die Datenbank
+  enthält, die Dateien im Volume nicht (BETRIEB-SCHULE § 6); gilt damit auch je Mandant und je Spielwiese der Demo.
+- **Auslieferung:** `GET /schullogo`, öffentlich (keine Personenangabe), fester Content-Type, `nosniff`, Zwischenspeicher nur unter der Adresse
+  mit dem aktuellen Stand (`?v=`).
+- **Protokoll:** `settings.updated` mit `school.logo` und «changed» bzw. «removed»; die Historie ohne Bildinhalt.
+- **Verwendung:** Kopf der gedruckten Terminliste. Brief- und Mailmodul später über `App\Models\SchoolLogo` (`current()`, `bytes()`, `mime`,
+  `width`, `height`).

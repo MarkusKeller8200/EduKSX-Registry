@@ -1,6 +1,9 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Alert, Button, Checkbox, Field, Input, Textarea } from '@eduksx/ui';
 import { ChoiceGroup } from '@/components/choice-group';
+import SchoolLogoField, {
+    type SchoolLogo,
+} from '@/components/school-logo-field';
 import SettingsTabs from '@/components/settings-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -35,7 +38,13 @@ type Group = { label: string; settings: Setting[] };
  * Alles rund um Mails (Verbindungen, Absender, Versand nach Mailart, Vorlagen) steht seit #315 unter
  * Administration › Mail - Kommunikation.
  */
-export default function SettingsIndex({ groups }: { groups: Group[] }) {
+export default function SettingsIndex({
+    groups,
+    logo,
+}: {
+    groups: Group[];
+    logo: SchoolLogo;
+}) {
     // Formular neu aufbauen, wenn sich Werte oder Sperren ändern
     const formKey = JSON.stringify(
         groups.map((group) =>
@@ -46,12 +55,12 @@ export default function SettingsIndex({ groups }: { groups: Group[] }) {
     return (
         <AdministrationLayout>
             <Head title="Administration – Einstellungen" />
-            <SettingsForm key={formKey} groups={groups} />
+            <SettingsForm key={formKey} groups={groups} logo={logo} />
         </AdministrationLayout>
     );
 }
 
-function SettingsForm({ groups }: { groups: Group[] }) {
+function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
     const initial: Record<string, string> = {};
     for (const group of groups) {
         for (const setting of group.settings) {
@@ -222,6 +231,9 @@ function SettingsForm({ groups }: { groups: Group[] }) {
                                 </Field>
                             );
                         })}
+                        {group.label === logo.group ? (
+                            <SchoolLogoField logo={logo} />
+                        ) : null}
                     </PageSection>
                 ))}
             </form>

@@ -16,6 +16,8 @@ import type { Holiday } from '@/components/month-calendar';
 import { OverviewLayout, RoundSelect } from '@/components/overview-layout';
 import type { OverviewArea, OverviewRound } from '@/components/overview-layout';
 import { PageBand, TablePanel } from '@/components/page-layout';
+import SchedulePrint from '@/components/schedule-print';
+import type { ScheduleSheetHead } from '@/components/schedule-print';
 import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 
@@ -35,6 +37,8 @@ export default function Schedule({
     round,
     entries,
     holidays,
+    sheet,
+    notes = false,
     edit_url: editUrl,
 }: {
     area: OverviewArea;
@@ -42,6 +46,9 @@ export default function Schedule({
     round: OverviewRound | null;
     entries: ScheduleEntry[];
     holidays: Holiday[];
+    sheet: ScheduleSheetHead | null;
+    /** interne Hinweise (#573): nur Verwaltung Sek mit dem Recht zum Bearbeiten */
+    notes?: boolean;
     edit_url: string | null;
 }) {
     const list = [
@@ -105,11 +112,14 @@ export default function Schedule({
                                 <TableRow>
                                     <TableHead>Datum</TableHead>
                                     <TableHead>Termin</TableHead>
+                                    {notes ? (
+                                        <TableHead>Hinweis</TableHead>
+                                    ) : null}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {list.length === 0 ? (
-                                    <TableEmpty colSpan={2}>
+                                    <TableEmpty colSpan={notes ? 3 : 2}>
                                         Noch keine Termine erfasst.
                                     </TableEmpty>
                                 ) : (
@@ -119,12 +129,25 @@ export default function Schedule({
                                                 {formatRange(e.date, e.until)}
                                             </TableCell>
                                             <TableCell>{e.label}</TableCell>
+                                            {notes ? (
+                                                <TableCell>
+                                                    {'note' in e ? e.note : ''}
+                                                </TableCell>
+                                            ) : null}
                                         </TableRow>
                                     ))
                                 )}
                             </TableBody>
                         </Table>
                     </TablePanel>
+                    {sheet !== null ? (
+                        <SchedulePrint
+                            head={sheet}
+                            entries={entries}
+                            holidays={holidays}
+                            notes={notes}
+                        />
+                    ) : null}
                 </>
             )}
         </OverviewLayout>

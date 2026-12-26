@@ -76,7 +76,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN)',
+                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»',
                 'proposal' => true,
             ],
             'transition_scopes' => [
@@ -403,6 +403,13 @@ final class Purposes
                 'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Rückseite, ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            // Logo der Sekundarschule (#578)
+            'school_logos' => [
+                'purpose' => 'Logo der Sekundarschule für den Kopf der Terminliste und später der Korrespondenz; öffentlich lesbar, keine Personendaten',
+                'legal_basis' => 'keine Personendaten',
+                'retention' => 'bis zum Ersetzen oder Entfernen unter Administration › Einstellungen',
                 'proposal' => true,
             ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)

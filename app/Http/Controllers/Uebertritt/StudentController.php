@@ -151,6 +151,9 @@ class StudentController extends Controller
                 'secondary_teacher_email' => self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email),
                 'school_head_email' => $second->school_head_email ?? '',
             ],
+            // Vorausgefüllte Lehrperson gilt erst mit dem Speichern: «Entwurf speichern» bleibt dafür aktiv (#598)
+            'ze2_prefilled' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name) !== ($second->secondary_teacher_name ?? '')
+                || self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email) !== ($second->secondary_teacher_email ?? ''),
             // Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; nur dieses Kind der eigenen Klasse
             'conversation_appointment' => $student->conversationAppointment === null ? null
                 : array_diff_key(AppointmentController::appointmentProps($student->conversationAppointment), ['lock_version' => true]),

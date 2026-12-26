@@ -28,6 +28,7 @@ import type {
     SubjectAccessState,
 } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 type Detail = Account & {
     is_self: boolean;
@@ -330,9 +331,13 @@ export default function UserShow({
                         />
                     </Field>
                     <div>
-                        <Button type="submit" loading={details.processing}>
+                        <SaveButton
+                            changed={details.isDirty}
+                            type="submit"
+                            loading={details.processing}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </div>
                 </form>
             </PageSection>
@@ -378,9 +383,13 @@ export default function UserShow({
                             </NativeSelect>
                         </Field>
                         <div>
-                            <Button type="submit" loading={role.processing}>
+                            <SaveButton
+                                changed={role.isDirty || account.role_dormant}
+                                type="submit"
+                                loading={role.processing}
+                            >
                                 Rolle ändern
-                            </Button>
+                            </SaveButton>
                         </div>
                     </form>
                 </PageSection>

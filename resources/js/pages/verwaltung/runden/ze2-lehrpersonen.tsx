@@ -24,6 +24,7 @@ import {
     TablePanel,
 } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
+import { SaveButton } from '@/components/save-button';
 
 type Teacher = {
     id: string;
@@ -89,9 +90,13 @@ function TeacherDialog({
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>
-                    <Button loading={form.processing} onClick={submit}>
+                    <SaveButton
+                        changed={form.isDirty}
+                        loading={form.processing}
+                        onClick={submit}
+                    >
                         Speichern
-                    </Button>
+                    </SaveButton>
                 </>
             }
         >

@@ -11,6 +11,8 @@
 >
 > 2026-12-26: Zweiter Faktor im Alltag seltener (#590, AD8, Auflage 1602): 60 Minuten für fachliche Arbeiten, ohne für harmlose Angaben. Keine Migration. Status: Im Test.
 >
+> 2026-12-26: «Speichern» nur aktiv, wenn es etwas zu speichern gibt (#598, AD49): Baustein `SaveButton` und erste Seiten; die übrigen folgen nach den laufenden Pull Requests. Behoben: BISTA-Angaben eines Kindes standen beim nächsten Kind im Fenster. Keine Migration, Manifest unverändert. Status: In Arbeit.
+>
 > 2026-12-26: Erneute Bestätigung als Fenster über der Seite, Eingaben bleiben stehen (#584, Auflagen 1600, 1601). Umfang und Frist der Abfrage unverändert. Keine Migration, Manifest unverändert. Mit echtem EduKSX-Ident nicht erprobt (#539). Status: Im Test.
 >
 > 2026-12-26: Schulgemeinde mit Anschrift für Briefe und Adressen der Schulleitungen, «Weitere Angaben» per Schalter (#581, AD45, Auflagen 1590, 1591). Eine Migration, Manifest unverändert. Status: Im Test.

@@ -25,6 +25,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Terminplan: Vorinformation an Primarschulen und Lehrpersonen (#577):** Freiwilliger Termin mit Vorgabe 15.12. im Jahr vor dem Schulbeginn, für
   Primar und Klassenlehrpersonen sichtbar und erster Schritt im Ablauf. Bestehende Einschulungen bleiben unverändert. Neue Spalte, Migration beim
   Update.
+- **Importprofil: Hinweis (#587):** Die Seite sagt zuoberst, dass nichts auszufüllen ist, weil der Import das Profil selbst nachführt.
 - **Schulgemeinde: Anschrift und Schulleitungen (#581):** Je Gemeinde lassen sich Empfänger, Strasse, PLZ und Ort für Briefe sowie die
   Funktionsadressen der Schulleitungen erfassen, alles freiwillig. Felder nebeneinander stehen auf gleicher Höhe. «Weitere Angaben»
   (Plattform-ID, Reihenfolge) ist ab Werk aus und lässt sich unter «Einstellungen › Primarschulgemeinden» einschalten; gespeicherte Werte

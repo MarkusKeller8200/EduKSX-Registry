@@ -17,15 +17,19 @@ use Symfony\Component\HttpFoundation\Response;
  * jede Änderung an Konten (anlegen, Angaben, Rolle, sperren, entsperren, zweiten Faktor zurücksetzen, Einladung) und
  * jeder Schritt eines Rollenantrags (stellen, bestätigen, ablehnen). Gilt als
  * frisch, wenn die Anmeldung oder die letzte Bestätigung höchstens registry.accounts.step_up_minutes (10) zurückliegt.
+ * Mit `two-factor.fresh:extended` gelten step_up_extended_minutes (60, #590).
  * Sonst führt die Middleware zur Bestätigung; danach wiederholt die Person die Aktion (nichts wird automatisch
  * nachgeholt). Aus einem Formular (Inertia, JSON) antwortet sie mit 423: Die Seite bleibt mit den Eingaben stehen und fragt
  * den Code in einem Fenster ab (#584, resources/js/step-up.tsx).
  */
 final class EnsureRecentTwoFactor
 {
-    public function handle(Request $request, Closure $next): Response
+    /** Route mit `two-factor.fresh:extended`: 60 statt 10 Minuten */
+    private const EXTENDED = 'extended';
+
+    public function handle(Request $request, Closure $next, ?string $level = null): Response
     {
-        if (TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10)))) {
+        if (TwoFactor::isFresh($request, TwoFactor::minutes($level === self::EXTENDED))) {
             return $next($request);
         }
 

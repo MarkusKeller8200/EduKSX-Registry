@@ -155,7 +155,7 @@ final class BoardHearingTest extends TestCase
     {
         $this->referred();
         $this->signIn('school_head');
-        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(61)->getTimestamp()]);
         $this->put($this->url(), $this->data())->assertRedirect('/admin/bestaetigen');
         $this->assertSame(0, BoardHearing::query()->count());
     }

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
+use App\Auth\TwoFactor;
 use App\Documents\MunicipalityAgreement;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\User;
@@ -25,6 +27,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN AD14, AD15, Auflage 97), seit #158
@@ -103,7 +106,7 @@ class OrganizationController extends Controller
         ]);
     }
 
-    public function update(Request $request, SendingMunicipality $municipality): RedirectResponse
+    public function update(Request $request, SendingMunicipality $municipality): RedirectResponse|HttpResponse
     {
         foreach (['domain', 'platform_id'] as $field) {
             if (is_string($request->input($field))) {
@@ -173,6 +176,20 @@ class OrganizationController extends Controller
         $teacherDomains = TeacherEmailDomains::split(isset($data['teacher_email_domains']) ? (string) $data['teacher_email_domains'] : null);
 
         $heads = self::emails(isset($data['school_head_emails']) ? (string) $data['school_head_emails'] : null);
+
+        // Bestimmt, wer ein Konto erhält oder Mails bekommt, bzw. sperrt Konten (Auflage 423): frischer zweiter Faktor;
+        // Name, Telefon, Anschrift, Vereinbarung und Reihenfolge ohne (#590)
+        $sensitive = [
+            'contact_email' => self::nullable($data['contact_email'] ?? null),
+            'domain' => self::nullable($data['domain'] ?? null),
+            'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
+            'school_head_emails' => $heads === [] ? null : implode(',', $heads),
+        ] + ($details ? ['platform_id' => self::nullable($data['platform_id'] ?? null)] : []);
+        $changed = (bool) $data['archived'] !== ($municipality->archived_at !== null)
+            || array_filter($sensitive, fn (?string $value, string $field): bool => $value !== $municipality->getAttribute($field), ARRAY_FILTER_USE_BOTH) !== [];
+        if ($changed && ! TwoFactor::isFresh($request, TwoFactor::minutes())) {
+            return EnsureRecentTwoFactor::stepUp($request);
+        }
 
         DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $heads, $details, $platformBefore): void {
             $this->save($municipality, (int) $data['lock_version'], [

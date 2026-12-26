@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
@@ -12,11 +14,12 @@ use App\Transition\Delivery\MunicipalityDeliveries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Einladung der Schulverwaltungen der Primarschulgemeinden (#111, Schritt 2 des Assistenten #110): einladen (legt bei
- * Bedarf ein Konto primary_office an), erinnern, Frist ändern. Recht primary_offices.invite und frischer zweiter
- * Faktor an der Route (Kontoänderung, AD8, Auflage 252).
+ * Bedarf ein Konto primary_office an), erinnern, Frist ändern. Recht primary_offices.invite. Einladen nur mit
+ * frischem zweitem Faktor (Route, AD8, Auflage 252), Erinnern nur vor der ersten Anmeldung (Passwortlink), Frist ohne (#590).
  */
 class DeliveryController extends Controller
 {
@@ -51,8 +54,13 @@ class DeliveryController extends Controller
         return back()->with('status', 'Einladung an die Schulverwaltung von '.$municipality->name.' versendet.');
     }
 
-    public function remind(Request $request, MunicipalityDelivery $delivery): RedirectResponse
+    public function remind(Request $request, MunicipalityDelivery $delivery): RedirectResponse|Response
     {
+        // Vor der ersten Anmeldung enthält die Erinnerung einen neuen Passwortlink: wie eine Einladung (Auflage 1602)
+        $user = $delivery->invitedUser;
+        if ($user instanceof User && $user->last_login_on === null && ! TwoFactor::isFresh($request, TwoFactor::minutes())) {
+            return EnsureRecentTwoFactor::stepUp($request);
+        }
         $this->deliveries->remind($this->actor($request), $delivery);
 
         return back()->with('status', 'Erinnerung an die Schulverwaltung von '.$delivery->municipality->name.' versendet.');

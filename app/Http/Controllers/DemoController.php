@@ -97,7 +97,7 @@ final class DemoController extends Controller
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
         // Anmeldung gilt als bestätigt, aber nicht als frisch: heikle Aktionen verlangen den Code aus dem Banner
-        $stale = now()->subMinutes(max(1, (int) config('registry.accounts.step_up_minutes', 10)) + 1)->getTimestamp();
+        $stale = TwoFactor::staleAt();
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, $stale);
         $request->session()->put(DemoSandbox::SESSION_KEY, $id);
         $request->session()->put(TestMode::SESSION_TESTER, $visitor->id);

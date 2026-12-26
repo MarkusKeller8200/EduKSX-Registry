@@ -26,6 +26,20 @@ final class TwoFactor
     /** Sitzung: letzte frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85, Middleware). */
     public const SESSION_STEP_UP = 'auth.two_factor_step_up_at';
 
+    /** Frist der frischen Bestätigung (KONZEPT-ADMIN AD8): heikle Aktionen 10 Minuten, mit `$extended` 60 Minuten (#590). */
+    public static function minutes(bool $extended = false): int
+    {
+        $minutes = max(1, (int) config('registry.accounts.step_up_minutes', 10));
+
+        return $extended ? max($minutes, (int) config('registry.accounts.step_up_extended_minutes', 60)) : $minutes;
+    }
+
+    /** Zeitpunkt, der für keine Aktion mehr als frisch gilt (Testmodus, Demo: Bestätigung nicht übernehmen, Auflage 112). */
+    public static function staleAt(): int
+    {
+        return now()->subMinutes(self::minutes(extended: true) + 1)->getTimestamp();
+    }
+
     /** Sitzung: letzte frische Bestätigung (Anmeldung oder Step-up) noch höchstens so alt? */
     public static function isFresh(Request $request, int $minutes): bool
     {

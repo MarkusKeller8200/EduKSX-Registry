@@ -5360,6 +5360,15 @@
                         "description": "Aufnahmeprüfung Gymnasium (#563, optional).",
                         "example": "2027-03-08"
                     },
+                    "gymnasium_results_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Prüfungsentscheide Gymnasium bis (#569, optional).",
+                        "example": "2027-03-31"
+                    },
                     "second_talk_report_due_on": {
                         "type": [
                             "string",

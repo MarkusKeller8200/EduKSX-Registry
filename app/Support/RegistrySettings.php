@@ -117,6 +117,7 @@ final class RegistrySettings
         'preliminary_talk_due_on' => 'rounds.preliminary_talk_due',
         'assessment_due_on' => 'rounds.assessment_due',
         'gymnasium_exam_on' => 'rounds.gymnasium_exam',
+        'gymnasium_results_on' => 'rounds.gymnasium_results',
         'placement_requests_due_on' => 'rounds.placement_requests_due',
         'submission_due_on' => 'rounds.submission_due',
         'second_talk_report_due_on' => 'rounds.second_talk_report_due',
@@ -158,6 +159,7 @@ final class RegistrySettings
         'rounds.preliminary_talk_due',
         'rounds.assessment_due',
         'rounds.gymnasium_exam',
+        'rounds.gymnasium_results',
         'rounds.placement_requests_due',
         'rounds.submission_due',
         'rounds.second_talk_report_due',
@@ -207,6 +209,9 @@ final class RegistrySettings
         $settings->define('rounds.gymnasium_exam', $day(
             RoundSchedule::FIELDS['gymnasium_exam_on'], '03-08', $optional,
         ));
+        $settings->define('rounds.gymnasium_results', $day(
+            RoundSchedule::FIELDS['gymnasium_results_on'], '03-31', $optional,
+        ));
         $settings->define('rounds.placement_requests_due', $day(
             'Einteilungsgesuche bis', '03-12', $optional,
         ));
@@ -228,8 +233,9 @@ final class RegistrySettings
         $settings->define('rounds.placement_to', $day(
             RoundSchedule::FIELDS['placement_to_on'], '05-07', $optional,
         ));
+        // § 34 Abs. 2 VSV (#568): Entscheide bis Ende April, sonst Akten an die Schulpflege
         $settings->define('rounds.second_submission_due', $day(
-            'Zuteilungsentscheid 2 bis', '05-15', $optional,
+            'Zuteilungsentscheid 2 bis', '04-23', $optional.' Entscheide sind bis Ende April zu treffen (§ 34 VSV).',
         ));
         $settings->define('rounds.attachments_due', $day(
             RoundSchedule::FIELDS['attachments_due_on'], '05-24', $optional,

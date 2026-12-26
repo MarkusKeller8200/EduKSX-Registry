@@ -253,6 +253,7 @@ final class RegistryDataClasses
                 'decision_letters_on' => self::I,
                 // Aufnahmeprüfung und Einteilung (#563): nur Termine
                 'gymnasium_exam_on' => self::I,
+                'gymnasium_results_on' => self::I,
                 'placement_from_on' => self::I,
                 'placement_to_on' => self::I,
             ],

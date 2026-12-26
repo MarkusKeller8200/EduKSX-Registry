@@ -54,6 +54,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $attachments_due_on Terminplan (#329): Abgabe Beilagen bis
  * @property Carbon|null $decision_letters_on Terminplan (#329): Versand Zuteilungsbriefe
  * @property Carbon|null $gymnasium_exam_on Terminplan (#563): Aufnahmeprüfung Gymnasium
+ * @property Carbon|null $gymnasium_results_on Terminplan (#569): Prüfungsentscheide Gymnasium bis
  * @property Carbon|null $placement_from_on Terminplan (#563): Einteilung durch die Sekundarschule von
  * @property Carbon|null $placement_to_on Terminplan (#563): Einteilung durch die Sekundarschule bis
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
@@ -79,7 +80,7 @@ class TransitionRound extends Model
         'second_talk_report_due_on', 'second_talks_from_on',
         // weitere Termine (#329) und Frist Unterschriften (#326)
         'template_sent_on', 'data_delivery_due_on', 'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
-        'gymnasium_exam_on', 'placement_from_on', 'placement_to_on',
+        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on',
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
@@ -136,6 +137,7 @@ class TransitionRound extends Model
             'attachments_due_on' => 'date',
             'decision_letters_on' => 'date',
             'gymnasium_exam_on' => 'date',
+            'gymnasium_results_on' => 'date',
             'placement_from_on' => 'date',
             'placement_to_on' => 'date',
             'lock_version' => 'integer',

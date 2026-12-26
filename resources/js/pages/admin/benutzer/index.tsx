@@ -32,6 +32,15 @@ import AdministrationLayout from '@/layouts/administration-layout';
 import type { Account, Option, RoleRequestRow } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
 
+const EMPTY = {
+    name: '',
+    email: '',
+    role: 'reader',
+    // Einladung per E-Mail oder direkt mit Startpasswort (#593)
+    direct: false,
+    initial_password: '',
+};
+
 /**
  * Administration › Benutzer (#43, Story A10): Konten der Verwaltung, offene Anträge auf Administration und sensible
  * Rollen, Konto anlegen mit Einladung. Befristete Ausnahme bis Ident (W6).
@@ -72,17 +81,11 @@ export default function UsersIndex({
     const shown = onlySubjectAccess
         ? users.filter((user) => user.subject_access)
         : users;
-    const form = useForm({
-        name: '',
-        email: '',
-        role: 'reader',
-        // Einladung per E-Mail oder direkt mit Startpasswort (#593)
-        direct: false,
-        initial_password: '',
-    });
+    const form = useForm(EMPTY);
     const close = () => {
         setOpen(false);
-        form.reset();
+        // nicht reset(): Nach dem Anlegen wären die Angaben samt Startpasswort der vorigen Person die Vorgabe
+        form.setData(EMPTY);
         form.clearErrors();
     };
 

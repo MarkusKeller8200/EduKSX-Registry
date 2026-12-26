@@ -3,6 +3,8 @@ import { Alert, Button, Dialog, Field, Input } from '@eduksx/ui';
 import { useState } from 'react';
 import { InitialPasswordField } from '@/components/initial-password-field';
 
+const EMPTY = { name: '', email: '', initial_password: '' };
+
 /** Konto der Schulverwaltung einer Primarschulgemeinde direkt anlegen (#593), neben der Einladung per E-Mail. */
 export function DirectPrimaryAccount({
     municipality,
@@ -20,13 +22,14 @@ export function DirectPrimaryAccount({
     assignmentsOnly: boolean;
 }) {
     const [open, setOpen] = useState(false);
-    const form = useForm({ name: '', email: '', initial_password: '' });
+    const form = useForm(EMPTY);
     // Fehler ohne eigenes Feld (z. B. Testmodus)
     const accountError = (form.errors as Record<string, string | undefined>)
         .account;
     const close = () => {
         setOpen(false);
-        form.reset();
+        // nicht reset(): Nach dem Anlegen wären die Angaben samt Startpasswort der vorigen Person die Vorgabe
+        form.setData(EMPTY);
         form.clearErrors();
     };
 

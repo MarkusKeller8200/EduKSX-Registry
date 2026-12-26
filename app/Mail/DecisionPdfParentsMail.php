@@ -9,8 +9,8 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 
 /**
- * PDF des Zuteilungsentscheids an eine erziehungsberechtigte Person (#205, Paket Z6, Auflagen 624, 627, 629): reine
- * Text-Mail ohne Link; neutraler Betreff ohne Namen und ohne Dokumentart (ZE1 und ZE2 gleich, damit der Betreff keine
+ * PDF des Zuteilungsentscheids an eine erziehungsberechtigte Person (#205, Paket Z6, Auflagen 624, 627, 629):
+ * Mail ohne Link; neutraler Betreff ohne Namen und ohne Dokumentart (ZE1 und ZE2 gleich, damit der Betreff keine
  * Nichteinigung verrät); Anhang nur das bereits mit Passwort verschlüsselte PDF unter neutralem Dateinamen. Das Passwort
  * steht nie in der Mail. Erzeugt und gesendet nur durch App\Transition\Process\ParentDecisionMail (sofort, nicht über
  * die Warteschlange). Die Mail kennt nur die fertigen Bytes, nie ein Formular oder die Rückseite.

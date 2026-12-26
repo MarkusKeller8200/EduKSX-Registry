@@ -1,6 +1,8 @@
 <?php
 
 use App\Demo\DemoMode;
+use App\Documents\DocumentTemplateCatalog;
+use App\Documents\Letters;
 use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
@@ -76,6 +78,7 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
@@ -355,6 +358,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::get('/terminplan', ScheduleController::class)->middleware('can:transition_rounds.read')->name('terminplan');
 
+        // Übertritt › Briefe (#579): Vorinformationen und Terminplan als Word oder PDF; keine Angaben zu Kindern
+        Route::middleware('can:transition_rounds.write')->group(function (): void {
+            Route::get('/briefe', [LetterController::class, 'index'])->name('briefe');
+            Route::get('/einschulungen/{round}/briefe/{key}.{format}', [LetterController::class, 'download'])->whereUuid('round')
+                ->whereIn('key', array_keys(DocumentTemplateCatalog::LETTERS))->whereIn('format', array_keys(Letters::FORMATS))
+                ->middleware('throttle:60,1')->name('briefe.download');
+        });
+
         // Übertritt › Abschluss und Export (#572): Exporte einer Einschulung, ohne Angabe die aktuelle
         Route::get('/abschluss', RoundExportController::class)
             ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive'])->name('abschluss');
@@ -436,7 +447,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
             // Vereinbarung als PDF (#585): herunterladen; senden mit frischem zweitem Faktor (Auflage 1622)
-            Route::get('/{municipality}/vereinbarung.pdf', [AgreementController::class, 'download'])->whereUuid('municipality')->name('agreement.pdf');
+            Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->name('agreement.download');
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
                 ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
@@ -838,9 +849,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::get('/vorlagen/{key}/{variant?}', [MailCommunicationController::class, 'template'])
                     ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->name('vorlage');
                 // Dokumentvorlagen (#585)
+                Route::post('/vorlagen/{key}/{variant}/vorschau', [MailCommunicationController::class, 'draftTemplate'])
+                    ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z0-9_-]+'])->middleware('throttle:240,1')->name('vorlage.entwurf');
                 Route::get('/dokumente', [DocumentTemplateController::class, 'index'])->name('dokumente');
                 Route::get('/dokumente/{key}', [DocumentTemplateController::class, 'edit'])->where('key', '[a-z0-9-]+')->name('dokument');
                 Route::get('/dokumente/{key}/vorschau.pdf', [DocumentTemplateController::class, 'preview'])->where('key', '[a-z0-9-]+')->name('dokument.vorschau');
+                // ungespeicherter Text als Blöcke (#579): liest nur, darum ohne zweiten Faktor
+                Route::post('/dokumente/{key}/vorschau', [DocumentTemplateController::class, 'draft'])->where('key', '[a-z0-9-]+')->middleware('throttle:240,1')->name('dokument.entwurf');
                 Route::get('/zweiter-faktor', [MailCommunicationController::class, 'stepUp'])->middleware('two-factor.fresh')->name('step-up');
                 Route::middleware(['two-factor.fresh', 'throttle:30,1,mail-change'])->group(function (): void {
                     Route::put('/absender', [MailCommunicationController::class, 'updateSender'])->name('absender.update');

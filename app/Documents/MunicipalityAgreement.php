@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 final class MunicipalityAgreement
 {
-    public function __construct(private readonly DocumentPdf $pdf = new DocumentPdf) {}
+    public function __construct(private readonly DocumentPdf $pdf = new DocumentPdf, private readonly DocumentDocx $docx = new DocumentDocx) {}
 
     /** @return array<string, string> */
     public static function values(SendingMunicipality $municipality): array
@@ -65,11 +65,12 @@ final class MunicipalityAgreement
         };
     }
 
-    public function bytes(SendingMunicipality $municipality): string
+    /** PDF (Versand und Herunterladen) oder Word zum Weiterbearbeiten (#579). */
+    public function bytes(SendingMunicipality $municipality, string $format = 'pdf'): string
     {
         $problems = self::problems($municipality);
 
-        return $this->render(self::values($municipality), $problems['missing'] !== [] || $problems['open'] !== []);
+        return $this->render(self::values($municipality), $problems['missing'] !== [] || $problems['open'] !== [], $format);
     }
 
     /** Vorschau der gespeicherten Vorlage mit erfundener Gemeinde, immer als Entwurf. */
@@ -83,9 +84,9 @@ final class MunicipalityAgreement
         return $this->render(MailTemplates::schoolValues() + $values, true);
     }
 
-    public static function filename(SendingMunicipality $municipality): string
+    public static function filename(SendingMunicipality $municipality, string $format = 'pdf'): string
     {
-        return (DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['file'] ?? 'Vereinbarung').'-'.(Str::slug($municipality->name, '-', 'de') ?: 'Schulgemeinde').'.pdf';
+        return (DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['file'] ?? 'Vereinbarung').'-'.(Str::slug($municipality->name, '-', 'de') ?: 'Schulgemeinde').'.'.$format;
     }
 
     /** An die Funktions-E-Mail senden; der Aufrufer prüft `blocked` und protokolliert. */
@@ -102,16 +103,20 @@ final class MunicipalityAgreement
     }
 
     /** @param  array<string, string>  $values */
-    private function render(array $values, bool $draft): string
+    private function render(array $values, bool $draft, string $format = 'pdf'): string
     {
         $label = DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['label'] ?? '';
 
-        return $this->pdf->render(DocumentTemplates::blocks(DocumentTemplates::text(DocumentTemplateCatalog::AGREEMENT), $values), [
+        $blocks = DocumentTemplates::blocks(DocumentTemplates::text(DocumentTemplateCatalog::AGREEMENT), $values);
+        $meta = [
             'title' => $label.' – '.$values['gemeinde'],
             'sender' => $values['schule'],
             'footer' => $label.' '.$values['gemeinde'].', '.$values['datum'],
             'draft' => $draft,
             'parties' => [['name' => $values['schule']], ['name' => $values['gemeinde']]],
-        ]);
+            'logo' => DocumentLogo::current(),
+        ];
+
+        return $format === 'docx' ? $this->docx->render($blocks, $meta) : $this->pdf->render($blocks, $meta);
     }
 }

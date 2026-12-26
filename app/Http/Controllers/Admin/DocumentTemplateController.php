@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
+use App\Documents\Letters;
 use App\Documents\MunicipalityAgreement;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
@@ -13,6 +14,7 @@ use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -21,8 +23,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Mail - Kommunikation › Dokumente (#585, AD46): Text der Dokumentvorlagen bearbeiten, Vorschau als PDF mit
- * erfundener Gemeinde. Recht `settings.write`; Ändern mit frischem zweitem Faktor (Route), im Sicherheitsprotokoll nur
+ * Administration › Mail - Kommunikation › Dokumente (#585, #579, AD46): Text der Dokumentvorlagen bearbeiten, Vorschau des
+ * ungespeicherten Texts und als PDF, beides mit erfundenen Werten. Recht `settings.write`; Ändern mit frischem zweitem Faktor (Route), im Sicherheitsprotokoll nur
  * der Schlüssel (wie Mail-Vorlagen, Auflage 553).
  */
 class DocumentTemplateController extends Controller
@@ -48,6 +50,7 @@ class DocumentTemplateController extends Controller
     {
         $template = DocumentTemplateCatalog::get($key) ?? abort(404);
         $school = MailTemplates::schoolValues();
+        $letter = ! $template['signatures'];
 
         return Inertia::render('admin/mail/dokument', [
             'template' => [
@@ -59,13 +62,15 @@ class DocumentTemplateController extends Controller
                 'customized' => $this->customized($settings, $key),
                 'max_body' => DocumentTemplates::MAX_BODY,
                 'open' => DocumentTemplates::openPoints(DocumentTemplates::text($key)),
+                'letter' => $letter,
             ],
-            'placeholders' => array_map(function (string $name) use ($school): array {
-                [$label, $example] = DocumentTemplateCatalog::describe($name);
+            'placeholders' => array_map(function (string $name) use ($school, $letter): array {
+                [$label, $example] = DocumentTemplateCatalog::describe($name, $letter);
 
                 return [
                     'name' => $name, 'label' => $label, 'example' => ($school[$name] ?? '') !== '' ? $school[$name] : $example,
-                    'required' => $name === DocumentTemplateCatalog::SIGNATURES, 'bodyOnly' => false,
+                    'required' => ! $letter && $name === DocumentTemplateCatalog::SIGNATURES, 'bodyOnly' => false,
+                    'group' => DocumentTemplateCatalog::group($name, $letter),
                 ];
             }, DocumentTemplateCatalog::placeholders($key)),
             'step_up_fresh' => TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10))),
@@ -75,7 +80,7 @@ class DocumentTemplateController extends Controller
 
     public function update(Request $request, Settings $settings, string $key): RedirectResponse
     {
-        DocumentTemplateCatalog::get($key) ?? abort(404);
+        $template = DocumentTemplateCatalog::get($key) ?? abort(404);
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
         $unknown = MailTemplates::unknown($body, DocumentTemplateCatalog::placeholders($key));
         $signatures = '{'.DocumentTemplateCatalog::SIGNATURES.'}';
@@ -85,7 +90,7 @@ class DocumentTemplateController extends Controller
             $unknown !== [] => 'Unbekannte Platzhalter: '.implode(', ', array_map(fn (string $name): string => '{'.$name.'}', $unknown)).'.',
             DocumentTemplates::looseBraces($body) => 'Geschweifte Klammern gelten nur für Platzhalter aus der Liste, klein geschrieben.',
             DocumentTemplates::looseBrackets($body) => 'Eckige Klammern gelten nur für offene Punkte in der Form «[OFFEN: …]», jeweils mit Schlussklammer.',
-            substr_count($body, $signatures) > 1 || (str_contains($body, $signatures) && preg_match('/^[ \t]*'.preg_quote($signatures, '/').'[ \t]*$/m', $body) !== 1) => $signatures.' darf nur einmal vorkommen und muss allein auf einer Zeile stehen.',
+            $template['signatures'] && (substr_count($body, $signatures) > 1 || (str_contains($body, $signatures) && preg_match('/^[ \t]*'.preg_quote($signatures, '/').'[ \t]*$/m', $body) !== 1)) => $signatures.' darf nur einmal vorkommen und muss allein auf einer Zeile stehen.',
             default => null,
         };
         if ($error !== null) {
@@ -100,12 +105,24 @@ class DocumentTemplateController extends Controller
         return redirect()->route('admin.mail.dokument', ['key' => $key])->with('status', $changed === [] ? 'Keine Änderung.' : 'Vorlage gespeichert.');
     }
 
-    /** Vorschau der gespeicherten Fassung; heute gibt es nur die Vereinbarung. */
-    public function preview(MunicipalityAgreement $agreement, string $key): HttpResponse
+    /**
+     * Vorschau des ungespeicherten Texts als Blöcke mit erfundenen Werten; die Oberfläche setzt daraus nur Text, nie HTML.
+     */
+    public function draft(Request $request, string $key): JsonResponse
     {
-        abort_unless($key === DocumentTemplateCatalog::AGREEMENT, 404);
+        $template = DocumentTemplateCatalog::get($key) ?? abort(404);
+        $body = mb_substr((string) $request->input('body', ''), 0, DocumentTemplates::MAX_BODY);
 
-        return response($agreement->example(), 200, [
+        return response()->json(['blocks' => DocumentTemplates::blocks($body, DocumentTemplates::exampleValues($key), $template['signatures'])])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Vorschau der gespeicherten Fassung als PDF. */
+    public function preview(MunicipalityAgreement $agreement, Letters $letters, string $key): HttpResponse
+    {
+        DocumentTemplateCatalog::get($key) ?? abort(404);
+
+        return response($key === DocumentTemplateCatalog::AGREEMENT ? $agreement->example() : $letters->example($key), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="vorschau.pdf"',
             'Cache-Control' => 'no-store, private',

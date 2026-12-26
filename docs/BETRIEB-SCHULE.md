@@ -304,6 +304,12 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Personen Administration und Technik, Mailserver. Erst dann lässt sie sich eröffnen. Der Punkt «Mailserver» verlangt die
    Standard-Verbindung aus Ziffer 6, also `EDUKSX_MAIL_ENVIRONMENT=false`: Ein fest über die Server-Einstellung vorgegebener
    Versand hat keine Testmail und lässt sich in Produktion nicht bestätigen.
+10. **Briefe der Einschulung** (#579): unter Mail - Kommunikation › Dokumente die drei Vorlagen anpassen und die offenen Punkte ausfüllen
+    (Auflage 1583). Herunterladen unter «Übertritt › Briefe» als Word (selbst versenden) oder PDF. Die Ferien kommen aus der Einstellung
+    «Ferien der Schule» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
+    berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus den Angaben der Schule (freiwillig). Die Verantwortlichen für
+    Administration und Technik kommen aus «Planung bestätigen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den
+    Vermerk «ENTWURF».
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 

@@ -129,12 +129,33 @@ final class MailTemplates
     }
 
     /**
-     * Text: fehlende Pflicht-Platzhalter am Schluss anfügen (die Signatur zuletzt), dann alle Platzhalter ersetzen.
+     * Textfassung: Vorlage mit Pflichtteilen (`compose`), ohne die Sternchen für fett, mit allen Werten.
      *
      * @param  array<string, string>  $values
      * @param  list<string>  $required
      */
     public static function renderBody(string $body, array $values, array $required): string
+    {
+        return self::text(self::compose($body, $required), $values);
+    }
+
+    /**
+     * Textfassung einer bereits zusammengestellten Vorlage.
+     *
+     * @param  array<string, string>  $values
+     */
+    public static function text(string $source, array $values): string
+    {
+        return trim((string) preg_replace("/\n{3,}/", "\n\n", self::replace(MailMarkup::plain($source), $values)));
+    }
+
+    /**
+     * Fehlende Pflicht-Platzhalter anfügen (die Signatur zuletzt); Platzhalter bleiben stehen. Daraus entstehen Text- und
+     * HTML-Fassung.
+     *
+     * @param  list<string>  $required
+     */
+    public static function compose(string $body, array $required): string
     {
         $text = str_replace(["\r\n", "\r"], "\n", $body);
         $missing = array_values(array_filter($required, fn (string $name): bool => ! str_contains($text, '{'.$name.'}')));
@@ -152,7 +173,7 @@ final class MailTemplates
             $text = rtrim($text)."\n\n{signatur}";
         }
 
-        return trim((string) preg_replace("/\n{3,}/", "\n\n", self::replace($text, $values)));
+        return $text;
     }
 
     /**
@@ -174,7 +195,8 @@ final class MailTemplates
      * Betreff und Text einer Vorlage mit Werten.
      *
      * @param  array<string, string>  $values  eigene Werte der Mail (ohne schule, kontakt, signatur)
-     * @return array{subject: string, body: string}
+     * @return array{subject: string, body: string, source: string, values: array<string, string>} `source` und `values` für die
+     *                                                                                             HTML-Fassung (`MailMarkup`)
      */
     public static function render(string $key, string $variant, array $values, ?string $signature = null): array
     {
@@ -182,9 +204,13 @@ final class MailTemplates
         $texts = self::texts($key, $variant);
         $all = self::commonValues($signature) + $values;
 
+        $source = self::compose($texts['body'], $template['required']);
+
         return [
             'subject' => self::renderSubject($texts['subject'], $all),
-            'body' => self::renderBody($texts['body'], $all, $template['required']),
+            'body' => self::text($source, $all),
+            'source' => $source,
+            'values' => $all,
         ];
     }
 

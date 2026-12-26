@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Documents\DocumentDocx;
 use App\Documents\MunicipalityAgreement;
 use App\Http\Controllers\Controller;
 use App\Models\SendingMunicipality;
@@ -16,18 +17,18 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Vereinbarung mit einer Primarschulgemeinde (#585): PDF aus der Vorlage herunterladen oder an die Funktions-E-Mail senden.
+ * Vereinbarung mit einer Primarschulgemeinde (#585): PDF oder Word (#579) aus der Vorlage herunterladen oder an die Funktions-E-Mail senden.
  * Recht `organizations.write` (Route); Versand mit frischem zweitem Faktor, protokolliert nur mit IDs (Auflage 1622).
  */
 class AgreementController extends Controller
 {
     public function __construct(private readonly MunicipalityAgreement $agreement) {}
 
-    public function download(SendingMunicipality $municipality): Response
+    public function download(SendingMunicipality $municipality, string $format): Response
     {
-        return response($this->agreement->bytes($municipality), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.MunicipalityAgreement::filename($municipality).'"',
+        return response($this->agreement->bytes($municipality, $format), 200, [
+            'Content-Type' => $format === 'docx' ? DocumentDocx::MIME : 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.MunicipalityAgreement::filename($municipality, $format).'"',
             'Cache-Control' => 'no-store, private',
         ]);
     }

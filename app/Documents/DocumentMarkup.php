@@ -8,10 +8,12 @@ namespace App\Documents;
  *
  * - `# Titel`, `## Überschrift`
  * - `- Punkt` einer Aufzählung
+ * - `| links | rechts |` Zeile einer zweispaltigen Liste ohne Rahmen (#579), z. B. für Termine; links darf leer sein
  * - `**fett**`
  * - Leerzeile trennt Absätze, ein einfacher Zeilenumbruch bleibt eine neue Zeile
  * - `---` allein: neue Seite
- * - `{unterschriften}` allein: Block mit den Unterschriften (genau einmal; fehlt er, folgt er am Schluss)
+ * - `{unterschriften}` allein: Block mit den Unterschriften (genau einmal; fehlt er, folgt er am Schluss); nur in
+ *   Vorlagen mit Unterschriften (Vereinbarung), in Briefen ist es der gewöhnliche Platzhalter des Termins
  * - `[OFFEN: …]` hebt einen offenen Punkt hervor
  */
 final class DocumentMarkup
@@ -24,6 +26,8 @@ final class DocumentMarkup
 
     public const ITEM = 'item';
 
+    public const ROW = 'row';
+
     public const PAGE_BREAK = 'page_break';
 
     public const SIGNATURES = 'signatures';
@@ -31,18 +35,31 @@ final class DocumentMarkup
     /** Offener Punkt; auch ohne Doppelpunkt oder klein geschrieben, damit keiner durchrutscht. */
     public const OPEN_PATTERN = '/\[OFFEN\b[^\]]*\]/iu';
 
-    /** @return list<array{type: string, runs: list<array{text: string, bold: bool, open: bool}>}> */
-    public static function parse(string $text): array
+    /**
+     * `runs` ist der Text des Blocks, bei einer Zeile (`row`) die linke Spalte; `right` die rechte.
+     *
+     * @return list<array{type: string, runs: list<array{text: string, bold: bool, open: bool}>, right?: list<array{text: string, bold: bool, open: bool}>}>
+     */
+    public static function parse(string $text, bool $signatures = true): array
     {
         $blocks = [];
         $paragraph = [];
         $signed = false;
         foreach (explode("\n", str_replace(["\r\n", "\r"], "\n", $text)) as $line) {
             $line = trim($line);
+            $right = null;
+            if (preg_match('/^\|([^|]*)\|(.*?)\|?$/u', $line, $cells) === 1) {
+                [$line, $right] = [trim($cells[1]), trim($cells[2])];
+                array_push($blocks, ...self::paragraph($paragraph));
+                $paragraph = [];
+                $blocks[] = ['type' => self::ROW, 'runs' => $line === '' ? [] : self::runs($line), 'right' => $right === '' ? [] : self::runs($right)];
+
+                continue;
+            }
             [$type, $content] = match (true) {
                 $line === '' => [null, ''],
                 $line === '---' => [self::PAGE_BREAK, ''],
-                $line === '{'.DocumentTemplateCatalog::SIGNATURES.'}' => [self::SIGNATURES, ''],
+                $signatures && $line === '{'.DocumentTemplateCatalog::SIGNATURES.'}' => [self::SIGNATURES, ''],
                 str_starts_with($line, '## ') => [self::HEADING, substr($line, 3)],
                 str_starts_with($line, '# ') => [self::TITLE, substr($line, 2)],
                 str_starts_with($line, '- ') => [self::ITEM, substr($line, 2)],
@@ -62,7 +79,7 @@ final class DocumentMarkup
             $blocks[] = ['type' => $type, 'runs' => $content === '' ? [] : self::runs(trim($content))];
         }
         array_push($blocks, ...self::paragraph($paragraph));
-        if (! $signed) {
+        if ($signatures && ! $signed) {
             $blocks[] = ['type' => self::SIGNATURES, 'runs' => []];
         }
 

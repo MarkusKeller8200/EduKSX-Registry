@@ -7,8 +7,8 @@ use App\Mail\Templates\TemplatedMail;
 use Illuminate\Mail\Mailable;
 
 /**
- * Einmalcode zur Anmeldung im Elternzugang (#322, EduKSX-Architektur RO21 b, Auflage 7 des privacy-reviewer): reine
- * Text-Mail mit neutralem Betreff, nur Anrede mit dem Vornamen, Code, Gültigkeit und Schutzhinweis. Kein Link, kein Name
+ * Einmalcode zur Anmeldung im Elternzugang (#322, EduKSX-Architektur RO21 b, Auflage 7 des privacy-reviewer):
+ * Mail mit neutralem Betreff, nur Anrede mit dem Vornamen, Code, Gültigkeit und Schutzhinweis. Kein Link, kein Name
  * des Kindes, keine Klasse, keine Schule; der Code steht nie im Betreff (Vorschau). Nur an eine bestätigte Adresse;
  * erzeugt nur durch App\Jobs\SendParentMail, der den Code erst beim Senden bildet.
  */

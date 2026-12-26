@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Einladung zum Anhörungstermin (#203, U45, Datenschutz-Auflage 638) an Schulleitung und Lehrperson der
- * Sekundarschule: reine Text-Mail ohne Link; neutraler Betreff «Gesprächstermin Übertritt» ohne Namen; Kind nur als
+ * Sekundarschule: Mail ohne Link; neutraler Betreff «Gesprächstermin Übertritt» ohne Namen; Kind nur als
  * «Vorname N.», dazu Klasse, Schule, Termin, Ort und Teilnehmende. Weder die Behörde noch das Verfahren werden genannt
  * (keine Wörter «Schulpflege» oder «Rekurs»), keine Abteilung, Elternerklärung oder Elternnamen. Versand über den
  * Auftrag App\Jobs\SendBoardHearingInvitation, der vorher den Zustand prüft. Kein Versand an die Eltern.

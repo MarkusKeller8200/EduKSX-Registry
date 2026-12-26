@@ -77,7 +77,7 @@ final class MunicipalityAgreementTest extends TestCase
         }
         $this->signIn('admin');
         $this->get('/admin/mail/dokumente')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('admin/mail/dokumente')->has('documents', 1)->where('documents.0.customized', false));
+            ->component('admin/mail/dokumente')->has('documents', 4)->where('documents.0.customized', false));
         $this->get(self::TEMPLATE)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('admin/mail/dokument')->where('step_up_fresh', true));
         $this->get('/admin/mail/dokumente/gibt-es-nicht')->assertNotFound();
         $this->get('/admin/mail/zweiter-faktor?zurueck=dokumente&vorlage=vereinbarung-primar')->assertRedirect(self::TEMPLATE);
@@ -151,6 +151,7 @@ final class MunicipalityAgreementTest extends TestCase
         $this->signIn('reader');
         $this->post($url, ['email' => $municipality->contact_email])->assertForbidden();
         $this->get('/verwaltung/schulen/'.$municipality->id.'/vereinbarung.pdf')->assertForbidden();
+        $this->get('/verwaltung/schulen/'.$municipality->id.'/vereinbarung.docx')->assertForbidden();
 
         $this->signIn('secretariat');
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);

@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Einladung der Eltern zum Zweitgespräch per E-Mail (#230, Auflagen 724–727): nur mit eingeschalteter Elternmail
- * (`registry.parent_mail.enabled`, wie Z6, erst nach den Mail-Auflagen 286/287/558). Reine Text-Mail ohne Link, ohne
+ * (`registry.parent_mail.enabled`, wie Z6, erst nach den Mail-Auflagen 286/287/558). Mail ohne Link, ohne
  * Namen des Kindes, ohne Abteilung oder Elternerklärung: nur Termin, Ort und Kontakt der Schule.
  */
 final class SecondTalkInvitationMail extends Mailable

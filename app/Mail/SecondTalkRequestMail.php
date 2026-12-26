@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Mitteilung über eine neue Anfrage für ein Zweitgespräch (#229, Auflage 719) an die zuständige Schulleitung bzw. die
- * Verwaltung Sek: reine Text-Mail ohne Personendaten (kein Kind, keine Klasse, keine Nachricht), mit Link auf die
+ * Verwaltung Sek: Mail ohne Personendaten (kein Kind, keine Klasse, keine Nachricht), mit Link auf die
  * Übersicht der Anfragen. Der Link führt auf eine Seite mit Anmeldung, er ist kein Zugangslink.
  */
 final class SecondTalkRequestMail extends Mailable

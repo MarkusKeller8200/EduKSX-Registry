@@ -23,7 +23,7 @@ type DocumentRow = {
     open: number;
 };
 
-/** Administration › Mail - Kommunikation › Dokumente (#585): Vorlagen, aus denen Registry PDF-Dokumente erzeugt. */
+/** Administration › Mail - Kommunikation › Dokumente (#585, #579): Vorlagen, aus denen Registry Word und PDF erzeugt. */
 export default function DocumentTemplatesIndex({
     documents,
 }: {
@@ -33,8 +33,8 @@ export default function DocumentTemplatesIndex({
         <AdministrationLayout>
             <Head title="Administration – Dokumente" />
             <PageBand title="Mail - Kommunikation">
-                Vorlagen für Dokumente, die Registry als PDF erzeugt.
-                Platzhalter wie {'{schule}'} füllt Registry mit den
+                Vorlagen für Briefe und Dokumente, die Registry als Word und PDF
+                erzeugt. Platzhalter wie {'{schule}'} füllt Registry mit den
                 gespeicherten Angaben.
             </PageBand>
             <MailTabs />

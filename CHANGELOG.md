@@ -22,6 +22,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **HTML-Mails (#579):** Alle Mails aus Vorlagen gehen neu als Text und HTML mit dem Logo der Schule (eingebettet) oder ihrem Namen. In den
+  Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
+  die HTML-Fassung. Auflagen 1586–1588.
+- **Vorlagen-Designer und Briefe (#579):** Unter «Übertritt › Briefe» gibt es je Einschulung die Vorinformation an die Schulverwaltungen
+  Primar, die Vorinformation an die Klassenlehrpersonen und den Terminplan als Word (zum selbst Versenden) oder PDF, mit Terminen, Ferien,
+  Logo und den verantwortlichen Personen aus «Planung bestätigen» (#571). Die Vorlagen lassen sich unter «Mail - Kommunikation › Dokumente» bearbeiten: durchsuchbare Legende aller Platzhalter, Knöpfe für Titel,
+  Überschrift, Fett, Aufzählung und Terminzeile, Vorschau des ungespeicherten Texts. Die Vereinbarung gibt es neu auch als Word; PDF und Word
+  tragen das Logo der Schule. Neue freiwillige Einstellung «Adresse der Demo». Keine Migration. **Vor dem ersten Versand:** offene Punkte in
+  den Vorlagen klären. Auflagen 1581–1585.
 - **Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen von Hand (#596):** Auf der Seite der Schulgemeinde erfasst und ändert die
   Sekundarschule Schulhäuser mit Anschrift und je Einschulung Klassen, Klassenlehrpersonen und freiwillig Schulleitungen, auch ohne Einladung der
   Primarschule. Der Import legt Fehlendes weiter selbst an. Schulleitungen erhalten keinen Zugang und keine Mail; sie werden drei Monate nach
@@ -47,7 +56,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
-  der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
+  der gedruckten Terminliste, in Dokumenten und Mails (#579), die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
   `gd`; neue Tabelle, Migration beim Update.
 - **Terminplan: Übertrittsgespräche, Entscheid bei Uneinigkeit, Umstufungstermin (#580):** Freiwillige Termine mit Vorgabe: Übertrittsgespräche
   03.03. bis 24.03. (ein Zeitraum, «bis» nicht vor «von»), Entscheid der Behörde bei Uneinigkeit bis 30.06. (nur Verwaltung Sek) und erster

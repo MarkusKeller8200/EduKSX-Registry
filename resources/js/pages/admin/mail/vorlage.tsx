@@ -1,17 +1,21 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Alert, Badge, Button, Field, Input, Textarea, cn } from '@eduksx/ui';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import MailPlaceholders, {
     textarea,
     insertAt,
-    renderExample,
     unknownTokens,
 } from '@/components/mail-placeholders';
 import type { Placeholder } from '@/components/mail-placeholders';
 import { StepUpAlert } from '@/components/mail-step-up';
 import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
+import TemplateBlocks, {
+    useTemplatePreview,
+} from '@/components/template-preview';
+import type { Block } from '@/components/template-preview';
+import TemplateTools from '@/components/template-tools';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import { SaveButton } from '@/components/save-button';
@@ -44,8 +48,8 @@ type Template = {
 
 /**
  * Administration › Mail - Kommunikation › Vorlage (#315): Betreff und Text einer Mail bearbeiten. Die Platzhalter
- * stehen daneben und lassen sich an der Schreibmarke einfügen; die Vorschau zeigt die Mail mit Beispielwerten und
- * angefügten Pflichtteilen. Unbekannte Platzhalter sperren das Speichern; der Server prüft alles noch einmal.
+ * stehen daneben und lassen sich an der Schreibmarke einfügen; die Vorschau zeigt die HTML-Fassung mit Beispielwerten
+ * und angefügten Pflichtteilen (#579). Unbekannte Platzhalter sperren das Speichern; der Server prüft alles noch einmal.
  */
 export default function MailTemplateEdit({
     template,
@@ -75,16 +79,9 @@ export default function MailTemplateEdit({
         }
     };
 
-    const preview = useMemo(
-        () => ({
-            subject: renderExample(
-                form.data.subject,
-                placeholders.filter((p) => !p.bodyOnly),
-                false,
-            ),
-            body: renderExample(form.data.body, placeholders, true),
-        }),
-        [form.data, placeholders],
+    const preview = useTemplatePreview<{ subject: string; blocks: Block[] }>(
+        `${base}/${template.variant.key}/vorschau`,
+        form.data,
     );
     const unknownSubject = unknownTokens(
         form.data.subject,
@@ -127,7 +124,7 @@ export default function MailTemplateEdit({
                                 })
                             }
                         >
-                            Vorgabe einsetzen
+                            Vorlage zurücksetzen
                         </Button>
                         <SaveButton
                             changed={form.isDirty}
@@ -225,10 +222,17 @@ export default function MailTemplateEdit({
                                     }
                                 />
                             </Field>
+                            <TemplateTools
+                                fieldId={BODY_ID}
+                                value={form.data.body}
+                                tools={['bold', 'item']}
+                                disabled={!step_up_fresh}
+                                onChange={(v) => form.setData('body', v)}
+                            />
                             <Field
                                 label="Text"
                                 id={BODY_ID}
-                                hint={`${form.data.body.length} von ${template.max_body} Zeichen. Nur Text, keine Formatierung.`}
+                                hint={`${form.data.body.length} von ${template.max_body} Zeichen. Nur **fett** und «- » Aufzählung; die Textfassung bleibt ohne Sternchen.`}
                                 error={form.errors.body}
                             >
                                 <Textarea
@@ -285,8 +289,10 @@ export default function MailTemplateEdit({
                     title="Vorschau"
                     description={
                         <p>
-                            So sieht die Mail mit Beispielwerten aus. Die
-                            Vorschau verschickt nichts.
+                            So sieht die Mail mit Beispielwerten aus, im
+                            Mailprogramm mit dem Logo der Schule. Zusätzlich
+                            geht immer die Textfassung mit. Die Vorschau
+                            verschickt nichts.
                         </p>
                     }
                     panel={false}
@@ -302,11 +308,17 @@ export default function MailTemplateEdit({
                             <dd>{template.recipients}</dd>
                             <dt className="text-muted-foreground">Betreff</dt>
                             <dd className="font-medium wrap-anywhere">
-                                {preview.subject}
+                                {preview?.subject}
                             </dd>
                         </dl>
-                        <div className="px-4 py-4 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap sm:px-5">
-                            {preview.body}
+                        <div className="px-4 py-4 sm:px-5">
+                            {preview ? (
+                                <TemplateBlocks blocks={preview.blocks} />
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Wird geladen …
+                                </p>
+                            )}
                         </div>
                     </article>
                 </PageSection>

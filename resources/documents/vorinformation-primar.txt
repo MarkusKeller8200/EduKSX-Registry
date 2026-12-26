@@ -1,0 +1,38 @@
+Schulverwaltungen der Primarschulen in den Kreisgemeinden der {schule}
+Kopie: Schulleitungen der Primarschulen
+
+{ort}, im {vorinformation_monat}
+
+## Übertritt {schuljahr} – Vorinformation: Klassenlisten der 6. Klassen bis {datenlieferung_lang}
+
+Liebe Kolleginnen und Kollegen
+
+Den Übertritt in die Sekundarschule für das Schuljahr {schuljahr} führen wir digital durch, mit der Plattform EduKSX-Registry «Übertritt Sekundarschule». Grundlage dafür sind die Klassenlisten der 6. Klassen, die Sie uns jedes Jahr liefern. Ihre Daten füllen direkt die Formulare der Lehrpersonen vor. Damit Sie frühzeitig planen können, informieren wir Sie schon jetzt über die wichtigsten Eckdaten.
+
+## Ablauf und Termine
+
+- Bis {vorlage_versand_tag} erhalten Sie von uns per E-Mail den Link zur Plattform. Dort laden Sie die Excel-Vorlage mit einer kurzen Anleitung herunter.
+- Bis {datenlieferung_tag} laden Sie die ausgefüllte Liste aller 6. Klassen Ihrer Gemeinde im Portal sicher hoch.
+
+Die Frist ist bewusst früh angesetzt. Wir brauchen die Zeit, um die Listen zu prüfen und den Lehrpersonen ihre Zugänge noch vor den Sportferien ({sportferien_lang}) zu schicken. Die Lehrpersonen geben die Übertrittsempfehlung bereits bis {empfehlung_lang} ab.
+
+## Welche Angaben wir brauchen
+
+- Kinder der 6. Klassen
+- Klassenlehrpersonen mit ihrer E-Mail-Adresse der Schule
+- beide Erziehungsberechtigten, je mit eigener E-Mail-Adresse
+
+Besonders wichtig sind vollständige und korrekte E-Mail-Adressen. Elektronische Mitteilungen gehen an beide Elternteile [OFFEN: Rechtsgrundlage für diese Vorgabe nennen]. Wir brauchen deshalb die E-Mail-Adressen beider Erziehungsberechtigten. Die Lehrpersonen erhalten ihren Zugang per E-Mail, die Eltern den Link für die Unterschrift.
+
+Gibt es beim Hochladen Probleme, können Sie uns die Liste alternativ über einen sicheren Kanal zustellen; wir lesen sie dann für Sie ein. **Bitte senden Sie keine Klassenlisten per E-Mail.** Zu- und Wegzüge oder Wechsel der Klassenlehrperson nach dem {datenlieferung_lang} melden Sie uns bitte umgehend.
+
+Die Lehrpersonen der 6. Klassen erhalten ebenfalls eine Vorinformation. Für Fragen sind wir gerne für Sie da.
+
+Herzlichen Dank für Ihre Unterstützung. Wir wünschen Ihnen schöne und erholsame Feiertage und einen guten Start ins neue Jahr.
+
+Freundliche Grüsse
+{kontaktstelle} {schule}
+{kontakt_administration_funktion}
+
+{kontakt_administration_name}
+{kontakt_administration_email}, {kontakt_administration_telefon}

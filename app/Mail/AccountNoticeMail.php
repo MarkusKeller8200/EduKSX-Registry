@@ -70,14 +70,16 @@ final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, Sho
     /**
      * Das Ende einer Frist steht immer in der Mitteilung, auch wenn die Schule den Text geändert hat (GR11, Auflage 1473).
      *
-     * @return array{subject: string, body: string}
+     * @return array{subject: string, body: string, source: string, values: array<string, string>}
      */
     protected function rendered(): array
     {
         $mail = $this->fromTemplate();
         $due = $this->dueOn ?? null;   // vor diesem Update eingereiht: ohne Wert
         if ($due !== null && ! str_contains($mail['body'], $due)) {
-            $mail['body'] .= "\n\nMelden Sie sich bis {$due} mit EduKSX-Ident und einer Funktion der Schulverwaltung in der Registry an. Sonst wird das Konto danach wieder gesperrt.";
+            $sentence = "\n\nMelden Sie sich bis {$due} mit EduKSX-Ident und einer Funktion der Schulverwaltung in der Registry an. Sonst wird das Konto danach wieder gesperrt.";
+            $mail['body'] .= $sentence;
+            $mail['source'] .= $sentence;
         }
 
         return $mail;

@@ -53,6 +53,22 @@ final class DocumentTemplates
         return $text !== '' ? $text : $template['body'];
     }
 
+    /**
+     * Erfundene Werte für die Vorschau in der Administration; die Angaben der Schule gelten, soweit erfasst.
+     *
+     * @return array<string, string>
+     */
+    public static function exampleValues(string $key): array
+    {
+        $letter = ! (DocumentTemplateCatalog::get($key)['signatures'] ?? true);
+        $values = [];
+        foreach (DocumentTemplateCatalog::placeholders($key) as $name) {
+            $values[$name] = DocumentTemplateCatalog::describe($name, $letter)[1];
+        }
+
+        return array_filter(MailTemplates::schoolValues(), fn (string $value): bool => $value !== '') + $values;
+    }
+
     /** @return list<string> Texte der offenen Punkte, ohne «[OFFEN: …]» */
     public static function openPoints(string $text): array
     {
@@ -80,13 +96,14 @@ final class DocumentTemplates
      * Im Text verwendete Platzhalter ohne Wert.
      *
      * @param  array<string, string>  $values
+     * @param  bool  $signatures  Vorlage mit Unterschriften: {unterschriften} ist dann ein Block, kein Wert
      * @return list<string>
      */
-    public static function missing(string $text, array $values): array
+    public static function missing(string $text, array $values, bool $signatures = true): array
     {
         preg_match_all(MailTemplates::TOKEN_PATTERN, $text, $matches);
 
-        return array_values(array_filter(array_unique($matches[1]), fn (string $name): bool => $name !== DocumentTemplateCatalog::SIGNATURES && trim($values[$name] ?? '') === ''));
+        return array_values(array_filter(array_unique($matches[1]), fn (string $name): bool => (! $signatures || $name !== DocumentTemplateCatalog::SIGNATURES) && trim($values[$name] ?? '') === ''));
     }
 
     /**
@@ -94,18 +111,22 @@ final class DocumentTemplates
      * Auszeichnung. Leere Werte erscheinen als «[fehlt: …]».
      *
      * @param  array<string, string>  $values
-     * @return list<array{type: string, runs: list<array{text: string, bold: bool, open: bool}>}>
+     * @return list<array{type: string, runs: list<array{text: string, bold: bool, open: bool}>, right?: list<array{text: string, bold: bool, open: bool}>}>
      */
-    public static function blocks(string $text, array $values): array
+    public static function blocks(string $text, array $values, bool $signatures = true): array
     {
-        foreach (self::missing($text, $values) as $name) {
-            $values[$name] = '[fehlt: '.DocumentTemplateCatalog::describe($name)[0].']';
+        foreach (self::missing($text, $values, $signatures) as $name) {
+            $values[$name] = '[fehlt: '.DocumentTemplateCatalog::describe($name, ! $signatures)[0].']';
         }
+        $fill = fn (array $runs): array => array_values(array_map(fn (array $run): array => ['text' => MailTemplates::replace($run['text'], $values), 'bold' => $run['bold'], 'open' => $run['open']], $runs));
 
-        return array_map(function (array $block) use ($values): array {
-            $block['runs'] = array_map(fn (array $run): array => ['text' => MailTemplates::replace($run['text'], $values)] + $run, $block['runs']);
+        return array_map(function (array $block) use ($fill): array {
+            $block['runs'] = $fill($block['runs']);
+            if (isset($block['right'])) {
+                $block['right'] = $fill($block['right']);
+            }
 
             return $block;
-        }, DocumentMarkup::parse($text));
+        }, DocumentMarkup::parse($text, $signatures));
     }
 }

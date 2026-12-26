@@ -23,7 +23,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279): umgesetzt, nur noch abhaken | Im Test |
 | Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Im Test |
 | Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. Mit 0.7.0 entfernen: `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` | Im Test |
-| Benutzerverwaltung über den Core (#532) | Offen |
+| Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; zuerst E1 (Vergleich der Rechte) im Architektur-Repository klären | Offen |
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |
 

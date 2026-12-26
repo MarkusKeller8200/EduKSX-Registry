@@ -2,7 +2,6 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     Badge,
-    Button,
     buttonClasses,
     NativeSelect,
     Table,
@@ -21,6 +20,7 @@ import {
     TablePanel,
 } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
+import { SaveButton } from '@/components/save-button';
 
 type School = {
     id: string;
@@ -84,9 +84,10 @@ export default function SchoolHouseRules({ round, schools, houses }: Props) {
                             </Link>
                         ) : null}
                         {!closed ? (
-                            <Button
+                            <SaveButton
+                                changed={changed}
                                 loading={form.processing}
-                                disabled={!changed}
+
                                 onClick={() =>
                                     form.put(
                                         `/verwaltung/einschulungen/${round.id}/schulhaus-regeln`,
@@ -95,7 +96,7 @@ export default function SchoolHouseRules({ round, schools, houses }: Props) {
                                 }
                             >
                                 Speichern
-                            </Button>
+                            </SaveButton>
                         ) : null}
                     </>
                 }

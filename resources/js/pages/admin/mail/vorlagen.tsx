@@ -25,6 +25,7 @@ import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
+import { SaveButton } from '@/components/save-button';
 
 const SIGNATURE_ID = 'signatur-sek';
 
@@ -265,13 +266,14 @@ function SignatureSection({
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             disabled={!editable || unknown.length > 0}
                             loading={form.processing}
                         >
                             Signatur speichern
-                        </Button>
+                        </SaveButton>
                         <Button
                             variant="outline"
                             disabled={!editable}

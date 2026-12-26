@@ -6,7 +6,6 @@ import {
     Button,
     ErrorSummary,
     Field,
-    FormActions,
     Input,
     NativeSelect,
 } from '@eduksx/ui';
@@ -14,6 +13,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
+import { FormActions } from '@/components/form-actions';
 
 type StudentField =
     | 'family_name'
@@ -494,7 +494,6 @@ export default function PrimaryStudent({
                 </PageSection>
 
                 <FormActions
-                    sticky
                     saving={form.processing}
                     dirty={form.isDirty}
                     onCancel={() => router.visit(`${base}/kinder`)}

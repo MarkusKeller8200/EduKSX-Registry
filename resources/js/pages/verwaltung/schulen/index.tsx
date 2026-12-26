@@ -235,7 +235,8 @@ export default function PrimaryOffices({
                 actions={
                     <Button
                         onClick={() => {
-                            create.reset();
+                            // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
+                            create.setData({ name: '' });
                             create.clearErrors();
                             setCreating(true);
                         }}

@@ -52,5 +52,7 @@
         {{-- Banner «Neue Version verfügbar» ganz oben, eigener React-Baum (resources/js/new-version.tsx) --}}
         <div id="neue-version"></div>
         <x-inertia::app />
+        {{-- Erneute Bestätigung über der Seite (#584), eigener React-Baum (resources/js/step-up.tsx) --}}
+        <div id="bestaetigung"></div>
     </body>
 </html>

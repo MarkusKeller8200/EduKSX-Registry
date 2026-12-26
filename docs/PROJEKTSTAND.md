@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Erneute Bestätigung als Fenster über der Seite, Eingaben bleiben stehen (#584, Auflagen 1600, 1601). Umfang und Frist der Abfrage unverändert. Keine Migration, Manifest unverändert. Mit echtem EduKSX-Ident nicht erprobt (#539). Status: Im Test.
+>
 > 2026-12-26: Eigene Rollen und Rechte ansehen (#530, Auflage 1562): Seite `/konto/rechte` im Personenmenü, im neuen Rollenmodell aus dem Core. Keine Migration, Manifest unverändert; Rollen, die man nicht hat, folgen mit EduKSX-Ident auf Core 0.13.0. Status: Im Test.
 >
 > 2026-12-26: Notfallkonten über `eduksx/core` (#531, Auflage 1563): Befehl `eduksx:notfallkonto`, Protokoll `breakglass.*`, feste Meldung des Core. Bestehende Konten gelten weiter, keine Migration. Status: Im Test.

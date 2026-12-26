@@ -12,8 +12,10 @@ use App\Transition\Access\OneTimeCodes;
 use App\Transition\Access\TransitionSession;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -80,29 +82,39 @@ class AccessController extends Controller
         ]);
     }
 
-    public function sendCode(Request $request, OneTimeCodes $codes): RedirectResponse
+    public function sendCode(Request $request, OneTimeCodes $codes): RedirectResponse|JsonResponse
     {
         $link = $this->currentOrPending($request);
-        if ($link === null) {
-            return redirect('/uebertritt')->with('status', self::INVALID);
+        if (self::windowTooLate($request)) {
+            return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
-        $result = $codes->send($link);
-
-        return match ($result) {
-            OneTimeCodes::TOO_SOON => back()->withErrors(['code' => 'Ein Code ist schon unterwegs. Bitte warten Sie eine Minute, bevor Sie einen neuen anfordern.']),
-            OneTimeCodes::DAILY_LIMIT => back()->withErrors(['code' => 'Heute wurden zu viele Codes angefordert. Bitte versuchen Sie es morgen wieder oder melden Sie sich bei der Verwaltung.']),
-            default => back()->with('status', 'Der Code ist an Ihre E-Mail-Adresse unterwegs.'),
+        if ($link === null) {
+            return self::ended($request, self::INVALID);
+        }
+        $problem = match ($codes->send($link)) {
+            OneTimeCodes::TOO_SOON => 'Ein Code ist schon unterwegs. Bitte warten Sie eine Minute, bevor Sie einen neuen anfordern.',
+            OneTimeCodes::DAILY_LIMIT => 'Heute wurden zu viele Codes angefordert. Bitte versuchen Sie es morgen wieder oder melden Sie sich bei der Verwaltung.',
+            default => null,
         };
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['code' => $problem]);
+        }
+        $sent = 'Der Code ist an Ihre E-Mail-Adresse unterwegs.';
+
+        return self::inWindow($request) ? response()->json(['message' => $sent]) : back()->with('status', $sent);
     }
 
-    public function verify(Request $request, OneTimeCodes $codes): RedirectResponse
+    public function verify(Request $request, OneTimeCodes $codes): RedirectResponse|JsonResponse|HttpResponse
     {
         $this->limit($request, 'verify', 10);
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $stepUp = TransitionSession::data($request) !== null;
         $link = $this->currentOrPending($request);
+        if (self::windowTooLate($request)) {
+            return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
+        }
         if ($link === null) {
-            return redirect('/uebertritt')->with('status', self::INVALID);
+            return self::ended($request, self::INVALID);
         }
         // nur für den Zugang, den der Testmodus geöffnet hat
         $tester = $request->session()->get(TestMode::SESSION_TRANSITION) === $link->id ? TestMode::tester($request) : null;
@@ -113,13 +125,16 @@ class AccessController extends Controller
         if ($result === OneTimeCodes::LOCKED) {
             TransitionSession::end($request);
 
-            return redirect('/uebertritt')->with('status', 'Zu viele falsche Codes. Der Zugang ist gesperrt. Bitte melden Sie sich bei der Verwaltung der Sekundarschule.');
+            return self::ended($request, 'Zu viele falsche Codes. Der Zugang ist gesperrt. Bitte melden Sie sich bei der Verwaltung der Sekundarschule.');
         }
         if ($result !== OneTimeCodes::OK) {
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Ziffern oder fordern Sie einen neuen Code an.']);
         }
         if ($stepUp) {
             TransitionSession::refreshCode($request);
+            if (self::inWindow($request)) {
+                return response()->noContent();
+            }
 
             return redirect()->intended('/uebertritt/klasse');
         }
@@ -142,6 +157,30 @@ class AccessController extends Controller
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
 
         return mb_substr($local, 0, 1).'…@'.$domain;
+    }
+
+    /** Aus dem Fenster über der Rückseite (#584): Antwort als JSON, die Seite mit den Eingaben bleibt stehen. */
+    private static function inWindow(Request $request): bool
+    {
+        return $request->expectsJson() && ! $request->header('X-Inertia');
+    }
+
+    /** Fenster über der Rückseite: nach Leerlauf oder Höchstdauer hilft kein Code mehr, nur die neue Anmeldung (Auflage 1601). */
+    private static function windowTooLate(Request $request): bool
+    {
+        return self::inWindow($request) && (TransitionSession::expired($request) || TransitionSession::specialNeedsSessionExpired($request));
+    }
+
+    /** Der Zugang gilt nicht mehr: zur Startseite; aus dem Fenster führt der Browser dorthin und zeigt dort die Meldung. */
+    private static function ended(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        if (! self::inWindow($request)) {
+            return redirect('/uebertritt')->with('status', $message);
+        }
+        TransitionSession::end($request);
+        $request->session()->flash('status', $message);
+
+        return response()->json(['message' => $message], 401);
     }
 
     private function currentOrPending(Request $request): ?AccessLink

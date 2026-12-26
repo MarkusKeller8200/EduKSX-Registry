@@ -299,12 +299,16 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 8. **Vereinbarung mit den Primarschulgemeinden** (#585): unter Mail - Kommunikation › Dokumente die offenen Punkte im Text ausfüllen und
    ihn prüfen lassen (Auflage 1624). Danach je Schulgemeinde unter Übertritt › Schulgemeinde herunterladen oder an die Funktions-E-Mail senden; dafür
    braucht es Strasse, PLZ und Ort der Schulgemeinde. Unterzeichnen, bevor echte Daten fliessen (Auflage 257).
-9. **Briefe der Einschulung** (#579): unter Mail - Kommunikation › Dokumente die drei Vorlagen anpassen und die offenen Punkte ausfüllen
-   (Auflage 1583). Herunterladen unter «Übertritt › Briefe» als Word (selbst versenden) oder PDF. Die Ferien kommen aus der Einstellung
-   «Ferien der Schule» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
-   berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus den Angaben der Schule (freiwillig). Solange Angaben fehlen, trägt
-   der Brief den Vermerk «ENTWURF»; die Verantwortlichen für Administration und Technik folgen mit #571 und lassen sich bis dahin im Text
-   oder in Word von Hand ersetzen.
+9. **Planung bestätigen** (je Einschulung, zuoberst auf ihrer Seite): Terminplan, Modell der Sekundarstufe, verantwortliche
+   Personen Administration und Technik, Mailserver. Erst dann lässt sie sich eröffnen. Der Punkt «Mailserver» verlangt die
+   Standard-Verbindung aus Ziffer 6, also `EDUKSX_MAIL_ENVIRONMENT=false`: Ein fest über die Server-Einstellung vorgegebener
+   Versand hat keine Testmail und lässt sich in Produktion nicht bestätigen.
+10. **Briefe der Einschulung** (#579): unter Mail - Kommunikation › Dokumente die drei Vorlagen anpassen und die offenen Punkte ausfüllen
+    (Auflage 1583). Herunterladen unter «Übertritt › Briefe» als Word (selbst versenden) oder PDF. Die Ferien kommen aus der Einstellung
+    «Ferien der Schule» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
+    berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus den Angaben der Schule (freiwillig). Die Verantwortlichen für
+    Administration und Technik kommen aus «Planung bestätigen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den
+    Vermerk «ENTWURF».
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 

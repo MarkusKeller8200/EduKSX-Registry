@@ -730,6 +730,26 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   `organizations.write`) weiterhin `transition_rounds.read`. Rollen ohne diese Rechte (z. B. `reader`, `school_head`)
   sehen beides nicht mehr; der Ablauf zeigt ihnen den Stand als Zahlen.
 
+## Planung bestätigen vor dem Eröffnen (#571)
+
+- Fünf Punkte je Einschulung (`PlanningChecklist`): Terminplan, Modell der Sekundarstufe, verantwortliche Person Administration,
+  verantwortliche Person Technik, Mailserver. Eröffnen verlangt alle fünf (Prüfung in `TransitionRoundController::open`).
+  Abschliessen, Wiederöffnen und bereits eröffnete Einschulungen verlangen nichts. Eine vorbereitete Einschulung lässt sich
+  nicht abschliessen, sonst führte «Wieder öffnen» an der Planung vorbei.
+- Gespeichert wird nur die Bestätigung (`transition_planning_confirmations`: Punkt, Konto, Zeit, Prüfwert). Der Stand «offen»,
+  «bestätigt» oder «geändert, bitte neu bestätigen» ergibt sich beim Lesen aus dem Vergleich mit den heutigen Angaben; ab Beginn
+  des Sek-Schuljahres wird nicht mehr verglichen.
+- Terminplan: nötig sind alle Termine und Fristen, die `RoundSchedule::OPTIONAL` nicht nennt; in den Prüfwert gehen das Schuljahr und alle
+  Termine ein, die internen Hinweise nicht. Hinweise zu Wochenende, Ferien und Reihenfolge hindern nicht.
+- Personen: aktive Konten der Verwaltung Sek; gesperrt oder gelöscht ⇒ Punkt wieder offen. «Funktion» (80 Zeichen) und
+  geschäftliches Telefon sind freiwillig und für Briefe an Primarschulen vorgesehen (#579).
+- Mailserver: geprüfte Standard-Verbindung (`MailRouting::activeConnection()`), Testmail wie bisher unter «Mail - Kommunikation».
+  Eine Server-Einstellung aus der Umgebung hat keine Testmail und zählt nicht. «Testmail simulieren» in den Umgebungen `local`,
+  `staging` und `testing` (unabhängig vom Testmodus) und in der Demo, in `production` nie; sendet nichts, ist als «simuliert»
+  gekennzeichnet und zählt ausserhalb dieser Umgebungen nicht.
+- Rechte: Erfassen und Bestätigen `transition_rounds.write`, Eröffnen `transition_rounds.open_close`; Namen und Kontaktangaben nur
+  mit Schreibrecht (Datenschutz 1575–1579).
+
 ## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
 
 - Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht ·

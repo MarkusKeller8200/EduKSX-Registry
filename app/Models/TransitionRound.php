@@ -63,6 +63,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $transfer_talks_to_on Terminplan (#580): Übertrittsgespräche bis
  * @property Carbon|null $board_decision_due_on Terminplan (#580): Entscheid der Behörde bei Uneinigkeit bis
  * @property Carbon|null $first_regrading_on Terminplan (#580): erster Umstufungstermin
+ * @property string|null $administration_contact_id verantwortliche Person Administration (#571)
+ * @property string|null $administration_contact_function
+ * @property string|null $administration_contact_phone
+ * @property string|null $technology_contact_id verantwortliche Person Technik (#571)
+ * @property string|null $technology_contact_function
+ * @property string|null $technology_contact_phone
+ * @property Carbon|null $mail_test_simulated_at simulierte Testmail, zählt nur bei local, staging, testing und in der Demo (#571)
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property Carbon|null $placement_completed_at Abschlussvermerk der Klasseneinteilung (#31, F8)
  * @property string|null $placement_completed_by_id
@@ -91,8 +98,9 @@ class TransitionRound extends Model
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
-    /** Interne Hinweise (#573) erscheinen nie in serialisierten Modellen; Ausgabe nur ausdrücklich mit transition_rounds.write. @var list<string> */
-    protected $hidden = ['schedule_notes'];
+    /** Interne Hinweise (#573) und Angaben zu Personen (#571) erscheinen nie in serialisierten Modellen; Ausgabe nur ausdrücklich mit transition_rounds.write. @var list<string> */
+    protected $hidden = ['schedule_notes', 'administration_contact_id', 'administration_contact_function', 'administration_contact_phone',
+        'technology_contact_id', 'technology_contact_function', 'technology_contact_phone'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III', 'school_form' => true, 'special_needs_page' => true];
@@ -156,6 +164,7 @@ class TransitionRound extends Model
             'board_decision_due_on' => 'date',
             'first_regrading_on' => 'date',
             'schedule_notes' => 'array',
+            'mail_test_simulated_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }

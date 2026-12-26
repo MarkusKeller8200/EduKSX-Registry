@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Vorbereitung und Planung enthält nur die Planung (#572):** Die Knöpfe und Aufgabenkarten zu anderen Bereichen sind weg; alles steht im Menü.
+  Unter «Übertritt» neu «Klassen und Zugänge» (vorher «Zuteilung › Klassen und Kinder») und «Abschluss und Export» (CSV-Export, Importdateien für
+  CMI und Escola, mit Auswahl der Einschulung). Die eingelesenen Listen stehen bei «Kinder importieren», die «Listen der Primarschulgemeinden»
+  bei «Schulgemeinde». Wer «Kinder importieren» bzw. «Schulgemeinde» nicht öffnen darf, sieht diese beiden Listen nicht mehr. Adressen und
+  Downloads bleiben gleich, keine Migration.
+
 ### Neu
 
 - **Benutzer direkt anlegen (#593):** Neben der Einladung lässt sich ein Konto mit Benutzername (E-Mail) und Startpasswort anlegen, eingegeben oder

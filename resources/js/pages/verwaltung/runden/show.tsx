@@ -5,14 +5,12 @@ import {
     AlertDialog,
     Button,
     Checkbox,
-    buttonClasses,
     Dialog,
     RadioGroup,
     Table,
     TableBody,
     TableCaption,
     TableCell,
-    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
@@ -34,17 +32,8 @@ import SchedulePrint from '@/components/schedule-print';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
 import type { Holiday } from '@/components/month-calendar';
 import type { ScheduleEntry } from '@/lib/schedule-format';
-import MunicipalityDeliveries, {
-    type DeliveryMunicipality,
-} from '@/components/municipality-deliveries';
-import {
-    PageBand,
-    PageSection,
-    SectionNote,
-    TablePanel,
-} from '@/components/page-layout';
+import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
-import { kinder } from '@/lib/kinder';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 type Round = {
@@ -86,64 +75,6 @@ type Round = {
         warning: string | null;
         note?: string | null;
     }[];
-    delivery_default_due: string;
-};
-
-type Municipality = DeliveryMunicipality;
-
-type ImportRun = {
-    id: string;
-    municipality: string;
-    status: string;
-    created_at: string | null;
-    row_count: number;
-    error_count: number;
-    duplicate_count: number;
-    created_count: number;
-};
-
-/** Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit Recht */
-type ExportCounts = {
-    exportable: number;
-    not_entering: number;
-    without_placement: number;
-};
-
-/** Importdateien für CMI und Escola (#142): nur ob verfügbar, nur mit Recht */
-type EscolaFile = { available: boolean };
-
-/** Zielsysteme der Importdateien (#142) */
-const ESCOLA_FILE_FORMATS = [
-    {
-        format: 'cmi',
-        label: 'Für CMI (103 Spalten)',
-        hint: 'Spalten wie die Vorlage der Sek «SUS Eintritt (CMI Import)»; mit Sek-Schulhaus, Sek-Klasse und Abteilung.',
-    },
-    {
-        format: 'escola',
-        label: 'Für Escola (65 Spalten)',
-        hint: 'Spalten wie der Escola-Export der Primar; Klasse = Sek-Klasse, ohne Abteilung.',
-    },
-] as const;
-
-const EXPORT_COLUMNS = [
-    'Registry-ID',
-    'Escola-ID',
-    'Nachname',
-    'Vorname',
-    'Geburtsdatum',
-    'Abteilung',
-    'Primarschule',
-    'Klasse Primar',
-    'Schulhaus Sek',
-    'Klasse Sek',
-];
-
-const IMPORT_STATUS: Record<string, string> = {
-    mapping: 'Spalten zuordnen',
-    preview: 'Vorschau',
-    applied: 'Übernommen',
-    discarded: 'Verworfen',
 };
 
 /** Formular «Einschulung bearbeiten» aus dem geladenen Stand, auch bei jedem Öffnen des Dialogs. */
@@ -180,26 +111,22 @@ function scheduleData(
 }
 
 /**
- * V2 Einschulung: Angaben, Stand je Gemeinde, Importe (Stories B1, A1); Erinnerungen (G2) und Abschluss mit
- * Bestätigung (H2). Eröffnen, Abschliessen und Wiederöffnen sind eigene Aktionen (#510). Abgeschlossen: nur lesen.
+ * V2 Einschulung, nur die Planung (#572): Angaben und Terminplan (Story B1), Erinnerungen (G2), Abschluss mit
+ * Bestätigung (H2) und Löschen. Eröffnen, Abschliessen und Wiederöffnen sind eigene Aktionen (#510). Abgeschlossen: nur
+ * lesen. Alles andere steht im Menü.
  */
 export default function RoundShow({
     round,
-    municipalities,
     default_dates: defaultDates,
     default_notes: defaultNotes,
     print_sheet: printSheet,
-    imports,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
     ident_closed_first: identClosedFirst,
-    export: exportCounts,
-    escola_file: escolaFile,
     data_deletion: dataDeletion,
     next_step: nextStep,
 }: {
     round: Round;
-    municipalities: Municipality[];
     /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
     default_dates: DefaultDates;
     default_notes?: ScheduleNotes;
@@ -207,14 +134,11 @@ export default function RoundShow({
         entries: ScheduleEntry[];
         holidays: Holiday[];
     };
-    imports: ImportRun[];
     reopen_reasons: { value: string; label: string }[];
     /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
     ident_closing_pending_since: string | null;
     /** In EduKSX-Ident abgeschlossen, hier noch offen */
     ident_closed_first: boolean;
-    export: ExportCounts | null;
-    escola_file: EscolaFile | null;
     data_deletion: {
         proposed_on: string;
         due: boolean;
@@ -222,24 +146,10 @@ export default function RoundShow({
     } | null;
     next_step: string | null;
 }) {
-    const { auth, features } = usePage<SharedProps>().props;
-    // Klasseneinteilung ruht in der Januar-Fassung (#344): keine Schaltfläche, Dateien ohne Schulhaus und Klasse
-    const classAssignment = features?.class_assignment === true;
+    const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
     const canOpenClose = auth?.can['transition_rounds.open_close'] === true;
-    const canImport = auth?.can['imports.write'] === true;
     const canRemind = auth?.can['invitations.write'] === true;
-    const canInvite = auth?.can['primary_offices.invite'] === true;
-    // ZE2-Gespräche (#114) und Rekurse/Wünsche (#115): Links nur mit Recht
-    const canSecondTalks =
-        auth?.can['second_talks.write'] === true &&
-        auth?.can['placement_decisions.read_sensitive'] === true;
-    const canWishes = auth?.can['placement_wishes.write'] === true;
-    // Klasseneinteilung (#31): Einteilen nur mit «Einteilen» und «Zuteilung lesen» (Auflage 522), sonst nur die
-    // Übersicht mit Kinderzahlen
-    const canClassAssignment =
-        auth?.can['class_assignments.write'] === true &&
-        auth?.can['placement_decisions.read_sensitive'] === true;
     const closed = round.status === 'closed';
     const draft = round.status === 'draft';
     const held = round.held_since !== null;
@@ -296,62 +206,6 @@ export default function RoundShow({
                 }
                 actions={
                     <>
-                        <Link
-                            href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Ablauf
-                        </Link>
-                        {canImport && round.status !== 'closed' ? (
-                            <Link
-                                href={`/verwaltung/einschulungen/${round.id}/import`}
-                                className={buttonClasses()}
-                            >
-                                Liste einlesen
-                            </Link>
-                        ) : null}
-                        <Link
-                            href={`/verwaltung/einschulungen/${round.id}/klassen`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Klassen und Zugänge
-                        </Link>
-                        {canSecondTalks ? (
-                            <Link
-                                href={`/verwaltung/einschulungen/${round.id}/ze2`}
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                ZE2-Gespräche
-                            </Link>
-                        ) : null}
-                        {canWishes ? (
-                            <Link
-                                href={`/verwaltung/einschulungen/${round.id}/rekurse-wuensche`}
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                Rekurse und Wünsche
-                            </Link>
-                        ) : null}
-                        {classAssignment ? (
-                            <Link
-                                href={
-                                    canClassAssignment
-                                        ? `/verwaltung/einschulungen/${round.id}/klasseneinteilung`
-                                        : `/verwaltung/einschulungen/${round.id}/klasseneinteilung/uebersicht`
-                                }
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                {canClassAssignment
-                                    ? 'Klasseneinteilung'
-                                    : 'Übersicht Klasseneinteilung'}
-                            </Link>
-                        ) : null}
                         {canRemind && accessible ? (
                             <Button
                                 variant="outline"
@@ -685,152 +539,6 @@ export default function RoundShow({
                 />
             </PageSection>
 
-            <MunicipalityDeliveries
-                municipalities={municipalities}
-                canInvite={canInvite && accessible}
-            />
-
-            <PageSection
-                title="Importe"
-                panel={false}
-                description={<p>Eingelesene Listen dieser Einschulung.</p>}
-            >
-                <TablePanel>
-                    <Table scrollLabel="Importe">
-                        <TableCaption>Importe dieser Einschulung</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Schulgemeinde</TableHead>
-                                <TableHead>Datum</TableHead>
-                                <TableHead numeric>Zeilen</TableHead>
-                                <TableHead numeric>Fehler</TableHead>
-                                <TableHead numeric>Dubletten</TableHead>
-                                <TableHead numeric>Neu</TableHead>
-                                <TableHead>Stand</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {imports.length === 0 ? (
-                                <TableEmpty colSpan={7}>
-                                    Für diese Einschulung ist noch keine Liste
-                                    eingelesen.
-                                </TableEmpty>
-                            ) : (
-                                imports.map((run) => (
-                                    <TableRow key={run.id}>
-                                        <TableCell>
-                                            {run.municipality}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(run.created_at)}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {run.row_count}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {run.error_count}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {run.duplicate_count}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {run.created_count}
-                                        </TableCell>
-                                        <TableCell>
-                                            {run.status === 'mapping' ||
-                                            run.status === 'preview' ? (
-                                                <Link
-                                                    href={`/verwaltung/importe/${run.id}/${run.status === 'mapping' ? 'zuordnung' : 'vorschau'}`}
-                                                    className="underline underline-offset-4"
-                                                >
-                                                    {IMPORT_STATUS[run.status]}
-                                                </Link>
-                                            ) : (
-                                                IMPORT_STATUS[run.status]
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
-
-            {exportCounts !== null ? (
-                <PageSection
-                    title="Export der eingeteilten Lernenden (CSV)"
-                    columns={1}
-                    description={
-                        <SectionNote>
-                            Die Spalten «Schulhaus Sek» und «Klasse Sek» kommen
-                            aus der Schulhaus- und Klasseneinteilung (Schritt
-                            11). Sie bleiben leer für Kinder, die noch nicht
-                            eingeteilt sind, bzw. «Klasse Sek» für Kinder, deren
-                            Klasse noch offen ist.
-                        </SectionNote>
-                    }
-                >
-                    {exportCounts.exportable === 0 ? (
-                        <p>
-                            Noch kein Kind hat eine massgebende Abteilung. Der
-                            Export ist möglich, sobald Abteilungen festgelegt
-                            sind.
-                        </p>
-                    ) : (
-                        <p>
-                            Für den Import in Escola. Die Datei enthält{' '}
-                            {kinder(exportCounts.exportable)} der Einschulung «
-                            {round.name}» mit massgebender Abteilung. Nicht
-                            enthalten: Kinder «nicht eintretend» oder «nicht
-                            einzuteilen» ({exportCounts.not_entering}) und
-                            Kinder ohne massgebende Abteilung (
-                            {exportCounts.without_placement}).
-                        </p>
-                    )}
-                    <div className="text-sm">
-                        <p id="export-columns">Spalten:</p>
-                        <ul
-                            aria-labelledby="export-columns"
-                            className="list-disc pl-5"
-                        >
-                            {EXPORT_COLUMNS.map((column) => (
-                                <li key={column}>{column}</li>
-                            ))}
-                        </ul>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        Die Datei zeigt den aktuellen Stand; die Abteilung kann
-                        sich durch Schulpflege oder Rekurs noch ändern.
-                    </p>
-                    {exportCounts.exportable > 0 ? (
-                        <>
-                            <p
-                                id="export-privacy"
-                                className="text-sm text-muted-foreground"
-                            >
-                                Die Datei enthält Personendaten. Nur auf
-                                schuleigenen Geräten bzw. Ablagen speichern,
-                                nicht per E-Mail versenden und nach dem Import
-                                löschen. Der Download wird protokolliert.
-                            </p>
-                            <div>
-                                <a
-                                    href={`/verwaltung/einschulungen/${round.id}/export/einteilung.csv`}
-                                    download
-                                    aria-describedby="export-privacy"
-                                    className={buttonClasses({
-                                        variant: 'outline',
-                                    })}
-                                >
-                                    Export herunterladen (CSV)
-                                </a>
-                            </div>
-                        </>
-                    ) : null}
-                </PageSection>
-            ) : null}
-
             {dataDeletion !== null ? (
                 <PageSection
                     title="Übertrittsdaten löschen"
@@ -873,76 +581,6 @@ export default function RoundShow({
                         <p>
                             Zum Löschen vorgeschlagen ab{' '}
                             {formatDate(dataDeletion.proposed_on)}.
-                        </p>
-                    )}
-                </PageSection>
-            ) : null}
-
-            {escolaFile !== null ? (
-                <PageSection
-                    title="Importdateien für CMI und Escola (CSV)"
-                    columns={1}
-                    description={
-                        <SectionNote>
-                            Alle Angaben der Gemeindelisten der eintretenden
-                            Kinder mit massgebender Abteilung, zum Einlesen in
-                            CMI oder Escola.{' '}
-                            {classAssignment
-                                ? 'Mit Sek-Schulhaus und Sek-Klasse.'
-                                : 'Die Spalten für Sek-Schulhaus und Sek-Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}{' '}
-                            Enthält auch AHV-Nummer und besondere Angaben
-                            (Konfession, ISR, Gesundheit, Ernährung). Die letzte
-                            Spalte ist die Registry-ID (eindeutige Kennung des
-                            Kindes).
-                        </SectionNote>
-                    }
-                >
-                    {escolaFile.available ? (
-                        <>
-                            <p
-                                id="escola-file-privacy"
-                                className="text-sm text-muted-foreground"
-                            >
-                                Die Datei enthält besonders schützenswerte
-                                Personendaten. Nur auf schuleigenen Geräten bzw.
-                                Ablagen speichern, nicht per E-Mail versenden
-                                und nach dem Einlesen in CMI bzw. Escola
-                                löschen. Der Download wird protokolliert. Die
-                                PDFs eines Kindes tragen dieselbe Registry-ID im
-                                Dateinamen.
-                            </p>
-                            <ul className="flex flex-col gap-3">
-                                {ESCOLA_FILE_FORMATS.map((item) => (
-                                    <li
-                                        key={item.format}
-                                        className="flex flex-col gap-1"
-                                    >
-                                        <div>
-                                            <a
-                                                href={`/verwaltung/einschulungen/${round.id}/export/${item.format}-import.csv`}
-                                                download
-                                                aria-describedby={`escola-file-${item.format} escola-file-privacy`}
-                                                className={buttonClasses({
-                                                    variant: 'outline',
-                                                })}
-                                            >
-                                                {item.label}
-                                            </a>
-                                        </div>
-                                        <p
-                                            id={`escola-file-${item.format}`}
-                                            className="text-sm text-muted-foreground"
-                                        >
-                                            {item.hint}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    ) : (
-                        <p>
-                            Die Importdateien stehen bereit, sobald die
-                            Klasseneinteilung abgeschlossen ist.
                         </p>
                     )}
                 </PageSection>

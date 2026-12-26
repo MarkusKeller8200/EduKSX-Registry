@@ -85,6 +85,7 @@ use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundDataDeletionController;
+use App\Http\Controllers\Verwaltung\RoundExportController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\ScheduleController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
@@ -349,6 +350,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/statistik', StatisticsController::class)->name('statistik');
         });
         Route::get('/terminplan', ScheduleController::class)->middleware('can:transition_rounds.read')->name('terminplan');
+
+        // Übertritt › Abschluss und Export (#572): Exporte einer Einschulung, ohne Angabe die aktuelle
+        Route::get('/abschluss', RoundExportController::class)
+            ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive'])->name('abschluss');
 
         // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
         Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');

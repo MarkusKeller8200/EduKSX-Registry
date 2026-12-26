@@ -96,7 +96,8 @@ final class FeatureSwitchTest extends TestCase
     {
         $this->signIn('admin');
         $url = '/verwaltung/einschulungen/'.$this->round->id;
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => false])->where('features.class_assignment', true));
+        $page = '/verwaltung/abschluss?einschulung='.$this->round->id;
+        $this->get($page)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => false])->where('features.class_assignment', true));
         $this->get($url.'/export/escola-import.csv')->assertStatus(409);
 
         // eine frühere Einteilung bleibt in der Datenbank, erscheint aber nicht mehr in der Datei
@@ -115,7 +116,7 @@ final class FeatureSwitchTest extends TestCase
         $this->houseA->forceFill(['name' => 'Sekhaus Pruefwert'])->save();
 
         config(['registry.features.class_assignment' => false]);
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true])->where('features.class_assignment', false));
+        $this->get($page)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true])->where('features.class_assignment', false));
         foreach (['escola', 'cmi'] as $format) {
             $content = (string) $this->get($url.'/export/'.$format.'-import.csv')->assertOk()->streamedContent();
             $this->assertStringContainsString('Erfundenkind', $content);
@@ -182,7 +183,7 @@ final class FeatureSwitchTest extends TestCase
                 $this->assertFalse($props['auth']['can']['escola_transfers.write']);
                 $step = collect($props['steps'])->firstWhere('label', 'Import in Escola inkl. Formulare');
                 $this->assertSame('open', $step['state']);
-                $this->assertSame('/verwaltung/einschulungen/'.$this->round->id, $step['link']['href']);
+                $this->assertSame('/verwaltung/abschluss?einschulung='.$this->round->id, $step['link']['href']);
                 $this->assertStringNotContainsString('Sammellauf', json_encode($step, JSON_UNESCAPED_UNICODE));
             });
 

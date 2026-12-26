@@ -75,7 +75,7 @@ final class AccountAdministration
             $this->deny('role', 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.');
         }
         if (! in_array($role, User::STAFF_ROLES, true)) {
-            $this->deny('role', 'Konten der Schulverwaltung einer Primarschulgemeinde entstehen über die Einladung auf der Seite der Einschulung.');
+            $this->deny('role', 'Konten der Schulverwaltung einer Primarschulgemeinde entstehen über die Einladung unter «Schulgemeinde».');
         }
         $email = Str::lower(trim($email));
         $this->denyForeignDomain($email);
@@ -355,7 +355,7 @@ final class AccountAdministration
         }
         // Primar-Verwaltung (#111, Auflage 253): weder hin noch weg – an eine Gemeinde gebunden, nur über die Einladung
         if (in_array($role, User::PRIMARY_OFFICE_ROLES, true) || $target->isPrimaryOffice()) {
-            $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung auf der Seite der Einschulung.');
+            $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung unter «Schulgemeinde».');
         }
         // Super-Testperson (Auflage 412): Rolle fest, weder hin noch weg; zurücksetzen nur über den Testmodus
         if ($role === User::TEST_ALL || $target->role === User::TEST_ALL) {

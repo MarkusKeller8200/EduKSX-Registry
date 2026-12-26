@@ -138,7 +138,7 @@ final class ImportXlsxTest extends TestCase
             ->assertRedirect('/verwaltung/importe/'.$run->id.'/vorschau');
         $this->assertSame(0, $run->refresh()->error_count);
 
-        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/einschulungen/'.$this->round->id);
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/einschulungen/'.$this->round->id.'/import');
         $this->assertSame(3, TransitionStudent::query()->count());
         $this->assertSame('2015-03-12', TransitionStudent::query()->where('family_name', 'Bärtschi')->firstOrFail()->born_on->toDateString());
         $this->assertSame('2014-11-30', TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail()->born_on->toDateString());

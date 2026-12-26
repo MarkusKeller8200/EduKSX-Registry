@@ -332,6 +332,10 @@ Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P
   (Vorinformation an Primarschulen und Lehrpersonen, freiwillig, Vorgabe 15.12. im Jahr vor dem Schulbeginn, öffentlich). #573: `schedule_notes`
   (JSON, Terminfeld → Hinweis bis 200 Zeichen, nur Verwaltung Sek, Vorschläge in `RoundSchedule::DEFAULT_NOTES`). Vorgabe ZE2
   23.04., weil § 34 VSV die Entscheide bis Ende April verlangt (#568).
+  #580: `transfer_talks_from_on` und `transfer_talks_to_on` (Übertrittsgespräche, ein Zeitraum, 03.03.–24.03., öffentlich),
+  `board_decision_due_on` (späteste Frist für den Entscheid der Behörde bei Uneinigkeit, 30.06., nur Verwaltung Sek; die
+  Sitzung selbst bleibt `board_meeting_on`) und `first_regrading_on` (erster Umstufungstermin, 01.12. im Jahr des
+  Schulbeginns, öffentlich). Alle freiwillig, nicht Teil der Reihenfolge.
 - **Schulpflege und Rekurs (U29, U38):** Stufe 3 in `placement_decisions` mit `referred_on`, `decided_on`, `division`,
   `levels` (Stufen je Niveaufach, #124), `decision_reference`, `notified_on`; Rekurs an derselben Zeile
   (`appeal_filed_on`, `appeal_decided_on`, `appeal_outcome`, `appeal_division`, `appeal_levels`, `appeal_reference`).

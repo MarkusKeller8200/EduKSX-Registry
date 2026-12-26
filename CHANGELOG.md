@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Terminplan: Übertrittsgespräche, Entscheid bei Uneinigkeit, Umstufungstermin (#580):** Freiwillige Termine mit Vorgabe: Übertrittsgespräche
+  03.03. bis 24.03. (ein Zeitraum, «bis» nicht vor «von»), Entscheid der Behörde bei Uneinigkeit bis 30.06. (nur Verwaltung Sek) und erster
+  Umstufungstermin 01.12. Bestehende Einschulungen bleiben unverändert. Neue Spalten, Migration beim Update.
 - **Terminliste drucken (#574):** Eigenes Blatt in A4 hoch mit Schule, Schuljahr, Stand, Wochentag, Terminen und Ferien, auf der Einschulung und
   unter «Terminplan». Primar und Klassenlehrpersonen drucken nur ihre Termine, ohne Hinweise.
 - **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen, nur für die Verwaltung Sek sichtbar. Neue Schuljahre erhalten

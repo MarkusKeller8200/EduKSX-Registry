@@ -117,6 +117,8 @@ final class RegistrySettings
         'links_sent_on' => 'rounds.links_sent',
         'preliminary_talk_due_on' => 'rounds.preliminary_talk_due',
         'assessment_due_on' => 'rounds.assessment_due',
+        'transfer_talks_from_on' => 'rounds.transfer_talks_from',
+        'transfer_talks_to_on' => 'rounds.transfer_talks_to',
         'gymnasium_exam_on' => 'rounds.gymnasium_exam',
         'gymnasium_results_on' => 'rounds.gymnasium_results',
         'placement_requests_due_on' => 'rounds.placement_requests_due',
@@ -130,8 +132,10 @@ final class RegistrySettings
         'attachments_due_on' => 'rounds.attachments_due',
         'decision_letters_on' => 'rounds.decision_letters',
         'board_meeting_on' => 'rounds.board_meeting',
+        'board_decision_due_on' => 'rounds.board_decision_due',
         'effective_on' => 'rounds.effective',
         'links_valid_until_on' => 'rounds.links_valid_until',
+        'first_regrading_on' => 'rounds.first_regrading',
     ];
 
     /** Termine, deren Tag im Jahr vor dem Beginn des Schuljahrs liegt (#577); alle anderen im Jahr des Beginns. */
@@ -163,6 +167,8 @@ final class RegistrySettings
         'rounds.links_sent',
         'rounds.preliminary_talk_due',
         'rounds.assessment_due',
+        'rounds.transfer_talks_from',
+        'rounds.transfer_talks_to',
         'rounds.gymnasium_exam',
         'rounds.gymnasium_results',
         'rounds.placement_requests_due',
@@ -176,8 +182,10 @@ final class RegistrySettings
         'rounds.attachments_due',
         'rounds.decision_letters',
         'rounds.board_meeting',
+        'rounds.board_decision_due',
         'rounds.effective',
         'rounds.links_valid_until',
+        'rounds.first_regrading',
     ];
 
     public static function define(Settings $settings): void
@@ -213,6 +221,12 @@ final class RegistrySettings
         ));
         $settings->define('rounds.assessment_due', $day(
             RoundSchedule::FIELDS['assessment_due_on'], '03-02', $optional,
+        ));
+        $settings->define('rounds.transfer_talks_from', $day(
+            RoundSchedule::FIELDS['transfer_talks_from_on'], '03-03', $optional,
+        ));
+        $settings->define('rounds.transfer_talks_to', $day(
+            RoundSchedule::FIELDS['transfer_talks_to_on'], '03-24', $optional,
         ));
         $settings->define('rounds.gymnasium_exam', $day(
             RoundSchedule::FIELDS['gymnasium_exam_on'], '03-08', $optional,
@@ -254,11 +268,17 @@ final class RegistrySettings
         $settings->define('rounds.board_meeting', $day(
             RoundSchedule::FIELDS['board_meeting_on'], '06-10', $optional,
         ));
+        $settings->define('rounds.board_decision_due', $day(
+            RoundSchedule::FIELDS['board_decision_due_on'], '06-30', $optional,
+        ));
         $settings->define('rounds.effective', $day(
             RoundSchedule::FIELDS['effective_on'], '08-23', $optional,
         ));
         $settings->define('rounds.links_valid_until', $day(
             'Zugänge gültig bis', '06-15', 'Tag im Jahr des Schulbeginns (TT.MM.).',
+        ));
+        $settings->define('rounds.first_regrading', $day(
+            RoundSchedule::FIELDS['first_regrading_on'], '12-01', $optional,
         ));
         // Ferien der Schule (#329, U73): Warnung im Terminplan, wenn ein Termin in die Ferien fällt
         $settings->define(SchoolHolidays::SETTING, [

@@ -5369,6 +5369,42 @@
                         "description": "Aufnahmeprüfung Gymnasium (#563, optional).",
                         "example": "2027-03-08"
                     },
+                    "transfer_talks_from_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Übertrittsgespräche von (#580, optional).",
+                        "example": "2027-03-03"
+                    },
+                    "transfer_talks_to_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Übertrittsgespräche bis (#580, optional; nicht vor «von»).",
+                        "example": "2027-03-24"
+                    },
+                    "board_decision_due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Entscheid der Behörde bei Uneinigkeit bis (#580, optional).",
+                        "example": "2027-06-30"
+                    },
+                    "first_regrading_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Erster Umstufungstermin (#580, optional).",
+                        "example": "2027-12-01"
+                    },
                     "gymnasium_results_on": {
                         "type": [
                             "string",

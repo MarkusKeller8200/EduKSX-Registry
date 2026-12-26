@@ -29,6 +29,9 @@ final class RoundSchedule
         'preliminary_talk_due_on' => 'Gespräch voraussichtliche Zuteilung bis',
         // Begriff vereinheitlicht (#328, U72): Übertrittsempfehlung ist kein Entscheid
         'assessment_due_on' => 'Übertrittsempfehlung (Gesamtbeurteilung) bis',
+        // Übertrittsgespräche (#580): ein Zeitraum vor der Frist ZE1
+        'transfer_talks_from_on' => 'Übertrittsgespräche von',
+        'transfer_talks_to_on' => 'Übertrittsgespräche bis',
         'gymnasium_exam_on' => 'Aufnahmeprüfung Gymnasium',
         'gymnasium_results_on' => 'Prüfungsentscheide Gymnasium bis',
         'second_talk_report_due_on' => 'Meldung Gespräche ohne Einigung bis',
@@ -39,9 +42,13 @@ final class RoundSchedule
         'placement_from_on' => 'Einteilung durch die Sekundarschule von',
         'placement_to_on' => 'Einteilung durch die Sekundarschule bis',
         'board_meeting_on' => 'Promotionssitzung der Schulpflege',
+        // späteste Frist für den Entscheid (#580), nicht der Tag der Sitzung
+        'board_decision_due_on' => 'Entscheid der Behörde bei Uneinigkeit bis',
         'attachments_due_on' => 'Abgabe Beilagen bis',
         'decision_letters_on' => 'Versand Zuteilungsbriefe',
         'effective_on' => 'Wirksam ab',
+        // erste Umstufung in der Sekundarschule (#580)
+        'first_regrading_on' => 'Erster Umstufungstermin',
     ];
 
     /**
@@ -50,7 +57,14 @@ final class RoundSchedule
      */
     public const OPTIONAL = ['second_talk_report_due_on', 'second_talks_from_on', 'template_sent_on', 'data_delivery_due_on',
         'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
-        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on', 'pre_information_on'];
+        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on', 'pre_information_on',
+        'transfer_talks_from_on', 'transfer_talks_to_on', 'board_decision_due_on', 'first_regrading_on'];
+
+    /** Zeiträume aus zwei Terminen (#563, #580): «von» → [«bis», Bezeichnung des Zeitraums]. */
+    public const RANGES = [
+        'transfer_talks_from_on' => ['transfer_talks_to_on', 'Übertrittsgespräche'],
+        'placement_from_on' => ['placement_to_on', 'Einteilung durch die Sekundarschule'],
+    ];
 
     /** Termine, die mit Absicht in den Ferien liegen: keine Ferien-Warnung, nur Wochenende (#563). */
     private const HOLIDAYS_INTENDED = ['placement_from_on', 'placement_to_on'];
@@ -78,14 +92,17 @@ final class RoundSchedule
         'info_event_on' => 'Einladung, Raum und Unterlagen vorbereiten.',
         'links_sent_on' => 'Zugänge an die Klassenlehrpersonen senden.',
         'assessment_due_on' => 'Stand der Empfehlungen prüfen.',
+        'transfer_talks_from_on' => 'Stand der Gespräche verfolgen.',
         'second_talk_report_due_on' => 'Gemeldete Gespräche einplanen.',
         'signatures_due_on' => 'Fehlende Unterschriften nachfassen.',
         'placement_requests_due_on' => 'Gesuche erfassen.',
         'submission_due_on' => 'Offene Formulare prüfen und erinnern.',
         'placement_from_on' => 'Klasseneinteilung vorbereiten.',
         'board_meeting_on' => 'Unterlagen für die Schulpflege zusammenstellen.',
+        'board_decision_due_on' => 'Offene Entscheide der Schulpflege nachfassen.',
         'attachments_due_on' => 'Beilagen auf Vollständigkeit prüfen.',
         'decision_letters_on' => 'Zuteilungsbriefe mit Beilagen versenden.',
+        'first_regrading_on' => 'Umstufungen vorbereiten.',
     ];
 
     /** @return list<string> Termine und Fristen, zu denen ein Hinweis erfasst werden kann */

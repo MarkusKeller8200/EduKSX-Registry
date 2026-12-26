@@ -33,13 +33,14 @@ final class OverviewTest extends TestCase
     private const SEK_PAGES = ['/verwaltung/dashboard', '/verwaltung/statistik', '/verwaltung/terminplan'];
 
     /** Termine, die nur die Verwaltung Sek sieht (ohne Frist ZE2, die die Klassenlehrperson sieht). */
-    private const INTERNAL = ['second_talk_report_due_on', 'second_talks_from_on', 'board_meeting_on'];
+    private const INTERNAL = ['second_talk_report_due_on', 'second_talks_from_on', 'board_meeting_on', 'board_decision_due_on'];
 
     /** Alle sichtbaren Schlüssel der Primarschulverwaltung («bis» steckt im Zeitraum der Einteilung). */
     private const PUBLIC = [
         'pre_information_on', 'template_sent_on', 'info_event_on', 'data_delivery_due_on', 'links_sent_on', 'preliminary_talk_due_on',
         'assessment_due_on', 'gymnasium_exam_on', 'placement_requests_due_on', 'submission_due_on', 'signatures_due_on',
         'placement_from_on', 'attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on',
+        'transfer_talks_from_on', 'first_regrading_on',
     ];
 
     protected function setUp(): void
@@ -110,7 +111,7 @@ final class OverviewTest extends TestCase
             ->component('ueberblick/terminplan')
             ->where('edit_url', null)
             ->where('entries', fn ($entries): bool => collect($entries)->pluck('key')
-                ->intersect([...self::INTERNAL, 'second_submission_due_on'])->count() === 4));
+                ->intersect([...self::INTERNAL, 'second_submission_due_on'])->count() === 5));
         $this->signIn('editor');
         $this->get('/verwaltung/terminplan')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('edit_url', '/verwaltung/einschulungen/'.$round->id));

@@ -258,6 +258,11 @@ final class RegistryDataClasses
                 'placement_to_on' => self::I,
                 // Vorinformation (#577): nur Termin
                 'pre_information_on' => self::I,
+                // Übertrittsgespräche, Entscheid bei Uneinigkeit, erste Umstufung (#580): nur Termine
+                'transfer_talks_from_on' => self::I,
+                'transfer_talks_to_on' => self::I,
+                'board_decision_due_on' => self::I,
+                'first_regrading_on' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
             ],

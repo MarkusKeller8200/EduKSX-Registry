@@ -281,7 +281,8 @@ final class TestModeTest extends TestCase
         $this->post('/testmodus/person/'.$persona->id);
 
         $this->assertNotSame($before, session()->getId());
-        $this->assertLessThan(now()->subMinutes(10)->getTimestamp(), (int) session(TwoFactor::SESSION_CONFIRMED));
+        // auch für Aktionen mit 60 Minuten nicht frisch (#590)
+        $this->assertLessThan(now()->subMinutes(60)->getTimestamp(), (int) session(TwoFactor::SESSION_CONFIRMED));
         $this->assertNull(session(TwoFactor::SESSION_STEP_UP));
     }
 

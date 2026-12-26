@@ -159,9 +159,10 @@ export default function ParentAccesses({
                             gesperrt; entsperren kann nur die Verwaltung.
                         </p>
                         <SectionNote>
-                            Entsperren und Widerrufen verlangen eine frische
-                            Bestätigung mit dem zweiten Faktor. Beim Abschluss
-                            der Einschulung werden alle Zugänge gelöscht.
+                            Entsperren und Widerrufen verlangen den Code des
+                            zweiten Faktors, wenn die letzte Bestätigung mehr
+                            als 60 Minuten zurückliegt. Beim Abschluss der
+                            Einschulung werden alle Zugänge gelöscht.
                         </SectionNote>
                     </>
                 }

@@ -11,6 +11,8 @@ type StatTable = {
     caption: string;
     columns: { key: string; label: string }[];
     rows: { label: string; cells: Record<string, StatValue> }[];
+    /** Total je Abteilung wie in der Statistik; null ohne Total */
+    totals: Record<string, StatValue> | null;
 };
 
 /**
@@ -68,10 +70,15 @@ export default function Dashboard({
                         <StatCount value={statistics.students_total} />
                     </p>
                     {statistics.tables.map((table) => {
+                        const rows =
+                            table.totals === null || table.rows.length === 0
+                                ? table.rows
+                                : [
+                                      ...table.rows,
+                                      { label: 'Total', cells: table.totals },
+                                  ];
                         const max = visibleMax(
-                            table.rows.flatMap((row) =>
-                                Object.values(row.cells),
-                            ),
+                            rows.flatMap((row) => Object.values(row.cells)),
                         );
 
                         return (
@@ -88,7 +95,7 @@ export default function Dashboard({
                                             key={column.key}
                                             title={column.label}
                                             max={max}
-                                            bars={table.rows.map((row) => ({
+                                            bars={rows.map((row) => ({
                                                 label: row.label,
                                                 value: row.cells[column.key],
                                             }))}

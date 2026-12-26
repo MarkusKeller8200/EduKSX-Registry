@@ -10,7 +10,6 @@ use App\Models\TransitionForm;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
-use App\Models\User;
 use App\Statistics\SuppressionModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -171,24 +170,22 @@ final class AdminStatisticsTest extends TestCase
 
     public function test_statistik_nur_fuer_rollen_mit_einzelzugriff(): void
     {
-        // Auflagen 120, 121, 183: Live-Werte sind nur begründet, solange jede Rolle mit statistics.read die Einzeldaten sieht
-        $roles = (array) config('eduksx.access.roles');
-        foreach (array_keys($roles) as $role) {
-            // Zusatzrolle «Auskunft» (#23) ist keine Hauptrolle und hat statistics.read nicht
-            if ($role === User::SUBJECT_ACCESS) {
-                $this->assertNotContains('statistics.read', $roles[$role]);
-
-                continue;
-            }
-            // Rollen der Primar-Verwaltung nur mit Gemeinde (#111, #159)
-            $user = User::factory()->role((string) $role)->make();
-            if (in_array($role, User::PRIMARY_OFFICE_ROLES, true)) {
-                $user->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id]);
-            }
-            $user->save();
-            if (Gate::forUser($user)->allows('statistics.read')) {
-                $this->assertTrue(Gate::forUser($user)->allows('transition_rounds.read'), (string) $role);
-                $this->assertTrue(Gate::forUser($user)->allows('placement_decisions.read_sensitive'), (string) $role);
+        // Auflagen 120, 121, 183, 1564: Live-Werte nur, solange jede Rolle mit Statistik die Einschulungen lesen darf, und die
+        // Verteilung der Abteilungen nur, wenn sie die Zuteilungsentscheide liest. Beide Rollenmodelle.
+        foreach (['access.today.roles', 'access.core.roles'] as $model) {
+            $roles = (array) config($model);
+            // heutiges Modell: eine Rolle erbt über den Namen einer anderen
+            $expand = function (string $name) use (&$expand, $roles): array {
+                return array_merge(...array_map(fn (string $item): array => isset($roles[$item]) ? $expand($item) : [$item], $roles[$name]), ...[[]]);
+            };
+            foreach (array_keys($roles) as $role) {
+                $rights = $expand((string) $role);
+                if (in_array('transition_statistics.read', $rights, true)) {
+                    $this->assertContains('transition_rounds.read', $rights, $model.' '.$role);
+                }
+                if (in_array('statistics.read_sensitive', $rights, true)) {
+                    $this->assertContains('placement_decisions.read_sensitive', $rights, $model.' '.$role);
+                }
             }
         }
     }

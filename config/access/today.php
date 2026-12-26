@@ -168,7 +168,7 @@ return [
             // Dashboard und Statistik ohne Abteilungen und Zuteilungsentscheide (#564)
             'transition_statistics.read'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die
-        // eigene Startseite /primar und den Upload der eigenen Gemeinde (Auflage 250)
+        // eigene Gemeinde: Startseite /primar, Kinder, Schulhäuser und Klassen, Upload und «Überblick» (Auflage 250)
         'primary_office' => ['primary_deliveries.write'],
         // Schulverwaltung Primarschule – Admin (#159 Teil A): vergibt und entzieht nur die Schulverwaltung Sek
         'primary_office_admin' => ['primary_office', 'primary_staff.manage'],

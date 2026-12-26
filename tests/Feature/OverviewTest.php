@@ -8,11 +8,17 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\SmallCounts;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Process\RoundSchedule;
+use App\Transition\ReadLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\ParentAccessFixtures;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -21,7 +27,7 @@ use Tests\TestCase;
  */
 final class OverviewTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ParentAccessFixtures, RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     private const SEK_PAGES = ['/verwaltung/dashboard', '/verwaltung/statistik', '/verwaltung/terminplan'];
 
@@ -73,7 +79,7 @@ final class OverviewTest extends TestCase
     public function test_alte_adresse_der_statistik_leitet_um(): void
     {
         $this->signIn('school_head');
-        $this->get('/admin/statistik')->assertStatus(301)->assertRedirect('/verwaltung/statistik');
+        $this->get('/admin/statistik')->assertStatus(302)->assertRedirect('/verwaltung/statistik');
         $this->get('/admin/statistik?einschulung=abc')->assertRedirect('/verwaltung/statistik?einschulung=abc');
     }
 
@@ -145,7 +151,8 @@ final class OverviewTest extends TestCase
 
         $this->get('/primar/terminplan')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('edit_url', null)
-            ->where('entries', fn ($entries): bool => collect($entries)->pluck('key')->sort()->values()->all()
+            ->where('entries', fn ($entries): bool => collect($entries)->pluck('key')
+                ->reject(fn (string $key): bool => $key === 'gymnasium_results_on')->sort()->values()->all()
                 === collect(self::PUBLIC)->sort()->values()->all()));
         $this->get('/primar/ablauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('ueberblick/ablauf')
@@ -193,9 +200,20 @@ final class OverviewTest extends TestCase
             $this->assertStringContainsString('second_submission_due_on', $json, $url);
         }
         // verlängerte Frist der Klasse: Die Klassenseite zeigt die Frist ZE2 nicht, der Überblick auch nicht
-        $this->class->forceFill(['deadline_extended_until' => $this->round->submission_due_on->copy()->addWeek()])->save();
+        $extended = $this->round->submission_due_on->copy()->addYear();
+        $this->class->forceFill(['deadline_extended_until' => $extended])->save();
         $this->get('/uebertritt/terminplan')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('entries', fn ($entries): bool => ! collect($entries)->pluck('key')->contains('second_submission_due_on')));
+            ->where('entries', function ($entries) use ($extended): bool {
+                $all = collect($entries);
+                $first = $all->firstWhere('key', 'submission_due_on');
+
+                return ! $all->pluck('key')->contains('second_submission_due_on')
+                    && $first['date'] === $extended->toDateString() && str_ends_with($first['label'], '(verlängert)')
+                    && $all->pluck('date')->all() === $all->pluck('date')->sort()->values()->all();
+            }));
+        $this->get('/uebertritt/ablauf')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('steps', fn ($steps): bool => collect($steps)->flatMap(fn (array $s) => $s['dates'])
+                ->contains(fn (array $d): bool => $d['key'] === 'submission_due_on' && $d['date'] === $extended->toDateString())));
     }
 
     public function test_ohne_link_kein_ueberblick(): void
@@ -203,6 +221,107 @@ final class OverviewTest extends TestCase
         foreach (['statistik', 'ablauf', 'terminplan'] as $part) {
             $this->get('/uebertritt/'.$part)->assertRedirect('/uebertritt');
         }
+    }
+
+    public function test_primar_startseite_statistik_und_liste_zaehlen_gleich(): void
+    {
+        $this->createClassWithStudents();
+        $office = $this->primaryOffice($this->class->sending_municipality_id);
+        MunicipalityDelivery::query()->where('transition_round_id', $this->round->id)
+            ->update(['delivered_at' => now(), 'delivered_by_id' => $office->id]);
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now()]);
+        $this->actAs($office);
+
+        $list = $this->get('/primar/einschulungen/'.$this->round->id.'/kinder')->assertOk()->viewData('page')['props'];
+        $children = count($list['students']);
+        $gaps = $list['delivery']['bista_incomplete'];
+        // zwei eintretende und das nicht eintretende Kind der eigenen Gemeinde
+        $this->assertSame(3, $children);
+        $this->get('/primar')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('deliveries.0.students', $children)
+            ->where('deliveries.0.unassigned', 0)
+            ->where('deliveries.0.bista_incomplete', $gaps));
+        $this->get('/primar/statistik')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tables.0.rows.1.value', $children)
+            ->where('tables.0.rows.2.value', 0)
+            ->where('tables.0.rows.3.value', $gaps));
+    }
+
+    public function test_primar_ohne_zugang_nach_beendeter_freigabe(): void
+    {
+        $this->createClassWithStudents();
+        $this->actAs($this->primaryOffice($this->class->sending_municipality_id));
+        $this->get('/primar/statistik?einschulung='.$this->round->id)->assertOk();
+
+        // Abschluss der Einschulung beendet die Freigaben (RoundClosing, UT8)
+        MunicipalityDeliveries::endRound($this->round);
+
+        foreach (['statistik' => 'tables', 'ablauf' => 'steps', 'terminplan' => 'entries'] as $part => $prop) {
+            $this->get('/primar/'.$part.'?einschulung='.$this->round->id)->assertNotFound();
+            $this->get('/primar/'.$part)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('round', null)->has($prop, 0));
+        }
+    }
+
+    public function test_eltern_sitzung_ohne_ueberblick_der_lehrperson(): void
+    {
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $this->signInParent();
+
+        foreach (['statistik', 'ablauf', 'terminplan'] as $part) {
+            $this->get('/uebertritt/'.$part)->assertRedirect('/uebertritt');
+        }
+    }
+
+    public function test_klassenlehrperson_lesen_der_zuteilungsentscheide_steht_im_protokoll(): void
+    {
+        $this->createClassWithStudents();
+        $this->signInTeacher();
+        $reads = fn (): int => DB::table('security_events')->where('action', ReadLog::ACTION)->count();
+
+        foreach (['statistik', 'ablauf'] as $part) {
+            $before = $reads();
+            $this->get('/uebertritt/'.$part)->assertOk();
+            $this->assertSame($before + 1, $reads(), $part);
+        }
+    }
+
+    public function test_sekretariat_sieht_kleine_zahlen_nur_unterdrueckt(): void
+    {
+        $this->createClassWithStudents();
+        $this->signIn('secretariat');
+
+        foreach (['/verwaltung/statistik', '/verwaltung/dashboard'] as $url) {
+            $statistics = $this->get($url)->assertOk()->viewData('page')['props']['statistics'];
+            $values = collect($statistics['tables'])->flatMap(fn (array $table): array => [
+                ...collect($table['rows'])->flatMap(fn (array $row) => array_values($row['cells']))->all(),
+                ...array_values($table['totals'] ?? []),
+            ])->concat(collect($statistics['round_totals'])->pluck('value'))->push($statistics['students_total']);
+            $this->assertTrue($values->contains(fn (mixed $v): bool => ! is_int($v)), $url);
+            $this->assertSame([], $values->filter(fn (mixed $v): bool => is_int($v) && $v > 0 && $v < SmallCounts::threshold())->all(), $url);
+        }
+    }
+
+    public function test_neues_rollenmodell_gleiche_zugaenge(): void
+    {
+        $this->switchOn();
+        $this->login($this->account('administration.pupils'));
+        foreach (self::SEK_PAGES as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get('/admin')->assertForbidden();
+        $this->get('/verwaltung/statistik')->assertInertia(fn (AssertableInertia $page) => $page->where('sensitive', false));
+
+        $this->login($this->account('pedagogy.principal'));
+        foreach ([...self::SEK_PAGES, '/admin'] as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        $this->login($this->account('administration.clerk'));
+        $this->get('/verwaltung/dashboard')->assertForbidden();
+        $this->get('/verwaltung/statistik')->assertForbidden();
+        $this->get('/verwaltung/terminplan')->assertOk();
     }
 
     private function roundWithAllDates(): TransitionRound

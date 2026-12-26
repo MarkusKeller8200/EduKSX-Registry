@@ -80,7 +80,9 @@ export default function Schedule({
             </PageBand>
             {round === null ? (
                 <Alert variant="info">
-                    Zurzeit gibt es keine Einschulung für Sie.
+                    {area === 'sek'
+                        ? 'Es gibt noch keine Einschulung.'
+                        : 'Zurzeit gibt es keine Einschulung für Sie.'}
                 </Alert>
             ) : (
                 <>

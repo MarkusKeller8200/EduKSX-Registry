@@ -63,7 +63,7 @@ final class OwnWorkflow
             ['Zuteilungsentscheid erfassen und abschliessen', 'Klassenlehrperson', ['submission_due_on', 'second_submission_due_on'],
                 $status('submitted', 'Abgeschlossen')],
             ['Unterschriften einholen', 'Klassenlehrperson', ['signatures_due_on'], $status('signature', 'Unterschrieben')],
-            ['Aufnahmeprüfung Gymnasium', 'Eltern', ['gymnasium_exam_on'], null],
+            ['Aufnahmeprüfung Gymnasium', 'Eltern', ['gymnasium_exam_on', 'gymnasium_results_on'], null],
             ['Einteilung durch die Sekundarschule', 'Sekundarschule', ['placement_from_on', 'placement_to_on'], null],
             ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on'], null],
         ];

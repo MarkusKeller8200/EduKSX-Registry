@@ -63,7 +63,10 @@ final class RoleModel
     /** Hinweis, wo Funktionen vergeben werden, sobald die Zuweisungen gelten. */
     private const MOVED = 'Funktionen vergibt der Organisations-Admin unter «Sicherheitsprotokoll» › «Zuweisungen».';
 
-    /** Rechte, die eine Seite der Administration öffnen; daraus folgt `administration.access` (M3). */
+    /**
+     * Rechte, die eine Seite der Administration öffnen; daraus folgt `administration.access` (M3). `statistics.read` bleibt,
+     * obwohl die Statistik nicht mehr unter /admin liegt (#564): Im neuen Modell hat die Schulleitung nur darüber Zugang.
+     */
     public const ADMINISTRATION = ['users.manage', 'settings.write', 'system.read', 'service_accounts.manage', 'statistics.read', 'developer.read'];
 
     /** Referenz für die Anzeige eines Rechts mit erhöhtem Schutz ohne bestimmten Datensatz; steht nie im Protokoll. */

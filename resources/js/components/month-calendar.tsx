@@ -1,5 +1,6 @@
 import { Button } from '@eduksx/ui';
 import { useState } from 'react';
+import { hyphenate } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 
 export type Holiday = { name: string; from: string; until: string };
@@ -117,7 +118,9 @@ export default function MonthCalendar({
                                                     </span>
                                                     {holiday ? (
                                                         <span className="block text-muted-foreground">
-                                                            {holiday.name}
+                                                            {hyphenate(
+                                                                holiday.name,
+                                                            )}
                                                         </span>
                                                     ) : null}
                                                     {events.map((e) => (
@@ -125,7 +128,7 @@ export default function MonthCalendar({
                                                             key={e.key}
                                                             className="mt-1 block border-l-4 border-primary-mark pl-1 font-medium"
                                                         >
-                                                            {e.label}
+                                                            {hyphenate(e.label)}
                                                         </span>
                                                     ))}
                                                 </>

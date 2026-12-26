@@ -11,6 +11,7 @@ use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\OwnWorkflow;
 use App\Transition\Overview\ScheduleView;
+use App\Transition\ReadLog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +25,7 @@ class OverviewController extends Controller
     public function statistics(Request $request, TransitionFormService $forms): Response
     {
         $class = $this->class($request);
-        $own = TeacherStatistics::for($class, $forms);
+        $own = $this->numbers($class, $forms);
         $sums = fn (array $labels, array $values): array => array_map(
             fn (string $key, string $label): array => ['label' => $label, 'value' => $values[$key]], array_keys($labels), $labels);
 
@@ -49,7 +50,7 @@ class OverviewController extends Controller
 
         return Inertia::render('ueberblick/ablauf', [
             ...$this->props($class),
-            'steps' => OwnWorkflow::teacher(ScheduleView::teacher($class), TeacherStatistics::for($class, $forms)),
+            'steps' => OwnWorkflow::teacher(ScheduleView::teacher($class), $this->numbers($class, $forms)),
         ]);
     }
 
@@ -63,6 +64,18 @@ class OverviewController extends Controller
             'holidays' => ScheduleView::holidays(),
             'edit_url' => null,
         ]);
+    }
+
+    /**
+     * Summen aus den Zuteilungsentscheiden: Leseprotokoll wie auf der Klassenliste (Auflage 14).
+     *
+     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     */
+    private function numbers(TransitionClass $class, TransitionFormService $forms): array
+    {
+        ReadLog::placementDecisions('list', $class->students()->entering()->pluck('id')->values()->all(), $class->transition_round_id);
+
+        return TeacherStatistics::for($class, $forms);
     }
 
     private function class(Request $request): TransitionClass

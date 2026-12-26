@@ -6,6 +6,7 @@ use App\Models\MunicipalityDelivery;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\MunicipalityCounts;
 
 /**
  * Zahlen der Schulverwaltung Primar (#564, Auflage 1565): nur die eigene Gemeinde, gleiche Bezugsmenge wie die eigene
@@ -18,15 +19,33 @@ final class PrimaryStatistics
     /** @return list<array{label: string, value: int}> */
     public static function for(MunicipalityDelivery $delivery): array
     {
+        $counts = self::counts($delivery);
+
+        return [
+            ['label' => 'Klassen', 'value' => $counts['classes']],
+            ['label' => 'Kinder', 'value' => $counts['students']],
+            ['label' => 'Kinder ohne Klasse', 'value' => $counts['unassigned']],
+            ['label' => 'Kinder mit Lücken in den Angaben', 'value' => $counts['bista_incomplete']],
+        ];
+    }
+
+    /**
+     * Dieselben Zahlen für die Startseite der Primar; nicht {@see MunicipalityCounts}, das nur eintretende
+     * Kinder zählt (Sicht der Sekundarschule).
+     *
+     * @return array{classes: int, students: int, unassigned: int, bista_incomplete: int}
+     */
+    public static function counts(MunicipalityDelivery $delivery): array
+    {
         $students = fn () => TransitionStudent::query()->where('transition_round_id', $delivery->transition_round_id)
             ->where('sending_municipality_id', $delivery->sending_municipality_id);
 
         return [
-            ['label' => 'Klassen', 'value' => TransitionClass::query()->where('transition_round_id', $delivery->transition_round_id)
-                ->where('sending_municipality_id', $delivery->sending_municipality_id)->count()],
-            ['label' => 'Kinder', 'value' => $students()->count()],
-            ['label' => 'Kinder ohne Klasse', 'value' => $students()->withoutClass()->count()],
-            ['label' => 'Kinder mit Lücken in den Angaben', 'value' => MunicipalityDeliveries::bistaIncomplete($delivery)],
+            'classes' => TransitionClass::query()->where('transition_round_id', $delivery->transition_round_id)
+                ->where('sending_municipality_id', $delivery->sending_municipality_id)->count(),
+            'students' => $students()->count(),
+            'unassigned' => $students()->withoutClass()->count(),
+            'bista_incomplete' => MunicipalityDeliveries::bistaIncomplete($delivery),
         ];
     }
 }

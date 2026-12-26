@@ -704,7 +704,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     | zusätzlich ihr eigenes Recht. Keine Seite zeigt K3/K4 oder daraus abgeleitete Zählungen (U15).
     */
     // frühere Adresse der Statistik (seit #564 unter «Überblick», ausserhalb der Administration)
-    Route::get('/admin/statistik', fn (Request $request) => redirect('/verwaltung/statistik'.($request->getQueryString() !== null ? '?'.$request->getQueryString() : ''), 301))
+    Route::get('/admin/statistik', fn (Request $request) => redirect('/verwaltung/statistik'.($request->getQueryString() !== null ? '?'.$request->getQueryString() : ''), 302))
         ->name('statistik.redirect');
 
     Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {

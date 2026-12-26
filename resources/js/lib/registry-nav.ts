@@ -87,13 +87,21 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
 
     const transition = (
         [
-            // Reihenfolge nach Wunsch Markus (11.12.2026): Statistik, Vorbereitung und Planung, Schulen erfassen.
+            // Reihenfolge nach Wunsch Markus (26.12.2026): Statistik, Ablauf, Vorbereitung und Planung, Schulen erfassen.
             // Route liegt unter /admin: auch «Administration öffnen» nötig
             has(can, 'administration.access', 'statistics.read') && {
                 id: 'statistik',
                 label: 'Statistik',
                 href: '/admin/statistik',
                 icon: icon(ChartColumn),
+            },
+            // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
+            // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
+            has(can, 'transition_rounds.read') && {
+                id: 'ablauf',
+                label: 'Ablauf',
+                href: '/verwaltung/einschulung/ablauf',
+                icon: icon(Workflow),
             },
             has(can, 'transition_rounds.read') && {
                 id: 'vorbereitung',
@@ -106,14 +114,6 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 label: 'Schulen erfassen',
                 href: '/verwaltung/schulen',
                 icon: icon(School),
-            },
-            // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
-            // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
-            has(can, 'transition_rounds.read') && {
-                id: 'ablauf',
-                label: 'Ablauf',
-                href: '/verwaltung/einschulung/ablauf',
-                icon: icon(Workflow),
             },
             has(can, 'transition_rounds.read', 'imports.write') && {
                 id: 'import',

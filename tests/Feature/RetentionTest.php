@@ -16,6 +16,7 @@ use App\Models\PrimaryOfficeProfile;
 use App\Models\ProvisionalPlacement;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
+use App\Models\SecondTalkTeacher;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\SendingSchoolHead;
@@ -153,6 +154,8 @@ final class RetentionTest extends TestCase
         DB::table('transition_students')->where('id', $taken->id)->update(['career_transferred_at' => '2027-07-10 10:00:00']);
         (new ProvisionalPlacement)->forceFill(['transition_round_id' => $decided->transition_round_id, 'transition_student_id' => $decided->id, 'division' => 'B'])->save();
         $request = $this->signatureRequest($decided, SignatureRequest::KIND_FORM, document: true);
+        $talk = new SecondTalkTeacher;
+        $talk->forceFill(['transition_round_id' => $this->round->id, 'name' => 'Vera Muster', 'email' => 'vera@schule.example', 'email_hash' => str_repeat('d', 64)])->save();
 
         $this->at('2027-10-31 23:59:59');
         $this->run_();
@@ -170,6 +173,7 @@ final class RetentionTest extends TestCase
             $this->assertSame(0, $model::query()->count(), $model);
         }
         $this->assertNull(SignatureRequest::query()->find($request->id));
+        $this->assertNull(SecondTalkTeacher::query()->find($talk->id));
         // Historie: Quelle «job», gelöscht ohne Werte
         $history = DB::table('data_changes')->where('subject_type', 'transition_guardians')->where('action', 'deleted')->first();
         $this->assertNotNull($history);
@@ -182,6 +186,16 @@ final class RetentionTest extends TestCase
         $before = DB::table('security_events')->where('action', 'retention.deleted')->count();
         $this->run_();
         $this->assertSame($before, DB::table('security_events')->where('action', 'retention.deleted')->count());
+    }
+
+    /** Auflage 1628: sonst löschte der nächste Lauf die eingelesenen Kinder. */
+    public function test_schuljahr_mit_abgelaufener_loeschfrist_laesst_sich_nicht_erfassen(): void
+    {
+        $this->at('2026-11-01 08:00:00');
+        $this->signIn('admin');
+        $data = fn (int $year): array => ['school_year_start' => $year, 'submission_due_on' => '2027-03-01', 'links_valid_until_on' => '2027-04-01'];
+        $this->post('/verwaltung/einschulungen', $data(2026))->assertSessionHasErrors('school_year_start');
+        $this->assertSame(0, TransitionRound::query()->where('school_year_start', 2026)->count());
     }
 
     public function test_signaturdienst_stellt_das_kind_zurueck(): void

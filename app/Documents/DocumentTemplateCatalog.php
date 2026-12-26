@@ -45,7 +45,7 @@ final class DocumentTemplateCatalog
         'gemeinde_email' => ['Funktions-E-Mail der Schulgemeinde', 'schulverwaltung@ps-musterhausen.example'],
         'gemeinde_telefon' => ['Telefon der Schulgemeinde (Funktionsnummer)', '044 000 00 01'],
         'dritte' => ['Beigezogene Dritte mit Zweck und Ort (Einstellungen)', "Muster Hosting AG, Betrieb der Server, Schweiz\nMuster Mail AG, Versand der E-Mails, Schweiz"],
-        'schuljahr' => ['Schuljahr, auf das übergetreten wird (laufende Einschulung)', '2027/28'],
+        'schuljahr' => ['Schuljahr, auf das übergetreten wird (neuste nicht abgeschlossene Einschulung)', '2027/28'],
         'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027'],
         self::SIGNATURES => ['Block mit den Unterschriften beider Parteien (eigene Zeile)', ''],
     ];

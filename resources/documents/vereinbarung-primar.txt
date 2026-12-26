@@ -77,12 +77,13 @@ Stellt eine Partei fest, dass Daten verloren gingen, missbraucht wurden oder Unb
 
 ## 11. Aufbewahrung und Löschung
 
-Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sind. Vorbehalten bleiben Archivpflichten und laufende Rechtsmittelverfahren. Es gelten folgende Fristen:
+Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sind. Vorbehalten bleiben Archivpflichten und laufende Rechtsmittelverfahren. Liegt ein Dokument noch beim Dienst für digitale Unterschriften, werden die Daten gelöscht, sobald es dort gelöscht ist. Es gelten folgende Fristen:
 
 - Angaben zu sonderpädagogischen Massnahmen (Rückseite des Übertrittsformulars): in Registry spätestens am 31. Oktober des ersten Schuljahres in der Sekundarstufe
 - alle übrigen Daten des Übertritts, auch Zuteilungsentscheide und Nachweise digitaler Unterschriften: in Registry spätestens 3 Monate nach Beginn des Schuljahres. Vorher übernimmt die Sekundarschule die Daten, die sie weiter braucht, in ihre Schulverwaltung und die Zuteilungsentscheide in das Schülerdossier.
 - Konten der Schulverwaltung der Primarschulgemeinde: werden nach dem Übertritt gesperrt und 12 Monate nach der letzten Anmeldung gelöscht
 - Änderungsprotokoll gelöschter Einträge: höchstens 30 Tage nach der Löschung
+- Sicherheitsprotokoll: in der Regel 365 Tage, Einträge zu Konten und Rechten 5 Jahre; ohne Namen, nur mit internen Kennungen
 - Sicherungen: werden nach höchstens 30 Tagen überschrieben
 - Schülerdossier der Sekundarschule: nach den gesetzlichen Vorgaben für Schülerdossiers
 
@@ -97,7 +98,7 @@ Die Nutzung von Registry ist für die Primarschulgemeinde kostenlos. Jede Partei
 ## 14. Dauer und Auflösung
 
 - Die Vereinbarung gilt ab der Unterzeichnung durch beide Parteien und nur für den Übertritt auf das Schuljahr {schuljahr}. Für jeden weiteren Übertritt schliessen die Parteien eine neue Vereinbarung.
-- Sie endet ohne Kündigung, sobald die Daten dieses Übertritts nach Ziffer 11 gelöscht sind.
+- Sie endet ohne Kündigung, sobald die Daten dieses Übertritts in Registry gelöscht und die Sicherungen überschrieben sind. Für die übrigen Angaben gelten die Fristen nach Ziffer 11 weiter.
 - Verletzt eine Partei diese Vereinbarung schwer, kann die andere sie nach erfolgloser Mahnung fristlos auflösen.
 - Endet sie vorzeitig, gibt die Sekundarschule die im Auftrag bearbeiteten Daten auf Wunsch in einem gängigen Format zurück und löscht sie, soweit keine gesetzliche Pflicht zur Aufbewahrung besteht.
 

@@ -2,6 +2,7 @@
 
 namespace App\Retention\Categories;
 
+use App\Models\EscolaTransfer;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
@@ -43,6 +44,8 @@ final class ChildCategory extends StudentCategory
 
     protected function erase(TransitionStudent $student, CarbonImmutable $asOf): void
     {
+        // Übertragungsprotokoll nennt die Escola-ID; der Fremdschlüssel würde nur den Bezug zum Kind leeren
+        EscolaTransfer::query()->where('transition_student_id', $student->id)->get()->each->delete();
         // Eloquent: Historie «deleted» ohne Werte; Kinder-Tabellen über den Fremdschlüssel (cascade)
         $student->delete();
     }

@@ -399,6 +399,7 @@ return [
             'access_links' => ['active' => true],
             'teachers' => ['active' => true],
             'school_heads' => ['active' => true],
+            'second_talk_teachers' => ['active' => true],
             'import_runs' => ['active' => true],
             'primary_accounts' => ['active' => true],
             'primary_lock' => ['active' => true],

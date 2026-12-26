@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -308,6 +309,10 @@ class TransitionRoundController extends Controller
             'links_valid_until_on.after_or_equal' => 'Die Links gelten mindestens bis zur Frist ZE1.',
         ]);
         $year = (int) $data['school_year_start'];
+        // sonst löschte der Lösch-Job eingelesene Kinder schon in der nächsten Nacht (Auflage 1628)
+        if ($year !== $round?->school_year_start && ! now()->lt(RetentionDates::personalDue(new TransitionRound(['school_year_start' => $year])))) {
+            throw ValidationException::withMessages(['school_year_start' => 'Die Löschfrist dieses Schuljahrs ist schon abgelaufen. Bitte das Schuljahr prüfen.']);
+        }
         $name = trim((string) ($data['name'] ?? ''));
 
         return [

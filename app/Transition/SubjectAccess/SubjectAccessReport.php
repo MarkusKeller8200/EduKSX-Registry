@@ -201,9 +201,9 @@ final class SubjectAccessReport
 
     /**
      * Kategorie der Auskunft → Kategorie des Lösch-Jobs (RetentionCatalog), mit Rekurs-Sperre ja/nein (wie die
-     * Kategorie im Job). Nur Kategorien, die der Job ganz entfernt; Formular, Zuteilung, Stufe 3, Anhörung,
-     * Unterschriften vor Ort, Scans, signierte Dokumente, Escola, Klasseneinteilung und Schullaufbahn löscht er nicht
-     * bzw. nur teilweise (Rückseite) und bleiben ohne «gelöscht am». «child» entfernt das Kind ganz.
+     * Kategorie im Job). Nur Kategorien, die der Job einzeln ganz entfernt;
+     * Formular, Zuteilung, Stufe 3, Anhörung, Unterschriften vor Ort, Scans, signierte Dokumente, Escola und
+     * Klasseneinteilung gehen mit dem Kind und bleiben bis dahin ohne «gelöscht am». «child» entfernt das Kind ganz.
      *
      * @var array<string, array{0: string, 1: bool}>
      */

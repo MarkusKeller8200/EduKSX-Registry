@@ -13,6 +13,7 @@ use App\Retention\Categories\QueueCategory;
 use App\Retention\Categories\RoundWorkCategory;
 use App\Retention\Categories\SchoolHeadCategory;
 use App\Retention\Categories\SecondTalkRequestsCategory;
+use App\Retention\Categories\SecondTalkTeacherCategory;
 use App\Retention\Categories\SignatureProofCategory;
 use App\Retention\Categories\SpecialNeedsCategory;
 use App\Retention\Categories\TeacherCategory;
@@ -40,7 +41,7 @@ final class RetentionCatalog
             ],
             'child' => [
                 'label' => 'Kind mit allen Übertrittsdaten, auch Zuteilungsentscheide, Stufe 3 und Rekurs',
-                'tables' => ['transition_students', 'placement_decisions'],
+                'tables' => ['transition_students', 'placement_decisions', 'escola_transfers'],
                 'retention' => 'Stichtag + 3 Monate',
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 26.12.2026, #255, #611, Auflage 1628',
@@ -108,6 +109,13 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => 'Auflage 1595',
             ],
+            'second_talk_teachers' => [
+                'label' => 'Lehrpersonen der Sekundarschule für Zweitgespräche',
+                'tables' => ['second_talk_teachers'],
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflage 1628',
+            ],
             'import_runs' => [
                 'label' => 'Import-Läufe mit Spaltennamen der Datei',
                 'tables' => ['import_runs'],
@@ -161,7 +169,7 @@ final class RetentionCatalog
     }
 
     /**
-     * Kategorien je Einschulung in der Reihenfolge des Laufs (K1 nach den übrigen Kategorien des Kindes).
+     * Kategorien je Einschulung in der Reihenfolge des Laufs (Kind nach seinen übrigen Kategorien, danach die Lehrpersonen).
      *
      * @return list<RetentionCategory>
      */
@@ -175,11 +183,12 @@ final class RetentionCatalog
             new SecondTalkRequestsCategory,
             new EmailCategory,
             new SignatureProofCategory,
+            new ChildCategory,
             new AccessLinkCategory,
             new TeacherCategory,
             new SchoolHeadCategory,
+            new SecondTalkTeacherCategory,
             new ImportRunCategory,
-            new ChildCategory,
         ];
     }
 

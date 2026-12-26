@@ -549,9 +549,13 @@ export default function RoundShow({
                         <SectionNote>
                             Die Schullaufbahn wird nicht über die Registry
                             geführt. Die Übertrittsdaten dieser Einschulung
-                            werden deshalb hier von Hand gelöscht: nach dem
-                            Abschluss der Einschulung, frühestens 30 Tage nach
-                            Beginn des Sek-Schuljahrs.
+                            löscht die Registry 3 Monate nach Beginn des
+                            Sek-Schuljahrs selbst, auch wenn sie noch nicht
+                            exportiert sind. Bitte vorher exportieren und die
+                            Zuteilungsentscheide im Schülerdossier ablegen. Von
+                            Hand löschen lassen sie sich hier nach dem Abschluss
+                            der Einschulung, frühestens 30 Tage nach Beginn des
+                            Sek-Schuljahrs.
                         </SectionNote>
                     }
                 >

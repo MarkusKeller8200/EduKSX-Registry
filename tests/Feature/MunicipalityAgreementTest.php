@@ -129,7 +129,7 @@ final class MunicipalityAgreementTest extends TestCase
         $url = '/verwaltung/schulen/'.$municipality->id;
         $this->signIn('secretariat');
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde', 'Schuljahr, auf das übergetreten wird (laufende Einschulung)', 'Beigezogene Dritte mit Zweck und Ort (Einstellungen)'])
+            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde', 'Schuljahr, auf das übergetreten wird (neuste nicht abgeschlossene Einschulung)', 'Beigezogene Dritte mit Zweck und Ort (Einstellungen)'])
             ->has('agreement.open', 0)
             ->where('agreement.blocked', 'Es fehlen noch Angaben.')
             ->where('agreement.can_edit_template', false));
@@ -159,7 +159,7 @@ final class MunicipalityAgreementTest extends TestCase
         TransitionRound::factory()->create(['school_year_start' => 2027, 'status' => 'draft']);
         $this->assertSame('2027/28', MunicipalityAgreement::values($municipality)['schuljahr']);
 
-        app(Settings::class)->set([RegistrySettings::PROCESSORS => 'Muster Hosting AG'], null);
+        app(Settings::class)->set([RegistrySettings::PROCESSORS => 'Muster Hosting AG', 'school.phone' => '044 000 00 00', 'school.email' => 'sek@schule.example'], null);
         $this->assertNull(MunicipalityAgreement::blocked($municipality));
         $text = DocumentTemplates::text(DocumentTemplateCatalog::AGREEMENT);
         $this->assertStringContainsString('nur für den Übertritt auf das Schuljahr {schuljahr}', $text);

@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * Lehrperson der Sekundarschule, die für Zweitgespräche zur Verfügung steht (#216, Entscheid U52): gemeldet durch die
  * Schulleitung der Sek je Einschulung (Recht second_talk_teachers.write), Auswahl in der ZE2-Planung. Befristete
  * Ausnahme zum Nichtziel «Stammdaten führt connect»: nur Name und dienstliche Adresse (Auflage 681). Adresse
- * verschlüsselt, eindeutig je Einschulung über einen HMAC (Auflage 682). Gelöscht mit der Einschulung; ohne Bezug zu
+ * verschlüsselt, eindeutig je Einschulung über einen HMAC (Auflage 682). Gelöscht Stichtag + 3 Monate (1628); ohne Bezug zu
  * Planungen (Auflage 684). Nur über App\Transition\Process\SecondTalkTeachers.
  *
  * @property string $id

@@ -17,6 +17,7 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type Municipality = {
     id: string;
@@ -84,13 +85,10 @@ export default function SchoolShow({
     const save = () =>
         form.put(base, {
             preserveScroll: true,
-            // neuen Stand übernehmen, sonst meldet das nächste Speichern auf derselben Seite einen Konflikt
-            onSuccess: ({ props }) =>
-                form.setData(
-                    'lock_version',
-                    (props as unknown as { municipality: Municipality })
-                        .municipality.lock_version,
-                ),
+            onSuccess: afterSave(
+                form,
+                (props) => (props.municipality as Municipality).lock_version,
+            ),
         });
 
     return (

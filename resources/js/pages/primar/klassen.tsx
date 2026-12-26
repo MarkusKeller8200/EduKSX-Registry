@@ -106,11 +106,7 @@ function teacherText(t: ClassTeacher): string {
         : name;
 }
 
-/**
- * Schulhäuser und Klassen einer Einschulung (#180, Entscheid D1): Schulhäuser der Gemeinde, Klassen mit
- * Klassenlehrperson(en) und Anzahl Kinder, Lehrpersonen der Gemeinde mit dienstlicher Notiz. Nach dem Abschluss nur
- * lesen. Lehrpersonen anderer Gemeinden erscheinen ohne Namen.
- */
+/** Formular «Lehrperson bearbeiten» aus dem gespeicherten Stand. */
 const teacherValues = (t: Teacher) => ({
     given_name: t.given_name,
     family_name: t.family_name,
@@ -120,6 +116,11 @@ const teacherValues = (t: Teacher) => ({
     lock_version: t.lock_version,
 });
 
+/**
+ * Schulhäuser und Klassen einer Einschulung (#180, Entscheid D1): Schulhäuser der Gemeinde, Klassen mit
+ * Klassenlehrperson(en) und Anzahl Kinder, Lehrpersonen der Gemeinde mit dienstlicher Notiz. Nach dem Abschluss nur
+ * lesen. Lehrpersonen anderer Gemeinden erscheinen ohne Namen.
+ */
 export default function PrimaryClasses({
     round,
     municipality,

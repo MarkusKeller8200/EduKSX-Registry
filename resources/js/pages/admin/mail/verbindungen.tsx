@@ -8,6 +8,7 @@ import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { createRegistryMailClient } from '@/lib/mail-client';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type SenderField = {
     key: string;
@@ -142,7 +143,10 @@ function SenderSection({
                 className="contents"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.put('/admin/mail/absender', { preserveScroll: true });
+                    form.put('/admin/mail/absender', {
+                        preserveScroll: true,
+                        onSuccess: afterSave(form),
+                    });
                 }}
             >
                 {sender.map((field) => (

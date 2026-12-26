@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Field, NativeSelect } from '@eduksx/ui';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 export type MailRoute = {
     group: string;
@@ -70,7 +71,10 @@ export default function MailRoutes({
                 className="flex flex-col gap-4"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    form.put(url, { preserveScroll: true });
+                    form.put(url, {
+                        preserveScroll: true,
+                        onSuccess: afterSave(form),
+                    });
                 }}
             >
                 {routes.map((route) => {

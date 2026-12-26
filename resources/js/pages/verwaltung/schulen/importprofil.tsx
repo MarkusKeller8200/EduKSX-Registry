@@ -3,6 +3,7 @@ import { Field, Input } from '@eduksx/ui';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type ProfileField = {
     key: string;
@@ -64,16 +65,12 @@ export default function SchoolImportProfile({
                     e.preventDefault();
                     columns.put(`${base}/import-profil`, {
                         preserveScroll: true,
-                        // neuen Stand übernehmen, sonst meldet das nächste Speichern hier einen Konflikt
-                        onSuccess: ({ props }) =>
-                            columns.setData(
-                                'lock_version',
-                                (
-                                    props as unknown as {
-                                        municipality: { lock_version: number };
-                                    }
-                                ).municipality.lock_version,
-                            ),
+                        onSuccess: afterSave(
+                            columns,
+                            (props) =>
+                                (props.municipality as { lock_version: number })
+                                    .lock_version,
+                        ),
                     });
                 }}
             >

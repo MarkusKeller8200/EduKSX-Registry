@@ -27,6 +27,8 @@ import {
 } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type Account = {
     id: string;
@@ -532,12 +534,13 @@ export default function PrimaryOffices({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(create.data, {})}
                             loading={create.processing}
                             onClick={() => create.post('/verwaltung/schulen')}
                         >
                             Anlegen
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

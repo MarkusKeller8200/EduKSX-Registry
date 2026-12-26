@@ -21,6 +21,8 @@ export function FormActions({
     return (
         <div
             data-slot="form-actions"
+            data-edx="muster-formular"
+            data-dirty={dirty || undefined}
             className="sticky bottom-0 z-(--layer-raised) -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-4 pt-4 pb-4 backdrop-blur-sm"
         >
             <div className="flex flex-wrap items-center gap-2">{extra}</div>

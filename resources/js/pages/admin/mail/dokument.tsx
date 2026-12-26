@@ -18,6 +18,7 @@ import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 const BODY_ID = 'dokument-text';
 
@@ -132,7 +133,7 @@ export default function DocumentTemplateEdit({
                     event.preventDefault();
                     form.put(url, {
                         preserveScroll: true,
-                        onSuccess: () => form.setDefaults(),
+                        onSuccess: afterSave(form),
                     });
                 }}
                 className="contents"

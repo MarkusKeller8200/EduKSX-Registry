@@ -23,6 +23,7 @@ import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
+import { afterSave } from '@/lib/after-save';
 
 type Person = {
     id: string;
@@ -568,6 +569,7 @@ function SignatureSection({
                     event.preventDefault();
                     form.put('/primar/gemeinde/signatur', {
                         preserveScroll: true,
+                        onSuccess: afterSave(form),
                     });
                 }}
             >

@@ -51,6 +51,7 @@ import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type Personal = {
     family_name: string;
@@ -647,12 +648,14 @@ export default function TransitionStudentForm(props: Props) {
                 };
             },
         );
+        const saved = afterSave(form);
         // Fragment in der Adresse: Inertia behält es nach der Weiterleitung zurück auf diese Seite
         form.put(
             `/uebertritt/kinder/${student.id}${STEP_PREFIX}${then ?? step}`,
             {
                 preserveScroll: true,
-                onSuccess: () => {
+                onSuccess: (page) => {
+                    saved(page);
                     setDiscard(false);
                     if (then) {
                         goTo(then);

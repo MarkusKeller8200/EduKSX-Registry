@@ -87,7 +87,6 @@ export default function SchoolHouseRules({ round, schools, houses }: Props) {
                             <SaveButton
                                 changed={changed}
                                 loading={form.processing}
-
                                 onClick={() =>
                                     form.put(
                                         `/verwaltung/einschulungen/${round.id}/schulhaus-regeln`,

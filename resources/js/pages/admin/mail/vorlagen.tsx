@@ -26,6 +26,7 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 const SIGNATURE_ID = 'signatur-sek';
 
@@ -228,7 +229,10 @@ function SignatureSection({
                 id="signatur-form"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.put('/admin/mail/signatur', { preserveScroll: true });
+                    form.put('/admin/mail/signatur', {
+                        preserveScroll: true,
+                        onSuccess: afterSave(form),
+                    });
                 }}
                 className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]"
             >

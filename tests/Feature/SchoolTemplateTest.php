@@ -100,7 +100,9 @@ final class SchoolTemplateTest extends TestCase
             'school.phone' => '', 'school.email' => '', 'school.website' => '',
         ]);
 
-        $text = (new InvitationMail('Erika Muster', '6a', 'Schulhaus Linde', 'https://registry.schule.example/x', '31.03.2027', '30.04.2027'))->render();
+        // Textfassung (render() liefert seit #579 die HTML-Fassung derselben Vorlage)
+        $content = (new InvitationMail('Erika Muster', '6a', 'Schulhaus Linde', 'https://registry.schule.example/x', '31.03.2027', '30.04.2027'))->content();
+        $text = view((string) $content->text, $content->with)->render();
 
         $this->assertStringContainsString('Sekundarschule Musterhausen', $text);
         // Kontaktzeile aus «Kontakt und Anschrift Sekundarschule» (#314, früher REGISTRY_CONTACT)

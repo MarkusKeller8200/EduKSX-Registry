@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\AccountNoticeMail;
+use App\Mail\InvitationMail;
+use App\Mail\ParentConfirmMail;
+use App\Mail\Templates\MailMarkup;
+use App\Mail\Templates\MailTemplates;
+use App\Models\SchoolLogo;
+use EduKSX\Core\Settings\Settings;
+use Illuminate\Contracts\Mail\Factory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Mailable;
+use Inertia\Testing\AssertableInertia;
+use Symfony\Component\Mime\Email;
+use Tests\TestCase;
+
+/** Jede Mail als Text und HTML aus derselben Vorlage (#579, Auflagen 1586–1588). */
+final class HtmlMailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function sent(Mailable $mail): Email
+    {
+        // direkt senden, auch Mails der Warteschlange; den Mailer wählt RoutedMail
+        config(['mail.default' => 'array']);
+        $message = $mail->to('erika@schule.example')->send(app(Factory::class))?->getOriginalMessage();
+        $this->assertInstanceOf(Email::class, $message);
+
+        return $message;
+    }
+
+    public function test_auszeichnung_gilt_nur_fuer_die_vorlage(): void
+    {
+        $blocks = MailMarkup::blocks(
+            "Hallo **{name}**\nSiehe https://fremd.example\n\n- **Eins**\n- zwei {hinweis}\n\n{link}\n{signatur}",
+            ['name' => '**Roh** <i>', 'hinweis' => '', 'link' => 'https://registry.example/a#t=x. Bitte', 'signatur' => "https://sig.example\nSchule"],
+        );
+        $this->assertSame(['paragraph', 'item', 'item', 'paragraph'], array_column($blocks, 'type'));
+        $this->assertSame(['text' => '**Roh** <i>', 'bold' => true, 'link' => null], $blocks[0]['runs'][1]);
+        $links = array_values(array_filter(array_merge(...array_column($blocks, 'runs')), fn (array $run): bool => $run['link'] !== null));
+        $this->assertSame(['https://registry.example/a#t=x'], array_column($links, 'link'));
+        $this->assertSame('Hallo Welt', MailTemplates::renderBody('Hallo **{name}**', ['name' => 'Welt'], []));
+    }
+
+    public function test_mail_hat_text_und_html_ohne_fremde_links(): void
+    {
+        app(Settings::class)->set([
+            'school.name' => 'Schule <Muster>',
+            MailTemplates::keys('zugang-klp', 'standard')[1] => "**Guten Tag** {name}\n\n- <script>alert(1)</script>\n\n{zugang}",
+        ], null);
+        $link = 'https://registry.example/anmelden/passwort/abc?x=1&y=2';
+        $mail = $this->sent(new InvitationMail('<b>Petra</b> https://boese.example', '6a', 'Schulhaus', $link, '31.03.2027', '15.06.2027'));
+        $html = (string) $mail->getHtmlBody();
+        $text = (string) $mail->getTextBody();
+
+        $this->assertStringContainsString('Guten Tag <b>Petra</b> https://boese.example', $text);
+        $this->assertStringNotContainsString('**', $text);
+        $this->assertStringContainsString($link, $text);
+        $this->assertStringContainsString('lang="de-CH"', $html);
+        $this->assertStringContainsString('<strong>Guten Tag</strong>', $html);
+        $this->assertStringContainsString('&lt;b&gt;Petra&lt;/b&gt;', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringContainsString('<ul', $html);
+        preg_match_all('/<a href="([^"]*)"/', $html, $links);
+        $this->assertSame([$link], array_map(fn (string $href): string => html_entity_decode($href), $links[1]));
+        // nichts wird nachgeladen: ohne Logo steht der Name der Schule
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringContainsString('Schule &lt;Muster&gt;', $html);
+    }
+
+    public function test_logo_reist_als_anhang_mit(): void
+    {
+        $image = imagecreatetruecolor(300, 90);
+        ob_start();
+        imagepng($image);
+        SchoolLogo::store((string) ob_get_clean());
+        $mail = $this->sent(new ParentConfirmMail('Erika', 'https://registry.example/eltern/adresse#t=abc', 48));
+        $html = (string) $mail->getHtmlBody();
+
+        $this->assertMatchesRegularExpression('/<img src="cid:[^"]+"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/(src|url\()\s*=?\s*["\']?https?:/', $html);
+        $this->assertCount(1, $mail->getAttachments());
+        $this->assertSame('inline', $mail->getAttachments()[0]->getDisposition());
+        $this->assertStringContainsString('href="https://registry.example/eltern/adresse#t=abc"', $html);
+        $this->assertStringContainsString('https://registry.example/eltern/adresse#t=abc', (string) $mail->getTextBody());
+    }
+
+    public function test_angefuegter_satz_steht_in_beiden_fassungen(): void
+    {
+        app(Settings::class)->set([MailTemplates::keys('konto-mitteilung', 'enabled')[1] => 'Kurz.'], null);
+        $mail = $this->sent(new AccountNoticeMail('enabled', 'Petra Beispiel', dueOn: '23.03.2027'));
+        $this->assertStringContainsString('bis 23.03.2027', (string) $mail->getTextBody());
+        $this->assertStringContainsString('bis 23.03.2027', (string) $mail->getHtmlBody());
+    }
+
+    public function test_vorschau_der_vorlage(): void
+    {
+        $url = '/admin/mail/vorlagen/einladung-primar/standard/vorschau';
+        $this->signIn('secretariat');
+        $this->postJson($url, ['body' => 'x'])->assertForbidden();
+        $this->signIn('admin');
+        $this->get('/admin/mail/vorlagen/einladung-primar')->assertInertia(fn (AssertableInertia $page) => $page->has('placeholders.0.group'));
+        $response = $this->postJson($url, ['subject' => 'Für {gemeinde}', 'body' => '**{name}**'])->assertOk();
+        $this->assertSame('Für Primarschule Musterdorf', $response->json('subject'));
+        $this->assertTrue($response->json('blocks.0.runs.0.bold'));
+        $links = collect($response->json('blocks'))->flatMap(fn (array $block): array => $block['runs'])->whereNotNull('link');
+        $this->assertNotEmpty($links);
+        $this->postJson('/admin/mail/vorlagen/einladung-primar/gibt-es-nicht/vorschau')->assertNotFound();
+    }
+}

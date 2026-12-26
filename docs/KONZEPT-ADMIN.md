@@ -256,7 +256,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-25: AD34 Entwicklermodus (#537); Datenschutz-Auflage 860 ergänzt.
 - 2026-12-26: AD45 Angaben der Primarschulgemeinde (#581); Datenschutz-Auflagen 1590, 1591.
 - 2026-12-26: AD46 Dokumentvorlagen und Vereinbarung (#585); Datenschutz-Auflagen 1620–1626.
-- 2026-12-26: AD50 Vorlagen-Designer, Briefe als Word und PDF (#579); Datenschutz-Auflagen 1581–1585.
+- 2026-12-26: AD50 Vorlagen-Designer, Briefe als Word und PDF (#579); Datenschutz-Auflagen 1581–1588.
 - 2026-12-26: AD8 Fristen der frischen Bestätigung gelockert (#590); Datenschutz-Auflage 1602.
 
 ## Logo der Sekundarschule (#578, umgesetzt 26.12.2026)

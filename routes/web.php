@@ -807,6 +807,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::get('/vorlagen/{key}/{variant?}', [MailCommunicationController::class, 'template'])
                     ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->name('vorlage');
                 // Dokumentvorlagen (#585)
+                Route::post('/vorlagen/{key}/{variant}/vorschau', [MailCommunicationController::class, 'draftTemplate'])
+                    ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z0-9_-]+'])->middleware('throttle:240,1')->name('vorlage.entwurf');
                 Route::get('/dokumente', [DocumentTemplateController::class, 'index'])->name('dokumente');
                 Route::get('/dokumente/{key}', [DocumentTemplateController::class, 'edit'])->where('key', '[a-z0-9-]+')->name('dokument');
                 Route::get('/dokumente/{key}/vorschau.pdf', [DocumentTemplateController::class, 'preview'])->where('key', '[a-z0-9-]+')->name('dokument.vorschau');

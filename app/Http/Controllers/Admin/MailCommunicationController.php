@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\IdentHandoverMail;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\RoleModelMail;
+use App\Mail\Templates\MailMarkup;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
@@ -24,6 +25,7 @@ use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -288,6 +290,27 @@ class MailCommunicationController extends Controller
             'step_up_fresh' => $this->fresh($request, extended: true),
             'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'vorlagen', 'vorlage' => $key, 'fassung' => $variant], absolute: false),
         ]);
+    }
+
+    /**
+     * Vorschau des ungespeicherten Texts (#579) mit Beispielwerten: Betreff und dieselben Blöcke, aus denen die HTML-Fassung
+     * entsteht. Verschickt und speichert nichts.
+     */
+    public function draftTemplate(Request $request, string $key, string $variant): JsonResponse
+    {
+        $template = MailTemplateCatalog::get($key) ?? abort(404);
+        isset($template['variants'][$variant]) || abort(404);
+        $values = [];
+        foreach ($this->placeholderList(MailTemplateCatalog::placeholders($key), $template['required']) as $placeholder) {
+            $values[$placeholder['name']] = $placeholder['example'];
+        }
+        $subject = mb_substr((string) $request->input('subject', ''), 0, MailTemplates::MAX_SUBJECT);
+        $body = mb_substr((string) $request->input('body', ''), 0, MailTemplates::MAX_BODY);
+
+        return response()->json([
+            'subject' => MailTemplates::renderSubject($subject, $values),
+            'blocks' => MailMarkup::blocks(MailTemplates::compose($body, $template['required']), $values),
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function updateTemplate(Request $request, Settings $settings, string $key, string $variant): RedirectResponse

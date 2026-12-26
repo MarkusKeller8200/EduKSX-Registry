@@ -2,12 +2,15 @@
 
 namespace App\Mail\Templates;
 
+use App\Documents\DocumentLogo;
+use App\Documents\DocumentPdf;
 use App\Models\SendingMunicipality;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Mail aus einer Vorlage (#315): Betreff und Text aus `MailTemplates`, als reiner Text (`mail.custom-text`).
+ * Mail aus einer Vorlage (#315): Betreff und Text aus `MailTemplates`, als reiner Text (`mail.custom-text`) und als HTML
+ * aus derselben Vorlage (`mail.custom-html`, #579).
  *
  * Die Signatur wird beim Erstellen festgelegt (`signedBy`): Mails zu einer Schulgemeinde tragen die Signatur der
  * Schulverwaltung Primar dieser Gemeinde, sonst bzw. ohne eigene Signatur die der Schulverwaltung Sek.
@@ -38,7 +41,21 @@ trait TemplatedMail
 
     public function content(): Content
     {
-        return new Content(text: 'mail.custom-text', with: ['body' => $this->rendered()['body']]);
+        $mail = $this->rendered();
+        $logo = DocumentLogo::current();
+        if ($logo !== null) {
+            // Masse wie im Kopf der Dokumente, in Bildpunkten (96 je Zoll)
+            [$width, $height] = DocumentPdf::logoSize($logo);
+            $logo += ['display_width' => (int) round($width * 96 / 25.4), 'display_height' => (int) round($height * 96 / 25.4)];
+        }
+
+        return new Content(html: 'mail.custom-html', text: 'mail.custom-text', with: [
+            'body' => $mail['body'],
+            'blocks' => MailMarkup::blocks($mail['source'], $mail['values']),
+            'title' => $mail['subject'],
+            'school' => $mail['values']['schule'] ?? '',
+            'logo' => $logo,
+        ]);
     }
 
     /**
@@ -52,7 +69,7 @@ trait TemplatedMail
         return null;
     }
 
-    /** @return array{subject: string, body: string} */
+    /** @return array{subject: string, body: string, source: string, values: array<string, string>} */
     protected function rendered(): array
     {
         [$key, $variant] = $this->template();
@@ -64,9 +81,13 @@ trait TemplatedMail
         $values = MailTemplates::commonValues($this->signatureText) + $this->templateValues();
         $required = MailTemplateCatalog::get($key)['required'] ?? [];
 
+        $source = trim((string) $custom['body']) !== '' ? MailTemplates::compose((string) $custom['body'], $required) : $rendered['source'];
+
         return [
             'subject' => trim((string) $custom['subject']) !== '' ? MailTemplates::renderSubject((string) $custom['subject'], $values) : $rendered['subject'],
-            'body' => trim((string) $custom['body']) !== '' ? MailTemplates::renderBody((string) $custom['body'], $values, $required) : $rendered['body'],
+            'body' => MailTemplates::text($source, $values),
+            'source' => $source,
+            'values' => $values,
         ];
     }
 }

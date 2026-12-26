@@ -74,7 +74,9 @@ class TransitionRoundController extends Controller
     {
         $data = $this->validated($request);
         // Sek-Modell der Schule als Kopie (#124, M4): spätere Änderungen der Vorgabe wirken nicht auf diese Einschulung
-        $round = TransitionRound::query()->create($data + SchoolModel::fromSettings()->roundAttributes() + ['status' => RoundStatus::Draft->value]);
+        // Termine, die der Dialog nicht zeigt, aus den Standardwerten (#562); «+» lässt Eingaben vorgehen, auch leere
+        $round = TransitionRound::query()->create($data + RegistrySettings::roundDefaults($data['school_year_start'])
+            + SchoolModel::fromSettings()->roundAttributes() + ['status' => RoundStatus::Draft->value]);
 
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }
@@ -141,6 +143,8 @@ class TransitionRoundController extends Controller
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             'municipalities' => $municipalities,
+            // «Standardwerte einsetzen» in den Formularen (#562): Jahr dieser Einschulung
+            'default_dates' => RegistrySettings::roundDefaults($round->school_year_start),
             // Abschluss in EduKSX-Ident steht noch aus (UT8, #510)
             'ident_closing_pending_since' => TransitionReporting::closingPendingSince($round),
             // in EduKSX-Ident abgeschlossen, hier noch offen: Zugänge von dort gelten nicht mehr

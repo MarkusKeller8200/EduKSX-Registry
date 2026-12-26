@@ -245,6 +245,12 @@ export default function RoundsIndex({
                     </>
                 }
             >
+                <p className="mb-4 text-sm text-muted-foreground">
+                    Die übrigen Termine des Terminplans, die hier nicht stehen,
+                    kommen aus den Standardwerten (Einstellungen ›
+                    Stufenübertritt). Sie lassen sich danach unter «Terminplan
+                    bearbeiten» ändern.
+                </p>
                 <RoundFields
                     data={form.data}
                     errors={form.errors}

@@ -1,4 +1,37 @@
-import { Field, Input } from '@eduksx/ui';
+import { Button, Field, Input } from '@eduksx/ui';
+
+/** Standardwerte aus Administration › Einstellungen je Terminfeld (#562); null = keiner. */
+export type DefaultDates = Record<string, string | null>;
+
+/** Ersetzt nur Felder des Formulars, für die ein Standardwert besteht; gespeichert wird nichts. */
+export function withDefaults<T extends object>(
+    data: T,
+    defaults: DefaultDates,
+): T {
+    const result = { ...data } as Record<string, unknown>;
+    for (const [key, value] of Object.entries(defaults)) {
+        if (value !== null && key in result) {
+            result[key] = value;
+        }
+    }
+    return result as T;
+}
+
+/** «Standardwerte einsetzen» in den Bearbeitungsdialogen (#562). */
+export function ApplyDefaultsButton({ onClick }: { onClick: () => void }) {
+    return (
+        <div className="flex flex-col items-start gap-1">
+            <Button variant="outline" onClick={onClick}>
+                Standardwerte einsetzen
+            </Button>
+            <p className="text-sm text-muted-foreground">
+                Füllt die Termine aus Einstellungen › Stufenübertritt ein;
+                Termine ohne Standardwert bleiben. Gespeichert wird erst mit
+                «Speichern».
+            </p>
+        </div>
+    );
+}
 
 /** Felder einer Einschulung (Story B1), gemeinsam für «Neue Einschulung» und «Bearbeiten». */
 export type RoundFormData = {
@@ -144,6 +177,9 @@ export type ScheduleFormData = {
     board_meeting_on: string;
     attachments_due_on: string;
     decision_letters_on: string;
+    gymnasium_exam_on: string;
+    placement_from_on: string;
+    placement_to_on: string;
     effective_on: string;
 };
 
@@ -183,6 +219,11 @@ export const SCHEDULE_FIELDS: {
         hint: 'schriftliche Übertrittsempfehlung der Klassenlehrperson, kein Entscheid; nicht in die Ferien legen',
     },
     {
+        key: 'gymnasium_exam_on',
+        label: 'Aufnahmeprüfung Gymnasium',
+        hint: 'optional; Anfang März',
+    },
+    {
         key: 'second_talk_report_due_on',
         label: 'Meldung Gespräche ohne Einigung bis',
         hint: 'optional, nach Vereinbarung mit den Primarschulen',
@@ -196,6 +237,16 @@ export const SCHEDULE_FIELDS: {
         key: 'signatures_due_on',
         label: 'Unterschriften der Eltern bis',
         hint: 'optional; vorher erhalten die Klassenlehrpersonen eine Erinnerung mit der Zahl der fehlenden Unterschriften',
+    },
+    {
+        key: 'placement_from_on',
+        label: 'Einteilung durch die Sekundarschule von',
+        hint: 'optional; liegt in der Regel in den Frühlingsferien',
+    },
+    {
+        key: 'placement_to_on',
+        label: 'Einteilung durch die Sekundarschule bis',
+        hint: 'optional; nicht vor «von»',
     },
     {
         key: 'board_meeting_on',

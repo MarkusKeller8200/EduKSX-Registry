@@ -19,11 +19,14 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import {
+    ApplyDefaultsButton,
+    type DefaultDates,
     RoundFields,
     type RoundFormData,
     SCHEDULE_FIELDS,
     ScheduleFields,
     type ScheduleFormData,
+    withDefaults,
 } from '@/components/round-form';
 import MunicipalityDeliveries, {
     type DeliveryMunicipality,
@@ -158,6 +161,7 @@ function roundData(round: Round): RoundFormData & { lock_version: number } {
 export default function RoundShow({
     round,
     municipalities,
+    default_dates: defaultDates,
     imports,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
@@ -169,6 +173,8 @@ export default function RoundShow({
 }: {
     round: Round;
     municipalities: Municipality[];
+    /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
+    default_dates: DefaultDates;
     imports: ImportRun[];
     reopen_reasons: { value: string; label: string }[];
     /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
@@ -940,6 +946,15 @@ export default function RoundShow({
                         setData={(key, value) => form.setData(key, value)}
                         yearFixed={!draft}
                     />
+                    {canWrite ? (
+                        <ApplyDefaultsButton
+                            onClick={() =>
+                                form.setData((data) =>
+                                    withDefaults(data, defaultDates),
+                                )
+                            }
+                        />
+                    ) : null}
                 </div>
             </Dialog>
             <Dialog
@@ -977,6 +992,15 @@ export default function RoundShow({
                         <Alert variant="destructive" announce>
                             {schedule.errors.lock_version}
                         </Alert>
+                    ) : null}
+                    {canWrite ? (
+                        <ApplyDefaultsButton
+                            onClick={() =>
+                                schedule.setData((data) =>
+                                    withDefaults(data, defaultDates),
+                                )
+                            }
+                        />
                     ) : null}
                     <ScheduleFields
                         data={schedule.data}

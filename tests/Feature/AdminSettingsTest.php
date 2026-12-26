@@ -6,7 +6,9 @@ use App\Auth\TwoFactor;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
+use App\Support\SchoolHolidays;
 use App\Support\SchoolYear;
+use App\Transition\Process\RoundSchedule;
 use EduKSX\Core\Backup\BackupFeatures;
 use EduKSX\Core\Backup\BackupStore;
 use EduKSX\Core\Settings\Settings;
@@ -29,8 +31,8 @@ final class AdminSettingsTest extends TestCase
     {
         return ['values' => $overrides + [
             'school_year.cutoff' => '01.08.',
-            'rounds.placement_requests_due' => '15.03.',
-            'rounds.submission_due' => '31.03.',
+            'rounds.placement_requests_due' => '12.03.',
+            'rounds.submission_due' => '30.03.',
             'rounds.second_submission_due' => '15.05.',
             'rounds.links_valid_until' => '15.06.',
             'reminders.default_days_before' => '5',
@@ -67,7 +69,7 @@ final class AdminSettingsTest extends TestCase
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
             ->where('groups.0.settings.0.value', '01.08.')
             ->where('groups.0.settings.0.max', 6)
-            ->where('groups.0.settings.2.default', '31.03.')
+            ->where('groups.0.settings.9.default', '30.03.')
             ->where('groups.0.settings.0.source', 'default')
             // Mail und Kommunikation (#315): nicht mehr unter Einstellungen
             ->missing('mail')
@@ -89,9 +91,9 @@ final class AdminSettingsTest extends TestCase
         $this->assertSame('04-10', app(Settings::class)->string('rounds.submission_due'));
         $this->assertSame(7, app(Settings::class)->int('reminders.default_days_before'));
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('groups.0.settings.2.key', 'rounds.submission_due')
-            ->where('groups.0.settings.2.value', '10.04.')
-            ->where('groups.0.settings.2.source', 'administration'));
+            ->where('groups.0.settings.9.key', 'rounds.submission_due')
+            ->where('groups.0.settings.9.value', '10.04.')
+            ->where('groups.0.settings.9.source', 'administration'));
 
         $event = DB::table('security_events')->where('action', 'settings.updated')->first();
         $this->assertNotNull($event);
@@ -110,6 +112,83 @@ final class AdminSettingsTest extends TestCase
         $this->assertCount(1, $sent);
         $this->assertSame('registry@schule.example', $sent[0]->getOriginalMessage()->getFrom()[0]->getAddress());
         $this->assertSame('Registry Sek', $sent[0]->getOriginalMessage()->getFrom()[0]->getName());
+    }
+
+    /** Terminplan als Standardwerte (#562): ein neues Schuljahr erhält alle Termine, Eingaben gehen vor. */
+    public function test_neues_schuljahr_erhaelt_alle_termine(): void
+    {
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', $this->values(['rounds.links_sent' => '08.02.', 'rounds.decision_letters' => '']))
+            ->assertSessionHasNoErrors();
+        app(Settings::class)->flush();
+
+        $this->signIn('editor');
+        $year = SchoolYear::current() + 1;
+        $this->post('/verwaltung/einschulungen', [
+            'school_year_start' => $year,
+            'submission_due_on' => $year.'-04-02',
+            'links_valid_until_on' => $year.'-06-30',
+            'placement_requests_due_on' => '',
+        ])->assertSessionHasNoErrors();
+
+        $round = TransitionRound::query()->sole();
+        foreach ([
+            'template_sent_on' => '-01-15', 'data_delivery_due_on' => '-01-27', 'links_sent_on' => '-02-08',
+            'assessment_due_on' => '-03-02', 'signatures_due_on' => '-04-09', 'attachments_due_on' => '-05-24',
+            'info_event_on' => '-01-21', 'preliminary_talk_due_on' => '-02-12', 'second_talk_report_due_on' => '-03-30',
+            'second_talks_from_on' => '-04-05', 'board_meeting_on' => '-06-10', 'effective_on' => '-08-23',
+            'gymnasium_exam_on' => '-03-08', 'placement_from_on' => '-04-26', 'placement_to_on' => '-05-07',
+            'submission_due_on' => '-04-02', 'links_valid_until_on' => '-06-30',
+        ] as $field => $day) {
+            $this->assertSame($year.$day, $round->{$field}?->toDateString(), $field);
+        }
+        // leer im Dialog bzw. ohne Standardwert bleibt leer
+        $this->assertNull($round->placement_requests_due_on);
+        $this->assertNull($round->second_submission_due_on);
+        $this->assertNull($round->decision_letters_on);
+
+        // «Standardwerte einsetzen»: Werte nur für die Formulare, gespeichert bleibt alles
+        $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('default_dates.placement_requests_due_on', $year.'-03-12')
+            ->where('default_dates.links_sent_on', $year.'-02-08')
+            ->where('default_dates.decision_letters_on', null));
+        $this->assertNull($round->refresh()->placement_requests_due_on);
+    }
+
+    /** Alle Standardwerte für 2027 (#562, #563): keine Hinweise zur Reihenfolge, Einteilung ohne Ferien-Warnung. */
+    public function test_standardwerte_2027_in_richtiger_reihenfolge(): void
+    {
+        $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
+        $round->forceFill(RegistrySettings::roundDefaults(2027))->save();
+        $round->refresh();
+
+        $this->assertNotContains(null, RoundSchedule::dates($round));
+        $this->assertSame([], RoundSchedule::hints($round));
+        $warnings = array_column(RoundSchedule::chronological($round), 'warning', 'key');
+        $this->assertNull($warnings['placement_from_on']);
+        $this->assertNull($warnings['placement_to_on']);
+        // unveränderte Vorgabe «Zuteilungsentscheid 2 bis» 15.05. ist 2027 ein Samstag
+        $this->assertSame(['second_submission_due_on'], array_keys(array_filter($warnings)));
+    }
+
+    public function test_einteilung_bis_nicht_vor_von(): void
+    {
+        $this->signIn('editor');
+        $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
+        $url = '/verwaltung/einschulungen/'.$round->id.'/terminplan';
+        $this->put($url, ['lock_version' => $round->lock_version, 'placement_from_on' => '2027-05-07', 'placement_to_on' => '2027-04-26'])
+            ->assertSessionHasErrors('placement_to_on');
+        // nur «bis» ist erlaubt
+        $this->put($url, ['lock_version' => $round->lock_version, 'placement_to_on' => '2027-05-07'])->assertSessionHasNoErrors();
+    }
+
+    public function test_vorgabe_der_ferien(): void
+    {
+        $this->assertSame(
+            ['Sportferien', 'Ostern', 'Frühlingsferien', 'Pfingstmontag', 'Sommerferien'],
+            array_column(SchoolHolidays::periods(), 'name'),
+        );
+        $this->assertSame(1, preg_match(SchoolHolidays::PATTERN, app(Settings::class)->string(SchoolHolidays::SETTING)));
     }
 
     public function test_ungueltige_werte_werden_abgelehnt(): void

@@ -59,7 +59,7 @@ Die Sekundarschule schützt die Daten mit angemessenen technischen und organisat
 
 Die Sekundarschule zieht für den Betrieb folgende Dritte bei:
 
-[OFFEN: Anbieter mit Zweck und Ort der Datenbearbeitung eintragen, mindestens Hosting, Betrieb und E-Mail-Versand, dazu Schulverwaltungssoftware, Schnittstellen und digitale Unterschriften, falls genutzt; die Verträge müssen vor der Unterzeichnung bestehen]
+{dritte}
 
 Mit jedem Dritten besteht ein schriftlicher Vertrag, der mindestens den Anforderungen dieser Vereinbarung entspricht. Die Primarschulgemeinde stimmt dem Beizug zu. Neue oder andere Dritte teilt die Sekundarschule vorgängig schriftlich mit. Ist die Primarschulgemeinde nicht einverstanden, kann sie die Vereinbarung auf diesen Zeitpunkt auflösen.
 
@@ -80,9 +80,12 @@ Stellt eine Partei fest, dass Daten verloren gingen, missbraucht wurden oder Unb
 Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sind. Vorbehalten bleiben Archivpflichten und laufende Rechtsmittelverfahren. Es gelten folgende Fristen:
 
 - Angaben zu sonderpädagogischen Massnahmen (Rückseite des Übertrittsformulars): in Registry spätestens am 31. Oktober des ersten Schuljahres in der Sekundarstufe
-- übrige Daten des Übertritts: [OFFEN: Löschfristen durch die Sekundarschule bestätigen, vorgesehen sind 6 Monate nach Beginn des Schuljahres für Personalien, Angaben zu den Eltern und besondere Angaben; Frist für Name, Geburtsdatum und Klasse übernommener Kinder ergänzen]
-- Schülerdossier der Sekundarschule und Sicherungen: [OFFEN: Fristen für Schülerdossier und Sicherungen eintragen]
-- Zuteilungsentscheide: [OFFEN: Archivpflicht und Frist für Zuteilungsentscheide klären]
+- übrige Daten des Übertritts (Personalien, Angaben zu den Eltern, besondere Angaben): 6 Monate nach Beginn des Schuljahres. Name, Geburtsdatum und Klasse der übernommenen Schülerinnen und Schüler löscht die Sekundarschule spätestens auf diesen Zeitpunkt.
+- Schülerdossier der Sekundarschule: nach den gesetzlichen Vorgaben für Schülerdossiers
+- Sicherungen: werden nach höchstens 30 Tagen überschrieben
+- Zuteilungsentscheide: Die Sekundarschule bewahrt sie im Schülerdossier auf. In Registry werden sie nach der Übernahme bzw. nach dem Ende des Verfahrens gelöscht, sobald die Rekursfrist abgelaufen ist.
+- Nachweise digitaler Unterschriften: 18 Monate nach Beginn des Schuljahres
+- Führt die Sekundarschule die Schullaufbahn in Registry, bleiben Name, Geburtsdatum, Klasse, Abteilung und Anforderungsstufen dort bis nach dem Austritt.
 
 ## 12. Kontrolle
 
@@ -90,7 +93,7 @@ Die Primarschulgemeinde kann verlangen, dass die Sekundarschule die Einhaltung d
 
 ## 13. Kosten und Haftung
 
-[OFFEN: Kostenregelung bestätigen, Vorschlag: Die Nutzung von Registry ist für die Primarschulgemeinde kostenlos, jede Partei trägt ihren eigenen Aufwand] Die Haftung richtet sich nach dem kantonalen Haftungsrecht.
+Die Nutzung von Registry ist für die Primarschulgemeinde kostenlos. Jede Partei trägt ihren eigenen Aufwand. Die Haftung richtet sich nach dem kantonalen Haftungsrecht.
 
 ## 14. Dauer und Auflösung
 
@@ -137,5 +140,3 @@ Beide Parteien nennen nur Funktionsadressen und halten sie aktuell.
 - **Primarschulgemeinde:** {gemeinde_email}
 
 Stand: {datum}
-
-[OFFEN: Prüfung durch die zuständige Stelle bestätigen, auch die Verteilung der Verantwortung in Ziffer 3, danach diesen Punkt entfernen]

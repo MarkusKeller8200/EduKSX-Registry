@@ -44,6 +44,7 @@ final class DocumentTemplateCatalog
         'gemeinde_plz_ort' => ['PLZ und Ort der Schulgemeinde', '8000 Musterdorf'],
         'gemeinde_email' => ['Funktions-E-Mail der Schulgemeinde', 'schulverwaltung@ps-musterdorf.example'],
         'gemeinde_telefon' => ['Telefon der Schulgemeinde (Funktionsnummer)', '044 000 00 01'],
+        'dritte' => ['Beigezogene Dritte mit Zweck und Ort (Einstellungen)', "Muster Hosting AG, Betrieb der Server, Schweiz\nMuster Mail AG, Versand der E-Mails, Schweiz"],
         'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027'],
         self::SIGNATURES => ['Block mit den Unterschriften beider Parteien (eigene Zeile)', ''],
     ];
@@ -72,7 +73,7 @@ final class DocumentTemplateCatalog
                 'usage' => 'Übertritt › Schulgemeinde, Abschnitt «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
                 'file' => 'Vereinbarung-Uebertritt',
                 'signatures' => true,
-                'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'datum', self::SIGNATURES],
+                'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'dritte', 'datum', self::SIGNATURES],
                 'body' => $text(self::AGREEMENT),
             ],
         ] + $letters;

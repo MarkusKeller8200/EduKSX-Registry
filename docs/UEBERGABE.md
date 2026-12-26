@@ -29,7 +29,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
 | Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Offen für den Entscheid: Neubestätigung bei geänderter Adresse, Löschung nach 30 Tagen. Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46) | Im Test |
-| Text der Vereinbarung: sieben offene Punkte ausfüllen, prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
+| Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |

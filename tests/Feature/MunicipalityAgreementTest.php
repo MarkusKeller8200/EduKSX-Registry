@@ -11,6 +11,7 @@ use App\Documents\MunicipalityAgreement;
 use App\Mail\AgreementMail;
 use App\Mail\Templates\MailTemplates;
 use App\Models\SendingMunicipality;
+use App\Support\RegistrySettings;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -47,13 +48,32 @@ final class MunicipalityAgreementTest extends TestCase
         $text = DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['body'] ?? '';
         $this->assertSame([], MailTemplates::unknown($text, DocumentTemplateCatalog::placeholders(DocumentTemplateCatalog::AGREEMENT)));
         $this->assertLessThan(DocumentTemplates::MAX_BODY, mb_strlen($text));
-        $this->assertNotSame([], DocumentTemplates::openPoints($text));
+        $this->assertSame([], DocumentTemplates::openPoints($text));
         $this->assertStringNotContainsString('ß', $text);
+        // keine Angaben einer bestimmten Schule: die Vorlage gilt für jede Sekundarschule
+        foreach (['name', 'street', 'locality', 'phone', 'email', 'website'] as $field) {
+            $this->assertStringNotContainsStringIgnoringCase((string) config('registry.school.'.$field) ?: 'Sekundarschule Bülach', $text);
+        }
+        $this->assertDoesNotMatchRegularExpression('/b(ü|ue)lach/iu', $text);
+        $this->assertDoesNotMatchRegularExpression('/@|https?:|\b0\d\d \d{3}/', $text);
         $blocks = array_count_values(array_column(DocumentMarkup::parse($text), 'type'));
         $this->assertSame(1, $blocks[DocumentMarkup::SIGNATURES]);
         $this->assertSame(1, $blocks[DocumentMarkup::PAGE_BREAK]);
         // jede eckige Klammer der Vorgabe ist ein erkannter offener Punkt
         $this->assertSame(substr_count($text, '['), count(DocumentTemplates::openPoints($text)));
+    }
+
+    public function test_beispiele_und_vorschau_ohne_angaben_der_eigenen_schule(): void
+    {
+        app(Settings::class)->set(['school.name' => 'Sekundarschule Eigenort', 'school.street' => 'Eigenweg 7', RegistrySettings::PROCESSORS => 'Eigenhost AG'], null);
+        foreach (array_keys(DocumentTemplateCatalog::all()) as $key) {
+            $this->assertStringNotContainsString('Eigen', implode(' ', DocumentTemplates::exampleValues($key)));
+        }
+        $this->signIn('admin');
+        $this->get(self::TEMPLATE)->assertOk()->assertDontSee('Eigenweg 7')->assertDontSee('Eigenhost');
+        // im Dokument der Schulgemeinde stehen die echten Angaben
+        $values = MunicipalityAgreement::values($this->municipality());
+        $this->assertSame(['Sekundarschule Eigenort', 'Eigenhost AG'], [$values['schule'], $values['dritte']]);
     }
 
     public function test_auszeichnung_und_werte(): void
@@ -108,9 +128,9 @@ final class MunicipalityAgreementTest extends TestCase
         $url = '/verwaltung/schulen/'.$municipality->id;
         $this->signIn('secretariat');
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde'])
-            ->has('agreement.open', 7)
-            ->where('agreement.blocked', 'Die Vorlage enthält noch offene Punkte.')
+            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde', 'Beigezogene Dritte mit Zweck und Ort (Einstellungen)'])
+            ->has('agreement.open', 0)
+            ->where('agreement.blocked', 'Es fehlen noch Angaben.')
             ->where('agreement.can_edit_template', false));
         $response = $this->get($url.'/vereinbarung.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', (string) $response->getContent());

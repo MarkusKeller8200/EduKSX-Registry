@@ -43,7 +43,7 @@ final class Letters
     /** Vorschau der gespeicherten Vorlage mit Beispielwerten, immer als Entwurf. */
     public function example(string $key): string
     {
-        return $this->render($key, DocumentTemplates::exampleValues($key), true, 'pdf');
+        return $this->render($key, DocumentTemplates::exampleValues($key), true, 'pdf', example: true);
     }
 
     public static function filename(TransitionRound $round, string $key, string $format): string
@@ -54,7 +54,7 @@ final class Letters
     }
 
     /** @param  array<string, string>  $values */
-    private function render(string $key, array $values, bool $draft, string $format): string
+    private function render(string $key, array $values, bool $draft, string $format, bool $example = false): string
     {
         $label = DocumentTemplateCatalog::get($key)['label'] ?? '';
         $blocks = DocumentTemplates::blocks(DocumentTemplates::text($key), $values, false);
@@ -65,7 +65,7 @@ final class Letters
             'footer' => $footer,
             'draft' => $draft,
             'parties' => [],
-            'logo' => DocumentLogo::current(),
+            'logo' => $example ? null : DocumentLogo::current(),
         ];
 
         return $format === 'docx' ? $this->docx->render($blocks, $meta) : $this->pdf->render($blocks, $meta);

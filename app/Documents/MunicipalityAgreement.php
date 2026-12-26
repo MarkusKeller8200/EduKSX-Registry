@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Mail\AgreementMail;
 use App\Mail\Templates\MailTemplates;
 use App\Models\SendingMunicipality;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Mail;
@@ -30,6 +31,7 @@ final class MunicipalityAgreement
             'gemeinde_plz_ort' => (string) $municipality->postal_locality,
             'gemeinde_email' => (string) $municipality->contact_email,
             'gemeinde_telefon' => (string) $municipality->contact_phone,
+            'dritte' => RegistrySettings::processors(),
             'datum' => now('Europe/Zurich')->format('d.m.Y'),
         ];
     }
@@ -73,15 +75,10 @@ final class MunicipalityAgreement
         return $this->render(self::values($municipality), $problems['missing'] !== [] || $problems['open'] !== [], $format);
     }
 
-    /** Vorschau der gespeicherten Vorlage mit erfundener Gemeinde, immer als Entwurf. */
+    /** Vorschau der gespeicherten Vorlage mit erfundenen Angaben beider Parteien und ohne Logo, immer als Entwurf. */
     public function example(): string
     {
-        $values = [];
-        foreach (DocumentTemplateCatalog::PLACEHOLDERS as $name => [, $example]) {
-            $values[$name] = $example;
-        }
-
-        return $this->render(MailTemplates::schoolValues() + $values, true);
+        return $this->render(DocumentTemplates::exampleValues(DocumentTemplateCatalog::AGREEMENT), true, example: true);
     }
 
     public static function filename(SendingMunicipality $municipality, string $format = 'pdf'): string
@@ -103,7 +100,7 @@ final class MunicipalityAgreement
     }
 
     /** @param  array<string, string>  $values */
-    private function render(array $values, bool $draft, string $format = 'pdf'): string
+    private function render(array $values, bool $draft, string $format = 'pdf', bool $example = false): string
     {
         $label = DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['label'] ?? '';
 
@@ -114,7 +111,7 @@ final class MunicipalityAgreement
             'footer' => $label.' '.$values['gemeinde'].', '.$values['datum'],
             'draft' => $draft,
             'parties' => [['name' => $values['schule']], ['name' => $values['gemeinde']]],
-            'logo' => DocumentLogo::current(),
+            'logo' => $example ? null : DocumentLogo::current(),
         ];
 
         return $format === 'docx' ? $this->docx->render($blocks, $meta) : $this->pdf->render($blocks, $meta);

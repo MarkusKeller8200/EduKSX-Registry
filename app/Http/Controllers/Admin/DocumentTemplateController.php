@@ -49,7 +49,6 @@ class DocumentTemplateController extends Controller
     public function edit(Request $request, Settings $settings, string $key): Response
     {
         $template = DocumentTemplateCatalog::get($key) ?? abort(404);
-        $school = MailTemplates::schoolValues();
         $letter = ! $template['signatures'];
 
         return Inertia::render('admin/mail/dokument', [
@@ -64,11 +63,11 @@ class DocumentTemplateController extends Controller
                 'open' => DocumentTemplates::openPoints(DocumentTemplates::text($key)),
                 'letter' => $letter,
             ],
-            'placeholders' => array_map(function (string $name) use ($school, $letter): array {
+            'placeholders' => array_map(function (string $name) use ($letter): array {
                 [$label, $example] = DocumentTemplateCatalog::describe($name, $letter);
 
                 return [
-                    'name' => $name, 'label' => $label, 'example' => ($school[$name] ?? '') !== '' ? $school[$name] : $example,
+                    'name' => $name, 'label' => $label, 'example' => $example,
                     'required' => ! $letter && $name === DocumentTemplateCatalog::SIGNATURES, 'bodyOnly' => false,
                     'group' => DocumentTemplateCatalog::group($name, $letter),
                 ];

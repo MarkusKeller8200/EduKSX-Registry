@@ -140,6 +140,13 @@ export default function DocumentTemplateEdit({
                     </p>
                 </Alert>
             ) : null}
+            {template.letter ? null : (
+                <p className="text-sm text-muted-foreground">
+                    Der Vorgabetext ist ein Entwurf und keine Rechtsauskunft.
+                    Lassen Sie ihn vor dem ersten Versand von der zuständigen
+                    Stelle prüfen.
+                </p>
+            )}
             <form
                 id="dokument"
                 onSubmit={(event) => {

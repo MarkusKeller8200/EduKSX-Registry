@@ -289,6 +289,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **«Speichern» nur bei Änderungen (#598):** Der Knopf ist inaktiv, solange nichts geändert ist, und nach dem Speichern wieder. Vorbelegte
+  Werte, die erst mit dem Speichern gelten, lassen sich ohne Änderung speichern. Mit der Tastatur bleibt er erreichbar.
 - **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
   April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.
@@ -396,6 +398,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **BISTA-Angaben nachtragen (#598):** Nach dem Speichern bei einem Kind standen beim nächsten Kind dieselben Angaben im Fenster. Es öffnet sich
+  jetzt immer leer.
 - **Eingaben bleiben bei der erneuten Bestätigung stehen (#584):** Verlangt die Registry beim Speichern nochmals den zweiten Faktor, erscheint
   ein Fenster über der Seite. Die Eingaben bleiben stehen, danach speichert man nochmals. Das gilt für alle Formulare mit dieser Abfrage, für
   die Auskunft und für die Rückseite der Klassenlehrperson (neuer Code nach 15 Minuten). Mit EduKSX-Ident läuft die Bestätigung in einem neuen

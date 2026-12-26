@@ -147,7 +147,8 @@ export default function PrimaryStudents({
     };
 
     const openBista = (student: Student) => {
-        bista.reset();
+        // nicht reset(): Nach dem Speichern sind die Angaben des letzten Kindes die Vorgabe
+        bista.setData({ ...EMPTY_BISTA });
         bista.clearErrors();
         setEditing(student);
     };

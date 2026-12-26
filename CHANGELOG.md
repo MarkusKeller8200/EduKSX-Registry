@@ -411,7 +411,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **BISTA-Angaben nachtragen (#598):** Nach dem Speichern bei einem Kind standen beim nächsten Kind dieselben Angaben im Fenster und liessen
   sich dort versehentlich speichern, auch die AHV-Nummer. Es öffnet sich jetzt immer leer. Wer schon echte Angaben nachgetragen hat, prüft sie bitte.
-- **Schulgemeinde und Importprofil zweimal speichern (#598):** Wer dort speicherte, weiter änderte und ohne Neuladen nochmals speicherte, erhielt
+- **Importprofil zweimal speichern (#598):** Wer dort speicherte, weiter änderte und ohne Neuladen nochmals speicherte, erhielt
   eine Konfliktmeldung, obwohl niemand anders etwas geändert hatte.
 - **Eingaben bleiben bei der erneuten Bestätigung stehen (#584):** Verlangt die Registry beim Speichern nochmals den zweiten Faktor, erscheint
   ein Fenster über der Seite. Die Eingaben bleiben stehen, danach speichert man nochmals. Das gilt für alle Formulare mit dieser Abfrage, für

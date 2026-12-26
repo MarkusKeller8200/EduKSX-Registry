@@ -33,7 +33,8 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
-| «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
+| «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare (Seite der Schulgemeinde mit #596), neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
+| Aus der Prüfung zu #598, beide `triage`, 0.7.0: Übertrittsformular überschreibt nach einem Konflikt beim zweiten Speichern (#604); Eingaben während des Speicherns gehen bei einigen Formularen verloren (#605) | Offen |
 | Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |
 
 ## Nachtrag 2026-12-25: Issues im Test abgeschlossen

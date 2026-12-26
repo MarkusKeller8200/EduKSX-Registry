@@ -27,6 +27,7 @@ import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
+import { afterSave } from '@/lib/after-save';
 
 type ExitOutcomeProps = {
     value: string | null;
@@ -85,6 +86,7 @@ function ExitOutcomeSection({
                         e.preventDefault();
                         form.put(`/verwaltung/kinder/${studentId}/resultat`, {
                             preserveScroll: true,
+                            onSuccess: afterSave(form),
                         });
                     }}
                 >

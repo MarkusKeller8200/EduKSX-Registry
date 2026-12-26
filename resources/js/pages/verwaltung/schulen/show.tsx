@@ -16,8 +16,6 @@ import type { Agreement } from '@/components/agreement-actions';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
-import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
 
 type Municipality = {
     id: string;
@@ -82,14 +80,7 @@ export default function SchoolShow({
         sort_order: String(municipality.sort_order),
         lock_version: municipality.lock_version,
     });
-    const save = () =>
-        form.put(base, {
-            preserveScroll: true,
-            onSuccess: afterSave(
-                form,
-                (props) => (props.municipality as Municipality).lock_version,
-            ),
-        });
+    const save = () => form.put(base, { preserveScroll: true });
 
     return (
         <AdminLayout>
@@ -408,13 +399,9 @@ export default function SchoolShow({
                     </PageSection>
                 ) : null}
                 <div className="flex justify-end">
-                    <SaveButton
-                        changed={form.isDirty}
-                        type="submit"
-                        loading={form.processing}
-                    >
+                    <Button type="submit" loading={form.processing}>
                         Speichern
-                    </SaveButton>
+                    </Button>
                 </div>
             </form>
 

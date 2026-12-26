@@ -36,6 +36,9 @@ final class RegistryDataClasses
                 'two_factor_last_step' => self::I,
                 'last_login_on' => self::I,
                 'disabled_at' => self::I,
+                'email_unconfirmed_since' => self::I,
+                'confirmed_email' => self::P,
+                'email_changed_at' => self::I,
                 'created_by_id' => self::I,
                 'role_changed_at' => self::I,
                 // Zusatzrolle «Auskunft» (#23, Auflage 949): nur Zeitpunkt der Zuweisung

@@ -433,6 +433,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Neues Schuljahr anlegen (#607):** Beim Wechsel des Schuljahrs ziehen die vorausgefüllten Fristen mit; von Hand geänderte bleiben.
 - **BISTA-Angaben nachtragen (#598):** Nach dem Speichern bei einem Kind standen beim nächsten Kind dieselben Angaben im Fenster und liessen
   sich dort versehentlich speichern, auch die AHV-Nummer. Es öffnet sich jetzt immer leer. Wer schon echte Angaben nachgetragen hat, prüft sie bitte.
 - **Importprofil zweimal speichern (#598):** Wer dort speicherte, weiter änderte und ohne Neuladen nochmals speicherte, erhielt

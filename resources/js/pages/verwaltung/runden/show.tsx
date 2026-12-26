@@ -26,8 +26,14 @@ import {
     SCHEDULE_FIELDS,
     ScheduleFields,
     type ScheduleFormData,
+    type ScheduleNotes,
+    withDefaultNotes,
     withDefaults,
 } from '@/components/round-form';
+import SchedulePrint from '@/components/schedule-print';
+import type { ScheduleSheetHead } from '@/components/schedule-print';
+import type { Holiday } from '@/components/month-calendar';
+import type { ScheduleEntry } from '@/lib/schedule-format';
 import MunicipalityDeliveries, {
     type DeliveryMunicipality,
 } from '@/components/municipality-deliveries';
@@ -70,12 +76,15 @@ type Round = {
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
+    /** interne Hinweise (#573): nur mit `transition_rounds.write` */
+    schedule_notes?: ScheduleNotes;
     /** alle Termine chronologisch mit Warnung Ferien/Wochenende (#329) */
     schedule_list?: {
         key: string;
         label: string;
         date: string;
         warning: string | null;
+        note?: string | null;
     }[];
     delivery_default_due: string;
 };
@@ -154,6 +163,22 @@ function roundData(round: Round): RoundFormData & { lock_version: number } {
     };
 }
 
+/** Formular «Terminplan bearbeiten» aus dem geladenen Stand, auch bei jedem Öffnen des Dialogs. */
+function scheduleData(
+    round: Round,
+): ScheduleFormData & { lock_version: number; schedule_notes: ScheduleNotes } {
+    return {
+        ...(Object.fromEntries(
+            SCHEDULE_FIELDS.map((field) => [
+                field.key,
+                round.schedule[field.key] ?? '',
+            ]),
+        ) as ScheduleFormData),
+        lock_version: round.lock_version,
+        schedule_notes: round.schedule_notes ?? {},
+    };
+}
+
 /**
  * V2 Einschulung: Angaben, Stand je Gemeinde, Importe (Stories B1, A1); Erinnerungen (G2) und Abschluss mit
  * Bestätigung (H2). Eröffnen, Abschliessen und Wiederöffnen sind eigene Aktionen (#510). Abgeschlossen: nur lesen.
@@ -162,6 +187,8 @@ export default function RoundShow({
     round,
     municipalities,
     default_dates: defaultDates,
+    default_notes: defaultNotes,
+    print_sheet: printSheet,
     imports,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
@@ -175,6 +202,11 @@ export default function RoundShow({
     municipalities: Municipality[];
     /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
     default_dates: DefaultDates;
+    default_notes?: ScheduleNotes;
+    print_sheet: ScheduleSheetHead & {
+        entries: ScheduleEntry[];
+        holidays: Holiday[];
+    };
     imports: ImportRun[];
     reopen_reasons: { value: string; label: string }[];
     /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
@@ -225,15 +257,13 @@ export default function RoundShow({
     const [reminding, setReminding] = useState(false);
     const [scheduling, setScheduling] = useState(false);
     // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
-    const schedule = useForm<ScheduleFormData & { lock_version: number }>({
-        ...(Object.fromEntries(
-            SCHEDULE_FIELDS.map((field) => [
-                field.key,
-                round.schedule[field.key] ?? '',
-            ]),
-        ) as ScheduleFormData),
-        lock_version: round.lock_version,
-    });
+    const schedule = useForm<
+        ScheduleFormData & {
+            lock_version: number;
+            schedule_notes: ScheduleNotes;
+        }
+    >(scheduleData(round));
+    const showNotes = round.schedule_notes !== undefined;
     const scheduleList = round.schedule_list ?? [];
     const scheduleWarnings = scheduleList.filter((e) => e.warning !== null);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -571,10 +601,8 @@ export default function RoundShow({
                                 <Button
                                     variant="outline"
                                     onClick={() => {
-                                        schedule.setData(
-                                            'lock_version',
-                                            round.lock_version,
-                                        );
+                                        schedule.setData(scheduleData(round));
+                                        schedule.clearErrors();
                                         setScheduling(true);
                                     }}
                                 >
@@ -637,20 +665,24 @@ export default function RoundShow({
                                     </TableCell>
                                     <TableCell>{e.label}</TableCell>
                                     <TableCell>
-                                        {e.warning
-                                            ? `Achtung: ${e.warning}`
-                                            : ''}
+                                        {e.note}
+                                        {e.warning ? (
+                                            <span className="block">
+                                                {`Achtung: ${e.warning}`}
+                                            </span>
+                                        ) : null}
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
                 )}
-                <div className="print:hidden">
-                    <Button variant="outline" onClick={() => window.print()}>
-                        Terminliste drucken
-                    </Button>
-                </div>
+                <SchedulePrint
+                    head={printSheet}
+                    entries={printSheet.entries}
+                    holidays={printSheet.holidays}
+                    notes={showNotes}
+                />
             </PageSection>
 
             <MunicipalityDeliveries
@@ -995,10 +1027,15 @@ export default function RoundShow({
                     ) : null}
                     {canWrite ? (
                         <ApplyDefaultsButton
+                            notes
                             onClick={() =>
-                                schedule.setData((data) =>
-                                    withDefaults(data, defaultDates),
-                                )
+                                schedule.setData((data) => ({
+                                    ...withDefaults(data, defaultDates),
+                                    schedule_notes: withDefaultNotes(
+                                        data.schedule_notes,
+                                        defaultNotes ?? {},
+                                    ),
+                                }))
                             }
                         />
                     ) : null}
@@ -1006,6 +1043,13 @@ export default function RoundShow({
                         data={schedule.data}
                         errors={schedule.errors}
                         setData={(key, value) => schedule.setData(key, value)}
+                        notes={schedule.data.schedule_notes}
+                        setNote={(key, value) =>
+                            schedule.setData('schedule_notes', {
+                                ...schedule.data.schedule_notes,
+                                [key]: value,
+                            })
+                        }
                     />
                 </div>
             </Dialog>
@@ -1034,7 +1078,7 @@ export default function RoundShow({
                     <p>
                         Gelöscht werden alle Kinder dieser Einschulung mit
                         Formular, Eltern, Rückseite, Zuteilungsentscheiden und
-                        Unterschriften.
+                        Unterschriften, dazu die internen Hinweise je Termin.
                     </p>
                     <p>
                         Es bleiben Kinder mit laufendem Rekurs und Kinder, deren

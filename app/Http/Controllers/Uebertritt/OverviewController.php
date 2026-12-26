@@ -62,6 +62,7 @@ class OverviewController extends Controller
             ...$this->props($class),
             'entries' => ScheduleView::teacher($class),
             'holidays' => ScheduleView::holidays(),
+            'sheet' => ScheduleView::sheet($class->round),
             'edit_url' => null,
         ]);
     }

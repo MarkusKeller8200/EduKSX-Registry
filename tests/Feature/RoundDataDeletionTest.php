@@ -53,6 +53,8 @@ final class RoundDataDeletionTest extends TestCase
     public function test_loeschvorschlag_erst_nach_der_frist_und_nur_mit_bestaetigung(): void
     {
         $student = $this->child('Anna');
+        // Hinweise je Termin (Auflage 1570) gehen sofort mit
+        $this->round->forceFill(['schedule_notes' => ['info_event_on' => 'Raum reservieren.']])->save();
 
         $this->travelTo('2027-08-30 12:00:00');
         $this->signIn('admin');
@@ -79,6 +81,7 @@ final class RoundDataDeletionTest extends TestCase
         $event = DB::table('security_events')->where('action', 'transition_students.round_data_deleted')->first();
         $this->assertNotNull($event);
         $this->assertStringNotContainsString('Erfundenkind', (string) json_encode($event));
+        $this->assertNull($this->round->refresh()->schedule_notes);
     }
 
     public function test_rekurs_und_dokument_beim_signaturdienst_stellen_zurueck(): void

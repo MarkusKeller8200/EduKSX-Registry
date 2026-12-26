@@ -69,7 +69,7 @@ final class AdminSettingsTest extends TestCase
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
             ->where('groups.0.settings.0.value', '01.08.')
             ->where('groups.0.settings.0.max', 6)
-            ->where('groups.0.settings.10.default', '30.03.')
+            ->where('groups.0.settings.13.default', '30.03.')
             ->where('groups.0.settings.0.source', 'default')
             // Mail und Kommunikation (#315): nicht mehr unter Einstellungen
             ->missing('mail')
@@ -91,9 +91,9 @@ final class AdminSettingsTest extends TestCase
         $this->assertSame('04-10', app(Settings::class)->string('rounds.submission_due'));
         $this->assertSame(7, app(Settings::class)->int('reminders.default_days_before'));
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('groups.0.settings.10.key', 'rounds.submission_due')
-            ->where('groups.0.settings.10.value', '10.04.')
-            ->where('groups.0.settings.10.source', 'administration'));
+            ->where('groups.0.settings.13.key', 'rounds.submission_due')
+            ->where('groups.0.settings.13.value', '10.04.')
+            ->where('groups.0.settings.13.source', 'administration'));
 
         $event = DB::table('security_events')->where('action', 'settings.updated')->first();
         $this->assertNotNull($event);
@@ -139,9 +139,15 @@ final class AdminSettingsTest extends TestCase
             'second_talks_from_on' => '-04-05', 'board_meeting_on' => '-06-10', 'effective_on' => '-08-23',
             'gymnasium_exam_on' => '-03-08', 'gymnasium_results_on' => '-03-31', 'placement_from_on' => '-04-26', 'placement_to_on' => '-05-07',
             'submission_due_on' => '-04-02', 'links_valid_until_on' => '-06-30',
+            'transfer_talks_from_on' => '-03-03', 'transfer_talks_to_on' => '-03-24', 'board_decision_due_on' => '-06-30',
+            'first_regrading_on' => '-12-01',
         ] as $field => $day) {
             $this->assertSame($year.$day, $round->{$field}?->toDateString(), $field);
         }
+        // Vorschläge für die Hinweise (#573)
+        $this->assertSame(RoundSchedule::DEFAULT_NOTES, $round->schedule_notes);
+        // Vorinformation (#577): Jahr vor dem Schulbeginn
+        $this->assertSame(($year - 1).'-12-15', $round->pre_information_on?->toDateString());
         // leer im Dialog bzw. ohne Standardwert bleibt leer
         $this->assertNull($round->placement_requests_due_on);
         $this->assertNull($round->second_submission_due_on);
@@ -170,6 +176,8 @@ final class AdminSettingsTest extends TestCase
         // kein Standardwert liegt 2027 in den Ferien oder auf einem Wochenende; ZE2 bis Ende April (§ 34 VSV)
         $this->assertSame([], array_filter($warnings));
         $this->assertLessThanOrEqual('2027-04-30', $round->second_submission_due_on?->toDateString());
+        $this->assertSame('2026-12-15', $round->pre_information_on?->toDateString());
+        $this->assertSame('pre_information_on', RoundSchedule::chronological($round)[0]['key']);
     }
 
     public function test_einteilung_bis_nicht_vor_von(): void
@@ -181,6 +189,18 @@ final class AdminSettingsTest extends TestCase
             ->assertSessionHasErrors('placement_to_on');
         // nur «bis» ist erlaubt
         $this->put($url, ['lock_version' => $round->lock_version, 'placement_to_on' => '2027-05-07'])->assertSessionHasNoErrors();
+    }
+
+    /** Übertrittsgespräche (#580): «bis» nicht vor «von». */
+    public function test_uebertrittsgespraeche_bis_nicht_vor_von(): void
+    {
+        $this->signIn('editor');
+        $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
+        $url = '/verwaltung/einschulungen/'.$round->id.'/terminplan';
+        $this->put($url, ['lock_version' => $round->lock_version, 'transfer_talks_from_on' => '2027-03-24', 'transfer_talks_to_on' => '2027-03-03'])
+            ->assertSessionHasErrors('transfer_talks_to_on');
+        $this->put($url, ['lock_version' => $round->lock_version, 'transfer_talks_from_on' => '2027-03-03', 'transfer_talks_to_on' => '2027-03-24'])
+            ->assertSessionHasNoErrors();
     }
 
     public function test_vorgabe_der_ferien(): void

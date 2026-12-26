@@ -321,7 +321,7 @@ final class RoleRequests
         if ($additional && $kind === 'approved') {
             $kind = 'granted';
         }
-        $recipients = array_values(array_unique(array_filter([$target->email, self::schoolHeadAddress()])));
+        $recipients = array_values(array_unique(array_filter([$target->noticeEmail(), self::schoolHeadAddress()])));
         foreach ($recipients as $address) {
             Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $request->mandate_reference, $additional));
         }

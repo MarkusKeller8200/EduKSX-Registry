@@ -487,12 +487,14 @@ final class AccountAdministration
         $this->denySelf($actor, $target);
         $this->denyIdentOnly($target);
         $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
-        // Neue Adresse und neuer zweiter Faktor zusammen ergäben das ganze Konto (#593, Auflage 1643)
-        if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
-            $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
-        }
         // löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
         DB::transaction(function () use ($actor, $target): void {
+            // gesperrt neu lesen: Dieselbe Person kann gleichzeitig die Adresse ändern
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            // Neue Adresse und neuer zweiter Faktor zusammen ergäben das ganze Konto (#593, Auflage 1643)
+            if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
+                $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
+            }
             $target->forceFill([
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,

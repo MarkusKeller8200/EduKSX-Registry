@@ -218,7 +218,7 @@ class User extends Authenticatable
         return $this->email_unconfirmed_since !== null;
     }
 
-    /** Adresse für Mitteilungen: nie eine, die niemand bestätigt hat (#593, Auflage 1647); null = keine Mitteilung. */
+    /** Adresse für Mitteilungen: nie eine mit ausstehender Bestätigung (#593, Auflage 1647); null = keine Mitteilung. Eingeladene Konten haben keine. */
     public function noticeEmail(): ?string
     {
         return $this->isUnconfirmed() ? $this->confirmed_email : $this->email;

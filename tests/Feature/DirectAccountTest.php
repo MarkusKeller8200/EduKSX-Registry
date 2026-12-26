@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Access\PasswordLinks;
 use App\Access\PrimaryStaff;
+use App\Access\SubjectAccessRole;
 use App\Auth\TwoFactor;
 use App\Mail\AccountConfirmationMail;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
+use App\Mail\RoleRequestMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use Database\Factories\UserFactory;
@@ -285,6 +287,11 @@ final class DirectAccountTest extends TestCase
         Mail::assertQueued(AccountNoticeMail::class, 2);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->hasTo('alt@example.org'));
         Mail::assertNotQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => ! $mail->hasTo('alt@example.org'));
+
+        // Entzug der Zusatzrolle: ebenfalls nur an die bestätigte Adresse
+        SubjectAccessRole::notify('withdrawn', $user->refresh(), 'SB-2027-1');
+        Mail::assertQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->hasTo('alt@example.org'));
+        Mail::assertNotQueued(RoleRequestMail::class, fn (RoleRequestMail $mail): bool => $mail->hasTo('dritte@example.org'));
 
         // Entsperren: statt «Sie können sich wieder anmelden» die Bestätigung
         Mail::fake();

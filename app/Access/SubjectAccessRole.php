@@ -73,7 +73,7 @@ final class SubjectAccessRole
     public static function notify(string $kind, User $target, string $reference): void
     {
         $label = User::ROLE_LABELS[User::SUBJECT_ACCESS];
-        $recipients = array_values(array_unique(array_filter([$target->email, RoleRequests::schoolHeadAddress()])));
+        $recipients = array_values(array_unique(array_filter([$target->noticeEmail(), RoleRequests::schoolHeadAddress()])));
         foreach ($recipients as $address) {
             Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $reference));
         }

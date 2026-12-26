@@ -105,11 +105,16 @@ export default function Schedule({
                                 <TableRow>
                                     <TableHead>Datum</TableHead>
                                     <TableHead>Termin</TableHead>
+                                    {area === 'sek' ? (
+                                        <TableHead>Hinweis</TableHead>
+                                    ) : null}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {list.length === 0 ? (
-                                    <TableEmpty colSpan={2}>
+                                    <TableEmpty
+                                        colSpan={area === 'sek' ? 3 : 2}
+                                    >
                                         Noch keine Termine erfasst.
                                     </TableEmpty>
                                 ) : (
@@ -119,6 +124,11 @@ export default function Schedule({
                                                 {formatRange(e.date, e.until)}
                                             </TableCell>
                                             <TableCell>{e.label}</TableCell>
+                                            {area === 'sek' ? (
+                                                <TableCell>
+                                                    {'note' in e ? e.note : ''}
+                                                </TableCell>
+                                            ) : null}
                                         </TableRow>
                                     ))
                                 )}

@@ -12,6 +12,7 @@ use App\Support\SmallCounts;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\ReadLog;
+use EduKSX\Core\Data\DataChanges;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -322,6 +323,68 @@ final class OverviewTest extends TestCase
         $this->get('/verwaltung/dashboard')->assertForbidden();
         $this->get('/verwaltung/statistik')->assertForbidden();
         $this->get('/verwaltung/terminplan')->assertOk();
+    }
+
+    public function test_hinweise_je_termin_speichern_und_pruefen(): void
+    {
+        $round = $this->roundWithAllDates();
+        $this->signIn('editor');
+        $url = '/verwaltung/einschulungen/'.$round->id.'/terminplan';
+        $data = fn (array $notes): array => [...RoundSchedule::dates($round->refresh()), 'lock_version' => $round->lock_version, 'schedule_notes' => $notes];
+
+        foreach ([
+            ['unbekannt' => 'Text'],
+            ['info_event_on' => str_repeat('x', RoundSchedule::NOTE_MAX + 1)],
+            ['info_event_on' => "Zeile 1\nZeile 2"],
+            ['info_event_on' => ['verschachtelt']],
+        ] as $invalid) {
+            $this->put($url, $data($invalid))->assertSessionHasErrors();
+            $this->assertNull($round->refresh()->schedule_notes);
+        }
+
+        $long = str_repeat('ü', RoundSchedule::NOTE_MAX);
+        $this->put($url, $data(['info_event_on' => 'Raum reservieren.', 'submission_due_on' => $long, 'effective_on' => '']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['info_event_on' => 'Raum reservieren.', 'submission_due_on' => $long], $round->refresh()->schedule_notes);
+        $this->assertArrayNotHasKey('schedule_notes', $round->toArray());
+        // die Historie hält fest, dass sich etwas geändert hat, nie den Text
+        $history = (string) json_encode(DB::table(DataChanges::table())->where('subject_type', 'transition_rounds')->get(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('schedule_notes', $history);
+        $this->assertStringNotContainsString('Raum reservieren', $history);
+
+        $this->get('/verwaltung/terminplan')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('entries', fn ($entries): bool => collect($entries)->firstWhere('key', 'info_event_on')['note'] === 'Raum reservieren.'));
+        $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round.schedule_notes.info_event_on', 'Raum reservieren.'));
+    }
+
+    /** Hinweise sind intern (#573): in keiner Antwort an Primar, Klassenlehrpersonen oder Eltern. */
+    public function test_hinweise_nie_an_primar_lehrpersonen_oder_eltern(): void
+    {
+        $this->createClassWithStudents();
+        $this->setAllDates($this->round);
+        $this->createGuardians();
+        $this->round->forceFill(['schedule_notes' => array_fill_keys(RoundSchedule::noteKeys(), 'INTERNERHINWEIS')])->save();
+        $office = $this->primaryOffice($this->class->sending_municipality_id);
+        $check = function (array $urls): void {
+            foreach ($urls as $url) {
+                $props = $this->get($url)->assertOk()->viewData('page')['props'];
+                $json = (string) json_encode($props);
+                // Termine und Schritte ohne den Schlüssel «note» (die Statistik hat ein eigenes Feld gleichen Namens)
+                $dates = (string) json_encode([$props['entries'] ?? [], $props['steps'] ?? []]);
+                $this->assertStringNotContainsString('INTERNERHINWEIS', $json, $url);
+                $this->assertStringNotContainsString('"note":', $dates, $url);
+                $this->assertStringNotContainsString('schedule_notes', $json, $url);
+            }
+        };
+
+        $this->actAs($office);
+        $check(['/primar', '/primar/statistik', '/primar/ablauf', '/primar/terminplan',
+            '/primar/einschulungen/'.$this->round->id.'/kinder']);
+        $this->signInTeacher();
+        $check(['/uebertritt/klasse', '/uebertritt/statistik', '/uebertritt/ablauf', '/uebertritt/terminplan']);
+        $this->signInParent();
+        $check(['/eltern/uebersicht', '/eltern/angaben']);
     }
 
     private function roundWithAllDates(): TransitionRound

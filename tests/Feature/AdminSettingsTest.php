@@ -142,6 +142,8 @@ final class AdminSettingsTest extends TestCase
         ] as $field => $day) {
             $this->assertSame($year.$day, $round->{$field}?->toDateString(), $field);
         }
+        // Vorschläge für die Hinweise (#573)
+        $this->assertSame(RoundSchedule::DEFAULT_NOTES, $round->schedule_notes);
         // Vorinformation (#577): Jahr vor dem Schulbeginn
         $this->assertSame(($year - 1).'-12-15', $round->pre_information_on?->toDateString());
         // leer im Dialog bzw. ohne Standardwert bleibt leer

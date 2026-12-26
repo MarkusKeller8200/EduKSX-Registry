@@ -6,6 +6,8 @@ export type ScheduleEntry = {
     label: string;
     date: string;
     until: string | null;
+    /** interner Hinweis (#573), nur in den Daten der Verwaltung Sek */
+    note?: string | null;
 };
 
 export function formatRange(from: string, until: string | null): string {

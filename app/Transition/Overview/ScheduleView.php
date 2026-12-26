@@ -29,13 +29,22 @@ final class ScheduleView
     private const PLACEMENT_LABEL = 'Einteilung durch die Sekundarschule';
 
     /**
-     * Verwaltung Sek: alle gesetzten Termine.
+     * Verwaltung Sek: alle gesetzten Termine, je mit internem Hinweis (#573). Nur hier; die anderen Gruppen erhalten den
+     * Schlüssel `note` nicht.
      *
-     * @return list<ScheduleEntry>
+     * @return list<array{key: string, label: string, date: string, until: string|null, note: string|null}>
      */
     public static function all(TransitionRound $round): array
     {
-        return self::entries($round, null);
+        $notes = RoundSchedule::notes($round);
+
+        return array_map(function (array $entry) use ($notes): array {
+            // der Zeitraum der Einteilung trägt die Hinweise zu «von» und «bis»
+            $keys = $entry['until'] !== null ? [$entry['key'], 'placement_to_on'] : [$entry['key']];
+            $note = implode(' ', array_filter(array_map(fn (string $key): ?string => $notes[$key] ?? null, $keys)));
+
+            return $entry + ['note' => $note === '' ? null : $note];
+        }, self::entries($round, null));
     }
 
     /** @return list<ScheduleEntry> Schulverwaltung einer Primarschulgemeinde */

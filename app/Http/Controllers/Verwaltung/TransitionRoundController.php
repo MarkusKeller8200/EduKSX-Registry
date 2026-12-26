@@ -76,7 +76,8 @@ class TransitionRoundController extends Controller
         // Sek-Modell der Schule als Kopie (#124, M4): spätere Änderungen der Vorgabe wirken nicht auf diese Einschulung
         // Termine, die der Dialog nicht zeigt, aus den Standardwerten (#562); «+» lässt Eingaben vorgehen, auch leere
         $round = TransitionRound::query()->create($data + RegistrySettings::roundDefaults($data['school_year_start'])
-            + SchoolModel::fromSettings()->roundAttributes() + ['status' => RoundStatus::Draft->value]);
+            + SchoolModel::fromSettings()->roundAttributes()
+            + ['status' => RoundStatus::Draft->value, 'schedule_notes' => RoundSchedule::DEFAULT_NOTES]);
 
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }
@@ -139,12 +140,18 @@ class TransitionRoundController extends Controller
                 'schedule' => RoundSchedule::dates($round),
                 'schedule_hints' => RoundSchedule::hints($round),
                 // alle Termine chronologisch mit Warnung Ferien/Wochenende (#329, U73)
-                'schedule_list' => RoundSchedule::chronological($round),
+                'schedule_list' => array_map(
+                    fn (array $entry): array => $entry + ['note' => RoundSchedule::notes($round)[$entry['key']] ?? null],
+                    RoundSchedule::chronological($round),
+                ),
+                // interne Hinweise je Termin (#573): nur Verwaltung Sek
+                'schedule_notes' => (object) RoundSchedule::notes($round),
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             'municipalities' => $municipalities,
             // «Standardwerte einsetzen» in den Formularen (#562): Jahr dieser Einschulung
             'default_dates' => RegistrySettings::roundDefaults($round->school_year_start),
+            'default_notes' => RoundSchedule::DEFAULT_NOTES,
             // Abschluss in EduKSX-Ident steht noch aus (UT8, #510)
             'ident_closing_pending_since' => TransitionReporting::closingPendingSince($round),
             // in EduKSX-Ident abgeschlossen, hier noch offen: Zugänge von dort gelten nicht mehr

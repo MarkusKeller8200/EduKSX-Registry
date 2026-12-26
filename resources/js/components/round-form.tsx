@@ -18,7 +18,14 @@ export function withDefaults<T extends object>(
 }
 
 /** «Standardwerte einsetzen» in den Bearbeitungsdialogen (#562). */
-export function ApplyDefaultsButton({ onClick }: { onClick: () => void }) {
+export function ApplyDefaultsButton({
+    onClick,
+    notes = false,
+}: {
+    onClick: () => void;
+    /** «Terminplan bearbeiten»: auch leere Hinweise füllen (#573) */
+    notes?: boolean;
+}) {
     return (
         <div className="flex flex-col items-start gap-1">
             <Button variant="outline" onClick={onClick}>
@@ -26,8 +33,9 @@ export function ApplyDefaultsButton({ onClick }: { onClick: () => void }) {
             </Button>
             <p className="text-sm text-muted-foreground">
                 Füllt die Termine aus Einstellungen › Stufenübertritt ein;
-                Termine ohne Standardwert bleiben. Gespeichert wird erst mit
-                «Speichern».
+                Termine ohne Standardwert bleiben.
+                {notes ? ' Leere Hinweise erhalten einen Vorschlag.' : ''}{' '}
+                Gespeichert wird erst mit «Speichern».
             </p>
         </div>
     );
@@ -185,6 +193,31 @@ export type ScheduleFormData = {
     effective_on: string;
 };
 
+/** Interne Hinweise je Termin (#573), Schlüssel = Terminfeld; nur Verwaltung Sek. */
+export type ScheduleNotes = Record<string, string>;
+
+/** Fristen der Einschulung mit Hinweis; ihr Datum steht unter «Einschulung bearbeiten». */
+const DEADLINE_NOTE_FIELDS = [
+    { key: 'placement_requests_due_on', label: 'Einteilungsgesuche bis' },
+    { key: 'submission_due_on', label: 'Frist Zuteilungsentscheid 1' },
+    { key: 'second_submission_due_on', label: 'Frist Zuteilungsentscheid 2' },
+    { key: 'links_valid_until_on', label: 'Zugänge gültig bis' },
+];
+
+/** Füllt nur leere Hinweise mit den Vorschlägen. */
+export function withDefaultNotes(
+    notes: ScheduleNotes,
+    defaults: ScheduleNotes,
+): ScheduleNotes {
+    const result = { ...notes };
+    for (const [key, value] of Object.entries(defaults)) {
+        if (!result[key]) {
+            result[key] = value;
+        }
+    }
+    return result;
+}
+
 export const SCHEDULE_FIELDS: {
     key: keyof ScheduleFormData;
     label: string;
@@ -282,30 +315,81 @@ export const SCHEDULE_FIELDS: {
     },
 ];
 
+function NoteField({
+    label,
+    value,
+    error,
+    onChange,
+}: {
+    label: string;
+    value: string;
+    error?: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <Field
+            label={`Hinweis: ${label}`}
+            hint="intern, keine Namen von Kindern"
+            error={error}
+        >
+            <Input
+                maxLength={200}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+            />
+        </Field>
+    );
+}
+
 export function ScheduleFields({
     data,
     errors,
     setData,
+    notes,
+    setNote,
 }: {
     data: ScheduleFormData;
-    errors: Partial<Record<keyof ScheduleFormData, string>>;
+    errors: Partial<Record<string, string>>;
     setData: (key: keyof ScheduleFormData, value: string) => void;
+    notes: ScheduleNotes;
+    setNote: (key: string, value: string) => void;
 }) {
+    const note = (key: string, label: string) => (
+        <NoteField
+            label={label}
+            value={notes[key] ?? ''}
+            error={errors[`schedule_notes.${key}`]}
+            onChange={(value) => setNote(key, value)}
+        />
+    );
+
     return (
         <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">
+                Hinweise sind intern: Nur die Verwaltung der Sekundarschule
+                sieht sie. Keine Namen von Kindern erfassen.
+            </p>
             {SCHEDULE_FIELDS.map((field) => (
-                <Field
-                    key={field.key}
-                    label={field.label}
-                    hint={field.hint}
-                    error={errors[field.key]}
-                >
-                    <Input
-                        type="date"
-                        value={data[field.key]}
-                        onChange={(e) => setData(field.key, e.target.value)}
-                    />
-                </Field>
+                <div key={field.key} className="flex flex-col gap-2">
+                    <Field
+                        label={field.label}
+                        hint={field.hint}
+                        error={errors[field.key]}
+                    >
+                        <Input
+                            type="date"
+                            value={data[field.key]}
+                            onChange={(e) => setData(field.key, e.target.value)}
+                        />
+                    </Field>
+                    {note(field.key, field.label)}
+                </div>
+            ))}
+            <p className="text-sm font-medium">
+                Hinweise zu den Fristen (Datum unter «Einschulung bearbeiten»)
+            </p>
+            {DEADLINE_NOTE_FIELDS.map((field) => (
+                <div key={field.key}>{note(field.key, field.label)}</div>
             ))}
         </div>
     );

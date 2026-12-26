@@ -258,6 +258,8 @@ final class RegistryDataClasses
                 'placement_to_on' => self::I,
                 // Vorinformation (#577): nur Termin
                 'pre_information_on' => self::I,
+                // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
+                'schedule_notes' => self::P,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,

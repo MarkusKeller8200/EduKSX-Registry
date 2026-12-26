@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen, nur für die Verwaltung Sek sichtbar. Neue Schuljahre erhalten
+  Vorschläge, «Standardwerte einsetzen» füllt nur leere Hinweise. Bestehende Einschulungen bleiben leer. Neue Spalte, Migration beim Update.
 - **Terminplan: Vorinformation an Primarschulen und Lehrpersonen (#577):** Freiwilliger Termin mit Vorgabe 15.12. im Jahr vor dem Schulbeginn, für
   Primar und Klassenlehrpersonen sichtbar und erster Schritt im Ablauf. Bestehende Einschulungen bleiben unverändert. Neue Spalte, Migration beim
   Update.

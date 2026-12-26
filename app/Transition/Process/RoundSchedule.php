@@ -63,6 +63,47 @@ final class RoundSchedule
         'links_valid_until_on' => 'Zugänge gültig bis',
     ];
 
+    /** Höchstlänge eines Hinweises je Termin (#573). */
+    public const NOTE_MAX = 200;
+
+    /**
+     * Vorschläge für die Hinweise eines neuen Schuljahrs (#573); intern, nur für die Verwaltung Sek.
+     *
+     * @var array<string, string>
+     */
+    public const DEFAULT_NOTES = [
+        'pre_information_on' => 'Vorinformation und Terminplan mitsenden.',
+        'template_sent_on' => 'Excel-Vorlage und Anleitung bereitstellen.',
+        'data_delivery_due_on' => 'Listen einlesen und prüfen.',
+        'info_event_on' => 'Einladung, Raum und Unterlagen vorbereiten.',
+        'links_sent_on' => 'Zugänge an die Klassenlehrpersonen senden.',
+        'assessment_due_on' => 'Stand der Empfehlungen prüfen.',
+        'second_talk_report_due_on' => 'Gemeldete Gespräche einplanen.',
+        'signatures_due_on' => 'Fehlende Unterschriften nachfassen.',
+        'placement_requests_due_on' => 'Gesuche erfassen.',
+        'submission_due_on' => 'Offene Formulare prüfen und erinnern.',
+        'placement_from_on' => 'Klasseneinteilung vorbereiten.',
+        'board_meeting_on' => 'Unterlagen für die Schulpflege zusammenstellen.',
+        'attachments_due_on' => 'Beilagen auf Vollständigkeit prüfen.',
+        'decision_letters_on' => 'Zuteilungsbriefe mit Beilagen versenden.',
+    ];
+
+    /** @return list<string> Termine und Fristen, zu denen ein Hinweis erfasst werden kann */
+    public static function noteKeys(): array
+    {
+        return array_keys([...self::FIELDS, ...self::DEADLINES]);
+    }
+
+    /**
+     * Gespeicherte Hinweise (#573). Nur an die Verwaltung Sek ausgeben.
+     *
+     * @return array<string, string>
+     */
+    public static function notes(TransitionRound $round): array
+    {
+        return array_intersect_key($round->schedule_notes ?? [], array_flip(self::noteKeys()));
+    }
+
     /**
      * Erwartete Reihenfolge des Ablaufs (§ 9). Die Frist Einteilungsgesuche fehlt bewusst: sie liegt je nach Jahr vor
      * oder nach der Frist ZE1.

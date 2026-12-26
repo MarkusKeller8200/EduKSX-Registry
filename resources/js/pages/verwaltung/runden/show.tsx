@@ -26,6 +26,8 @@ import {
     SCHEDULE_FIELDS,
     ScheduleFields,
     type ScheduleFormData,
+    type ScheduleNotes,
+    withDefaultNotes,
     withDefaults,
 } from '@/components/round-form';
 import MunicipalityDeliveries, {
@@ -70,12 +72,14 @@ type Round = {
     closed_at: string | null;
     schedule: Record<keyof ScheduleFormData, string | null>;
     schedule_hints: string[];
+    schedule_notes: ScheduleNotes;
     /** alle Termine chronologisch mit Warnung Ferien/Wochenende (#329) */
     schedule_list?: {
         key: string;
         label: string;
         date: string;
         warning: string | null;
+        note: string | null;
     }[];
     delivery_default_due: string;
 };
@@ -162,6 +166,7 @@ export default function RoundShow({
     round,
     municipalities,
     default_dates: defaultDates,
+    default_notes: defaultNotes,
     imports,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
@@ -175,6 +180,7 @@ export default function RoundShow({
     municipalities: Municipality[];
     /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
     default_dates: DefaultDates;
+    default_notes: ScheduleNotes;
     imports: ImportRun[];
     reopen_reasons: { value: string; label: string }[];
     /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
@@ -225,7 +231,12 @@ export default function RoundShow({
     const [reminding, setReminding] = useState(false);
     const [scheduling, setScheduling] = useState(false);
     // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
-    const schedule = useForm<ScheduleFormData & { lock_version: number }>({
+    const schedule = useForm<
+        ScheduleFormData & {
+            lock_version: number;
+            schedule_notes: ScheduleNotes;
+        }
+    >({
         ...(Object.fromEntries(
             SCHEDULE_FIELDS.map((field) => [
                 field.key,
@@ -233,6 +244,7 @@ export default function RoundShow({
             ]),
         ) as ScheduleFormData),
         lock_version: round.lock_version,
+        schedule_notes: round.schedule_notes,
     });
     const scheduleList = round.schedule_list ?? [];
     const scheduleWarnings = scheduleList.filter((e) => e.warning !== null);
@@ -637,9 +649,12 @@ export default function RoundShow({
                                     </TableCell>
                                     <TableCell>{e.label}</TableCell>
                                     <TableCell>
-                                        {e.warning
-                                            ? `Achtung: ${e.warning}`
-                                            : ''}
+                                        {e.note}
+                                        {e.warning ? (
+                                            <span className="block">
+                                                {`Achtung: ${e.warning}`}
+                                            </span>
+                                        ) : null}
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -995,10 +1010,15 @@ export default function RoundShow({
                     ) : null}
                     {canWrite ? (
                         <ApplyDefaultsButton
+                            notes
                             onClick={() =>
-                                schedule.setData((data) =>
-                                    withDefaults(data, defaultDates),
-                                )
+                                schedule.setData((data) => ({
+                                    ...withDefaults(data, defaultDates),
+                                    schedule_notes: withDefaultNotes(
+                                        data.schedule_notes,
+                                        defaultNotes,
+                                    ),
+                                }))
                             }
                         />
                     ) : null}
@@ -1006,6 +1026,13 @@ export default function RoundShow({
                         data={schedule.data}
                         errors={schedule.errors}
                         setData={(key, value) => schedule.setData(key, value)}
+                        notes={schedule.data.schedule_notes}
+                        setNote={(key, value) =>
+                            schedule.setData('schedule_notes', {
+                                ...schedule.data.schedule_notes,
+                                [key]: value,
+                            })
+                        }
                     />
                 </div>
             </Dialog>

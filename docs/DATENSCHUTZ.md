@@ -1391,6 +1391,14 @@ Umsetzung durch den privacy-reviewer vom 2026-12-12 (zwingend, umgesetzt).
 | 1568 | Ablauf für Primar und Klassenlehrpersonen: eigene Schritte mit den sichtbaren Terminen und dem eigenen Stand; keine Zahlen anderer, kein Stand zu Schulpflege, Zweitgesprächen, Einteilungsgesuchen, Klasseneinteilung und Escola, keine Links in die Verwaltung | `OwnWorkflow`; `OverviewTest` | Umgesetzt – Im Test |
 | 1569 | Dashboard liest nur die Ausgabe der Statistik; unterdrückte Werte ohne Balken und nicht in der Achse, feste Reihenfolge, Werte als Text, keine Prozentwerte, kein Export | `ueberblick/dashboard.tsx`, `stat-bars.tsx`; `OverviewTest` | Umgesetzt – Im Test |
 
+### Hinweise je Termin (#573)
+
+Freiwilliger Freitext bis 200 Zeichen je Termin in `transition_rounds.schedule_notes`, gedacht für Arbeitsschritte («Listen
+einlesen»). Datenklasse «Personendaten» (`RegistryDataClasses`): Die Historie hält nur «changed» fest, nicht den Text. Intern:
+Ausgabe nur auf den Seiten der Verwaltung Sek (`transition_rounds.read`), nie an Schulverwaltung Primar, Klassenlehrpersonen
+oder Eltern, nicht auf deren Druckblatt; im Modell verborgen (`$hidden`), durch Tests auf die Seitendaten geprüft. Beim Feld
+steht, dass keine Namen von Kindern hineingehören; technisch lässt sich das nicht erzwingen. Löschung mit der Einschulung.
+
 ## Entscheide
 
 | Datum | Punkt | Entscheid | Quelle |

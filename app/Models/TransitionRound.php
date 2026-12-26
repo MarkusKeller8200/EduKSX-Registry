@@ -58,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $placement_from_on Terminplan (#563): Einteilung durch die Sekundarschule von
  * @property Carbon|null $placement_to_on Terminplan (#563): Einteilung durch die Sekundarschule bis
  * @property Carbon|null $pre_information_on Terminplan (#577): Vorinformation an Primarschulen und Lehrpersonen
+ * @property array<string, string>|null $schedule_notes interner Hinweis je Termin (#573), nur Verwaltung Sek
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property Carbon|null $placement_completed_at Abschlussvermerk der Klasseneinteilung (#31, F8)
  * @property string|null $placement_completed_by_id
@@ -81,9 +82,12 @@ class TransitionRound extends Model
         'second_talk_report_due_on', 'second_talks_from_on',
         // weitere Termine (#329) und Frist Unterschriften (#326)
         'template_sent_on', 'data_delivery_due_on', 'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
-        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on', 'pre_information_on',
+        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on', 'pre_information_on', 'schedule_notes',
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
+
+    /** Interne Hinweise (#573) erscheinen nie in serialisierten Modellen; Ausgabe nur ausdrücklich für die Verwaltung Sek. @var list<string> */
+    protected $hidden = ['schedule_notes'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III', 'school_form' => true, 'special_needs_page' => true];
@@ -142,6 +146,7 @@ class TransitionRound extends Model
             'placement_from_on' => 'date',
             'placement_to_on' => 'date',
             'pre_information_on' => 'date',
+            'schedule_notes' => 'array',
             'lock_version' => 'integer',
         ];
     }

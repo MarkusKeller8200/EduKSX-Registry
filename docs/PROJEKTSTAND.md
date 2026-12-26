@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Eigene Rollen und Rechte ansehen (#530, Auflage 1562): Seite `/konto/rechte` im Personenmenü, im neuen Rollenmodell aus dem Core. Keine Migration, Manifest unverändert; Rollen, die man nicht hat, folgen mit EduKSX-Ident auf Core 0.13.0. Status: Im Test.
+>
 > 2026-12-26: Stile «Campus» und «Bühne» (#545), alte Formular-Scans mit möglicher AHV-Nummer löschen (#520, Auflage 1530), gescheitertes Abmelden bei Escola im Protokoll (#548), Workflow `deploy` entfernt (#426), Fremdkomponenten nachgeführt (#235). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-25: 34 Issues im Beta-Test auf Entscheid von Projektverantwortliche:r abgehakt, geschlossen und der Version 0.6.0 zugeordnet; «Im Test» unten gilt für sie als erledigt. Mit echtem Ident nicht erprobt (#539). Liste in der Übergabe. Status: Erledigt.

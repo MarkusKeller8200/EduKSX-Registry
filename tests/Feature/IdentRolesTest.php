@@ -701,6 +701,28 @@ final class IdentRolesTest extends TestCase
         $this->assertNotContains(true, RoleModel::map($user));
     }
 
+    /** #530: Die Übersicht zeigt nur Rollen, die zum Konto passen, mit der Herkunft EduKSX-Ident. */
+    public function test_eigene_rechte_ueber_ident(): void
+    {
+        $this->rolesFromIdent();
+        $this->office();   // Gemeinde und Übertritt für die unpassende Rolle
+        $this->ident->subject = 'verwaltung-0001';
+        $this->linkIdent($this->account(), 'verwaltung-0001');
+        $this->role('secretariat', 'administration.pupils');
+        $this->ident->roles['registry'][] = ['role' => 'primary_office', 'scopes' => $this->bound(), 'inherited' => false, 'assignment' => (string) Str::uuid7(),
+            'source_role' => 'transition.administration', 'valid_until' => now()->addMonth()->utc()->format('Y-m-d\TH:i:s\Z')];
+        $this->viaIdent();
+        $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', true)
+            ->has('data.roles', 1)->where('data.roles.0.name', 'Sekretariat')->where('data.roles.0.origin', 'ident')->where('data.roles.0.valid_until', null));
+
+        // ohne unpassende Rolle kein Hinweis
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        $this->role('secretariat', 'administration.pupils');
+        $this->viaIdent();
+        $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', false)->has('data.roles', 1));
+    }
+
     /** Auflage 1532: Bei späterem Stichtag der Registry bleibt der 31. Juli das Ende einer Zuweisung (UT8). */
     public function test_spaeterer_stichtag_verlaengert_keine_zuweisung(): void
     {

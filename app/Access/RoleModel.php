@@ -11,6 +11,7 @@ use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\TransitionTokens;
 use Closure;
+use DateTimeImmutable;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
@@ -27,6 +28,7 @@ use EduKSX\Core\Access\ClaimEntry;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Access\ReleasedRights;
+use EduKSX\Core\Access\RightsOverview;
 use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Security\SecurityLog;
@@ -125,6 +127,11 @@ final class RoleModel
     public static function register(): void
     {
         AccessAudit::toSecurityLog();
+        self::defineGates();
+    }
+
+    private static function defineGates(): void
+    {
         foreach (self::abilities() as $ability) {
             Gate::define($ability, fn (mixed $user, mixed $subject = null): bool => self::decide($user, $ability, $subject));
         }
@@ -409,6 +416,61 @@ final class RoleModel
     {
         return array_any($entries, fn (ClaimEntry $entry): bool => $entry->validFrom !== null)
             ? array_any($entries, fn (ClaimEntry $entry): bool => $entry->heldFor($days, now())) : null;
+    }
+
+    /**
+     * Rollen und Rechte der angemeldeten Person nach dem Core (#530). Er liest den Claim nur aus seinen eigenen Gates; die Registry
+     * entscheidet selbst ({@see decide()}) und setzt ihre Gates danach wieder ein.
+     *
+     * @return array<string, mixed> wie {@see RightsOverview::current()}
+     */
+    public static function overview(): array
+    {
+        RightsOverview::using(new AccessTexts);
+        AccessGates::register(fn (mixed $user): ?RoleClaim => $user instanceof User ? self::claim($user, null) : null);
+        try {
+            return RightsOverview::current();
+        } finally {
+            self::defineGates();
+        }
+    }
+
+    /**
+     * Nennt das Token von Ident Rollen, die nicht zum Konto passen ({@see fitting()})? Dann die passenden mit ihrem spätesten
+     * Ende (null = unbefristet), sonst null. Die Übersicht des Core kennt diese Regel der Registry nicht.
+     *
+     * @return array<string, DateTimeImmutable|null>|null
+     */
+    public static function fittingRoles(User $user): ?array
+    {
+        $claim = self::claim($user, null);
+        $entries = $claim === null ? [] : self::fitting($user, $claim);
+        if ($claim === null || count($entries) === count(AccessState::allowed($claim))) {
+            return null;
+        }
+        $roles = [];
+        foreach ($entries as $entry) {
+            $known = array_key_exists($entry->role, $roles);
+            $roles[$entry->role] = ! $known ? $entry->validUntil : ($roles[$entry->role] === null || $entry->validUntil === null ? null : max($roles[$entry->role], $entry->validUntil));
+        }
+
+        return $roles;
+    }
+
+    /**
+     * Bisherige Rollen, die gelten: nur ausserhalb des neuen Modells.
+     *
+     * @return list<string>
+     */
+    public static function todayRoles(User $user): array
+    {
+        return self::withheld($user) ? [] : self::roles($user);
+    }
+
+    /** @return list<string> Rechte einer bisherigen Rolle */
+    public static function todayRights(string $role): array
+    {
+        return (self::stage() === self::OFF ? Abilities::roles() : self::$today)[$role] ?? [];
     }
 
     /** Claim aus den wirksamen Zuweisungen; ohne aktives Konto dieser Schule keiner (M7). */

@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
+  zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
+  Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
+  **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
   der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
@@ -289,6 +293,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiter Faktor im Alltag seltener (#590):** Schulpflege, Rekurs, Anhörung, Elternzugänge, Mail-Vorlagen und Signaturen verlangen den Code erst
+  60 Minuten nach der letzten Bestätigung statt nach 10. Erinnern und Frist der Lieferung sowie Name, Telefon, Anschrift, Vereinbarung und
+  Reihenfolge einer Gemeinde brauchen keinen erneuten Code mehr (Erinnern vor der ersten Anmeldung schon, wegen des Passwortlinks). Alles
+  andere bleibt bei 10 Minuten. Auflage 1602.
 - **«Speichern» nur bei Änderungen (#598):** Der Knopf ist inaktiv, solange nichts geändert ist, und nach dem Speichern wieder. Vorbelegte
   Werte, die erst mit dem Speichern gelten, lassen sich ohne Änderung speichern. Mit der Tastatur bleibt er erreichbar. Die Seiten der
   Schulgemeinden, der Einschulung und der Schulverwaltung Primar folgen.

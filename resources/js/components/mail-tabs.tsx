@@ -5,7 +5,7 @@ import type { SharedProps } from '@/types/shared';
 
 /**
  * Reiter des Bereichs Administration › «Mail - Kommunikation»: Verbindungen | Versand nach Mailart | Vorlagen |
- * Mail-Protokoll. Ein Reiter erscheint nur mit dem nötigen Recht (wie `SettingsTabs`).
+ * Dokumente | Mail-Protokoll. Ein Reiter erscheint nur mit dem nötigen Recht (wie `SettingsTabs`).
  */
 const TABS = [
     {
@@ -21,6 +21,11 @@ const TABS = [
     {
         href: '/admin/mail/vorlagen',
         label: 'Vorlagen',
+        recht: 'settings.write',
+    },
+    {
+        href: '/admin/mail/dokumente',
+        label: 'Dokumente',
         recht: 'settings.write',
     },
     {

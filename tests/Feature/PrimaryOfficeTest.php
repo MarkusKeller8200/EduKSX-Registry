@@ -412,13 +412,33 @@ final class PrimaryOfficeTest extends TestCase
         $user->forceFill(['sending_municipality_id' => $this->municipality->id])->save();
     }
 
+    /** Vor der ersten Anmeldung enthält die Erinnerung einen neuen Passwortlink: frischer zweiter Faktor wie beim Einladen (#590). */
+    public function test_erinnern_mit_passwortlink_nur_mit_frischem_zweitem_faktor(): void
+    {
+        $user = $this->primaryOffice();
+        $user->forceFill(['last_login_on' => null])->save();
+        $delivery = $this->deliveryFor($user);
+        $this->signIn('editor');
+        $url = '/verwaltung/lieferungen/'.$delivery->id.'/erinnerung';
+
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(11)->getTimestamp()]);
+        $this->post($url)->assertRedirect('/bestaetigen');
+        $this->assertSame(0, EmailDispatch::query()->count());
+
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $this->post($url)->assertSessionHasNoErrors();
+        $this->assertSame(1, EmailDispatch::query()->where('message_type', 'delivery_reminder')->count());
+    }
+
     public function test_erinnern_einmal_am_tag_an_die_eingeladene_person(): void
     {
         $user = $this->primaryOffice();
         $delivery = $this->deliveryFor($user);
         $this->signIn('editor');
+        // Erinnern und Frist ändern ohne erneuten Code (#590)
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHours(3)->getTimestamp()]);
 
-        $this->post('/verwaltung/lieferungen/'.$delivery->id.'/erinnerung')->assertSessionHasNoErrors();
+        $this->post('/verwaltung/lieferungen/'.$delivery->id.'/erinnerung')->assertRedirect(url('/'))->assertSessionHasNoErrors();
         Mail::assertSent(DeliveryInvitationMail::class, fn (DeliveryInvitationMail $mail): bool => $mail->hasTo($user->email) && $mail->reminder);
         $this->post('/verwaltung/lieferungen/'.$delivery->id.'/erinnerung')->assertSessionHasErrors('delivery');
         $this->assertSame(1, EmailDispatch::query()->where('message_type', 'delivery_reminder')->count());

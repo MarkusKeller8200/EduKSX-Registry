@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Benutzer direkt anlegen (#593):** Neben der Einladung lässt sich ein Konto mit Benutzername (E-Mail) und Startpasswort anlegen, eingegeben oder
+  erzeugt, unter «Administration › Benutzer» und «Schulen erfassen». Aktiv ist es erst, wenn die Person den Link in der E-Mail öffnet, das
+  Startpasswort eingibt und ein eigenes setzt. Ändert die Administration die Adresse eines genutzten Kontos, muss die Person die neue bestätigen und
+  ein neues Passwort setzen. Nie bestätigte Konten werden nach 30 Tagen gelöscht. Neue Spalte, Migration beim Update; vor einem Rückbau auf eine
+  frühere Version unbestätigte Konten sperren. KONZEPT-ADMIN AD47, Auflagen 1640–1646.
 - **Importprofil: Hinweis (#587):** Die Seite sagt zuoberst, dass nichts auszufüllen ist, weil der Import das Profil selbst nachführt.
 - **Schulgemeinde: Anschrift und Schulleitungen (#581):** Je Gemeinde lassen sich Empfänger, Strasse, PLZ und Ort für Briefe sowie die
   Funktionsadressen der Schulleitungen erfassen, alles freiwillig. Felder nebeneinander stehen auf gleicher Höhe. «Weitere Angaben»

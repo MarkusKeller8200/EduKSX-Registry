@@ -1,7 +1,9 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Button, Field, Input } from '@eduksx/ui';
+import { Field, Input } from '@eduksx/ui';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
+import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type ProfileField = {
     key: string;
@@ -37,13 +39,14 @@ export default function SchoolImportProfile({
                 title={`Importprofil ${municipality.name}`}
                 back={{ href: base, label: `Zurück zu ${municipality.name}` }}
                 actions={
-                    <Button
+                    <SaveButton
+                        changed={columns.isDirty}
                         type="submit"
                         form="import-profil"
                         loading={columns.processing}
                     >
                         Import-Profil speichern
-                    </Button>
+                    </SaveButton>
                 }
             >
                 <strong className="font-medium text-foreground">
@@ -62,6 +65,12 @@ export default function SchoolImportProfile({
                     e.preventDefault();
                     columns.put(`${base}/import-profil`, {
                         preserveScroll: true,
+                        onSuccess: afterSave(
+                            columns,
+                            (props) =>
+                                (props.municipality as { lock_version: number })
+                                    .lock_version,
+                        ),
                     });
                 }}
             >

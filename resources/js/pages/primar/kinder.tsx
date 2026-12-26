@@ -24,6 +24,8 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type BistaField =
     | 'social_security_number'
@@ -569,9 +571,13 @@ export default function PrimaryStudents({
                         >
                             Abbrechen
                         </Button>
-                        <Button loading={bista.processing} onClick={saveBista}>
+                        <SaveButton
+                            changed={hasChanges(bista.data, {})}
+                            loading={bista.processing}
+                            onClick={saveBista}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

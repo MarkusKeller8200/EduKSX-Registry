@@ -294,7 +294,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Auflage 286); je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
 7. **Primarschulgemeinden** unter Übertritt › Schulgemeinde anlegen und je Gemeinde die Domain und die **E-Mail-Domains der
    Lehrpersonen** eintragen: nur Adressen dieser Domains (und der Domain der Funktions-E-Mail) gelten für
-   Klassenlehrpersonen der Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen).
+   Klassenlehrpersonen der Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen). Schulhäuser, 6. Klassen,
+   Klassenlehrpersonen und Schulleitungen legt der Import bzw. die Primarschule an, oder man erfasst sie dort von Hand.
 8. **Vereinbarung mit den Primarschulgemeinden** (#585): unter Mail - Kommunikation › Dokumente die offenen Punkte im Text ausfüllen und
    ihn prüfen lassen (Auflage 1624). Danach je Schulgemeinde unter Übertritt › Schulgemeinde herunterladen oder an die Funktions-E-Mail senden; dafür
    braucht es Strasse, PLZ und Ort der Schulgemeinde. Unterzeichnen, bevor echte Daten fliessen (Auflage 257).

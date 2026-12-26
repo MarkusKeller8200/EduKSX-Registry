@@ -21,6 +21,9 @@ import { useState } from 'react';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
+import { afterSave } from '@/lib/after-save';
 
 type Person = {
     id: string;
@@ -73,6 +76,17 @@ const EMPTY = {
     lock_version: '' as string | number,
 };
 
+const personValues = (p: Person) => ({
+    given_name: p.given_name ?? '',
+    family_name: p.family_name ?? '',
+    email: p.email,
+    function_title: p.function_title ?? '',
+    contact_for: p.contact_for ?? '',
+    phone_direct: p.phone_direct ?? '',
+    note: p.note ?? '',
+    lock_version: p.lock_version ?? '',
+});
+
 /**
  * Seite «Gemeinde» der Schulverwaltung einer Primarschulgemeinde (#159 Teil A): Angaben der Gemeinde nur lesend
  * (ändert die Sekundarschule) und die Personen der eigenen Gemeinde mit Stand. Mit Admin: neue Person (wartet auf
@@ -107,16 +121,7 @@ export default function PrimaryMunicipality({
 
     const startEdit = (p: Person) => {
         form.clearErrors();
-        form.setData({
-            given_name: p.given_name ?? '',
-            family_name: p.family_name ?? '',
-            email: p.email,
-            function_title: p.function_title ?? '',
-            contact_for: p.contact_for ?? '',
-            phone_direct: p.phone_direct ?? '',
-            note: p.note ?? '',
-            lock_version: p.lock_version ?? '',
-        });
+        form.setData(personValues(p));
         setEditing(p);
     };
 
@@ -375,9 +380,18 @@ export default function PrimaryMunicipality({
                         >
                             Abbrechen
                         </Button>
-                        <Button loading={form.processing} onClick={save}>
+                        <SaveButton
+                            changed={hasChanges(
+                                form.data,
+                                editing === null || editing === 'new'
+                                    ? EMPTY
+                                    : personValues(editing),
+                            )}
+                            loading={form.processing}
+                            onClick={save}
+                        >
                             {editing === 'new' ? 'Erfassen' : 'Speichern'}
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -556,6 +570,7 @@ function SignatureSection({
                     event.preventDefault();
                     form.put('/primar/gemeinde/signatur', {
                         preserveScroll: true,
+                        onSuccess: afterSave(form),
                     });
                 }}
             >
@@ -590,9 +605,13 @@ function SignatureSection({
                 </div>
                 {canManage ? (
                     <div className="sm:col-span-2">
-                        <Button type="submit" loading={form.processing}>
+                        <SaveButton
+                            changed={form.isDirty}
+                            type="submit"
+                            loading={form.processing}
+                        >
                             Signatur speichern
-                        </Button>
+                        </SaveButton>
                     </div>
                 ) : null}
             </form>

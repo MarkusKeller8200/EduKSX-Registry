@@ -16,6 +16,8 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 export type DeliveryMunicipality = {
     id: string;
@@ -205,7 +207,10 @@ export default function MunicipalityDeliveries({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(due.data, {
+                                due_on: dueFor?.delivery?.due_on ?? '',
+                            })}
                             loading={due.processing}
                             onClick={() =>
                                 dueFor?.delivery &&
@@ -219,7 +224,7 @@ export default function MunicipalityDeliveries({
                             }
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

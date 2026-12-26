@@ -19,6 +19,7 @@ import TemplateTools from '@/components/template-tools';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 const BODY_ID = 'vorlage-text';
 
@@ -181,7 +182,7 @@ export default function MailTemplateEdit({
                     event.preventDefault();
                     form.put(`${base}/${template.variant.key}`, {
                         preserveScroll: true,
-                        onSuccess: () => form.setDefaults(),
+                        onSuccess: afterSave(form),
                     });
                 }}
                 className="contents"

@@ -23,6 +23,7 @@ import type { Block } from '@/components/template-preview';
 import TemplateTools from '@/components/template-tools';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 const BODY_ID = 'dokument-text';
 
@@ -145,7 +146,7 @@ export default function DocumentTemplateEdit({
                     event.preventDefault();
                     form.put(url, {
                         preserveScroll: true,
-                        onSuccess: () => form.setDefaults(),
+                        onSuccess: afterSave(form),
                     });
                 }}
                 className="contents"

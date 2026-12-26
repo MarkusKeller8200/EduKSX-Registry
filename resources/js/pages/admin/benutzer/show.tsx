@@ -29,6 +29,7 @@ import type {
 } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type Detail = Account & {
     is_self: boolean;
@@ -312,7 +313,10 @@ export default function UserShow({
                     className="flex max-w-xl flex-col gap-4"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        details.put(base, { preserveScroll: true });
+                        details.put(base, {
+                            preserveScroll: true,
+                            onSuccess: afterSave(details),
+                        });
                     }}
                 >
                     <Field label="Name" error={details.errors.name} required>
@@ -368,7 +372,10 @@ export default function UserShow({
                         className="flex max-w-xl flex-col gap-4"
                         onSubmit={(e) => {
                             e.preventDefault();
-                            role.put(`${base}/rolle`, { preserveScroll: true });
+                            role.put(`${base}/rolle`, {
+                                preserveScroll: true,
+                                onSuccess: afterSave(role),
+                            });
                         }}
                     >
                         <Field

@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { Alert, Field, Input } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 export type SecondTalkProps = {
     /** Stand der Planung für «Termin speichern» (#215) */
@@ -106,7 +107,10 @@ export function SecondTalkAppointment({
                         e.preventDefault();
                         form.put(
                             `/uebertritt/kinder/${studentId}/zweites-gespraech`,
-                            { preserveScroll: true },
+                            {
+                                preserveScroll: true,
+                                onSuccess: afterSave(form),
+                            },
                         );
                     }}
                 >

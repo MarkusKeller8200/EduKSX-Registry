@@ -13,7 +13,13 @@ import {
 import { useState } from 'react';
 import AgreementActions from '@/components/agreement-actions';
 import type { Agreement } from '@/components/agreement-actions';
+import {
+    MunicipalityClasses,
+    type SchoolClasses,
+} from '@/components/municipality-classes';
+import type { People } from '@/components/municipality-people';
 import { PageBand, PageSection } from '@/components/page-layout';
+import { SaveButton } from '@/components/save-button';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 
@@ -41,28 +47,9 @@ type Municipality = {
     can_delete: boolean;
 };
 
-/**
- * Schulgemeinde › Bearbeiten (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
- * Anschrift für Briefe (#581), Archiviert; Vereinbarung ohne Upload. «Weitere Angaben» (Plattform-ID, Reihenfolge)
- * nur mit dem Schalter in den Einstellungen. Importprofil als Unterseite.
- */
-export default function SchoolShow({
-    municipality,
-    show_details: showDetails,
-    agreement,
-}: {
-    municipality: Municipality;
-    agreement: Agreement;
-    /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
-    show_details: boolean;
-}) {
-    const { errors } = usePage<
-        SharedProps & { errors: Record<string, string> }
-    >().props;
-    const [confirmDelete, setConfirmDelete] = useState(false);
-    const [confirmArchive, setConfirmArchive] = useState(false);
-    const base = `/verwaltung/schulen/${municipality.id}`;
-    const form = useForm({
+/** Eingaben des Formulars aus dem gespeicherten Stand */
+function formValues(municipality: Municipality) {
+    return {
         name: municipality.name,
         contact_email: municipality.contact_email,
         domain: municipality.domain,
@@ -79,8 +66,50 @@ export default function SchoolShow({
         archived: municipality.archived,
         sort_order: String(municipality.sort_order),
         lock_version: municipality.lock_version,
-    });
-    const save = () => form.put(base, { preserveScroll: true });
+    };
+}
+
+/**
+ * Schulgemeinde › Bearbeiten (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
+ * Anschrift für Briefe (#581), Archiviert; Vereinbarung ohne Upload. «Weitere Angaben» (Plattform-ID, Reihenfolge)
+ * nur mit dem Schalter in den Einstellungen. Importprofil als Unterseite.
+ */
+export default function SchoolShow({
+    municipality,
+    show_details: showDetails,
+    agreement,
+    school_classes: schoolClasses,
+    people,
+}: {
+    municipality: Municipality;
+    agreement: Agreement;
+    /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
+    show_details: boolean;
+    school_classes: SchoolClasses;
+    people: Record<string, People> | null;
+}) {
+    const { errors } = usePage<
+        SharedProps & { errors: Record<string, string> }
+    >().props;
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const [confirmArchive, setConfirmArchive] = useState(false);
+    const base = `/verwaltung/schulen/${municipality.id}`;
+    const form = useForm(formValues(municipality));
+    // Danach gilt der gespeicherte Stand: Speichern ist wieder inaktiv, und die neue lock_version zählt (#596)
+    const save = () =>
+        form.put(base, {
+            preserveScroll: true,
+            onSuccess: (page) =>
+                form.setData(
+                    formValues(
+                        (
+                            page.props as unknown as {
+                                municipality: Municipality;
+                            }
+                        ).municipality,
+                    ),
+                ),
+        });
 
     return (
         <AdminLayout>
@@ -97,12 +126,20 @@ export default function SchoolShow({
                     ) : null
                 }
                 actions={
-                    <Link
-                        href={`${base}/importprofil`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Importprofil
-                    </Link>
+                    <>
+                        <a
+                            href="#schulhaeuser"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Schulhäuser und Klassen
+                        </a>
+                        <Link
+                            href={`${base}/importprofil`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Importprofil
+                        </Link>
+                    </>
                 }
             />
             {errors.lock_version || errors.municipality ? (
@@ -229,7 +266,7 @@ export default function SchoolShow({
                     <Field
                         label="E-Mail der Schulleitungen"
                         error={form.errors.school_head_emails}
-                        hint="Für die Kopie von Briefen und Informationen an die Schulleitungen. Nur Funktionsadressen (z. B. schulleitung@…), mehrere mit Komma getrennt."
+                        hint="Für die Kopie von Briefen und Informationen an die Schulleitungen. Nur Funktionsadressen (z. B. schulleitung@…), mehrere mit Komma getrennt. Schulleitungen mit Namen stehen unten bei «Schulhäuser und 6. Klassen»."
                     >
                         <Input
                             value={form.data.school_head_emails}
@@ -399,19 +436,27 @@ export default function SchoolShow({
                     </PageSection>
                 ) : null}
                 <div className="flex justify-end">
-                    <Button type="submit" loading={form.processing}>
-                        Speichern
-                    </Button>
+                    <SaveButton
+                        changed={form.isDirty}
+                        loading={form.processing}
+                    />
                 </div>
             </form>
+
+            <MunicipalityClasses
+                base={base}
+                data={schoolClasses}
+                people={people}
+                archived={municipality.archived}
+            />
 
             <PageSection
                 id="loeschen"
                 title="Löschen"
                 description={
                     municipality.can_delete
-                        ? 'Möglich, weil die Schulgemeinde keine Schulen und keine Importe hat.'
-                        : 'Nicht möglich, weil die Schulgemeinde Schulen, Importe, Lieferaufträge oder Konten hat. Sie lässt sich oben archivieren.'
+                        ? 'Möglich, weil die Schulgemeinde keine Schulhäuser und keine Importe hat.'
+                        : `Nicht möglich, weil die Schulgemeinde Schulhäuser, Importe, Lieferaufträge oder Konten hat.${municipality.archived ? '' : ' Sie lässt sich oben archivieren.'}`
                 }
                 panel={false}
             >
@@ -441,7 +486,7 @@ export default function SchoolShow({
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
                 title="Schulgemeinde löschen?"
-                description="Möglich, weil die Schulgemeinde keine Schulen und keine Importe hat."
+                description="Möglich, weil die Schulgemeinde keine Schulhäuser und keine Importe hat."
                 confirmLabel="Löschen"
                 tone="destructive"
                 onConfirm={() => {

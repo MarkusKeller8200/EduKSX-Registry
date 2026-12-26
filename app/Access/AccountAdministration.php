@@ -98,13 +98,13 @@ final class AccountAdministration
         $email = Str::lower(trim($email));
         $this->denyTestMode($actor, null, 'create', $email);
         if ($municipality->archived_at !== null) {
-            $this->deny('email', 'Die Gemeinde ist archiviert.');
+            $this->deny('email', 'Die Schulgemeinde ist archiviert.');
         }
         if (self::primaryDomain($municipality) === null) {
-            $this->deny('email', 'Bitte zuerst die Domain der Gemeinde (keine Freemail-Domain) unter «Vorbereitung und Planung» › Schulen erfassen eintragen.');
+            $this->deny('email', 'Bitte zuerst die Domain der Schulgemeinde (keine Freemail-Domain) unter «Vorbereitung und Planung» › Schulgemeinde eintragen.');
         }
         if (! self::isAllowedPrimaryEmail($municipality, $email)) {
-            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Gemeinde verwenden (Domain der Gemeinde, keine private Adresse).');
+            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Schulgemeinde verwenden (Domain der Schulgemeinde, keine private Adresse).');
         }
         $existing = User::query()->whereRaw('lower(email) = ?', [$email])->first();
         if ($existing instanceof User) {
@@ -112,7 +112,7 @@ final class AccountAdministration
                 $this->deny('email', 'Diese Adresse gehört zu einem anderen Konto. Bitte eine andere Adresse verwenden.');
             }
             if (PrimaryStaff::isPending($existing)) {
-                $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Gemeinde bestätigen.');
+                $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Schulgemeinde bestätigen.');
             }
             if (! $existing->isActive()) {
                 $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
@@ -192,7 +192,7 @@ final class AccountAdministration
         $this->denyIdentOnly($target, 'invitation');
         $this->denyProtected($target, 'Bei diesem Konto kann die Administration kein Passwort zurücksetzen.');
         if (PrimaryStaff::isPending($target)) {
-            $this->deny('invitation', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
+            $this->deny('invitation', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulgemeinde).');
         }
         if ($target->last_login_on !== null) {
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
@@ -217,7 +217,7 @@ final class AccountAdministration
             if ($target->isPrimaryOffice()) {
                 // Primar-Verwaltung (#111, Auflage 253): nur Adressen der eigenen Gemeinde
                 if ($target->municipality === null || ! self::isAllowedPrimaryEmail($target->municipality, $email)) {
-                    $this->deny('email', 'Bitte eine Adresse in der Domain der Funktionsadresse der Gemeinde verwenden.');
+                    $this->deny('email', 'Bitte eine Adresse in der Domain der Funktionsadresse der Schulgemeinde verwenden.');
                 }
             } else {
                 $this->denyForeignDomain($email);
@@ -330,9 +330,9 @@ final class AccountAdministration
         if ($target->isActive()) {
             return;
         }
-        // wartet auf Bestätigung (#159 Teil A): entsperren nur über «Bestätigen» auf Schulen erfassen
+        // wartet auf Bestätigung (#159 Teil A): entsperren nur über «Bestätigen» auf Schulgemeinde
         if (PrimaryStaff::isPending($target)) {
-            $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulen erfassen).');
+            $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulgemeinde).');
         }
         if ($target->lock_reason === IdentReturn::REPLACED) {
             $this->deny('account', self::REPLACED);

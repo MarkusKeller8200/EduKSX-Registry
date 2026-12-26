@@ -201,7 +201,7 @@ function StatisticsTable({ table }: { table: StatTable }) {
                     <TableBody>
                         {table.rows.length === 0 ? (
                             <TableEmpty colSpan={colSpan}>
-                                Noch keine Gemeinde erfasst.
+                                Noch keine Schulgemeinde erfasst.
                             </TableEmpty>
                         ) : (
                             table.rows.map((row) => (

@@ -40,13 +40,13 @@ final class CheckClasses extends BaseStep
     {
         [$valid, $total, $stale] = $this->counts($snapshot);
 
-        return $valid.' von '.$total.' Gemeinden geprüft'.($stale > 0 ? ', '.$stale.' erneut zu prüfen' : '');
+        return $valid.' von '.$total.' Schulgemeinden geprüft'.($stale > 0 ? ', '.$stale.' erneut zu prüfen' : '');
     }
 
     public function link(RoundSnapshot $snapshot): ?array
     {
         return $snapshot->can('placement_decisions.read')
-            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/pruefliste', 'label' => 'Prüfliste je Gemeinde']
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/pruefliste', 'label' => 'Prüfliste je Schulgemeinde']
             : null;
     }
 

@@ -454,7 +454,7 @@ class StudentsController extends Controller
             return null;
         }
         if (! ManualEntry::classes($delivery)->whereKey($classId)->exists()) {
-            throw ValidationException::withMessages(['class_id' => 'Diese Klasse gibt es in Ihrer Gemeinde nicht.']);
+            throw ValidationException::withMessages(['class_id' => 'Diese Klasse gibt es in Ihrer Schulgemeinde nicht.']);
         }
 
         return $classId;
@@ -556,7 +556,7 @@ class StudentsController extends Controller
             $class = TransitionClass::query()->where('transition_round_id', $round->id)
                 ->where('sending_municipality_id', $delivery->sending_municipality_id)->whereKey($classId)->first();
             if (! $class instanceof TransitionClass) {
-                throw ValidationException::withMessages(['class_id' => 'Diese Klasse gibt es in Ihrer Gemeinde nicht.']);
+                throw ValidationException::withMessages(['class_id' => 'Diese Klasse gibt es in Ihrer Schulgemeinde nicht.']);
             }
 
             return $class;
@@ -574,7 +574,7 @@ class StudentsController extends Controller
                 ?? SendingSchool::query()->create(['sending_municipality_id' => $delivery->sending_municipality_id, 'name' => $schoolName]);
         }
         if (! $school instanceof SendingSchool) {
-            throw ValidationException::withMessages(['school_id' => 'Bitte ein Schulhaus Ihrer Gemeinde wählen oder erfassen.']);
+            throw ValidationException::withMessages(['school_id' => 'Bitte ein Schulhaus Ihrer Schulgemeinde wählen oder erfassen.']);
         }
         $className = trim((string) $data['class_name']);
 

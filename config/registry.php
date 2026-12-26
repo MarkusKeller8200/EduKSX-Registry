@@ -208,7 +208,7 @@ return [
     | Link an die bisherige Adresse und an die Funktionsadresse der Schulverwaltung (Einstellungen, leer = keine).
     */
     'teacher_email' => [
-        // seit #320: Domains je Gemeinde (Verwaltung › Schulen), Sek-LP und Funktionsadresse unter Administration ›
+        // seit #320: Domains je Gemeinde (Übertritt › Schulgemeinde), Sek-LP und Funktionsadresse unter Administration ›
         // Einstellungen; hier nur die Vorgaben (leer, Tests)
         'allowed_domains' => [],
         'office_email' => '',

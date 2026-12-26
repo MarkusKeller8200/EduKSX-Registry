@@ -11,7 +11,7 @@ type ProfileField = {
 };
 
 /**
- * Schulen erfassen › Gemeinde › Importprofil (#44, #158, Auflage 97): Spaltennamen der Liste je Feld, keine Werte.
+ * Schulgemeinde › Bearbeiten › Importprofil (#44, #158, Auflage 97): Spaltennamen der Liste je Feld, keine Werte.
  * Eigene Unterseite, weil das Profil nur beim Import gebraucht wird.
  */
 export default function SchoolImportProfile({
@@ -50,7 +50,7 @@ export default function SchoolImportProfile({
                     Hier müssen Sie nichts ausfüllen.
                 </strong>{' '}
                 Die Registry merkt sich beim Import, wie die Spalten in der
-                Liste dieser Gemeinde heissen, sobald Sie die Zuordnung
+                Liste dieser Schulgemeinde heissen, sobald Sie die Zuordnung
                 bestätigen, und schlägt sie beim nächsten Mal vor. Von Hand nur
                 zum Korrigieren oder Vorgeben. Nur Spaltennamen, keine Angaben
                 zu Kindern.
@@ -70,7 +70,7 @@ export default function SchoolImportProfile({
                         key={group}
                         number={index + 1}
                         title={group}
-                        description="Spaltenname in der Liste der Gemeinde."
+                        description="Spaltenname in der Liste der Schulgemeinde."
                         columns={1}
                     >
                         {profile

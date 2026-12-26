@@ -410,7 +410,7 @@ export default function RoundShow({
                     selbst.
                     {round.access_ended
                         ? ''
-                        : ' Frühere Zugänge bleiben beendet. Klassenlehrpersonen und Gemeinden lassen sich nur einzeln neu einladen, Eltern erhalten keinen Zugang mehr.'}
+                        : ' Frühere Zugänge bleiben beendet. Klassenlehrpersonen und Schulgemeinden lassen sich nur einzeln neu einladen, Eltern erhalten keinen Zugang mehr.'}
                 </Alert>
             ) : null}
             {held ? (
@@ -424,7 +424,7 @@ export default function RoundShow({
                         {round.held_backup_at
                             ? ` (Stand: ${round.held_backup_at}).`
                             : '. Ihren Stand kennt der Betrieb.'}{' '}
-                        Was seither geändert wurde, fehlt hier. Gemeinden,
+                        Was seither geändert wurde, fehlt hier. Schulgemeinden,
                         Klassenlehrpersonen und Eltern haben keinen Zugang, und
                         es gehen keine Mails zur Einschulung an sie, bis der
                         Stand bestätigt ist.
@@ -457,7 +457,7 @@ export default function RoundShow({
                             eintretend»
                         </li>
                         <li>
-                            Gemeinden: seither gesperrte Konten der
+                            Schulgemeinden: seither gesperrte Konten der
                             Primar-Verwaltung wieder sperren
                         </li>
                         <li>
@@ -478,7 +478,7 @@ export default function RoundShow({
             ) : null}
             {draft && !round.access_ended ? (
                 <Alert variant="info">
-                    Die Einschulung ist vorbereitet. Gemeinden und
+                    Die Einschulung ist vorbereitet. Schulgemeinden und
                     Klassenlehrpersonen erhalten erst nach dem Eröffnen Zugang.
                     {canOpenClose
                         ? ''
@@ -499,7 +499,7 @@ export default function RoundShow({
                 <Alert variant="warning">
                     {draft
                         ? `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Die Einschulung lässt sich nicht mehr eröffnen. Bitte das Schuljahr prüfen.`
-                        : `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Gemeinden, Klassenlehrpersonen und Eltern haben keinen Zugang mehr. Bitte die Einschulung abschliessen.`}
+                        : `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Schulgemeinden, Klassenlehrpersonen und Eltern haben keinen Zugang mehr. Bitte die Einschulung abschliessen.`}
                 </Alert>
             ) : null}
             {errors.close ||
@@ -538,7 +538,7 @@ export default function RoundShow({
                         {accessible && round.reopened
                             ? `nur neu eingeladene Personen, spätestens bis ${formatDate(round.last_access_on)}`
                             : accessible
-                              ? `Gemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
+                              ? `Schulgemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
                               : 'keiner'}
                     </dd>
                     <dt className="font-medium">Frist ZE1</dt>
@@ -668,7 +668,7 @@ export default function RoundShow({
                         <TableCaption>Importe dieser Einschulung</TableCaption>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Gemeinde</TableHead>
+                                <TableHead>Schulgemeinde</TableHead>
                                 <TableHead>Datum</TableHead>
                                 <TableHead numeric>Zeilen</TableHead>
                                 <TableHead numeric>Fehler</TableHead>
@@ -1058,7 +1058,7 @@ export default function RoundShow({
                 open={opening}
                 onOpenChange={setOpening}
                 title="Einschulung eröffnen?"
-                description={`Danach können Sie Gemeinden und Klassenlehrpersonen einladen. Der Zugang endet mit dem Abschluss, spätestens mit dem Beginn des Sek-Schuljahres am ${formatDate(round.access_ends_on)}. Das Schuljahr lässt sich danach nicht mehr ändern, und die Einschulung lässt sich nicht auf «Vorbereitet» zurücksetzen.`}
+                description={`Danach können Sie Schulgemeinden und Klassenlehrpersonen einladen. Der Zugang endet mit dem Abschluss, spätestens mit dem Beginn des Sek-Schuljahres am ${formatDate(round.access_ends_on)}. Das Schuljahr lässt sich danach nicht mehr ändern, und die Einschulung lässt sich nicht auf «Vorbereitet» zurücksetzen.`}
                 confirmLabel="Eröffnen"
                 onConfirm={() => {
                     router.post(
@@ -1088,8 +1088,8 @@ export default function RoundShow({
                 title="Einschulung wieder öffnen?"
                 description={`Die Angaben lassen sich danach wieder ändern. ${
                     round.access_ended
-                        ? 'Gemeinden, Klassenlehrpersonen und Eltern erhalten keinen Zugang mehr, weil das Sek-Schuljahr begonnen hat.'
-                        : 'Frühere Zugänge bleiben beendet. Bei Bedarf können Sie Klassenlehrpersonen und Gemeinden einzeln neu einladen; Eltern erhalten keinen Zugang mehr.'
+                        ? 'Schulgemeinden, Klassenlehrpersonen und Eltern erhalten keinen Zugang mehr, weil das Sek-Schuljahr begonnen hat.'
+                        : 'Frühere Zugänge bleiben beendet. Bei Bedarf können Sie Klassenlehrpersonen und Schulgemeinden einzeln neu einladen; Eltern erhalten keinen Zugang mehr.'
                 } Nach 30 Tagen schliesst die Einschulung von selbst. Das Wiederöffnen wird mit dem Grund protokolliert.`}
                 confirmLabel="Wieder öffnen"
                 onConfirm={() => {
@@ -1135,7 +1135,7 @@ export default function RoundShow({
                         : round.running_signatures_count === 1
                           ? ' Eine digitale Unterschrift zu Formular oder Zuteilungsentscheid läuft noch.'
                           : ` ${round.running_signatures_count} digitale Unterschriften zu Formular oder Zuteilungsentscheid laufen noch.`
-                } Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Gemeinden und Eltern. Meldungen der Eltern, Gesprächstermine und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.`}
+                } Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Schulgemeinden und Eltern. Meldungen der Eltern, Gesprächstermine und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.`}
                 confirmLabel="Abschliessen"
                 tone="destructive"
                 onConfirm={() => {

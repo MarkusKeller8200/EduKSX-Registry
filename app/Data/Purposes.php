@@ -27,16 +27,16 @@ final class Purposes
                 'proposal' => true,
             ],
             'users' => [
-                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Gemeinde gebunden); Name und dienstliche Adresse neuer Konten aus EduKSX-Ident, nur einmal beim Anlegen und nach eigener Bestätigung der Person (#432, ab Werk aus); Grund der Sperre (Funktion entfallen, ungenutzt, nach dem Öffnen nicht angemeldet), Beginn des Ruhens davor und letzte Meldung aus Ident dazu, für die Frist zur Prüfung und das Wecken, wenn Ident die Person wieder nennt; danach das Datum, bis zu dem sie sich anmelden muss, die Zahl der Öffnungen von Hand in Folge und ob es das letzte war (#481) oder nach einer Prüfung zu zweit erfolgte, dafür Grund aus fester Liste und antragstellendes Konto; wann und aus welchem Grund (feste Liste) die Schule es nach einer Löschmeldung behielt, ob ein Antrag auf Löschung ein Konto einer lernenden Person betrifft (#488) und wie viele Tage die Frist wegen eines Ausfalls der Anmeldung ruhte (#484); seit wann sich die Person nur noch mit einer Funktion für den Halt anmeldet, damit allein dessen Seiten offen bleiben (#508); dazu zwei Notfallkonten ohne Bezug zu einer Person für den Ausfall von EduKSX-Ident (#432, bis sie auf dem Server entfernt werden)',
+                'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Schulgemeinde gebunden); Name und dienstliche Adresse neuer Konten aus EduKSX-Ident, nur einmal beim Anlegen und nach eigener Bestätigung der Person (#432, ab Werk aus); Grund der Sperre (Funktion entfallen, ungenutzt, nach dem Öffnen nicht angemeldet), Beginn des Ruhens davor und letzte Meldung aus Ident dazu, für die Frist zur Prüfung und das Wecken, wenn Ident die Person wieder nennt; danach das Datum, bis zu dem sie sich anmelden muss, die Zahl der Öffnungen von Hand in Folge und ob es das letzte war (#481) oder nach einer Prüfung zu zweit erfolgte, dafür Grund aus fester Liste und antragstellendes Konto; wann und aus welchem Grund (feste Liste) die Schule es nach einer Löschmeldung behielt, ob ein Antrag auf Löschung ein Konto einer lernenden Person betrifft (#488) und wie viele Tage die Frist wegen eines Ausfalls der Anmeldung ruhte (#484); seit wann sich die Person nur noch mit einer Funktion für den Halt anmeldet, damit allein dessen Seiten offen bleiben (#508); dazu zwei Notfallkonten ohne Bezug zu einer Person für den Ausfall von EduKSX-Ident (#432, bis sie auf dem Server entfernt werden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit); für Name und Adresse § 8 IDG, gesetzliche Aufgabe der Schule (Übertritt, § 32 VSG, § 39 VSV) – ZU PRÜFEN',
-                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; ungenutzte Konten der Verwaltung Sek ohne Verknüpfung und Zuweisung sowie Konten ohne eigenes Passwort, die EduKSX-Ident angelegt hat, gesperrt nach 12 Monaten ohne Anmeldung (#432, Auflagen 1314, 1448); Konten aus Ident auch gesperrt, wenn ihre Funktion wegfällt, Prüfung innert 90 Tagen (Auflage 1452, Frist ZU PRÜFEN); Datum für die Anmeldung nach dem Öffnen bis zur Anmeldung mit passender Funktion, längstens bis zur erneuten Sperre am Tag nach Ablauf oder, nur für den Halt, bis zum Ablauf (90 Tage, Auflage 1469, ZU PRÜFEN); Zahl der Öffnungen von Hand und das Merkmal «letztes Öffnen» bis zur nächsten Anmeldung mit passender Funktion oder mit dem Konto, wie die Ruhetage spätestens 12 Monate nach dem Ende der Zuordnung zu EduKSX-Ident, wenn keine neue besteht (Auflage 1472, Dauer ZU PRÜFEN); Beginn der Anmeldungen nur für den Halt bis zur nächsten Anmeldung mit passender Funktion, zum Sperren oder zum Ende der Zuordnung (Auflage 1505); Antrag und Grund bis zum Entscheid, längstens 7 Tage, «Behalten» bis zum Öffnen (nach 12 Monaten erneut geprüft, Auflage 1495, Frist ZU PRÜFEN), Ruhen bis zum Ende der Frist, nach dem letzten Öffnen bis zum nächsten Öffnen, zur nächsten Anmeldung mit passender Funktion oder mit dem Konto (Auflagen 1482, 1491, 1493); gesperrte Konten der Verwaltung Sek löscht die Schule nach Prüfung frühestens 30 Tage nach der Sperre (#436, Auflage 1296), Konten lernender Personen aus EduKSX-Ident ohne Wartezeit, zu zweit (#488, Auflage 1453); Anträge auf Löschung höchstens 7 Tage; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Gemeinde bzw. 3 Monate nach dem Stichtag der neuesten Einschulung (Konto 3 Monate unverändert), gelöscht 12 Monate nach der letzten Anmeldung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 258, 960, 961; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; ungenutzte Konten der Verwaltung Sek ohne Verknüpfung und Zuweisung sowie Konten ohne eigenes Passwort, die EduKSX-Ident angelegt hat, gesperrt nach 12 Monaten ohne Anmeldung (#432, Auflagen 1314, 1448); Konten aus Ident auch gesperrt, wenn ihre Funktion wegfällt, Prüfung innert 90 Tagen (Auflage 1452, Frist ZU PRÜFEN); Datum für die Anmeldung nach dem Öffnen bis zur Anmeldung mit passender Funktion, längstens bis zur erneuten Sperre am Tag nach Ablauf oder, nur für den Halt, bis zum Ablauf (90 Tage, Auflage 1469, ZU PRÜFEN); Zahl der Öffnungen von Hand und das Merkmal «letztes Öffnen» bis zur nächsten Anmeldung mit passender Funktion oder mit dem Konto, wie die Ruhetage spätestens 12 Monate nach dem Ende der Zuordnung zu EduKSX-Ident, wenn keine neue besteht (Auflage 1472, Dauer ZU PRÜFEN); Beginn der Anmeldungen nur für den Halt bis zur nächsten Anmeldung mit passender Funktion, zum Sperren oder zum Ende der Zuordnung (Auflage 1505); Antrag und Grund bis zum Entscheid, längstens 7 Tage, «Behalten» bis zum Öffnen (nach 12 Monaten erneut geprüft, Auflage 1495, Frist ZU PRÜFEN), Ruhen bis zum Ende der Frist, nach dem letzten Öffnen bis zum nächsten Öffnen, zur nächsten Anmeldung mit passender Funktion oder mit dem Konto (Auflagen 1482, 1491, 1493); gesperrte Konten der Verwaltung Sek löscht die Schule nach Prüfung frühestens 30 Tage nach der Sperre (#436, Auflage 1296), Konten lernender Personen aus EduKSX-Ident ohne Wartezeit, zu zweit (#488, Auflage 1453); Anträge auf Löschung höchstens 7 Tage; Konten der Primar-Verwaltung gesperrt mit der Archivierung der Schulgemeinde bzw. 3 Monate nach dem Stichtag der neuesten Einschulung (Konto 3 Monate unverändert), gelöscht 12 Monate nach der letzten Anmeldung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 258, 960, 961; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             // Anmeldung mit EduKSX-Ident (#430, Auflage 1303)
             'identity_links' => [
                 'purpose' => 'Anmeldung bestehender und aus EduKSX-Ident angelegter Konten der Verwaltung Sek (#432) und der Schulverwaltungen der Primarschulgemeinden (#433) über EduKSX-Ident: Aussteller, Kennung der Person bei Ident und Zeitpunkt der Verknüpfung; keine E-Mail-Adresse, kein Name, kein Token',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit); § 8 IDG, gesetzliche Aufgabe der Schule (Übertritt, § 32 VSG, § 39 VSV) – ZU PRÜFEN',
-                'retention' => 'bis zum Lösen durch die Person oder die Benutzerverwaltung, bis zur Änderung der E-Mail-Adresse, zum Zurücksetzen des zweiten Faktors, zum Wechsel zwischen Verwaltung Sek und Primar-Verwaltung oder zum Wechsel der Gemeinde, spätestens mit dem Konto; bei Konten ohne eigenes Passwort nur durch das Umstellen auf dem Server, durch «Behalten» nach einer gemeldeten Löschung oder mit dem Konto',
+                'retention' => 'bis zum Lösen durch die Person oder die Benutzerverwaltung, bis zur Änderung der E-Mail-Adresse, zum Zurücksetzen des zweiten Faktors, zum Wechsel zwischen Verwaltung Sek und Primar-Verwaltung oder zum Wechsel der Schulgemeinde, spätestens mit dem Konto; bei Konten ohne eigenes Passwort nur durch das Umstellen auf dem Server, durch «Behalten» nach einer gemeldeten Löschung oder mit dem Konto',
                 'proposal' => true,
             ],
             // Bestandsabgleich mit EduKSX-Ident (#431)
@@ -86,7 +86,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_scope_municipalities' => [
-                'purpose' => 'Zufällige Kennung der abgebenden Gemeinde in einem Übertritt (#510)',
+                'purpose' => 'Zufällige Kennung der abgebenden Schulgemeinde in einem Übertritt (#510)',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
                 'retention' => 'bis zum Abschluss der Einschulung',
                 'proposal' => true,
@@ -100,17 +100,17 @@ final class Purposes
             'sending_municipalities' => [
                 'purpose' => 'Abgebende Kreisgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'solange die Gemeinde zum Schulkreis gehört',
+                'retention' => 'solange die Schulgemeinde zum Schulkreis gehört',
                 'proposal' => true,
             ],
             'sending_schools' => [
                 'purpose' => 'Abgebende Schulen und Schulhäuser',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'solange die Schule zur Gemeinde gehört',
+                'retention' => 'solange die Schule zur Schulgemeinde gehört',
                 'proposal' => true,
             ],
             'transition_teachers' => [
-                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Gemeinde für den Abgleich beim Import (#159 Teil B)',
+                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs); zurückgestellt bei Rekurs-Sperre, solange Unterzeichnende, ein gültiger Link oder Versandprotokoll bzw. Unterschriftsauftrag zu ihren Links darauf verweisen; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 146, 962, 964; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
@@ -128,7 +128,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_students' => [
-                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Gemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
+                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Schulgemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'K1 übernommener Kinder: Löschvorschlag nach der Übernahme in die Schullaufbahn (R9, Knopf; ruht die Schullaufbahn, löscht die Verwaltung von Hand auf der Seite der Einschulung, frühestens Stichtag + 30 Tage, #363, Auflage 1251); K1 nicht übernommener Kinder (auch «nicht eintretend») Stichtag + 6 Monate, nur ohne Zuteilungsentscheid (sonst zurückgestellt bis Archivpflicht entschieden, U59); K2/K3 Stichtag + 6 Monate; Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs (Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
@@ -160,7 +160,7 @@ final class Purposes
             'import_runs' => [
                 'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Stichtag + 30 Tage, zurückgestellt bis der Lieferauftrag der Gemeinde abgeschlossen ist; spätestens mit der Einschulung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 136, 965; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'Stichtag + 30 Tage, zurückgestellt bis der Lieferauftrag der Schulgemeinde abgeschlossen ist; spätestens mit der Einschulung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 136, 965; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'import_rows' => [
@@ -257,7 +257,7 @@ final class Purposes
             ],
             // Assistent Übertritt (#112, Auflage 247)
             'transition_municipality_reviews' => [
-                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Gemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Schulgemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,

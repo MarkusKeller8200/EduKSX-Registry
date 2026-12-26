@@ -59,8 +59,8 @@ final class AccessFunctions
         'pedagogy.special_needs_teacher' => 'wie bisher «Sonderpädagogik», für Lehrpersonen',
         'pedagogy.principal' => 'wie bisher «Schulleitung Sek»',
         'ict.system_admin' => 'technischer Teil der bisherigen «Administration», ohne Daten von Lernenden',
-        'transition.administration' => 'Primarschulgemeinde: liefert die Liste der eigenen Gemeinde',
-        'transition.administration_head' => 'Primarschulgemeinde: dazu Personen der eigenen Gemeinde erfassen',
+        'transition.administration' => 'Primarschulgemeinde: liefert die Liste der eigenen Schulgemeinde',
+        'transition.administration_head' => 'Primarschulgemeinde: dazu Personen der eigenen Schulgemeinde erfassen',
     ];
 
     /** Werden die Zuweisungen für das neue Modell vorbereitet oder gelten sie schon? */

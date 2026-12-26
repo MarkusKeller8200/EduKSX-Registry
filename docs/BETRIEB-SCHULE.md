@@ -286,7 +286,7 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Server-Einstellung gilt nur als Rückfall. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und
    Mitteilungen einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach
    Auflage 286); je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
-7. **Primarschulgemeinden** unter Verwaltung › Schulen anlegen und je Gemeinde die Domain und die **E-Mail-Domains der
+7. **Primarschulgemeinden** unter Übertritt › Schulgemeinde anlegen und je Gemeinde die Domain und die **E-Mail-Domains der
    Lehrpersonen** eintragen: nur Adressen dieser Domains (und der Domain der Funktions-E-Mail) gelten für
    Klassenlehrpersonen der Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen).
 

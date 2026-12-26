@@ -142,7 +142,7 @@ export default function SchoolHouseRules({ round, schools, houses }: Props) {
                                 <TableHead scope="col">
                                     Primarschulhaus
                                 </TableHead>
-                                <TableHead scope="col">Gemeinde</TableHead>
+                                <TableHead scope="col">Schulgemeinde</TableHead>
                                 <TableHead scope="col">Sek-Schulhaus</TableHead>
                             </TableRow>
                         </TableHeader>

@@ -108,14 +108,14 @@ final class RoundStatistics
         $values = $model->solve();
         $names = $municipalities->pluck('name', 'id')->all();
 
-        $tables = [self::table('students', 'Kinder je Gemeinde (Anzahl)', ['students' => 'Kinder'], $ids, $names, $values, fn (string $column, string $id): string => "students.$id", false)];
+        $tables = [self::table('students', 'Kinder je Schulgemeinde (Anzahl)', ['students' => 'Kinder'], $ids, $names, $values, fn (string $column, string $id): string => "students.$id", false)];
         if ($sensitive) {
             $columns = [];
             foreach (Division::cases() as $division) {
                 $columns[$division->value] = 'Abteilung '.$division->value;
             }
             $columns['none'] = 'Noch ohne Abteilung';
-            $tables[] = self::table('division', 'Verteilung der Abteilungen je Gemeinde (Anzahl Kinder)', $columns, $ids, $names, $values, fn (string $column, string $id): string => "division.$column.$id", true);
+            $tables[] = self::table('division', 'Verteilung der Abteilungen je Schulgemeinde (Anzahl Kinder)', $columns, $ids, $names, $values, fn (string $column, string $id): string => "division.$column.$id", true);
             if ($schoolModel->hasLevels()) {
                 $tables[] = self::levelTable($schoolModel, $levelColumns, $values);
             }
@@ -301,7 +301,7 @@ final class RoundStatistics
         return [
             'key' => $tableKey,
             'caption' => $caption,
-            'row_header' => 'Gemeinde',
+            'row_header' => 'Schulgemeinde',
             'columns' => $columnList,
             'rows' => $rows,
             'totals' => $totals,

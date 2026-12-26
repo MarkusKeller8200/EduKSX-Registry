@@ -40,7 +40,7 @@ final class MailTemplateCatalog
         'adresse' => ['Strasse, PLZ und Ort der Sekundarschule (Einstellungen)', 'Musterstrasse 1, 8000 Musterstadt'],
         'telefon' => ['Telefon der Sekundarschule (Einstellungen)', '044 000 00 00'],
         'email_schule' => ['E-Mail der Sekundarschule (Einstellungen)', 'schulverwaltung@sek-muster.example'],
-        'signatur' => ['Signatur (Sek bzw. Schulverwaltung Primar der Gemeinde)', "Schulverwaltung\nSekundarschule Muster\nMusterstrasse 1, 8000 Musterstadt"],
+        'signatur' => ['Signatur (Sek bzw. Schulverwaltung Primar der Schulgemeinde)', "Schulverwaltung\nSekundarschule Muster\nMusterstrasse 1, 8000 Musterstadt"],
         'name' => ['Name der Person', 'Petra Beispiel'],
         'gemeinde' => ['Primarschulgemeinde', 'Primarschule Musterdorf'],
         'einschulung' => ['Bezeichnung der Einschulung', 'Einschulung 2027/28'],
@@ -163,15 +163,15 @@ final class MailTemplateCatalog
                 "Guten Tag {name}\n\nFür Sie wurde ein Konto für die Verwaltung Übertritt der {schule} eingerichtet. Bitte setzen Sie über diesen Link Ihr Passwort:\n\n{zugang}\n\n".$accountClosing,
             )),
             'einladung-primar' => self::entry(MailGroup::Account, 'Einladung Schulverwaltung Primar', 'Schulverwaltung Primar', 'Vorschlag im Dialog «Einladen» (Liste der 6. Klassen); vor dem Versand änderbar.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'zugang'], $one(InvitationText::DEFAULT_SUBJECT, InvitationText::DEFAULT_TEXT)),
-            'konto-primar' => self::entry(MailGroup::Account, 'Konto Schulverwaltung Primar', 'Schulverwaltung Primar', 'Wenn eine Person der Schulverwaltung Primar ein Konto erhält, ohne Lieferauftrag (z. B. erfasst von der eigenen Gemeinde).', 'secondary', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
+            'konto-primar' => self::entry(MailGroup::Account, 'Konto Schulverwaltung Primar', 'Schulverwaltung Primar', 'Wenn eine Person der Schulverwaltung Primar ein Konto erhält, ohne Lieferauftrag (z. B. erfasst von der eigenen Schulgemeinde).', 'secondary', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
                 'Einladung: Liste der 6. Klassen für die Sekundarschule',
                 "Guten Tag {name}\n\nFür Sie wurde ein persönliches Konto eingerichtet, mit dem Sie für die Primarschulgemeinde {gemeinde} die Listen der 6. Klassen an die {schule} liefern. Bitte setzen Sie über diesen Link Ihr Passwort:\n\n{zugang}\n\n".$accountClosing,
             )),
-            'passwort-primar' => self::entry(MailGroup::Account, 'Passwort zurückgesetzt', 'Schulverwaltung Primar', 'Wenn die Schulverwaltung einer Gemeinde das Passwort einer Person zurücksetzt.', 'municipality', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
+            'passwort-primar' => self::entry(MailGroup::Account, 'Passwort zurückgesetzt', 'Schulverwaltung Primar', 'Wenn die Schulverwaltung einer Schulgemeinde das Passwort einer Person zurücksetzt.', 'municipality', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
                 'Ihr Passwort wurde zurückgesetzt',
-                "Guten Tag {name}\n\nIhr Passwort für die Lieferung der Listen der Primarschulgemeinde {gemeinde} wurde zurückgesetzt durch die Schulverwaltung Ihrer Gemeinde. Bitte setzen Sie über diesen Link ein neues Passwort:\n\n{zugang}\n\nHaben Sie das nicht erwartet? Bitte melden Sie sich bei der Schulverwaltung Ihrer Gemeinde oder bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+                "Guten Tag {name}\n\nIhr Passwort für die Lieferung der Listen der Primarschulgemeinde {gemeinde} wurde zurückgesetzt durch die Schulverwaltung Ihrer Schulgemeinde. Bitte setzen Sie über diesen Link ein neues Passwort:\n\n{zugang}\n\nHaben Sie das nicht erwartet? Bitte melden Sie sich bei der Schulverwaltung Ihrer Schulgemeinde oder bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'primar-wartet' => self::entry(MailGroup::Account, 'Neue Person wartet auf Bestätigung', 'Schulverwaltung Sek', 'Wenn die Schulverwaltung einer Gemeinde eine neue Person erfasst.', 'secondary', ['gemeinde', 'link'], $one(
+            'primar-wartet' => self::entry(MailGroup::Account, 'Neue Person wartet auf Bestätigung', 'Schulverwaltung Sek', 'Wenn die Schulverwaltung einer Schulgemeinde eine neue Person erfasst.', 'secondary', ['gemeinde', 'link'], $one(
                 'Neue Person wartet auf Bestätigung ({gemeinde})',
                 "Guten Tag\n\nDie Schulverwaltung der Primarschulgemeinde {gemeinde} hat eine neue Person erfasst. Das Konto bleibt gesperrt, bis Sie es bestätigen. Unbestätigte Konten werden nach 30 Tagen gelöscht.\n\nBitte prüfen und bestätigen oder ablehnen: {link}\n\nFreundliche Grüsse\n{signatur}",
             )),

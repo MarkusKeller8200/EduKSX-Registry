@@ -369,9 +369,9 @@ export default function ImportPreview({
             ) : null}
             {summary.missing > 0 ? (
                 <Alert variant="info">
-                    {summary.missing} früher eingelesene Kinder dieser Gemeinde
-                    fehlen in der Datei. Sie bleiben gespeichert; bitte bei der
-                    Gemeinde nachfragen.
+                    {summary.missing} früher eingelesene Kinder dieser
+                    Schulgemeinde fehlen in der Datei. Sie bleiben gespeichert;
+                    bitte bei der Schulgemeinde nachfragen.
                 </Alert>
             ) : null}
 

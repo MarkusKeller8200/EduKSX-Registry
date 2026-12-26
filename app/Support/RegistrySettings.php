@@ -60,7 +60,7 @@ final class RegistrySettings
     /**
      * Adressen und Domains der Sekundarschule (#320, Entscheid Markus 14.12.2026: aus der Umgebung in die Oberfläche,
      * früher REGISTRY_ALLOWED_EMAIL_DOMAINS, REGISTRY_TEACHER_EMAIL_DOMAINS, REGISTRY_OFFICE_EMAIL und
-     * REGISTRY_SCHOOL_HEAD_EMAIL). Die Domains der Klassenlehrpersonen stehen je Gemeinde unter Verwaltung › Schulen.
+     * REGISTRY_SCHOOL_HEAD_EMAIL). Die Domains der Klassenlehrpersonen stehen je Gemeinde unter Übertritt › Schulgemeinde.
      */
     public const GROUP_ADDRESSES = 'Adressen und Domains';
 
@@ -72,7 +72,7 @@ final class RegistrySettings
 
     public const SCHOOL_HEAD_EMAIL = 'notifications.school_head_email';
 
-    /** Primarschulgemeinden (#581): welche Angaben unter «Schulen erfassen» erscheinen. */
+    /** Primarschulgemeinden (#581): welche Angaben unter «Schulgemeinde» erscheinen. */
     public const GROUP_MUNICIPALITIES = 'Primarschulgemeinden';
 
     /** Abschnitt «Weitere Angaben» der Gemeinde (Plattform-ID, Reihenfolge), Vorgabe aus (AD45). */
@@ -191,7 +191,7 @@ final class RegistrySettings
         // Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (config/registry.php), ohne Sperre: .env.example setzt den Wert immer
         $settings->define('school_year.cutoff', ['default' => fn (): string => (string) config('registry.school_year.cutoff', '08-01')] + $day(
             'Stichtag Schuljahr', '08-01',
-            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Anlegen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
+            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Anlegen. Ab diesem Tag haben Schulgemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
         ));
         $optional = 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.';
         $settings->define('rounds.template_sent', $day(
@@ -377,7 +377,7 @@ final class RegistrySettings
             'type' => 'text', 'label' => 'Domains der Sek-Lehrpersonen', 'max' => 1000, 'group' => self::GROUP_ADDRESSES,
             'default' => fn (): string => implode(', ', TeacherEmailDomains::configured()),
             'pattern' => TeacherEmailDomains::LIST_PATTERN, 'pattern_hint' => 'Nur Domains, kommagetrennt (ohne «@», ohne https://).',
-            'hint' => 'Lehrpersonen der Sekundarschule erhalten Mitteilungen zum zweiten Gespräch und zur Anhörung der Schulpflege nur an Adressen dieser Domains (oder einer Subdomain). Die Domains der Klassenlehrpersonen der Primarschulen stehen je Gemeinde unter Verwaltung › Schulen. '.$domainHint.' Früher REGISTRY_TEACHER_EMAIL_DOMAINS.',
+            'hint' => 'Lehrpersonen der Sekundarschule erhalten Mitteilungen zum zweiten Gespräch und zur Anhörung der Schulpflege nur an Adressen dieser Domains (oder einer Subdomain). Die Domains der Klassenlehrpersonen der Primarschulen stehen je Schulgemeinde unter Übertritt › Schulgemeinde. '.$domainHint.' Früher REGISTRY_TEACHER_EMAIL_DOMAINS.',
         ]);
         $settings->define(self::OFFICE_EMAIL, [
             'type' => 'email', 'label' => 'Funktionsadresse der Schulverwaltung', 'group' => self::GROUP_ADDRESSES,
@@ -391,9 +391,9 @@ final class RegistrySettings
         ]);
         // «Weitere Angaben» der Gemeinde (#581, Wunsch Markus 26.12.2026): kommt erst in einer späteren Version zum Zug
         $settings->define(self::MUNICIPALITY_DETAILS, [
-            'type' => 'bool', 'label' => '«Weitere Angaben» bei den Gemeinden anzeigen', 'group' => self::GROUP_MUNICIPALITIES,
+            'type' => 'bool', 'label' => '«Weitere Angaben» bei den Schulgemeinden anzeigen', 'group' => self::GROUP_MUNICIPALITIES,
             'default' => false,
-            'hint' => 'An: Unter «Schulen erfassen» erscheint je Gemeinde der Abschnitt «Weitere Angaben» mit Plattform-ID und Reihenfolge. Aus: Der Abschnitt fehlt, gespeicherte Werte bleiben unverändert und wirken weiter.',
+            'hint' => 'An: Unter «Schulgemeinde» erscheint je Schulgemeinde der Abschnitt «Weitere Angaben» mit Plattform-ID und Reihenfolge. Aus: Der Abschnitt fehlt, gespeicherte Werte bleiben unverändert und wirken weiter.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [

@@ -41,18 +41,18 @@ final class InvitePrimaryOffices extends BaseStep
     {
         $counts = DeliveryCounts::for($snapshot);
 
-        return $counts['invited'].' von '.$counts['active'].' Gemeinden eingeladen';
+        return $counts['invited'].' von '.$counts['active'].' Schulgemeinden eingeladen';
     }
 
     public function link(RoundSnapshot $snapshot): ?array
     {
         return $snapshot->can('primary_offices.invite') && ! $snapshot->closed()
-            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'#listen-gemeinden', 'label' => 'Gemeinden einladen']
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'#listen-gemeinden', 'label' => 'Schulgemeinden einladen']
             : null;
     }
 
     public function note(RoundSnapshot $snapshot): string
     {
-        return 'Die Einladung geht an die Funktionsadresse der Gemeinde; die Person erhält ein eigenes Konto mit Zugang nur zur eigenen Gemeinde.';
+        return 'Die Einladung geht an die Funktionsadresse der Schulgemeinde; die Person erhält ein eigenes Konto mit Zugang nur zur eigenen Schulgemeinde.';
     }
 }

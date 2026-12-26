@@ -211,7 +211,7 @@ class TransitionRoundController extends Controller
         $this->changeStatus($request, $round, 'open', 'Bitte bestätigen Sie das Eröffnen.', 'round.opened', ['classes' => $round->classes()->count()]);
 
         return redirect()->route('verwaltung.runden.show', $round)
-            ->with('status', 'Einschulung eröffnet. Sie können jetzt die Gemeinden und die Klassenlehrpersonen einladen.');
+            ->with('status', 'Einschulung eröffnet. Sie können jetzt die Schulgemeinden und die Klassenlehrpersonen einladen.');
     }
 
     /** Abgeschlossene Einschulung für Korrekturen wieder öffnen (H2): nach Bestätigung; frühere Links bleiben ungültig. */
@@ -228,8 +228,8 @@ class TransitionRoundController extends Controller
 
         return redirect()->route('verwaltung.runden.show', $round)
             ->with('status', $round->accessEnded()
-                ? 'Einschulung für Korrekturen wieder geöffnet. Zugänge für Gemeinden, Lehrpersonen und Eltern gibt es nicht mehr.'
-                : 'Einschulung für Korrekturen wieder geöffnet. Frühere Zugänge bleiben beendet; bei Bedarf Links einzeln neu senden oder Gemeinden neu einladen.');
+                ? 'Einschulung für Korrekturen wieder geöffnet. Zugänge für Schulgemeinden, Lehrpersonen und Eltern gibt es nicht mehr.'
+                : 'Einschulung für Korrekturen wieder geöffnet. Frühere Zugänge bleiben beendet; bei Bedarf Links einzeln neu senden oder Schulgemeinden neu einladen.');
     }
 
     /** @param  array<string, mixed>  $details */

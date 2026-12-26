@@ -267,6 +267,11 @@ final class RegistryDataClasses
                 'domain' => self::I,
                 'teacher_email_domains' => self::I,
                 'contact_phone' => self::I,
+                // Anschrift für Briefe und Funktionsadressen der Schulleitungen (#581, Auflage 1590)
+                'postal_name' => self::I,
+                'postal_street' => self::I,
+                'postal_locality' => self::I,
+                'school_head_emails' => self::I,
                 'has_agreement' => self::I,
                 'agreement_signed_on' => self::I,
                 'agreement_location' => self::I,

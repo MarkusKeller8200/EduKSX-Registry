@@ -4,6 +4,7 @@ use App\Demo\DemoMode;
 use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
 use App\Http\Controllers\Admin\DeveloperController;
+use App\Http\Controllers\Admin\DocumentTemplateController;
 use App\Http\Controllers\Admin\EnvironmentController;
 use App\Http\Controllers\Admin\IdentHandoverController;
 use App\Http\Controllers\Admin\IdentLinkController;
@@ -56,6 +57,7 @@ use App\Http\Controllers\Uebertritt\SlotController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
 use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
+use App\Http\Controllers\Verwaltung\AgreementController;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
@@ -417,6 +419,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/', [PrimaryOfficeController::class, 'index'])->name('index');
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
+            // Vereinbarung als PDF (#585): herunterladen; senden mit frischem zweitem Faktor (Auflage 1622)
+            Route::get('/{municipality}/vereinbarung.pdf', [AgreementController::class, 'download'])->whereUuid('municipality')->name('agreement.pdf');
+            Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
+                ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
             // Personen der Primar-Verwaltung (#159 Teil A): bestätigen, ablehnen, Admin – Kontoänderung (Auflage 432)
             Route::middleware(['can:primary_offices.invite', 'two-factor.fresh', 'throttle:20,1'])->prefix('konten/{user}')->whereUuid('user')->name('konten.')->group(function (): void {
@@ -797,10 +803,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::get('/vorlagen', [MailCommunicationController::class, 'templates'])->name('vorlagen');
                 Route::get('/vorlagen/{key}/{variant?}', [MailCommunicationController::class, 'template'])
                     ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->name('vorlage');
+                // Dokumentvorlagen (#585)
+                Route::get('/dokumente', [DocumentTemplateController::class, 'index'])->name('dokumente');
+                Route::get('/dokumente/{key}', [DocumentTemplateController::class, 'edit'])->where('key', '[a-z0-9-]+')->name('dokument');
+                Route::get('/dokumente/{key}/vorschau.pdf', [DocumentTemplateController::class, 'preview'])->where('key', '[a-z0-9-]+')->name('dokument.vorschau');
                 Route::get('/zweiter-faktor', [MailCommunicationController::class, 'stepUp'])->middleware('two-factor.fresh')->name('step-up');
                 Route::middleware(['two-factor.fresh', 'throttle:30,1,mail-change'])->group(function (): void {
                     Route::put('/absender', [MailCommunicationController::class, 'updateSender'])->name('absender.update');
                     Route::put('/versand', [MailCommunicationController::class, 'updateRoutes'])->name('versand.update');
+                    Route::put('/dokumente/{key}', [DocumentTemplateController::class, 'update'])->where('key', '[a-z0-9-]+')->name('dokument.update');
                 });
                 // Texte ohne Wirkung auf Konten und Empfänger (#590)
                 Route::middleware(['two-factor.fresh:extended', 'throttle:30,1,mail-change'])->group(function (): void {

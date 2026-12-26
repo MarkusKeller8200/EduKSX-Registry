@@ -295,6 +295,9 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 7. **Primarschulgemeinden** unter Verwaltung › Schulen anlegen und je Gemeinde die Domain und die **E-Mail-Domains der
    Lehrpersonen** eintragen: nur Adressen dieser Domains (und der Domain der Funktions-E-Mail) gelten für
    Klassenlehrpersonen der Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen).
+8. **Vereinbarung mit den Primarschulgemeinden** (#585): unter Mail - Kommunikation › Dokumente die offenen Punkte im Text ausfüllen und
+   ihn prüfen lassen (Auflage 1624). Danach je Gemeinde unter Verwaltung › Schulen herunterladen oder an die Funktions-E-Mail senden; dafür
+   braucht es Strasse, PLZ und Ort der Gemeinde. Unterzeichnen, bevor echte Daten fliessen (Auflage 257).
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 

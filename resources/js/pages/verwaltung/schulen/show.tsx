@@ -11,6 +11,8 @@ import {
     buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import AgreementActions from '@/components/agreement-actions';
+import type { Agreement } from '@/components/agreement-actions';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
@@ -47,8 +49,10 @@ type Municipality = {
 export default function SchoolShow({
     municipality,
     show_details: showDetails,
+    agreement,
 }: {
     municipality: Municipality;
+    agreement: Agreement;
     /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
     show_details: boolean;
 }) {
@@ -297,9 +301,16 @@ export default function SchoolShow({
                 <PageSection
                     number={4}
                     title="Vereinbarung"
-                    description="Ohne Upload: nur Datum und Ablageort."
+                    description="Als PDF aus der Vorlage erzeugen, unterschreiben lassen und danach Datum und Ablageort eintragen. Kein Upload."
                     columns={1}
                 >
+                    <AgreementActions
+                        base={base}
+                        email={municipality.contact_email}
+                        agreement={agreement}
+                        unsaved={form.isDirty}
+                        error={errors.agreement}
+                    />
                     <Checkbox
                         label="Vereinbarung mit der Primarschulgemeinde unterzeichnet"
                         checked={form.data.has_agreement}

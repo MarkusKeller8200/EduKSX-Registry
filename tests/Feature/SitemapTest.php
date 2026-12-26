@@ -61,6 +61,7 @@ final class SitemapTest extends TestCase
         // JSON für eine Seite (E-Mail-Verbindungen in den Einstellungen)
         '/admin/einstellungen/e-mail-verbindungen',
         // Downloads
+        '/verwaltung/schulen/{municipality}/vereinbarung.pdf', '/admin/mail/dokumente/{key}/vorschau.pdf',   // #585
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
         '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',
     ];

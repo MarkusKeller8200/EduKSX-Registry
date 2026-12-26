@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 type Plan = {
     lock_version: number;
@@ -236,7 +237,8 @@ function PlanDialog({
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>
-                    <Button
+                    <SaveButton
+                        changed={form.isDirty}
                         loading={form.processing}
                         onClick={() =>
                             form.put(
@@ -246,7 +248,7 @@ function PlanDialog({
                         }
                     >
                         Speichern
-                    </Button>
+                    </SaveButton>
                 </>
             }
         >

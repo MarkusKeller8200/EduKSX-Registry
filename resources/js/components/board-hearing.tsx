@@ -1,6 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Dialog, Field, Input } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 /** Anhörungstermin vor der Schulpflege (#203, U45); nur mit board_write und «Zuteilung lesen» vom Server. */
 export type Hearing = {
@@ -87,6 +89,19 @@ export function HearingDialog({
             '',
     });
     const errors = form.errors as Record<string, string | undefined>;
+    // Vorbelegte Personen gelten erst mit dem Speichern: fehlt eine beim erfassten Termin, zählt das als Änderung
+    const changed =
+        hearing === null
+            ? form.isDirty
+            : hasChanges(form.data, {
+                  date: hearing.date,
+                  time: hearing.time,
+                  place: hearing.place,
+                  school_head_name: hearing.school_head_name,
+                  school_head_email: hearing.school_head_email,
+                  secondary_teacher_name: hearing.secondary_teacher_name,
+                  secondary_teacher_email: hearing.secondary_teacher_email,
+              });
 
     return (
         <Dialog
@@ -99,7 +114,8 @@ export function HearingDialog({
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>
-                    <Button
+                    <SaveButton
+                        changed={changed}
                         loading={form.processing}
                         onClick={() =>
                             form.put(
@@ -112,7 +128,7 @@ export function HearingDialog({
                         }
                     >
                         Speichern
-                    </Button>
+                    </SaveButton>
                 </>
             }
         >

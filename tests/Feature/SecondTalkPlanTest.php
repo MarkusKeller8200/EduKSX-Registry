@@ -469,6 +469,8 @@ final class SecondTalkPlanTest extends TestCase
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ze2.secondary_teacher_name', 'Erfundene Sek-Lehrperson')
             ->where('ze2.secondary_teacher_email', self::SEK_EMAIL)
+            // vorausgefüllt, noch nicht gespeichert: «Entwurf speichern» bleibt aktiv (#598)
+            ->where('ze2_prefilled', true)
             ->where('second_talk.place', 'Schulhaus Mettmenriet, Zimmer 12')
             ->where('second_talk.secondary_teacher_name', 'Erfundene Sek-Lehrperson')
             ->where('second_talk.scheduled_at', fn (string $at): bool => str_contains($at, 'T14:30:00'))
@@ -482,7 +484,8 @@ final class SecondTalkPlanTest extends TestCase
         ]);
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ze2.secondary_teacher_name', 'Eigene Eingabe KLP')
-            ->where('ze2.secondary_teacher_email', 'eigene.eingabe@example.org'));
+            ->where('ze2.secondary_teacher_email', 'eigene.eingabe@example.org')
+            ->where('ze2_prefilled', false));
         $this->assertSame('Eigene Eingabe KLP', PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 2)->value('secondary_teacher_name'));
 
         // Kind einer anderen Klasse: kein Zugriff (Auflage 264)
@@ -490,7 +493,7 @@ final class SecondTalkPlanTest extends TestCase
         // ohne Planung kein Hinweis
         $other = TransitionStudent::query()->where('transition_class_id', $this->class->id)->whereKeyNot($this->student->id)->firstOrFail();
         $this->get('/uebertritt/kinder/'.$other->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('second_talk', null)->where('ze2.secondary_teacher_name', ''));
+            ->where('second_talk', null)->where('ze2.secondary_teacher_name', '')->where('ze2_prefilled', false));
     }
 
     public function test_link_auf_der_einschulung_nur_mit_recht(): void

@@ -12,6 +12,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 export type Option = { value: string; label: string };
 
@@ -230,7 +231,8 @@ export function WishDialog({
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>
-                    <Button
+                    <SaveButton
+                        changed={form.isDirty}
                         loading={form.processing}
                         onClick={() => {
                             if (url === null) {
@@ -245,7 +247,7 @@ export function WishDialog({
                         }}
                     >
                         Speichern
-                    </Button>
+                    </SaveButton>
                 </>
             }
         >
@@ -316,7 +318,8 @@ export function WishOutcomeDialog({
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>
-                    <Button
+                    <SaveButton
+                        changed={form.isDirty}
                         loading={form.processing}
                         onClick={() =>
                             form.put(
@@ -329,7 +332,7 @@ export function WishOutcomeDialog({
                         }
                     >
                         Speichern
-                    </Button>
+                    </SaveButton>
                 </>
             }
         >

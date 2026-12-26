@@ -29,7 +29,7 @@ Zum Verfahren gehören die Gesamtbeurteilung, die schriftliche Empfehlung, das �
 | {abschluss_tag} | Abschluss aller Formulare auf der Plattform. Gründonnerstag ist am {gruendonnerstag}; bitte planen Sie den Abschluss rechtzeitig vor den Feiertagen. |
 | {unterschriften_tag} | Unterschriften der Eltern liegen vor (unterschriebene Papierausdrucke bei der Sekundarschulverwaltung) |
 
-Im Januar erhalten Sie den Brief mit allen Einzelheiten, den Terminplan, eine Kurzanleitung zur Plattform mit Bildschirmfotos und eine Information für die Eltern. Für Fragen sind wir schon jetzt gerne für Sie da. Bei technischen Fragen hilft die {kontakt_technik_funktion} ({kontakt_technik_email}, {kontakt_technik_telefon}).
+Im Januar erhalten Sie den Brief mit allen Einzelheiten, den Terminplan, eine Kurzanleitung zur Plattform mit Bildschirmfotos und eine Information für die Eltern. Für Fragen sind wir schon jetzt gerne für Sie da. Kontakt bei technischen Fragen: {kontakt_technik_funktion}, {kontakt_technik_email}, {kontakt_technik_telefon}.
 
 Wir danken Ihnen herzlich für Ihr Engagement und die gute Zusammenarbeit. Wir wünschen Ihnen und Ihren Familien schöne und erholsame Feiertage und einen guten Start ins neue Jahr.
 

@@ -405,6 +405,13 @@ final class Purposes
                 'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Logo der Sekundarschule (#578)
+            'school_logos' => [
+                'purpose' => 'Logo der Sekundarschule für den Kopf der Terminliste und später der Korrespondenz; öffentlich lesbar, keine Personendaten',
+                'legal_basis' => 'keine Personendaten',
+                'retention' => 'bis zum Ersetzen oder Entfernen unter Administration › Einstellungen',
+                'proposal' => true,
+            ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Rückseite, ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt)',

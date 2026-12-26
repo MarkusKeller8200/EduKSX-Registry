@@ -3,6 +3,7 @@ import { Alert, Button, Checkbox, Field, Input, RadioGroup } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
+import { submitWhenConfirmed } from '@/lib/submit-when-confirmed';
 
 type Props = {
     learner: { id: string; name: string };
@@ -146,6 +147,7 @@ export default function LearnerSubjectAccess({
             <form
                 id="auskunft-schullaufbahn"
                 method="post"
+                onSubmit={submitWhenConfirmed}
                 action={`/verwaltung/schullaufbahn/${learner.id}/auskunft`}
                 className="flex flex-col gap-6"
             >

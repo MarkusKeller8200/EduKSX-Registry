@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
+import { submitWhenConfirmed } from '@/lib/submit-when-confirmed';
 
 type Props = {
     student: {
@@ -162,6 +163,7 @@ export default function SubjectAccess({
             <form
                 id="auskunft-datei"
                 method="post"
+                onSubmit={submitWhenConfirmed}
                 action={`/verwaltung/kinder/${student.id}/auskunft`}
                 className="flex flex-col gap-6"
             >

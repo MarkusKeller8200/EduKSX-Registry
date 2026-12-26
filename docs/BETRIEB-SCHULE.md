@@ -267,6 +267,10 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Website und Adresse der Einteilungsgesuche **der eigenen Schule** eintragen. Die Angaben erscheinen
    im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
    «Sekundarschule Bülach» lautet.
+
+   **Logo der Schule** (in derselben Rubrik, sofort gespeichert): PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel, kein SVG. Es ist
+   öffentlich abrufbar (`/schullogo`), steht im Kopf der gedruckten Terminliste (ohne Logo der Name der Schule) und liegt in der Datenbank, ist
+   also in deren Sicherung (§ 6) enthalten. Es ändert das Übertrittsformular nicht; dafür gilt weiter `REGISTRY_FORM_LOGO`.
 2. **Adressen und Domains:** erlaubte Domains der Schule (Konten, Absender, E-Mail der Schule; in Produktion Pflicht,
    keine Freemail-Domain), Domains der Sek-Lehrpersonen (Mitteilungen zum zweiten Gespräch und zur Anhörung),
    Funktionsadressen der Schulverwaltung und der Schulleitung (Mitteilungen ohne Link). Nur Funktionsadressen.

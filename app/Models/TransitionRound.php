@@ -59,6 +59,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $placement_to_on Terminplan (#563): Einteilung durch die Sekundarschule bis
  * @property Carbon|null $pre_information_on Terminplan (#577): Vorinformation an Primarschulen und Lehrpersonen
  * @property array<string, string>|null $schedule_notes interner Hinweis je Termin (#573), nur mit transition_rounds.write
+ * @property Carbon|null $transfer_talks_from_on Terminplan (#580): Übertrittsgespräche von
+ * @property Carbon|null $transfer_talks_to_on Terminplan (#580): Übertrittsgespräche bis
+ * @property Carbon|null $board_decision_due_on Terminplan (#580): Entscheid der Behörde bei Uneinigkeit bis
+ * @property Carbon|null $first_regrading_on Terminplan (#580): erster Umstufungstermin
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property Carbon|null $placement_completed_at Abschlussvermerk der Klasseneinteilung (#31, F8)
  * @property string|null $placement_completed_by_id
@@ -83,6 +87,7 @@ class TransitionRound extends Model
         // weitere Termine (#329) und Frist Unterschriften (#326)
         'template_sent_on', 'data_delivery_due_on', 'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
         'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on', 'pre_information_on', 'schedule_notes',
+        'transfer_talks_from_on', 'transfer_talks_to_on', 'board_decision_due_on', 'first_regrading_on',
         // Sek-Modell der Einschulung (#124, M4): Kopie der Vorgabe beim Anlegen
         'divisions', 'level_subjects', 'levels', 'school_form', 'special_needs_page'];
 
@@ -146,6 +151,10 @@ class TransitionRound extends Model
             'placement_from_on' => 'date',
             'placement_to_on' => 'date',
             'pre_information_on' => 'date',
+            'transfer_talks_from_on' => 'date',
+            'transfer_talks_to_on' => 'date',
+            'board_decision_due_on' => 'date',
+            'first_regrading_on' => 'date',
             'schedule_notes' => 'array',
             'lock_version' => 'integer',
         ];

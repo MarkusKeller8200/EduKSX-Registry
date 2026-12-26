@@ -5,8 +5,12 @@ import type { Holiday } from '@/components/month-calendar';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 import { formatDate } from '@/types/shared';
 
-/** Kopf des Druckblatts (#574): Name der Schule und Schuljahr, vom Server. */
-export type ScheduleSheetHead = { school: string; school_year: string };
+/** Kopf des Druckblatts (#574): Name der Schule, Logo (#578) und Schuljahr, vom Server. */
+export type ScheduleSheetHead = {
+    school: string;
+    logo: string | null;
+    school_year: string;
+};
 
 const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
@@ -96,7 +100,15 @@ function Sheet({
             {notes ? (
                 <p className="font-semibold">Intern – nicht weitergeben</p>
             ) : null}
-            <p>{head.school}</p>
+            {head.logo === null ? (
+                <p>{head.school}</p>
+            ) : (
+                <img
+                    src={head.logo}
+                    alt={head.school}
+                    className="mb-2 h-auto max-h-[20mm] w-auto max-w-[80mm]"
+                />
+            )}
             <h1 className="text-[16pt] font-semibold">
                 Terminplan Übertritt {head.school_year}
             </h1>

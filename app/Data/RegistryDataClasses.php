@@ -258,6 +258,11 @@ final class RegistryDataClasses
                 'placement_to_on' => self::I,
                 // Vorinformation (#577): nur Termin
                 'pre_information_on' => self::I,
+                // Übertrittsgespräche, Entscheid bei Uneinigkeit, erste Umstufung (#580): nur Termine
+                'transfer_talks_from_on' => self::I,
+                'transfer_talks_to_on' => self::I,
+                'board_decision_due_on' => self::I,
+                'first_regrading_on' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
             ],
@@ -918,6 +923,15 @@ final class RegistryDataClasses
                 'code' => self::P,
                 'code_hash' => self::X,
                 'may_show_social_security_number' => self::I,
+            ],
+            // Logo der Sekundarschule (#578): öffentlich, keine Personendaten. content als «sensitive» nur, damit die
+            // Historie das Bild nie übernimmt, sondern «changed»
+            'school_logos' => $standard + [
+                'mime' => self::I,
+                'width' => self::I,
+                'height' => self::I,
+                'sha256' => self::I,
+                'content' => self::S,
             ],
             // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
             'paper_scans' => $standard + [

@@ -221,6 +221,48 @@ final class TransitionFormTest extends TestCase
         $this->get($url)->assertOk();
     }
 
+    /** Speichern ohne frischen Code: Seite und Eingaben bleiben stehen, der Code kommt in ein Fenster (#584, Auflage 1601). */
+    public function test_rueckseite_speichern_mit_neuem_code_im_fenster(): void
+    {
+        $this->requireSpecialNeeds($this->student, true);
+        $link = $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id.'/rueckseite';
+        $this->get($url)->assertOk();
+        $data = $this->current() + ['special_attention' => true, 'special_attention_note' => 'Braucht einen Platz vorne.'];
+
+        $this->travel(16)->minutes();
+        $response = $this->put($url, $data, ['X-Inertia' => 'true'])->assertStatus(423)
+            ->assertJsonPath('step_up', 'mail')->assertJsonPath('url', '/uebertritt/code')->assertJsonPath('send_url', '/uebertritt/code/senden');
+        $this->assertStringNotContainsString('Platz vorne', (string) $response->getContent());
+
+        $this->postJson('/uebertritt/code/senden')->assertOk()->assertJsonStructure(['message']);
+        $this->postJson('/uebertritt/code/senden')->assertStatus(422)->assertJsonValidationErrors('code');
+        $this->postJson('/uebertritt/code', ['code' => 'falsch'])->assertStatus(422)->assertJsonValidationErrors('code');
+        $this->put($url, $data, ['X-Inertia' => 'true'])->assertStatus(423);
+
+        $this->travel(2)->minutes();
+        $this->postJson('/uebertritt/code', ['code' => $this->requestCode()])->assertNoContent();
+        $this->put($url, $data, ['X-Inertia' => 'true'])->assertRedirect();
+        $this->assertSame('Braucht einen Platz vorne.', $this->student->form()->first()?->special_attention_note);
+
+        // Zugang inzwischen widerrufen: Meldung im Fenster statt Weiterleitung
+        $link->refresh()->forceFill(['locked_at' => now()])->save();
+        $this->postJson('/uebertritt/code', ['code' => '123456'])->assertUnauthorized()->assertJsonStructure(['message']);
+        $this->get('/uebertritt')->assertInertia(fn (AssertableInertia $page) => $page->where('signedIn', false)->whereNot('flash.status', null));
+    }
+
+    /** Nach Leerlauf nimmt das Fenster keinen Code mehr an, und die Sitzung endet (Auflage 1601). */
+    public function test_fenster_nach_leerlauf_nur_mit_neuer_anmeldung(): void
+    {
+        $this->requireSpecialNeeds($this->student, true);
+        foreach (['/uebertritt/code/senden' => [], '/uebertritt/code' => ['code' => '123456']] as $url => $data) {
+            $this->signInTeacher();
+            $this->travel(31)->minutes();
+            $this->postJson($url, $data)->assertUnauthorized();
+            $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        }
+    }
+
     public function test_rueckseite_nach_zwei_stunden_nur_mit_neuer_anmeldung(): void
     {
         $this->requireSpecialNeeds($this->student, true);

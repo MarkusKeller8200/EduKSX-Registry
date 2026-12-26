@@ -7,6 +7,7 @@ import {
 import type { ColorScheme } from '@eduksx/ui';
 import { migrateLegacyViewWidth } from '@/hooks/use-view-width';
 import { mountNewVersionNotice } from '@/new-version';
+import { mountStepUpDialog } from '@/step-up';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Registry';
 // Testmodus (KONZEPT-ADMIN AD23, nur dev): «[Test]» vor jedem Seitentitel
@@ -67,3 +68,6 @@ followSystemColorScheme();
 
 // Hinweis «Neue Version verfügbar» (DS30)
 mountNewVersionNotice();
+
+// Erneute Bestätigung im Fenster über der Seite, Eingaben bleiben stehen (#584)
+mountStepUpDialog();

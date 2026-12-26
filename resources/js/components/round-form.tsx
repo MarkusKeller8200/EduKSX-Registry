@@ -180,10 +180,13 @@ export type ScheduleFormData = {
     links_sent_on: string;
     preliminary_talk_due_on: string;
     assessment_due_on: string;
+    transfer_talks_from_on: string;
+    transfer_talks_to_on: string;
     second_talk_report_due_on: string;
     second_talks_from_on: string;
     signatures_due_on: string;
     board_meeting_on: string;
+    board_decision_due_on: string;
     attachments_due_on: string;
     decision_letters_on: string;
     gymnasium_exam_on: string;
@@ -191,6 +194,7 @@ export type ScheduleFormData = {
     placement_from_on: string;
     placement_to_on: string;
     effective_on: string;
+    first_regrading_on: string;
 };
 
 /** Interne Hinweise je Termin (#573), Schlüssel = Terminfeld; nur mit `transition_rounds.write`. */
@@ -259,6 +263,16 @@ export const SCHEDULE_FIELDS: {
         hint: 'schriftliche Übertrittsempfehlung der Klassenlehrperson, kein Entscheid; nicht in die Ferien legen',
     },
     {
+        key: 'transfer_talks_from_on',
+        label: 'Übertrittsgespräche von',
+        hint: 'optional; im März, vor der Frist Zuteilungsentscheid 1',
+    },
+    {
+        key: 'transfer_talks_to_on',
+        label: 'Übertrittsgespräche bis',
+        hint: 'optional; nicht vor «von»',
+    },
+    {
         key: 'gymnasium_exam_on',
         label: 'Aufnahmeprüfung Gymnasium',
         hint: 'optional; Anfang März',
@@ -299,6 +313,11 @@ export const SCHEDULE_FIELDS: {
         hint: 'Mai/Juni, Entscheide bei Uneinigkeit',
     },
     {
+        key: 'board_decision_due_on',
+        label: 'Entscheid der Behörde bei Uneinigkeit bis',
+        hint: 'optional; spätestens Ende Juni, nur für die Verwaltung Sek sichtbar',
+    },
+    {
         key: 'attachments_due_on',
         label: 'Abgabe Beilagen bis',
         hint: 'optional; Beilagen der Sek-Lehrpersonen zu den Zuteilungsbriefen',
@@ -312,6 +331,11 @@ export const SCHEDULE_FIELDS: {
         key: 'effective_on',
         label: 'Wirksam ab',
         hint: 'Beginn des Schuljahres',
+    },
+    {
+        key: 'first_regrading_on',
+        label: 'Erster Umstufungstermin',
+        hint: 'optional; Anfang Dezember des ersten Sek-Jahres',
     },
 ];
 

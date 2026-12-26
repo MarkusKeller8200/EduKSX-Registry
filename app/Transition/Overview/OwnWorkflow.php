@@ -61,7 +61,7 @@ final class OwnWorkflow
 
         return [
             ['Eltern informieren', 'Sekundarschule', ['info_event_on'], null],
-            ['Gespräche führen und Empfehlung abgeben', 'Klassenlehrperson', ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on'],
+            ['Gespräche führen und Empfehlung abgeben', 'Klassenlehrperson', ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on'],
                 $status('conversation', 'Gespräch erledigt')],
             ['Einteilungsgesuche', 'Eltern', ['placement_requests_due_on'], null],
             ['Zuteilungsentscheid erfassen und abschliessen', 'Klassenlehrperson', ['submission_due_on', 'second_submission_due_on'],
@@ -69,7 +69,7 @@ final class OwnWorkflow
             ['Unterschriften einholen', 'Klassenlehrperson', ['signatures_due_on'], $status('signature', 'Unterschrieben')],
             ['Aufnahmeprüfung Gymnasium', 'Eltern', ['gymnasium_exam_on', 'gymnasium_results_on'], null],
             ['Einteilung durch die Sekundarschule', 'Sekundarschule', ['placement_from_on', 'placement_to_on'], null],
-            ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on'], null],
+            ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on', 'first_regrading_on'], null],
         ];
     }
 

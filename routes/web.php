@@ -35,6 +35,7 @@ use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
 use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
+use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -166,6 +167,9 @@ Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primars
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('info.primarschulverwaltung');
 
+// Logo der Sekundarschule (#578): öffentlich, ohne Personenbezug; gepflegt unter Administration › Einstellungen
+Route::get('/schullogo', [SchoolLogoController::class, 'show'])->name('school-logo');
+
 // robots.txt und sitemap.xml liefert der Core (config/eduksx.php › search_index, #394)
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
@@ -242,6 +246,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Bestätigung im Fenster über der Seite (#584): Stand abfragen (204 frisch, sonst 423), mit EduKSX-Ident in neuem Tab
+    Route::get('/bestaetigen/stand', fn () => response()->noContent())->middleware('two-factor.fresh')->name('step-up.status');
+    Route::get('/bestaetigen/neuer-tab', [StepUpController::class, 'tab'])->name('step-up.tab');
+    Route::get('/bestaetigen/fertig', [StepUpController::class, 'done'])->name('step-up.done');
     // Notfallkonten (#432 R21): einzige Seite, siehe Middleware EmergencyAccountOnly
     Route::middleware('two-factor.fresh')->prefix('notfall')->name('emergency.')->group(function (): void {
         Route::get('/', [EmergencyController::class, 'show'])->name('show');
@@ -768,6 +776,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
+        Route::post('/einstellungen/logo', [SchoolLogoController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.update');
+        Route::delete('/einstellungen/logo', [SchoolLogoController::class, 'destroy'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.destroy');
         // Mail - Kommunikation (#315): Verbindungen, Versand nach Mailart, Vorlagen und Mail-Protokoll an einem Ort.
         // Ändern nur mit frisch bestätigtem zweitem Faktor; vorher zur Bestätigung und zurück zur Seite (#107, UI-Befund S1)
         Route::prefix('mail')->name('mail.')->group(function (): void {

@@ -70,8 +70,11 @@ final class PasswordLinks
             if (! $hashes->has($id)) {
                 continue;
             }
-            $count += DB::table('users')->where('id', $id)->where('password', $hashes->get($id))
-                ->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
+            $unchanged = fn () => DB::table('users')->where('id', $id)->where('password', $hashes->get($id));
+            // Ohne gültiges Startpasswort hilft die Bestätigung nicht mehr: Das Konto braucht eine Einladung (#593)
+            $count += $unchanged()->whereNull('last_login_on')
+                ->update(['password' => Hash::make(AccountAdministration::unusablePassword()), 'email_unconfirmed_since' => null])
+                ?: $unchanged()->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
         }
 
         return $count;

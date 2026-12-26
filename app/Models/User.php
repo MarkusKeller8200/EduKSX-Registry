@@ -42,6 +42,8 @@ use LogicException;
  * @property string|null $two_factor_secret
  * @property list<string>|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
+ * @property string|null $confirmed_email letzte bestätigte Adresse, solange die neue nicht bestätigt ist (#593)
+ * @property Carbon|null $email_changed_at letzte Änderung der Adresse eines benutzten Kontos (#593)
  * @property int|null $two_factor_last_step
  * @property Carbon|null $last_login_on
  * @property Carbon|null $disabled_at
@@ -175,6 +177,7 @@ class User extends Authenticatable
             'last_login_on' => 'date',
             'disabled_at' => 'datetime',
             'email_unconfirmed_since' => 'datetime',
+            'email_changed_at' => 'datetime',
             'role_changed_at' => 'datetime',
             'subject_access_at' => 'datetime',
             'protected_until' => 'datetime',
@@ -213,6 +216,12 @@ class User extends Authenticatable
     public function isUnconfirmed(): bool
     {
         return $this->email_unconfirmed_since !== null;
+    }
+
+    /** Adresse für Mitteilungen: nie eine, die niemand bestätigt hat (#593, Auflage 1647); null = keine Mitteilung. */
+    public function noticeEmail(): ?string
+    {
+        return $this->isUnconfirmed() ? $this->confirmed_email : $this->email;
     }
 
     /** Aktiv, die Adresse ist bestätigt, und der Zugang ruht nicht nach dem Bestandsabgleich mit EduKSX-Ident (#431). Für jede Anmeldung und jede Anfrage. */

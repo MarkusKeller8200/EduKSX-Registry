@@ -485,6 +485,11 @@ export default function PrimaryOffices({
                                                                                         ? `${a.name}: Admin entziehen`
                                                                                         : `${a.name}: Admin setzen`
                                                                                 }
+                                                                                disabled={
+                                                                                    a.status ===
+                                                                                        'unconfirmed' &&
+                                                                                    !a.admin
+                                                                                }
                                                                                 onClick={() =>
                                                                                     setAction(
                                                                                         {

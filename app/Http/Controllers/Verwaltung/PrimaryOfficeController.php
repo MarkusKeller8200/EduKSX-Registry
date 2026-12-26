@@ -85,9 +85,9 @@ class PrimaryOfficeController extends Controller
                     'invite_domain' => AccountAdministration::primaryDomain($municipality),
                     'accounts' => $list,
                     'open' => $municipality->archived_at === null
-                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending'], true)),
+                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending', 'unconfirmed'], true)),
                     // Einladung macht die Person zum Admin, solange die Gemeinde keinen aktiven Admin hat (#159)
-                    'will_be_admin' => ! RoleModel::active() && ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited', 'unconfirmed'], true)),
+                    'will_be_admin' => ! RoleModel::active() && ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited'], true)),
                     'invited_on' => $delivery instanceof MunicipalityDelivery && $delivery->ended_at === null ? $delivery->invited_at->toDateString() : null,
                     'delivered_on' => $delivery instanceof MunicipalityDelivery ? $delivery->delivered_at?->toDateString() : null,
                 ];

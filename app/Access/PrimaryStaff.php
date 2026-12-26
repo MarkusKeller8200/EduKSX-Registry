@@ -56,11 +56,11 @@ final class PrimaryStaff
         return $profile instanceof PrimaryOfficeProfile && ! $profile->isConfirmed();
     }
 
-    /** Hat die Gemeinde ein aktives Konto mit Admin? */
+    /** Hat die Gemeinde ein aktives Konto mit Admin? Ohne bestätigte Adresse zählt es nicht (#593, Auflage 1641). */
     public static function hasActiveAdmin(SendingMunicipality $municipality): bool
     {
         return AccountRights::primaryAdministrators()
-            ->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->exists();
+            ->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->whereNull('email_unconfirmed_since')->exists();
     }
 
     /**
@@ -152,7 +152,10 @@ final class PrimaryStaff
         if (! $target->isActive() || self::isPending($target)) {
             $this->deny('account', 'Nur bei bestätigten, aktiven Konten möglich.');
         }
-        $target->forceFill(['password' => AccountAdministration::unusablePassword(), 'email_unconfirmed_since' => null])->save();
+        if ($target->isUnconfirmed()) {
+            $this->deny('account', 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt. Die Sekundarschule kann die Bestätigung erneut senden.');
+        }
+        $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
         AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
@@ -208,6 +211,9 @@ final class PrimaryStaff
         if (self::isPending($target)) {
             $this->deny('account', 'Die Person wartet noch auf Bestätigung.');
         }
+        if ($admin && $target->isUnconfirmed()) {
+            $this->deny('account', 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt.');
+        }
         if (RoleModel::active()) {
             $this->deny('account', RoleModel::moved());
         }
@@ -219,7 +225,7 @@ final class PrimaryStaff
         AccountLog::record($admin ? 'primary_staff.admin_granted' : 'primary_staff.admin_revoked', $target->organization_id, [
             'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
         ], actor: self::actor($actor));
-        Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));
+        AccountAdministration::notify($target, new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));
     }
 
     /**
@@ -266,7 +272,7 @@ final class PrimaryStaff
 
     /**
      * Direkt angelegte Konten (#593), deren Adresse nach 30 Tagen seit der Anlage niemand bestätigt hat, löschen
-     * (Auflage 1646), Verwaltung Sek und Primar. Erneutes Senden verlängert die Frist nicht; gesperrte und geschützte bleiben.
+     * (Auflage 1646), Verwaltung Sek und Primar. Erneutes Senden verlängert die Frist nicht; gesperrte bleiben.
      *
      * @return array{deleted: int, failed: int}
      */

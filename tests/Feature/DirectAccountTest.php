@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\PasswordLinks;
+use App\Access\PrimaryStaff;
 use App\Auth\TwoFactor;
 use App\Mail\AccountConfirmationMail;
 use App\Mail\AccountInvitationMail;
@@ -14,10 +15,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
-/** Konten direkt anlegen und E-Mail-Adresse bestätigen (#593, KONZEPT-ADMIN AD47, Auflagen 1640–1649). Nur erfundene Konten. */
+/** Konten direkt anlegen und E-Mail-Adresse bestätigen (#593, KONZEPT-ADMIN AD47, Auflagen 1640–1648). Nur erfundene Konten. */
 final class DirectAccountTest extends TestCase
 {
     use RefreshDatabase;
@@ -211,7 +213,7 @@ final class DirectAccountTest extends TestCase
         $this->assertTrue(Hash::check(self::START, $user->refresh()->password));
 
         $this->get('/verwaltung/schulen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('municipalities.0.accounts.0.status', 'unconfirmed')->where('municipalities.0.open', false));
+            ->where('municipalities.0.accounts.0.status', 'unconfirmed')->where('municipalities.0.open', true)->where('municipalities.0.will_be_admin', true));
         $this->post('/verwaltung/schulen/konten/'.$user->id.'/bestaetigung')->assertSessionHasNoErrors();
         $this->post($this->confirmation($data['email'])->link, $this->form())->assertRedirect(route('login'));
         $this->assertFalse($user->refresh()->isUnconfirmed());
@@ -247,8 +249,81 @@ final class DirectAccountTest extends TestCase
 
         $this->assertSame(1, PasswordLinks::revokeOpen());
         $this->assertFalse(Hash::check(self::START, $user->refresh()->password));
+        $this->assertFalse($user->isUnconfirmed());   // gilt als eingeladen: Der nächste Link kommt aus der Einladung
         $this->travelBack();
         $this->get($link)->assertForbidden();
+    }
+
+    public function test_neue_adresse_und_neuer_zweiter_faktor_nicht_durch_eine_person(): void
+    {
+        $this->signIn('admin');
+        $without = User::factory()->role('editor')->create();
+        $without->forceFill(['last_login_on' => today()])->save();
+        $this->put('/admin/benutzer/'.$without->id, ['name' => $without->name, 'email' => 'fremd@example.org'])->assertSessionHasErrors('email');
+
+        $user = $this->changed();
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
+        $this->put('/admin/benutzer/'.$user->id.'/rolle', ['role' => 'reader'])->assertSessionHasErrors('role');
+        $link = $this->confirmation(self::EMAIL)->link;
+        $this->post($link, ['password' => self::OWN, 'password_confirmation' => self::OWN])->assertRedirect(route('login'));
+        $this->assertNull($user->refresh()->confirmed_email);
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
+        $this->assertTrue($user->refresh()->hasTwoFactor());
+
+        $user->forceFill(['email_changed_at' => now()->subDays(8)])->save();
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasNoErrors();
+        $this->assertFalse($user->refresh()->hasTwoFactor());
+    }
+
+    public function test_mitteilungen_nur_an_bestaetigte_adressen(): void
+    {
+        $this->signIn('admin');
+        $user = $this->changed();
+        Mail::fake();
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'dritte@example.org'])->assertSessionHasNoErrors();
+        $this->post('/admin/benutzer/'.$user->id.'/sperren')->assertSessionHasNoErrors();
+        Mail::assertQueued(AccountNoticeMail::class, 2);
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->hasTo('alt@example.org'));
+        Mail::assertNotQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => ! $mail->hasTo('alt@example.org'));
+
+        // Entsperren: statt «Sie können sich wieder anmelden» die Bestätigung
+        Mail::fake();
+        $this->post('/admin/benutzer/'.$user->id.'/entsperren')->assertSessionHasNoErrors();
+        Mail::assertNotQueued(AccountNoticeMail::class);
+        $this->assertTrue($this->confirmation('dritte@example.org')->changed);
+
+        // nie bestätigt: gar keine Mitteilung
+        $direct = $this->direct();
+        $this->post('/admin/benutzer/'.$direct->id.'/sperren')->assertSessionHasNoErrors();
+        Mail::assertNotQueued(AccountNoticeMail::class);
+    }
+
+    public function test_primar_admin_hebt_die_bestaetigung_nicht_auf(): void
+    {
+        $municipality = SendingMunicipality::factory()->create(['domain' => 'beispielhausen.example']);
+        $user = User::factory()->role(User::PRIMARY_OFFICE)->withTwoFactor()->create(['email' => 'p@beispielhausen.example', 'sending_municipality_id' => $municipality->id]);
+        $user->forceFill(['last_login_on' => today(), 'email_unconfirmed_since' => now()])->save();
+        $admin = User::factory()->role(User::PRIMARY_OFFICE_ADMIN)->withTwoFactor()->create(['email' => 'a@beispielhausen.example', 'sending_municipality_id' => $municipality->id]);
+
+        $this->expectException(ValidationException::class);
+        try {
+            app(PrimaryStaff::class)->resetPassword($admin, $user);
+        } finally {
+            $this->assertTrue($user->refresh()->isUnconfirmed());
+            $this->assertTrue(PrimaryStaff::hasActiveAdmin($municipality));
+            $admin->forceFill(['email_unconfirmed_since' => now()])->save();
+            $this->assertFalse(PrimaryStaff::hasActiveAdmin($municipality));
+        }
+    }
+
+    /** Benutztes Konto mit geänderter, noch nicht bestätigter Adresse */
+    private function changed(): User
+    {
+        $user = User::factory()->role('editor')->withTwoFactor()->create(['email' => 'alt@example.org']);
+        $user->forceFill(['last_login_on' => today()])->save();
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => self::EMAIL])->assertSessionHasNoErrors();
+
+        return $user->refresh();
     }
 
     private function direct(): User

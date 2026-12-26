@@ -37,12 +37,16 @@ use Illuminate\Validation\ValidationException;
  *   registry:konto-anlegen;
  * - E-Mail-Adressen nur aus den erlaubten Domains (Administration › Einstellungen «Erlaubte Domains der Schule», #320; leer = alle);
  * - eine geänderte E-Mail-Adresse muss die Person bestätigen, vorher ist das Konto zu (#593);
+ * - Adresse nur bei eingerichtetem zweitem Faktor ändern, und diesen danach EMAIL_CHANGE_DAYS Tage nicht zurücksetzen;
  * - nach E-Mail-Änderung und 2FA-Reset: Mail an die bisherige Adresse, alle Sitzungen der Person beenden;
  * - wird die Person gesperrt oder verliert sie users.manage, verfallen ihre offenen Anträge;
  * - Sicherheitsprotokoll nur mit IDs und Rollennamen.
  */
 final class AccountAdministration
 {
+    /** So lange nach einer Adressänderung bleibt der zweite Faktor (#593, Auflage 1643). */
+    public const EMAIL_CHANGE_DAYS = 7;
+
     private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
 
     /** {@see IdentReturn} */
@@ -291,18 +295,34 @@ final class AccountAdministration
             }
         }
         // das Speichern löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
-        // Die neue Adresse muss bestätigt werden (#593, Auflage 1641): Bis dahin ist das Konto zu und das bisherige Passwort ungültig.
+        // Die neue Adresse muss bestätigt werden (#593, Auflage 1643): Bis dahin ist das Konto zu und das bisherige Passwort ungültig.
         // Ein Startpasswort bleibt, sein Konto ist ohnehin noch nicht bestätigt; eine offene Einladung geht neu an die neue Adresse
-        $initial = $target->isUnconfirmed() && $target->last_login_on === null;
-        DB::transaction(function () use ($actor, $target, $name, $email, $previous, $initial): void {
+        [$initial, $notice] = DB::transaction(function () use ($actor, $target, $name, $email, $previous): array {
+            // gesperrt neu lesen: Die Person kann gleichzeitig bestätigen
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            if ($target->email !== $previous) {
+                $this->deny('email', 'Die E-Mail-Adresse hat sich inzwischen geändert. Bitte die Seite neu laden.');
+            }
+            $used = $target->last_login_on !== null;
+            $initial = $target->isUnconfirmed() && ! $used;
+            if ($email !== $previous && $used && ! $target->hasTwoFactor()) {
+                // sonst genügte der Link an die neue Adresse für das ganze Konto (Auflage 1643)
+                $this->deny('email', 'Die Person hat keinen zweiten Faktor eingerichtet. Sie meldet sich zuerst mit der bisherigen Adresse an und richtet ihn ein.');
+            }
+            // sonst hat niemand die alte Adresse bestätigt (z. B. Tippfehler): keine Mitteilung dorthin (Auflage 1647)
+            $notice = $target->noticeEmail();
             $target->forceFill(['name' => $name, 'email' => $email] + ($email === $previous || $initial ? [] : [
                 'password' => self::unusablePassword(),
-                'email_unconfirmed_since' => $target->last_login_on !== null ? now() : null,
+                'email_unconfirmed_since' => $used ? now() : null,
+                'confirmed_email' => $used ? $notice : null,
+                'email_changed_at' => $used ? now() : null,
             ]))->save();
             if ($email !== $previous) {
                 $this->endSessions($target);
                 AccountLog::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
             }
+
+            return [$initial, $notice];
         });
         if ($email === $previous) {
             return;
@@ -310,9 +330,8 @@ final class AccountAdministration
         if ($target->isActive() && ! PrimaryStaff::isPending($target)) {
             $target->last_login_on === null && ! $initial ? $this->sendInvitation($target) : $this->sendConfirmation($target);
         }
-        if (! $initial) {
-            // sonst hat niemand die alte Adresse bestätigt (z. B. Tippfehler): keine Mitteilung dorthin (Auflage 1647)
-            Mail::to($previous)->queue(new AccountNoticeMail('email_changed', $target->name));
+        if ($notice !== null) {
+            Mail::to($notice)->queue(new AccountNoticeMail('email_changed', $target->name));
         }
     }
 
@@ -330,6 +349,9 @@ final class AccountAdministration
         $this->denySelf($actor, $target, 'role', 'Die eigene Rolle ändert eine andere Person der Administration.');
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird über einen Antrag mit zweiter Bestätigung vergeben.');
+        }
+        if ($target->isUnconfirmed()) {
+            $this->deny('role', RoleRequests::UNCONFIRMED);
         }
         // Primar-Verwaltung (#111, Auflage 253): weder hin noch weg – an eine Gemeinde gebunden, nur über die Einladung
         if (in_array($role, User::PRIMARY_OFFICE_ROLES, true) || $target->isPrimaryOffice()) {
@@ -399,7 +421,7 @@ final class AccountAdministration
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
         AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($previous !== null ? ['previous_lock_reason' => $previous] : []));
-        Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
+        self::notify($target, new AccountNoticeMail('disabled', $target->name));
     }
 
     /** @param  bool  $lastConfirmed  Die Kontoverwaltung hat bestätigt, dass es das letzte Öffnen von Hand ist (#481, 1472) */
@@ -448,6 +470,13 @@ final class AccountAdministration
         $due = $reopening['due'] ?? null;
         $last = $reopening['last'] ?? false;
         AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($due !== null ? ['login_due_on' => $due->toDateString(), 'reopening' => $target->ident_reopened_count] : []) + ($last ? ['last_reopening' => true] : []));
+        if ($target->isUnconfirmed()) {
+            // «Sie können sich wieder anmelden» stimmt noch nicht: zuerst die Adresse bestätigen (#593)
+            AccountLog::log('account.confirmation_sent', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+            $this->sendConfirmation($target);
+
+            return;
+        }
         Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail($target->ident_reviewed_reopening ? 'ident_reopened_reviewed' : ($last ? 'ident_reopened_last' : 'ident_reopened'), $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
     }
 
@@ -458,6 +487,10 @@ final class AccountAdministration
         $this->denySelf($actor, $target);
         $this->denyIdentOnly($target);
         $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
+        // Neue Adresse und neuer zweiter Faktor zusammen ergäben das ganze Konto (#593, Auflage 1643)
+        if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
+            $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
+        }
         // löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
         DB::transaction(function () use ($actor, $target): void {
             $target->forceFill([
@@ -523,6 +556,15 @@ final class AccountAdministration
     public static function actor(User $user): Actor
     {
         return new Actor('user', $user->id);
+    }
+
+    /** Mitteilung an die Person, nie an eine Adresse, die niemand bestätigt hat (#593, Auflage 1647). */
+    public static function notify(User $user, AccountNoticeMail $mail): void
+    {
+        $address = $user->noticeEmail();
+        if ($address !== null) {
+            Mail::to($address)->queue($mail);
+        }
     }
 
     private function sendConfirmation(User $user): void

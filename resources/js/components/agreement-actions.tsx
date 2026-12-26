@@ -14,8 +14,8 @@ export type Agreement = {
 };
 
 /**
- * Vereinbarung mit einer Primarschulgemeinde (#585): PDF aus der Vorlage herunterladen oder an die Funktions-E-Mail
- * senden. Es gelten die gespeicherten Angaben; mit offenen Punkten entsteht nur ein Entwurf.
+ * Vereinbarung mit einer Primarschulgemeinde (#585): PDF oder Word aus der Vorlage herunterladen oder an die
+ * Funktions-E-Mail senden. Es gelten die gespeicherten Angaben; mit offenen Punkten entsteht nur ein Entwurf.
  */
 export default function AgreementActions({
     base,
@@ -68,6 +68,12 @@ export default function AgreementActions({
                 >
                     {draft ? 'Entwurf als PDF' : 'PDF herunterladen'}
                 </a>
+                <a
+                    href={`${base}/vereinbarung.docx`}
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    {draft ? 'Entwurf als Word' : 'Word herunterladen'}
+                </a>
                 <Button
                     type="button"
                     variant="outline"
@@ -84,7 +90,7 @@ export default function AgreementActions({
                 className="text-sm text-muted-foreground"
             >
                 {unsaved
-                    ? 'Es gibt ungespeicherte Änderungen. Bitte zuerst speichern, das PDF enthält nur gespeicherte Angaben.'
+                    ? 'Es gibt ungespeicherte Änderungen. Bitte zuerst speichern, die Dateien enthalten nur gespeicherte Angaben.'
                     : (agreement.blocked ?? `Geht an ${email}.`)}
                 {agreement.sent_at
                     ? ` Zuletzt gesendet am ${new Date(

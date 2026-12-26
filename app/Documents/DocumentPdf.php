@@ -6,14 +6,16 @@ use TCPDF;
 
 /**
  * PDF aus den Blöcken einer Dokumentvorlage (#585), A4 hoch, nur im Arbeitsspeicher. Der Kopf entsteht an einer Stelle
- * (`header`); dort kommt später das Logo der Schule hin (#578). Ein Entwurf trägt den Vermerk auf jeder Seite.
+ * (`header`) mit dem Logo der Schule (#578), ohne Logo mit dem Namen. Ein Entwurf trägt den Vermerk auf jeder Seite.
  *
  * Zeilen bricht die Klasse selbst um, weil ein Absatz normale und fette Stücke mischt. Zwei Durchgänge, damit die
  * Fusszeile die Anzahl Seiten kennt.
  *
  * @phpstan-type Run array{text: string, bold: bool, open: bool}
  * @phpstan-type Party array{name: string}
- * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>}
+ * @phpstan-type Block array{type: string, runs: list<Run>, right?: list<Run>}
+ * @phpstan-type Logo array{bytes: string, mime: string, width: int, height: int}
+ * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>, logo?: Logo|null}
  */
 final class DocumentPdf
 {
@@ -29,12 +31,20 @@ final class DocumentPdf
 
     private const SIGNATURE_HEIGHT = 72.0;
 
+    /** Breite der linken Spalte einer zweispaltigen Zeile; passt «15.02.2027–26.02.2027». */
+    private const COLUMN = 48.0;
+
+    /** Grösste Masse des Logos im Kopf. */
+    public const LOGO_WIDTH = 60.0;
+
+    public const LOGO_HEIGHT = 11.0;
+
     private float $y = self::TOP;
 
     private int $page = 0;
 
     /**
-     * @param  list<array{type: string, runs: list<Run>}>  $blocks
+     * @param  list<Block>  $blocks
      * @param  Meta  $meta
      */
     public function render(array $blocks, array $meta): string
@@ -45,7 +55,7 @@ final class DocumentPdf
     }
 
     /**
-     * @param  list<array{type: string, runs: list<Run>}>  $blocks
+     * @param  list<Block>  $blocks
      * @param  Meta  $meta
      */
     private function build(array $blocks, array $meta, int $pages): TCPDF
@@ -63,6 +73,8 @@ final class DocumentPdf
         $this->newPage($pdf, $meta, $pages);
         foreach ($blocks as $index => $block) {
             match ($block['type']) {
+                DocumentMarkup::ROW => $this->row($pdf, $block['runs'], $block['right'] ?? [], $meta, $pages,
+                    ($blocks[$index + 1]['type'] ?? '') === DocumentMarkup::ROW ? 1.2 : 3),
                 DocumentMarkup::PAGE_BREAK => $this->newPage($pdf, $meta, $pages),
                 DocumentMarkup::SIGNATURES => $this->signatures($pdf, $meta, $pages),
                 DocumentMarkup::TITLE => $this->text($pdf, $block['runs'], $meta, $pages, 15, 6, 4, true),
@@ -94,7 +106,20 @@ final class DocumentPdf
     }
 
     /**
-     * Kopf jeder Seite: Name der Schule (hier folgt das Logo, #578), beim Entwurf der Vermerk.
+     * Logo auf die Höchstmasse verkleinert, Seitenverhältnis erhalten.
+     *
+     * @param  Logo  $logo
+     * @return array{0: float, 1: float} Breite und Höhe in mm
+     */
+    public static function logoSize(array $logo): array
+    {
+        $scale = min(self::LOGO_WIDTH / max(1, $logo['width']), self::LOGO_HEIGHT / max(1, $logo['height']));
+
+        return [round($logo['width'] * $scale, 2), round($logo['height'] * $scale, 2)];
+    }
+
+    /**
+     * Kopf jeder Seite: Logo der Schule, sonst ihr Name; beim Entwurf der Vermerk.
      *
      * @param  Meta  $meta
      */
@@ -102,8 +127,14 @@ final class DocumentPdf
     {
         $pdf->SetTextColor(90, 90, 90);
         $pdf->SetFont(self::FONT, '', 8.5);
-        $pdf->SetXY(self::LEFT, 14);
-        $pdf->Cell(100, 5, $meta['sender'], 0, 0, 'L', false, '', 1);
+        $logo = $meta['logo'] ?? null;
+        if ($logo === null) {
+            $pdf->SetXY(self::LEFT, 14);
+            $pdf->Cell(100, 5, $meta['sender'], 0, 0, 'L', false, '', 1);
+        } else {
+            [$width, $height] = self::logoSize($logo);
+            $pdf->Image('@'.$logo['bytes'], self::LEFT, 19.5 - $height, $width, $height, $logo['mime'] === 'image/png' ? 'PNG' : 'JPEG');
+        }
         if ($meta['draft']) {
             $pdf->SetTextColor(180, 30, 20);
             $pdf->SetFont(self::FONT, 'B', 10);
@@ -139,18 +170,54 @@ final class DocumentPdf
                 $pdf->SetXY(self::LEFT + 1, $this->y);
                 $pdf->Cell(4, $height, '•');
             }
-            $x = self::LEFT + $indent;
-            foreach ($line as $piece) {
-                $pdf->SetFont(self::FONT, $piece['bold'] ? 'B' : '', $size);
-                $piece['open'] ? $pdf->SetTextColor(180, 30, 20) : $pdf->SetTextColor(0, 0, 0);
-                $pdf->SetXY($x, $this->y);
-                $pdf->Cell($piece['width'] + 1, $height, $piece['text']);
-                $x += $piece['width'];
-            }
-            $pdf->SetTextColor(0, 0, 0);
+            $this->line($pdf, $line, self::LEFT + $indent, $size, $height);
             $this->y += $height;
         }
         $this->y += $after;
+    }
+
+    /**
+     * Zeile einer zweispaltigen Liste ohne Rahmen; bleibt auf einer Seite, wenn sie auf eine passt.
+     *
+     * @param  list<Run>  $left
+     * @param  list<Run>  $right
+     * @param  Meta  $meta
+     */
+    private function row(TCPDF $pdf, array $left, array $right, array $meta, int $pages, float $after): void
+    {
+        $size = 9.5;
+        $height = round($size * 0.53, 2);
+        $columns = [
+            [self::LEFT, $this->lines($pdf, $left, $size, self::COLUMN - 3, false)],
+            [self::LEFT + self::COLUMN, $this->lines($pdf, $right, $size, self::WIDTH - self::COLUMN, false)],
+        ];
+        $count = max(count($columns[0][1]), count($columns[1][1]));
+        if ($this->y + $count * $height > self::BOTTOM && $count * $height < self::BOTTOM - self::TOP) {
+            $this->newPage($pdf, $meta, $pages);
+        }
+        for ($number = 0; $number < $count; $number++) {
+            if ($this->y + $height > self::BOTTOM) {
+                $this->newPage($pdf, $meta, $pages);
+            }
+            foreach ($columns as [$x, $lines]) {
+                $this->line($pdf, $lines[$number] ?? [], $x, $size, $height);
+            }
+            $this->y += $height;
+        }
+        $this->y += $after;
+    }
+
+    /** @param  list<array{text: string, bold: bool, open: bool, width: float}>  $line */
+    private function line(TCPDF $pdf, array $line, float $x, float $size, float $height): void
+    {
+        foreach ($line as $piece) {
+            $pdf->SetFont(self::FONT, $piece['bold'] ? 'B' : '', $size);
+            $piece['open'] ? $pdf->SetTextColor(180, 30, 20) : $pdf->SetTextColor(0, 0, 0);
+            $pdf->SetXY($x, $this->y);
+            $pdf->Cell($piece['width'] + 1, $height, $piece['text']);
+            $x += $piece['width'];
+        }
+        $pdf->SetTextColor(0, 0, 0);
     }
 
     /**

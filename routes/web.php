@@ -416,7 +416,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
             // Vereinbarung als PDF (#585): herunterladen; senden mit frischem zweitem Faktor (Auflage 1622)
-            Route::get('/{municipality}/vereinbarung.pdf', [AgreementController::class, 'download'])->whereUuid('municipality')->name('agreement.pdf');
+            Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->name('agreement.download');
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
                 ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');

@@ -150,6 +150,7 @@ final class MunicipalityAgreementTest extends TestCase
         $this->signIn('reader');
         $this->post($url, ['email' => $municipality->contact_email])->assertForbidden();
         $this->get('/verwaltung/schulen/'.$municipality->id.'/vereinbarung.pdf')->assertForbidden();
+        $this->get('/verwaltung/schulen/'.$municipality->id.'/vereinbarung.docx')->assertForbidden();
 
         $this->signIn('secretariat');
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);

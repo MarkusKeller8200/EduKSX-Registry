@@ -13,14 +13,24 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Statistik (#64, KONZEPT-ADMIN AD17, AD18, Auflage 88; Kleinzahlregel #55): Recht `statistics.read`
- * (admin, school_head), Verteilung der Abteilungen und der Anforderungsstufen (#124) nur mit `statistics.read_sensitive`. Nur Aggregate je Gemeinde und
+ * Überblick › Statistik und Dashboard der Verwaltung Sek (#64, #564, KONZEPT-ADMIN AD17, AD18, Auflage 88; Kleinzahlregel
+ * #55): Recht `transition_statistics.read` (admin, school_head, secretariat). Das Dashboard liest dieselbe Ausgabe. Verteilung der Abteilungen und der Anforderungsstufen (#124) nur mit `statistics.read_sensitive`. Nur Aggregate je Gemeinde und
  * Einschulung, keine Namen, kein K2–K4; Werte unter der Schwelle verlassen den Server nie. Kein Export (AD18), kein
  * Leseprotokoll nötig, weil keine Einzelangaben gezeigt werden.
  */
 class StatisticsController extends Controller
 {
     public function __invoke(Request $request): Response
+    {
+        return $this->render($request, 'admin/statistik');
+    }
+
+    public function dashboard(Request $request): Response
+    {
+        return $this->render($request, 'ueberblick/dashboard');
+    }
+
+    private function render(Request $request, string $component): Response
     {
         $rounds = TransitionRound::query()->orderByDesc('school_year_start')->get();
         $selectedId = $request->query('einschulung');
@@ -29,7 +39,7 @@ class StatisticsController extends Controller
 
         $sensitive = AccountRights::granted(request()->user(), 'statistics.read_sensitive');
 
-        return Inertia::render('admin/statistik', [
+        return Inertia::render($component, [
             'rounds' => $rounds->map(fn (TransitionRound $r): array => [
                 'id' => $r->id,
                 'name' => $r->name,

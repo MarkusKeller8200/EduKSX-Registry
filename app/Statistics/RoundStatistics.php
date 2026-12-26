@@ -18,7 +18,8 @@ use App\Transition\SchoolModel;
  * Zuteilungsentscheide, Formular und Anmeldungen Gymnasium/Privatschule nur als Total der Sek je Einschulung. Alle
  * Kennzahlen laufen durch ein gemeinsames {@see SuppressionModel}; Rohwerte unter der Schwelle verlassen den Server nie.
  * Die Verteilung A/B/C wird immer mitgerechnet (gleiches Muster für alle), aber nur mit `statistics.read_sensitive`
- * ausgeliefert. Führt die Einschulung Niveaufächer (#124), kommt mit `statistics.read_sensitive` die Tabelle «Stufen je
+ * ausgeliefert. Ohne das Recht (#564, Auflage 1564) verlassen auch die Totale zu den Zuteilungsentscheiden den Server nicht,
+ * und die Unterdrückung rechnet nur mit den ausgelieferten Werten. Führt die Einschulung Niveaufächer (#124), kommt mit `statistics.read_sensitive` die Tabelle «Stufen je
  * Niveaufach» dazu: nur Total der Sek (keine Gemeinde, keine Kreuzung mit der Abteilung), Quelle die massgebende
  * Zuteilung (EffectivePlacement: Rekurs → Schulpflege → ZE2 → ZE1, Auflage 321), Kleinzahlregel über dasselbe Modell.
  *
@@ -50,7 +51,7 @@ final class RoundStatistics
         $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get();
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
         $schoolModel = SchoolModel::fromRound($round);
-        $raw = self::rawCounts($round, $schoolModel);
+        $raw = self::rawCounts($round, $schoolModel, $sensitive);
 
         $ids = array_values($municipalities->pluck('id')->map(fn (mixed $id): string => (string) $id)->all());
         $model = new SuppressionModel;
@@ -67,8 +68,8 @@ final class RoundStatistics
         $model->addFixed('students.total', array_sum($studentCounts), $published['total']);
         $model->line(array_map(fn (string $id): string => "students.$id", $ids), ['students.total']);
 
-        // Abteilung je Gemeinde: A + B + C + ohne = Kinder der Gemeinde
-        $divisions = [...array_map(fn (Division $d): string => $d->value, Division::cases()), 'none'];
+        // Abteilung je Gemeinde: A + B + C + ohne = Kinder der Gemeinde. Ohne das Recht gar nicht im Modell (Auflage 1564).
+        $divisions = $sensitive ? [...array_map(fn (Division $d): string => $d->value, Division::cases()), 'none'] : [];
         foreach ($divisions as $column) {
             $sum = 0;
             foreach ($ids as $id) {
@@ -79,20 +80,25 @@ final class RoundStatistics
             $model->add("division.$column.total", $sum);
             $model->line(array_map(fn (string $id): string => "division.$column.$id", $ids), ["division.$column.total"]);
         }
-        foreach ([...$ids, 'total'] as $id) {
+        foreach ($sensitive ? [...$ids, 'total'] : [] as $id) {
             $model->line(array_map(fn (string $column): string => "division.$column.$id", $divisions), ["students.$id"]);
         }
 
         // Totale der Sek: mit Entscheid ≈ A + B + C (Entscheide ohne Abteilung machen die Gleichung nur unschärfer)
         $roundTotalLabels = self::roundTotals($schoolModel);
+        if (! $sensitive) {
+            unset($roundTotalLabels['decided'], $roundTotalLabels['ze2']);
+        }
         foreach (array_keys($roundTotalLabels) as $key) {
             $model->add("round.$key", $raw['round'][$key] ?? 0);
         }
-        $model->line(['division.A.total', 'division.B.total', 'division.C.total'], ['round.decided']);
+        if ($sensitive) {
+            $model->line(['division.A.total', 'division.B.total', 'division.C.total'], ['round.decided']);
+        }
 
         // Stufen je Niveaufach (#124, Auflagen 321, 322): je Fach Stufen + ohne = Kinder total; nur Total der Sek
         $levelColumns = [...$schoolModel->levelValues(), 'none'];
-        foreach ($schoolModel->subjectValues() as $subject) {
+        foreach ($sensitive ? $schoolModel->subjectValues() : [] as $subject) {
             foreach ($levelColumns as $column) {
                 $model->add("levels.$subject.$column", $raw['levels'][$subject][$column] ?? 0);
             }
@@ -143,7 +149,7 @@ final class RoundStatistics
      *
      * @return array{division: array<string, array<string, int>>, round: array<string, int>, levels: array<string, array<string, int>>}
      */
-    private static function rawCounts(TransitionRound $round, SchoolModel $schoolModel): array
+    private static function rawCounts(TransitionRound $round, SchoolModel $schoolModel, bool $sensitive): array
     {
         $division = [];
         $totals = [];
@@ -157,7 +163,7 @@ final class RoundStatistics
         // jüngster eingereichter Entscheid je Kind (Abteilung verschlüsselt, daher in PHP)
         $latest = [];
         PlacementDecision::query()
-            ->whereIn('transition_student_id', array_keys($municipalityOf))
+            ->whereIn('transition_student_id', $sensitive ? array_keys($municipalityOf) : [])
             ->where('status', '!=', 'draft')
             ->orderBy('stage')
             ->orderBy('id')
@@ -199,7 +205,7 @@ final class RoundStatistics
 
         $totals['not_entering'] = $round->students()->notEntering()->count();
 
-        return ['division' => $division, 'round' => $totals, 'levels' => self::rawLevels($schoolModel, array_keys($municipalityOf))];
+        return ['division' => $division, 'round' => $totals, 'levels' => $sensitive ? self::rawLevels($schoolModel, array_keys($municipalityOf)) : []];
     }
 
     /**

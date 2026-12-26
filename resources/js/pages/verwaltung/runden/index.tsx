@@ -73,9 +73,9 @@ export default function RoundsIndex({
                   text: 'Primarschulgemeinden mit Domain und Funktionsadresse, Konten der Schulverwaltungen und Einladung.',
               }
             : null,
-        auth?.can['statistics.read'] === true
+        auth?.can['transition_statistics.read'] === true
             ? {
-                  href: '/admin/statistik',
+                  href: '/verwaltung/statistik',
                   title: 'Statistik',
                   text: 'Zahlen je Einschulung, nur als Aggregate.',
               }

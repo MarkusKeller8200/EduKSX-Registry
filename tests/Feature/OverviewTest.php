@@ -1,0 +1,239 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Auth\TwoFactor;
+use App\Models\MunicipalityDelivery;
+use App\Models\PlacementDecision;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Transition\Process\RoundSchedule;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/**
+ * Überblick (#564, Auflagen 1564–1569): Dashboard, Statistik, Ablauf und Terminplan je Gruppe. Nur erfundene Daten.
+ */
+final class OverviewTest extends TestCase
+{
+    use RefreshDatabase, TransitionFixtures;
+
+    private const SEK_PAGES = ['/verwaltung/dashboard', '/verwaltung/statistik', '/verwaltung/terminplan'];
+
+    /** Termine, die nur die Verwaltung Sek sieht (ohne Frist ZE2, die die Klassenlehrperson sieht). */
+    private const INTERNAL = ['second_talk_report_due_on', 'second_talks_from_on', 'board_meeting_on'];
+
+    /** Alle sichtbaren Schlüssel der Primarschulverwaltung («bis» steckt im Zeitraum der Einteilung). */
+    private const PUBLIC = [
+        'template_sent_on', 'info_event_on', 'data_delivery_due_on', 'links_sent_on', 'preliminary_talk_due_on',
+        'assessment_due_on', 'gymnasium_exam_on', 'placement_requests_due_on', 'submission_due_on', 'signatures_due_on',
+        'placement_from_on', 'attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+    }
+
+    public function test_rechte_der_verwaltung_sek(): void
+    {
+        foreach (self::SEK_PAGES as $url) {
+            $this->get($url)->assertRedirect('/anmelden');
+        }
+        foreach (['reader', 'editor', 'special_needs'] as $role) {
+            $this->signIn($role);
+            $this->get('/verwaltung/dashboard')->assertForbidden();
+            $this->get('/verwaltung/statistik')->assertForbidden();
+            $this->get('/verwaltung/terminplan')->assertOk();
+        }
+        foreach (['admin', 'school_head', 'secretariat'] as $role) {
+            $this->signIn($role);
+            foreach (self::SEK_PAGES as $url) {
+                $this->get($url)->assertOk();
+            }
+        }
+    }
+
+    public function test_sekretariat_kommt_nicht_in_die_administration(): void
+    {
+        $user = $this->signIn('secretariat');
+        $this->assertTrue(Gate::forUser($user)->allows('transition_statistics.read'));
+        foreach (['administration.access', 'statistics.read', 'statistics.read_sensitive', 'placement_decisions.read_sensitive'] as $ability) {
+            $this->assertFalse(Gate::forUser($user)->allows($ability), $ability);
+        }
+        $this->get('/admin')->assertForbidden();
+    }
+
+    public function test_alte_adresse_der_statistik_leitet_um(): void
+    {
+        $this->signIn('school_head');
+        $this->get('/admin/statistik')->assertStatus(301)->assertRedirect('/verwaltung/statistik');
+        $this->get('/admin/statistik?einschulung=abc')->assertRedirect('/verwaltung/statistik?einschulung=abc');
+    }
+
+    public function test_sekretariat_ohne_abteilungen_und_zuteilungsentscheide_auch_im_dashboard(): void
+    {
+        $this->createClassWithStudents();
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'status' => 'submitted', 'division' => 'A']);
+        $this->signIn('secretariat');
+
+        foreach (['/verwaltung/statistik' => 'admin/statistik', '/verwaltung/dashboard' => 'ueberblick/dashboard'] as $url => $component) {
+            $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->component($component)
+                ->where('sensitive', false)
+                ->has('statistics.tables', 1)
+                ->where('statistics.tables.0.key', 'students')
+                ->where('statistics.round_totals', fn ($totals): bool => collect($totals)->pluck('key')
+                    ->intersect(['decided', 'ze2'])->isEmpty()));
+        }
+    }
+
+    public function test_terminplan_sek_zeigt_alle_termine_und_link_nur_mit_schreibrecht(): void
+    {
+        $round = $this->roundWithAllDates();
+
+        $this->signIn('reader');
+        $this->get('/verwaltung/terminplan')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('ueberblick/terminplan')
+            ->where('edit_url', null)
+            ->where('entries', fn ($entries): bool => collect($entries)->pluck('key')
+                ->intersect([...self::INTERNAL, 'second_submission_due_on'])->count() === 4));
+        $this->signIn('editor');
+        $this->get('/verwaltung/terminplan')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('edit_url', '/verwaltung/einschulungen/'.$round->id));
+    }
+
+    public function test_primar_sieht_nur_die_eigene_gemeinde(): void
+    {
+        $this->createClassWithStudents();
+        $office = $this->primaryOffice($this->class->sending_municipality_id);
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now()]);
+        $foreign = TransitionRound::factory()->open()->create(['school_year_start' => (int) now()->year + 2]);
+        $this->actAs($office);
+
+        // gleiche Bezugsmenge wie die Kinderliste: auch «nicht eintretend» zählt, keine Kennzahl zu Formularen
+        $expected = TransitionStudent::query()->where('transition_round_id', $this->round->id)
+            ->where('sending_municipality_id', $this->class->sending_municipality_id)->count();
+        $this->get('/primar/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('ueberblick/statistik')
+            ->where('area', 'primary')
+            ->has('tables', 1)
+            ->has('tables.0.rows', 4)
+            ->where('tables.0.rows.0.value', 1)
+            ->where('tables.0.rows.1.value', $expected)
+            ->has('rounds', 1));
+
+        foreach (['statistik', 'ablauf', 'terminplan'] as $part) {
+            $this->get('/primar/'.$part.'?einschulung='.$foreign->id)->assertNotFound();
+        }
+        foreach (self::SEK_PAGES as $url) {
+            $this->get($url)->assertForbidden();
+        }
+    }
+
+    public function test_primar_sieht_nur_die_termine_der_positivliste(): void
+    {
+        $this->createClassWithStudents();
+        $this->setAllDates($this->round);
+        $this->actAs($this->primaryOffice($this->class->sending_municipality_id));
+
+        $this->get('/primar/terminplan')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('edit_url', null)
+            ->where('entries', fn ($entries): bool => collect($entries)->pluck('key')->sort()->values()->all()
+                === collect(self::PUBLIC)->sort()->values()->all()));
+        $this->get('/primar/ablauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('ueberblick/ablauf')
+            ->where('steps', function ($steps): bool {
+                $keys = collect($steps)->flatMap(fn (array $s) => collect($s['dates'])->pluck('key'));
+
+                return $keys->intersect([...self::INTERNAL, 'second_submission_due_on'])->isEmpty()
+                    && ! str_contains((string) json_encode($steps), '/verwaltung');
+            }));
+    }
+
+    public function test_klassenlehrperson_nur_summen_der_eigenen_klasse(): void
+    {
+        $this->createClassWithStudents();
+        $this->signInTeacher();
+
+        $response = $this->get('/uebertritt/statistik?klasse='.$this->foreignStudent->transition_class_id)->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('ueberblick/statistik')
+            ->where('area', 'teacher')
+            ->where('tables.0.rows.0.value', 2)
+            ->has('tables', 3)
+            ->has('tables.1.rows', 4)
+            ->has('tables.2.rows', 3));
+        $props = (string) json_encode($response->viewData('page')['props']['tables']);
+        foreach (['Bärtschi', 'Fremdklasse', 'Rückseite', 'Sonderp', '%'] as $never) {
+            $this->assertStringNotContainsString($never, $props);
+        }
+        foreach ([...self::SEK_PAGES, '/primar/statistik'] as $url) {
+            $this->get($url)->assertRedirect('/anmelden');
+        }
+    }
+
+    public function test_klassenlehrperson_termine_und_frist_zuteilungsentscheid_2(): void
+    {
+        $this->createClassWithStudents();
+        $this->setAllDates($this->round);
+        $this->signInTeacher();
+
+        foreach (['/uebertritt/terminplan', '/uebertritt/ablauf'] as $url) {
+            $json = (string) json_encode($this->get($url)->assertOk()->viewData('page')['props']);
+            foreach (self::INTERNAL as $key) {
+                $this->assertStringNotContainsString($key, $json, $url);
+            }
+            $this->assertStringContainsString('second_submission_due_on', $json, $url);
+        }
+        // verlängerte Frist der Klasse: Die Klassenseite zeigt die Frist ZE2 nicht, der Überblick auch nicht
+        $this->class->forceFill(['deadline_extended_until' => $this->round->submission_due_on->copy()->addWeek()])->save();
+        $this->get('/uebertritt/terminplan')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('entries', fn ($entries): bool => ! collect($entries)->pluck('key')->contains('second_submission_due_on')));
+    }
+
+    public function test_ohne_link_kein_ueberblick(): void
+    {
+        foreach (['statistik', 'ablauf', 'terminplan'] as $part) {
+            $this->get('/uebertritt/'.$part)->assertRedirect('/uebertritt');
+        }
+    }
+
+    private function roundWithAllDates(): TransitionRound
+    {
+        $round = TransitionRound::factory()->open()->create(['school_year_start' => (int) now()->year + 1]);
+        $this->setAllDates($round);
+
+        return $round;
+    }
+
+    private function setAllDates(TransitionRound $round): void
+    {
+        $day = now()->addMonth()->startOfDay();
+        foreach (array_keys([...RoundSchedule::FIELDS, ...RoundSchedule::DEADLINES]) as $index => $field) {
+            $round->setAttribute($field, $day->copy()->addDays($index)->toDateString());
+        }
+        $round->save();
+    }
+
+    private function primaryOffice(string $municipalityId): User
+    {
+        $user = User::factory()->withTwoFactor()->make(['email' => 'p.meier@beispielhausen.example', 'role' => 'primary_office']);
+        $user->forceFill(['sending_municipality_id' => $municipalityId, 'last_login_on' => today()])->save();
+        $delivery = new MunicipalityDelivery(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $municipalityId]);
+        $delivery->forceFill(['due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now(), 'invited_user_id' => $user->id])->save();
+
+        return $user;
+    }
+
+    private function actAs(User $user): void
+    {
+        $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+    }
+}

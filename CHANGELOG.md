@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Neuer Hauptmenüpunkt «Überblick» (#564):** Dashboard, Statistik, Ablauf und Terminplan. Das Sekretariat sieht neu Dashboard und Statistik, ohne
+  Abteilungen, Anforderungsstufen und Zuteilungsentscheide und ohne Zugang zur Administration. Die Schulverwaltung Primar sieht Statistik (eigene
+  Gemeinde), Ablauf und Terminplan, Klassenlehrpersonen dasselbe für die eigene Klasse. Der Terminplan zeigt Monatskalender und Liste mit den
+  Ferien. «Statistik» liegt neu unter `/verwaltung/statistik`, die alte Adresse leitet um. **Das Rechte-Manifest ändert sich:** Mit
+  `REGISTRY_ACCESS_CORE=vorbereiten` oder `ein` unter «Freigabe» neu bestätigen. Auflagen 1564–1569.
 - **Terminplan: Aufnahmeprüfung Gymnasium und Einteilung (#563):** Zwei freiwillige Termine, die Einteilung durch die Sekundarschule mit «von»
   und «bis», mit Vorgabe unter «Einstellungen › Stufenübertritt». Zur Einteilung gibt es keine Ferien-Warnung. Neue Spalten, Migration beim Update.
 - **Eigene Rollen und Rechte ansehen (#530):** Im Personenmenü zeigt «Rollen und Rechte», welche Rollen in dieser Anmeldung gelten, woher sie

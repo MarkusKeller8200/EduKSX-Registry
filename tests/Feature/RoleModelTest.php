@@ -176,7 +176,7 @@ final class RoleModelTest extends TestCase
         $this->switchOn();
         $student = TransitionStudent::factory()->create();
         $round = '/verwaltung/einschulungen/'.$student->transition_round_id;
-        $pages = ['/admin', '/admin/statistik', '/verwaltung/einschulungen', $round, $round.'/klassen', '/verwaltung/klassen/'.$student->transition_class_id,
+        $pages = ['/admin', '/verwaltung/statistik', '/verwaltung/einschulungen', $round, $round.'/klassen', '/verwaltung/klassen/'.$student->transition_class_id,
             '/verwaltung/kinder/'.$student->id, $round.'/rekurse-wuensche', $round.'/pruefstand', $round.'/pruefliste', $round.'/ze2', '/verwaltung/zuteilung', $round.'/klasseneinteilung', $round.'/klasseneinteilung/uebersicht', '/verwaltung/schullaufbahn', $round.'/ablauf', '/verwaltung/zuteilung/scan'];
         $opened = [];
         foreach (['administration.clerk', 'administration.pupils', 'administration.pupils_head', 'pedagogy.principal', 'administration.special_needs', 'ict.system_admin', 'org_admin'] as $function) {

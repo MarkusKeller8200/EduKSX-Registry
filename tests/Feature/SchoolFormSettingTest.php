@@ -616,12 +616,12 @@ final class SchoolFormSettingTest extends TestCase
         $this->submitted(guardian: false)->form?->forceFill(['is_registered_gymnasium' => true])->save();
         $this->signIn('admin');
 
-        $this->get('/admin/statistik?einschulung='.$this->round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/statistik?einschulung='.$this->round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('statistics.round_totals', fn ($totals) => ! collect($totals)->pluck('key')->intersect(['gymnasium', 'private_school'])->isNotEmpty()
                 && collect($totals)->pluck('key')->contains('completed')));
 
         $this->round->forceFill(['school_form' => true])->save();
-        $this->get('/admin/statistik?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/statistik?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('statistics.round_totals', fn ($totals) => collect($totals)->pluck('key')->contains('gymnasium')));
     }
 

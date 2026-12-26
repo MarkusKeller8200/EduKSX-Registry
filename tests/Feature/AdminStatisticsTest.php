@@ -32,14 +32,14 @@ final class AdminStatisticsTest extends TestCase
 
     public function test_rechte(): void
     {
-        $this->get('/admin/statistik')->assertRedirect('/anmelden');
-        foreach (['reader', 'editor', 'special_needs', 'secretariat'] as $role) {
+        $this->get('/verwaltung/statistik')->assertRedirect('/anmelden');
+        foreach (['reader', 'editor', 'special_needs'] as $role) {
             $this->signIn($role);
-            $this->get('/admin/statistik')->assertForbidden();
+            $this->get('/verwaltung/statistik')->assertForbidden();
         }
-        foreach (['admin', 'school_head'] as $role) {
+        foreach (['admin', 'school_head', 'secretariat'] as $role) {
             $this->signIn($role);
-            $this->get('/admin/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            $this->get('/verwaltung/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('admin/statistik')
                 ->where('round', null)
                 ->where('statistics', null));
@@ -126,7 +126,7 @@ final class AdminStatisticsTest extends TestCase
         TransitionMeasure::factory()->create(['transition_student_id' => $smallStudents[0]->id]);
 
         $this->signIn('admin');
-        $response = $this->get('/admin/statistik?einschulung='.$round->id)->assertOk();
+        $response = $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertOk();
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/statistik')
             ->where('round.id', $round->id)
@@ -203,17 +203,18 @@ final class AdminStatisticsTest extends TestCase
         // heute haben alle Rollen mit statistics.read auch read_sensitive; das Recht für diesen Test entziehen
         Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'statistics.read_sensitive' ? false : null);
 
-        $this->get('/admin/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sensitive', false)
             ->has('statistics.tables', 1)
-            ->where('statistics.tables.0.key', 'students'));
+            ->where('statistics.tables.0.key', 'students')
+            ->where('statistics.round_totals', fn ($totals): bool => collect($totals)->pluck('key')->intersect(['decided', 'ze2'])->isEmpty()));
     }
 
     public function test_kein_export(): void
     {
         $this->signIn('admin');
-        $this->get('/admin/statistik.csv')->assertNotFound();
-        $this->get('/admin/statistik/export')->assertNotFound();
+        $this->get('/verwaltung/statistik.csv')->assertNotFound();
+        $this->get('/verwaltung/statistik/export')->assertNotFound();
     }
 
     private function classIn(TransitionRound $round, string $municipality, int $sort): TransitionClass

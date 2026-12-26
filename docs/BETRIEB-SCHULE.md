@@ -278,7 +278,9 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    erscheint der Link im Leitfaden für Lehrpersonen; leer = ohne Link.
 4. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
 5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03., und Ferien der Schule). Die Vorgaben
-   stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne.
+   stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
+   dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter
+   «Terminplan».
 6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
    die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die
    Server-Einstellung gilt nur als Rückfall. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und

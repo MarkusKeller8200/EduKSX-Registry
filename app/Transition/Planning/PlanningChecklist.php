@@ -159,7 +159,8 @@ final class PlanningChecklist
     /** @return array{array<string, string|null>, list<string>, bool} */
     private static function schedule(TransitionRound $round): array
     {
-        $dates = [];
+        // das Schuljahr gehört dazu: Die Termine gelten für diesen Jahrgang
+        $dates = ['school_year_start' => (string) $round->school_year_start];
         $missing = [];
         foreach ([...RoundSchedule::FIELDS, ...RoundSchedule::DEADLINES] as $field => $label) {
             $value = $round->getAttribute($field);

@@ -95,8 +95,11 @@ final class AccountDeletion
         DB::table('settings')->where('updated_by_id', $user->id)->update(['updated_by_id' => null]);
         // verantwortliche Person einer Einschulung (#571): Funktion und Telefon gehören zu ihr
         foreach (['administration', 'technology'] as $role) {
-            DB::table('transition_rounds')->where($role.'_contact_id', $user->id)
-                ->update([$role.'_contact_id' => null, $role.'_contact_function' => null, $role.'_contact_phone' => null]);
+            $rounds = DB::table('transition_rounds')->where($role.'_contact_id', $user->id);
+            // auch der Prüfwert über Name, E-Mail, Funktion und Telefon bleibt nicht stehen
+            DB::table('transition_planning_confirmations')->where('point', $role.'_contact')
+                ->whereIn('transition_round_id', (clone $rounds)->select('id'))->update(['fingerprint' => str_repeat('0', 64)]);
+            $rounds->update([$role.'_contact_id' => null, $role.'_contact_function' => null, $role.'_contact_phone' => null]);
         }
         foreach (['created_by_id', 'updated_by_id'] as $column) {
             DB::table('mail_connections')->where($column, $user->id)->update([$column => null]);

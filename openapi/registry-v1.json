@@ -195,7 +195,7 @@
                     "Einschulungen"
                 ],
                 "summary": "Einschulung bearbeiten",
-                "description": "Ändert Fristen, Namen und Status. Optimistische Sperre über `lock_version` (409 bei veralteter Version). Eröffnen (`draft` zu `open`), Abschliessen (`closed`) und Wiederöffnen verlangen zusätzlich `transition_rounds.open_close`. Eröffnen verlangt ausserdem, dass die fünf Punkte der Planung bestätigt sind (422, #571).",
+                "description": "Ändert Fristen, Namen und Status. Optimistische Sperre über `lock_version` (409 bei veralteter Version). Eröffnen (`draft` zu `open`), Abschliessen (`closed`) und Wiederöffnen verlangen zusätzlich `transition_rounds.open_close`. Eröffnen verlangt ausserdem, dass die fünf Punkte der Planung bestätigt sind (422, #571); eine vorbereitete Einschulung lässt sich nicht abschliessen (422).",
                 "security": [
                     {
                         "oidc": []

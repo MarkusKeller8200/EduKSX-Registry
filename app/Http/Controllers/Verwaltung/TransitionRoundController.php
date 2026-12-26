@@ -244,6 +244,10 @@ class TransitionRoundController extends Controller
         if ($round->isClosed()) {
             throw ValidationException::withMessages(['close' => 'Die Einschulung ist bereits abgeschlossen.']);
         }
+        // sonst führte «Wieder öffnen» an der Planung (#571) und an der Freigabe für EduKSX-Ident vorbei
+        if ($round->status === RoundStatus::Draft) {
+            throw ValidationException::withMessages(['close' => 'Eine vorbereitete Einschulung lässt sich nicht abschliessen. Bitte zuerst eröffnen.']);
+        }
         $request->validate([
             'confirm' => ['accepted'],
             'lock_version' => ['required', 'integer'],
@@ -317,12 +321,13 @@ class TransitionRoundController extends Controller
         $contacts = [];
         foreach (PlanningChecklist::CONTACTS as $point => $role) {
             $contact = PlanningChecklist::contact($round, $role);
+            // Konto weg oder gesperrt: auch Funktion und Telefon nicht mehr ausgeben, sie gehören zur Person
             $contacts[$point] = [
                 'contact_id' => $contact?->id,
                 'name' => $contact?->name,
                 'email' => $contact?->email,
-                'function' => $round->getAttribute($role.'_contact_function'),
-                'phone' => $round->getAttribute($role.'_contact_phone'),
+                'function' => $contact === null ? null : $round->getAttribute($role.'_contact_function'),
+                'phone' => $contact === null ? null : $round->getAttribute($role.'_contact_phone'),
             ];
         }
         $candidates = $editable ? PlanningChecklist::candidates()->get() : collect();

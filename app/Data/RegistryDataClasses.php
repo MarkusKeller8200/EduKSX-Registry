@@ -283,7 +283,7 @@ final class RegistryDataClasses
                 'point' => self::I,
                 'confirmed_by_id' => self::I,
                 'confirmed_at' => self::I,
-                'fingerprint' => self::I,
+                'fingerprint' => self::P,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,

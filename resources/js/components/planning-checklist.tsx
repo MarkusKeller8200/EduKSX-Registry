@@ -382,9 +382,18 @@ export function PlanningChecklist({
                         <NativeSelect
                             placeholder="Bitte wählen"
                             value={contact.data.contact_id}
-                            onChange={(e) =>
-                                contact.setData('contact_id', e.target.value)
-                            }
+                            onChange={(e) => {
+                                // Funktion und Telefon gehören zur Person
+                                const stored = storedContact();
+                                const same =
+                                    e.target.value === stored.contact_id;
+                                contact.setData({
+                                    ...contact.data,
+                                    contact_id: e.target.value,
+                                    function: same ? stored.function : '',
+                                    phone: same ? stored.phone : '',
+                                });
+                            }}
                         >
                             {(planning.candidates ?? []).map((option) => (
                                 <option key={option.value} value={option.value}>

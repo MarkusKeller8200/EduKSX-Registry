@@ -69,7 +69,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $technology_contact_id verantwortliche Person Technik (#571)
  * @property string|null $technology_contact_function
  * @property string|null $technology_contact_phone
- * @property Carbon|null $mail_test_simulated_at simulierte Testmail, zählt nur im Testmodus und in der Demo (#571)
+ * @property Carbon|null $mail_test_simulated_at simulierte Testmail, zählt nur bei local, staging, testing und in der Demo (#571)
  * @property Carbon|null $career_transferred_at erste Übernahme in die Schullaufbahn (#81)
  * @property Carbon|null $placement_completed_at Abschlussvermerk der Klasseneinteilung (#31, F8)
  * @property string|null $placement_completed_by_id

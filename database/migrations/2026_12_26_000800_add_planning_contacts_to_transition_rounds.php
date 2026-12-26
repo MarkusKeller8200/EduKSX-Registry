@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 /*
 | Verantwortliche Personen einer Einschulung (#571): Verweis auf ein Konto der Verwaltung Sek, dazu freiwillig Funktion
 | und geschäftliches Telefon (Kontakt in Briefen, #579). Name und E-Mail bleiben beim Konto. mail_test_simulated_at:
-| simulierte Testmail, zählt nur im Testmodus und in der Demo. Additiv und nullable.
+| simulierte Testmail, zählt nur bei APP_ENV local, staging, testing und in der Demo, in production nie. Additiv und nullable.
 */
 return new class extends Migration
 {

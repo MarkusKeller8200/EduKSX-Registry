@@ -23,7 +23,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Planung bestätigen vor dem Eröffnen (#571):** Auf der Einschulung steht zuoberst eine Liste mit fünf Punkten: Terminplan, Modell der
   Sekundarstufe (solange vorbereitet, dort änderbar), verantwortliche Person Administration und Technik (mit freiwilliger Funktion und
   geschäftlichem Telefon) und Mailserver. «Einschulung eröffnen» geht erst, wenn alle fünf bestätigt sind; jede spätere Änderung an den
-  bestätigten Angaben öffnet den Punkt wieder. Bereits eröffnete Einschulungen laufen unverändert weiter. Zwei Migrationen beim Update.
+  bestätigten Angaben öffnet den Punkt wieder. Bereits eröffnete Einschulungen laufen unverändert weiter. Eine vorbereitete Einschulung lässt sich nicht mehr abschliessen. Zwei Migrationen beim Update.
   **Vor dem ersten Eröffnen in Produktion:** eine Standard-Mail-Verbindung mit Testmail; mit fest über die Server-Einstellung
   vorgegebenem Versand (`EDUKSX_MAIL_ENVIRONMENT=true`) lässt sich der Punkt «Mailserver» nicht bestätigen. In den Umgebungen `local`,
   `staging` und `testing` und in der Demo genügt «Testmail simulieren».

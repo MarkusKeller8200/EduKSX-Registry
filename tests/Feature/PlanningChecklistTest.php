@@ -123,6 +123,10 @@ final class PlanningChecklistTest extends TestCase
         $this->assertSame(PlanningChecklist::CONFIRMED, $this->state('schedule'));
         $this->round->forceFill(['links_valid_until_on' => '2027-07-01'])->save();
         $this->assertSame(PlanningChecklist::CHANGED, $this->state('schedule'));
+        // Wechsel des Schuljahres bei gleichen Terminen
+        $this->confirmAs($person, 'schedule');
+        $this->round->forceFill(['school_year_start' => 2028])->save();
+        $this->assertSame(PlanningChecklist::CHANGED, $this->state('schedule'));
         $this->round->forceFill(['effective_on' => null])->save();
         $this->assertSame(['Wirksam ab'], PlanningChecklist::evaluate($this->round)['schedule']['missing']);
 
@@ -171,6 +175,50 @@ final class PlanningChecklistTest extends TestCase
         $this->assertNull($row->technology_contact_function);
         $this->assertNull($row->technology_contact_phone);
         $this->assertSame(0, PlanningConfirmation::query()->whereNotNull('confirmed_by_id')->count());
+    }
+
+    public function test_vorbereitet_laesst_sich_nicht_abschliessen_und_so_nicht_ohne_planung_oeffnen(): void
+    {
+        $this->signIn('admin');
+        $this->post($this->url('/abschliessen'), ['confirm' => true, 'lock_version' => $this->round->lock_version])
+            ->assertSessionHasErrors(['close' => 'Eine vorbereitete Einschulung lässt sich nicht abschliessen. Bitte zuerst eröffnen.']);
+        $this->assertSame(RoundStatus::Draft, $this->round->refresh()->status);
+        $this->post($this->url('/wieder-oeffnen'), ['confirm' => true, 'reason' => 'correction', 'lock_version' => $this->round->lock_version])
+            ->assertSessionHasErrors('reopen');
+        $this->assertSame(RoundStatus::Draft, $this->round->refresh()->status);
+    }
+
+    public function test_funktion_und_telefon_gehen_nicht_auf_eine_andere_person_ueber(): void
+    {
+        $this->signIn('editor');
+        $first = User::factory()->role('secretariat')->create();
+        $second = User::factory()->role('admin')->create();
+        $url = $this->url('/planung/administration_contact/person');
+        $this->put($url, ['contact_id' => $first->id, 'function' => 'Schulverwaltung', 'phone' => '044 000 00 00', 'lock_version' => $this->round->lock_version])->assertSessionHasNoErrors();
+        $this->put($url, ['contact_id' => $second->id, 'lock_version' => $this->round->refresh()->lock_version])->assertSessionHasNoErrors();
+        $this->round->refresh();
+        $this->assertSame($second->id, $this->round->administration_contact_id);
+        $this->assertNull($this->round->administration_contact_function);
+        $this->assertNull($this->round->administration_contact_phone);
+    }
+
+    public function test_gesperrtes_konto_gibt_funktion_und_telefon_nicht_mehr_aus_und_loeschen_laesst_nichts_stehen(): void
+    {
+        $person = $this->confirmPlanning($this->round);
+        $this->round->forceFill(['administration_contact_function' => 'Schulverwaltung', 'administration_contact_phone' => '044 000 00 00'])->save();
+        $this->confirmAs($person, 'administration_contact');
+        $person->forceFill(['disabled_at' => now()])->save();
+
+        $this->signIn('editor');
+        $response = $this->get($this->url())->assertOk();
+        $props = (string) json_encode($response->viewData('page')['props']['planning']['contacts'], JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('044 000 00 00', $props);
+        $this->assertStringNotContainsString('Schulverwaltung', $props);
+
+        $this->assertTrue(AccountDeletion::delete($person->refresh(), 'account.deleted'));
+        $this->assertSame(['0'], PlanningConfirmation::query()->whereIn('point', array_keys(PlanningChecklist::CONTACTS))->get()
+            ->map(fn (PlanningConfirmation $c): string => count_chars($c->fingerprint, 3))->unique()->values()->all());
+        $this->assertSame(PlanningChecklist::OPEN, $this->state('administration_contact'));
     }
 
     public function test_person_waehlen_nur_aus_aktiven_konten_der_verwaltung_sek(): void

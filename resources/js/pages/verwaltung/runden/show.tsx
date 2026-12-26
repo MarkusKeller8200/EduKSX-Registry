@@ -265,7 +265,7 @@ export default function RoundShow({
                                 Wieder öffnen …
                             </Button>
                         ) : null}
-                        {canOpenClose && !closed ? (
+                        {canOpenClose && !closed && !draft ? (
                             <Button
                                 variant="destructive"
                                 onClick={() => setClosing(true)}

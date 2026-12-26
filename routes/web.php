@@ -88,6 +88,7 @@ use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundDataDeletionController;
 use App\Http\Controllers\Verwaltung\RoundExportController;
+use App\Http\Controllers\Verwaltung\RoundPlanningController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\ScheduleController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
@@ -113,6 +114,7 @@ use App\Support\Features;
 use App\Support\HomeRoute;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Info\SignatureInfo;
+use App\Transition\Planning\PlanningChecklist;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
@@ -404,6 +406,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Eröffnen und Wiederöffnen (#510): eigene Aktionen mit Bestätigung und Protokoll
         Route::post('/einschulungen/{round}/eroeffnen', [TransitionRoundController::class, 'open'])->middleware('can:transition_rounds.open_close')->name('runden.open');
         Route::post('/einschulungen/{round}/wieder-oeffnen', [TransitionRoundController::class, 'reopen'])->middleware('can:transition_rounds.open_close')->name('runden.reopen');
+        // Planung erfassen und bestätigen (#571); Eröffnen prüft die Bestätigungen
+        Route::middleware('can:transition_rounds.write')->prefix('einschulungen/{round}/planung')->name('runden.planning.')->group(function (): void {
+            Route::post('/{point}/bestaetigen', [RoundPlanningController::class, 'confirm'])->whereIn('point', array_keys(PlanningChecklist::POINTS))->name('confirm');
+            Route::put('/{point}/person', [RoundPlanningController::class, 'contact'])->whereIn('point', array_keys(PlanningChecklist::CONTACTS))->name('contact');
+            Route::put('/modell', [RoundPlanningController::class, 'model'])->name('model');
+            Route::post('/testmail-simulieren', [RoundPlanningController::class, 'simulateMail'])->name('mail');
+        });
         // Abschluss der Einschulung (H2, #21): alle Links ungültig, danach nur lesen
         Route::post('/einschulungen/{round}/stand-bestaetigen', [TransitionRoundController::class, 'confirmRestored'])->middleware('can:transition_rounds.open_close')->name('runden.confirm-restored');
         Route::post('/einschulungen/{round}/abschliessen', [TransitionRoundController::class, 'close'])->middleware('can:transition_rounds.open_close')->name('runden.close');

@@ -17,9 +17,12 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
+use App\Transition\Planning\PlanningChecklist;
 use App\Transition\RoundStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -155,8 +158,28 @@ final class DemoData
         }
 
         TestMode::personas();
+        $this->planning($round);
 
         return $round;
+    }
+
+    /** Die eröffnete Demo-Einschulung hat eine bestätigte Planung (#571), soweit das ohne Testmail geht. */
+    private function planning(TransitionRound $round): void
+    {
+        $persona = User::query()->where('email', 'test.admin@'.TestMode::PERSONA_DOMAIN)->first();
+        if ($persona === null) {
+            return;
+        }
+        // nur fehlende Termine: die auf «heute» bezogenen Daten der Demo bleiben
+        $dates = array_filter(RegistrySettings::roundDefaults($round->school_year_start), fn (string $field): bool => $round->getAttribute($field) === null, ARRAY_FILTER_USE_KEY);
+        $round->forceFill($dates + [
+            'administration_contact_id' => $persona->id, 'technology_contact_id' => $persona->id, 'mail_test_simulated_at' => Carbon::now(),
+        ])->save();
+        foreach (PlanningChecklist::evaluate($round) as $point) {
+            if ($point['missing'] === []) {
+                PlanningChecklist::confirm($round, $point['key'], $persona, (string) $point['fingerprint']);
+            }
+        }
     }
 
     /** @return array<string, list<SendingSchool>> */

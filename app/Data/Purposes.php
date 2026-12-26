@@ -116,6 +116,12 @@ final class Purposes
                 'proposal' => true,
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
+            'transition_statistics' => [
+                'purpose' => 'Statistik je Schuljahr nach der Löschung der Kinder (#615, Auflage 1629): nur Anzahlen, keine Namen, kein Verweis auf ein Kind',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'unbefristet, keine Personendaten; Anzeige mit Kleinzahlregel (Entscheid 26.12.2026)',
+                'proposal' => false,
+            ],
             'sending_school_heads' => [
                 'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang, heute kein Versand)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN)',

@@ -372,12 +372,15 @@ return [
         'appeal_period_days' => 30,
         'failed_jobs_days' => 30,
         // #257 (Story 22-9, A7): Zugangslinks nach Ablauf bzw. Widerruf, Klassenlehrpersonen und Import-Läufe nach dem
-        // Stichtag, Primar-Konten sperren nach dem Stichtag der neuesten Einschulung bzw. löschen nach der letzten
-        // Anmeldung, Nutzlast nicht ausgeführter Aufträge der Warteschlange nach Fälligkeit (Auflagen 960–966)
+        // Stichtag, Nutzlast nicht ausgeführter Aufträge der Warteschlange nach Fälligkeit (Auflagen 960–966)
         'access_link_days_after_end' => 30,
         'teachers_months_after_cutoff' => 3,
         'import_run_days_after_cutoff' => 30,
-        'primary_lock_months_after_cutoff' => 3,
+        // Zugänge der Primarschulen (Entscheid 26.12.2026, 1630): Ende nach dem Stichtag, Ankündigung so viele Tage davor,
+        // ausgesetzter Zugang der Schulgemeinde so viele Monate wieder nutzbar, unbenutzte Konten nach der letzten Anmeldung
+        'primary_end_months_after_cutoff' => 3,
+        'primary_notice_days' => 30,
+        'primary_paused_months' => 12,
         'primary_delete_months_after_login' => 12,
         // #432 O2: ungenutzte Konten der Verwaltung Sek sperren (Auflage 1314). Die Frist steht auch in der Mailvorlage «konto-mitteilung».
         'staff_lock_months_after_login' => 12,
@@ -401,6 +404,7 @@ return [
             'second_talk_teachers' => ['active' => true],
             'import_runs' => ['active' => true],
             'primary_accounts' => ['active' => true],
+            'primary_notice' => ['active' => true],
             'primary_lock' => ['active' => true],
             'staff_lock' => ['active' => true],
             'queue' => ['active' => true],

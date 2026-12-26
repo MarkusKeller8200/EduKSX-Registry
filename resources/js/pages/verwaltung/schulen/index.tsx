@@ -38,7 +38,13 @@ import { hasChanges } from '@/lib/form-changes';
 type Account = {
     id: string;
     name: string;
-    status: 'active' | 'invited' | 'unconfirmed' | 'disabled' | 'pending';
+    status:
+        | 'active'
+        | 'invited'
+        | 'unconfirmed'
+        | 'disabled'
+        | 'paused'
+        | 'pending';
     admin: boolean;
     /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
     dormant: boolean;
@@ -75,6 +81,7 @@ const STATUS: Record<Account['status'], string> = {
     invited: 'eingeladen, noch nicht angemeldet',
     unconfirmed: 'E-Mail noch nicht bestätigt',
     disabled: 'gesperrt',
+    paused: 'ausgesetzt, öffnet mit der nächsten Einladung',
     pending: 'wartet auf Bestätigung',
 };
 
@@ -508,6 +515,8 @@ export default function PrimaryOffices({
                                                                         </>
                                                                     ) : a.status !==
                                                                           'disabled' &&
+                                                                      a.status !==
+                                                                          'paused' &&
                                                                       !assignmentsOnly ? (
                                                                         <>
                                                                             {a.dormant ? (

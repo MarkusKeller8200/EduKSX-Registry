@@ -126,16 +126,23 @@ final class RetentionCatalog
             'primary_accounts' => [
                 'label' => 'Konten der Primar-Verwaltung löschen',
                 'tables' => ['users', 'primary_office_profiles'],
-                'retention' => '12 Monate nach der letzten Anmeldung',
-                'status' => 'vorschlag',
-                'source' => 'A7, Story 22-9, Auflagen 258, 961',
+                'retention' => 'persönliche Konten am angekündigten Ende (Stichtag + 3 Monate); ausgesetzter Zugang der Schulgemeinde 12 Monate nach dem Aussetzen; sonst 12 Monate nach der letzten Anmeldung',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflagen 961, 1630',
             ],
             'primary_lock' => [
-                'label' => 'Konten der Primar-Verwaltung sperren',
+                'label' => 'Zugänge der Schulgemeinden aussetzen',
+                'tables' => ['users', 'primary_office_profiles'],
+                'retention' => 'am angekündigten Ende (Stichtag + 3 Monate); Angaben zur Person, Passwort und zweiter Faktor sofort',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflagen 960, 1630',
+            ],
+            'primary_notice' => [
+                'label' => 'Ende der Zugänge der Primarschulen ankündigen',
                 'tables' => ['users'],
-                'retention' => 'Stichtag der neuesten Einschulung + 3 Monate, Konto 3 Monate unverändert',
-                'status' => 'vorschlag',
-                'source' => 'A7, Story 22-9, Auflagen 258, 960',
+                'retention' => 'Ankündigung per E-Mail 30 Tage vor dem Ende',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflage 1630',
             ],
             'staff_lock' => [
                 'label' => 'Ungenutzte Konten der Verwaltung Sek sperren',
@@ -193,15 +200,16 @@ final class RetentionCatalog
     }
 
     /**
-     * Kategorien ohne Einschulung (#257), nach den Einschulungen und vor der Historie: Löschen vor Sperren der Konten.
+     * Kategorien ohne Einschulung (#257), nach den Einschulungen und vor der Historie.
      *
      * @return list<OrganizationRetentionCategory>
      */
     public static function organizationCategories(): array
     {
         return [
-            new PrimaryAccountCategory(lock: false),
-            new PrimaryAccountCategory(lock: true),
+            new PrimaryAccountCategory('primary_accounts'),
+            new PrimaryAccountCategory('primary_lock'),
+            new PrimaryAccountCategory('primary_notice'),
             new UnusedStaffAccountCategory,
             new QueueCategory,
             new CareerCategory,

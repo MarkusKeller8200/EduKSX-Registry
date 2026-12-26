@@ -30,6 +30,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Offen für den Entscheid: Neubestätigung bei geänderter Adresse, Löschung nach 30 Tagen. Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46); eine Vereinbarung je Übertritt | Im Test |
 | Alle Übertrittsdaten 3 Monate nach Beginn des Sek-Schuljahrs löschen (#255, #611, Auflage 1628); Archivpflicht durch die zuständige Stelle bestätigen | Im Test |
+| Statistik je Schuljahr bleibt nach der Löschung, Zugänge der Primarschulen angekündigt beenden (#615, Auflagen 1629, 1630) | Im Test |
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |

@@ -58,6 +58,9 @@ final class RegistryDataClasses
                 // aus Ident entstanden, ohne eigenes Passwort; Grund einer Sperre durch die Registry (#432 C2)
                 'ident_only_at' => self::I,
                 'lock_reason' => self::I,
+                // angekündigtes Ende und Aussetzung eines Zugangs der Schulverwaltung Primar (1630)
+                'primary_access_ends_on' => self::I,
+                'primary_access_paused_at' => self::I,
                 'ident_rested_at' => self::I,
                 'ident_ended_at' => self::I,
                 'ident_login_due_on' => self::I,
@@ -320,6 +323,16 @@ final class RegistryDataClasses
                 'lock_version' => self::I,
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
+            // nur Zahlen (#615); kein Verweis auf ein Kind
+            'transition_statistics' => $standard + [
+                'transition_round_id' => self::I,
+                'metric' => self::I,
+                'value_key' => self::I,
+                'municipality_name' => self::I,
+                'school_name' => self::I,
+                'class_name' => self::I,
+                'students_count' => self::I,
+            ],
             'sending_school_heads' => $standard + [
                 'transition_round_id' => self::I,
                 'sending_school_id' => self::I,

@@ -155,6 +155,8 @@ final class AccountDisclosure
                 IdentReturn::REPLACED => 'durch ein neues Konto ersetzt',
                 default => 'von der Schule gesperrt oder nach einer Meldung aus EduKSX-Ident',
             },
+            'Zugang der Primarschule endet am' => self::date($user->primary_access_ends_on),
+            'Zugang ausgesetzt seit' => self::time($user->primary_access_paused_at),
             'Meldung aus EduKSX-Ident' => match ($user->ident_held) {
                 IdentHeld::DELETE => 'Konto gelöscht',
                 null => null,

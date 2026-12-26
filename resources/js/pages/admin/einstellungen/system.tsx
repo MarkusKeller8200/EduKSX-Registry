@@ -133,6 +133,13 @@ function CheckList({ checks }: { checks: StatusCheck[] }) {
     );
 }
 
+/** Kategorien des Lösch-Jobs, die nichts löschen */
+const NOT_DELETED: Record<string, string> = {
+    primary_notice: 'wird angekündigt',
+    primary_lock: 'wird ausgesetzt',
+    staff_lock: 'wird gesperrt',
+};
+
 /**
  * Administration › System (#63, KONZEPT-ADMIN AD11, AD13): Zustand, Warteschlange, Sicherungen nur als Liste (kein
  * Download, kein Wiederherstellen). Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation.
@@ -390,13 +397,11 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                                 </Badge>
                                             </>
                                         )}
-                                        {[
-                                            'primary_lock',
-                                            'staff_lock',
-                                        ].includes(row.category) ? (
+                                        {row.category in NOT_DELETED ? (
                                             <span className="block text-sm text-muted-foreground">
-                                                «Fällig jetzt» heisst: wird
-                                                gesperrt, nicht gelöscht.
+                                                «Fällig jetzt» heisst:{' '}
+                                                {NOT_DELETED[row.category]},
+                                                nicht gelöscht.
                                             </span>
                                         ) : null}
                                     </TableCell>

@@ -67,6 +67,8 @@ use LogicException;
  * @property Carbon|null $ident_ended_at letzte Meldung aus Ident zum Ende der Zugehörigkeit, solange das Konto deswegen gesperrt ist (#432, 1462)
  * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
+ * @property Carbon|null $primary_access_ends_on angekündigtes Ende eines Zugangs der Schulverwaltung Primar (1630)
+ * @property Carbon|null $primary_access_paused_at Zugang der Schulgemeinde ausgesetzt; die nächste Einladung öffnet ihn wieder
  * @property Carbon|null $ident_hold_only_on seither nur Anmeldungen mit einer Funktion für den Halt (#508)
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
  * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)
@@ -191,6 +193,8 @@ class User extends Authenticatable
             'ident_ended_at' => 'datetime',
             'ident_login_due_on' => 'date',
             'ident_hold_only_on' => 'date',
+            'primary_access_ends_on' => 'date',
+            'primary_access_paused_at' => 'datetime',
             'ident_reopened_count' => 'integer',
             'ident_last_reopening' => 'boolean',
             'ident_reviewed_reopening' => 'boolean',

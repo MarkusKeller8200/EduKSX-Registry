@@ -3,8 +3,8 @@
 namespace App\Retention\Categories;
 
 use App\Access\AccountDeletion;
-use App\Access\AccountLog;
 use App\Access\AccountRights;
+use App\Access\PrimaryAccessEnd;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\OrganizationRetentionCategory;
@@ -17,55 +17,54 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Konten der Primar-Verwaltung (primary_office, primary_office_admin; Story 22-9, A7, Auflagen 258, 960, 961), zwei
- * Kategorien in einer Klasse:
+ * Zugänge der Primarschulen (primary_office, primary_office_admin; Entscheid 26.12.2026, Auflagen 960, 961, 1630), drei
+ * Kategorien in einer Klasse; Regeln in {@see PrimaryAccessEnd}:
  *
- * - «primary_lock» sperren (disabled_at): 3 Monate nach dem Stichtag der neuesten Einschulung der Schule (nicht im
- *   Papierkorb), sofern das Konto seit 3 Monaten unverändert ist (letzte Anmeldung, Anlage, Änderung, z. B. Entsperren
- *   durch die Sek). Sitzungen werden beendet. Ohne Einschulung wird nichts gesperrt.
- * - «primary_accounts» löschen: 12 Monate nach der letzten Anmeldung (ohne Anmeldung: nach der Anlage), gesperrt oder
- *   nicht. Profil und Rollenanträge gehen über den Fremdschlüssel mit, Verweise auf das Konto werden leer (SET NULL);
- *   der Bezug in Historie und Sicherheitsprotokoll wird entfernt (AccountDeletion). Zurückgestellt («andere Frist», Auflage
- *   962), solange ein offener Lieferauftrag (nicht geliefert, Stichtag der Einschulung nicht erreicht) das Konto
- *   einlädt.
+ * - «primary_notice» ankündigen: 30 Tage vor dem Ende (Stichtag + 3 Monate) per E-Mail. Ohne Ankündigung endet kein Zugang;
+ *   kommt sie später, verschiebt sich das Ende.
+ * - «primary_lock» aussetzen: Zugang der Schulgemeinde am angekündigten Tag, Sitzungen beendet.
+ * - «primary_accounts» löschen: persönliche Konten am angekündigten Tag, ausgesetzte Zugänge nach 12 Monaten, alle übrigen
+ *   12 Monate nach der letzten Anmeldung (ohne Anmeldung: nach der Anlage). Profil und Rollenanträge gehen über den
+ *   Fremdschlüssel mit, Verweise auf das Konto werden leer (SET NULL); der Bezug in Historie und Sicherheitsprotokoll wird
+ *   entfernt (AccountDeletion). Zurückgestellt («andere Frist», Auflage 962), solange ein offener Lieferauftrag das Konto einlädt.
  *
- * Nie: Testpersonen und geschützte Konten (Auflage 85). Nachweis je Konto ohne Name (account.disabled mit Konto-ID,
- * primary_staff.expired nur mit Pseudonym, via «retention»), dazu die Zahlen in retention.deleted.
+ * Nie: Testpersonen und geschützte Konten (Auflage 85). Nachweis je Konto ohne Name, dazu die Zahlen in retention.deleted.
  */
 final class PrimaryAccountCategory implements OrganizationRetentionCategory
 {
-    public function __construct(private readonly bool $lock) {}
+    /** @param  'primary_notice'|'primary_lock'|'primary_accounts'  $key */
+    public function __construct(private readonly string $key) {}
 
     public function key(): string
     {
-        return $this->lock ? 'primary_lock' : 'primary_accounts';
+        return $this->key;
     }
 
     public function process(CarbonImmutable $asOf, bool $apply): RetentionCount
     {
         $count = new RetentionCount;
-        $query = $this->candidates($asOf);
-        if ($query === null) {
+        $round = $this->key === 'primary_notice' ? PrimaryAccessEnd::endingRound($asOf) : null;
+        if ($this->key === 'primary_notice' && $round === null) {
             return $count;
         }
-        foreach ($query->orderBy('id')->pluck('id') as $id) {
+        foreach ($this->candidates($asOf, $round)->orderBy('id')->pluck('id') as $id) {
             if (! $apply) {
-                $user = $this->candidates($asOf)?->whereKey($id)->first();
-                if ($user instanceof User && ! self::shielded($user, $asOf)) {
+                $user = $this->candidates($asOf, $round)->whereKey($id)->first();
+                if ($user instanceof User && $this->applies($user, $asOf)) {
                     $count->tally($this->hold($user, $asOf));
                 }
 
                 continue;
             }
             try {
-                $reason = DB::transaction(function () use ($id, $asOf): ?string {
-                    $user = $this->candidates($asOf)?->whereKey($id)->lockForUpdate()->first();
-                    if (! $user instanceof User || self::shielded($user, $asOf)) {
+                $reason = DB::transaction(function () use ($id, $asOf, $round): ?string {
+                    $user = $this->candidates($asOf, $round)->whereKey($id)->lockForUpdate()->first();
+                    if (! $user instanceof User || ! $this->applies($user, $asOf)) {
                         return 'gone';
                     }
                     $reason = $this->hold($user, $asOf);
                     if ($reason === null) {
-                        $this->lock ? $this->disable($user) : $this->erase($user);
+                        $this->end($user, $asOf, $round);
                     }
 
                     return $reason;
@@ -82,43 +81,53 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         return $count;
     }
 
-    /** @return Builder<User>|null */
-    private function candidates(CarbonImmutable $asOf): ?Builder
+    /** @return Builder<User> */
+    private function candidates(CarbonImmutable $asOf, ?TransitionRound $round): Builder
     {
         // ausdrücklich nur die eigene Schule, nicht nur über den globalen Scope
         $query = AccountRights::primaryOffices()->where('organization_id', Organization::id())
             ->where('is_test_persona', false)
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf));
-        if (! $this->lock) {
-            $before = $asOf->subMonths(RetentionDates::int('primary_delete_months_after_login', 12));
-
-            return $query->where(fn (Builder $q) => $q->where('last_login_on', '<=', $before->toDateString())
-                ->orWhere(fn (Builder $n) => $n->whereNull('last_login_on')->where('created_at', '<=', $before)));
+        if ($round !== null) {
+            return $query->whereNull('primary_access_ends_on')->whereNull('primary_access_paused_at')
+                ->where('created_at', '<', RetentionDates::cutoff($round));
         }
-        $latest = TransitionRound::query()->where('organization_id', Organization::id())->orderByDesc('school_year_start')->first();
-        $months = RetentionDates::int('primary_lock_months_after_cutoff', 3);
-        if ($latest === null || $asOf->lt(RetentionDates::cutoff($latest)->addMonths($months))) {
-            return null;
+        // «< morgen» statt «<= heute»: SQLite speichert das Datum mit Uhrzeit
+        $ended = fn (Builder $q) => $q->whereNull('primary_access_paused_at')->where('primary_access_ends_on', '<', $asOf->addDay()->toDateString());
+        if ($this->key === 'primary_lock') {
+            return $query->where($ended);
         }
-        $before = $asOf->subMonths($months);
+        $before = $asOf->subMonths(RetentionDates::int('primary_delete_months_after_login', 12));
+        $paused = $asOf->subMonths(RetentionDates::int('primary_paused_months', 12));
 
-        return $query->whereNull('disabled_at')->where('created_at', '<=', $before)->where('updated_at', '<=', $before)
-            ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()));
+        return $query->where(fn (Builder $q) => $q->where($ended)
+            ->orWhere('primary_access_paused_at', '<=', $paused)
+            ->orWhere(fn (Builder $unused) => $unused->whereNull('primary_access_paused_at')->whereNull('primary_access_ends_on')
+                ->where(fn (Builder $n) => $n->where('last_login_on', '<=', $before->toDateString())
+                    ->orWhere(fn (Builder $m) => $m->whereNull('last_login_on')->where('created_at', '<=', $before)))));
     }
 
     /**
      * Geschützt wie User::isProtectedAccount, aber zum Zeitpunkt $asOf statt jetzt: Vorschau und Lauf entscheiden
-     * gleich (Auflage 85).
+     * gleich (Auflage 85). Dazu, was sich nicht abfragen lässt: Zugang der Schulgemeinde oder persönliches Konto.
      */
-    private static function shielded(User $user, CarbonImmutable $asOf): bool
+    private function applies(User $user, CarbonImmutable $asOf): bool
     {
-        return AccountRights::isElevated($user)
-            || ($user->protected_until !== null && $user->protected_until->gt($asOf));
+        if (AccountRights::isElevated($user) || ($user->protected_until !== null && $user->protected_until->gt($asOf))) {
+            return false;
+        }
+        $running = $user->primary_access_ends_on !== null && $user->primary_access_paused_at === null;
+
+        return match ($this->key) {
+            'primary_notice' => ! PrimaryAccessEnd::invitedForNewer($user, $asOf),
+            'primary_lock' => PrimaryAccessEnd::isMunicipalityAccess($user),
+            default => ! $running || ! PrimaryAccessEnd::isMunicipalityAccess($user),
+        };
     }
 
     private function hold(User $user, CarbonImmutable $asOf): ?string
     {
-        if ($this->lock) {
+        if ($this->key !== 'primary_accounts') {
             return null;
         }
         $invitations = DB::table('municipality_deliveries')->where('organization_id', Organization::id())
@@ -132,23 +141,16 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         return null;
     }
 
-    private function disable(User $user): void
+    private function end(User $user, CarbonImmutable $asOf, ?TransitionRound $round): void
     {
-        $user->forceFill(['disabled_at' => now()])->save();
-        self::endSessions($user);
-        AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention']);
-    }
+        if ($round !== null) {
+            PrimaryAccessEnd::announce($user, $round, $asOf);
 
-    private function erase(User $user): void
-    {
-        self::endSessions($user);
-        AccountDeletion::delete($user, 'primary_staff.expired', ['via' => 'retention']);
-    }
-
-    private static function endSessions(User $user): void
-    {
+            return;
+        }
         if (config('session.driver') === 'database') {
             DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
         }
+        $this->key === 'primary_lock' ? PrimaryAccessEnd::pause($user) : AccountDeletion::delete($user, 'primary_staff.expired', ['via' => 'retention']);
     }
 }

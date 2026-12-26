@@ -50,7 +50,7 @@ class PrimaryOfficeController extends Controller
         // eine Abfrage für alle Konten, nur die nötigen Spalten
         $accounts = AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->with('primaryProfile')
-            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on', 'email_unconfirmed_since'])
+            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'primary_access_paused_at', 'last_login_on', 'email_unconfirmed_since'])
             ->groupBy('sending_municipality_id');
 
         // aktive zuerst (Reihenfolge, Name), archivierte am Schluss
@@ -87,7 +87,7 @@ class PrimaryOfficeController extends Controller
                     'invite_domain' => AccountAdministration::primaryDomain($municipality),
                     'accounts' => $list,
                     'open' => $municipality->archived_at === null
-                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending', 'unconfirmed'], true)),
+                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'paused', 'pending', 'unconfirmed'], true)),
                     // Einladung macht die Person zum Admin, solange die Gemeinde keinen aktiven Admin hat (#159)
                     'will_be_admin' => ! RoleModel::active() && ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited'], true)),
                     'invited_on' => $delivery instanceof MunicipalityDelivery && $delivery->ended_at === null ? $delivery->invited_at->toDateString() : null,

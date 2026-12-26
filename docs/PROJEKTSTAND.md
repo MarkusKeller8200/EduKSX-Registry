@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Statistik je Schuljahr bleibt nach der Löschung der Kinder; Zugänge der Primarschulen enden angekündigt, persönliche Konten werden gelöscht, der Zugang der Schulgemeinde lässt sich 12 Monate lang wieder öffnen (#615, U78, U79, Auflagen 1629, 1630). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-26: Schulhäuser mit Anschrift, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48, Auflagen 1592–1596). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-26: Benutzer direkt anlegen mit Startpasswort, Konto erst nach Bestätigung der E-Mail-Adresse aktiv (#593, AD47, Auflagen 1640–1648). Eine Migration, Manifest unverändert. Status: Im Test.

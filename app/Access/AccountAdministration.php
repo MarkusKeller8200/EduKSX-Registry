@@ -119,9 +119,14 @@ final class AccountAdministration
             if (PrimaryStaff::isPending($existing)) {
                 $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Schulgemeinde bestätigen.');
             }
+            if ($existing->primary_access_paused_at !== null) {
+                PrimaryAccessEnd::reopen($existing, $actor, $name);
+            }
             if (! $existing->isActive()) {
                 $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
             }
+            // für einen neuen Übertritt eingeladen: Eine Ankündigung zum bisherigen gilt nicht mehr
+            $existing->forceFill(['primary_access_ends_on' => null])->save();
 
             return [$existing, false];
         }
@@ -136,6 +141,9 @@ final class AccountAdministration
     public function createPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, #[\SensitiveParameter] string $initialPassword): User
     {
         $email = $this->primaryOfficeEmail($actor, $municipality, $email);
+        if (User::query()->whereRaw('lower(email) = ?', [$email])->whereNotNull('primary_access_paused_at')->exists()) {
+            $this->deny('email', 'Der Zugang mit dieser Adresse ist ausgesetzt. Die Einladung zum Lieferauftrag öffnet ihn wieder.');
+        }
         if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
             $this->deny('email', 'Für diese E-Mail-Adresse besteht schon ein Konto.');
         }
@@ -435,6 +443,9 @@ final class AccountAdministration
         // wartet auf Bestätigung (#159 Teil A): entsperren nur über «Bestätigen» auf Schulgemeinde
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulgemeinde).');
+        }
+        if ($target->primary_access_paused_at !== null) {
+            $this->deny('account', 'Der Zugang ist nach dem Übertritt ausgesetzt. Die Einladung zum nächsten Lieferauftrag öffnet ihn wieder.');
         }
         if ($target->lock_reason === IdentReturn::REPLACED) {
             $this->deny('account', self::REPLACED);

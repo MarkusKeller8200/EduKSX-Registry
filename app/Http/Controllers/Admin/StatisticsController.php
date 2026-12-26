@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Statistics\RoundStatistics;
 use App\Statistics\SmallCounts;
+use App\Statistics\StatisticsArchive;
 use App\Transition\CurrentRound;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,7 +52,12 @@ class StatisticsController extends Controller
                 'school_year_long' => $round->schoolYearLabel('lang'),
                 'status_label' => $round->statusLabel(),
             ] : null,
-            'statistics' => $round !== null ? RoundStatistics::for($round, $sensitive) : null,
+            'statistics' => match (true) {
+                $round === null => null,
+                // festgehalten, bevor die Kinder gelöscht wurden (#615)
+                StatisticsArchive::exists($round) => StatisticsArchive::for($round, $sensitive),
+                default => RoundStatistics::for($round, $sensitive),
+            },
             'sensitive' => $sensitive,
             'threshold' => SmallCounts::threshold(),
         ]);

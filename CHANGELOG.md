@@ -13,6 +13,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Rückseite bleibt beim 31. Oktober. Ein laufender Rekurs hält alles zurück ausser der Rückseite. **Vor dem Update:** Einschulungen, deren
   Schuljahr schon länger als 3 Monate läuft, werden in der nächsten Nacht gelöscht; vorher exportieren und die Vorschau unter Administration ›
   System ansehen. Keine Migration. Auflage 1628.
+- **Zugänge der Primarschulen enden nach dem Übertritt (#615):** Registry kündigt das Ende 30 Tage vorher per E-Mail an. 3 Monate nach Beginn des
+  Sek-Schuljahrs werden persönliche Konten gelöscht, der Zugang der Schulgemeinde (Konto mit ihrer Funktions-E-Mail) wird ausgesetzt. Die
+  nächste Einladung öffnet ihn wieder, längstens 12 Monate lang. Bisher wurden Konten nur ohne Ankündigung gesperrt. Auflage 1630.
 - **Keine festen Angaben der Sek Bülach mehr (#612):** Vorgaben der Schule sind erfunden («Sekundarschule Musterhausen», Musterweg 1,
   8888 Musterhausen; Telefon, E-Mail und Website leer). Die Vorlage des Übertrittsformulars enthält keine Anschrift, kein Logo und keinen
   Schulnamen mehr, der Download heisst `sek-formular`. Die Oberfläche nennt «Administration der Schule» statt «Fachstelle ICT». Demo, Testlisten
@@ -27,6 +30,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,
+  Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
+  sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration
+  (Tabelle `transition_statistics`, zwei Felder an `users`). Auflage 1629.
 - **HTML-Mails (#579):** Alle Mails aus Vorlagen gehen neu als Text und HTML mit dem Logo der Schule (eingebettet) oder ihrem Namen. In den
   Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
   die HTML-Fassung. Auflagen 1586–1588.

@@ -3,6 +3,7 @@
 namespace App\Retention;
 
 use App\Models\TransitionRound;
+use App\Statistics\StatisticsArchive;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -19,6 +20,9 @@ use Throwable;
  * Klassennamen der Fehler (nie Meldungen, Auflage 916), retention.run je Lauf mit Summen. Die Vorschau schreibt und
  * protokolliert nichts. Fehler einer ganzen Kategorie (z. B. in der Abfrage der Kandidaten) werden je Einschulung und
  * Kategorie abgefangen und gezählt; der Lauf geht weiter und endet mit Fehlercode.
+ *
+ * Bevor die ersten Angaben der Statistik gelöscht werden, hält der Lauf sie als Zahlen fest (StatisticsArchive, 1629).
+ * Scheitert das, läuft die Löschung trotzdem: Die Frist geht der Statistik vor; der Lauf endet mit Fehlercode.
  */
 final class RetentionRunner
 {
@@ -61,6 +65,16 @@ final class RetentionRunner
         $rows = [];
         $rounds = TransitionRound::query()->withTrashed()->orderBy('school_year_start')->orderBy('id')->get();
         foreach ($rounds as $round) {
+            if ($apply && ! $round->trashed() && $asOf->gte(StatisticsArchive::due($round))) {
+                $count = self::guarded(function () use ($round, $asOf): RetentionCount {
+                    StatisticsArchive::freeze($round, $asOf);
+
+                    return new RetentionCount;
+                });
+                if ($count->failed > 0) {
+                    $rows[] = ['round_id' => $round->id, 'round' => $round->name, 'category' => 'statistics', 'active' => true, 'count' => $count];
+                }
+            }
             foreach (RetentionCatalog::roundCategories() as $category) {
                 $active = RetentionCatalog::active($category->key());
                 $rows[] = [

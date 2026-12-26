@@ -207,18 +207,20 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   `docker compose exec app php artisan registry:loeschfristen --vorschau` – je Einschulung und Kategorie «fällig
   jetzt», «in 30 Tagen» (anderer Zeitraum mit `--tage=60`) und «zurückgestellt» (Rekurs, Signaturdienst,
   andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) stehen mit «–»
-  (in Administration › System: «keine (gilt für die Schule)»). Bei «Konten sperren» heisst «fällig jetzt»: wird
-  gesperrt, nicht gelöscht.
+  (in Administration › System: «keine (gilt für die Schule)»). Bei Zugängen und Konten heisst «fällig jetzt» je nach
+  Zeile: wird angekündigt, ausgesetzt oder gesperrt, nicht gelöscht.
 - **Alle Übertrittsdaten (Auflage 1628):** 3 Monate nach dem Stichtag (Vorgabe: 1. November) löscht der Job jedes Kind mit Formular,
   Zuteilungsentscheiden und Klasse. Er prüft nicht, ob die Daten in der Schulverwaltung sind. Bis Ende Oktober deshalb Export
   (Übertritt › Abschluss und Export) und Ablage der Entscheide im Schülerdossier abschliessen, Überweisungen und Rekurse erfassen (nur sie halten die Löschung
-  auf), benötigte Statistiken festhalten und die Vorschau ansehen.
-- **Primar-Konten (#257):** Der Job sperrt Konten der Primar-Verwaltung 3 Monate nach dem Stichtag der neuesten
-  Einschulung, wenn sie 3 Monate unverändert sind, und löscht sie 12 Monate nach der letzten Anmeldung. Wird eine
-  Gemeinde für die nächste Einschulung gebraucht, die Einschulung anlegen bzw. das Konto in der Benutzerverwaltung
-  entsperren; ein offener Lieferauftrag schützt das eingeladene Konto vor dem Löschen. Keine Mitteilung an die Person.
-  Das Löschen ist unumkehrbar; wie die übrigen Fristen ist es vorläufig aktiv (Vorschlag) und vor dem Echtbetrieb
-  ausdrücklich zu bestätigen (Auflage 961).
+  auf) und die Vorschau ansehen.
+- **Zugänge der Primarschulen (Auflage 1630):** 30 Tage vor dem Ende (Vorgabe: Anfang Oktober) kündigt der Job per E-Mail an,
+  dass der Zugang endet. Am 1. November löscht er die persönlichen Konten und setzt den Zugang der Schulgemeinde aus; das ist das
+  Konto mit ihrer Funktions-E-Mail. Die Einladung zum nächsten Lieferauftrag an diese Adresse öffnet ihn wieder, mit neuem Passwort
+  und neuem zweitem Faktor. Nach 12 Monaten ohne Einladung wird er gelöscht. Soll ein Zugang über das Schuljahr hinaus
+  bestehen, die Schulgemeinde deshalb an die Funktions-E-Mail einladen. Persönliche Konten für das nächste Schuljahr neu einladen.
+- **Statistik (Auflage 1629):** Am 31. Oktober, bevor die ersten Angaben gelöscht werden, hält der Job die Zahlen des Schuljahrs
+  fest. Sie stehen danach unter Überblick › Statistik und ändern sich nicht mehr. Resultate der Gymiprüfung und Zuteilungen bis dahin
+  erfassen. Meldet der Lauf «statistics» als Fehler, sofort nachsehen: Die Löschung läuft trotzdem.
 - **Ungenutzte Konten der Verwaltung Sek (#432):** Im neuen Rollenmodell sperrt der Job Konten nach 12 Monaten ohne
   Anmeldung, wenn sie weder mit EduKSX-Ident verknüpft sind noch eine wirksame Zuweisung haben. Die Person erhält eine
   Mitteilung. Wer ein Konto entsperrt, gibt ihm 30 Tage Zeit für die Anmeldung. Gelöscht wird nur nach Prüfung (#436).

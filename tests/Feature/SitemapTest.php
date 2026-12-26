@@ -48,6 +48,7 @@ final class SitemapTest extends TestCase
         '/notfall',   // nur für die zwei Notfallkonten, die sonst nichts erreichen (#432 R21)
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
+        '/schullogo',   // Bilddatei, keine Seite (#578)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung

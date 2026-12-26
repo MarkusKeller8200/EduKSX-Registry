@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
+  entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
+  der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
+  `gd`; neue Tabelle, Migration beim Update.
 - **Terminplan: Übertrittsgespräche, Entscheid bei Uneinigkeit, Umstufungstermin (#580):** Freiwillige Termine mit Vorgabe: Übertrittsgespräche
   03.03. bis 24.03. (ein Zeitraum, «bis» nicht vor «von»), Entscheid der Behörde bei Uneinigkeit bis 30.06. (nur Verwaltung Sek) und erster
   Umstufungstermin 01.12. Bestehende Einschulungen bleiben unverändert. Neue Spalten, Migration beim Update.

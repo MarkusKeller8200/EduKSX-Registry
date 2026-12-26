@@ -7,6 +7,7 @@ use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
+use App\Models\SchoolLogo;
 use App\Support\Appearance;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -75,8 +76,17 @@ class SettingsController extends Controller
             }
         }
 
+        $logo = SchoolLogo::current();
+
         return Inertia::render('admin/einstellungen/index', [
             'groups' => $result,
+            // Logo der Schule (#578), gezeigt in der Rubrik der Angaben der Schule
+            'logo' => [
+                'group' => RegistrySettings::GROUP_SCHOOL,
+                'url' => SchoolLogo::url(),
+                'width' => $logo?->width,
+                'height' => $logo?->height,
+            ],
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Transition\Overview;
 
+use App\Models\SchoolLogo;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
@@ -75,13 +76,13 @@ final class ScheduleView
     }
 
     /**
-     * Kopf des Druckblatts der Terminliste (#574).
+     * Kopf des Druckblatts der Terminliste (#574), mit dem Logo der Schule, falls hinterlegt (#578).
      *
-     * @return array{school: string, school_year: string}
+     * @return array{school: string, logo: string|null, school_year: string}
      */
     public static function sheet(TransitionRound $round): array
     {
-        return ['school' => RegistrySettings::school()['name'], 'school_year' => $round->schoolYearLabel('lang')];
+        return ['school' => RegistrySettings::school()['name'], 'logo' => SchoolLogo::url(), 'school_year' => $round->schoolYearLabel('lang')];
     }
 
     /** @return list<array{name: string, from: string, until: string}> */

@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Alert, Button, Checkbox, Field, Input, Textarea } from '@eduksx/ui';
+import { Alert, Checkbox, Field, Input, Textarea } from '@eduksx/ui';
 import { ChoiceGroup } from '@/components/choice-group';
 import SchoolLogoField, {
     type SchoolLogo,
@@ -7,6 +7,7 @@ import SchoolLogoField, {
 import SettingsTabs from '@/components/settings-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { SaveButton } from '@/components/save-button';
 
 type Setting = {
     key: string;
@@ -78,13 +79,14 @@ function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
                 title="Einstellungen"
                 actions={
                     groups.length > 0 ? (
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             form="einstellungen"
                             loading={form.processing}
                         >
                             Einstellungen speichern
-                        </Button>
+                        </SaveButton>
                     ) : null
                 }
             />

@@ -17,6 +17,7 @@ import { StepUpAlert } from '@/components/mail-step-up';
 import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { SaveButton } from '@/components/save-button';
 
 const BODY_ID = 'dokument-text';
 
@@ -87,14 +88,15 @@ export default function DocumentTemplateEdit({
                         >
                             Vorgabe einsetzen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             form="dokument"
                             loading={form.processing}
                             disabled={unknown.length > 0 || !step_up_fresh}
                         >
                             Vorlage speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

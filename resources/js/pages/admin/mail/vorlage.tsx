@@ -14,6 +14,7 @@ import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
+import { SaveButton } from '@/components/save-button';
 
 const BODY_ID = 'vorlage-text';
 
@@ -127,14 +128,15 @@ export default function MailTemplateEdit({
                         >
                             Vorgabe einsetzen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             form="vorlage"
                             loading={form.processing}
                             disabled={blocked || !step_up_fresh}
                         >
                             Vorlage speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

@@ -1,5 +1,4 @@
 import { Head, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import {
     Alert,
     Badge,
@@ -51,20 +50,6 @@ export default function DocumentTemplateEdit({
     const form = useForm({ body: template.body });
     const url = `/admin/mail/dokumente/${template.key}`;
     const unknown = unknownTokens(form.data.body, placeholders);
-    const draftKey = `dokumentvorlage:${template.key}`;
-    const [restored, setRestored] = useState(false);
-
-    // Läuft der zweite Faktor beim Bearbeiten ab, führt «Speichern» zur Bestätigung: Der Text bleibt solange im Browser
-    useEffect(() => {
-        const draft = sessionStorage.getItem(draftKey);
-        sessionStorage.removeItem(draftKey);
-        if (draft !== null && draft.trim() !== template.body.trim()) {
-            form.setData('body', draft);
-            setRestored(true);
-        }
-        // nur beim Öffnen der Seite
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <AdministrationLayout>
@@ -117,11 +102,6 @@ export default function DocumentTemplateEdit({
             </PageBand>
             <MailTabs />
             {step_up_fresh ? null : <StepUpAlert url={step_up_url} />}
-            {restored ? (
-                <Alert variant="info" title="Noch nicht gespeichert">
-                    Ihr Text von vorhin ist wieder da. Bitte jetzt speichern.
-                </Alert>
-            ) : null}
             {template.open.length > 0 ? (
                 <Alert
                     variant="warning"
@@ -148,17 +128,9 @@ export default function DocumentTemplateEdit({
                 id="dokument"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    sessionStorage.setItem(draftKey, form.data.body);
                     form.put(url, {
                         preserveScroll: true,
-                        onError: () => sessionStorage.removeItem(draftKey),
-                        onSuccess: (page) => {
-                            if (page.component === 'admin/mail/dokument') {
-                                sessionStorage.removeItem(draftKey);
-                                setRestored(false);
-                                form.setDefaults();
-                            }
-                        },
+                        onSuccess: () => form.setDefaults(),
                     });
                 }}
                 className="contents"

@@ -243,6 +243,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Bestätigung im Fenster über der Seite (#584): Stand abfragen (204 frisch, sonst 423), mit EduKSX-Ident in neuem Tab
+    Route::get('/bestaetigen/stand', fn () => response()->noContent())->middleware('two-factor.fresh')->name('step-up.status');
+    Route::get('/bestaetigen/neuer-tab', [StepUpController::class, 'tab'])->name('step-up.tab');
+    Route::get('/bestaetigen/fertig', [StepUpController::class, 'done'])->name('step-up.done');
     // Notfallkonten (#432 R21): einzige Seite, siehe Middleware EmergencyAccountOnly
     Route::middleware('two-factor.fresh')->prefix('notfall')->name('emergency.')->group(function (): void {
         Route::get('/', [EmergencyController::class, 'show'])->name('show');

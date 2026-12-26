@@ -310,6 +310,30 @@ final class IdentRolesTest extends TestCase
         $this->assertTrue(RoleModel::shows($user, 'transition_rounds.read'));
     }
 
+    /** #584: Aus einem Formular läuft die Bestätigung in einem neuen Tab, damit die Seite mit den Eingaben offen bleibt. */
+    public function test_bestaetigung_bei_ident_in_neuem_tab(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->linked();
+        $this->role('manager', 'administration.pupils_head');
+        $this->viaIdent();
+        $stepUp = route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]);
+
+        $this->delete('/konto/ident', [], ['X-Inertia' => 'true'])->assertStatus(423)
+            ->assertJsonPath('step_up', 'ident')->assertJsonPath('url', '/bestaetigen/neuer-tab');
+        // der eigene Code gilt auch im Fenster nicht
+        $this->postJson('/bestaetigen', ['code' => $this->code($user)])->assertStatus(423)->assertJsonPath('step_up', 'ident');
+        $this->assertFalse(session()->has(TwoFactor::SESSION_STEP_UP));
+        $this->get('/bestaetigen/fertig')->assertInertia(fn (AssertableInertia $page) => $page->where('confirmed', false));
+
+        $this->travel(1)->minutes();
+        $this->synced();
+        $this->get('/bestaetigen/neuer-tab')->assertRedirect($stepUp);
+        $this->get($this->ident->authorize((string) $this->get($stepUp)->headers->get('Location')))->assertRedirect(route('step-up.done'));
+        $this->get('/bestaetigen/fertig')->assertInertia(fn (AssertableInertia $page) => $page->component('bestaetigt')->where('confirmed', true));
+        $this->getJson('/bestaetigen/stand')->assertNoContent();
+    }
+
     /** R10: Frisch ist nur eine neue Bestätigung bei Ident, nie die Anmeldung und nie der eigene Code. */
     public function test_frische_bestaetigung_bei_ident(): void
     {

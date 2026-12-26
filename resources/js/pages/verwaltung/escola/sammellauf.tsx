@@ -23,6 +23,7 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
 import { postJson } from '@/lib/post-json';
+import { isStepUpRequest, requestStepUp } from '@/lib/step-up';
 
 type StudentRef = { id: string; name: string; class_name: string };
 
@@ -450,6 +451,12 @@ export default function EscolaBatch(props: Props) {
         const response = await postJson<StartResult & Problem>(
             `${base}/einschulungen/${round.id}/sammellauf`,
         ).catch(() => ({ status: 0, ok: false, data: null }));
+        // zweiter Faktor nicht mehr frisch: im Fenster bestätigen, danach nochmals starten (#584)
+        if (response.status === 423 && isStepUpRequest(response.data)) {
+            await requestStepUp(response.data);
+
+            return;
+        }
         if (!response.ok || response.data === null) {
             setStartError(haltText(response.status, response.data).text);
             if (response.data?.error_code === 'batch_running_other') {

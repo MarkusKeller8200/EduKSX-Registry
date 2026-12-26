@@ -45,6 +45,7 @@ export function DeleteLearnerButton({
             }
             // Das Versprechen endet in jedem Fall, auch bei 403, 419, 500 oder Abbruch (sonst bleibt der Dialog hängen)
             let settled = false;
+            let stepUp = false;
             router.delete(`/verwaltung/schullaufbahn/${learnerId}`, {
                 data: { confirm: true },
                 onSuccess: () => {
@@ -60,11 +61,17 @@ export function DeleteLearnerButton({
                     );
                     reject(new Error('fehlgeschlagen'));
                 },
+                // zweiter Faktor nochmals nötig: Das Fenster dazu öffnet sich, kein Fehler (#584)
+                onHttpException: ({ status }) => {
+                    stepUp = status === 423;
+                },
                 onFinish: () => {
                     if (!settled) {
-                        showError(
-                            'Das hat nicht geklappt. Bitte erneut versuchen.',
-                        );
+                        if (!stepUp) {
+                            showError(
+                                'Das hat nicht geklappt. Bitte erneut versuchen.',
+                            );
+                        }
                         reject(new Error('abgebrochen'));
                     }
                 },

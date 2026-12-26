@@ -18,7 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  * jeder Schritt eines Rollenantrags (stellen, bestätigen, ablehnen). Gilt als
  * frisch, wenn die Anmeldung oder die letzte Bestätigung höchstens registry.accounts.step_up_minutes (10) zurückliegt.
  * Sonst führt die Middleware zur Bestätigung; danach wiederholt die Person die Aktion (nichts wird automatisch
- * nachgeholt).
+ * nachgeholt). Aus einem Formular (Inertia, JSON) antwortet sie mit 423: Die Seite bleibt mit den Eingaben stehen und fragt
+ * den Code in einem Fenster ab (#584, resources/js/step-up.tsx).
  */
 final class EnsureRecentTwoFactor
 {
@@ -39,15 +40,25 @@ final class EnsureRecentTwoFactor
         return $request->header('X-Inertia') ? Inertia::location($target) : redirect($target);
     }
 
+    /** Bleibt die Seite beim Aufruf stehen (Formular über Inertia oder JSON)? Dann 423 statt Weiterleitung (#584). */
+    public static function staysOnPage(Request $request): bool
+    {
+        return $request->header('X-Inertia') ? ! $request->isMethod('GET') : $request->expectsJson();
+    }
+
     /** Zur Bestätigung und danach zurück zur Seite; die Aktion wird nicht nachgeholt. */
     public static function stepUp(Request $request): Response
     {
-        $back = $request->isMethod('GET') ? $request->fullUrl() : url()->previous();
-        $request->session()->put('url.intended', $back);
+        if (self::staysOnPage($request)) {
+            $ident = IdentRoles::session($request);
 
-        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-            return response()->json(['message' => 'Bitte mit dem zweiten Faktor bestätigen.'], 423);
+            return response()->json([
+                'message' => 'Bitte mit dem zweiten Faktor bestätigen.',
+                'step_up' => $ident ? 'ident' : 'code',
+                'url' => route($ident ? 'step-up.tab' : 'step-up.verify', [], false),
+            ], 423);
         }
+        $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
 
         if (IdentRoles::session($request)) {
             return self::viaIdent($request);

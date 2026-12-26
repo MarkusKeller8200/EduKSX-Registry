@@ -1,0 +1,141 @@
+# Vereinbarung über die Zusammenarbeit und den Datenaustausch beim Übertritt in die Sekundarstufe
+
+zwischen
+
+**{schule}**
+{strasse}, {plz_ort}
+nachfolgend «Sekundarschule»
+
+und
+
+**{gemeinde_empfaenger}**
+{gemeinde_strasse}, {gemeinde_plz_ort}
+nachfolgend «Primarschulgemeinde»
+
+## 1. Gegenstand und Zweck
+
+Die Parteien führen den Übertritt der Schülerinnen und Schüler der 6. Klasse in die Sekundarstufe gemeinsam durch. Dafür nutzen sie die Fachanwendung EduKSX-Registry (nachfolgend «Registry»), welche die Sekundarschule bereitstellt. Diese Vereinbarung regelt Aufgaben, Verantwortung und Datenschutz.
+
+Die Daten dienen nur der Vorbereitung und Durchführung des Übertritts: Übertrittsgespräche, Zuteilungsentscheide, Klasseneinteilung und Übernahme in die Schulverwaltung der Sekundarschule.
+
+## 2. Rechtsgrundlagen
+
+- Volksschulgesetz des Kantons Zürich (VSG, LS 412.100), insbesondere § 3a (Bearbeitung von Personendaten), § 3b (Bekanntgabe beim Schulwechsel) und § 32 (Promotion und Übertritte), sowie die Volksschulverordnung (VSV, LS 412.101)
+- Gesetz über die Information und den Datenschutz (IDG, LS 170.4) und die zugehörige Verordnung (IDV, LS 170.41)
+
+Treten revidierte Erlasse in Kraft, gelten die entsprechenden neuen Bestimmungen.
+
+## 3. Verantwortung
+
+- Die **Primarschulgemeinde** ist verantwortlich für die Daten ihrer Schülerinnen und Schüler, bis sie diese der Sekundarschule bekannt gibt. Sie verantwortet insbesondere die gelieferten Listen und die Angaben ihrer Klassenlehrpersonen in den Übertrittsformularen.
+- Soweit die Sekundarschule diese Daten bis zur Bekanntgabe in Registry speichert, bearbeitet sie sie **im Auftrag** der Primarschulgemeinde (§ 6 IDG, § 25 IDV). Sie bearbeitet sie nur zum vereinbarten Zweck. Die Primarschulgemeinde behält die Verfügung über diese Daten.
+- Mit der Übernahme der Liste in Registry, mit dem Abschluss eines Übertrittsformulars sowie mit dem Erfassen eines Zuteilungswunsches oder einer Anfrage zum Zweitgespräch gibt die Primarschulgemeinde die jeweils darin enthaltenen Daten der Sekundarschule bekannt. Ab dann ist die **Sekundarschule** für ihre eigene Bearbeitung verantwortlich.
+
+## 4. Pflichten der Primarschulgemeinde
+
+- Sie liefert die Daten nach Anhang 1 vollständig, richtig und termingerecht und meldet Änderungen, zum Beispiel Zu- und Wegzüge.
+- Sie liefert nur Daten, die für den Übertritt nötig sind, und nur über Registry. Fällt Registry aus, vereinbaren die Parteien einen gleichwertig geschützten Weg. Unverschlüsselte E-Mails sind ausgeschlossen.
+- Sie bezeichnet die Personen, die für sie in Registry arbeiten. Jede Person nutzt ihren persönlichen Zugang (Konto oder Link). Austritte und Funktionswechsel meldet sie sofort.
+- Sie sorgt dafür, dass ihre Mitarbeitenden Zugangsdaten und Zugangslinks nicht weitergeben und die Vorgaben zum Datenschutz kennen.
+- Sie informiert die Eltern über den Datenaustausch. Die Sekundarschule stellt dafür einen Text zur Verfügung.
+
+## 5. Pflichten der Sekundarschule
+
+- Sie betreibt Registry und unterstützt die Primarschulgemeinde bei Fragen zur Anwendung.
+- Sie verwendet die Daten nicht für andere Zwecke, insbesondere nicht für Werbung oder zum Training von Systemen der künstlichen Intelligenz.
+- Sie gibt Daten nur bekannt, wenn eine gesetzliche Grundlage besteht.
+- Sie zeigt der Primarschulgemeinde nur Daten der eigenen Schulgemeinde.
+
+## 6. Informationssicherheit
+
+Die Sekundarschule schützt die Daten mit angemessenen technischen und organisatorischen Massnahmen (§ 7 IDG), insbesondere:
+
+- Zugriff nur nach Rolle und Aufgabe
+- persönliche Konten der Schulverwaltungen mit zweitem Faktor; Klassenlehrpersonen mit persönlichem Link und Einmalcode
+- verschlüsselte Übertragung; AHV-Nummer sowie die Inhalte der Angaben zu Gesundheit und sonderpädagogischen Massnahmen zusätzlich verschlüsselt gespeichert
+- Protokollierung sicherheitsrelevanter Vorgänge und regelmässige Sicherungen
+
+## 7. Beigezogene Dritte
+
+Die Sekundarschule zieht für den Betrieb folgende Dritte bei:
+
+[OFFEN: Anbieter mit Zweck und Ort der Datenbearbeitung eintragen, mindestens Hosting, Betrieb und E-Mail-Versand, dazu Schulverwaltungssoftware, Schnittstellen und digitale Unterschriften, falls genutzt; die Verträge müssen vor der Unterzeichnung bestehen]
+
+Mit jedem Dritten besteht ein schriftlicher Vertrag, der mindestens den Anforderungen dieser Vereinbarung entspricht. Die Primarschulgemeinde stimmt dem Beizug zu. Neue oder andere Dritte teilt die Sekundarschule vorgängig schriftlich mit. Ist die Primarschulgemeinde nicht einverstanden, kann sie die Vereinbarung auf diesen Zeitpunkt auflösen.
+
+## 8. Geheimhaltung
+
+Beide Parteien und ihre Mitarbeitenden unterstehen dem Amtsgeheimnis. Sie verpflichten beigezogene Dritte schriftlich zur Geheimhaltung. Diese Pflicht gilt auch nach dem Ende der Vereinbarung.
+
+## 9. Rechte der betroffenen Personen
+
+Jede Partei behandelt Gesuche um Zugang, Berichtigung oder Löschung für die Daten, für die sie verantwortlich ist. Geht ein Gesuch bei der falschen Partei ein, leitet sie es ohne Verzug weiter und informiert die gesuchstellende Person. Die Parteien unterstützen sich gegenseitig.
+
+## 10. Vorfälle
+
+Stellt eine Partei fest, dass Daten verloren gingen, missbraucht wurden oder Unbefugten zugänglich waren, informiert sie die andere ohne Verzug über die Funktionsadresse in Anhang 2. Die Parteien sprechen Massnahmen und Meldungen an Behörden und Betroffene miteinander ab.
+
+## 11. Aufbewahrung und Löschung
+
+Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sind. Vorbehalten bleiben Archivpflichten und laufende Rechtsmittelverfahren. Es gelten folgende Fristen:
+
+- Angaben zu sonderpädagogischen Massnahmen (Rückseite des Übertrittsformulars): in Registry spätestens am 31. Oktober des ersten Schuljahres in der Sekundarstufe
+- übrige Daten des Übertritts: [OFFEN: Löschfristen durch die Sekundarschule bestätigen, vorgesehen sind 6 Monate nach Beginn des Schuljahres für Personalien, Angaben zu den Eltern und besondere Angaben; Frist für Name, Geburtsdatum und Klasse übernommener Kinder ergänzen]
+- Schülerdossier der Sekundarschule und Sicherungen: [OFFEN: Fristen für Schülerdossier und Sicherungen eintragen]
+- Zuteilungsentscheide: [OFFEN: Archivpflicht und Frist für Zuteilungsentscheide klären]
+
+## 12. Kontrolle
+
+Die Primarschulgemeinde kann verlangen, dass die Sekundarschule die Einhaltung dieser Vereinbarung nachweist, und kann sie nach Absprache selbst prüfen oder prüfen lassen. Die Aufsicht der zuständigen Datenschutzstelle bleibt vorbehalten.
+
+## 13. Kosten und Haftung
+
+[OFFEN: Kostenregelung bestätigen, Vorschlag: Die Nutzung von Registry ist für die Primarschulgemeinde kostenlos, jede Partei trägt ihren eigenen Aufwand] Die Haftung richtet sich nach dem kantonalen Haftungsrecht.
+
+## 14. Dauer und Auflösung
+
+- Die Vereinbarung gilt ab der Unterzeichnung durch beide Parteien auf unbestimmte Zeit.
+- Jede Partei kann sie schriftlich auf das Ende eines Schuljahres (31. Juli) kündigen. [OFFEN: Kündigungsfrist festlegen, Vorschlag: 6 Monate]
+- Verletzt eine Partei diese Vereinbarung schwer, kann die andere sie nach erfolgloser Mahnung fristlos auflösen.
+- Nach dem Ende gibt die Sekundarschule die im Auftrag bearbeiteten Daten auf Wunsch in einem gängigen Format zurück und löscht sie, soweit keine gesetzliche Pflicht zur Aufbewahrung besteht.
+
+## 15. Schlussbestimmungen
+
+- Änderungen und Ergänzungen brauchen die Schriftform. Die Anhänge sind Bestandteil dieser Vereinbarung.
+- Weil auch besondere Personendaten bearbeitet werden, genehmigen die zuständigen Schulbehörden beider Parteien diese Vereinbarung.
+- Es gilt schweizerisches Recht. Meinungsverschiedenheiten klären die Parteien zuerst im Gespräch.
+
+## Unterschriften
+
+{unterschriften}
+
+---
+
+# Anhang 1: Daten
+
+**Von der Primarschulgemeinde geliefert (Liste der 6. Klassen)**
+
+- Schülerin oder Schüler: Name, Vorname, Geburtsdatum, Geschlecht, AHV-Nummer, Nationalität, Herkunftsland, Heimatort, Erstsprache, Umgangssprache, Adresse, Telefon, E-Mail, Zuzugsdatum, Angabe zur Bildverwendung
+- Eltern bzw. Erziehungsberechtigte: Name, Geburtsdatum, Geschlecht, Beziehung, Adresse, Telefon und E-Mail (privat und geschäftlich), Sorge- und Korrespondenzberechtigung; Kontakte für Notfälle
+- Schule: Schulhaus, Klasse, Klassenlehrperson mit dienstlichen Kontaktangaben, bisherige Schullaufbahn (Eintritte, Schulort, Abteilung, Lehrplanstatus)
+- Besondere Angaben, nur soweit für die Aufnahme nötig: integrierte Sonderschulung, Konfession, Beschwerden, Allergien, Medikamente, Ernährung (auch Verzicht auf Schweinefleisch), Bemerkungen
+
+**Von der Klassenlehrperson erfasst (Übertrittsformular)**
+
+- Zuteilungsentscheid mit Abteilung und Anforderungsstufen, Angaben zum Übertrittsgespräch und zur Zustimmung der Eltern
+- Anmeldung an ein Gymnasium oder eine andere Schule
+- Zuteilungswünsche der Eltern (auch zu anderen Kindern), Anfragen zum Zweitgespräch, Kenntnisnahme zur Akteneinsicht, Bemerkungen, Unterschriften
+- sonderpädagogische Massnahmen und Nachteilsausgleich, nur soweit vorhanden
+
+**Besondere Personendaten** im Sinn von § 3 IDG sind insbesondere die Angaben zu Gesundheit, Konfession und sonderpädagogischen Massnahmen. Für sie gelten eingeschränkte Zugriffsrechte.
+
+# Anhang 2: Kontakte
+
+Beide Parteien nennen nur Funktionsadressen und halten sie aktuell.
+
+- **Sekundarschule:** {kontaktstelle}, {email_schule}, {telefon}
+- **Primarschulgemeinde:** {gemeinde_email}
+
+Stand: {datum}
+
+[OFFEN: Prüfung durch die zuständige Stelle bestätigen, auch die Verteilung der Verantwortung in Ziffer 3, danach diesen Punkt entfernen]

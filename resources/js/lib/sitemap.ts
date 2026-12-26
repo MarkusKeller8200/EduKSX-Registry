@@ -72,11 +72,11 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             path: '/verwaltung/schulen/{municipality}',
             label: 'Primarschulgemeinde (Konten, Lieferungen)',
             reach: 'link',
-            via: 'Schulen erfassen › Gemeinde',
+            via: 'Schulgemeinde › Bearbeiten',
         },
         {
             path: '/verwaltung/schulen/{municipality}/importprofil',
-            label: 'Importprofil der Gemeinde',
+            label: 'Importprofil der Schulgemeinde',
             reach: 'link',
             via: 'Primarschulgemeinde › Importprofil',
         },
@@ -283,6 +283,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             label: 'Mail-Vorlage bearbeiten',
             reach: 'link',
             via: 'Vorlagen › Mail',
+        },
+    ],
+    '/admin/mail/dokumente': [
+        {
+            path: '/admin/mail/dokumente/{key}',
+            label: 'Dokumentvorlage bearbeiten',
+            reach: 'link',
+            via: 'Dokumente › Vorlage',
         },
     ],
     // Schulverwaltung Primar: feste Menüadressen /primar/aktuell/… leiten auf den Lieferauftrag mit der nächsten Frist

@@ -311,7 +311,7 @@ final class ParentAccessTest extends TestCase
         // Verwaltung: ohne frischen zweiten Faktor nicht
         $this->flushSession();
         $this->signIn('secretariat');
-        $this->travel(11)->minutes();
+        $this->travel(61)->minutes();
         $this->post('/verwaltung/elternzugaenge/'.$access->id.'/entsperren')->assertRedirect('/bestaetigen');
         $this->assertNotNull($access->refresh()->locked_at);
         $this->flushSession();

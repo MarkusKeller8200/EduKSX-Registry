@@ -84,7 +84,7 @@ type Confirm = {
 const NEW = 'neu';
 
 const NOTE_HINT =
-    'Nur dienstliche Angaben, z. B. Stellenteilung oder Erreichbarkeit. Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für Ihre Gemeinde und die Sekundarschule.';
+    'Nur dienstliche Angaben, z. B. Stellenteilung oder Erreichbarkeit. Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für Ihre Schulgemeinde und die Sekundarschule.';
 
 const EMPTY_TEACHER = {
     teacher_id: '',
@@ -97,7 +97,7 @@ const EMPTY_TEACHER = {
 
 /** Lehrperson in einer Klasse als Text (WCAG 1.4.1): Name und Stand der Einladung. */
 function teacherText(t: ClassTeacher): string {
-    const name = t.name ?? 'Lehrperson einer anderen Gemeinde';
+    const name = t.name ?? 'Lehrperson einer anderen Schulgemeinde';
 
     return t.invited_on !== null
         ? `${name} (Einladung versendet am ${formatDate(t.invited_on)})`
@@ -258,7 +258,7 @@ export default function PrimaryClasses({
                     <>
                         <Badge variant="outline">{round.name}</Badge>
                         <Badge variant="outline">
-                            Gemeinde: {municipality}
+                            Schulgemeinde: {municipality}
                         </Badge>
                     </>
                 }
@@ -497,9 +497,9 @@ export default function PrimaryClasses({
                 panel={false}
             >
                 <TablePanel>
-                    <Table scrollLabel="Lehrpersonen der Gemeinde">
+                    <Table scrollLabel="Lehrpersonen der Schulgemeinde">
                         <TableCaption>
-                            Klassenlehrpersonen Ihrer Gemeinde in dieser
+                            Klassenlehrpersonen Ihrer Schulgemeinde in dieser
                             Einschulung
                         </TableCaption>
                         <TableHeader>

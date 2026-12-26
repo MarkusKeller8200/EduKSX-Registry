@@ -76,7 +76,7 @@ final class PrimaryStaff
             $this->deny('email', IdentRoles::GRANTED_THERE);   // auch keine Primar-Konten (MX19)
         }
         if (! AccountAdministration::isAllowedPrimaryEmail($municipality, $email)) {
-            $this->deny('email', 'Bitte eine Adresse in der Domain Ihrer Gemeinde verwenden (keine private Adresse).');
+            $this->deny('email', 'Bitte eine Adresse in der Domain Ihrer Schulgemeinde verwenden (keine private Adresse).');
         }
         if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
             $this->deny('email', 'Für diese Adresse besteht schon ein Konto.');

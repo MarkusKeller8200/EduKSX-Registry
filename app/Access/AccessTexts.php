@@ -29,9 +29,9 @@ final class AccessTexts implements DescribesRights
         'emergency' => ['Notfallkonto', 'Sieht nur den Zustand der Anbindung an EduKSX-Ident.'],
         'audit_hold' => ['Halt im Sicherheitsprotokoll', 'Setzt oder bestätigt einen Halt beim Löschen des Sicherheitsprotokolls.'],
         'subject_access' => ['Auskunft', 'Erstellt Auskünfte an betroffene Personen, soweit die eigenen Leserechte reichen.'],
-        'primary_office_inviter' => ['Gemeinden einladen', 'Lädt die Schulverwaltungen der Primarschulgemeinden ein.'],
-        'primary_office' => ['Schulverwaltung Primarschule', 'Liefert die Liste der eigenen Gemeinde.'],
-        'primary_staff_manager' => ['Personen der eigenen Gemeinde', 'Erfasst Personen der eigenen Primarschulgemeinde.'],
+        'primary_office_inviter' => ['Schulgemeinden einladen', 'Lädt die Schulverwaltungen der Primarschulgemeinden ein.'],
+        'primary_office' => ['Schulverwaltung Primarschule', 'Liefert die Liste der eigenen Schulgemeinde.'],
+        'primary_staff_manager' => ['Personen der eigenen Schulgemeinde', 'Erfasst Personen der eigenen Primarschulgemeinde.'],
     ];
 
     public function describeRole(string $role): ?array

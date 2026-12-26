@@ -101,7 +101,7 @@ final class MailCommunicationTest extends TestCase
         $url = '/admin/mail/vorlagen/liste-geliefert/standard';
 
         // ohne frischen zweiten Faktor: zuerst bestätigen
-        $this->travel(11)->minutes();
+        $this->travel(61)->minutes();
         $this->put($url, ['subject' => 'Liste da', 'body' => 'Text'])->assertRedirect(route('admin.step-up'));
         $this->travelBack();
         $this->fresh();
@@ -165,14 +165,17 @@ final class MailCommunicationTest extends TestCase
     public function test_aenderungen_nur_mit_frischem_zweitem_faktor(): void
     {
         $this->signIn('admin');
-        $this->travel(11)->minutes();
         $step = route('admin.step-up');
-        $this->put('/admin/mail/vorlagen/anmeldecode/standard', ['subject' => 'Code', 'body' => '{code}'])->assertRedirect($step);
-        $this->put('/admin/mail/signatur', ['signature' => 'Gruss'])->assertRedirect($step);
+        $this->travel(11)->minutes();
         $this->put('/admin/mail/absender', ['values' => ['mail.from_name' => 'X']])->assertRedirect($step);
         $this->put('/admin/mail/versand', ['routes' => []])->assertRedirect($step);
+        // Vorlagen und Signatur: 60 Minuten (#590)
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(61)->getTimestamp()]);
+        $this->put('/admin/mail/vorlagen/anmeldecode/standard', ['subject' => 'Code', 'body' => '{code}'])->assertRedirect($step);
+        $this->put('/admin/mail/signatur', ['signature' => 'Gruss'])->assertRedirect($step);
         $this->assertSame(0, DB::table('settings')->count());
         $this->travelBack();
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
 
         // nach der Bestätigung zurück zur Vorlage bzw. Fassung
         $this->get('/admin/mail/vorlagen/rollenantrag/granted')->assertInertia(fn (AssertableInertia $page) => $page
@@ -286,7 +289,7 @@ final class MailCommunicationTest extends TestCase
         $this->put('/primar/gemeinde/signatur', ['signature' => 'Fremd'])->assertForbidden();
 
         // ohne frischen zweiten Faktor keine Änderung
-        $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(30)->getTimestamp()]);
+        $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(61)->getTimestamp()]);
         $this->put('/primar/gemeinde/signatur', ['signature' => 'Neu'])->assertRedirect();
         $this->assertNull($municipality->refresh()->mail_signature);
         $this->actingAs($admin)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);

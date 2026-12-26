@@ -25,6 +25,9 @@ final class MailTemplates
 
     public const PREFIX = 'mail.template.';
 
+    /** Platzhalter `{name}` in Mail- und Dokumentvorlagen. */
+    public const TOKEN_PATTERN = '/\{([a-z_]+)\}/';
+
     /** Signatur der Schulverwaltung Sek (Entscheid Markus 14.12.2026). */
     public const SIGNATURE_SECONDARY = 'mail.signature.secondary';
 
@@ -148,12 +151,23 @@ final class MailTemplates
         if (in_array('signatur', $missing, true)) {
             $text = rtrim($text)."\n\n{signatur}";
         }
+
+        return trim((string) preg_replace("/\n{3,}/", "\n\n", self::replace($text, $values)));
+    }
+
+    /**
+     * Platzhalter in einem Durchgang ersetzen; auch für Dokumentvorlagen (#585).
+     *
+     * @param  array<string, string>  $values
+     */
+    public static function replace(string $text, array $values): string
+    {
         $replace = [];
         foreach ($values as $name => $value) {
             $replace['{'.$name.'}'] = $value;
         }
 
-        return trim((string) preg_replace("/\n{3,}/", "\n\n", strtr($text, $replace)));
+        return strtr($text, $replace);
     }
 
     /**
@@ -245,7 +259,7 @@ final class MailTemplates
      */
     public static function unknown(string $text, array $known): array
     {
-        preg_match_all('/\{([a-z_]+)\}/', $text, $matches);
+        preg_match_all(self::TOKEN_PATTERN, $text, $matches);
 
         return array_values(array_diff(array_unique($matches[1]), $known));
     }

@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property bool $has_agreement
  * @property Carbon|null $agreement_signed_on
  * @property string|null $agreement_location
+ * @property Carbon|null $agreement_sent_at zuletzt von Registry an die Gemeinde gesendet (#585)
  * @property Carbon|null $archived_at
  * @property int $sort_order
  * @property int $lock_version
@@ -59,6 +60,7 @@ class SendingMunicipality extends Model
             'lock_version' => 'integer',
             'has_agreement' => 'boolean',
             'agreement_signed_on' => 'date',
+            'agreement_sent_at' => 'datetime',
             'archived_at' => 'datetime',
             'sort_order' => 'integer',
         ];

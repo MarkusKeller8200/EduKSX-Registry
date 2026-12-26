@@ -137,7 +137,7 @@ final class TransitionProcessTest extends TestCase
     {
         $this->submitted($this->student);
         $this->signIn('school_head');
-        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(61)->getTimestamp()]);
         $this->put($this->boardUrl(), ['lock_version' => 0, 'referred_on' => $this->day(10)])->assertRedirect('/admin/bestaetigen');
         $this->assertFalse(BoardDecisionService::exists($this->student));
     }

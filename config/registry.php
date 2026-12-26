@@ -180,6 +180,8 @@ return [
     'accounts' => [
         'invitation_hours' => 72,
         'step_up_minutes' => 10,
+        // Fachliche Arbeiten ohne Wirkung auf Konten (#590, AD8): Schulpflege, Rekurs, Anhörung, Elternzugänge, Mail-Vorlagen
+        'step_up_extended_minutes' => 60,
         'role_request_days' => 7,
         'approver_role_days' => 7,
         'downgrade_protection_hours' => 24,
@@ -208,7 +210,7 @@ return [
     | Link an die bisherige Adresse und an die Funktionsadresse der Schulverwaltung (Einstellungen, leer = keine).
     */
     'teacher_email' => [
-        // seit #320: Domains je Gemeinde (Verwaltung › Schulen), Sek-LP und Funktionsadresse unter Administration ›
+        // seit #320: Domains je Gemeinde (Übertritt › Schulgemeinde), Sek-LP und Funktionsadresse unter Administration ›
         // Einstellungen; hier nur die Vorgaben (leer, Tests)
         'allowed_domains' => [],
         'office_email' => '',

@@ -85,8 +85,8 @@ class ImportController extends Controller
             'new_municipality_name' => ['nullable', 'required_without:sending_municipality_id', 'string', 'max:120'],
             'file' => ['required', 'file', 'max:'.(int) config('registry.import.max_kilobytes', 2048), 'extensions:csv,txt,xlsx'],
         ], [
-            'sending_municipality_id.required_without' => 'Bitte eine Gemeinde wählen oder eine neue erfassen.',
-            'new_municipality_name.required_without' => 'Bitte eine Gemeinde wählen oder eine neue erfassen.',
+            'sending_municipality_id.required_without' => 'Bitte eine Schulgemeinde wählen oder eine neue erfassen.',
+            'new_municipality_name.required_without' => 'Bitte eine Schulgemeinde wählen oder eine neue erfassen.',
             'file.required' => 'Bitte eine Datei wählen.',
             'file.max' => 'Die Datei ist grösser als 2 MB.',
             'file.extensions' => 'Die Datei konnte nicht gelesen werden. Erlaubt sind Excel-Dateien (.xlsx) und CSV-Dateien bis 2 MB.',
@@ -129,7 +129,7 @@ class ImportController extends Controller
         $existing = SendingMunicipality::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
         if ($existing instanceof SendingMunicipality && $existing->archived_at !== null) {
             throw ValidationException::withMessages([
-                'new_municipality_name' => 'Diese Gemeinde ist archiviert. Bitte unter «Vorbereitung und Planung» › Schulen erfassen wieder aktivieren oder eine andere wählen.',
+                'new_municipality_name' => 'Diese Schulgemeinde ist archiviert. Bitte unter «Vorbereitung und Planung» › Schulgemeinde wieder aktivieren oder eine andere wählen.',
             ]);
         }
 

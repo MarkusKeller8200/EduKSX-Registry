@@ -99,7 +99,7 @@ class ClassesController extends Controller
         $school = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($name): SendingSchool {
             $this->assertSchoolNameFree($delivery, $name);
 
-            return ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Gemeinde schon.', fn (): SendingSchool => SendingSchool::query()->create([
+            return ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Schulgemeinde schon.', fn (): SendingSchool => SendingSchool::query()->create([
                 'sending_municipality_id' => $delivery->sending_municipality_id, 'name' => $name,
             ]));
         });
@@ -119,7 +119,7 @@ class ClassesController extends Controller
                 throw ValidationException::withMessages(['name' => 'Das Schulhaus gehört auch zu einer anderen Einschulung. Den Namen ändert dort die Sekundarschule.']);
             }
             $this->assertSchoolNameFree($delivery, $name, $target->id);
-            ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Gemeinde schon.', fn () => $target->fill(['name' => $name])->save());
+            ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Schulgemeinde schon.', fn () => $target->fill(['name' => $name])->save());
         });
         ManualEntry::log('school_updated', $user, $delivery, ['school_id' => $target->id, 'fields' => ['name']]);
 
@@ -409,7 +409,7 @@ class ClassesController extends Controller
     {
         $school = SendingSchool::query()->where('sending_municipality_id', $delivery->sending_municipality_id)->whereKey($id)->first();
         if (! $school instanceof SendingSchool) {
-            throw ValidationException::withMessages(['school_id' => 'Bitte ein Schulhaus Ihrer Gemeinde wählen.']);
+            throw ValidationException::withMessages(['school_id' => 'Bitte ein Schulhaus Ihrer Schulgemeinde wählen.']);
         }
 
         return $school;
@@ -419,7 +419,7 @@ class ClassesController extends Controller
     {
         if (SendingSchool::query()->where('sending_municipality_id', $delivery->sending_municipality_id)
             ->where('name_key', NameKey::normalize($name))->when($except !== null, fn ($q) => $q->whereKeyNot($except))->exists()) {
-            throw ValidationException::withMessages(['name' => 'Dieses Schulhaus gibt es in Ihrer Gemeinde schon.']);
+            throw ValidationException::withMessages(['name' => 'Dieses Schulhaus gibt es in Ihrer Schulgemeinde schon.']);
         }
     }
 

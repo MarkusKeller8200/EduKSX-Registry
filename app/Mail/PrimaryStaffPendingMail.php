@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailable;
 
 /**
  * Mitteilung an die Funktionsadresse der Sek (#159 Teil A): die Schulverwaltung einer Primarschulgemeinde hat eine
- * neue Person erfasst, die auf Bestätigung wartet. Nur die Gemeinde und der Link auf «Schulen erfassen», keine Namen,
+ * neue Person erfasst, die auf Bestätigung wartet. Nur die Gemeinde und der Link auf «Schulgemeinde», keine Namen,
  * Adressen oder Notizen (Auflage 431).
  */
 final class PrimaryStaffPendingMail extends Mailable implements ShouldBeEncrypted, ShouldQueue

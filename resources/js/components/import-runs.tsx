@@ -43,7 +43,7 @@ export default function ImportRuns({ imports }: { imports: ImportRun[] }) {
                     <TableCaption>Importe dieser Einschulung</TableCaption>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Gemeinde</TableHead>
+                            <TableHead>Schulgemeinde</TableHead>
                             <TableHead>Datum</TableHead>
                             <TableHead numeric>Zeilen</TableHead>
                             <TableHead numeric>Fehler</TableHead>

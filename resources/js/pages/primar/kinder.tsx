@@ -180,7 +180,7 @@ export default function PrimaryStudents({
                     <>
                         <Badge variant="outline">{round.name}</Badge>
                         <Badge variant="outline">
-                            Gemeinde: {municipality}
+                            Schulgemeinde: {municipality}
                         </Badge>
                     </>
                 }
@@ -305,11 +305,15 @@ export default function PrimaryStudents({
                 )}
             </PageSection>
 
-            <PageSection number={2} title="Kinder der Gemeinde" panel={false}>
+            <PageSection
+                number={2}
+                title="Kinder der Schulgemeinde"
+                panel={false}
+            >
                 <TablePanel>
-                    <Table scrollLabel="Kinder der Gemeinde">
+                    <Table scrollLabel="Kinder der Schulgemeinde">
                         <TableCaption>
-                            Kinder der Gemeinde mit Klasse und BISTA-Stand
+                            Kinder der Schulgemeinde mit Klasse und BISTA-Stand
                         </TableCaption>
                         <TableHeader>
                             <TableRow>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Auth\TwoFactor;
+use App\Documents\DocumentTemplateCatalog;
 use App\Http\Controllers\Controller;
 use App\Mail\IdentHandoverMail;
 use App\Mail\MailSettingsChangedMail;
@@ -184,6 +185,10 @@ class MailCommunicationController extends Controller
                 : ['key' => (string) $request->query('vorlage')]);
         }
 
+        if ($back === 'dokumente' && DocumentTemplateCatalog::get((string) $request->query('vorlage', '')) !== null) {
+            return redirect()->route('admin.mail.dokument', ['key' => (string) $request->query('vorlage')]);
+        }
+
         return redirect()->route(in_array($back, ['versand', 'vorlagen'], true) ? 'admin.mail.'.$back : 'admin.mail.verbindungen');
     }
 
@@ -219,7 +224,7 @@ class MailCommunicationController extends Controller
                 ->get(['id', 'name', 'mail_signature'])
                 ->map(fn (SendingMunicipality $m): array => ['id' => $m->id, 'name' => $m->name, 'has_signature' => trim((string) $m->mail_signature) !== ''])
                 ->values()->all(),
-            'step_up_fresh' => $this->fresh($request),
+            'step_up_fresh' => $this->fresh($request, extended: true),
             'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'vorlagen'], absolute: false),
         ]);
     }
@@ -263,7 +268,7 @@ class MailCommunicationController extends Controller
                 'recipients' => $template['recipients'],
                 'trigger' => $template['trigger'],
                 'signature' => match ($template['signature']) {
-                    'municipality' => 'Signatur der Schulverwaltung Primar der Gemeinde (ohne eigene: Signatur der Sek)',
+                    'municipality' => 'Signatur der Schulverwaltung Primar der Schulgemeinde (ohne eigene: Signatur der Sek)',
                     default => 'Signatur der Schulverwaltung Sek',
                 },
                 'variant' => ['key' => $variant, 'label' => $default['label']],
@@ -280,7 +285,7 @@ class MailCommunicationController extends Controller
                     : trim($settings->string('mail.from_name').' <'.$settings->string('mail.from_address').'>'),
             ],
             'placeholders' => $this->placeholderList(MailTemplateCatalog::placeholders($key), $template['required']),
-            'step_up_fresh' => $this->fresh($request),
+            'step_up_fresh' => $this->fresh($request, extended: true),
             'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'vorlagen', 'vorlage' => $key, 'fassung' => $variant], absolute: false),
         ]);
     }
@@ -391,9 +396,9 @@ class MailCommunicationController extends Controller
         return false;
     }
 
-    private function fresh(Request $request): bool
+    private function fresh(Request $request, bool $extended = false): bool
     {
-        return TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10)));
+        return TwoFactor::isFresh($request, TwoFactor::minutes($extended));
     }
 
     /** @return array<string, mixed> Angaben für Verbindungen und Versand nach Mailart (#107, #131) */

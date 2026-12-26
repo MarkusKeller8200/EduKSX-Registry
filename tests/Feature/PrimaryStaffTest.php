@@ -295,7 +295,7 @@ final class PrimaryStaffTest extends TestCase
         $this->assertSame($secret, $person->two_factor_secret);
         $this->assertNotNull($person->two_factor_confirmed_at);
         Mail::assertQueued(PrimaryPasswordResetMail::class, function (PrimaryPasswordResetMail $mail): bool {
-            $mail->assertSeeInText('zurückgesetzt durch die Schulverwaltung Ihrer Gemeinde');
+            $mail->assertSeeInText('zurückgesetzt durch die Schulverwaltung Ihrer Schulgemeinde');
             $mail->assertSeeInText('/anmelden/passwort/');
 
             return $mail->hasTo('n.muster@beispielhausen.example');

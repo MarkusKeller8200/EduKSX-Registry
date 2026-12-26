@@ -11,11 +11,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Vorbereitung und Planung enthält nur die Planung (#572):** Die Knöpfe und Aufgabenkarten zu anderen Bereichen sind weg; alles steht im Menü.
   Unter «Übertritt» neu «Klassen und Zugänge» (vorher «Zuteilung › Klassen und Kinder») und «Abschluss und Export» (CSV-Export, Importdateien für
   CMI und Escola, mit Auswahl der Einschulung). Die eingelesenen Listen stehen bei «Kinder importieren», die «Listen der Primarschulgemeinden»
-  bei «Schulen erfassen». Wer «Kinder importieren» bzw. «Schulen erfassen» nicht öffnen darf, sieht diese beiden Listen nicht mehr. Adressen und
+  bei «Schulgemeinde». Wer «Kinder importieren» bzw. «Schulgemeinde» nicht öffnen darf, sieht diese beiden Listen nicht mehr. Adressen und
   Downloads bleiben gleich, keine Migration.
 
 ### Neu
 
+- **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
+  heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
+- **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.
+- **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
+  zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
+  Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
+  **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
   der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
@@ -297,6 +304,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiter Faktor im Alltag seltener (#590):** Schulpflege, Rekurs, Anhörung, Elternzugänge, Mail-Vorlagen und Signaturen verlangen den Code erst
+  60 Minuten nach der letzten Bestätigung statt nach 10. Erinnern und Frist der Lieferung sowie Name, Telefon, Anschrift, Vereinbarung und
+  Reihenfolge einer Gemeinde brauchen keinen erneuten Code mehr (Erinnern vor der ersten Anmeldung schon, wegen des Passwortlinks). Alles
+  andere bleibt bei 10 Minuten. Auflage 1602.
 - **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
   April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.

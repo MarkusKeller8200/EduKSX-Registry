@@ -87,7 +87,7 @@ class IdentLinkController extends Controller
             throw ValidationException::withMessages(['ident' => 'Neue Konten aus EduKSX-Ident sind nicht eingeschaltet. Bitte zuerst einschalten (Administration › System).']);
         }
         if ($target === null && ! IdentReplacement::replaceable($user)) {
-            throw ValidationException::withMessages(['ident' => 'Für Konten einer Primarschulgemeinde entsteht kein neues Konto. Bitte dieses oder ein anderes Konto der Gemeinde freigeben.']);
+            throw ValidationException::withMessages(['ident' => 'Für Konten einer Primarschulgemeinde entsteht kein neues Konto. Bitte dieses oder ein anderes Konto der Schulgemeinde freigeben.']);
         }
 
         return $this->manage($request, $user, $target === null

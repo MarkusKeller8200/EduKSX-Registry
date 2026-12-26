@@ -78,7 +78,7 @@ const STEPS: Step[] = [
             'Elterninformation organisieren',
         ],
         registry:
-            'Vorbereitung und Planung, Schulen erfassen, Ablauf, Elternzugänge',
+            'Vorbereitung und Planung, Schulgemeinde, Ablauf, Elternzugänge',
     },
     {
         id: 'schuelerdaten',

@@ -85,14 +85,14 @@ final class MunicipalityReviewService
         RoundLock::assertWritable($round, 'review');
         $state = $this->states($round, $municipality->id)[$municipality->id] ?? null;
         if ($state === null) {
-            throw ValidationException::withMessages(['review' => 'Diese Gemeinde hat in dieser Einschulung keine Klassen.']);
+            throw ValidationException::withMessages(['review' => 'Diese Schulgemeinde hat in dieser Einschulung keine Klassen.']);
         }
         // erst, wenn kein eintretendes Kind ohne Klasse ist (#159 Teil B, Entscheid 5)
         $open = $this->unassigned($round, $municipality->id)[$municipality->id] ?? 0;
         if ($open > 0) {
             throw ValidationException::withMessages(['review' => $open === 1
-                ? 'Ein Kind dieser Gemeinde ist noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.'
-                : $open.' Kinder dieser Gemeinde sind noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.']);
+                ? 'Ein Kind dieser Schulgemeinde ist noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.'
+                : $open.' Kinder dieser Schulgemeinde sind noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.']);
         }
         $values = ['reviewed_at' => now(), 'reviewed_by_id' => $user->id, 'classes_signature' => $state['signature']];
         $existing = $this->find($round, $municipality);

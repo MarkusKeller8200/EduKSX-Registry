@@ -72,7 +72,7 @@ function status(m: DeliveryMunicipality): string {
 }
 
 /**
- * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110), auf «Schulen erfassen» (#572): Stand je
+ * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110), auf «Schulgemeinde» (#572): Stand je
  * Gemeinde als Text, Klassen und Kinder; mit Recht «erinnern» und «Frist ändern». Eingeladen wird in der Tabelle darüber.
  */
 export default function MunicipalityDeliveries({
@@ -106,10 +106,10 @@ export default function MunicipalityDeliveries({
                 Listen der Primarschulgemeinden
             </h2>
             <Table scrollLabel="Listen der Primarschulgemeinden">
-                <TableCaption>Stand je Gemeinde</TableCaption>
+                <TableCaption>Stand je Schulgemeinde</TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Gemeinde</TableHead>
+                        <TableHead>Schulgemeinde</TableHead>
                         <TableHead>Stand</TableHead>
                         <TableHead>Frist</TableHead>
                         <TableHead numeric>Klassen</TableHead>
@@ -121,7 +121,7 @@ export default function MunicipalityDeliveries({
                     {visible.length === 0 ? (
                         <TableEmpty colSpan={actions ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
-                            Gemeinden mit «Neue Gemeinde».
+                            Schulgemeinden mit «Neue Schulgemeinde».
                         </TableEmpty>
                     ) : (
                         visible.map((m) => (

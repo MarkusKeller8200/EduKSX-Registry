@@ -10,6 +10,7 @@ import {
     Code,
     FileCheck,
     FileDown,
+    FileSignature,
     FileText,
     Gavel,
     Grid3x3,
@@ -62,6 +63,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/mail/verbindungen': Plug,
     '/admin/mail/versand': Route,
     '/admin/mail/vorlagen': FileText,
+    '/admin/mail/dokumente': FileSignature,
     '/admin/mail/protokoll': ScrollText,
     '/admin/entwickler/umgebung': Variable,
     '/admin/servicekonten': KeyRound,
@@ -128,7 +130,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
 
     const transition = (
         [
-            // Reihenfolge nach Wunsch Markus (26.12.2026): Vorbereitung und Planung, Schulen erfassen, Kinder importieren.
+            // Reihenfolge nach Wunsch Markus (26.12.2026): Vorbereitung und Planung, Schulgemeinde, Kinder importieren.
             // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
             // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
             has(can, 'transition_rounds.read') && {
@@ -139,7 +141,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
             },
             has(can, 'organizations.write') && {
                 id: 'schulen',
-                label: 'Schulen erfassen',
+                label: 'Schulgemeinde',
                 href: '/verwaltung/schulen',
                 icon: icon(School),
             },
@@ -562,7 +564,7 @@ export function primaryNav(): NavGroup[] {
                 },
                 {
                     id: 'primar-gemeinde',
-                    label: 'Gemeinde',
+                    label: 'Schulgemeinde',
                     href: '/primar/gemeinde',
                     icon: icon(Building2),
                 },

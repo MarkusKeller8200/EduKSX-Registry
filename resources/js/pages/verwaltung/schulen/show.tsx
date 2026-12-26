@@ -11,6 +11,8 @@ import {
     buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import AgreementActions from '@/components/agreement-actions';
+import type { Agreement } from '@/components/agreement-actions';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
@@ -40,15 +42,17 @@ type Municipality = {
 };
 
 /**
- * Schulen erfassen › Gemeinde (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
+ * Schulgemeinde › Bearbeiten (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
  * Anschrift für Briefe (#581), Archiviert; Vereinbarung ohne Upload. «Weitere Angaben» (Plattform-ID, Reihenfolge)
  * nur mit dem Schalter in den Einstellungen. Importprofil als Unterseite.
  */
 export default function SchoolShow({
     municipality,
     show_details: showDetails,
+    agreement,
 }: {
     municipality: Municipality;
+    agreement: Agreement;
     /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
     show_details: boolean;
 }) {
@@ -80,12 +84,12 @@ export default function SchoolShow({
 
     return (
         <AdminLayout>
-            <Head title={`Schulen erfassen – ${municipality.name}`} />
+            <Head title={`Schulgemeinde – ${municipality.name}`} />
             <PageBand
                 title={municipality.name}
                 back={{
                     href: '/verwaltung/schulen',
-                    label: 'Zurück zu Schulen erfassen',
+                    label: 'Zurück zu Schulgemeinde',
                 }}
                 badges={
                     municipality.archived ? (
@@ -122,8 +126,8 @@ export default function SchoolShow({
                 <PageSection
                     number={1}
                     id="angaben"
-                    title="Gemeinde"
-                    description="Name, Domains und Stand der Gemeinde."
+                    title="Schulgemeinde"
+                    description="Name, Domains und Stand der Schulgemeinde."
                     columns={1}
                 >
                     <Field label="Name" error={form.errors.name} required>
@@ -155,10 +159,10 @@ export default function SchoolShow({
                     <Field
                         label="E-Mail-Domains der Lehrpersonen"
                         error={form.errors.teacher_email_domains}
-                        hint={`Adressen der Klassenlehrpersonen dieser Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen) nur aus diesen Domains oder einer Subdomain, zusätzlich zur Domain oben und zur Domain der Funktions-E-Mail. Kommagetrennt, z. B. schule-beispiel.ch, primar-beispiel.ch. Keine Freemail-Domain. ${
+                        hint={`Adressen der Klassenlehrpersonen dieser Schulgemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen) nur aus diesen Domains oder einer Subdomain, zusätzlich zur Domain oben und zur Domain der Funktions-E-Mail. Kommagetrennt, z. B. schule-beispiel.ch, primar-beispiel.ch. Keine Freemail-Domain. ${
                             municipality.teacher_domains_effective.length > 0
                                 ? `Heute erlaubt: ${municipality.teacher_domains_effective.join(', ')}.`
-                                : 'Heute ist keine Domain hinterlegt: Klassenlehrpersonen dieser Gemeinde erhalten keine Mitteilungen, und ihre Adresse lässt sich nicht ändern.'
+                                : 'Heute ist keine Domain hinterlegt: Klassenlehrpersonen dieser Schulgemeinde erhalten keine Mitteilungen, und ihre Adresse lässt sich nicht ändern.'
                         }`}
                     >
                         <Input
@@ -176,7 +180,7 @@ export default function SchoolShow({
                     </Field>
                     <Checkbox
                         label="Archiviert"
-                        hint="Keine neuen Importe; die Konten der Schulverwaltung dieser Gemeinde werden beim Archivieren gesperrt."
+                        hint="Keine neuen Importe; die Konten der Schulverwaltung dieser Schulgemeinde werden beim Archivieren gesperrt."
                         checked={form.data.archived}
                         onChange={(e) =>
                             form.setData('archived', e.target.checked)
@@ -250,7 +254,7 @@ export default function SchoolShow({
                     <Field
                         label="Empfänger"
                         error={form.errors.postal_name}
-                        hint="Z. B. «Primarschulverwaltung Musterlingen». Leer: Es gilt der Name der Gemeinde."
+                        hint="Z. B. «Primarschulverwaltung Musterlingen». Leer: Es gilt der Name der Schulgemeinde."
                     >
                         <Input
                             value={form.data.postal_name}
@@ -297,9 +301,16 @@ export default function SchoolShow({
                 <PageSection
                     number={4}
                     title="Vereinbarung"
-                    description="Ohne Upload: nur Datum und Ablageort."
+                    description="Als PDF aus der Vorlage erzeugen, unterschreiben lassen und danach Datum und Ablageort eintragen. Kein Upload."
                     columns={1}
                 >
+                    <AgreementActions
+                        base={base}
+                        email={municipality.contact_email}
+                        agreement={agreement}
+                        unsaved={form.isDirty}
+                        error={errors.agreement}
+                    />
                     <Checkbox
                         label="Vereinbarung mit der Primarschulgemeinde unterzeichnet"
                         checked={form.data.has_agreement}
@@ -355,7 +366,7 @@ export default function SchoolShow({
                             <Field
                                 label="Plattform-ID"
                                 error={form.errors.platform_id}
-                                hint="Kennung der Gemeinde in EduKSX-Connect. Für Funktionen aus EduKSX-Ident zählt die Kennung im jeweiligen Übertritt."
+                                hint="Kennung der Schulgemeinde in EduKSX-Connect. Für Funktionen aus EduKSX-Ident zählt die Kennung im jeweiligen Übertritt."
                             >
                                 <Input
                                     value={form.data.platform_id}
@@ -394,28 +405,31 @@ export default function SchoolShow({
                 </div>
             </form>
 
-            {municipality.can_delete ? (
-                <PageSection
-                    id="loeschen"
-                    title="Löschen"
-                    description="Möglich, weil die Gemeinde keine Schulen und keine Importe hat."
-                    panel={false}
-                >
-                    <div>
-                        <Button
-                            variant="destructive"
-                            onClick={() => setConfirmDelete(true)}
-                        >
-                            Gemeinde löschen
-                        </Button>
-                    </div>
-                </PageSection>
-            ) : null}
+            <PageSection
+                id="loeschen"
+                title="Löschen"
+                description={
+                    municipality.can_delete
+                        ? 'Möglich, weil die Schulgemeinde keine Schulen und keine Importe hat.'
+                        : 'Nicht möglich, weil die Schulgemeinde Schulen, Importe, Lieferaufträge oder Konten hat. Sie lässt sich oben archivieren.'
+                }
+                panel={false}
+            >
+                <div>
+                    <Button
+                        variant="destructive"
+                        disabled={!municipality.can_delete}
+                        onClick={() => setConfirmDelete(true)}
+                    >
+                        Schulgemeinde löschen
+                    </Button>
+                </div>
+            </PageSection>
             <AlertDialog
                 open={confirmArchive}
                 onOpenChange={setConfirmArchive}
-                title="Gemeinde archivieren?"
-                description="Die Konten der Schulverwaltung dieser Gemeinde werden gesperrt, neue Importe sind nicht mehr möglich. Die übrigen Änderungen werden mitgespeichert."
+                title="Schulgemeinde archivieren?"
+                description="Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich. Die übrigen Änderungen werden mitgespeichert."
                 confirmLabel="Archivieren"
                 tone="destructive"
                 onConfirm={() => {
@@ -426,8 +440,8 @@ export default function SchoolShow({
             <AlertDialog
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
-                title="Gemeinde löschen?"
-                description="Möglich, weil die Gemeinde keine Schulen und keine Importe hat."
+                title="Schulgemeinde löschen?"
+                description="Möglich, weil die Schulgemeinde keine Schulen und keine Importe hat."
                 confirmLabel="Löschen"
                 tone="destructive"
                 onConfirm={() => {

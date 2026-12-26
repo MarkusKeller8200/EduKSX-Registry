@@ -171,7 +171,7 @@ final class TransitionAssistantTest extends TestCase
         ]);
         $step = $this->step('upload_lists');
         $this->assertSame('running', $step['state']);
-        $this->assertSame('1 von 2 Gemeinden geliefert', $step['progress']);
+        $this->assertSame('1 von 2 Schulgemeinden geliefert', $step['progress']);
 
         // Frist vorbei und nicht erledigt → überfällig
         $this->round->forceFill(['preliminary_talk_due_on' => now()->subDays(2)->toDateString()])->save();
@@ -185,7 +185,7 @@ final class TransitionAssistantTest extends TestCase
     {
         $step = $this->step('invite_primary_offices', 'editor');
         $this->assertSame('open', $step['state']);
-        $this->assertSame('0 von 2 Gemeinden eingeladen', $step['progress']);
+        $this->assertSame('0 von 2 Schulgemeinden eingeladen', $step['progress']);
         $this->assertSame('/verwaltung/schulen?einschulung='.$this->round->id.'#listen-gemeinden', $step['link']['href']);
         $this->assertNull($this->step('invite_primary_offices', 'reader')['link']);
 
@@ -209,12 +209,12 @@ final class TransitionAssistantTest extends TestCase
         ]);
         $step = $this->step('upload_lists');
         $this->assertSame('done', $step['state']);
-        $this->assertSame('2 von 2 Gemeinden geliefert', $step['progress']);
+        $this->assertSame('2 von 2 Schulgemeinden geliefert', $step['progress']);
         $this->assertNull($step['deadline']);
 
         // Archivierte Gemeinden zählen nicht mehr
         $this->birken->refresh()->forceFill(['archived_at' => now()])->save();
-        $this->assertSame('1 von 1 Gemeinden eingeladen', $this->step('invite_primary_offices')['progress']);
+        $this->assertSame('1 von 1 Schulgemeinden eingeladen', $this->step('invite_primary_offices')['progress']);
     }
 
     public function test_nicht_eintretende_kinder_zaehlen_nicht(): void
@@ -405,7 +405,7 @@ final class TransitionAssistantTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.review.valid', true)
                 ->where('municipalities.0.review.reviewer', $editor->name));
-        $this->assertSame('1 von 2 Gemeinden geprüft', $this->step('check_classes')['progress']);
+        $this->assertSame('1 von 2 Schulgemeinden geprüft', $this->step('check_classes')['progress']);
 
         $this->signIn('editor');
         $this->delete('/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung')->assertRedirect();
@@ -430,7 +430,7 @@ final class TransitionAssistantTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('municipalities.0.review.stale', true)
                 ->where('municipalities.0.review.valid', false));
-        $this->assertSame('0 von 2 Gemeinden geprüft, 1 erneut zu prüfen', $this->step('check_classes')['progress']);
+        $this->assertSame('0 von 2 Schulgemeinden geprüft, 1 erneut zu prüfen', $this->step('check_classes')['progress']);
 
         // erneut quittieren, danach Import übernommen → wieder veraltet
         $this->signIn('admin');

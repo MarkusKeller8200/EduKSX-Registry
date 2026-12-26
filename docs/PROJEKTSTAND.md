@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Schulgemeinde mit Anschrift für Briefe und Adressen der Schulleitungen, «Weitere Angaben» per Schalter (#581, AD45, Auflagen 1590, 1591). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-26: Eigene Rollen und Rechte ansehen (#530, Auflage 1562): Seite `/konto/rechte` im Personenmenü, im neuen Rollenmodell aus dem Core. Keine Migration, Manifest unverändert; Rollen, die man nicht hat, folgen mit EduKSX-Ident auf Core 0.13.0. Status: Im Test.
 >
 > 2026-12-26: Notfallkonten über `eduksx/core` (#531, Auflage 1563): Befehl `eduksx:notfallkonto`, Protokoll `breakglass.*`, feste Meldung des Core. Bestehende Konten gelten weiter, keine Migration. Status: Im Test.

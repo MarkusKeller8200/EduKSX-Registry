@@ -63,7 +63,7 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 8)
+            ->has('groups', 9)
             // Rubrik «Stufenübertritt», Tage als TT.MM. (#313)
             ->where('groups.0.label', 'Stufenübertritt')
             ->where('groups.0.settings.0.key', 'school_year.cutoff')
@@ -344,7 +344,8 @@ final class AdminSettingsTest extends TestCase
             ->where('groups.1.label', 'Kontakt und Anschrift Sekundarschule')
             ->where('groups.1.settings.0.key', 'school.name')
             ->where('groups.2.label', 'Adressen und Domains')
-            ->where('groups.3.label', 'Übertrittsformular'));
+            ->where('groups.3.label', 'Primarschulgemeinden')
+            ->where('groups.4.label', 'Übertrittsformular'));
     }
 
     public function test_kontaktzeile_und_platzhalter_aus_der_rubrik(): void

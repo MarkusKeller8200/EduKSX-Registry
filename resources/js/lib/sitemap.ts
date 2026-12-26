@@ -285,6 +285,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Vorlagen › Mail',
         },
     ],
+    '/admin/mail/dokumente': [
+        {
+            path: '/admin/mail/dokumente/{key}',
+            label: 'Dokumentvorlage bearbeiten',
+            reach: 'link',
+            via: 'Dokumente › Vorlage',
+        },
+    ],
     // Schulverwaltung Primar: feste Menüadressen /primar/aktuell/… leiten auf den Lieferauftrag mit der nächsten Frist
     'primar-kinder': [
         {

@@ -126,7 +126,7 @@ final class RetentionCatalog
             'primary_accounts' => [
                 'label' => 'Konten der Primar-Verwaltung löschen',
                 'tables' => ['users', 'primary_office_profiles'],
-                'retention' => 'persönliche Konten am angekündigten Ende (Stichtag + 3 Monate); ausgesetzter Zugang der Schulgemeinde 12 Monate nach dem Aussetzen; sonst 12 Monate nach der letzten Anmeldung',
+                'retention' => 'persönliche Konten am angekündigten Ende (Stichtag + 3 Monate) oder nach 12 Monaten ohne Anmeldung; ausgesetzter Zugang der Schulgemeinde 12 Monate nach dem Aussetzen',
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 26.12.2026, Auflagen 961, 1630',
             ],
@@ -140,7 +140,7 @@ final class RetentionCatalog
             'primary_notice' => [
                 'label' => 'Ende der Zugänge der Primarschulen ankündigen',
                 'tables' => ['users'],
-                'retention' => 'Ankündigung per E-Mail 30 Tage vor dem Ende',
+                'retention' => '30 Tage vor dem Ende per E-Mail',
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 26.12.2026, Auflage 1630',
             ],

@@ -120,13 +120,13 @@ final class AccountAdministration
                 $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Schulgemeinde bestätigen.');
             }
             if ($existing->primary_access_paused_at !== null) {
-                PrimaryAccessEnd::reopen($existing, $actor, $name);
+                $this->reopenPrimaryAccess($existing, $actor, $municipality, $name);
             }
             if (! $existing->isActive()) {
                 $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
             }
             // für einen neuen Übertritt eingeladen: Eine Ankündigung zum bisherigen gilt nicht mehr
-            $existing->forceFill(['primary_access_ends_on' => null])->save();
+            $existing->forceFill(['primary_access_ends_on' => null, 'primary_access_end' => null])->save();
 
             return [$existing, false];
         }
@@ -169,6 +169,26 @@ final class AccountAdministration
         }
 
         return $email;
+    }
+
+    /**
+     * Ausgesetzter Zugang der Schulgemeinde (1630), mit der Einladung zum nächsten Übertritt: neuer Name; Passwort und zweiter
+     * Faktor entstehen über den Link neu. Rolle wie bei einem neuen Konto.
+     */
+    private function reopenPrimaryAccess(User $user, User $actor, SendingMunicipality $municipality, string $name): void
+    {
+        if (IdentRoles::leads()) {
+            $this->deny('email', self::NOT_HERE);   // MX19
+        }
+        $user->forceFill([
+            'name' => $name,
+            'role' => PrimaryStaff::hasActiveAdmin($municipality) ? User::PRIMARY_OFFICE : User::PRIMARY_OFFICE_ADMIN,
+            'disabled_at' => null,
+            'primary_access_paused_at' => null,
+        ])->save();
+        // Beginn der 12 Monate ohne Anmeldung: sonst zählte die Anlage des Kontos
+        $user->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
+        AccountLog::log('account.enabled', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'via' => 'delivery_invitation']);
     }
 
     private function newPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, string $via, #[\SensitiveParameter] ?string $initialPassword = null): User

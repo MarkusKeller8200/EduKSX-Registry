@@ -173,7 +173,7 @@ final class TransitionTakeover
             throw new \LogicException('Der Löschvorschlag gilt noch nicht.');
         }
         $asOf = CarbonImmutable::now();
-        StatisticsArchive::freeze($round, $asOf);   // zuerst die Zahlen der Statistik (1629)
+        StatisticsArchive::freeze($round);   // zuerst die Zahlen der Statistik (1629)
         $counts = ['deleted' => 0, 'appeal' => 0, 'deferred' => 0];
         $ids = TransitionStudent::query()->where('transition_round_id', $round->id)->whereNotNull('career_transferred_at')->orderBy('id')->pluck('id');
         foreach ($ids as $id) {

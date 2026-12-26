@@ -62,7 +62,7 @@ final class RoundDataDeletion
         }
         $asOf = CarbonImmutable::now();
         // zuerst die Zahlen der Statistik (1629); scheitert das, wird nichts gelöscht: Der Knopf lässt sich wiederholen
-        StatisticsArchive::freeze($round, $asOf);
+        StatisticsArchive::freeze($round);
         $counts = ['deleted' => 0, 'appeal' => 0, 'remote' => 0, 'failed' => 0];
         try {
             $ids = TransitionStudent::query()->where('transition_round_id', $round->id)->orderBy('id')->pluck('id')->all();

@@ -66,8 +66,8 @@ final class RetentionRunner
         $rounds = TransitionRound::query()->withTrashed()->orderBy('school_year_start')->orderBy('id')->get();
         foreach ($rounds as $round) {
             if ($apply && ! $round->trashed() && $asOf->gte(StatisticsArchive::due($round))) {
-                $count = self::guarded(function () use ($round, $asOf): RetentionCount {
-                    StatisticsArchive::freeze($round, $asOf);
+                $count = self::guarded(function () use ($round): RetentionCount {
+                    StatisticsArchive::freeze($round);
 
                     return new RetentionCount;
                 });

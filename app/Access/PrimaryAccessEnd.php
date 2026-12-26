@@ -22,10 +22,15 @@ use Illuminate\Support\Str;
  * - persönliches Konto: jedes andere, auch ein gesperrtes. Es wird am angekündigten Tag gelöscht, weil im neuen Schuljahr
  *   andere Personen zuständig sein können.
  *
- * Ein Konto gehört zum Übertritt, wenn es vor dessen Stichtag entstand und für keinen neueren eingeladen ist.
+ * Ein Konto gehört zum Übertritt, wenn es vor dessen Stichtag entstand und für keinen neueren eingeladen ist. Gleich endet ein
+ * Konto nach 12 Monaten ohne Anmeldung. Jedes Ende wird 30 Tage vorher angekündigt.
  */
 final class PrimaryAccessEnd
 {
+    public const PAUSE = 'pause';
+
+    public const DELETE = 'delete';
+
     /** Tag, an dem die Zugänge zu diesem Übertritt enden sollen (Stichtag + 3 Monate). */
     public static function endsOn(TransitionRound $round): CarbonImmutable
     {
@@ -63,16 +68,37 @@ final class PrimaryAccessEnd
             && ($user->isActive() || $user->primary_access_paused_at !== null);
     }
 
-    /** Ende festlegen und ankündigen, frühestens nach Ablauf der Ankündigungsfrist. Gesperrte und unbestätigte ohne Mail. */
-    public static function announce(User $user, TransitionRound $round, CarbonImmutable $asOf): void
+    /** Seit 12 Monaten nicht angemeldet (ohne Anmeldung: seit der Anlage bzw. der Bestätigung), 30 Tage vorher gerechnet. */
+    public static function unused(User $user, CarbonImmutable $asOf): bool
     {
-        $day = self::endsOn($round)->max($asOf->addDays(self::noticeDays())->startOfDay());
-        $user->forceFill(['primary_access_ends_on' => $day->toDateString()])->save();
-        $kind = self::isMunicipalityAccess($user) ? 'primary_access_pause' : 'primary_access_deletion';
-        AccountLog::record('account.end_announced', $user->organization_id, ['user_id' => $user->id, 'kind' => $kind, 'ends_on' => $day->toDateString()]);
-        if ($user->isActive() && ! $user->isUnconfirmed()) {
-            Mail::to($user->email)->queue(new AccountNoticeMail($kind, $user->name, dueOn: $day->format('d.m.Y')));
+        $since = $user->last_login_on ?? collect([$user->created_at, $user->primaryProfile?->confirmed_at])->filter()->max();
+
+        return $since !== null && $asOf->gte(CarbonImmutable::instance($since)->setTimezone(RetentionDates::TIMEZONE)->startOfDay()
+            ->addMonths(RetentionDates::int('primary_delete_months_after_login', 12))->subDays(self::noticeDays()));
+    }
+
+    /**
+     * Ende festlegen und ankündigen, nie vor Ablauf der Ankündigungsfrist. Gesperrte und unbestätigte ohne Mail; öffnet oder
+     * bestätigt sie jemand, fällt die Ankündigung weg (User::booted) und der nächste Lauf kündigt mit Mail an.
+     */
+    public static function announce(User $user, ?TransitionRound $round, CarbonImmutable $asOf): void
+    {
+        $day = $asOf->addDays(self::noticeDays())->startOfDay();
+        if ($round !== null) {
+            $day = $day->max(self::endsOn($round));
         }
+        $end = self::isMunicipalityAccess($user) ? self::PAUSE : self::DELETE;
+        $user->forceFill(['primary_access_ends_on' => $day->toDateString(), 'primary_access_end' => $end])->save();
+        AccountLog::record('account.end_announced', $user->organization_id, ['user_id' => $user->id, 'end' => $end, 'ends_on' => $day->toDateString()]);
+        if ($user->isActive() && ! $user->isUnconfirmed()) {
+            Mail::to($user->email)->queue(new AccountNoticeMail($end === self::PAUSE ? 'primary_access_pause' : 'primary_access_deletion', $user->name, dueOn: $day->format('d.m.Y')));
+        }
+    }
+
+    /** Gilt noch, was angekündigt wurde? Nein, wenn die Funktions-E-Mail der Schulgemeinde seither geändert hat. */
+    public static function stillAnnounced(User $user): bool
+    {
+        return ($user->primary_access_end === self::PAUSE) === self::isMunicipalityAccess($user);
     }
 
     public static function pause(User $user): void
@@ -88,24 +114,10 @@ final class PrimaryAccessEnd
             'last_login_on' => null,
             'disabled_at' => now(),
             'primary_access_ends_on' => null,
+            'primary_access_end' => null,
             'primary_access_paused_at' => now(),
         ])->save();
         $user->primaryProfile?->forceFill(array_fill_keys(PrimaryOfficeProfile::EDITABLE, null))->save();
         AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention', 'paused' => true]);
-    }
-
-    /** Mit der Einladung zum nächsten Übertritt: neuer Name, neues Passwort und neuer zweiter Faktor über den Link. */
-    public static function reopen(User $user, User $actor, string $name): void
-    {
-        $user->forceFill([
-            'name' => $name,
-            // wie bei einem neuen Konto: ohne aktiven Admin der Gemeinde wird die eingeladene Person Admin (#159 Teil A)
-            'role' => $user->municipality !== null && ! PrimaryStaff::hasActiveAdmin($user->municipality) ? User::PRIMARY_OFFICE_ADMIN : $user->role,
-            'disabled_at' => null,
-            'primary_access_ends_on' => null,
-            'primary_access_paused_at' => null,
-        ])->save();
-        $user->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
-        AccountLog::log('account.enabled', $user->organization_id, AccountAdministration::actor($actor), ['user_id' => $user->id, 'via' => 'delivery_invitation']);
     }
 }

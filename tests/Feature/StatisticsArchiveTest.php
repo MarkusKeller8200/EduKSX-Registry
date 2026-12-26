@@ -14,6 +14,7 @@ use App\Models\TransitionStatistic;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
+use App\Statistics\RoundStatistics;
 use App\Statistics\StatisticsArchive;
 use App\Transition\RoundDataDeletion;
 use Carbon\CarbonImmutable;
@@ -121,7 +122,7 @@ final class StatisticsArchiveTest extends TestCase
     {
         $this->at('2027-09-05 10:00:00');
         $round = $this->round();
-        StatisticsArchive::freeze($round, CarbonImmutable::now());
+        StatisticsArchive::freeze($round);
         $this->signIn('secretariat');
         $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sensitive', false)
@@ -145,13 +146,43 @@ final class StatisticsArchiveTest extends TestCase
     {
         $this->at('2027-07-01 10:00:00');
         $round = $this->round();
-        TransitionMeasure::query()->delete();
-        TransitionForm::query()->update(['special_needs_required' => false]);
+        // so, wie die bisherige Version am 31. Oktober hinterlässt: Rückseiten gelöscht, nichts festgehalten
+        $this->at('2027-10-31 04:00:00');
+        Artisan::call('registry:loeschfristen');
+        TransitionStatistic::query()->delete();
+        $this->assertTrue(TransitionStudent::query()->exists());
         $this->at('2027-12-26 04:00:00');
         $this->assertSame(0, Artisan::call('registry:loeschfristen'), Artisan::output());
         $this->assertArrayNotHasKey('special_needs', $this->stored($round));
         $this->signIn('admin');
         $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('statistics.missing', ['Kinder mit sonderpädagogischen Massnahmen']));
+    }
+
+    public function test_nur_aus_dem_vollstaendigen_bestand(): void
+    {
+        $this->at('2027-07-01 10:00:00');
+        $round = $this->round();
+        $this->at('2027-11-02 04:00:00');
+        Artisan::call('registry:loeschfristen');
+        TransitionStatistic::query()->delete();
+        // ein zurückgestelltes Kind ergibt keine Jahresstatistik über ein Kind
+        TransitionStudent::factory()->create(['transition_class_id' => TransitionClass::query()->firstOrFail()->id]);
+        $this->assertFalse(StatisticsArchive::freeze($round));
+    }
+
+    public function test_gleiche_unterdrueckung_wie_in_der_laufenden_statistik(): void
+    {
+        $this->at('2027-09-05 10:00:00');
+        $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
+        foreach (['Adorf' => 3, 'Bdorf' => 10, 'Cdorf' => 20] as $name => $count) {
+            $school = SendingSchool::factory()->create(['sending_municipality_id' => SendingMunicipality::factory()->create(['name' => $name])->id]);
+            TransitionStudent::factory()->count($count)->create(['transition_class_id' => TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id])->id]);
+        }
+        $table = fn (array $statistics): array => [array_column(array_column($statistics['tables'][0]['rows'], 'cells'), 'students'), $statistics['tables'][0]['totals']];
+        $live = $table(RoundStatistics::for($round, true));
+        StatisticsArchive::freeze($round);
+        $this->assertSame($live, $table(StatisticsArchive::for($round, true)));
+        $this->assertSame([['suppressed' => 'small'], 10, 20], $live[0]);
     }
 }

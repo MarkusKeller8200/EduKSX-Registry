@@ -68,6 +68,7 @@ use LogicException;
  * @property Carbon|null $ident_rested_at Beginn des Ruhens nach dem Bestandsabgleich, wenn daraus die Sperre folgte (#432, GR11)
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
  * @property Carbon|null $primary_access_ends_on angekündigtes Ende eines Zugangs der Schulverwaltung Primar (1630)
+ * @property 'pause'|'delete'|null $primary_access_end was am angekündigten Tag geschieht
  * @property Carbon|null $primary_access_paused_at Zugang der Schulgemeinde ausgesetzt; die nächste Einladung öffnet ihn wieder
  * @property Carbon|null $ident_hold_only_on seither nur Anmeldungen mit einer Funktion für den Halt (#508)
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
@@ -351,6 +352,12 @@ class User extends Authenticatable
             // ohne Frist gibt es nichts, was ruht (#484); nach dem letzten Öffnen bleibt die Zahl, weil IdentReopening daran das Fristende prüft
             if ($user->ident_login_due_on === null && ($user->ident_login_paused_on !== null || $user->ident_login_paused_days > 0)) {
                 $user->forceFill(['ident_login_paused_days' => $user->ident_last_reopening && ! $user->ident_reviewed_reopening && (! $user->isActive() || $user->ident_hold_only_on !== null) ? $user->ident_login_paused_days : 0, 'ident_login_paused_on' => null]);
+            }
+        });
+        // Wieder offen oder bestätigt: Eine Ankündigung ohne Mail (gesperrt, unbestätigt) gilt nicht mehr, der nächste Lauf kündigt neu an (1630)
+        static::saving(function (User $user): void {
+            if (($user->isDirty('disabled_at') && $user->disabled_at === null) || ($user->isDirty('email_unconfirmed_since') && $user->email_unconfirmed_since === null)) {
+                $user->forceFill(['primary_access_ends_on' => null, 'primary_access_end' => null]);
             }
         });
         // Gesperrt: eine zurückgehaltene Sperre ist erledigt. Entsperrt: ein Antrag auf Löschung fällt weg (#436).

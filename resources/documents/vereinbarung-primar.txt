@@ -81,9 +81,9 @@ Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sin
 
 - Angaben zu sonderpädagogischen Massnahmen (Rückseite des Übertrittsformulars): in Registry spätestens am 31. Oktober des ersten Schuljahres in der Sekundarstufe
 - alle übrigen Daten des Übertritts, auch Zuteilungsentscheide und Nachweise digitaler Unterschriften: in Registry spätestens 3 Monate nach Beginn des Schuljahres. Vorher übernimmt die Sekundarschule die Daten, die sie weiter braucht, in ihre Schulverwaltung und die Zuteilungsentscheide in das Schülerdossier.
-- persönliche Konten der Schulverwaltung der Primarschulgemeinde: werden 3 Monate nach Beginn des Schuljahres gelöscht, nach einer Ankündigung per E-Mail
-- Zugang der Primarschulgemeinde über ihre Funktionsadresse: wird zum gleichen Zeitpunkt ausgesetzt, ohne Angaben zu einer Person. Für einen weiteren Übertritt kann ihn die Sekundarschule wieder öffnen; nach 12 Monaten wird er gelöscht.
-- Statistik je Schuljahr: bleibt bestehen. Sie enthält nur Anzahlen (Schülerinnen und Schüler, Geschlecht, Schulgemeinde, Schulhaus und Klasse, Anmeldungen an Privatschulen und Gymnasien, bestandene Prüfungen, sonderpädagogische Massnahmen, Zuteilungen), keine Namen und keinen Bezug zu einzelnen Personen.
+- persönliche Konten der Schulverwaltung der Primarschulgemeinde: werden 3 Monate nach Beginn des Schuljahres gelöscht, frühestens 30 Tage nach einer Ankündigung per E-Mail; gesperrte Konten ohne Ankündigung. Konten, die schon für einen weiteren Übertritt eingeladen sind, bleiben bis zu dessen Ende.
+- Zugang der Primarschulgemeinde über ihre Funktionsadresse: wird zum gleichen Zeitpunkt ausgesetzt. Name und weitere Angaben zu einer Person werden gelöscht, die Funktionsadresse bleibt gespeichert. Für einen weiteren Übertritt kann ihn die Sekundarschule wieder öffnen; nach 12 Monaten wird er gelöscht.
+- Statistik je Schuljahr: bleibt bestehen. Sie enthält nur Anzahlen (Schülerinnen und Schüler, Geschlecht, Schulgemeinde, Schulhaus und Klasse, Anmeldungen an Privatschulen und Gymnasien, bestandene Prüfungen, sonderpädagogische Massnahmen, Zuteilungen), keine Namen und keine Angaben zu einzelnen Personen. Werte unter 5 werden nicht angezeigt.
 - Änderungsprotokoll gelöschter Einträge: höchstens 30 Tage nach der Löschung
 - Sicherheitsprotokoll: in der Regel 365 Tage, Einträge zu Konten und Rechten 5 Jahre; ohne Namen, nur mit internen Kennungen
 - Sicherungen: werden nach höchstens 30 Tagen überschrieben

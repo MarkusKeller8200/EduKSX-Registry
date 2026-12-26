@@ -60,6 +60,7 @@ final class RegistryDataClasses
                 'lock_reason' => self::I,
                 // angekündigtes Ende und Aussetzung eines Zugangs der Schulverwaltung Primar (1630)
                 'primary_access_ends_on' => self::I,
+                'primary_access_end' => self::I,
                 'primary_access_paused_at' => self::I,
                 'ident_rested_at' => self::I,
                 'ident_ended_at' => self::I,
@@ -322,7 +323,6 @@ final class RegistryDataClasses
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
-            // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             // nur Zahlen (#615); kein Verweis auf ein Kind
             'transition_statistics' => $standard + [
                 'transition_round_id' => self::I,
@@ -333,6 +333,7 @@ final class RegistryDataClasses
                 'class_name' => self::I,
                 'students_count' => self::I,
             ],
+            // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             'sending_school_heads' => $standard + [
                 'transition_round_id' => self::I,
                 'sending_school_id' => self::I,

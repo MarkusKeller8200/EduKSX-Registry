@@ -16,6 +16,7 @@ use App\Transition\SchoolModel;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * Privatschule und Gymnasium, bestandene Gymiprüfungen; Kinder mit sonderpädagogischen Massnahmen; Zuteilungen je
  * Abteilung und je Anforderungsstufe. Keine Kreuzung dieser Merkmale, kein Verweis auf ein Kind, keine Namen von Personen.
  *
- * Einmal je Einschulung, unmittelbar bevor die ersten dieser Angaben gelöscht werden: im Lösch-Job vor der Rückseite
+ * Einmal je Einschulung und nur aus dem vollständigen Bestand, unmittelbar bevor die ersten dieser Angaben gelöscht werden: im Lösch-Job vor der Rückseite
  * (31. Oktober), sonst vor «Übertrittsdaten löschen». Danach ändert sich nichts mehr. Ein Kind «nicht eintretend» zählt
  * wie in der laufenden Statistik nicht mit.
  *
@@ -57,15 +58,18 @@ final class StatisticsArchive
         return TransitionStatistic::query()->where('transition_round_id', $round->id)->exists();
     }
 
-    /** Einmal festhalten; ohne Kinder oder wenn schon festgehalten: nichts. */
-    public static function freeze(TransitionRound $round, CarbonImmutable $asOf): bool
+    /**
+     * Einmal festhalten, nur aus dem vollständigen Bestand: Sind schon Kinder oder ihre Personalien gelöscht, blieben Zahlen über
+     * die wenigen zurückgestellten Kinder.
+     */
+    public static function freeze(TransitionRound $round): bool
     {
-        return DB::transaction(function () use ($round, $asOf): bool {
+        return DB::transaction(function () use ($round): bool {
             $locked = TransitionRound::query()->lockForUpdate()->find($round->id);
-            if (! $locked instanceof TransitionRound || self::exists($locked)) {
+            if (! $locked instanceof TransitionRound || self::exists($locked) || self::erased($locked, ['child', 'personal', 'unplaced_k1'])) {
                 return false;
             }
-            $rows = self::collect($locked, $asOf);
+            $rows = self::collect($locked);
             if ($rows === []) {
                 return false;
             }
@@ -78,8 +82,25 @@ final class StatisticsArchive
         });
     }
 
+    /**
+     * Hat der Lösch-Job in dieser Einschulung schon Angaben dieser Kategorien gelöscht (Nachweis im Sicherheitsprotokoll)?
+     *
+     * @param  list<string>  $categories
+     */
+    private static function erased(TransitionRound $round, array $categories): bool
+    {
+        $events = DB::table('security_events')->where('organization_id', $round->organization_id)
+            ->where(fn (Builder $q) => $q->where(fn (Builder $r) => $r->where('action', 'retention.deleted')->where('details->round_id', $round->id))
+                ->orWhere(fn (Builder $r) => $r->where('action', 'transition_students.round_data_deleted')->where('details->transition_round_id', $round->id)))
+            ->pluck('details');
+
+        // «active» false: nur gezählt; ohne Kategorie: «Übertrittsdaten löschen»
+        return $events->map(fn (mixed $details): array => (array) json_decode((string) $details, true))
+            ->contains(fn (array $d): bool => ($d['deleted'] ?? 0) > 0 && ($d['active'] ?? true) === true && in_array($d['category'] ?? 'child', $categories, true));
+    }
+
     /** @return list<Row> */
-    private static function collect(TransitionRound $round, CarbonImmutable $asOf): array
+    private static function collect(TransitionRound $round): array
     {
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
             ->with(['details', 'form', 'measures', 'placementDecisions', 'transitionClass.school.municipality', 'municipality'])->get();
@@ -123,9 +144,8 @@ final class StatisticsArchive
         if (! $model->schoolForm) {
             unset($totals['private_school'], $totals['gymnasium']);
         }
-        // Rückseite schon gelöscht (erster Lauf nach dem 31. Oktober): keine Zahl statt einer falschen Null
-        $erased = $totals['special_needs'] === 0 && $asOf->gte(RetentionDates::specialNeedsDue($round)->addDay());
-        if (! $model->specialNeedsPage || $erased) {
+        // Rückseiten schon gelöscht: keine Zahl statt einer falschen
+        if (! $model->specialNeedsPage || self::erased($round, ['special_needs'])) {
             unset($totals['special_needs']);
         }
 
@@ -149,7 +169,8 @@ final class StatisticsArchive
     }
 
     /**
-     * Bezeichnung je Klasse ohne Namen der Klassenlehrperson: Steht er im Namen der Klasse, wird sie nummeriert.
+     * Bezeichnung je Klasse ohne Namen der Klassenlehrperson. Die Bezeichnung bleibt nur, wenn sie ausser üblichen Wörtern
+     * höchstens zwei Buchstaben am Stück enthält («6a», «Klasse 6 B») und kein Name einer Lehrperson ist; sonst «Klasse n».
      *
      * @return array<string, string>
      */
@@ -173,7 +194,8 @@ final class StatisticsArchive
             $named = array_filter($names, fn (string $name): bool => mb_strlen($name) >= 4
                 ? mb_stripos($class->name, $name) !== false
                 : preg_match('/(?<!\pL)'.preg_quote($name, '/').'(?!\pL)/iu', $class->name) === 1);
-            $labels[$class->id] = $named === [] ? $class->name : 'Klasse '.$number;
+            $plain = preg_match('/\pL{3,}/u', (string) preg_replace('/(?<!\pL)(Klasse|Primarklasse|Mittelstufe|Stufe|Mst)(?!\pL)/iu', '', $class->name)) !== 1;
+            $labels[$class->id] = $named === [] && $plain ? $class->name : 'Klasse '.$number;
         }
 
         return $labels;
@@ -194,7 +216,7 @@ final class StatisticsArchive
 
         $places = $rows->where('metric', 'class')
             ->sortBy(fn (TransitionStatistic $r): array => [$r->municipality_name, $r->school_name ?? "\u{FFFF}", $r->class_name ?? "\u{FFFF}"])->values();
-        $model->add('total', (int) $places->sum('students_count'));
+        $total = (int) $places->sum('students_count');
         $groups = ['municipality' => [], 'school' => [], 'class' => []];
         $children = [];
         foreach ($places as $i => $row) {
@@ -208,9 +230,12 @@ final class StatisticsArchive
             $children[$ids[0]][$ids[1]] = $row->students_count + ($children[$ids[0]][$ids[1]] ?? 0);
             $children[$ids[1]][$ids[2]] = $row->students_count;
         }
+        // Schulgemeinden und Total genau wie in der laufenden Statistik und der Übersicht, sonst ergäbe beides zusammen kleine Zahlen
+        $published = SmallCounts::column($children['total'] ?? []);
+        $model->addFixed('total', $total, $published['total']);
         foreach ($children as $parent => $counts) {
             foreach ($counts as $id => $count) {
-                $model->add($id, $count);
+                $parent === 'total' ? $model->addFixed($id, $count, $published['cells'][$id]) : $model->add($id, $count);
             }
             $model->line(array_keys($counts), [$parent]);
         }

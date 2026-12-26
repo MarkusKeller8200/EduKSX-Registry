@@ -801,26 +801,56 @@ final class RetentionTest extends TestCase
         $this->assertNull(User::query()->find($personal->id));
     }
 
-    public function test_unbenutztes_primar_konto_nach_12_monaten_geloescht(): void
+    public function test_unbenutztes_primar_konto_nach_12_monaten_angekuendigt_geloescht(): void
     {
-        // ohne abgeschlossenen Übertritt gibt es keine Ankündigung; der offene Lieferauftrag stellt zurück
+        Mail::fake();
         $this->at('2027-05-01 08:00:00');
         $this->round->forceDelete();
-        $municipality = SendingMunicipality::factory()->create();
+        $municipality = SendingMunicipality::factory()->create(['contact_email' => 'verwaltung@gemeinde.example']);
         $stale = $this->primaryAccount('primar.alt@gemeinde.example', $municipality, '2027-06-01');
-        $invited = $this->primaryAccount('primar.eingeladen@gemeinde.example', $municipality, '2027-02-01');
-        $next = TransitionRound::factory()->create(['school_year_start' => 2028]);
-        $delivery = new MunicipalityDelivery;
-        $delivery->forceFill(['transition_round_id' => $next->id, 'sending_municipality_id' => $municipality->id,
-            'due_on' => '2028-03-31', 'invited_at' => '2028-01-10 10:00:00', 'invited_user_id' => $invited->id])->save();
+        $access = $this->primaryAccount('verwaltung@gemeinde.example', $municipality, '2027-06-01');
+        // wieder geöffneter Zugang ohne Anmeldung: Es zählt die Bestätigung, nicht die Anlage
+        $reopened = $this->primaryAccount('primar.offen@gemeinde.example', $municipality, null);
+        $reopened->primaryProfile?->forceFill(['confirmed_at' => '2028-05-01 10:00:00'])->save();
+        $this->at('2028-05-01 04:00:00');
+        $this->run_();
+        Mail::assertNothingQueued();
+        $this->at('2028-05-02 04:00:00');
+        $this->run_();
+        Mail::assertQueued(AccountNoticeMail::class, 2);
         $this->at('2028-05-31 23:59:59');
         $this->run_();
         $this->assertNotNull(User::query()->find($stale->id));
-        $this->at('2028-06-01 00:00:00');
+        $this->at('2028-06-01 04:00:00');
         $this->run_();
         $this->assertNull(User::query()->find($stale->id));
-        $this->assertNotNull(User::query()->find($invited->id), 'offener Lieferauftrag');
-        $this->assertSame(1, $this->event('primary_accounts')['deferred_dependency']);
+        $this->assertNotNull($access->fresh()?->primary_access_paused_at, 'Zugang der Schulgemeinde ausgesetzt, nicht gelöscht');
+        $this->assertTrue($reopened->fresh()?->isActive());
+    }
+
+    public function test_ankuendigung_gilt_nicht_mehr_nach_entsperren_oder_neuer_funktions_adresse(): void
+    {
+        Mail::fake();
+        $this->at('2027-05-01 08:00:00');
+        $municipality = SendingMunicipality::factory()->create(['contact_email' => 'verwaltung@gemeinde.example']);
+        $locked = $this->primaryAccount('gesperrt@gemeinde.example', $municipality, '2027-06-01', ['disabled_at' => '2027-07-01 10:00:00']);
+        $access = $this->primaryAccount('verwaltung@gemeinde.example', $municipality, '2027-06-01');
+        $this->at('2027-10-02 04:00:00');
+        $this->run_();
+        Mail::assertQueued(AccountNoticeMail::class, 1);
+        $this->at('2027-10-20 10:00:00');
+        $locked->refresh()->forceFill(['disabled_at' => null])->save();
+        $municipality->forceFill(['contact_email' => 'neu@gemeinde.example'])->save();
+        $this->at('2027-11-01 04:00:00');
+        $this->run_();
+        $this->assertTrue($locked->fresh()?->isActive());
+        $this->assertTrue($access->fresh()?->isActive());
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->hasTo('gesperrt@gemeinde.example') && $m->dueOn === '01.12.2027');
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->hasTo('verwaltung@gemeinde.example') && $m->kind === 'primary_access_deletion' && $m->dueOn === '01.12.2027');
+        $this->at('2027-12-01 04:00:00');
+        $this->run_();
+        $this->assertNull(User::query()->find($locked->id));
+        $this->assertNull(User::query()->find($access->id));
     }
 
     public function test_warteschlange_nur_alte_nicht_laufende_auftraege_der_eigenen_schule(): void

@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Schema;
 |
 | - transition_statistics: nur Zahlen je Einschulung (App\Statistics\StatisticsArchive), keine Namen von Personen und kein
 |   Verweis auf ein Kind. Namen von Schulgemeinde, Schulhaus und Klasse als Text, damit spätere Änderungen nichts verfälschen
-| - users.primary_access_ends_on: angekündigtes Ende des Zugangs einer Schulverwaltung Primar
+| - users.primary_access_ends_on, primary_access_end: angekündigtes Ende des Zugangs einer Schulverwaltung Primar und ob er
+|   ausgesetzt («pause») oder gelöscht («delete») wird
 | - users.primary_access_paused_at: Zugang ausgesetzt, ohne Angaben zur Person; die nächste Einladung öffnet ihn wieder
 |
 | Additiv. down() bricht ab, sobald eine Statistik festgehalten ist: Sie lässt sich nicht neu berechnen.
@@ -41,8 +42,11 @@ return new class extends Migration
         ]);
         StrictSchema::addColumns('users', function (Blueprint $t): void {
             $t->date('primary_access_ends_on')->nullable();
+            $t->string('primary_access_end', 10)->nullable();
             $t->timestamp('primary_access_paused_at')->nullable();
-        });
+        }, [
+            'primary_access_end' => ['users_primary_access_end_check', '"primary_access_end" is null or "primary_access_end" in (\'pause\', \'delete\')'],
+        ]);
     }
 
     public function down(): void
@@ -51,6 +55,6 @@ return new class extends Migration
             throw new RuntimeException('Es ist eine Statistik festgehalten. Rückgängig machen würde sie löschen – abgebrochen.');
         }
         Schema::dropIfExists('transition_statistics');
-        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['primary_access_ends_on', 'primary_access_paused_at']));
+        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['primary_access_end', 'primary_access_ends_on', 'primary_access_paused_at']));
     }
 };

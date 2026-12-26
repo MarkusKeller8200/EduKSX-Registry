@@ -165,6 +165,7 @@ export function RoundFields({
 
 /** Terminplan nach Handreichung VSA (#66, U28): nur Termine, Reihenfolge als Hinweis (nicht blockierend). */
 export type ScheduleFormData = {
+    pre_information_on: string;
     template_sent_on: string;
     data_delivery_due_on: string;
     info_event_on: string;
@@ -189,6 +190,11 @@ export const SCHEDULE_FIELDS: {
     label: string;
     hint: string;
 }[] = [
+    {
+        key: 'pre_information_on',
+        label: 'Vorinformation an Primarschulen und Lehrpersonen',
+        hint: 'optional; Mitte Dezember im Jahr vor dem Schulbeginn',
+    },
     {
         key: 'template_sent_on',
         label: 'Excel-Vorlage an die Primarschulverwaltungen',

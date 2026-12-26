@@ -16,6 +16,9 @@ use App\Models\MunicipalityDelivery;
  */
 final class OwnWorkflow
 {
+    /** Erster Schritt für beide Gruppen (#577). */
+    private const PRE_INFORMATION = ['Vorinformation an Primarschulen und Lehrpersonen', 'Sekundarschule', ['pre_information_on'], null];
+
     /**
      * @param  list<ScheduleEntry>  $entries  schon nach der Positivliste gefiltert
      * @return list<OwnStep>
@@ -25,6 +28,7 @@ final class OwnWorkflow
         $day = fn (mixed $date): string => $date->format('d.m.Y');
 
         return self::steps($entries, [
+            self::PRE_INFORMATION,
             ['Liste der Kinder liefern', 'Schulverwaltung Primar', ['template_sent_on', 'data_delivery_due_on'],
                 $delivery->delivered_at !== null
                     ? 'Liste geliefert am '.$day($delivery->delivered_at)
@@ -44,7 +48,7 @@ final class OwnWorkflow
     {
         $done = fn (string $key, string $label): string => $label.': '.($own['checklist'][$key] ?? 0).' von '.$own['students'];
 
-        return self::steps($entries, self::common($done));
+        return self::steps($entries, [self::PRE_INFORMATION, ...self::common($done)]);
     }
 
     /**

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Terminplan: Vorinformation an Primarschulen und Lehrpersonen (#577):** Freiwilliger Termin mit Vorgabe 15.12. im Jahr vor dem Schulbeginn, für
+  Primar und Klassenlehrpersonen sichtbar und erster Schritt im Ablauf. Bestehende Einschulungen bleiben unverändert. Neue Spalte, Migration beim
+  Update.
 - **Neuer Hauptmenüpunkt «Überblick» (#564):** Dashboard, Statistik, Ablauf und Terminplan. Das Sekretariat sieht neu Dashboard und Statistik, ohne
   Abteilungen, Anforderungsstufen und Zuteilungsentscheide und ohne Zugang zur Administration. Die Schulverwaltung Primar sieht Statistik (eigene
   Gemeinde), Ablauf und Terminplan, Klassenlehrpersonen dasselbe für die eigene Klasse. Der Terminplan zeigt Monatskalender und Liste mit den

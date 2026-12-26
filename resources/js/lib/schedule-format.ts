@@ -31,6 +31,7 @@ const SYLLABLES = [
     'Se|kun|dar|schu|le',
     'Klas|sen|lehr|per|so|nen',
     'In|fo|ver|an|stal|tung',
+    'Vor|in|for|ma|ti|on',
     'Da|ten|lie|fe|rung',
     'Un|ter|schrif|ten',
     'Pro|mo|ti|ons|sit|zung',

@@ -110,6 +110,7 @@ final class RegistrySettings
 
     /** Termine und Fristen einer neuen Einschulung (#63, #562): Feld der Einschulung → Schlüssel der Einstellung. */
     public const DEADLINES = [
+        'pre_information_on' => 'rounds.pre_information',
         'template_sent_on' => 'rounds.template_sent',
         'data_delivery_due_on' => 'rounds.data_delivery_due',
         'info_event_on' => 'rounds.info_event',
@@ -133,6 +134,9 @@ final class RegistrySettings
         'links_valid_until_on' => 'rounds.links_valid_until',
     ];
 
+    /** Termine, deren Tag im Jahr vor dem Beginn des Schuljahrs liegt (#577); alle anderen im Jahr des Beginns. */
+    private const PREVIOUS_YEAR = ['pre_information_on'];
+
     /** Vorgabe der «Ferien der Schule» (#562): Terminplan Schuljahr 2027/28. */
     private const DEFAULT_HOLIDAYS = "Sportferien 15.02.2027–26.02.2027\n"
         ."Ostern 26.03.2027–29.03.2027\n"
@@ -152,6 +156,7 @@ final class RegistrySettings
     /** Schlüssel der Tage im Jahr (Stichtag und Standardfristen). */
     public const DAY_KEYS = [
         'school_year.cutoff',
+        'rounds.pre_information',
         'rounds.template_sent',
         'rounds.data_delivery_due',
         'rounds.info_event',
@@ -188,6 +193,9 @@ final class RegistrySettings
             'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Anlegen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
         ));
         $optional = 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.';
+        $settings->define('rounds.pre_information', $day(
+            RoundSchedule::FIELDS['pre_information_on'], '12-15', 'Tag im Jahr vor dem Schulbeginn (TT.MM.); leer = kein Vorschlag.',
+        ));
         $settings->define('rounds.template_sent', $day(
             RoundSchedule::FIELDS['template_sent_on'], '01-15', $optional,
         ));
@@ -640,8 +648,9 @@ final class RegistrySettings
         $result = [];
         foreach (self::DEADLINES as $field => $key) {
             $value = $settings->string($key);
-            $result[$field] = self::validDay($value) && checkdate((int) substr($value, 0, 2), (int) substr($value, 3, 2), $schoolYearStart)
-                ? $schoolYearStart.'-'.$value
+            $year = in_array($field, self::PREVIOUS_YEAR, true) ? $schoolYearStart - 1 : $schoolYearStart;
+            $result[$field] = self::validDay($value) && checkdate((int) substr($value, 0, 2), (int) substr($value, 3, 2), $year)
+                ? $year.'-'.$value
                 : null;
         }
 

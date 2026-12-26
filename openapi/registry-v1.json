@@ -5324,6 +5324,15 @@
                         "description": "Stand der Einschulung (optimistisches Sperren).",
                         "example": 3
                     },
+                    "pre_information_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Vorinformation an Primarschulen und Lehrpersonen (#577, optional; im Jahr vor dem Schulbeginn).",
+                        "example": "2026-12-15"
+                    },
                     "info_event_on": {
                         "type": [
                             "string",

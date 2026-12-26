@@ -19,7 +19,7 @@ final class ScheduleView
 {
     /** Termine aus dem verschickten Terminplan: für Schulverwaltung Primar und Klassenlehrpersonen. */
     public const PUBLIC_KEYS = [
-        'template_sent_on', 'info_event_on', 'data_delivery_due_on', 'links_sent_on', 'preliminary_talk_due_on',
+        'pre_information_on', 'template_sent_on', 'info_event_on', 'data_delivery_due_on', 'links_sent_on', 'preliminary_talk_due_on',
         'assessment_due_on', 'gymnasium_exam_on', 'gymnasium_results_on', 'placement_requests_due_on', 'submission_due_on', 'signatures_due_on',
         'placement_from_on', 'placement_to_on', 'attachments_due_on', 'decision_letters_on', 'links_valid_until_on',
         'effective_on',

@@ -19,6 +19,8 @@ final class RoundSchedule
 {
     /** neue Termine (U28), Spalte → Bezeichnung in der Oberfläche */
     public const FIELDS = [
+        // Vorab an Schulverwaltungen und Klassenlehrpersonen Primar (#577), im Jahr vor dem Schulbeginn
+        'pre_information_on' => 'Vorinformation an Primarschulen und Lehrpersonen',
         // Vorbereitung (#329, U73)
         'template_sent_on' => 'Excel-Vorlage an die Primarschulverwaltungen',
         'data_delivery_due_on' => 'Datenlieferung der Primarschulen bis',
@@ -48,7 +50,7 @@ final class RoundSchedule
      */
     public const OPTIONAL = ['second_talk_report_due_on', 'second_talks_from_on', 'template_sent_on', 'data_delivery_due_on',
         'links_sent_on', 'signatures_due_on', 'attachments_due_on', 'decision_letters_on',
-        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on'];
+        'gymnasium_exam_on', 'gymnasium_results_on', 'placement_from_on', 'placement_to_on', 'pre_information_on'];
 
     /** Termine, die mit Absicht in den Ferien liegen: keine Ferien-Warnung, nur Wochenende (#563). */
     private const HOLIDAYS_INTENDED = ['placement_from_on', 'placement_to_on'];

@@ -256,6 +256,8 @@ final class RegistryDataClasses
                 'gymnasium_results_on' => self::I,
                 'placement_from_on' => self::I,
                 'placement_to_on' => self::I,
+                // Vorinformation (#577): nur Termin
+                'pre_information_on' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,

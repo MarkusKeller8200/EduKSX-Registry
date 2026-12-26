@@ -14,6 +14,7 @@ import DemoHint from '@/components/demo-hint';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type Option = { value: string; label: string };
 
@@ -84,6 +85,7 @@ export default function TransitionSpecialNeeds(props: Props) {
         }));
         form.put(`/uebertritt/kinder/${props.student.id}/rueckseite`, {
             preserveScroll: true,
+            onSuccess: afterSave(form),
         });
     };
 

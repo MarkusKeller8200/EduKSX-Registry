@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { Alert, Badge, Field, Textarea } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 export type SecondTalkRequestProps = {
     /** 0 = noch keine Anfrage */
@@ -97,7 +98,10 @@ export function SecondTalkRequest({
                             onClick={() =>
                                 form.post(
                                     `/uebertritt/kinder/${studentId}/zweitgespraech-anfrage`,
-                                    { preserveScroll: true },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: afterSave(form),
+                                    },
                                 )
                             }
                         >

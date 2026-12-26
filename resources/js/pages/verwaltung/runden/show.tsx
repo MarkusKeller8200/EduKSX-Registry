@@ -35,6 +35,8 @@ import type { ScheduleEntry } from '@/lib/schedule-format';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type Round = {
     id: string;
@@ -598,9 +600,13 @@ export default function RoundShow({
                         >
                             Abbrechen
                         </Button>
-                        <Button onClick={submit} loading={form.processing}>
+                        <SaveButton
+                            changed={hasChanges(form.data, roundData(round))}
+                            onClick={submit}
+                            loading={form.processing}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -640,7 +646,11 @@ export default function RoundShow({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                schedule.data,
+                                scheduleData(round),
+                            )}
                             loading={schedule.processing}
                             onClick={() =>
                                 schedule.put(
@@ -653,7 +663,7 @@ export default function RoundShow({
                             }
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

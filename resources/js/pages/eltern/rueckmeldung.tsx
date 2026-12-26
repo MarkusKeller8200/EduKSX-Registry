@@ -1,8 +1,10 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Badge, Button, RadioGroup } from '@eduksx/ui';
+import { Badge, RadioGroup } from '@eduksx/ui';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
+import { afterSave } from '@/lib/after-save';
+import { SaveButton } from '@/components/save-button';
 
 type Answer = 'agreed' | 'discuss';
 
@@ -58,6 +60,7 @@ export default function ParentResponse({ response, editable, session }: Props) {
                             event.preventDefault();
                             form.put('/eltern/rueckmeldung', {
                                 preserveScroll: true,
+                                onSuccess: afterSave(form),
                             });
                         }}
                     >
@@ -80,7 +83,8 @@ export default function ParentResponse({ response, editable, session }: Props) {
                             Antwort nicht.
                         </p>
                         <div>
-                            <Button
+                            <SaveButton
+                                changed={form.isDirty}
                                 type="submit"
                                 size="lg"
                                 loading={form.processing}
@@ -88,7 +92,7 @@ export default function ParentResponse({ response, editable, session }: Props) {
                                 {response
                                     ? 'Rückmeldung ändern'
                                     : 'Rückmeldung senden'}
-                            </Button>
+                            </SaveButton>
                         </div>
                     </form>
                 ) : (

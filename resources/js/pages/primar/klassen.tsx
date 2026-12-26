@@ -24,6 +24,8 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type ClassTeacher = {
     id: string;
@@ -104,6 +106,16 @@ function teacherText(t: ClassTeacher): string {
         : name;
 }
 
+/** Formular «Lehrperson bearbeiten» aus dem gespeicherten Stand. */
+const teacherValues = (t: Teacher) => ({
+    given_name: t.given_name,
+    family_name: t.family_name,
+    email: t.email,
+    phone: t.phone ?? '',
+    note: t.note ?? '',
+    lock_version: t.lock_version,
+});
+
 /**
  * Schulhäuser und Klassen einer Einschulung (#180, Entscheid D1): Schulhäuser der Gemeinde, Klassen mit
  * Klassenlehrperson(en) und Anzahl Kinder, Lehrpersonen der Gemeinde mit dienstlicher Notiz. Nach dem Abschluss nur
@@ -127,6 +139,7 @@ export default function PrimaryClasses({
         null,
     );
     const [classEditing, setClassEditing] = useState<{
+        schoolId: string;
         klass: Klass | null;
     } | null>(null);
     const [assigning, setAssigning] = useState<Klass | null>(null);
@@ -179,8 +192,15 @@ export default function PrimaryClasses({
             school_id: schoolId,
             lock_version: klass?.lock_version ?? 0,
         });
-        setClassEditing({ klass });
+        setClassEditing({ klass, schoolId });
     };
+    // neu: das Schulhaus steht schon fest, zu speichern ist etwas mit dem ersten eingegebenen Zeichen
+    const classChanged =
+        classEditing !== null &&
+        hasChanges(classForm.data, {
+            name: classEditing.klass?.name,
+            school_id: classEditing.schoolId,
+        });
     const saveClass = () => {
         const close = options(() => setClassEditing(null));
         if (classEditing?.klass === null) {
@@ -215,14 +235,7 @@ export default function PrimaryClasses({
 
     const openTeacher = (t: Teacher) => {
         teacherForm.clearErrors();
-        teacherForm.setData({
-            given_name: t.given_name,
-            family_name: t.family_name,
-            email: t.email,
-            phone: t.phone ?? '',
-            note: t.note ?? '',
-            lock_version: t.lock_version,
-        });
+        teacherForm.setData(teacherValues(t));
         setTeacherEditing(t);
     };
     const saveTeacher = () => {
@@ -601,12 +614,18 @@ export default function PrimaryClasses({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(schoolForm.data, {
+                                name:
+                                    schoolEditing === 'new'
+                                        ? ''
+                                        : schoolEditing?.name,
+                            })}
                             loading={schoolForm.processing}
                             onClick={saveSchool}
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -641,12 +660,13 @@ export default function PrimaryClasses({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={classChanged}
                             loading={classForm.processing}
                             onClick={saveClass}
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -838,12 +858,19 @@ export default function PrimaryClasses({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={
+                                teacherEditing !== null &&
+                                hasChanges(
+                                    teacherForm.data,
+                                    teacherValues(teacherEditing),
+                                )
+                            }
                             loading={teacherForm.processing}
                             onClick={saveTeacher}
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

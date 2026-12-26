@@ -8,6 +8,7 @@ import SettingsTabs from '@/components/settings-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { SaveButton } from '@/components/save-button';
+import { afterSave } from '@/lib/after-save';
 
 type Setting = {
     key: string;
@@ -99,7 +100,10 @@ function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
                 className="flex flex-col gap-6"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    form.put('/admin/einstellungen', { preserveScroll: true });
+                    form.put('/admin/einstellungen', {
+                        preserveScroll: true,
+                        onSuccess: afterSave(form),
+                    });
                 }}
             >
                 {groups.map((group, index) => (

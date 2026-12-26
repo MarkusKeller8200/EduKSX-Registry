@@ -25,6 +25,7 @@ import {
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 type LearnerRow = {
     id: string;
@@ -256,7 +257,8 @@ export default function CareerIndex({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             onClick={() =>
                                 form.post('/verwaltung/schullaufbahn', {
                                     onSuccess: () => setOpen(false),
@@ -265,7 +267,7 @@ export default function CareerIndex({
                             loading={form.processing}
                         >
                             Erfassen
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

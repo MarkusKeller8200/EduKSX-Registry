@@ -73,7 +73,7 @@
             ebenso.</p>
     @else
     <p class="other">Noch kein Konto? Über EduKSX-Ident entsteht zurzeit kein neues Konto. Konten
-        legt die Fachstelle ICT an. Konten der Schulverwaltung einer Primarschulgemeinde verknüpfen Sie hier ebenso.</p>
+        legt die Administration der Schule an. Konten der Schulverwaltung einer Primarschulgemeinde verknüpfen Sie hier ebenso.</p>
     @endif
     <p><a href="{{ route('ident.abort') }}">Abbrechen und bei EduKSX-Ident abmelden</a></p>
 </main>

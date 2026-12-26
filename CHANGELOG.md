@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Keine festen Angaben der Sek Bülach mehr (#612):** Vorgaben der Schule sind erfunden («Sekundarschule Musterhausen», Musterweg 1,
+  8888 Musterhausen; Telefon, E-Mail und Website leer). Die Vorlage des Übertrittsformulars enthält keine Anschrift, kein Logo und keinen
+  Schulnamen mehr, der Download heisst `sek-formular`. Die Oberfläche nennt «Administration der Schule» statt «Fachstelle ICT». Demo, Testlisten
+  und Beispiele in Mail-Vorlagen verwenden Musterhausen und den Nachnamen Muster. Der Befehl `registry:gemeinden-anlegen` entfällt.
+  **Vor dem Update:** Wer die bisherigen Vorgaben nutzt, trägt die Angaben der Schule unter «Administration › Einstellungen › Kontakt und Anschrift
+  Sekundarschule» ein und setzt das Logo mit `REGISTRY_FORM_LOGO`; sonst stehen in Mails und PDF die erfundenen Angaben. Keine Migration.
 - **Vorbereitung und Planung enthält nur die Planung (#572):** Die Knöpfe und Aufgabenkarten zu anderen Bereichen sind weg; alles steht im Menü.
   Unter «Übertritt» neu «Klassen und Zugänge» (vorher «Zuteilung › Klassen und Kinder») und «Abschluss und Export» (CSV-Export, Importdateien für
   CMI und Escola, mit Auswahl der Einschulung). Die eingelesenen Listen stehen bei «Kinder importieren», die «Listen der Primarschulgemeinden»

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 | Sekundarschule verwenden» beim Anlegen. Aus = nur ZE1/ZE2 (VSA): ohne Gymnasium/Privatschule, Bemerkungen und PDF des
 | Sek-Formulars; Deepsign unterschreibt dann die Zuteilungsentscheide (Entscheid A). Dazu die Kopie der Einstellung
 | «Rückseite Sonderpädagogische Massnahmen verwenden» (special_needs_page, Entscheid B), unabhängig vom Formular.
-| Bestehende Einschulungen behalten beides (true, Sek Bülach). Eingefroren wie das Sek-Modell (Auflagen 329, 338):
+| Bestehende Einschulungen behalten beides (true). Eingefroren wie das Sek-Modell (Auflagen 329, 338):
 | kein Bearbeiten über die Oberfläche.
 */
 return new class extends Migration

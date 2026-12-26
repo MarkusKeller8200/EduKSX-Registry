@@ -1451,7 +1451,7 @@
       "id": "packagist:tecnickcom/tcpdf",
       "group": "laufzeit",
       "name": "tecnickcom/tcpdf",
-      "use": "Formulare exakt nach Vorlage (U26, #65): Vorlagen-PDF (Formular Sek Bülach, VSA ZE1/ZE2) als Hintergrund einlesen und Einträge darauf schreiben. Ab 7.0 Fassade über tc-lib-pdf (Vorlagen-Import statt FPDI)",
+      "use": "Formulare exakt nach Vorlage (U26, #65): Vorlagen-PDF (Formular der Sekundarschule, VSA ZE1/ZE2) als Hintergrund einlesen und Einträge darauf schreiben. Ab 7.0 Fassade über tc-lib-pdf (Vorlagen-Import statt FPDI)",
       "license": "LGPL-3.0-or-later",
       "url": "https://github.com/tecnickcom/TCPDF",
       "check": {
@@ -1580,15 +1580,15 @@
       }
     },
     {
-      "id": "vorlage:sek-buelach",
+      "id": "vorlage:sek-formular",
       "group": "vorlage",
       "name": "Übertrittsformular Sekundarschule Bülach",
-      "use": "Formular mit Rückseite (Originaldatei SJ 27/28 als Hintergrund, U26) und Logo im Kopf (Vorgabe, je Instanz ersetzbar)",
+      "use": "Formular mit Rückseite (Vorlage SJ 27/28 ohne Angaben einer Schule als Hintergrund, U26); Angaben und Logo setzt jede Instanz selbst",
       "license": "Sekundarschule Bülach",
       "url": "",
       "vermarkten": {
         "stufe": "klaeren",
-        "hinweis": "Gehört der Sek Bülach; andere Schulen setzen Angaben und Logo in den Einstellungen bzw. REGISTRY_FORM_LOGO, das Layout des Formulars bleibt das der Sek Bülach"
+        "hinweis": "Gehört der Sek Bülach; die Vorlage enthält seit #612 weder Anschrift noch Logo noch Namen, das Layout des Formulars bleibt das der Sek Bülach"
       }
     }
   ]

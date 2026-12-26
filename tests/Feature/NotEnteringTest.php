@@ -95,7 +95,7 @@ final class NotEnteringTest extends TestCase
     {
         $this->student->forceFill([
             'nationality_code' => 'CH', 'first_language_code' => 'de', 'street_address' => 'MERKWERT-STRASSE-4711',
-            'postal_code' => '8180', 'locality' => 'MERKWERT-ORT-4711', 'phone' => '+41 79 000 47 11',
+            'postal_code' => '8888', 'locality' => 'MERKWERT-ORT-4711', 'phone' => '+41 79 000 47 11',
             'social_security_number' => '756.9999.4711.03', 'personal_data_reviewed_at' => now(),
         ])->save();
         TransitionGuardian::factory()->create([

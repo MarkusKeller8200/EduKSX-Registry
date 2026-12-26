@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * Vorlage «eine Schule, eine Instanz» (#126, KONZEPT-MANDANTEN § 4 Stufe 2): `docker/schule.env.example` setzt für
  * weitere Schulen nur die Rückseite, nicht das Sek-Formular (Entscheid 08.12.2026, Auflagen 331, 339), Produktion ohne
- * Testmodus, keine gemeinsame Datenbank, nie MAIL_MAILER=log (Auflage 290) und nichts von der Sek Bülach.
+ * Testmodus, keine gemeinsame Datenbank, nie MAIL_MAILER=log (Auflage 290) und keine Angaben einer bestimmten Schule.
  */
 final class SchoolTemplateTest extends TestCase
 {
@@ -72,11 +72,11 @@ final class SchoolTemplateTest extends TestCase
         $this->assertSame('false', $env['EDUKSX_MAIL_ENVIRONMENT'] ?? null);
     }
 
-    public function test_vorlage_ohne_angaben_der_sek_buelach(): void
+    public function test_vorlage_ohne_angaben_einer_schule(): void
     {
         $env = $this->template();
 
-        $this->assertSame('', $env['REGISTRY_FORM_LOGO'] ?? null, 'gesetzt und leer: kein Logo der Sek Bülach');
+        $this->assertSame('', $env['REGISTRY_FORM_LOGO'] ?? null, 'gesetzt und leer: kein Logo');
         $this->assertArrayNotHasKey('REGISTRY_CONTACT', $env, 'ersetzt durch REGISTRY_SCHOOL_* (#314)');
         // seit #320 nur in der Oberfläche: keine Umgebungsvariablen mehr für Angaben und Adressen der Schule
         foreach (['NAME', 'OFFICE', 'STREET', 'LOCALITY', 'PHONE', 'EMAIL', 'WEBSITE', 'HEAD_EMAIL'] as $key) {

@@ -74,7 +74,7 @@ final class SecondTalkPlanTest extends TestCase
             'secondary_teacher_email' => self::SEK_EMAIL,
             'date' => now()->addDays(10)->toDateString(),
             'time' => '14:30',
-            'place' => 'Schulhaus Mettmenriet, Zimmer 12',
+            'place' => 'Schulhaus Beispiel, Zimmer 12',
         ];
     }
 
@@ -236,7 +236,7 @@ final class SecondTalkPlanTest extends TestCase
             $mail->assertSeeInText('14:30 Uhr');
             // Wochentag deutsch (Locale am Termin)
             $mail->assertSeeInText(now()->addDays(10)->locale('de')->isoFormat('dddd, DD.MM.YYYY'));
-            $mail->assertSeeInText('Schulhaus Mettmenriet, Zimmer 12');
+            $mail->assertSeeInText('Schulhaus Beispiel, Zimmer 12');
             $mail->assertSeeInText('Erfundene Sek-Lehrperson');
             $mail->assertSeeInText('Für das zweite Übertrittsgespräch ist folgender Termin geplant');
             foreach (['Bärtschi', 'ZE2', 'Zuteilungsentscheid', 'Abteilung', 'einverstanden', 'Erfundene Gesprächsbemerkung', 'http', 'klp.privat@freemail.example'] as $forbidden) {
@@ -394,7 +394,7 @@ final class SecondTalkPlanTest extends TestCase
         $this->post($this->listUrl().'/mitteilungen')->assertNotFound();
 
         config(['registry.organization_id' => $plan->organization_id]);
-        $this->assertSame('Schulhaus Mettmenriet, Zimmer 12', $this->plan()->place);
+        $this->assertSame('Schulhaus Beispiel, Zimmer 12', $this->plan()->place);
         $this->assertNull($this->plan()->notified_at);
         Mail::assertNothingSent();
     }
@@ -471,7 +471,7 @@ final class SecondTalkPlanTest extends TestCase
             ->where('ze2.secondary_teacher_email', self::SEK_EMAIL)
             // vorausgefüllt, noch nicht gespeichert: «Entwurf speichern» bleibt aktiv (#598)
             ->where('ze2_prefilled', true)
-            ->where('second_talk.place', 'Schulhaus Mettmenriet, Zimmer 12')
+            ->where('second_talk.place', 'Schulhaus Beispiel, Zimmer 12')
             ->where('second_talk.secondary_teacher_name', 'Erfundene Sek-Lehrperson')
             ->where('second_talk.scheduled_at', fn (string $at): bool => str_contains($at, 'T14:30:00'))
             ->where('second_talk.date', now()->addDays(10)->toDateString())

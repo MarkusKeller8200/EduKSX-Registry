@@ -64,7 +64,7 @@ final class TestModeTest extends TestCase
         $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->where('testMode', null));
 
         $this->enable();
-        config(['app.url' => 'https://registry.sekbuelach.example']);
+        config(['app.url' => 'https://registry.sek-musterhausen.example']);
         $this->assertFalse(TestMode::enabled(), 'fremder Host');
 
         $this->enable();
@@ -106,7 +106,7 @@ final class TestModeTest extends TestCase
 
         $this->enable();
         TestMode::markInstance(false);
-        config(['app.url' => 'https://registry.sekbuelach.example']);
+        config(['app.url' => 'https://registry.sek-musterhausen.example']);
         $this->artisan('registry:testinstanz')->assertFailed();
         $this->assertFalse(TestMode::instanceMarked());
 
@@ -314,7 +314,7 @@ final class TestModeTest extends TestCase
         // Testmodus aus, Produktion, fremder Host bzw. Datenbank nicht markiert: keine Rechte (Auflagen 410, 419)
         config(['registry.test_mode.enabled' => false]);
         $this->assertSame([], $all->fresh()?->roleNames());
-        config(['registry.test_mode.enabled' => true, 'app.url' => 'https://registry.sekbuelach.example']);
+        config(['registry.test_mode.enabled' => true, 'app.url' => 'https://registry.sek-musterhausen.example']);
         $this->assertSame([], $all->fresh()?->roleNames());
         config(['app.url' => 'http://localhost']);
         $this->app['env'] = 'production';

@@ -339,7 +339,7 @@ final class SignatureTest extends TestCase
             'connectors.example/api/v1/documents/doc-3*' => Http::response(['detail' => 'Bei Deepsign nicht gefunden'], 404),
         ]);
         Http::preventStrayRequests();
-        $document = new SignatureDocument('Übertrittsformular Sek Bülach – Ref. 0A1B2C3D', '0A1B2C3D', "%PDF-1.4\n", [
+        $document = new SignatureDocument('Übertrittsformular Sekundarschule Musterhausen – Ref. 0A1B2C3D', '0A1B2C3D', "%PDF-1.4\n", [
             new SigneeInput('signatur-test+1@schule.example', 1, new SignaturePosition(2, 25.4, 50.8, 85, 20)),
             new SigneeInput('signatur-test+2@schule.example', 1, new SignaturePosition(2, 109, 150, 85, 20)),
         ], 'https://registry.example/webhooks/deepsign/'.str_repeat('a', 64));

@@ -104,12 +104,12 @@ return [
     | Kontakt und Anschrift der Sekundarschule: Vorgaben für Administration › Einstellungen › «Kontakt und Anschrift
     | Sekundarschule» (App\Support\RegistrySettings, #314). Gelten im Formular (Kopf, Hinweis Rückseite,
     | Einteilungsgesuche), auf Hilfe, Rechtliches und den Info-Seiten und in den Mails; ersetzen das frühere
-    | REGISTRY_CONTACT. Nur Funktionsangaben (Auflagen 122, 801, 1170). Vorgaben: Sekundarschule Bülach, Vorlage SJ 27/28.
+    | REGISTRY_CONTACT. Nur Funktionsangaben (Auflagen 122, 801, 1170). Vorgaben erfunden (Musterhausen, #612): jede
+    | Schule trägt ihre Angaben in den Einstellungen ein.
     | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
-    | public/, ohne Metadaten). Leer = kein Logo, dann steht der Name der Schule im Kopf. Nicht gesetzt = Logo der Sek
-    | Bülach, aber nur solange der Name der Schule in den Einstellungen «Sekundarschule Bülach» ist.
+    | public/, ohne Metadaten). Leer oder nicht gesetzt = kein Logo, dann steht der Name der Schule im Kopf.
     | form: Vorgabe der Einstellung «Formular der Sekundarschule verwenden» (#124, M6), special_needs_page: Vorgabe der
-    | Einstellung «Rückseite Sonderpädagogische Massnahmen verwenden» (Entscheid B). Vorgabe true wie die Sek Bülach.
+    | Einstellung «Rückseite Sonderpädagogische Massnahmen verwenden» (Entscheid B).
     | Seit #320 (Entscheid Markus 14.12.2026) keine Umgebungsvariablen mehr für diese Angaben (früher REGISTRY_SCHOOL_*,
     | REGISTRY_SPECIAL_NEEDS_PAGE): eine weitere Schule setzt sie nach dem ersten Start unter Administration ›
     | Einstellungen (docs/BETRIEB-SCHULE.md, Auflagen 331, 339); bestehende Werte übernimmt die Migration 2026_12_19_032200.
@@ -117,15 +117,14 @@ return [
     'school' => [
         'form' => true,
         'special_needs_page' => true,
-        'name' => 'Sekundarschule Bülach',
+        'name' => 'Sekundarschule Musterhausen',
         'office' => 'Schulverwaltung',
-        'street' => 'Trafostrasse 1',
-        'locality' => '8180 Bülach',
-        'phone' => '044 864 32 00',
-        'email' => 'lernende@sekbuelach.ch',
-        'website' => 'www.sekbuelach.ch',
+        'street' => 'Musterweg 1',
+        'locality' => '8888 Musterhausen',
+        'phone' => '',
+        'email' => '',
+        'website' => '',
         'logo' => env('REGISTRY_FORM_LOGO'),
-        'default_logo' => 'resources/vorlagen/logo_sek_buelach.png',
     ],
 
     /*

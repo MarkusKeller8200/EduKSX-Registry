@@ -33,7 +33,7 @@ final class PaperCodeTest extends TestCase
 
     private const URL = '/verwaltung/zuteilung/papier';
 
-    private const LAYOUTS = ['sek-buelach-formular', 'sek-buelach-rueckseite', 'ze1', 'ze2'];
+    private const LAYOUTS = ['sek-formular', 'sek-rueckseite', 'ze1', 'ze2'];
 
     protected function setUp(): void
     {
@@ -118,7 +118,7 @@ final class PaperCodeTest extends TestCase
             $this->assertNotNull($spot, $name);
             $qr = $spot['qr'];
             // QR mindestens 16 mm (2 cm, wo der Rand es zulässt; Formular Seite 1: 16 mm im rechten Rand)
-            $this->assertGreaterThanOrEqual($name === 'sek-buelach-formular' ? 16 : 20, $qr['size'], $name);
+            $this->assertGreaterThanOrEqual($name === 'sek-formular' ? 16 : 20, $qr['size'], $name);
             $text = $spot['text'];
             $boxes = [
                 'qr' => [$qr['x'] - 3, $qr['y'] - 3, $qr['size'] + 6, $qr['size'] + 6],
@@ -135,8 +135,8 @@ final class PaperCodeTest extends TestCase
                 $this->assertLessThanOrEqual(297 - $inset, $y + $h, "{$name} {$what}");
                 $fields = array_map(fn (array $f): array => [$f['x'], $f['y'], $f['w'] ?? $f['size'] ?? 3, $f['h'] ?? $f['size'] ?? 3], $layout['fields']);
                 $signatures = match ($name) {
-                    'sek-buelach-formular' => FormPdf::FORM_SIGNATURES,
-                    'sek-buelach-rueckseite' => FormPdf::SPECIAL_NEEDS_SIGNATURES,
+                    'sek-formular' => FormPdf::FORM_SIGNATURES,
+                    'sek-rueckseite' => FormPdf::SPECIAL_NEEDS_SIGNATURES,
                     default => $layout['signatures'] ?? [],
                 };
                 foreach ($signatures as $key => $f) {

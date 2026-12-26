@@ -46,7 +46,7 @@ export default function IdentRequired({
             {available || reason === 'unreleased' ? null : (
                 <Alert variant="warning">
                     Die Anmeldung mit EduKSX-Ident ist zurzeit nicht möglich.
-                    Bitte melden Sie sich bei der Fachstelle ICT.
+                    Bitte melden Sie sich bei der Administration der Schule.
                 </Alert>
             )}
             <div className="flex flex-col gap-3">

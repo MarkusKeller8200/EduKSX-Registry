@@ -7,7 +7,7 @@ use App\Models\TransitionStudent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Erfundenes Formular Sek Bülach (ohne Rückseite; Zustand withSpecialNeeds()).
+ * Erfundenes Formular der Sekundarschule (ohne Rückseite; Zustand withSpecialNeeds()).
  *
  * @extends Factory<TransitionForm>
  */

@@ -82,6 +82,8 @@ final class MunicipalityDeliveries
 
             // ohne erste Anmeldung (z. B. Link abgelaufen): wieder mit Link zum Setzen des Passworts
             $withLink = $created || $user->last_login_on === null;
+            $this->denyUnconfirmed($user);
+            AccountAdministration::replaceInitialPassword($user);
             $mail = $withLink
                 ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'), $subject, $text)
                 : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'), customSubject: $subject, customText: $text);
@@ -93,6 +95,14 @@ final class MunicipalityDeliveries
 
             return $delivery;
         });
+    }
+
+    /** Adresse geändert und noch nicht bestätigt (#593): keine andere Mail dorthin (Auflage 1647). */
+    private function denyUnconfirmed(User $user): void
+    {
+        if ($user->isUnconfirmed() && $user->last_login_on !== null) {
+            $this->deny('delivery', 'Die Person hat ihre geänderte E-Mail-Adresse noch nicht bestätigt. Bitte zuerst die Bestätigung erneut senden.');
+        }
     }
 
     public function remind(User $actor, MunicipalityDelivery $delivery): void
@@ -113,6 +123,8 @@ final class MunicipalityDeliveries
         }
         DB::transaction(function () use ($actor, $delivery, $round, $user): void {
             $delivery->forceFill(['last_reminded_at' => now()])->save();
+            $this->denyUnconfirmed($user);
+            AccountAdministration::replaceInitialPassword($user);
             $this->send($round, 'delivery_reminder', $user->email, $user->last_login_on === null
                 ? AccountAdministration::invitationMail($user, $round->name, $delivery->due_on->format('d.m.Y'))
                 : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));
@@ -267,7 +279,7 @@ final class MunicipalityDeliveries
                 now()->format('d.m.Y'),
                 $counts['classes'][$delivery->sending_municipality_id] ?? 0,
                 $counts['students'][$delivery->sending_municipality_id] ?? 0,
-                route('verwaltung.runden.show', $round),
+                route('verwaltung.runden.pruefliste', $round),
             ));
         }
         SecurityLog::record('delivery.delivered', $round->organization_id, [
@@ -390,7 +402,7 @@ final class MunicipalityDeliveries
     private function denyAfterCutoff(TransitionRound $round): void
     {
         if (now()->greaterThanOrEqualTo(RetentionDates::cutoff($round))) {
-            $this->deny('due_on', 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.');
+            $this->deny('due_on', 'Das Schuljahr dieser Einschulung hat begonnen. Die Schulgemeinde kann nichts mehr liefern.');
         }
     }
 
@@ -402,8 +414,8 @@ final class MunicipalityDeliveries
                 $this->deny('delivery', 'Nach dem Zurückspielen einer Sicherung ist die Einschulung gesperrt. Bitte zuerst den Stand bestätigen.');
             }
             $this->deny('delivery', $round->accessEnded()
-                ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Gemeinde kann nichts mehr liefern.'
-                : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Gemeinde keinen Zugang.');
+                ? 'Das Schuljahr dieser Einschulung hat begonnen. Die Schulgemeinde kann nichts mehr liefern.'
+                : 'Bitte zuerst die Einschulung eröffnen. Vorher hat die Schulgemeinde keinen Zugang.');
         }
     }
 
@@ -428,7 +440,7 @@ final class MunicipalityDeliveries
     private function denyEnded(MunicipalityDelivery $delivery): void
     {
         if ($delivery->ended_at !== null) {
-            $this->deny('delivery', 'Die Freigabe dieser Gemeinde ist mit dem Abschluss beendet. Bitte die Gemeinde neu einladen.');
+            $this->deny('delivery', 'Die Freigabe dieser Schulgemeinde ist mit dem Abschluss beendet. Bitte die Schulgemeinde neu einladen.');
         }
     }
 

@@ -108,7 +108,7 @@ final class MunicipalityAgreementTest extends TestCase
         $url = '/verwaltung/schulen/'.$municipality->id;
         $this->signIn('secretariat');
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('agreement.missing', ['Strasse oder Postfach der Gemeinde'])
+            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde'])
             ->has('agreement.open', 7)
             ->where('agreement.blocked', 'Die Vorlage enthält noch offene Punkte.')
             ->where('agreement.can_edit_template', false));
@@ -177,10 +177,10 @@ final class MunicipalityAgreementTest extends TestCase
     public function test_gesperrte_empfaenger_und_fehler_beim_versand(): void
     {
         $this->template('Mit {gemeinde}.');
-        $this->assertSame('Die Gemeinde ist archiviert.', MunicipalityAgreement::blocked($this->municipality(['archived_at' => now()])));
+        $this->assertSame('Die Schulgemeinde ist archiviert.', MunicipalityAgreement::blocked($this->municipality(['archived_at' => now()])));
         $municipality = SendingMunicipality::query()->firstOrFail();
         $municipality->forceFill(['archived_at' => null, 'contact_email' => null])->save();
-        $this->assertSame('Die Funktions-E-Mail der Gemeinde fehlt.', MunicipalityAgreement::blocked($municipality));
+        $this->assertSame('Die Funktions-E-Mail der Schulgemeinde fehlt.', MunicipalityAgreement::blocked($municipality));
         $municipality->forceFill(['contact_email' => 'jemand@gmail.com'])->save();
         $this->assertStringContainsString('private Adresse', (string) MunicipalityAgreement::blocked($municipality));
 

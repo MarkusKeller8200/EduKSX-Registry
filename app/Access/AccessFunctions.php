@@ -59,8 +59,8 @@ final class AccessFunctions
         'pedagogy.special_needs_teacher' => 'wie bisher «Sonderpädagogik», für Lehrpersonen',
         'pedagogy.principal' => 'wie bisher «Schulleitung Sek»',
         'ict.system_admin' => 'technischer Teil der bisherigen «Administration», ohne Daten von Lernenden',
-        'transition.administration' => 'Primarschulgemeinde: liefert die Liste der eigenen Gemeinde',
-        'transition.administration_head' => 'Primarschulgemeinde: dazu Personen der eigenen Gemeinde erfassen',
+        'transition.administration' => 'Primarschulgemeinde: liefert die Liste der eigenen Schulgemeinde',
+        'transition.administration_head' => 'Primarschulgemeinde: dazu Personen der eigenen Schulgemeinde erfassen',
     ];
 
     /** Werden die Zuweisungen für das neue Modell vorbereitet oder gelten sie schon? */
@@ -265,7 +265,7 @@ final class AccessFunctions
     /** Aktives Konto dieser Schule, das überhaupt eine Funktion erhalten kann; Primar-Konten erst mit dem neuen Modell. */
     public static function eligible(User $user): bool
     {
-        return AuditHoldArea::eligible($user)
-            || (self::open() && $user->isPrimaryOffice() && $user->isActive() && $user->organization_id === Organization::id());
+        return ! $user->isUnconfirmed() && (AuditHoldArea::eligible($user)
+            || (self::open() && $user->isPrimaryOffice() && $user->isActive() && $user->organization_id === Organization::id()));
     }
 }

@@ -83,7 +83,7 @@ final class AuditHoldArea
     /** Aktive Konten der Verwaltung Sek; nie Notfallkonten, Konten einer Primarschulgemeinde und keine mit gesperrten lokalen Rollen (1384). */
     public static function eligible(User $user): bool
     {
-        return $user->isActive() && ! $user->isEmergency() && ! $user->isPrimaryOffice() && $user->organization_id === Organization::id() && ! RoleModel::withheld($user);
+        return $user->isActive() && ! $user->isUnconfirmed() && ! $user->isEmergency() && ! $user->isPrimaryOffice() && $user->organization_id === Organization::id() && ! RoleModel::withheld($user);
     }
 
     /**

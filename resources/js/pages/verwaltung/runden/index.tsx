@@ -1,7 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Button,
-    cn,
     Dialog,
     Table,
     TableBody,
@@ -15,7 +14,6 @@ import {
 import { useState } from 'react';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
-import { FOCUS_RING } from '@/lib/focus';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { RoundFields, type RoundFormData } from '@/components/round-form';
 
@@ -34,8 +32,7 @@ type Round = {
 
 /**
  * V1 «Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
- * «Neues Schuljahr anlegen» (Story B1) und die Aufgaben dieses Schritts. Jede Aufgabe erscheint nur mit dem Recht ihrer
- * Seite; die Rechte selbst ändern sich nicht.
+ * «Neues Schuljahr anlegen» (Story B1). Die übrigen Bereiche stehen im Menü (#572).
  */
 export default function RoundsIndex({
     rounds,
@@ -56,31 +53,6 @@ export default function RoundsIndex({
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
-    // neueste nicht abgeschlossene Einschulung (Liste ist absteigend nach Schuljahr)
-    const current = rounds.find((round) => round.status !== 'closed');
-    const tasks = [
-        current !== undefined
-            ? {
-                  href: `/verwaltung/einschulungen/${current.id}/ablauf`,
-                  title: 'Ablauf',
-                  text: `Assistent für ${current.name}: Schritt für Schritt durch den Übertritt.`,
-              }
-            : null,
-        auth?.can['organizations.write'] === true
-            ? {
-                  href: '/verwaltung/schulen',
-                  title: 'Schulen erfassen',
-                  text: 'Primarschulgemeinden mit Domain und Funktionsadresse, Konten der Schulverwaltungen und Einladung.',
-              }
-            : null,
-        auth?.can['transition_statistics.read'] === true
-            ? {
-                  href: '/verwaltung/statistik',
-                  title: 'Statistik',
-                  text: 'Zahlen je Einschulung, nur als Aggregate.',
-              }
-            : null,
-    ].filter((task) => task !== null);
     const [open, setOpen] = useState(false);
     const form = useForm<RoundFormData>({
         school_year_start: String(nextSchoolYear),
@@ -114,33 +86,6 @@ export default function RoundsIndex({
                     ) : null
                 }
             />
-            {tasks.length > 0 ? (
-                <nav aria-labelledby="aufgaben">
-                    <h2 id="aufgaben" className="mb-3 text-lg font-semibold">
-                        Aufgaben in diesem Schritt
-                    </h2>
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {tasks.map((task) => (
-                            <li key={task.title}>
-                                <Link
-                                    href={task.href}
-                                    className={cn(
-                                        'flex h-full flex-col gap-1 rounded-lg border border-border bg-card p-4 hover:bg-accent hover:text-accent-foreground',
-                                        FOCUS_RING,
-                                    )}
-                                >
-                                    <span className="font-medium">
-                                        {task.title}
-                                    </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {task.text}
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-            ) : null}
             <PageSection
                 title="Schuljahre"
                 panel={false}

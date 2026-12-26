@@ -22,6 +22,7 @@ import TemplateBlocks, {
 import type { Block } from '@/components/template-preview';
 import TemplateTools from '@/components/template-tools';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { SaveButton } from '@/components/save-button';
 
 const BODY_ID = 'dokument-text';
 
@@ -98,19 +99,15 @@ export default function DocumentTemplateEdit({
                         >
                             Vorlage zurücksetzen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             form="dokument"
                             loading={form.processing}
-                            disabled={
-                                !form.isDirty ||
-                                form.processing ||
-                                unknown.length > 0 ||
-                                !step_up_fresh
-                            }
+                            disabled={unknown.length > 0 || !step_up_fresh}
                         >
                             Vorlage speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

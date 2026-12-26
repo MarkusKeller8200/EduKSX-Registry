@@ -1,9 +1,10 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Alert, Badge, Button, Field, Input, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import DemoHint from '@/components/demo-hint';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
+import ImportRuns, { type ImportRun } from '@/components/import-runs';
 
 type Props = {
     round: { id: string; name: string; closed: boolean };
@@ -15,6 +16,10 @@ type Props = {
     layout: ImportLayout;
     maxKilobytes: number;
     maxRows: number;
+    /** nur Verwaltung Sek mit «Einschulungen lesen» (#572) */
+    imports?: ImportRun[] | null;
+    /** Auswahl der Einschulung, nur Verwaltung Sek (#572) */
+    rounds?: { id: string; name: string }[];
 };
 
 /** V3 Import – Datei: Gemeinde wählen oder neu erfassen, Excel- oder CSV-Datei wählen (Story A1, #24). */
@@ -26,6 +31,8 @@ export default function ImportCreate({
     layout,
     maxKilobytes,
     maxRows,
+    imports,
+    rounds = [],
 }: Props) {
     const form = useForm<{
         sending_municipality_id: string;
@@ -65,7 +72,7 @@ export default function ImportCreate({
                         </Badge>
                         {fixedMunicipality !== null ? (
                             <Badge variant="outline">
-                                Gemeinde: {fixedMunicipality}
+                                Schulgemeinde: {fixedMunicipality}
                             </Badge>
                         ) : null}
                     </>
@@ -85,6 +92,24 @@ export default function ImportCreate({
                 Demo: Bitte nur die erfundenen Beispieldateien aus dem
                 Demo-Postfach importieren, nie echte Klassenlisten.
             </DemoHint>
+            {rounds.length > 1 ? (
+                <Field label="Einschulung">
+                    <NativeSelect
+                        value={round.id}
+                        onChange={(e) =>
+                            router.get(
+                                `/verwaltung/einschulungen/${e.target.value}/import`,
+                            )
+                        }
+                    >
+                        {rounds.map((r) => (
+                            <option key={r.id} value={r.id}>
+                                {r.name}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+            ) : null}
             {round.closed ? (
                 <Alert variant="warning">
                     Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr
@@ -134,12 +159,12 @@ export default function ImportCreate({
                 >
                     {fixedMunicipality === null ? (
                         <Field
-                            label="Gemeinde"
+                            label="Schulgemeinde"
                             error={form.errors.sending_municipality_id}
                         >
                             <NativeSelect
                                 value={form.data.sending_municipality_id}
-                                placeholder="Neue Gemeinde erfassen"
+                                placeholder="Neue Schulgemeinde erfassen"
                                 onChange={(e) =>
                                     form.setData(
                                         'sending_municipality_id',
@@ -158,7 +183,7 @@ export default function ImportCreate({
                     {fixedMunicipality === null &&
                     form.data.sending_municipality_id === '' ? (
                         <Field
-                            label="Name der neuen Gemeinde"
+                            label="Name der neuen Schulgemeinde"
                             error={form.errors.new_municipality_name}
                             required
                         >
@@ -188,6 +213,7 @@ export default function ImportCreate({
                     </Field>
                 </PageSection>
             </form>
+            {imports ? <ImportRuns imports={imports} /> : null}
         </ImportFrame>
     );
 }

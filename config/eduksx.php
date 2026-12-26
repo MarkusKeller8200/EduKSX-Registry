@@ -153,6 +153,7 @@ return [
             'access.ident_handover.executed' => 'roles',
             'access.ident_handover.released' => 'roles',
             'account.created' => 'roles',
+            'account.email_confirmed' => 'roles',
             'account.disabled' => 'roles',
             'account.enabled' => 'roles',
             // Löschung gesperrter Konten (#436): beantragt, ausgeführt, abgelehnt, behalten

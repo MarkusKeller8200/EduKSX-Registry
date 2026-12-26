@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use Closure;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -55,11 +56,11 @@ final class PrimaryStaff
         return $profile instanceof PrimaryOfficeProfile && ! $profile->isConfirmed();
     }
 
-    /** Hat die Gemeinde ein aktives Konto mit Admin? */
+    /** Hat die Gemeinde ein aktives Konto mit Admin? Ohne bestätigte Adresse zählt es nicht (#593, Auflage 1641). */
     public static function hasActiveAdmin(SendingMunicipality $municipality): bool
     {
         return AccountRights::primaryAdministrators()
-            ->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->exists();
+            ->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->whereNull('email_unconfirmed_since')->exists();
     }
 
     /**
@@ -76,7 +77,7 @@ final class PrimaryStaff
             $this->deny('email', IdentRoles::GRANTED_THERE);   // auch keine Primar-Konten (MX19)
         }
         if (! AccountAdministration::isAllowedPrimaryEmail($municipality, $email)) {
-            $this->deny('email', 'Bitte eine Adresse in der Domain Ihrer Gemeinde verwenden (keine private Adresse).');
+            $this->deny('email', 'Bitte eine Adresse in der Domain Ihrer Schulgemeinde verwenden (keine private Adresse).');
         }
         if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
             $this->deny('email', 'Für diese Adresse besteht schon ein Konto.');
@@ -151,6 +152,9 @@ final class PrimaryStaff
         if (! $target->isActive() || self::isPending($target)) {
             $this->deny('account', 'Nur bei bestätigten, aktiven Konten möglich.');
         }
+        if ($target->isUnconfirmed()) {
+            $this->deny('account', 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt. Die Sekundarschule kann die Bestätigung erneut senden.');
+        }
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
         AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
@@ -207,6 +211,9 @@ final class PrimaryStaff
         if (self::isPending($target)) {
             $this->deny('account', 'Die Person wartet noch auf Bestätigung.');
         }
+        if ($admin && $target->isUnconfirmed()) {
+            $this->deny('account', 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt.');
+        }
         if (RoleModel::active()) {
             $this->deny('account', RoleModel::moved());
         }
@@ -218,7 +225,7 @@ final class PrimaryStaff
         AccountLog::record($admin ? 'primary_staff.admin_granted' : 'primary_staff.admin_revoked', $target->organization_id, [
             'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id,
         ], actor: self::actor($actor));
-        Mail::to($target->email)->queue(new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));
+        AccountAdministration::notify($target, new AccountNoticeMail('role_changed', $target->name, User::ROLE_LABELS[$role]));
     }
 
     /**
@@ -231,18 +238,27 @@ final class PrimaryStaff
     {
         $limit = now()->subDays(self::PENDING_DAYS);
         // je Schule über den Zeitplan (eachTenant): nur die aktuelle Organisation
-        $due = fn (): Builder => AccountRights::primaryOffices()->whereNull('last_login_on')
-            ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit));
+
+        return self::purge(fn (): Builder => AccountRights::primaryOffices()->whereNull('last_login_on')
+            ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit)), 'primary_staff.expired');
+    }
+
+    /**
+     * @param  Closure(): Builder<User>  $due
+     * @return array{deleted: int, failed: int}
+     */
+    private static function purge(Closure $due, string $action): array
+    {
         $deleted = 0;
         $failed = 0;
         foreach ($due()->pluck('id') as $id) {
             try {
                 // mit Sperre neu gelesen: inzwischen bestätigte oder gelöschte Konten fallen hier weg
-                $deleted += DB::transaction(function () use ($due, $id): int {
+                $deleted += DB::transaction(function () use ($due, $id, $action): int {
                     $user = User::query()->lockForUpdate()->find($id);
 
                     return $user instanceof User && $due()->whereKey($id)->exists()
-                        && AccountDeletion::delete($user, 'primary_staff.expired') ? 1 : 0;
+                        && AccountDeletion::delete($user, $action) ? 1 : 0;
                 });
             } catch (Throwable $e) {
                 // nur die Art des Fehlers: Die Meldung kann Angaben des Kontos enthalten
@@ -252,6 +268,20 @@ final class PrimaryStaff
         }
 
         return ['deleted' => $deleted, 'failed' => $failed];
+    }
+
+    /**
+     * Direkt angelegte Konten (#593), deren Adresse nach 30 Tagen seit der Anlage niemand bestätigt hat, löschen
+     * (Auflage 1646), Verwaltung Sek und Primar. Erneutes Senden verlängert die Frist nicht; gesperrte bleiben.
+     *
+     * @return array{deleted: int, failed: int}
+     */
+    public static function purgeUnconfirmed(): array
+    {
+        $limit = now()->subDays(self::PENDING_DAYS);
+
+        return self::purge(fn (): Builder => User::query()->personal()->whereNull('last_login_on')->whereNull('disabled_at')
+            ->where('email_unconfirmed_since', '<', $limit), 'account.unconfirmed_expired');
     }
 
     /** Gemeinde des Primar-Admins; ohne aktive Gemeinde kein Zugriff. */

@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Alert, Button, Field, Input, MailConnections } from '@eduksx/ui';
+import { Alert, Field, Input, MailConnections } from '@eduksx/ui';
 import { StepUpAlert } from '@/components/mail-step-up';
 import type { MailProps } from '@/components/mail-step-up';
 import { useMemo } from 'react';
@@ -7,6 +7,7 @@ import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { createRegistryMailClient } from '@/lib/mail-client';
+import { SaveButton } from '@/components/save-button';
 
 type SenderField = {
     key: string;
@@ -166,13 +167,14 @@ function SenderSection({
                 ))}
                 {allLocked ? null : (
                     <div className="sm:col-span-2">
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             disabled={!editable}
                             loading={form.processing}
                         >
                             Absender speichern
-                        </Button>
+                        </SaveButton>
                     </div>
                 )}
             </form>

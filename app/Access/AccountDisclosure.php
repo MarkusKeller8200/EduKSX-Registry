@@ -34,7 +34,7 @@ final class AccountDisclosure
     public const NOT_DISCLOSED = [
         'id' => 'interne Kennung ohne Aussage zur Person',
         'organization_id' => 'gleich für alle Konten dieser Installation',
-        'sending_municipality_id' => 'steht als Name der Gemeinde bei der Rolle',
+        'sending_municipality_id' => 'steht als Name der Schulgemeinde bei der Rolle',
         'password' => 'nur als «gesetzt»: Prüfwert der Anmeldung',
         'two_factor_secret' => 'Geheimnis der Anmeldung; die Einrichtung steht als Datum',
         'two_factor_recovery_codes' => 'Geheimnis der Anmeldung',
@@ -126,6 +126,9 @@ final class AccountDisclosure
             'Angelegt am' => self::time($user->created_at),
             'Ohne eigenes Passwort seit' => self::time($user->ident_only_at),
             'Angelegt durch' => $user->isIdentOnly() ? 'erste Anmeldung über EduKSX-Ident' : ($user->created_by_id !== null ? self::SOMEONE : null),
+            'Bestätigung der E-Mail-Adresse steht aus seit' => self::time($user->email_unconfirmed_since),
+            'Bisherige E-Mail-Adresse, bis die neue bestätigt ist' => $user->confirmed_email,
+            'E-Mail-Adresse zuletzt geändert' => self::time($user->email_changed_at),
             'Zuletzt geändert am' => self::time($user->updated_at),
             'Letzte Anmeldung am' => self::date($user->last_login_on) ?? 'noch nie',
             'Passwort' => $user->isIdentOnly() ? 'keines, Anmeldung nur über EduKSX-Ident' : 'gesetzt (nur als Prüfwert gespeichert)',
@@ -345,7 +348,7 @@ final class AccountDisclosure
         $types = array_keys((array) json_decode((string) $scopes, true));
 
         return $types === [] || $types === ['organization'] ? 'ganze Schule' : 'eingeschränkt: '.implode(', ', array_map(fn (int|string $type): string => match ($type) {
-            'organization' => 'Schule', 'municipality' => 'Gemeinde', 'class' => 'Klasse', 'group' => 'Gruppe', 'level' => 'Stufe', 'site' => 'Schulhaus', default => (string) $type,
+            'organization' => 'Schule', 'municipality' => 'Schulgemeinde', 'class' => 'Klasse', 'group' => 'Gruppe', 'level' => 'Stufe', 'site' => 'Schulhaus', default => (string) $type,
         }, $types));
     }
 

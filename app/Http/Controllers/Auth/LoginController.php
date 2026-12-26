@@ -66,6 +66,13 @@ class LoginController extends Controller
         $user = User::query()->where('email', $email)->first();
         // auch ohne Konto ein Hash-Vergleich, damit die Antwortzeit nichts über Konten verrät
         $passwordOk = Hash::check((string) $data['password'], $user->password ?? self::dummyHash());
+        if ($user !== null && $passwordOk && $user->isActive() && $user->isUnconfirmed()) {
+            // richtiges Startpasswort (#593): Grund nennen; ohne Bestätigung keine Anmeldung. Zählt als Versuch wie jeder andere
+            LoginThrottle::hit($email, $address);
+            LocalLogin::log('login.failed', Organization::id(), new Actor('user', $user->id), ['step' => 'unconfirmed']);
+
+            throw ValidationException::withMessages(['email' => 'Bitte zuerst die E-Mail-Adresse bestätigen: Der Link steht in der E-Mail zu Ihrem Konto. Ist er abgelaufen, sendet ihn die Schulverwaltung erneut.']);
+        }
         if ($user === null || ! $passwordOk || ! $user->mayEnter() || $user->isIdentOnly()) {
             LoginThrottle::hit($email, $address);
             LocalLogin::log('login.failed', Organization::id(), $user !== null ? new Actor('user', $user->id) : null, ['step' => 'password']);

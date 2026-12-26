@@ -253,7 +253,7 @@ async function checkCsvFiles() {
         return;
     }
 
-    where = 'CSV-Dateien, Einschulung';
+    where = 'CSV-Dateien, Abschluss und Export';
     await page.goto(`${BASE}/verwaltung/einschulung/ablauf`, {
         waitUntil: 'networkidle',
     });
@@ -267,8 +267,8 @@ async function checkCsvFiles() {
     }
     // In der Demo ist die Klasseneinteilung an (Entscheid 6 im Inventar): die Dateien gibt es erst nach ihrem Abschluss
     await completeClassAssignment(round);
-    where = 'CSV-Dateien, Einschulung';
-    await page.goto(`${BASE}/verwaltung/einschulungen/${round}`, {
+    where = 'CSV-Dateien, Abschluss und Export';
+    await page.goto(`${BASE}/verwaltung/abschluss?einschulung=${round}`, {
         waitUntil: 'networkidle',
     });
     await expectPage(where);

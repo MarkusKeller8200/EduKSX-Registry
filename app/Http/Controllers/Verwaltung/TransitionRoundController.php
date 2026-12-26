@@ -2,12 +2,8 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
-use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
-use App\Models\ImportRun;
-use App\Models\MunicipalityDelivery;
-use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
@@ -15,10 +11,6 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Assistant\Assistant;
-use App\Transition\Delivery\MunicipalityDeliveries;
-use App\Transition\Export\EscolaImportFile;
-use App\Transition\Export\PlacementExport;
-use App\Transition\MunicipalityCounts;
 use App\Transition\Overview\ScheduleView;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
@@ -42,7 +34,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Einschulungen der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten, Übersicht je Gemeinde.
+ * Einschulungen der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten (nur die Planung, #572).
  * Eröffnen (#510), Abschliessen (H2, #21) und Wiederöffnen sind eigene Aktionen mit Bestätigung und Protokoll, nur mit
  * transition_rounds.open_close; mit dem Abschluss werden alle Links ungültig, danach nur noch lesen. Erinnerungen an alle offenen Klassen (G2, #20).
  */
@@ -89,49 +81,6 @@ class TransitionRoundController extends Controller
         // Interne Hinweise je Termin (#573): nur mit dem Recht zum Bearbeiten, auch bei abgeschlossener Einschulung (1572)
         $withNotes = AccountRights::granted($user, 'transition_rounds.write');
         $notes = $withNotes ? RoundSchedule::notes($round) : [];
-        // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
-        ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round);
-        // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
-        $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
-            ->keyBy('sending_municipality_id');
-        $shows = fn (string $ability): bool => AccountRights::has($request->user(), $ability);
-        $municipalities = SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $unassigned, $deliveries): array {
-            $delivery = $deliveries->get($municipality->id);
-
-            return [
-                'id' => $municipality->id,
-                'name' => $municipality->name,
-                'classes_count' => $classes[$municipality->id] ?? 0,
-                'students_count' => $students[$municipality->id] ?? 0,
-                'unassigned_count' => $unassigned[$municipality->id] ?? 0,
-                'archived' => $municipality->archived_at !== null,
-                'invite_domain' => AccountAdministration::primaryDomain($municipality),
-                'delivery' => $delivery instanceof MunicipalityDelivery ? [
-                    'id' => $delivery->id,
-                    'due_on' => $delivery->due_on->toDateString(),
-                    'invited_on' => $delivery->invited_at->toDateString(),
-                    'invited_name' => $delivery->invitedUser?->name,
-                    'last_reminded_on' => $delivery->last_reminded_at?->toDateString(),
-                    'delivered_on' => $delivery->delivered_at?->toDateString(),
-                    'completed_on' => $delivery->completed_at?->toDateString(),
-                    'overdue' => $delivery->isOverdue(),
-                    'completed_automatically' => $delivery->completed_automatically,
-                    'expired' => $delivery->isExpired(),
-                    'ended' => $delivery->ended_at !== null,
-                ] : null,
-            ];
-        })->values()->all();
-
-        $imports = $round->importRuns()->with('municipality')->latest()->limit(20)->get()->map(fn (ImportRun $run): array => [
-            'id' => $run->id,
-            'municipality' => $run->municipality->name,
-            'status' => $run->status->value,
-            'created_at' => $run->created_at?->toIso8601String(),
-            'row_count' => $run->row_count,
-            'error_count' => $run->error_count,
-            'duplicate_count' => $run->duplicate_count,
-            'created_count' => $run->created_count,
-        ])->values()->all();
 
         return Inertia::render('verwaltung/runden/show', [
             'round' => $this->roundProps($round) + [
@@ -149,11 +98,9 @@ class TransitionRoundController extends Controller
                     RoundSchedule::chronological($round),
                 ),
                 ...($withNotes ? ['schedule_notes' => (object) $notes] : []),
-                'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
             // Druckblatt der Terminliste (#574): wie unter «Überblick › Terminplan»
             'print_sheet' => ScheduleView::sheet($round) + ['entries' => ScheduleView::all($round, $withNotes), 'holidays' => ScheduleView::holidays()],
-            'municipalities' => $municipalities,
             // «Standardwerte einsetzen» in den Formularen (#562): Jahr dieser Einschulung
             'default_dates' => RegistrySettings::roundDefaults($round->school_year_start),
             ...($withNotes ? ['default_notes' => RoundSchedule::DEFAULT_NOTES] : []),
@@ -162,15 +109,6 @@ class TransitionRoundController extends Controller
             // in EduKSX-Ident abgeschlossen, hier noch offen: Zugänge von dort gelten nicht mehr
             'ident_closed_first' => TransitionReporting::closedInIdentOnly($round),
             'reopen_reasons' => RoundReopenReason::options(),
-            'imports' => $imports,
-            // Export der eingeteilten Lernenden (#116): nur Zahlen, nur mit beiden Rechten (Auflage 275)
-            'export' => AccountRights::granted($request->user(), 'transition_students.export', 'placement_decisions.read_sensitive')
-                ? PlacementExport::count($round)
-                : null,
-            // Importdateien für CMI und Escola (#142): nur ob verfügbar (Klasseneinteilung abgeschlossen), nur mit allen Rechten der Route
-            'escola_file' => ! $round->isHeld() && $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('transition_students.export_special_details') && $shows('student_languages.export_protected') && $shows('student_origins.export_protected') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
-                ? ['available' => EscolaImportFile::available($round)]
-                : null,
             // Löschvorschlag ohne Schullaufbahn (#363, Auflage 1251): nur Datum und Zahl, nur mit «Einschulungen verwalten»; fällig erst
             // bei abgeschlossener Einschulung
             'data_deletion' => RoundDataDeletion::offered() && AccountRights::granted($request->user(), 'transition_rounds.admin')
@@ -223,7 +161,7 @@ class TransitionRoundController extends Controller
         $this->changeStatus($request, $round, 'open', 'Bitte bestätigen Sie das Eröffnen.', 'round.opened', ['classes' => $round->classes()->count()]);
 
         return redirect()->route('verwaltung.runden.show', $round)
-            ->with('status', 'Einschulung eröffnet. Sie können jetzt die Gemeinden und die Klassenlehrpersonen einladen.');
+            ->with('status', 'Einschulung eröffnet. Sie können jetzt die Schulgemeinden und die Klassenlehrpersonen einladen.');
     }
 
     /** Abgeschlossene Einschulung für Korrekturen wieder öffnen (H2): nach Bestätigung; frühere Links bleiben ungültig. */
@@ -240,8 +178,8 @@ class TransitionRoundController extends Controller
 
         return redirect()->route('verwaltung.runden.show', $round)
             ->with('status', $round->accessEnded()
-                ? 'Einschulung für Korrekturen wieder geöffnet. Zugänge für Gemeinden, Lehrpersonen und Eltern gibt es nicht mehr.'
-                : 'Einschulung für Korrekturen wieder geöffnet. Frühere Zugänge bleiben beendet; bei Bedarf Links einzeln neu senden oder Gemeinden neu einladen.');
+                ? 'Einschulung für Korrekturen wieder geöffnet. Zugänge für Schulgemeinden, Lehrpersonen und Eltern gibt es nicht mehr.'
+                : 'Einschulung für Korrekturen wieder geöffnet. Frühere Zugänge bleiben beendet; bei Bedarf Links einzeln neu senden oder Schulgemeinden neu einladen.');
     }
 
     /** @param  array<string, mixed>  $details */

@@ -85,7 +85,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Dokumentcode (#199) nie als «old input» in der Sitzung (Auflage 616); ebenso Bild und Name der Unterschrift
         // vor Ort (#201, Auflagen 607, 612) und die geheime Adresse des Kalender-Abos (#290, Auflage 1142) und die AHV-Nummer (Auflage 1423)
-        $exceptions->dontFlash(['code', 'image', 'typed_name', 'calendar_feed_url', 'social_security_number', 'personal.social_security_number']);
+        $exceptions->dontFlash(['initial_password', 'code', 'image', 'typed_name', 'calendar_feed_url', 'social_security_number', 'personal.social_security_number']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

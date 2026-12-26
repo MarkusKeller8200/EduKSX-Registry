@@ -18,6 +18,7 @@ import type { Block } from '@/components/template-preview';
 import TemplateTools from '@/components/template-tools';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
+import { SaveButton } from '@/components/save-button';
 
 const BODY_ID = 'vorlage-text';
 
@@ -124,19 +125,15 @@ export default function MailTemplateEdit({
                         >
                             Vorlage zurücksetzen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={form.isDirty}
                             type="submit"
                             form="vorlage"
                             loading={form.processing}
-                            disabled={
-                                !form.isDirty ||
-                                form.processing ||
-                                blocked ||
-                                !step_up_fresh
-                            }
+                            disabled={blocked || !step_up_fresh}
                         >
                             Vorlage speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

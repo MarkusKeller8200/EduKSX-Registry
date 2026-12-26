@@ -56,9 +56,9 @@ final class MunicipalityAgreement
         $problems = self::problems($municipality);
 
         return match (true) {
-            $municipality->archived_at !== null => 'Die Gemeinde ist archiviert.',
-            $email === '' => 'Die Funktions-E-Mail der Gemeinde fehlt.',
-            in_array(TeacherEmailDomains::domain($email), AccountAdministration::FREEMAIL_DOMAINS, true) => 'Die Funktions-E-Mail ist eine private Adresse. Bitte eine Adresse der Schule bzw. Gemeinde erfassen.',
+            $municipality->archived_at !== null => 'Die Schulgemeinde ist archiviert.',
+            $email === '' => 'Die Funktions-E-Mail der Schulgemeinde fehlt.',
+            in_array(TeacherEmailDomains::domain($email), AccountAdministration::FREEMAIL_DOMAINS, true) => 'Die Funktions-E-Mail ist eine private Adresse. Bitte eine Adresse der Schule bzw. Schulgemeinde erfassen.',
             $problems['open'] !== [] => 'Die Vorlage enthält noch offene Punkte.',
             $problems['missing'] !== [] => 'Es fehlen noch Angaben.',
             default => null,
@@ -86,7 +86,7 @@ final class MunicipalityAgreement
 
     public static function filename(SendingMunicipality $municipality, string $format = 'pdf'): string
     {
-        return (DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['file'] ?? 'Vereinbarung').'-'.(Str::slug($municipality->name, '-', 'de') ?: 'Gemeinde').'.'.$format;
+        return (DocumentTemplateCatalog::get(DocumentTemplateCatalog::AGREEMENT)['file'] ?? 'Vereinbarung').'-'.(Str::slug($municipality->name, '-', 'de') ?: 'Schulgemeinde').'.'.$format;
     }
 
     /** An die Funktions-E-Mail senden; der Aufrufer prüft `blocked` und protokolliert. */

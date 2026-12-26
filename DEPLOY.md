@@ -71,7 +71,7 @@ Seit #320 liest registry diese Variablen nicht mehr: `REGISTRY_ALLOWED_EMAIL_DOM
    Einstellungen (eine Logzeile je Variable, ohne Wert). `REGISTRY_TEACHER_EMAIL_DOMAINS` geht an «Domains der
    Sek-Lehrpersonen» und an jede Gemeinde ohne eigene Domain.
 2. Unter Administration › Einstellungen › «Adressen und Domains» prüfen: erlaubte Domains nicht leer, Funktionsadressen
-   und Domains der Sek-Lehrpersonen gesetzt. Unter Verwaltung › Schulen je Gemeinde die «E-Mail-Domains der
+   und Domains der Sek-Lehrpersonen gesetzt. Unter Übertritt › Schulgemeinde je Gemeinde die «E-Mail-Domains der
    Lehrpersonen» eintragen bzw. bereinigen.
 3. Erst danach die Variablen aus der `.env` entfernen. Die Seite Administration › Entwickler › Umgebungsvariablen nennt
    noch gesetzte als «nicht mehr verwendet».

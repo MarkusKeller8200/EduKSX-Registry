@@ -45,7 +45,7 @@ final class UploadLists extends BaseStep
     {
         $counts = DeliveryCounts::for($snapshot);
 
-        return $counts['delivered'].' von '.$counts['active'].' Gemeinden geliefert';
+        return $counts['delivered'].' von '.$counts['active'].' Schulgemeinden geliefert';
     }
 
     /** Nächste Frist eines noch offenen Lieferauftrags. */

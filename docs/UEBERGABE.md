@@ -24,7 +24,9 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Erledigt (26.12.2026) |
 | Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` fallen mit #575 weg (`triage`, 0.7.0); Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |
 | Menü «Ablauf» nach «Statistik» (#560), Terminplan 2027/28 als Standardwerte (#562), Aufnahmeprüfung und Einteilung im Terminplan (#563), «Neues Schuljahr anlegen» (#566): auf Entscheid Projektverantwortliche:r abgehakt | Erledigt (26.12.2026) |
+| Aktionen der Schulgemeinden einheitlich (#591), «Schulgemeinde» statt «Gemeinde» samt Menüpunkt (#592), Hinweis beim Importprofil (#587) | Im Test |
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
+| Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Offen für den Entscheid: Neubestätigung bei geänderter Adresse, Löschung nach 30 Tagen. Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46) | Im Test |
 | Text der Vereinbarung: sieben offene Punkte ausfüllen, prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
@@ -32,6 +34,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
+| «Speichern» nur bei Änderungen (#598, AD49): Baustein und Seiten ohne laufende Änderungen. Es folgen Schulgemeinde, Importprofil, Einschulung, Mail-Vorlagen und die Seiten der Schulverwaltung Primar | In Arbeit |
 | Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |
 
 ## Nachtrag 2026-12-25: Issues im Test abgeschlossen

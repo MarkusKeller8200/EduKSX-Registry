@@ -39,11 +39,11 @@ final class DocumentTemplateCatalog
      */
     public const PLACEHOLDERS = [
         'gemeinde' => ['Name der Primarschulgemeinde', 'Primarschule Musterdorf'],
-        'gemeinde_empfaenger' => ['Empfänger in Briefen (leer erfasst: Name der Gemeinde)', 'Schulverwaltung Primarschule Musterdorf'],
-        'gemeinde_strasse' => ['Strasse oder Postfach der Gemeinde', 'Dorfstrasse 5'],
-        'gemeinde_plz_ort' => ['PLZ und Ort der Gemeinde', '8000 Musterdorf'],
-        'gemeinde_email' => ['Funktions-E-Mail der Gemeinde', 'schulverwaltung@ps-musterdorf.example'],
-        'gemeinde_telefon' => ['Telefon der Gemeinde (Funktionsnummer)', '044 000 00 01'],
+        'gemeinde_empfaenger' => ['Empfänger in Briefen (leer erfasst: Name der Schulgemeinde)', 'Schulverwaltung Primarschule Musterdorf'],
+        'gemeinde_strasse' => ['Strasse oder Postfach der Schulgemeinde', 'Dorfstrasse 5'],
+        'gemeinde_plz_ort' => ['PLZ und Ort der Schulgemeinde', '8000 Musterdorf'],
+        'gemeinde_email' => ['Funktions-E-Mail der Schulgemeinde', 'schulverwaltung@ps-musterdorf.example'],
+        'gemeinde_telefon' => ['Telefon der Schulgemeinde (Funktionsnummer)', '044 000 00 01'],
         'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027'],
         self::SIGNATURES => ['Block mit den Unterschriften beider Parteien (eigene Zeile)', ''],
     ];
@@ -69,7 +69,7 @@ final class DocumentTemplateCatalog
             self::AGREEMENT => [
                 'label' => 'Vereinbarung mit der Primarschulgemeinde',
                 'recipients' => 'Primarschulgemeinde',
-                'usage' => 'Übertritt › Schulen erfassen › Gemeinde, Abschnitt «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
+                'usage' => 'Übertritt › Schulgemeinde, Abschnitt «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
                 'file' => 'Vereinbarung-Uebertritt',
                 'signatures' => true,
                 'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'datum', self::SIGNATURES],

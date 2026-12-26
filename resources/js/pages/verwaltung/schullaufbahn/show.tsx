@@ -32,6 +32,8 @@ import { DeleteLearnerButton } from '@/components/delete-learner-button';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type CareerEvent = {
     id: string;
@@ -134,12 +136,17 @@ export default function CareerShow({
         ...emptyCareerEvent(today),
         lock_version: '',
     });
-    const person = useForm({
+    const learnerValues = {
         family_name: learner.family_name,
         given_name: learner.given_name,
         born_on: learner.born_on,
         lock_version: learner.lock_version,
-    });
+    };
+    const person = useForm(learnerValues);
+    // Neu: Art und Datum sind vorbelegt, damit ist schon ein gültiger Eintrag da
+    const edited = events.find((event) => event.id === editing);
+    const unsaved =
+        edited === undefined || hasChanges(form.data, toForm(edited));
 
     const openNew = () => {
         form.clearErrors();
@@ -206,12 +213,7 @@ export default function CareerShow({
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    person.setData({
-                                        family_name: learner.family_name,
-                                        given_name: learner.given_name,
-                                        born_on: learner.born_on,
-                                        lock_version: learner.lock_version,
-                                    });
+                                    person.setData(learnerValues);
                                     person.clearErrors();
                                     setPersonOpen(true);
                                 }}
@@ -464,9 +466,13 @@ export default function CareerShow({
                         >
                             Abbrechen
                         </Button>
-                        <Button onClick={saveEvent} loading={form.processing}>
+                        <SaveButton
+                            changed={unsaved}
+                            onClick={saveEvent}
+                            loading={form.processing}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -496,7 +502,8 @@ export default function CareerShow({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(person.data, learnerValues)}
                             onClick={() =>
                                 person.put(base, {
                                     onSuccess: () => setPersonOpen(false),
@@ -505,7 +512,7 @@ export default function CareerShow({
                             loading={person.processing}
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

@@ -28,6 +28,7 @@ import type {
     SubjectAccessState,
 } from '@/types/accounts';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 type Detail = Account & {
     is_self: boolean;
@@ -51,7 +52,14 @@ type Detail = Account & {
     protected_until: string | null;
 };
 
-type Confirm = 'enable' | 'disable' | 'reset' | 'invitation' | 'revoke' | null;
+type Confirm =
+    | 'enable'
+    | 'disable'
+    | 'reset'
+    | 'invitation'
+    | 'confirmation'
+    | 'revoke'
+    | null;
 
 /**
  * Administration › Benutzer › Konto (#43, Stories A10, A11). Die Oberfläche blendet nur aus, was nicht erlaubt ist;
@@ -140,6 +148,11 @@ export default function UserShow({
                         <Badge variant="outline">{account.role_label}</Badge>
                         {account.disabled ? (
                             <Badge variant="destructive">gesperrt</Badge>
+                        ) : null}
+                        {account.unconfirmed ? (
+                            <Badge variant="warning">
+                                E-Mail nicht bestätigt
+                            </Badge>
                         ) : null}
                     </>
                 }
@@ -330,9 +343,13 @@ export default function UserShow({
                         />
                     </Field>
                     <div>
-                        <Button type="submit" loading={details.processing}>
+                        <SaveButton
+                            changed={details.isDirty}
+                            type="submit"
+                            loading={details.processing}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </div>
                 </form>
             </PageSection>
@@ -378,9 +395,13 @@ export default function UserShow({
                             </NativeSelect>
                         </Field>
                         <div>
-                            <Button type="submit" loading={role.processing}>
+                            <SaveButton
+                                changed={role.isDirty || account.role_dormant}
+                                type="submit"
+                                loading={role.processing}
+                            >
                                 Rolle ändern
-                            </Button>
+                            </SaveButton>
                         </div>
                     </form>
                 </PageSection>
@@ -649,7 +670,19 @@ export default function UserShow({
                                 variant="outline"
                                 onClick={() => setConfirm('invitation')}
                             >
-                                Einladung erneut senden
+                                {account.unconfirmed
+                                    ? 'Stattdessen einladen'
+                                    : 'Einladung erneut senden'}
+                            </Button>
+                        ) : null}
+                        {account.unconfirmed &&
+                        !account.disabled &&
+                        !account.is_protected ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => setConfirm('confirmation')}
+                            >
+                                Bestätigung erneut senden
                             </Button>
                         ) : null}
                     </div>
@@ -692,7 +725,11 @@ export default function UserShow({
                                 : 'Konto sperren?'
                             : confirm === 'reset'
                               ? 'Zweiten Faktor zurücksetzen?'
-                              : 'Einladung erneut senden?'
+                              : confirm === 'confirmation'
+                                ? 'Bestätigung erneut senden?'
+                                : account.unconfirmed
+                                  ? 'Stattdessen einladen?'
+                                  : 'Einladung erneut senden?'
                 }
                 description={
                     confirm === 'revoke'
@@ -709,7 +746,11 @@ export default function UserShow({
                                 : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
                             : confirm === 'reset'
                               ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
-                              : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
+                              : confirm === 'confirmation'
+                                ? 'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.'
+                                : account.unconfirmed
+                                  ? 'Das Startpasswort gilt danach nicht mehr. Die Person setzt ihr Passwort über den Link in der E-Mail.'
+                                  : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
                 }
                 confirmLabel={
                     confirm === 'revoke'
@@ -747,7 +788,9 @@ export default function UserShow({
                             ? 'sperren'
                             : confirm === 'reset'
                               ? 'zwei-faktor-zuruecksetzen'
-                              : 'einladung';
+                              : confirm === 'confirmation'
+                                ? 'bestaetigung'
+                                : 'einladung';
                     setConfirm(null);
                     post(path);
                 }}

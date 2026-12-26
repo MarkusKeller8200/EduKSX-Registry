@@ -44,7 +44,7 @@ class ImportController extends Controller
     /** Zeilen der Vorschau ohne Fehler und Dubletten, die angezeigt werden (UI-Plan V5). */
     private const PREVIEW_ROWS = 20;
 
-    public function create(TransitionRound $round): Response
+    public function create(Request $request, TransitionRound $round): Response
     {
         return Inertia::render('verwaltung/import/create', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->status === RoundStatus::Closed],
@@ -56,6 +56,24 @@ class ImportController extends Controller
                 ->map(fn (SendingMunicipality $m): array => ['id' => $m->id, 'name' => $m->name])->values()->all(),
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),
+            // Eingelesene Listen (#572, früher auf der Einschulung): wie dort nur mit «Einschulungen lesen»
+            // Auswahl der Einschulung, auch abgeschlossene: deren Importe bleiben auffindbar
+            'rounds' => $request->user()?->can('transition_rounds.read') === true
+                ? TransitionRound::query()->orderByDesc('school_year_start')->get()
+                    ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all()
+                : [],
+            'imports' => $request->user()?->can('transition_rounds.read') === true
+                ? $round->importRuns()->with('municipality')->latest()->limit(20)->get()->map(fn (ImportRun $run): array => [
+                    'id' => $run->id,
+                    'municipality' => $run->municipality->name,
+                    'status' => $run->status->value,
+                    'created_at' => $run->created_at?->toIso8601String(),
+                    'row_count' => $run->row_count,
+                    'error_count' => $run->error_count,
+                    'duplicate_count' => $run->duplicate_count,
+                    'created_count' => $run->created_count,
+                ])->values()->all()
+                : null,
         ]);
     }
 
@@ -72,8 +90,8 @@ class ImportController extends Controller
             'new_municipality_name' => ['nullable', 'required_without:sending_municipality_id', 'string', 'max:120'],
             'file' => ['required', 'file', 'max:'.(int) config('registry.import.max_kilobytes', 2048), 'extensions:csv,txt,xlsx'],
         ], [
-            'sending_municipality_id.required_without' => 'Bitte eine Gemeinde wählen oder eine neue erfassen.',
-            'new_municipality_name.required_without' => 'Bitte eine Gemeinde wählen oder eine neue erfassen.',
+            'sending_municipality_id.required_without' => 'Bitte eine Schulgemeinde wählen oder eine neue erfassen.',
+            'new_municipality_name.required_without' => 'Bitte eine Schulgemeinde wählen oder eine neue erfassen.',
             'file.required' => 'Bitte eine Datei wählen.',
             'file.max' => 'Die Datei ist grösser als 2 MB.',
             'file.extensions' => 'Die Datei konnte nicht gelesen werden. Erlaubt sind Excel-Dateien (.xlsx) und CSV-Dateien bis 2 MB.',
@@ -116,7 +134,7 @@ class ImportController extends Controller
         $existing = SendingMunicipality::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
         if ($existing instanceof SendingMunicipality && $existing->archived_at !== null) {
             throw ValidationException::withMessages([
-                'new_municipality_name' => 'Diese Gemeinde ist archiviert. Bitte unter «Vorbereitung und Planung» › Schulen erfassen wieder aktivieren oder eine andere wählen.',
+                'new_municipality_name' => 'Diese Schulgemeinde ist archiviert. Bitte unter «Vorbereitung und Planung» › Schulgemeinde wieder aktivieren oder eine andere wählen.',
             ]);
         }
 
@@ -433,7 +451,7 @@ class ImportController extends Controller
 
     protected function finished(ImportRun $run): RedirectResponse
     {
-        return redirect()->route('verwaltung.runden.show', $run->transition_round_id);
+        return redirect()->route('verwaltung.import.create', $run->transition_round_id);
     }
 
     /** @return array<string, string> Adressen der Import-Seiten (die Seiten setzen keine Pfade selbst zusammen) */

@@ -77,15 +77,15 @@ export default function PrimaryStart({
                 badges={
                     municipality !== null ? (
                         <Badge variant="outline">
-                            Gemeinde: {municipality}
+                            Schulgemeinde: {municipality}
                         </Badge>
                     ) : undefined
                 }
             />
             {municipality === null ? (
                 <Alert variant="warning">
-                    Ihre Gemeinde ist nicht mehr aktiv. Bitte wenden Sie sich an
-                    die Sekundarschule.
+                    Ihre Schulgemeinde ist nicht mehr aktiv. Bitte wenden Sie
+                    sich an die Sekundarschule.
                 </Alert>
             ) : null}
             {deliveries.some((d) => d.expired) ? (

@@ -30,7 +30,7 @@ const SIGNATURE_ID = 'signatur-sek';
 
 const SIGNATURE_LABELS: Record<TemplateRow['signature'], string> = {
     secondary: 'Sek',
-    municipality: 'Gemeinde (sonst Sek)',
+    municipality: 'Schulgemeinde (sonst Sek)',
 };
 
 type TemplateRow = {
@@ -212,8 +212,8 @@ function SignatureSection({
                         Einladungen an die Schulverwaltungen Primar und alle
                         Mails ohne Schulgemeinde. Mails zu einer Schulgemeinde
                         (an Klassenlehrpersonen und Eltern) tragen die Signatur
-                        der Schulverwaltung Primar dieser Gemeinde; fehlt sie,
-                        gilt die Signatur der Sekundarschule.
+                        der Schulverwaltung Primar dieser Schulgemeinde; fehlt
+                        sie, gilt die Signatur der Sekundarschule.
                     </p>
                     <p>
                         Platzhalter mit den Angaben aus «Kontakt und Anschrift

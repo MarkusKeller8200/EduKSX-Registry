@@ -1,14 +1,14 @@
 <?php
 
 /*
- * Formular «Übertritt Primarstufe – dreiteilige Sekundarschule» der Sek Bülach, Vorderseite (Originaldatei SJ 27/28,
+ * Formular «Übertritt Primarstufe – dreiteilige Sekundarschule», Vorderseite (Vorlage SJ 27/28 ohne Angaben einer Schule,
  * U26/U27). Koordinaten in Millimetern ab der linken oberen Ecke (A4), aus den Vektoren der Vorlage (Linien und Kästchen).
  * Prüfsumme der Vorlage: Test FormPdfTest; Felder und Werte: App\Transition\Form\FormPdf.
  */
 
 return [
-    'template' => 'resources/vorlagen/uebertrittsformular_sek_buelach.pdf',
-    'sha256' => '2fd6c5cb5e726e488da2b1fd65c4e3a61cf741aaf4e21864dd267f4ac767ecbf',
+    'template' => 'resources/vorlagen/uebertrittsformular_sek.pdf',
+    'sha256' => 'd3609db24ae1f12c2c15c0340ecfa4668dcc8705902996262a4d839d8367bc34',
     'page' => 1,
     'title' => 'Übertritt Primarstufe – dreiteilige Sekundarschule',
     'fields' => [

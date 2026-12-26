@@ -254,7 +254,9 @@ const STEPS: Step[] = [
             'Unterschriebene Formulare ins Schulverwaltungsprogramm übertragen (einzeln oder als Sammellauf); die Rückseite sehen nur berechtigte Rollen.',
         extra: (
             <div className="flex flex-col gap-1">
-                <p className="font-semibold">Aufgaben der Fachstelle ICT:</p>
+                <p className="font-semibold">
+                    Aufgaben der Administration der Schule:
+                </p>
                 <ul className={bullets}>
                     <li>Benutzerkonten erstellen.</li>
                     <li>Gruppen und Berechtigungen zuweisen.</li>
@@ -425,7 +427,7 @@ export default function InfoVerwaltung() {
                             'Fachliche Abklärungen bei Bedarf',
                         ],
                         [
-                            'Fachstelle ICT',
+                            'Administration der Schule',
                             'Technische Aufnahme und Bereitstellung der digitalen Arbeitsumgebung',
                         ],
                     ]}

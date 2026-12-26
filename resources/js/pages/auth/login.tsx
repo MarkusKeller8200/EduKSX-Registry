@@ -5,7 +5,7 @@ import AuthLayout from '@/layouts/auth-layout';
 
 /**
  * Anmeldung der Verwaltung Sek mit lokalem Konto (Entscheid U6). Danach folgt immer der zweite Faktor.
- * Keine Registrierung: Konten legt die Fachstelle ICT an. Mit eingeschalteter Anbindung auch über EduKSX-Ident (#430).
+ * Keine Registrierung: Konten legt die Administration der Schule an. Mit eingeschalteter Anbindung auch über EduKSX-Ident (#430).
  */
 export default function Login({
     ident = false,
@@ -37,7 +37,7 @@ export default function Login({
                 <Alert variant="destructive" announce>
                     {identReason ??
                         (identLeads
-                            ? 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen. Dauert die Störung an, melden Sie sich bei der Fachstelle ICT.'
+                            ? 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen. Dauert die Störung an, melden Sie sich bei der Administration der Schule.'
                             : 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.')}
                 </Alert>
             ) : null}
@@ -81,8 +81,8 @@ export default function Login({
                 </div>
             ) : null}
             <p className="text-sm text-muted-foreground">
-                Kein Konto oder Passwort vergessen? Bitte bei der Fachstelle ICT
-                melden.
+                Kein Konto oder Passwort vergessen? Bitte bei der Administration
+                der Schule melden.
             </p>
         </AuthLayout>
     );

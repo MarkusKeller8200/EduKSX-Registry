@@ -869,8 +869,8 @@ Mit einem Login alle Rollen ausprobieren: Auf dem Server in `/docker/registry/.e
 
 ```bash
 REGISTRY_TEST_MODE=true
-REGISTRY_TEST_MODE_TESTERS=vorname.nachname@sekbuelach.ch
-REGISTRY_TEST_MODE_MAIL_TO=vorname.nachname@sekbuelach.ch   # Test-Postfach, optional
+REGISTRY_TEST_MODE_TESTERS=vorname.muster@schule.example
+REGISTRY_TEST_MODE_MAIL_TO=vorname.muster@schule.example   # Test-Postfach, optional
 ```
 
 `docker/compose.traefik.yaml` reicht den Schalter an `app`, `worker` und `scheduler` weiter (Vorgabe aus). Beim ersten

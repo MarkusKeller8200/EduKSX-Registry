@@ -327,7 +327,7 @@ function signatureIntro(
 }
 
 /**
- * L4 Formular je Kind nach Formular Sek Bülach (Stories D1–D3, E1–E2): Personalien prüfen, Eltern, ZE1 mit
+ * L4 Formular je Kind nach Formular der Sekundarschule (Stories D1–D3, E1–E2): Personalien prüfen, Eltern, ZE1 mit
  * Gymnasium/Privatschule, Elterngespräch, ZE2 bei Nichteinigung, Bemerkungen; Rückseite als eigene Seite.
  * Seitentitel ohne Namen (UI-Plan §5).
  */

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Formular Sek Bülach je Kind (1:1): Anmeldung Gymnasium/Privatschule (U16), Bemerkungen, Rückseite (K4, eigener
+ * Formular der Sekundarschule je Kind (1:1): Anmeldung Gymnasium/Privatschule (U16), Bemerkungen, Rückseite (K4, eigener
  * Schlüssel) und Bestätigungen. Bemerkungen höchstens 500 Zeichen (Auflage 46).
  *
  * @property string $id

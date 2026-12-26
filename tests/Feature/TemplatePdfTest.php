@@ -16,11 +16,11 @@ final class TemplatePdfTest extends TestCase
         $cwd = (string) getcwd();
         chdir(public_path());
         try {
-            foreach (['sek-buelach-formular', 'sek-buelach-rueckseite', 'ze1', 'ze2'] as $name) {
+            foreach (['sek-formular', 'sek-rueckseite', 'ze1', 'ze2'] as $name) {
                 $layout = OverlayPdf::layout($name);
                 $values = [];
                 foreach ($layout['fields'] as $key => $field) {
-                    $values[$key] = $field['type'] === 'image' ? base_path('resources/vorlagen/logo_sek_buelach.png') : 'Muster';
+                    $values[$key] = $field['type'] === 'image' ? base_path('resources/vorlagen/logo_muster.png') : 'Muster';
                 }
                 $this->assertStringStartsWith('%PDF-', (new OverlayPdf)->render($layout, $values), $name);
             }

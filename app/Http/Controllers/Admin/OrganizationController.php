@@ -32,7 +32,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN AD14, AD15, Auflage 97), seit #158
+ * Primarschulgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN AD14, AD15, Auflage 97), seit #158
  * unter «Vorbereitung und Planung» › Schulgemeinde (/verwaltung/schulen; die Liste liefert
  * PrimaryOfficeController). Lesen und Schreiben mit `organizations.write` (admin und seit #158 die Schulverwaltung Sek).
  * Nur Funktionsadressen und Domain, Vereinbarung nur ja/nein mit Datum und Ablageort, Importprofil nur Spaltennamen

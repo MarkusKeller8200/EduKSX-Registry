@@ -48,7 +48,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Formular je Kind für die Klassenlehrperson (Bildschirm L4, Stories D1–D3, E1–E2, F1; Formular Sek Bülach):
+ * Formular je Kind für die Klassenlehrperson (Bildschirm L4, Stories D1–D3, E1–E2, F1; Formular der Sekundarschule):
  * nur Kinder der eigenen Klasse (BOLA), Entwurf jederzeit, Abschliessen mit Pflichtprüfung, PDF zum Unterschreiben.
  */
 class StudentController extends Controller

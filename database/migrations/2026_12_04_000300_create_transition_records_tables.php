@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 | Übertritt Primar → Sek, Etappe 1: Importläufe mit Zwischenstand, Kinder, Zugänge der Klassenlehrpersonen, Einmalcodes,
 | Zuteilungsentscheide (ZE1/ZE2 in einer Tabelle, U8) und Versandprotokoll. Regeln wie in ..._000200.
 |
-| Formular Sek Bülach (U12, U13 ersetzt U7 und die Auflagen 17/18): Personalien inkl. Geburtsdatum, AHV-Nummer,
+| Formular der Sekundarschule (U12, U13 ersetzt U7 und die Auflagen 17/18): Personalien inkl. Geburtsdatum, AHV-Nummer,
 | Adresse und bis zu zwei Erziehungsberechtigte werden vorausgefüllt; kein Geschlecht. Keine Anforderungsstufen (U9).
 | Kategorien (Auflagen 33 ff.): K1 Grunddaten, K2 erweiterte Personalien (read_personal), K3 AHV (read_ahv),
 | K4 Rückseite «Sonderpädagogische Massnahmen» (read_special_needs, befristete Ausnahme U14).
@@ -272,7 +272,7 @@ return new class extends Migration
             $t->integer('stage');
             $t->string('status', 20)->default('draft');
             // verschlüsselt (B6, Auflage 12): Abteilung A/B/C, Bemerkung zum Gespräch, Erklärung der Eltern.
-            // Bemerkungen zum Kind stehen in transition_forms.remarks (Formular Sek Bülach).
+            // Bemerkungen zum Kind stehen in transition_forms.remarks (Formular der Sekundarschule).
             $t->text('division')->nullable();
             $t->string('decided_place', 100)->nullable();
             $t->date('conversation_held_on')->nullable();

@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Stand «nicht eintretend» (#67, U31, Plan P5): Zeitpunkt, ab dem ein Kind nicht in die Sek Bülach eintritt. Kein Grund
+| Stand «nicht eintretend» (#67, U31, Plan P5): Zeitpunkt, ab dem ein Kind nicht in die Sekundarschule eintritt. Kein Grund
 | gespeichert (Gymnasium, Privatschule, Wegzug sind heikel und für den Zweck nicht nötig, Datenschutz-Auflagen 93, 194).
 | Index für Listen und Zählungen je Einschulung (eintretende Kinder: not_entering_at is null). Additiv.
 */

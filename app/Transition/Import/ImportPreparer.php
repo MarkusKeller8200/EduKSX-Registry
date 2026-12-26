@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Schritt «Spalten zuordnen» → «Vorschau» (Stories A1–A3, Formular Sek Bülach): Zeilen auf die Felder der Allowlist
+ * Schritt «Spalten zuordnen» → «Vorschau» (Stories A1–A3, Formular der Sekundarschule): Zeilen auf die Felder der Allowlist
  * kürzen (übrige Spalten werden verworfen), nach Typ prüfen, Dubletten in der Datei und gegenüber bestehenden Kindern
  * der Einschulung und Gemeinde erkennen. Schlüssel: externe ID, sonst Name + Vorname + Geburtsdatum (Paket I2) – nie die
  * AHV-Nummer (Auflage 39).

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Abgebende Schule bzw. Schulhaus einer Kreisgemeinde (Übertrittsdaten, U5).
+ * Abgebende Schule bzw. Schulhaus einer Primarschulgemeinde (Übertrittsdaten, U5).
  *
  * @property string $id
  * @property string $organization_id

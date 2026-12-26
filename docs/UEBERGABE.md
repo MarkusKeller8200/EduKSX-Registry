@@ -37,6 +37,8 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
 | «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
 | Aus der Prüfung zu #598, beide `triage`, 0.7.0: Übertrittsformular überschreibt nach einem Konflikt beim zweiten Speichern (#604); Eingaben während des Speicherns gehen bei einigen Formularen verloren (#605) | Offen |
+| Begriffe der Sek Bülach ersetzt (#612): Vorgaben, Formularvorlage, Demo und Testlisten mit «Musterhausen». Konzepte, Stories, Datenschutz-Register und Verlauf bleiben | Im Test |
+| Instanz der Sek Bülach: Angaben der Schule in den Einstellungen und Logo (`REGISTRY_FORM_LOGO`) eintragen, vor der ersten Einladung (#612, 1213) | Offen |
 | Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |
 
 ## Nachtrag 2026-12-25: Issues im Test abgeschlossen
@@ -556,7 +558,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - Einstellungen: Rubrik «Kontakt und Anschrift Sekundarschule» (Schlüssel `school.*` unverändert) ist die einzige
   Quelle für Kontakt und Anschrift (Formular, Mails, Hilfe, Rechtliches, Info-Seiten). `REGISTRY_CONTACT` entfällt.
   **Bestehende Instanzen:** Wer nur `REGISTRY_CONTACT` gesetzt hatte und weder `REGISTRY_SCHOOL_*` noch Einstellungen
-  pflegt, zeigt nach dem Update die Vorgaben der Sek Bülach; vor dem Deploy prüfen.
+  pflegt, zeigt nach dem Update die Vorgaben (seit #612 erfunden: Musterhausen); vor dem Deploy prüfen.
 - Platzhalter `RegistrySettings::contactPlaceholders()` (`{schule}`, `{kontakt}`, `{kontaktstelle}`, `{strasse}`,
   `{plz_ort}`, `{adresse}`, `{telefon}`, `{email_schule}`, `{website}`) nutzt auch die Mailvorlagen (#315).
 - Rubrik «Stufenübertritt» mit TT.MM. kam schon mit #313 (PR #317).

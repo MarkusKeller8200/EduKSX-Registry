@@ -253,6 +253,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Menü «Übertritt»: «Ablauf» direkt nach «Statistik» (#560):** Danach folgen wie bisher Vorbereitung und Planung, Schulen erfassen und
+  Kinder importieren. Die Sitemap zeigt dieselbe Reihenfolge.
 - **Verständliche Texte in der Auskunft (#497):** Zweck, Rechtsgrundlage und Löschfrist stehen je Kategorie in einfacher Sprache, ohne
   interne Nummern und Kürzel, und nur mit der Frist, die dort gilt. Noch nicht bestätigte Angaben tragen «(vorläufig)».
 - **Suchmaschinen über den Core (#394):** `robots.txt`, `sitemap.xml` und die Kennzeichnung der Seiten kommen aus dem Helfer von

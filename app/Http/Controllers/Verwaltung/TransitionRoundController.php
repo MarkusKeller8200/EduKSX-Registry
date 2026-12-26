@@ -11,7 +11,9 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Assistant\Assistant;
+use App\Transition\LevelSubject;
 use App\Transition\Overview\ScheduleView;
+use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RestoreHold;
@@ -24,6 +26,7 @@ use App\Transition\SchoolModel;
 use App\Transition\TransitionReporting;
 use App\Transition\TransitionScopes;
 use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,6 +121,8 @@ class TransitionRoundController extends Controller
                     'count' => RoundDataDeletion::count($round),
                 ]
                 : null,
+            // Planung vor dem Eröffnen (#571); Namen und Kontaktangaben nur mit transition_rounds.write
+            'planning' => $this->planningProps($round, $user instanceof User ? $user : null, $withNotes),
             // Assistent (#110): «Nächster Schritt: …» (nur die Bezeichnung)
             'next_step' => $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null,
         ]);
@@ -157,6 +162,10 @@ class TransitionRoundController extends Controller
         }
         if (! $round->schoolYearOpenable()) {
             throw ValidationException::withMessages(['open' => 'Eröffnen lässt sich nur eine Einschulung, deren Schuljahr noch nicht begonnen hat und höchstens zwei Jahre voraus liegt. Bitte das Schuljahr prüfen.']);
+        }
+        $unconfirmed = PlanningChecklist::unconfirmed($round);
+        if ($unconfirmed !== []) {
+            throw ValidationException::withMessages(['open' => 'Eröffnen lässt sich die Einschulung erst, wenn die Planung bestätigt ist. Noch nicht bestätigt: '.implode(', ', $unconfirmed).'.']);
         }
         $this->changeStatus($request, $round, 'open', 'Bitte bestätigen Sie das Eröffnen.', 'round.opened', ['classes' => $round->classes()->count()]);
 
@@ -277,6 +286,64 @@ class TransitionRoundController extends Controller
         return back()->with('status', $sent > 0
             ? 'Erinnerung an fehlende Unterschriften an '.$sent.' Lehrperson(en) versendet.'
             : 'Keine Erinnerung versendet: keine fehlenden Unterschriften, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
+    }
+
+    /**
+     * Liste «Planung bestätigen» (#571). Ohne `$withNames` nur der Stand, ohne Namen, Kontaktangaben und Konten.
+     *
+     * @return array<string, mixed>
+     */
+    private function planningProps(TransitionRound $round, ?User $user, bool $withNames): array
+    {
+        $editable = $withNames && ! $round->isClosed() && ! $round->accessEnded();
+        $points = array_map(fn (array $point): array => [
+            'key' => $point['key'],
+            'label' => $point['label'],
+            'state' => $point['state'],
+            'missing' => $point['missing'],
+            'simulated' => $point['simulated'],
+            'confirmed_on' => $point['confirmation']?->confirmed_at->copy()->setTimezone('Europe/Zurich')->toDateString(),
+        ] + ($withNames ? ['confirmed_by' => $point['confirmation']?->confirmedBy?->name, 'fingerprint' => $point['fingerprint']] : []),
+            array_values(PlanningChecklist::evaluate($round)));
+        $model = SchoolModel::fromRound($round);
+        $props = [
+            'points' => $points,
+            'editable' => $editable,
+            'model' => ['divisions' => $round->divisions, 'subjects' => $model->subjectValues(), 'levels' => $round->levels],
+        ];
+        if (! $withNames) {
+            return $props;
+        }
+        $contacts = [];
+        foreach (PlanningChecklist::CONTACTS as $point => $role) {
+            $contact = PlanningChecklist::contact($round, $role);
+            $contacts[$point] = [
+                'contact_id' => $contact?->id,
+                'name' => $contact?->name,
+                'email' => $contact?->email,
+                'function' => $round->getAttribute($role.'_contact_function'),
+                'phone' => $round->getAttribute($role.'_contact_phone'),
+            ];
+        }
+        $candidates = $editable ? PlanningChecklist::candidates()->get() : collect();
+        // Vorschlag für die Technik: eine Person mit Administration
+        $suggestion = $candidates->first(fn (User $u): bool => AccountRights::has($u, 'users.manage'))?->id;
+
+        return $props + [
+            'contacts' => $contacts,
+            'candidates' => $candidates->map(fn (User $u): array => ['value' => $u->id, 'label' => $u->name.' ('.$u->email.')'])->values()->all(),
+            'technology_suggestion' => $suggestion,
+            'choices' => [
+                'divisions' => SchoolModel::DIVISION_CHOICES,
+                'subjects' => array_map(fn (LevelSubject $s): array => ['value' => $s->value, 'label' => $s->label()], LevelSubject::cases()),
+                'levels' => SchoolModel::LEVEL_CHOICES,
+            ],
+            'mail' => [
+                'simulation' => PlanningChecklist::simulationAllowed(),
+                'locked' => MailConnections::locked(),
+                'can_configure' => AccountRights::has($user, 'settings.write'),
+            ],
+        ];
     }
 
     /** Kinder ohne abgeschlossenes Formular (nur Zahl, kein Inhalt). */

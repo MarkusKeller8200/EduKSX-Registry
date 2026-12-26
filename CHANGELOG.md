@@ -20,6 +20,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Sekundarschule Schulhäuser mit Anschrift und je Einschulung Klassen, Klassenlehrpersonen und freiwillig Schulleitungen, auch ohne Einladung der
   Primarschule. Der Import legt Fehlendes weiter selbst an. Schulleitungen erhalten keinen Zugang und keine Mail; sie werden drei Monate nach
   Beginn des Sek-Schuljahres gelöscht. Neue Tabelle und Spalten, Migration beim Update. Auflagen 1592–1596.
+- **Planung bestätigen vor dem Eröffnen (#571):** Auf der Einschulung steht zuoberst eine Liste mit fünf Punkten: Terminplan, Modell der
+  Sekundarstufe (solange vorbereitet, dort änderbar), verantwortliche Person Administration und Technik (mit freiwilliger Funktion und
+  geschäftlichem Telefon) und Mailserver. «Einschulung eröffnen» geht erst, wenn alle fünf bestätigt sind; jede spätere Änderung an den
+  bestätigten Angaben öffnet den Punkt wieder. Bereits eröffnete Einschulungen laufen unverändert weiter. Zwei Migrationen beim Update.
+  **Vor dem ersten Eröffnen in Produktion:** eine Standard-Mail-Verbindung mit Testmail; mit fest über die Server-Einstellung
+  vorgegebenem Versand (`EDUKSX_MAIL_ENVIRONMENT=true`) lässt sich der Punkt «Mailserver» nicht bestätigen. In den Umgebungen `local`,
+  `staging` und `testing` und in der Demo genügt «Testmail simulieren».
 - **Benutzer direkt anlegen (#593):** Neben der Einladung lässt sich ein Konto mit Benutzername (E-Mail) und Startpasswort anlegen, eingegeben oder
   erzeugt, unter «Administration › Benutzer» und «Schulgemeinde». Aktiv ist es erst, wenn die Person den Link in der E-Mail öffnet, das
   Startpasswort eingibt und ein eigenes setzt. Ändert die Administration die Adresse eines genutzten Kontos, muss die Person die neue bestätigen und

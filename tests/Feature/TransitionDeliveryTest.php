@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\ConfirmsPlanning;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -27,7 +28,7 @@ use Tests\TestCase;
  */
 final class TransitionDeliveryTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ConfirmsPlanning, RefreshDatabase, TransitionFixtures;
 
     /** @var array<string, array<string, mixed>> Stand des Ersatzes für Ident je Übertritt */
     private array $ident = [];
@@ -98,6 +99,9 @@ final class TransitionDeliveryTest extends TestCase
     /** @param  array<string, mixed>  $more */
     private function act(string $action, array $more = []): TransitionScope
     {
+        if ($action === 'eroeffnen') {
+            $this->confirmPlanning($this->round->refresh());
+        }
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/'.$action, ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version] + $more)
             ->assertSessionHasNoErrors();
 

@@ -93,6 +93,11 @@ final class AccountDeletion
         // Spalten ohne Fremdschlüssel
         DB::table('import_runs')->where('started_by_id', $user->id)->update(['started_by_id' => null]);
         DB::table('settings')->where('updated_by_id', $user->id)->update(['updated_by_id' => null]);
+        // verantwortliche Person einer Einschulung (#571): Funktion und Telefon gehören zu ihr
+        foreach (['administration', 'technology'] as $role) {
+            DB::table('transition_rounds')->where($role.'_contact_id', $user->id)
+                ->update([$role.'_contact_id' => null, $role.'_contact_function' => null, $role.'_contact_phone' => null]);
+        }
         foreach (['created_by_id', 'updated_by_id'] as $column) {
             DB::table('mail_connections')->where($column, $user->id)->update([$column => null]);
         }

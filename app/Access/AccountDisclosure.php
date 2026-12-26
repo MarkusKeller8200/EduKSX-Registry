@@ -9,10 +9,13 @@ use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReplacement;
 use App\Access\Ident\IdentReturn;
 use App\Data\Purposes;
+use App\Models\PlanningConfirmation;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\RoleRequest;
 use App\Models\SecondarySchoolHouseHead;
+use App\Models\TransitionRound;
 use App\Models\User;
+use App\Transition\Planning\PlanningChecklist;
 use DateTimeInterface;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
@@ -58,6 +61,7 @@ final class AccountDisclosure
         'absence' => ['Den Zugang ruhen lassen, wenn EduKSX-Ident das Konto oder die Funktion nicht mehr bestätigt.', self::SECURITY, 'Bis EduKSX-Ident die Person wieder bestätigt oder die Schule entscheidet, spätestens mit dem Konto.'],
         'blocks' => ['Verhindern, dass sich eine falsche Person mit dem Konto verknüpft oder ein zweites Konto entsteht.', self::SECURITY, 'Bis zur neuen Verknüpfung, der Prüfwert höchstens 12 Monate, spätestens mit dem Konto.'],
         'requests' => ['Ihre Anmeldung dem richtigen Konto zuordnen.', self::SECURITY, 'Bis zur neuen Verknüpfung, höchstens 7 Tage.'],
+        'planning' => ['Verantwortliche Personen je Einschulung benennen und die Planung vor dem Eröffnen nachweisen; Funktion und Telefon erscheinen in Briefen an Primarschulen.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis 30 Tage nach dem Stichtag der Einschulung, spätestens mit dem Konto.'],
         'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
         'role_requests' => ['Erweiterte Rechte nur mit Zustimmung einer zweiten Person vergeben.', self::SECURITY, '1 Jahr nach dem Entscheid, spätestens mit dem Konto.'],
     ];
@@ -86,6 +90,7 @@ final class AccountDisclosure
             self::section('absence', 'Vermerk aus dem Bestandsabgleich mit EduKSX-Ident', self::marks($user)),
             self::section('blocks', 'Gelöste Verknüpfung', self::blocks($user)),
             self::section('requests', 'Anfrage zur Zuordnung der Anmeldung', self::linkRequests($user)),
+            self::section('planning', 'Planung der Einschulungen', self::planning($user)),
             self::section('functions', 'Funktionen', self::functions($user)),
             self::section('role_requests', 'Rollenanträge', self::roleRequests($user)),
         ], fn (?array $section): bool => $section !== null));
@@ -201,6 +206,38 @@ final class AccountDisclosure
     {
         return array_values(SecondarySchoolHouseHead::query()->with('house')->where('user_id', $user->id)->orderBy('created_at')->get()
             ->map(fn (SecondarySchoolHouseHead $head): array => ['Schulhaus' => $head->house->name, 'Seit' => self::time($head->created_at)])->all());
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function planning(User $user): array
+    {
+        $entries = [];
+        $rounds = TransitionRound::query()->withTrashed()
+            ->where(fn ($q) => $q->where('administration_contact_id', $user->id)->orWhere('technology_contact_id', $user->id))
+            ->orderBy('school_year_start')->get();
+        foreach ($rounds as $round) {
+            foreach (['administration' => 'Administration', 'technology' => 'Technik'] as $role => $label) {
+                if ($round->getAttribute($role.'_contact_id') === $user->id) {
+                    $entries[] = [
+                        'Einschulung' => $round->name,
+                        'Verantwortlich für' => $label,
+                        'Funktion' => $round->getAttribute($role.'_contact_function'),
+                        'Telefon' => $round->getAttribute($role.'_contact_phone'),
+                    ];
+                }
+            }
+        }
+        $confirmations = PlanningConfirmation::query()->where('confirmed_by_id', $user->id)->orderBy('confirmed_at')->get();
+        $names = TransitionRound::query()->withTrashed()->whereKey($confirmations->pluck('transition_round_id'))->pluck('name', 'id');
+        foreach ($confirmations as $confirmation) {
+            $entries[] = [
+                'Einschulung' => (string) ($names[$confirmation->transition_round_id] ?? ''),
+                'Bestätigt' => PlanningChecklist::POINTS[$confirmation->point] ?? $confirmation->point,
+                'Bestätigt am' => self::time($confirmation->confirmed_at),
+            ];
+        }
+
+        return $entries;
     }
 
     /** @return list<array<string, string|null>> */

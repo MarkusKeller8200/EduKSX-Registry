@@ -268,6 +268,22 @@ final class RegistryDataClasses
                 'first_regrading_on' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
+                // Verantwortliche Personen der Planung (#571): Konto, Funktion, Telefon; simulierte Testmail nur Zeitpunkt
+                'administration_contact_id' => self::I,
+                'administration_contact_function' => self::P,
+                'administration_contact_phone' => self::P,
+                'technology_contact_id' => self::I,
+                'technology_contact_function' => self::P,
+                'technology_contact_phone' => self::P,
+                'mail_test_simulated_at' => self::I,
+            ],
+            // Bestätigungen der Planung (#571)
+            'transition_planning_confirmations' => $standard + [
+                'transition_round_id' => self::I,
+                'point' => self::I,
+                'confirmed_by_id' => self::I,
+                'confirmed_at' => self::I,
+                'fingerprint' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,

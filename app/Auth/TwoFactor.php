@@ -75,7 +75,7 @@ final class TwoFactor
     public function start(User $user): string
     {
         if ($user->isEmergency()) {
-            throw new LogicException('Den zweiten Faktor eines Notfallkontos setzt nur registry:notfallkonto.');
+            throw new LogicException('Den zweiten Faktor eines Notfallkontos setzt nur eduksx:notfallkonto.');
         }
         $secret = Totp::secret();
         $user->forceFill([

@@ -40,7 +40,7 @@ final class OwnRightsTest extends TestCase
         $this->assertSame(['Sekretariat / Fachabteilung Lernende'], array_column($data['roles'], 'name'));
         $this->assertContains('AHV-Nummer lesen', $data['roles'][0]['rights']);
         $this->assertNotContains('Einstellungen ändern', $data['roles'][0]['rights']);
-        $this->assertNotEmpty($data['basic_rights']);
+        $this->assertSame(['Eigene Rollen und Rechte ansehen', 'Hilfe, Informationen zum Ablauf und Sitemap lesen'], $data['basic_rights']);
         // jedes angezeigte Recht gilt auch, und keines fehlt
         $granted = array_keys(array_filter(RoleModel::map($user)));
         $this->assertCount(count($granted), $data['roles'][0]['rights']);

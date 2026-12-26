@@ -58,7 +58,6 @@ final class AccessTexts implements DescribesRights
     {
         return [
             'Eigene Rollen und Rechte ansehen',
-            'Eigenes Passwort über die Anmeldeseite zurücksetzen',
             'Hilfe, Informationen zum Ablauf und Sitemap lesen',
         ];
     }

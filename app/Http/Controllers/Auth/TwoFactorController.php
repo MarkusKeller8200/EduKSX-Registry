@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Access\EmergencyAccounts;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
@@ -15,6 +14,7 @@ use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\AuthMode;
+use EduKSX\Core\Federation\EmergencyAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -134,7 +134,7 @@ class TwoFactorController extends Controller
         TwoFactorThrottle::hit($user, $request->ip());
         LocalLogin::log('login.failed', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
         if ($user->isEmergency()) {
-            EmergencyAccounts::codeFailed($user);
+            EmergencyAccess::codeFailed($user);
         }
 
         throw ValidationException::withMessages(['code' => $message]);
@@ -152,7 +152,7 @@ class TwoFactorController extends Controller
         LocalLogin::log(IdentLogin::completed($request) ? 'login.second_factor' : 'login.succeeded', $user->organization_id, new Actor('user', $user->id));
 
         if ($user->isEmergency()) {
-            EmergencyAccounts::loggedIn($user);
+            AuthMode::localLoginSucceeded($user);   // Eintrag und Meldung zum Notfallkonto (NK4, NK5)
 
             return redirect()->route('emergency.show');   // nie eine zuvor aufgerufene Adresse
         }

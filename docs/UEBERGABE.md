@@ -22,7 +22,8 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Scan neu gedruckter Formulare wieder speichern (#556, `triage`), Barrierefreiheit auch in «Campus» und «Bühne» regelmässig prüfen (#557, `triage`) | Offen |
 | Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279): umgesetzt, nur noch abhaken | Im Test |
 | Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Im Test |
-| Notfallkonten (#531), Benutzerverwaltung (#532) | Offen |
+| Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. Mit 0.7.0 entfernen: `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` | Im Test |
+| Benutzerverwaltung über den Core (#532) | Offen |
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |
 
@@ -103,7 +104,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`; Testpersonen und Mitteilungen) Im Test. Vor dem Umschalten mit echten Daten offen: 1329 (Schule), 1424, 1440, 1371 und 1376 (Schule); `REGISTRY_ACCESS_CORE` höchstens auf test einschalten; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1376 | In Arbeit |
 | Schulleitung sieht nur Kinder ihres Schulhauses (#439): [Plan](plan/PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md) freigegeben am 25.12.2026 mit H1 bis H5, Auflagen 1551–1560. Bau beginnt mit Paket 5a, sobald Paket 4 aus #322 auf test erprobt ist | Offen |
 | Felder nach Zweck (#322, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`, freigegeben): Pakete 5a (Lesen, Auskunft, Importdateien), 5b (Import, Aufenthalt gelöscht), 5c (Primarverwaltung) und 5d (Formular, AHV-Nummer nach EduKSX-Architektur RS10, RS11) Im Test. Vor der Freigabe des Manifests mit echten Daten offen: 1424, 1440; vor Echtbetrieb 1439. Das Manifest braucht eine neue Freigabe | Im Test |
-| Notfallkonten auf test einrichten: `REGISTRY_EMERGENCY_NOTICE` setzen, beide Konten anlegen, Zugangsdaten versiegeln, Anmeldung üben (Projektverantwortliche:r, `DEPLOY.md`) | Offen |
+| Notfallkonten auf test einrichten: `EDUKSX_EMERGENCY_CONTACTS` setzen, beide Konten anlegen, Zugangsdaten versiegeln, Anmeldung üben (Projektverantwortliche:r, `DEPLOY.md`) | Offen |
 | Feste Rolle der Notfallkonten: Umgehung entfernt, der Core prüft sie seit 0.12.0-beta.5 (EduKSX-Core #481) | Im Test |
 | Konten der Primar-Verwaltung über Ident (#433): Plan `docs/plan/PLAN-433-PRIMAR-IDENT-2026-12.md`. Teil 1 gebaut: verknüpfen, anmelden, Rechte nur für die eigene Gemeinde (`RoleModel::fitting()`). Teil 2 gebaut: Schule zuordnen und zurück (`IdentHandover`, Seite, `registry:ident-zuordnung`). Auflagen 1397–1409 | Im Test |
 | Core 0.12.0 übernommen (Voraussetzung für #432; gegenüber beta.12 ohne Migration): seit beta.5 sechs weitere Migrationen; Rechte aus Ident gelten erst nach der Freigabe der Schule in Ident ab 0.4.0-beta.5 (1450); neu gibt eine andere Person die Verknüpfung frei (1442). Die fertige Core 0.12.0 liegt vor. Auf registry-test noch zu prüfen, sobald möglich: Notfallkonto und Wecken eines gesperrten Kontos (EduKSX-Core #532) | Im Test |

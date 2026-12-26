@@ -12,8 +12,8 @@ use App\Support\Organization;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\AuditHolds;
+use EduKSX\Core\Access\EmergencyAccountSetup;
 use EduKSX\Core\Access\IdentTransitions;
-use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Events\PlatformEventReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\EmergencyFixtures;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 use Tests\WithIdent;
@@ -30,7 +31,7 @@ use Tests\WithIdent;
 /** Schule EduKSX-Ident zuordnen und zurück (#433, Plan 433 Abschnitt 3). */
 final class IdentHandoverTest extends TestCase
 {
-    use RefreshDatabase, RoleModelFixtures;
+    use EmergencyFixtures, RefreshDatabase, RoleModelFixtures;
     use WithIdent { setUp as setUpIdent; }
 
     private const PAGE = '/admin/benutzer/ident-zuordnung';
@@ -52,11 +53,11 @@ final class IdentHandoverTest extends TestCase
     private function prepared(): void
     {
         config([
-            'registry.emergency_notice' => 'betrieb@schule.example, aufsicht@schule.example', 'registry.accounts.school_head_email' => 'schulleitung@schule.example', 'session.driver' => 'database',
+            'eduksx.federation.emergency_contacts' => 'betrieb@schule.example, aufsicht@schule.example', 'registry.accounts.school_head_email' => 'schulleitung@schule.example', 'session.driver' => 'database',
             IdentRoles::SWITCH => ['enabled' => true, 'url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0001'],
         ]);
         foreach ([1, 2] as $number) {
-            EmergencyAccounts::store($number, ['login' => EmergencyAccounts::loginName($number), 'password' => 'Ein-langes-Passwort-'.$number.'-xyz', 'secret' => Totp::secret(), 'step' => 1], self::ORDER);
+            $this->emergency($number);
         }
         IdentRoles::apply();
         $this->identAnswers();
@@ -197,7 +198,7 @@ final class IdentHandoverTest extends TestCase
 
         $second = EmergencyAccounts::find(2);
         $this->assertNotNull($second);
-        EmergencyAccounts::lock($second, self::ORDER);
+        EmergencyAccountSetup::lock(2, $second, self::ORDER);
         $this->assertCount(1, IdentHandover::problems(self::ORDER));
         $this->assertSame(1, $this->executes());
         $this->assertFalse(IdentHandover::led());

@@ -178,6 +178,7 @@ export type ScheduleFormData = {
     attachments_due_on: string;
     decision_letters_on: string;
     gymnasium_exam_on: string;
+    gymnasium_results_on: string;
     placement_from_on: string;
     placement_to_on: string;
     effective_on: string;
@@ -222,6 +223,11 @@ export const SCHEDULE_FIELDS: {
         key: 'gymnasium_exam_on',
         label: 'Aufnahmeprüfung Gymnasium',
         hint: 'optional; Anfang März',
+    },
+    {
+        key: 'gymnasium_results_on',
+        label: 'Prüfungsentscheide Gymnasium bis',
+        hint: 'optional; Ende März, der Kanton nennt kein genaues Datum',
     },
     {
         key: 'second_talk_report_due_on',

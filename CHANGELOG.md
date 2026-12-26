@@ -13,6 +13,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Gemeinde), Ablauf und Terminplan, Klassenlehrpersonen dasselbe für die eigene Klasse. Der Terminplan zeigt Monatskalender und Liste mit den
   Ferien. «Statistik» liegt neu unter `/verwaltung/statistik`, die alte Adresse leitet um. **Das Rechte-Manifest ändert sich:** Mit
   `REGISTRY_ACCESS_CORE=vorbereiten` oder `ein` unter «Freigabe» neu bestätigen. Auflagen 1564–1569.
+- **Terminplan: Prüfungsentscheide Gymnasium (#569):** Freiwilliger Termin mit Vorgabe 31.03., weil der Kanton kein genaues Datum nennt. Neue
+  Spalte, Migration beim Update.
 - **Terminplan: Aufnahmeprüfung Gymnasium und Einteilung (#563):** Zwei freiwillige Termine, die Einteilung durch die Sekundarschule mit «von»
   und «bis», mit Vorgabe unter «Einstellungen › Stufenübertritt». Zur Einteilung gibt es keine Ferien-Warnung. Neue Spalten, Migration beim Update.
 - **Eigene Rollen und Rechte ansehen (#530):** Im Personenmenü zeigt «Rollen und Rechte», welche Rollen in dieser Anmeldung gelten, woher sie
@@ -265,6 +267,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
+  April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.
   Eröffnet wird es wie bisher in einem eigenen Schritt.
 - **Terminplan 2027/28 als Standardwerte (#562):** Unter «Einstellungen › Stufenübertritt» haben alle Termine des Terminplans mit Datum und die Ferien der

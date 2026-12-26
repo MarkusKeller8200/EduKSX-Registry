@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Vereinbarung mit den Primarschulgemeinden als Vorlage, PDF und Versand an die Funktions-E-Mail (#585, AD46, Auflagen 1620–1626). Eine Migration, Manifest unverändert. Der Text ist ein Entwurf mit sieben offenen Punkten. Status: Im Test.
+>
 > 2026-12-26: Schulgemeinde mit Anschrift für Briefe und Adressen der Schulleitungen, «Weitere Angaben» per Schalter (#581, AD45, Auflagen 1590, 1591). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-26: Eigene Rollen und Rechte ansehen (#530, Auflage 1562): Seite `/konto/rechte` im Personenmenü, im neuen Rollenmodell aus dem Core. Keine Migration, Manifest unverändert; Rollen, die man nicht hat, folgen mit EduKSX-Ident auf Core 0.13.0. Status: Im Test.

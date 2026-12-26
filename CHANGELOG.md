@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
+  zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
+  Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
+  **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
 - **Schulgemeinde: Anschrift und Schulleitungen (#581):** Je Gemeinde lassen sich Empfänger, Strasse, PLZ und Ort für Briefe sowie die
   Funktionsadressen der Schulleitungen erfassen, alles freiwillig. Felder nebeneinander stehen auf gleicher Höhe. «Weitere Angaben»
   (Plattform-ID, Reihenfolge) ist ab Werk aus und lässt sich unter «Einstellungen › Primarschulgemeinden» einschalten; gespeicherte Werte

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Access\AccountRights;
+use App\Documents\MunicipalityAgreement;
 use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
@@ -72,6 +74,12 @@ class OrganizationController extends Controller
                 'can_delete' => ! $this->inUse($municipality),
             ],
             'show_details' => RegistrySettings::municipalityDetails(),
+            // Vereinbarung aus der Vorlage (#585): was fehlt, und wann sie zuletzt versendet wurde
+            'agreement' => MunicipalityAgreement::problems($municipality) + [
+                'blocked' => MunicipalityAgreement::blocked($municipality),
+                'sent_at' => $municipality->agreement_sent_at?->toIso8601String(),
+                'can_edit_template' => AccountRights::granted(request()->user(), 'settings.write'),
+            ],
         ]);
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Auth\TwoFactor;
+use App\Documents\DocumentTemplateCatalog;
 use App\Http\Controllers\Controller;
 use App\Mail\IdentHandoverMail;
 use App\Mail\MailSettingsChangedMail;
@@ -182,6 +183,10 @@ class MailCommunicationController extends Controller
             return redirect()->route('admin.mail.vorlage', array_key_exists($variant, $template['variants']) && count($template['variants']) > 1
                 ? ['key' => (string) $request->query('vorlage'), 'variant' => $variant]
                 : ['key' => (string) $request->query('vorlage')]);
+        }
+
+        if ($back === 'dokumente' && DocumentTemplateCatalog::get((string) $request->query('vorlage', '')) !== null) {
+            return redirect()->route('admin.mail.dokument', ['key' => (string) $request->query('vorlage')]);
         }
 
         return redirect()->route(in_array($back, ['versand', 'vorlagen'], true) ? 'admin.mail.'.$back : 'admin.mail.verbindungen');

@@ -275,6 +275,7 @@ final class RegistryDataClasses
                 'has_agreement' => self::I,
                 'agreement_signed_on' => self::I,
                 'agreement_location' => self::I,
+                'agreement_sent_at' => self::I,
                 'archived_at' => self::I,
                 'sort_order' => self::I,
                 // Mail-Signatur der Schulverwaltung Primar (#315): Funktionsangaben, keine Personennamen (Hinweis)

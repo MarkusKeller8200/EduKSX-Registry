@@ -548,6 +548,12 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'Link aus der Einladung zum Konto',
             },
             {
+                path: '/anmelden/bestaetigen/{user}',
+                label: 'E-Mail-Adresse bestätigen',
+                reach: 'mail',
+                via: 'Link aus der Mail zum direkt angelegten Konto',
+            },
+            {
                 path: '/bestaetigen',
                 label: 'Bestätigen mit zweitem Faktor',
                 reach: 'flow',

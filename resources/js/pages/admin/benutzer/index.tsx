@@ -8,6 +8,7 @@ import {
     Field,
     Input,
     NativeSelect,
+    RadioGroup,
     Table,
     TableBody,
     TableCaption,
@@ -18,6 +19,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { InitialPasswordField } from '@/components/initial-password-field';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import {
@@ -70,10 +72,26 @@ export default function UsersIndex({
     const shown = onlySubjectAccess
         ? users.filter((user) => user.subject_access)
         : users;
-    const form = useForm({ name: '', email: '', role: 'reader' });
+    const form = useForm({
+        name: '',
+        email: '',
+        role: 'reader',
+        // Einladung per E-Mail oder direkt mit Startpasswort (#593)
+        direct: false,
+        initial_password: '',
+    });
+    const close = () => {
+        setOpen(false);
+        form.reset();
+        form.clearErrors();
+    };
+
+    // Fehler ohne eigenes Feld (z. B. Testmodus)
+    const accountError = (form.errors as Record<string, string | undefined>)
+        .account;
 
     const submit = () => {
-        form.post('/admin/benutzer', { onSuccess: () => setOpen(false) });
+        form.post('/admin/benutzer', { onSuccess: close });
     };
 
     return (
@@ -224,6 +242,11 @@ export default function UsersIndex({
                                             {user.disabled
                                                 ? 'gesperrt'
                                                 : 'nein'}
+                                            {user.unconfirmed ? (
+                                                <span className="block text-sm text-muted-foreground">
+                                                    E-Mail nicht bestätigt
+                                                </span>
+                                            ) : null}
                                             {user.ident_held ? (
                                                 <span className="block text-sm text-muted-foreground">
                                                     {user.ident_held ===
@@ -256,23 +279,22 @@ export default function UsersIndex({
 
             <Dialog
                 open={open}
-                onOpenChange={setOpen}
+                onOpenChange={(value) => (value ? setOpen(true) : close())}
                 title="Konto anlegen"
                 description={
                     assignmentsOnly
-                        ? `Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Rechte hat sie erst mit einer Funktion. ${functionsHint}`
-                        : 'Die Person erhält eine Einladung mit einem Link zum Setzen des Passworts. Die Rollen Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende werden danach über einen Antrag vergeben.'
+                        ? `Aktiv ist das Konto erst, wenn die Person den Link in der E-Mail benutzt hat. Rechte hat sie erst mit einer Funktion. ${functionsHint}`
+                        : 'Aktiv ist das Konto erst, wenn die Person den Link in der E-Mail benutzt hat. Die Rollen Schulleitung Sek, Sonderpädagogik und Sekretariat / Fachabteilung Lernende werden danach über einen Antrag vergeben.'
                 }
                 footer={
                     <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setOpen(false)}
-                        >
+                        <Button variant="outline" onClick={close}>
                             Abbrechen
                         </Button>
                         <Button onClick={submit} loading={form.processing}>
-                            Anlegen und einladen
+                            {form.data.direct
+                                ? 'Konto anlegen'
+                                : 'Anlegen und einladen'}
                         </Button>
                     </>
                 }
@@ -327,6 +349,37 @@ export default function UsersIndex({
                             </NativeSelect>
                         </Field>
                     )}
+                    <RadioGroup
+                        legend="Zugang"
+                        value={form.data.direct ? 'direct' : 'invitation'}
+                        onChange={(value) =>
+                            form.setData('direct', value === 'direct')
+                        }
+                        options={[
+                            {
+                                value: 'invitation',
+                                label: 'Einladung per E-Mail',
+                                hint: 'Die Person setzt ihr Passwort über den Link in der E-Mail.',
+                            },
+                            {
+                                value: 'direct',
+                                label: 'Direkt anlegen mit Startpasswort',
+                                hint: 'Die Person bestätigt ihre Adresse über den Link in der E-Mail. Dabei gibt sie das Startpasswort ein und setzt ein eigenes.',
+                            },
+                        ]}
+                    />
+                    {form.data.direct ? (
+                        <InitialPasswordField
+                            value={form.data.initial_password}
+                            error={form.errors.initial_password}
+                            onChange={(value) =>
+                                form.setData('initial_password', value)
+                            }
+                        />
+                    ) : null}
+                    {accountError !== undefined ? (
+                        <Alert variant="destructive">{accountError}</Alert>
+                    ) : null}
                 </div>
             </Dialog>
         </AdministrationLayout>

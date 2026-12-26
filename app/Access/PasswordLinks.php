@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Hash;
 final class PasswordLinks
 {
     /** Diese Schritte senden einen Link. */
-    private const ISSUED = ['account.created', 'password.reset', 'primary_staff.confirmed', 'primary_staff.password_reset'];
+    private const ISSUED = ['account.created', 'account.confirmation_sent', 'password.reset', 'primary_staff.confirmed', 'primary_staff.password_reset'];
 
     /** Diese Schritte senden einen Link nur mit der Angabe `password_link` (Konten ohne bisherige Anmeldung). */
     private const ISSUED_IF_MARKED = ['delivery.invited', 'delivery.reminded'];
@@ -49,6 +49,11 @@ final class PasswordLinks
                 // registry:konto-anlegen (keine angemeldete Person) setzt ein Passwort: frühere Links gelten nicht mehr
                 unset($open[$id]);
             }
+        }
+
+        // Startpasswörter (#593) unabhängig vom Alter: Die anlegende Person kennt sie, und ein Link lässt sich erneut senden
+        foreach (DB::table('users')->whereNotNull('email_unconfirmed_since')->pluck('id') as $id) {
+            $open[$id] = true;
         }
 
         return array_map(strval(...), array_keys($open));

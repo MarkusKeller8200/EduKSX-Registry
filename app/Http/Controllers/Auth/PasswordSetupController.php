@@ -36,7 +36,11 @@ class PasswordSetupController extends Controller
         $data = $request->validate([
             'password' => ['required', 'string', 'confirmed', PasswordRules::rule(true)],
         ]);
-        $account->forceFill(['password' => (string) $data['password']])->save();
+        $confirmed = $account->isUnconfirmed();   // nach einer Adressänderung (#593): Der Link belegt die neue Adresse
+        $account->forceFill(['password' => (string) $data['password'], 'email_unconfirmed_since' => null])->save();
+        if ($confirmed) {
+            AccountLog::log('account.email_confirmed', $account->organization_id, new Actor('user', $account->id), ['user_id' => $account->id]);
+        }
         AccountLog::log('password.set', $account->organization_id, new Actor('user', $account->id), ['user_id' => $account->id]);
 
         return redirect()->route('login')->with('status', 'Passwort gesetzt. Bitte melden Sie sich an.');
@@ -47,7 +51,7 @@ class PasswordSetupController extends Controller
     {
         abort_unless($request->hasValidSignature(), 403, 'Der Link ist abgelaufen oder ungültig.');
         $account = User::query()->personal()->find($id);
-        if (! $account instanceof User || ! $account->mayEnter() || $account->isIdentOnly()) {
+        if (! $account instanceof User || ! $account->mayConfirm() || $account->isIdentOnly()) {
             abort(403, 'Der Link ist abgelaufen oder ungültig.');
         }
         abort_unless(hash_equals(AccountAdministration::passwordVersion($account), (string) $request->query('v')), 403, 'Der Link wurde schon benutzt.');

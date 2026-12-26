@@ -162,6 +162,13 @@ final class MailTemplateCatalog
                 'Ihr Konto für die Verwaltung Übertritt der Sekundarschule',
                 "Guten Tag {name}\n\nFür Sie wurde ein Konto für die Verwaltung Übertritt der {schule} eingerichtet. Bitte setzen Sie über diesen Link Ihr Passwort:\n\n{zugang}\n\n".$accountClosing,
             )),
+            'konto-bestaetigung' => self::entry(MailGroup::Account, 'E-Mail-Adresse bestätigen', 'Kontoinhaber:in', 'Wenn ein Konto direkt mit Startpasswort angelegt, die Adresse eines Kontos geändert oder die Bestätigung erneut gesendet wird.', 'secondary', ['name', 'zugang', 'gueltig_bis'], [
+                ...$one(
+                    'Bitte bestätigen Sie Ihre E-Mail-Adresse',
+                    "Guten Tag {name}\n\nFür Sie wurde ein Konto für die Verwaltung Übertritt der {schule} angelegt. Es wird erst aktiv, wenn Sie Ihre E-Mail-Adresse bestätigen und ein eigenes Passwort setzen:\n\n{zugang}\n\n".$accountClosing,
+                ),
+                'changed' => ['label' => 'Adresse geändert', 'subject' => 'Bitte bestätigen Sie Ihre neue E-Mail-Adresse', 'body' => "Guten Tag {name}\n\nDie E-Mail-Adresse Ihres Kontos für die Verwaltung Übertritt der {schule} wurde auf diese Adresse geändert. Bitte bestätigen Sie sie und setzen Sie ein neues Passwort; bis dahin ist die Anmeldung nicht möglich:\n\n{zugang}\n\n".$noticeClosing],
+            ]),
             'einladung-primar' => self::entry(MailGroup::Account, 'Einladung Schulverwaltung Primar', 'Schulverwaltung Primar', 'Vorschlag im Dialog «Einladen» (Liste der 6. Klassen); vor dem Versand änderbar.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'zugang'], $one(InvitationText::DEFAULT_SUBJECT, InvitationText::DEFAULT_TEXT)),
             'konto-primar' => self::entry(MailGroup::Account, 'Konto Schulverwaltung Primar', 'Schulverwaltung Primar', 'Wenn eine Person der Schulverwaltung Primar ein Konto erhält, ohne Lieferauftrag (z. B. erfasst von der eigenen Gemeinde).', 'secondary', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
                 'Einladung: Liste der 6. Klassen für die Sekundarschule',

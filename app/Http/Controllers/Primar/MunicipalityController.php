@@ -146,6 +146,10 @@ class MunicipalityController extends Controller
             return 'disabled';
         }
 
+        if ($person->isUnconfirmed()) {
+            return 'unconfirmed';
+        }
+
         return $person->last_login_on === null ? 'invited' : 'active';
     }
 

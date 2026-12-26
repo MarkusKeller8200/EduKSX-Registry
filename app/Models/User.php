@@ -45,6 +45,7 @@ use LogicException;
  * @property int|null $two_factor_last_step
  * @property Carbon|null $last_login_on
  * @property Carbon|null $disabled_at
+ * @property Carbon|null $email_unconfirmed_since Bestätigung der E-Mail-Adresse steht aus: direkt angelegt oder Adresse geändert (#593)
  * @property string|null $created_by_id
  * @property string|null $sending_municipality_id
  * @property Carbon|null $role_changed_at
@@ -173,6 +174,7 @@ class User extends Authenticatable
             'two_factor_last_step' => 'integer',
             'last_login_on' => 'date',
             'disabled_at' => 'datetime',
+            'email_unconfirmed_since' => 'datetime',
             'role_changed_at' => 'datetime',
             'subject_access_at' => 'datetime',
             'protected_until' => 'datetime',
@@ -207,8 +209,20 @@ class User extends Authenticatable
         return $this->disabled_at === null;
     }
 
-    /** Aktiv, und der Zugang ruht nicht nach dem Bestandsabgleich mit EduKSX-Ident (#431). Für jede Anmeldung und jede Anfrage. */
+    /** Adresse noch nicht bestätigt (#593): direkt mit Startpasswort angelegt, oder nach der ersten Anmeldung geändert. Das Konto ist nicht aktiv. */
+    public function isUnconfirmed(): bool
+    {
+        return $this->email_unconfirmed_since !== null;
+    }
+
+    /** Aktiv, die Adresse ist bestätigt, und der Zugang ruht nicht nach dem Bestandsabgleich mit EduKSX-Ident (#431). Für jede Anmeldung und jede Anfrage. */
     public function mayEnter(): bool
+    {
+        return $this->mayConfirm() && ! $this->isUnconfirmed();
+    }
+
+    /** Darf über einen Link aus einer E-Mail die Adresse bestätigen und ein Passwort setzen: nie gesperrte oder ruhende Konten. */
+    public function mayConfirm(): bool
     {
         return $this->isActive() && ! IdentAbsence::pauses($this);
     }
@@ -219,13 +233,13 @@ class User extends Authenticatable
      */
     public function isInUse(): bool
     {
-        return $this->isActive() && (($this->ident_login_due_on === null && $this->ident_hold_only_on === null) || ! IdentRoles::leads());
+        return $this->isActive() && ! $this->isUnconfirmed() && (($this->ident_login_due_on === null && $this->ident_hold_only_on === null) || ! IdentRoles::leads());
     }
 
     /** @param Builder<User> $query wie {@see isInUse()} */
     public function scopeInUse(Builder $query): void
     {
-        $query->whereNull($this->qualifyColumn('disabled_at'))
+        $query->whereNull($this->qualifyColumn('disabled_at'))->whereNull($this->qualifyColumn('email_unconfirmed_since'))
             ->when(IdentRoles::leads(), fn (Builder $q) => $q->whereNull($this->qualifyColumn('ident_login_due_on'))->whereNull($this->qualifyColumn('ident_hold_only_on')));
     }
 

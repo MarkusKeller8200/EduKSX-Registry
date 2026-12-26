@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use Closure;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -151,7 +152,7 @@ final class PrimaryStaff
         if (! $target->isActive() || self::isPending($target)) {
             $this->deny('account', 'Nur bei bestätigten, aktiven Konten möglich.');
         }
-        $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
+        $target->forceFill(['password' => AccountAdministration::unusablePassword(), 'email_unconfirmed_since' => null])->save();
         $this->accounts->endSessions($target);
         AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
@@ -231,18 +232,27 @@ final class PrimaryStaff
     {
         $limit = now()->subDays(self::PENDING_DAYS);
         // je Schule über den Zeitplan (eachTenant): nur die aktuelle Organisation
-        $due = fn (): Builder => AccountRights::primaryOffices()->whereNull('last_login_on')
-            ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit));
+
+        return self::purge(fn (): Builder => AccountRights::primaryOffices()->whereNull('last_login_on')
+            ->whereHas('primaryProfile', fn (Builder $q) => $q->whereNull('confirmed_at')->where('created_at', '<', $limit)), 'primary_staff.expired');
+    }
+
+    /**
+     * @param  Closure(): Builder<User>  $due
+     * @return array{deleted: int, failed: int}
+     */
+    private static function purge(Closure $due, string $action): array
+    {
         $deleted = 0;
         $failed = 0;
         foreach ($due()->pluck('id') as $id) {
             try {
                 // mit Sperre neu gelesen: inzwischen bestätigte oder gelöschte Konten fallen hier weg
-                $deleted += DB::transaction(function () use ($due, $id): int {
+                $deleted += DB::transaction(function () use ($due, $id, $action): int {
                     $user = User::query()->lockForUpdate()->find($id);
 
                     return $user instanceof User && $due()->whereKey($id)->exists()
-                        && AccountDeletion::delete($user, 'primary_staff.expired') ? 1 : 0;
+                        && AccountDeletion::delete($user, $action) ? 1 : 0;
                 });
             } catch (Throwable $e) {
                 // nur die Art des Fehlers: Die Meldung kann Angaben des Kontos enthalten
@@ -252,6 +262,20 @@ final class PrimaryStaff
         }
 
         return ['deleted' => $deleted, 'failed' => $failed];
+    }
+
+    /**
+     * Direkt angelegte Konten (#593), deren Adresse nach 30 Tagen seit der Anlage niemand bestätigt hat, löschen
+     * (Auflage 1646), Verwaltung Sek und Primar. Erneutes Senden verlängert die Frist nicht; gesperrte und geschützte bleiben.
+     *
+     * @return array{deleted: int, failed: int}
+     */
+    public static function purgeUnconfirmed(): array
+    {
+        $limit = now()->subDays(self::PENDING_DAYS);
+
+        return self::purge(fn (): Builder => User::query()->personal()->whereNull('last_login_on')->whereNull('disabled_at')
+            ->where('email_unconfirmed_since', '<', $limit), 'account.unconfirmed_expired');
     }
 
     /** Gemeinde des Primar-Admins; ohne aktive Gemeinde kein Zugriff. */

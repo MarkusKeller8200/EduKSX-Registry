@@ -265,7 +265,7 @@ final class AccessFunctions
     /** Aktives Konto dieser Schule, das überhaupt eine Funktion erhalten kann; Primar-Konten erst mit dem neuen Modell. */
     public static function eligible(User $user): bool
     {
-        return AuditHoldArea::eligible($user)
-            || (self::open() && $user->isPrimaryOffice() && $user->isActive() && $user->organization_id === Organization::id());
+        return ! $user->isUnconfirmed() && (AuditHoldArea::eligible($user)
+            || (self::open() && $user->isPrimaryOffice() && $user->isActive() && $user->organization_id === Organization::id()));
     }
 }

@@ -35,6 +35,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class RoleRequests
 {
+    /** Solange die anlegende Person das Passwort kennt, keine weiteren Rechte (#593, Auflage 1644) */
+    public const UNCONFIRMED = 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt. Weitere Rechte sind erst danach möglich.';
+
     public function request(User $actor, User $target, string $role, string $reference): RoleRequest
     {
         $this->denyMoved('role');
@@ -64,6 +67,9 @@ final class RoleRequests
         }
         if (! $target->isActive()) {
             $this->deny('role', 'Das Konto ist gesperrt.');
+        }
+        if ($target->isUnconfirmed()) {
+            $this->deny('role', self::UNCONFIRMED);
         }
         $reference = trim($reference);
         if (preg_match(RoleRequest::REFERENCE_PATTERN, $reference) !== 1) {
@@ -112,6 +118,9 @@ final class RoleRequests
                 $target = User::query()->lockForUpdate()->find($locked->target_user_id);
                 if (! $target instanceof User || ! $target->isActive()) {
                     $this->deny('request', 'Das Konto ist gesperrt; der Antrag lässt sich nicht bestätigen.');
+                }
+                if ($target->isUnconfirmed()) {
+                    $this->deny('request', self::UNCONFIRMED);
                 }
                 if ($target->role !== $locked->previous_role) {
                     $this->deny('request', 'Die Rolle des Kontos hat sich seit dem Antrag geändert. Bitte den Antrag neu stellen.');

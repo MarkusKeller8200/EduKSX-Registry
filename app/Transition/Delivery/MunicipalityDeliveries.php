@@ -82,6 +82,8 @@ final class MunicipalityDeliveries
 
             // ohne erste Anmeldung (z. B. Link abgelaufen): wieder mit Link zum Setzen des Passworts
             $withLink = $created || $user->last_login_on === null;
+            $this->denyUnconfirmed($user);
+            AccountAdministration::replaceInitialPassword($user);
             $mail = $withLink
                 ? AccountAdministration::invitationMail($user, $round->name, $dueOn->format('d.m.Y'), $subject, $text)
                 : new DeliveryInvitationMail($user->name, $municipality->name, $round->name, $dueOn->format('d.m.Y'), route('primar.index'), customSubject: $subject, customText: $text);
@@ -93,6 +95,14 @@ final class MunicipalityDeliveries
 
             return $delivery;
         });
+    }
+
+    /** Adresse geändert und noch nicht bestätigt (#593): keine andere Mail dorthin (Auflage 1647). */
+    private function denyUnconfirmed(User $user): void
+    {
+        if ($user->isUnconfirmed() && $user->last_login_on !== null) {
+            $this->deny('delivery', 'Die Person hat ihre geänderte E-Mail-Adresse noch nicht bestätigt. Bitte zuerst die Bestätigung erneut senden.');
+        }
     }
 
     public function remind(User $actor, MunicipalityDelivery $delivery): void
@@ -113,6 +123,8 @@ final class MunicipalityDeliveries
         }
         DB::transaction(function () use ($actor, $delivery, $round, $user): void {
             $delivery->forceFill(['last_reminded_at' => now()])->save();
+            $this->denyUnconfirmed($user);
+            AccountAdministration::replaceInitialPassword($user);
             $this->send($round, 'delivery_reminder', $user->email, $user->last_login_on === null
                 ? AccountAdministration::invitationMail($user, $round->name, $delivery->due_on->format('d.m.Y'))
                 : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));

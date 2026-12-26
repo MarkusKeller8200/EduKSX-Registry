@@ -294,6 +294,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiter Faktor im Alltag seltener (#590):** Schulpflege, Rekurs, Anhörung, Elternzugänge, Mail-Vorlagen und Signaturen verlangen den Code erst
+  60 Minuten nach der letzten Bestätigung statt nach 10. Erinnern und Frist der Lieferung sowie Name, Telefon, Anschrift, Vereinbarung und
+  Reihenfolge einer Gemeinde brauchen keinen erneuten Code mehr (Erinnern vor der ersten Anmeldung schon, wegen des Passwortlinks). Alles
+  andere bleibt bei 10 Minuten. Auflage 1602.
 - **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
   April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.

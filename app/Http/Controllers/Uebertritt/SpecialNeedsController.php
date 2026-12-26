@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
@@ -15,6 +16,7 @@ use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
 use App\Transition\SchoolModel;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -32,7 +34,7 @@ class SpecialNeedsController extends Controller
 {
     public function __construct(private readonly TransitionFormService $forms) {}
 
-    public function show(Request $request, TransitionStudent $student): Response|RedirectResponse
+    public function show(Request $request, TransitionStudent $student): Response|RedirectResponse|JsonResponse
     {
         if (($redirect = $this->guard($request, $student)) !== null) {
             return $redirect;
@@ -67,7 +69,7 @@ class SpecialNeedsController extends Controller
         ]);
     }
 
-    public function update(Request $request, TransitionStudent $student): RedirectResponse
+    public function update(Request $request, TransitionStudent $student): RedirectResponse|JsonResponse
     {
         if (($redirect = $this->guard($request, $student)) !== null) {
             return $redirect;
@@ -99,7 +101,7 @@ class SpecialNeedsController extends Controller
         return back()->with('status', ($data['complete'] ?? false) ? 'Rückseite ausgefüllt.' : 'Entwurf der Rückseite gespeichert.');
     }
 
-    public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse|RedirectResponse
+    public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse|RedirectResponse|JsonResponse
     {
         if (($redirect = $this->guard($request, $student)) !== null) {
             return $redirect;
@@ -114,7 +116,7 @@ class SpecialNeedsController extends Controller
      * Code – sonst Step-up bzw. Hinweis. Verwendet die Einschulung keine Rückseite (#124, M6, Entscheid B) oder ist sie
      * für das Kind nicht erforderlich (Z7, #202): 404.
      */
-    private function guard(Request $request, TransitionStudent $student): ?RedirectResponse
+    private function guard(Request $request, TransitionStudent $student): RedirectResponse|JsonResponse|null
     {
         StudentController::authorizeStudent($request, $student);
         // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B) und sie für dieses Kind erforderlich
@@ -134,6 +136,15 @@ class SpecialNeedsController extends Controller
             return redirect('/uebertritt')->with('status', 'Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
         if (! TransitionSession::specialNeedsAllowed($request)) {
+            // beim Speichern: Seite und Eingaben bleiben stehen, der Code kommt in ein Fenster (#584)
+            if (EnsureRecentTwoFactor::staysOnPage($request)) {
+                return response()->json([
+                    'message' => 'Für die Rückseite brauchen Sie einen neuen Code.',
+                    'step_up' => 'mail',
+                    'url' => route('uebertritt.code.verify', [], false),
+                    'send_url' => route('uebertritt.code.send', [], false),
+                ], 423);
+            }
             $request->session()->put('url.intended', '/uebertritt/kinder/'.$student->id.'/rueckseite');
 
             return redirect('/uebertritt/code')->with('status', 'Für die Rückseite brauchen Sie einen neuen Code. Bitte fordern Sie ihn an.');

@@ -559,6 +559,12 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 reach: 'flow',
                 via: 'vor heiklen Aktionen',
             },
+            {
+                path: '/bestaetigen/fertig',
+                label: 'Bestätigt (neuer Tab)',
+                reach: 'flow',
+                via: 'nach der Bestätigung bei EduKSX-Ident',
+            },
         ].map((page) => pageNode(page as SitemapPage, false)),
     });
 

@@ -46,8 +46,14 @@ export default function SchoolImportProfile({
                     </Button>
                 }
             >
-                Spaltennamen der Liste dieser Gemeinde je Feld; der Import
-                schlägt die Zuordnung damit vor. Keine Werte.
+                <strong className="font-medium text-foreground">
+                    Hier müssen Sie nichts ausfüllen.
+                </strong>{' '}
+                Die Registry merkt sich beim Import, wie die Spalten in der
+                Liste dieser Gemeinde heissen, sobald Sie die Zuordnung
+                bestätigen, und schlägt sie beim nächsten Mal vor. Von Hand nur
+                zum Korrigieren oder Vorgeben. Nur Spaltennamen, keine Angaben
+                zu Kindern.
             </PageBand>
             <form
                 id="import-profil"

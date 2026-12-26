@@ -6,6 +6,7 @@ import {
     Button,
     Checkbox,
     Field,
+    FieldRow,
     Input,
     buttonClasses,
 } from '@eduksx/ui';
@@ -23,6 +24,11 @@ type Municipality = {
     teacher_email_domains: string;
     teacher_domains_effective: string[];
     contact_phone: string;
+    postal_name: string;
+    postal_street: string;
+    postal_locality: string;
+    /** Funktionsadressen der Schulleitungen, kommagetrennt */
+    school_head_emails: string;
     has_agreement: boolean;
     agreement_signed_on: string;
     agreement_location: string;
@@ -35,17 +41,22 @@ type Municipality = {
 
 /**
  * Schulen erfassen › Gemeinde (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
- * Reihenfolge, Plattform-ID, Archiviert; Vereinbarung ohne Upload. Importprofil als Unterseite.
+ * Anschrift für Briefe (#581), Archiviert; Vereinbarung ohne Upload. «Weitere Angaben» (Plattform-ID, Reihenfolge)
+ * nur mit dem Schalter in den Einstellungen. Importprofil als Unterseite.
  */
 export default function SchoolShow({
     municipality,
+    show_details: showDetails,
 }: {
     municipality: Municipality;
+    /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
+    show_details: boolean;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [confirmArchive, setConfirmArchive] = useState(false);
     const base = `/verwaltung/schulen/${municipality.id}`;
     const form = useForm({
         name: municipality.name,
@@ -53,6 +64,10 @@ export default function SchoolShow({
         domain: municipality.domain,
         teacher_email_domains: municipality.teacher_email_domains,
         contact_phone: municipality.contact_phone,
+        postal_name: municipality.postal_name,
+        postal_street: municipality.postal_street,
+        postal_locality: municipality.postal_locality,
+        school_head_emails: municipality.school_head_emails,
         has_agreement: municipality.has_agreement,
         agreement_signed_on: municipality.agreement_signed_on,
         agreement_location: municipality.agreement_location,
@@ -61,6 +76,7 @@ export default function SchoolShow({
         sort_order: String(municipality.sort_order),
         lock_version: municipality.lock_version,
     });
+    const save = () => form.put(base, { preserveScroll: true });
 
     return (
         <AdminLayout>
@@ -95,14 +111,19 @@ export default function SchoolShow({
                 className="flex flex-col gap-6"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    form.put(base, { preserveScroll: true });
+                    // Archivieren sperrt Konten: zuerst nachfragen
+                    if (form.data.archived && !municipality.archived) {
+                        setConfirmArchive(true);
+                        return;
+                    }
+                    save();
                 }}
             >
                 <PageSection
                     number={1}
                     id="angaben"
                     title="Gemeinde"
-                    description="Name und Domains der Gemeinde."
+                    description="Name, Domains und Stand der Gemeinde."
                     columns={1}
                 >
                     <Field label="Name" error={form.errors.name} required>
@@ -153,40 +174,128 @@ export default function SchoolShow({
                             }
                         />
                     </Field>
+                    <Checkbox
+                        label="Archiviert"
+                        hint="Keine neuen Importe; die Konten der Schulverwaltung dieser Gemeinde werden beim Archivieren gesperrt."
+                        checked={form.data.archived}
+                        onChange={(e) =>
+                            form.setData('archived', e.target.checked)
+                        }
+                    />
                 </PageSection>
                 <PageSection
                     number={2}
                     title="Kontakt"
                     description="Nur Funktionsadresse und Funktionsnummer, keine persönlichen Angaben."
+                    columns={1}
                 >
+                    <FieldRow>
+                        <Field
+                            label="Funktions-E-Mail"
+                            error={form.errors.contact_email}
+                            hint="Nur Funktionsadresse (z. B. schulverwaltung@…), keine persönliche Adresse."
+                        >
+                            <Input
+                                type="email"
+                                value={form.data.contact_email}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'contact_email',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="Telefon (Funktionsnummer)"
+                            error={form.errors.contact_phone}
+                        >
+                            <Input
+                                type="tel"
+                                value={form.data.contact_phone}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'contact_phone',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                    </FieldRow>
                     <Field
-                        label="Funktions-E-Mail"
-                        error={form.errors.contact_email}
-                        hint="Nur Funktionsadresse (z. B. schulverwaltung@…), keine persönliche Adresse."
+                        label="E-Mail der Schulleitungen"
+                        error={form.errors.school_head_emails}
+                        hint="Für die Kopie von Briefen und Informationen an die Schulleitungen. Nur Funktionsadressen (z. B. schulleitung@…), mehrere mit Komma getrennt."
                     >
                         <Input
-                            type="email"
-                            value={form.data.contact_email}
+                            value={form.data.school_head_emails}
+                            maxLength={1000}
+                            autoCapitalize="none"
+                            spellCheck={false}
                             onChange={(e) =>
-                                form.setData('contact_email', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Telefon (Funktionsnummer)"
-                        error={form.errors.contact_phone}
-                    >
-                        <Input
-                            type="tel"
-                            value={form.data.contact_phone}
-                            onChange={(e) =>
-                                form.setData('contact_phone', e.target.value)
+                                form.setData(
+                                    'school_head_emails',
+                                    e.target.value,
+                                )
                             }
                         />
                     </Field>
                 </PageSection>
                 <PageSection
                     number={3}
+                    title="Anschrift für Briefe"
+                    description="Empfänger und Adresse der Schulverwaltung, für Briefe aus Vorlagen. Keine Namen von Personen."
+                    columns={1}
+                >
+                    <Field
+                        label="Empfänger"
+                        error={form.errors.postal_name}
+                        hint="Z. B. «Primarschulverwaltung Musterlingen». Leer: Es gilt der Name der Gemeinde."
+                    >
+                        <Input
+                            value={form.data.postal_name}
+                            maxLength={120}
+                            onChange={(e) =>
+                                form.setData('postal_name', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <FieldRow>
+                        <Field
+                            label="Strasse und Nummer"
+                            error={form.errors.postal_street}
+                            hint="Oder Postfach."
+                        >
+                            <Input
+                                value={form.data.postal_street}
+                                maxLength={100}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'postal_street',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="PLZ und Ort"
+                            error={form.errors.postal_locality}
+                        >
+                            <Input
+                                value={form.data.postal_locality}
+                                maxLength={100}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'postal_locality',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                    </FieldRow>
+                </PageSection>
+                <PageSection
+                    number={4}
                     title="Vereinbarung"
                     description="Ohne Upload: nur Datum und Ablageort."
                     columns={1}
@@ -199,7 +308,7 @@ export default function SchoolShow({
                         }
                     />
                     {form.data.has_agreement ? (
-                        <>
+                        <FieldRow>
                             <Field
                                 label="Unterzeichnet am"
                                 error={form.errors.agreement_signed_on}
@@ -232,45 +341,52 @@ export default function SchoolShow({
                                     }
                                 />
                             </Field>
-                        </>
+                        </FieldRow>
                     ) : null}
                 </PageSection>
-                <PageSection
-                    number={4}
-                    title="Weitere Angaben"
-                    description="Plattform-ID, Reihenfolge in Listen und Archiv."
-                >
-                    <Field
-                        label="Plattform-ID"
-                        error={form.errors.platform_id}
-                        hint="Kennung der Gemeinde in EduKSX-Connect. Für Funktionen aus EduKSX-Ident zählt die Kennung im jeweiligen Übertritt."
+                {showDetails ? (
+                    <PageSection
+                        number={5}
+                        title="Weitere Angaben"
+                        description="Plattform-ID und Reihenfolge in Listen."
+                        columns={1}
                     >
-                        <Input
-                            value={form.data.platform_id}
-                            onChange={(e) =>
-                                form.setData('platform_id', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field label="Reihenfolge" error={form.errors.sort_order}>
-                        <Input
-                            type="number"
-                            min={0}
-                            max={9999}
-                            value={form.data.sort_order}
-                            onChange={(e) =>
-                                form.setData('sort_order', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Checkbox
-                        label="Archiviert (keine neuen Importe)"
-                        checked={form.data.archived}
-                        onChange={(e) =>
-                            form.setData('archived', e.target.checked)
-                        }
-                    />
-                </PageSection>
+                        <FieldRow>
+                            <Field
+                                label="Plattform-ID"
+                                error={form.errors.platform_id}
+                                hint="Kennung der Gemeinde in EduKSX-Connect. Für Funktionen aus EduKSX-Ident zählt die Kennung im jeweiligen Übertritt."
+                            >
+                                <Input
+                                    value={form.data.platform_id}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'platform_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                            <Field
+                                label="Reihenfolge"
+                                error={form.errors.sort_order}
+                            >
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    max={9999}
+                                    value={form.data.sort_order}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'sort_order',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </Field>
+                        </FieldRow>
+                    </PageSection>
+                ) : null}
                 <div className="flex justify-end">
                     <Button type="submit" loading={form.processing}>
                         Speichern
@@ -295,6 +411,18 @@ export default function SchoolShow({
                     </div>
                 </PageSection>
             ) : null}
+            <AlertDialog
+                open={confirmArchive}
+                onOpenChange={setConfirmArchive}
+                title="Gemeinde archivieren?"
+                description="Die Konten der Schulverwaltung dieser Gemeinde werden gesperrt, neue Importe sind nicht mehr möglich. Die übrigen Änderungen werden mitgespeichert."
+                confirmLabel="Archivieren"
+                tone="destructive"
+                onConfirm={() => {
+                    setConfirmArchive(false);
+                    save();
+                }}
+            />
             <AlertDialog
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}

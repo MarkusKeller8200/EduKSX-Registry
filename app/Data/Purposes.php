@@ -98,7 +98,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'sending_municipalities' => [
-                'purpose' => 'Abgebende Kreisgemeinden und Importprofil',
+                'purpose' => 'Abgebende Kreisgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Gemeinde zum Schulkreis gehört',
                 'proposal' => true,

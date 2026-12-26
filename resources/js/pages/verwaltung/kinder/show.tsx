@@ -646,13 +646,34 @@ export default function AdminStudentShow(props: Props) {
 
                 return;
             }
+            // Endet in jedem Fall, auch wenn der zweite Faktor nochmals nötig ist (#584); sonst bleibt der Dialog hängen
+            let settled = false;
+            let stepUp = false;
             router.post(
                 `/verwaltung/kinder/${student.id}/nicht-eintretend`,
                 { confirm: true },
                 {
                     preserveScroll: true,
-                    onSuccess: () => resolve(),
+                    onSuccess: () => {
+                        settled = true;
+                        resolve();
+                    },
+                    onHttpException: ({ status }) => {
+                        stepUp = status === 423;
+                    },
+                    onFinish: () => {
+                        if (settled) {
+                            return;
+                        }
+                        if (!stepUp) {
+                            showNotEnteringError(
+                                'Das hat nicht geklappt. Bitte erneut versuchen.',
+                            );
+                        }
+                        reject(new Error('abgebrochen'));
+                    },
                     onError: (e) => {
+                        settled = true;
                         showNotEnteringError(
                             e.not_entering ??
                                 e.confirm ??

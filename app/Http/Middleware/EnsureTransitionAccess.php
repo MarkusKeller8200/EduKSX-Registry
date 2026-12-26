@@ -23,10 +23,7 @@ final class EnsureTransitionAccess
         $data = TransitionSession::data($request);
         $link = $data !== null ? AccessLink::query()->find($data['link_id']) : null;
         $now = now()->getTimestamp();
-        $expired = $data !== null && (
-            $now - $data['seen_at'] > 60 * (int) config('registry.access.idle_minutes', 30)
-            || $now - $data['started_at'] > 60 * (int) config('registry.access.absolute_minutes', 240)
-        );
+        $expired = TransitionSession::expired($request);
         if ($data === null || $link === null || $expired || $link->locked_at !== null || ! InvitationService::usable($link)) {
             if ($data !== null) {
                 TransitionSession::end($request);

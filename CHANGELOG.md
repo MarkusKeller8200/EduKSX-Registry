@@ -379,6 +379,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Eingaben bleiben bei der erneuten Bestätigung stehen (#584):** Verlangt die Registry beim Speichern nochmals den zweiten Faktor, erscheint
+  ein Fenster über der Seite. Die Eingaben bleiben stehen, danach speichert man nochmals. Das gilt für alle Formulare mit dieser Abfrage, für
+  die Auskunft und für die Rückseite der Klassenlehrperson (neuer Code nach 15 Minuten). Mit EduKSX-Ident läuft die Bestätigung in einem neuen
+  Tab. Wann und wie oft die Abfrage kommt, ändert sich nicht. Auflagen 1600 und 1601.
 - **«Ruht seit» einen Tag zu früh (#503):** Die eigene Seite zu EduKSX-Ident zeigt bei ruhenden Funktionen den Tag in Ortszeit; kurz nach
   Mitternacht stand dort der Vortag.
 - **«Übertrittsdaten löschen» beachtet Verfahren:** Nach der Übernahme in die Schullaufbahn bleiben Kinder mit hängigem Rekurs oder

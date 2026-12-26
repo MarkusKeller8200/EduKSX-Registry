@@ -58,7 +58,7 @@ class StepUpController extends Controller
     /** Ziel im neuen Tab nach der Rückkehr von EduKSX-Ident. */
     public function done(Request $request): Response
     {
-        return Inertia::render('bestaetigt', ['confirmed' => TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10)))]);
+        return Inertia::render('bestaetigt', ['confirmed' => TwoFactor::isFresh($request, TwoFactor::minutes())]);
     }
 
     public function verify(Request $request, TwoFactor $twoFactor): RedirectResponse|HttpResponse

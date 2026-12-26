@@ -18,6 +18,7 @@ use App\Statistics\RoundStatistics;
 use App\Statistics\StatisticsArchive;
 use App\Transition\RoundDataDeletion;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -168,6 +169,17 @@ final class StatisticsArchiveTest extends TestCase
         TransitionStatistic::query()->delete();
         // ein zurückgestelltes Kind ergibt keine Jahresstatistik über ein Kind
         TransitionStudent::factory()->create(['transition_class_id' => TransitionClass::query()->firstOrFail()->id]);
+        $this->assertFalse(StatisticsArchive::freeze($round));
+    }
+
+    public function test_nicht_nach_einer_loeschung_der_uebernommenen_kinder(): void
+    {
+        $this->at('2027-09-05 10:00:00');
+        $round = $this->round();
+        SecurityLog::record('career.transition_data_deleted', $round->organization_id, ['transition_round_id' => $round->id, 'deleted' => 0]);
+        $other = TransitionRound::factory()->create(['school_year_start' => 2028]);
+        SecurityLog::record('career.transition_data_deleted', $round->organization_id, ['transition_round_id' => $other->id, 'deleted' => 5]);
+        SecurityLog::record('career.transition_data_deleted', $round->organization_id, ['transition_round_id' => $round->id, 'deleted' => 16]);
         $this->assertFalse(StatisticsArchive::freeze($round));
     }
 

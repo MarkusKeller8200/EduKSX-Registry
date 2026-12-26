@@ -29,7 +29,7 @@ use Throwable;
  *   verschiebt sich das Ende. Hat sich seither geändert, was geschehen soll, wird neu angekündigt.
  *
  * Nie: Testpersonen und geschützte Konten (Auflage 85), Konten mit einer Einladung für einen neueren Übertritt. Führt
- * EduKSX-Ident die Schule, endet hier nichts: Neue Konten der Primarschulen wären nicht möglich (#433). Nachweis je Konto ohne
+ * EduKSX-Ident die Schule, endet hier kein laufender Zugang: Neue Konten der Primarschulen wären nicht möglich (#433). Nachweis je Konto ohne
  * Name, dazu die Zahlen in retention.deleted.
  */
 final class PrimaryAccountCategory implements OrganizationRetentionCategory
@@ -45,9 +45,6 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     public function process(CarbonImmutable $asOf, bool $apply): RetentionCount
     {
         $count = new RetentionCount;
-        if (IdentRoles::leads()) {
-            return $count;
-        }
         $round = $this->key === 'primary_notice' ? PrimaryAccessEnd::endingRound($asOf) : null;
         foreach ($this->candidates($asOf)->orderBy('id')->pluck('id') as $id) {
             if (! $apply) {
@@ -108,7 +105,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         if ($user->primary_access_paused_at !== null) {
             return true;   // nur «primary_accounts» wählt sie aus
         }
-        if (PrimaryAccessEnd::invitedForNewer($user, $asOf)) {
+        if (IdentRoles::leads() || PrimaryAccessEnd::invitedForNewer($user, $asOf)) {
             return false;
         }
         if ($this->key !== 'primary_notice') {

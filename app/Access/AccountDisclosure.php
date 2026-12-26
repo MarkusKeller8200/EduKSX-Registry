@@ -156,6 +156,11 @@ final class AccountDisclosure
                 default => 'von der Schule gesperrt oder nach einer Meldung aus EduKSX-Ident',
             },
             'Zugang der Primarschule endet am' => self::date($user->primary_access_ends_on),
+            'Danach wird der Zugang' => match ($user->primary_access_end) {
+                'pause' => 'ausgesetzt',
+                'delete' => 'gelöscht',
+                default => null,
+            },
             'Zugang ausgesetzt seit' => self::time($user->primary_access_paused_at),
             'Meldung aus EduKSX-Ident' => match ($user->ident_held) {
                 IdentHeld::DELETE => 'Konto gelöscht',

@@ -91,10 +91,10 @@ final class StatisticsArchive
     {
         $events = DB::table('security_events')->where('organization_id', $round->organization_id)
             ->where(fn (Builder $q) => $q->where(fn (Builder $r) => $r->where('action', 'retention.deleted')->where('details->round_id', $round->id))
-                ->orWhere(fn (Builder $r) => $r->where('action', 'transition_students.round_data_deleted')->where('details->transition_round_id', $round->id)))
+                ->orWhere(fn (Builder $r) => $r->whereIn('action', ['transition_students.round_data_deleted', 'career.transition_data_deleted'])->where('details->transition_round_id', $round->id)))
             ->pluck('details');
 
-        // «active» false: nur gezählt; ohne Kategorie: «Übertrittsdaten löschen»
+        // «active» false: nur gezählt; ohne Kategorie: «Übertrittsdaten löschen» auf der Einschulung oder nach der Übernahme
         return $events->map(fn (mixed $details): array => (array) json_decode((string) $details, true))
             ->contains(fn (array $d): bool => ($d['deleted'] ?? 0) > 0 && ($d['active'] ?? true) === true && in_array($d['category'] ?? 'child', $categories, true));
     }

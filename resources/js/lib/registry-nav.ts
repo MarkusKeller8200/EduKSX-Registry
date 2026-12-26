@@ -164,6 +164,13 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/einschulung/elternmeldungen',
                 icon: icon(MessageSquareText),
             },
+            // Vorinformationen und Terminplan als Word oder PDF (#579)
+            has(can, 'transition_rounds.write') && {
+                id: 'briefe',
+                label: 'Briefe',
+                href: '/verwaltung/briefe',
+                icon: icon(Mail),
+            },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
     if (transition.length > 0) {

@@ -53,6 +53,22 @@ final class DocumentTemplates
         return $text !== '' ? $text : $template['body'];
     }
 
+    /**
+     * Erfundene Werte für die Vorschau in der Administration; die Angaben der Schule gelten, soweit erfasst.
+     *
+     * @return array<string, string>
+     */
+    public static function exampleValues(string $key): array
+    {
+        $letter = ! (DocumentTemplateCatalog::get($key)['signatures'] ?? true);
+        $values = [];
+        foreach (DocumentTemplateCatalog::placeholders($key) as $name) {
+            $values[$name] = DocumentTemplateCatalog::describe($name, $letter)[1];
+        }
+
+        return array_filter(MailTemplates::schoolValues(), fn (string $value): bool => $value !== '') + $values;
+    }
+
     /** @return list<string> Texte der offenen Punkte, ohne «[OFFEN: …]» */
     public static function openPoints(string $text): array
     {
@@ -100,7 +116,7 @@ final class DocumentTemplates
     public static function blocks(string $text, array $values, bool $signatures = true): array
     {
         foreach (self::missing($text, $values, $signatures) as $name) {
-            $values[$name] = '[fehlt: '.DocumentTemplateCatalog::describe($name)[0].']';
+            $values[$name] = '[fehlt: '.DocumentTemplateCatalog::describe($name, ! $signatures)[0].']';
         }
         $fill = fn (array $runs): array => array_values(array_map(fn (array $run): array => ['text' => MailTemplates::replace($run['text'], $values), 'bold' => $run['bold'], 'open' => $run['open']], $runs));
 

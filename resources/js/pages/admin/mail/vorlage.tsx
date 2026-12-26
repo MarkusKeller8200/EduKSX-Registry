@@ -125,13 +125,18 @@ export default function MailTemplateEdit({
                                 })
                             }
                         >
-                            Vorgabe einsetzen
+                            Vorlage zurücksetzen
                         </Button>
                         <Button
                             type="submit"
                             form="vorlage"
                             loading={form.processing}
-                            disabled={blocked || !step_up_fresh}
+                            disabled={
+                                !form.isDirty ||
+                                form.processing ||
+                                blocked ||
+                                !step_up_fresh
+                            }
                         >
                             Vorlage speichern
                         </Button>
@@ -182,6 +187,7 @@ export default function MailTemplateEdit({
                     event.preventDefault();
                     form.put(`${base}/${template.variant.key}`, {
                         preserveScroll: true,
+                        onSuccess: () => form.setDefaults(),
                     });
                 }}
                 className="contents"

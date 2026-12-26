@@ -101,6 +101,9 @@ final class RegistrySettings
     /** Datenschutzhinweis der Schule (#432 C2 N2): Link, nur https. Ohne ihn entsteht kein Konto aus EduKSX-Ident. */
     public const PRIVACY_URL = 'school.privacy_url';
 
+    /** Adresse der Demo (#579), für Briefe ({demo_adresse}); freiwillig. */
+    public const DEMO_URL = 'school.demo_url';
+
     /** Schalter je Niveaufach: school_model.level_<fach>. */
     public const LEVEL_SUBJECT_PREFIX = 'school_model.level_';
 
@@ -386,6 +389,11 @@ final class RegistrySettings
             'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.', 'group' => self::GROUP_SCHOOL,
             'hint' => 'Erscheint Mitarbeitenden, bevor bei der ersten Anmeldung über EduKSX-Ident ein Konto entsteht. Er muss die Registry nennen. Leer = es entstehen keine Konten aus EduKSX-Ident.',
         ]);
+        $settings->define(self::DEMO_URL, [
+            'type' => 'text', 'label' => 'Adresse der Demo (Link)', 'max' => 300, 'default' => '',
+            'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.', 'group' => self::GROUP_SCHOOL,
+            'hint' => 'Erscheint in Briefen, die {demo_adresse} verwenden (Administration › Mail - Kommunikation › Dokumente), nie in Mails. Leer = ohne.',
+        ]);
         // Suchmaschinen (#238, Wunsch Markus 12.12.2026: abschaltbar in der Oberfläche); Vorgabe aus REGISTRY_SUCHMASCHINEN
         $settings->define(self::SEARCH_INDEX, [
             'type' => 'bool', 'label' => 'Öffentliche Seiten in Suchmaschinen', 'group' => self::GROUP_SEARCH,
@@ -531,6 +539,12 @@ final class RegistrySettings
     public static function privacyUrl(): ?string
     {
         return self::link(self::PRIVACY_URL);
+    }
+
+    /** Adresse der Demo für Briefe (#579): nur gültige https-Adresse, sonst null. */
+    public static function demoAddress(): ?string
+    {
+        return self::link(self::DEMO_URL);
     }
 
     private static function link(string $key): ?string

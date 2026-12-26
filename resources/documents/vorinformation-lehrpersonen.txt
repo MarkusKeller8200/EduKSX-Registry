@@ -1,0 +1,41 @@
+Lehrpersonen der 6. Klassen im Einzugsgebiet der {schule}
+Kopie: Schulleitungen der Primarschulen
+
+{ort}, im {vorinformation_monat}
+
+## Übertritt in die Sekundarschule {schuljahr} – Vorinformation
+
+Liebe Lehrpersonen der 6. Klassen
+
+Mit dieser Vorinformation erhalten Sie die wichtigsten Eckdaten zum Übertritt in die Sekundarschule. Die vollständigen Unterlagen folgen im Januar. Den Übertritt für das Schuljahr {schuljahr} führen wir digital durch, mit der Plattform EduKSX-Registry «Übertritt Sekundarschule».
+
+## Auf der Plattform
+
+- Übertrittsformulare, Gesprächstermine und Zuteilungsentscheide erfassen Sie auf der Plattform. Die Formulare sind mit den Daten Ihrer Primarschulverwaltung bereits vorausgefüllt.
+- Bis {linkversand_lang} erhalten Sie per E-Mail einen persönlichen Link für Ihre Klasse. Ein Konto oder Passwort brauchen Sie nicht, die Anmeldung erfolgt mit einem Bestätigungscode per E-Mail.
+- Die Eltern können digital unterschreiben. Solange die rechtliche Situation der digitalen Unterschrift nicht geklärt ist, lassen Sie zusätzlich einen Papierausdruck unterschreiben.
+- Wer möchte, kann die Plattform schon jetzt mit erfundenen Daten ausprobieren: {demo_adresse} (geführter Rundgang).
+
+## Das Verfahren
+
+Gesamtbeurteilung, schriftliche Empfehlung, Übertrittsgespräch und bei Bedarf ein Zweitgespräch mit einer Lehrperson der Sekundarschule bilden das Verfahren.
+
+## Termine, die bereits feststehen
+
+| {empfehlung_tag} | Schriftliche Übertrittsempfehlung an die Eltern |
+| {gymipruefung_tag} | Zentrale Aufnahmeprüfung Gymnasium |
+| {einteilungsgesuche_tag} | Letzter Tag für Einteilungsgesuche der Eltern an die Sekundarschule |
+| {gespraeche_zeitraum} | Übertrittsgespräche |
+| {abschluss_tag} | Abschluss aller Formulare auf der Plattform. Gründonnerstag ist am {gruendonnerstag}; bitte planen Sie den Abschluss rechtzeitig vor den Feiertagen. |
+| {unterschriften_tag} | Unterschriften der Eltern liegen vor (unterschriebene Papierausdrucke bei der Sekundarschulverwaltung) |
+
+Im Januar erhalten Sie den Brief mit allen Einzelheiten, den Terminplan, eine Kurzanleitung zur Plattform mit Bildschirmfotos und eine Information für die Eltern. Für Fragen sind wir schon jetzt gerne für Sie da. Bei technischen Fragen hilft die {kontakt_technik_funktion} ({kontakt_technik_email}, {kontakt_technik_telefon}).
+
+Wir danken Ihnen herzlich für Ihr Engagement und die gute Zusammenarbeit. Wir wünschen Ihnen und Ihren Familien schöne und erholsame Feiertage und einen guten Start ins neue Jahr.
+
+Freundliche Grüsse
+{kontaktstelle} {schule}
+{kontakt_administration_funktion}
+
+{kontakt_administration_name}
+{kontakt_administration_email}, {kontakt_administration_telefon}

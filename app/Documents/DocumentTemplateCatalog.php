@@ -7,14 +7,24 @@ use App\Mail\Templates\MailTemplateCatalog;
 /**
  * Katalog der Dokumentvorlagen (#585, AD46): Briefe und Vereinbarungen, die Registry als PDF erzeugt. Text als Vorgabe
  * hier, geändert unter Administration › Mail - Kommunikation › Dokumente (Einstellung `document.template.<vorlage>.body`).
- * Der Vorlagen-Designer (#579) baut darauf auf.
+ * Bearbeiten lassen sie sich im Vorlagen-Designer (#579).
  *
- * Platzhalter wie in `MailTemplateCatalog`; eigene stehen in PLACEHOLDERS. Auszeichnung: siehe `DocumentMarkup`.
+ * Platzhalter wie in `MailTemplateCatalog`; die der Vereinbarung stehen in PLACEHOLDERS, die der Briefe (#579) in
+ * `LetterPlaceholders`. Auszeichnung: siehe `DocumentMarkup`. Vorgabetexte liegen in `resources/documents/`.
+ *
+ * @phpstan-type Template array{label: string, recipients: string, usage: string, file: string, signatures: bool, placeholders: list<string>, body: string}
  */
 final class DocumentTemplateCatalog
 {
     /** Vereinbarung mit einer Primarschulgemeinde (Auflage 257). */
     public const AGREEMENT = 'vereinbarung-primar';
+
+    /** Briefe (#579): Schlüssel => [Bezeichnung, Empfänger, Dateiname]; sie gelten für eine Einschulung. */
+    public const LETTERS = [
+        'vorinformation-primar' => ['Vorinformation Schulverwaltungen Primar', 'Schulverwaltungen der Primarschulen', 'Vorinformation-Primarschulverwaltungen'],
+        'vorinformation-lehrpersonen' => ['Vorinformation Klassenlehrpersonen', 'Lehrpersonen der 6. Klassen', 'Vorinformation-Lehrpersonen'],
+        'terminplan' => ['Terminplan', 'Primarschulen und Lehrpersonen', 'Terminplan-Uebertritt'],
+    ];
 
     /** Platzhalter für den Block mit den Unterschriften; eigene Zeile, fehlt er, folgt er am Schluss. */
     public const SIGNATURES = 'unterschriften';
@@ -38,22 +48,37 @@ final class DocumentTemplateCatalog
         self::SIGNATURES => ['Block mit den Unterschriften beider Parteien (eigene Zeile)', ''],
     ];
 
-    /** @return array<string, array{label: string, recipients: string, usage: string, file: string, placeholders: list<string>, body: string}> */
+    /** @return array<string, Template> */
     public static function all(): array
     {
+        $text = fn (string $key): string => trim((string) file_get_contents(resource_path("documents/{$key}.txt")));
+        $letters = [];
+        foreach (self::LETTERS as $key => [$label, $recipients, $file]) {
+            $letters[$key] = [
+                'label' => $label,
+                'recipients' => $recipients,
+                'usage' => 'Übertritt › Briefe: je Einschulung als Word oder PDF herunterladen und selbst versenden.',
+                'file' => $file,
+                'signatures' => false,
+                'placeholders' => array_keys(LetterPlaceholders::catalog()),
+                'body' => $text($key),
+            ];
+        }
+
         return [
             self::AGREEMENT => [
                 'label' => 'Vereinbarung mit der Primarschulgemeinde',
                 'recipients' => 'Primarschulgemeinde',
                 'usage' => 'Übertritt › Schulen erfassen › Gemeinde, Abschnitt «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
                 'file' => 'Vereinbarung-Uebertritt',
+                'signatures' => true,
                 'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'datum', self::SIGNATURES],
-                'body' => trim((string) file_get_contents(resource_path('documents/vereinbarung-primar.txt'))),
+                'body' => $text(self::AGREEMENT),
             ],
-        ];
+        ] + $letters;
     }
 
-    /** @return array{label: string, recipients: string, usage: string, file: string, placeholders: list<string>, body: string}|null */
+    /** @return Template|null */
     public static function get(string $key): ?array
     {
         return self::all()[$key] ?? null;
@@ -69,9 +94,26 @@ final class DocumentTemplateCatalog
         return [...(self::get($key)['placeholders'] ?? []), ...self::COMMON];
     }
 
-    /** @return array{0: string, 1: string} Beschreibung und Beispiel */
-    public static function describe(string $name): array
+    /**
+     * Beschreibung und Beispiel. In Briefen ist z. B. {unterschriften} ein Termin, in der Vereinbarung der Block.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function describe(string $name, bool $letter = false): array
     {
-        return self::PLACEHOLDERS[$name] ?? MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, ''];
+        $own = $letter ? (LetterPlaceholders::catalog()[$name] ?? null) : null;
+
+        return $own !== null ? [$own[0], $own[1]] : (self::PLACEHOLDERS[$name] ?? MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, '']);
+    }
+
+    /** Gruppe in der Legende. */
+    public static function group(string $name, bool $letter = false): string
+    {
+        return match (true) {
+            $letter && isset(LetterPlaceholders::catalog()[$name]) => LetterPlaceholders::catalog()[$name][2],
+            in_array($name, self::COMMON, true) => 'Schule und Dokument',
+            str_starts_with($name, 'gemeinde') => 'Primarschulgemeinde',
+            default => 'Schule und Dokument',
+        };
     }
 }

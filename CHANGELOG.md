@@ -8,13 +8,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Vorlagen-Designer und Briefe (#579):** Unter «Übertritt › Briefe» gibt es je Einschulung die Vorinformation an die Schulverwaltungen
+  Primar, die Vorinformation an die Klassenlehrpersonen und den Terminplan als Word (zum selbst Versenden) oder PDF, mit Terminen, Ferien und
+  Logo. Die Vorlagen lassen sich unter «Mail - Kommunikation › Dokumente» bearbeiten: durchsuchbare Legende aller Platzhalter, Knöpfe für Titel,
+  Überschrift, Fett, Aufzählung und Terminzeile, Vorschau des ungespeicherten Texts. Die Vereinbarung gibt es neu auch als Word; PDF und Word
+  tragen das Logo der Schule. Neue freiwillige Einstellung «Adresse der Demo». Keine Migration. **Vor dem ersten Versand:** offene Punkte in
+  den Vorlagen klären. Auflagen 1581–1585.
 - **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
   zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
   Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
   **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
-  der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
+  der gedruckten Terminliste, in Dokumenten und Mails (#579), die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
   `gd`; neue Tabelle, Migration beim Update.
 - **Terminplan: Übertrittsgespräche, Entscheid bei Uneinigkeit, Umstufungstermin (#580):** Freiwillige Termine mit Vorgabe: Übertrittsgespräche
   03.03. bis 24.03. (ein Zeitraum, «bis» nicht vor «von»), Entscheid der Behörde bei Uneinigkeit bis 30.06. (nur Verwaltung Sek) und erster

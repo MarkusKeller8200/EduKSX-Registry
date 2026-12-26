@@ -351,7 +351,7 @@ class MailCommunicationController extends Controller
      *
      * @param  list<string>  $names
      * @param  list<string>  $required
-     * @return list<array{name: string, label: string, example: string, required: bool, bodyOnly: bool}>
+     * @return list<array{name: string, label: string, example: string, required: bool, bodyOnly: bool, group: string}>
      */
     private function placeholderList(array $names, array $required): array
     {
@@ -367,6 +367,11 @@ class MailCommunicationController extends Controller
                 'name' => $name, 'label' => $label, 'example' => $example,
                 'required' => in_array($name, $required, true),
                 'bodyOnly' => in_array($name, MailTemplateCatalog::NOT_IN_SUBJECT, true),
+                'group' => match (true) {
+                    in_array($name, $required, true) => 'Pflicht',
+                    in_array($name, MailTemplateCatalog::COMMON, true) => 'Schule und Signatur',
+                    default => 'Diese Mail',
+                },
             ];
         }
         usort($list, fn (array $a, array $b): int => $a['required'] <=> $b['required']);

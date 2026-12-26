@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Übertrittsdaten nach 3 Monaten gelöscht (#255, #611):** Der tägliche Lösch-Job löscht 3 Monate nach Beginn des Sek-Schuljahrs jedes Kind mit
+  allen Übertrittsdaten, auch übernommene Kinder, Zuteilungsentscheide, Unterschriften und Scans (bisher 6 bzw. 18 Monate, Entscheide nie). Die
+  Rückseite bleibt beim 31. Oktober. Ein laufender Rekurs hält alles zurück ausser der Rückseite. **Vor dem Update:** Einschulungen, deren
+  Schuljahr schon länger als 3 Monate läuft, werden in der nächsten Nacht gelöscht; vorher exportieren und die Vorschau unter Administration ›
+  System ansehen. Keine Migration. Auflage 1628.
 - **Vorbereitung und Planung enthält nur die Planung (#572):** Die Knöpfe und Aufgabenkarten zu anderen Bereichen sind weg; alles steht im Menü.
   Unter «Übertritt» neu «Klassen und Zugänge» (vorher «Zuteilung › Klassen und Kinder») und «Abschluss und Export» (CSV-Export, Importdateien für
   CMI und Escola, mit Auswahl der Einschulung). Die eingelesenen Listen stehen bei «Kinder importieren», die «Listen der Primarschulgemeinden»
@@ -42,7 +47,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
   Der Text gilt für jede Sekundarschule: Angaben der Schule stehen nur als Platzhalter, Beispiele und Vorschau zeigen erfundene Werte. Die
   Dienstleister trägt die Schule unter «Einstellungen › Kontakt und Anschrift Sekundarschule › Beigezogene Dritte» ein, sonst bleibt es ein
-  Entwurf. **Vor dem ersten Versand:** Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1627.
+  Entwurf. Sie gilt je Übertritt für ein Schuljahr und endet ohne
+  Kündigung mit der Löschung der Daten. **Vor dem ersten Versand:** Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1628.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
   der gedruckten Terminliste, in Dokumenten und Mails (#579), die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung

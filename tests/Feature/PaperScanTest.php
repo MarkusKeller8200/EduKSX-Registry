@@ -432,7 +432,7 @@ final class PaperScanTest extends TestCase
         $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')]]])->assertSessionHasNoErrors();
         $this->post(self::URL.'/0/ablegen', $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertSessionHasNoErrors();
         $scan = PaperScan::query()->sole();
-        $this->assertSame(sprintf('%04d-02-01', $student->round->school_year_start + 1), $scan->delete_after->toDateString());
+        $this->assertSame(sprintf('%04d-11-01', $student->round->school_year_start), $scan->delete_after->toDateString());
 
         // Wiederöffnen: Papier passt nicht mehr sicher zum Stand
         app(TransitionFormService::class)->reopen($student->refresh(), ReopenReason::cases()[0]);

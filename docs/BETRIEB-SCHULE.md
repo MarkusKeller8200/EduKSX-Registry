@@ -206,9 +206,12 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
 - **Vorschau** (löscht und protokolliert nichts, nur Zahlen ohne Namen):
   `docker compose exec app php artisan registry:loeschfristen --vorschau` – je Einschulung und Kategorie «fällig
   jetzt», «in 30 Tagen» (anderer Zeitraum mit `--tage=60`) und «zurückgestellt» (Rekurs, Signaturdienst,
-  Archivpflicht, andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) stehen mit «–»
+  andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) stehen mit «–»
   (in Administration › System: «keine (gilt für die Schule)»). Bei «Konten sperren» heisst «fällig jetzt»: wird
   gesperrt, nicht gelöscht.
+- **Alle Übertrittsdaten (Auflage 1628):** 3 Monate nach dem Stichtag (Vorgabe: 1. November) löscht der Job jedes Kind mit Formular,
+  Zuteilungsentscheiden und Klasse. Er prüft nicht, ob die Daten in der Schulverwaltung sind. Bis Ende Oktober deshalb Export
+  (Übertritt › Abschluss und Export) und Ablage der Entscheide im Schülerdossier abschliessen und die Vorschau ansehen.
 - **Primar-Konten (#257):** Der Job sperrt Konten der Primar-Verwaltung 3 Monate nach dem Stichtag der neuesten
   Einschulung, wenn sie 3 Monate unverändert sind, und löscht sie 12 Monate nach der letzten Anmeldung. Wird eine
   Gemeinde für die nächste Einschulung gebraucht, die Einschulung anlegen bzw. das Konto in der Benutzerverwaltung

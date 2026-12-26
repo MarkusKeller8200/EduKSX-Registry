@@ -29,7 +29,7 @@ abstract class StudentCategory implements RetentionCategory
     abstract protected function candidates(Builder $query): Builder;
 
     /**
-     * Sperrgrund für ein Kind (in der Transaktion erneut geprüft): 'appeal', 'remote', 'archive', 'dependency' oder null.
+     * Sperrgrund für ein Kind (in der Transaktion erneut geprüft): 'appeal', 'remote', 'dependency' oder null.
      */
     abstract protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string;
 

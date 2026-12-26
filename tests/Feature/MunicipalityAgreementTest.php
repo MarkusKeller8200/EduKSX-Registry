@@ -11,6 +11,7 @@ use App\Documents\MunicipalityAgreement;
 use App\Mail\AgreementMail;
 use App\Mail\Templates\MailTemplates;
 use App\Models\SendingMunicipality;
+use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,7 +33,7 @@ final class MunicipalityAgreementTest extends TestCase
     {
         $municipality = SendingMunicipality::factory()->create(['name' => 'Testgemeinde E']);
         $municipality->forceFill($values + [
-            'contact_email' => 'schulverwaltung@gemeinde-e.example', 'postal_street' => 'Dorfstrasse 5', 'postal_locality' => '8000 Musterdorf',
+            'contact_email' => 'schulverwaltung@gemeinde-e.example', 'postal_street' => 'Musterweg 1', 'postal_locality' => '8888 Musterhausen',
         ])->save();
 
         return $municipality;
@@ -128,7 +129,7 @@ final class MunicipalityAgreementTest extends TestCase
         $url = '/verwaltung/schulen/'.$municipality->id;
         $this->signIn('secretariat');
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde', 'Beigezogene Dritte mit Zweck und Ort (Einstellungen)'])
+            ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde', 'Schuljahr, auf das übergetreten wird (laufende Einschulung)', 'Beigezogene Dritte mit Zweck und Ort (Einstellungen)'])
             ->has('agreement.open', 0)
             ->where('agreement.blocked', 'Es fehlen noch Angaben.')
             ->where('agreement.can_edit_template', false));
@@ -146,6 +147,23 @@ final class MunicipalityAgreementTest extends TestCase
         $this->assertSame('Es fehlen noch Angaben.', MunicipalityAgreement::blocked($municipality));
         Mail::assertNothingSent();
         $this->assertNull($municipality->refresh()->agreement_sent_at);
+    }
+
+    /** Eine Vereinbarung je Übertritt: Schuljahr der neusten nicht abgeschlossenen Einschulung, keine Kündigungsfrist. */
+    public function test_gilt_fuer_das_schuljahr_der_laufenden_einschulung(): void
+    {
+        $municipality = $this->municipality();
+        TransitionRound::factory()->create(['school_year_start' => 2028, 'status' => 'closed']);
+        $this->assertSame('', MunicipalityAgreement::values($municipality)['schuljahr']);
+        TransitionRound::factory()->create(['school_year_start' => 2026, 'status' => 'open']);
+        TransitionRound::factory()->create(['school_year_start' => 2027, 'status' => 'draft']);
+        $this->assertSame('2027/28', MunicipalityAgreement::values($municipality)['schuljahr']);
+
+        app(Settings::class)->set([RegistrySettings::PROCESSORS => 'Muster Hosting AG'], null);
+        $this->assertNull(MunicipalityAgreement::blocked($municipality));
+        $text = DocumentTemplates::text(DocumentTemplateCatalog::AGREEMENT);
+        $this->assertStringContainsString('nur für den Übertritt auf das Schuljahr {schuljahr}', $text);
+        $this->assertStringContainsString('spätestens '.config('registry.retention.personal_months_after_cutoff').' Monate nach Beginn des Schuljahres', $text);
     }
 
     public function test_pdf_seiten_und_entwurf(): void

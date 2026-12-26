@@ -3,14 +3,17 @@
 namespace App\Console\Commands;
 
 use App\Models\PaperScan;
+use App\Retention\Holds;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 
 /**
  * Scans unterschriebener Blätter nach der Löschfrist löschen (#231, Auflage 773, vorläufig wie Auflage 154):
  * delete_after aus App\Transition\Scan\PaperScans::deleteAfter. Läuft täglich (routes/console.php).
+ * Zurückgestellt, solange ein Rekurs läuft (Auflagen 915, 1628), ausser der Rückseite (U14).
  *
  * Dazu alte Scans des Formulars, auf denen die AHV-Nummer stehen kann (#520, Auflage 1530, Entscheid Projektverantwortliche:r
  * vom 26.12.2026): gelöscht unabhängig von der Frist, auch nach dem Zurückspielen einer Sicherung. «Papier liegt vor» steht am
@@ -28,6 +31,9 @@ class PruneScansCommand extends Command
         // lazyById: Löschen während des Blätterns überspringt keine Zeilen
         PaperScan::query()->withoutContent()->where('delete_after', '<=', now())
             ->lazyById()->each(function (PaperScan $scan) use (&$deleted): void {
+                if ($scan->document !== DocumentCodes::SPECIAL_NEEDS && Holds::appealPending($scan->transition_student_id, CarbonImmutable::now())) {
+                    return;
+                }
                 $scan->delete();
                 $deleted++;
             });

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * K2 (Personalien, Erziehungsberechtigte), K3 (AHV-Nummer), K5 (weitere und besondere Angaben) und die Elternzugänge:
- * C + 6 Monate (Story 22-3, A3). K1 bleibt. Rekurs-Sperre (Auflagen 91, 915).
+ * C + 3 Monate (Story 22-3, A3, Entscheid 26.12.2026). K1 folgt mit ChildCategory. Rekurs-Sperre (Auflagen 91, 915).
  */
 final class PersonalCategory extends StudentCategory
 {

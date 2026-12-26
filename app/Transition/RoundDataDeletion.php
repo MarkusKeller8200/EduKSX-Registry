@@ -17,14 +17,12 @@ use Throwable;
 
 /**
  * Übertrittsdaten einer Einschulung von Hand löschen, wenn die Schullaufbahn ruht (#363, Auflage 1251): Ohne Übernahme
- * fehlt der Löschvorschlag nach R9, und der Lösch-Job stellt Kinder mit Zuteilungsentscheid zurück (Archivpflicht offen,
- * #255). Vorgeschlagen ab Beginn des Sek-Schuljahrs + 30 Tage, wie nach der Übernahme. Zurückgestellt bleiben Kinder mit
+ * fehlt der Löschvorschlag nach R9. Der Lösch-Job löscht spätestens 3 Monate nach dem Stichtag (`ChildCategory`), der Knopf
+ * früher. Vorgeschlagen ab Beginn des Sek-Schuljahrs + 30 Tage, wie nach der Übernahme. Zurückgestellt bleiben Kinder mit
  * Rekurs-Sperre und mit einem Dokument, das beim Signaturdienst noch nicht gelöscht ist (wie Auflagen 91 und 222).
  * Nur bei abgeschlossener Einschulung. Je Kind eine Transaktion mit Zeilensperre, die Sperren werden darin erneut
  * geprüft (wie der Lösch-Job, `StudentCategory::process`); das Sicherheitsereignis entsteht auch bei einem Abbruch.
- * Der Knopf löscht auch Kinder, die der Lösch-Job wegen offener Archivpflicht zurückstellt (Auflagen 904, 919):
- * deshalb die Bestätigung, dass die Daten in der Schulverwaltungsanwendung liegen (Auflage 1253, wie 977).
- * Die Frist selbst bleibt Vorschlag; entschieden wird sie mit #22 und #255.
+ * Weil der Knopf früher löscht als der Job, braucht er die Bestätigung, dass die Daten in der Schulverwaltungsanwendung liegen (Auflage 1253, wie 977).
  */
 final class RoundDataDeletion
 {

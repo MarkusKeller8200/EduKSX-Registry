@@ -13,7 +13,7 @@ use Illuminate\Contracts\Console\Isolatable;
 /**
  * Löschfristen der Übertrittsdaten (#22): täglich je Schule (routes/console.php). Mit --vorschau nur zählen: je
  * Einschulung und Kategorie fällig jetzt, fällig in den nächsten --tage Tagen und zurückgestellt (Rekurs,
- * Signaturdienst, Archivpflicht, andere Frist) – nur Zahlen, keine Namen; schreibt und protokolliert nichts. Ohne --vorschau
+ * Signaturdienst, andere Frist) – nur Zahlen, keine Namen; schreibt und protokolliert nichts. Ohne --vorschau
  * löschen und den Nachweis ins Sicherheitsprotokoll schreiben (App\Retention\RetentionRunner). Fehler je Kind werden
  * gezählt (auch Fehler einer ganzen Kategorie), der Lauf geht weiter und endet mit Fehlercode; die Vorschau
  * endet bei Fehlern ebenfalls mit Fehlercode.
@@ -35,10 +35,10 @@ class RetentionCommand extends Command implements Isolatable
             $failed = $preview['failed'];
             $table = array_map(fn (array $r): array => [
                 $r['round'], $r['label'], $r['active'] ? 'löschen' : 'nur zählen',
-                $r['due_now'], $r['due_soon'], $r['deferred_appeal'], $r['deferred_remote'], $r['deferred_archive'], $r['deferred_dependency'],
+                $r['due_now'], $r['due_soon'], $r['deferred_appeal'], $r['deferred_remote'], $r['deferred_dependency'],
             ], $preview['rows']);
             $this->info("Vorschau (nichts gelöscht), fällig in den nächsten {$days} Tagen:");
-            $this->table(['Einschulung', 'Kategorie', 'Lauf', 'fällig jetzt', "in {$days} Tagen", 'zurückgestellt Rekurs', 'zurückgestellt Signaturdienst', 'zurückgestellt Archivpflicht', 'zurückgestellt andere Frist'], $table);
+            $this->table(['Einschulung', 'Kategorie', 'Lauf', 'fällig jetzt', "in {$days} Tagen", 'zurückgestellt Rekurs', 'zurückgestellt Signaturdienst', 'zurückgestellt andere Frist'], $table);
             if ($failed > 0) {
                 $this->error("Fehler in der Vorschau: {$failed} (nur gezählt, nicht protokolliert).");
 

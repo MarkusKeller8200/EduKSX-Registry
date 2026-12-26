@@ -22,10 +22,10 @@ final class RetentionDates
         return CarbonImmutable::instance(TransitionTakeover::schoolYearBegin($round))->setTimezone(self::TIMEZONE)->startOfDay();
     }
 
-    /** K2/K3/K5, K1 nicht übernommener Kinder: C + 6 Monate (A3). */
+    /** Alle Daten des Kindes: C + 3 Monate (Entscheid 26.12.2026, Auflage 1628). */
     public static function personalDue(TransitionRound $round): CarbonImmutable
     {
-        return self::cutoff($round)->addMonths(self::int('personal_months_after_cutoff', 6));
+        return self::cutoff($round)->addMonths(self::int('personal_months_after_cutoff', 3));
     }
 
     /** @return array{0: int, 1: int} Monat und Tag der Frist für die Rückseite */
@@ -58,10 +58,10 @@ final class RetentionDates
         return self::cutoff($round)->addDays(self::int('email_days_after_cutoff', 30));
     }
 
-    /** Nachweis der digitalen Unterschrift: Frist des signierten PDF (C + 6 Monate) + 12 Monate (A8). */
+    /** Nachweis der digitalen Unterschrift: mit den übrigen Daten des Kindes (Entscheid 26.12.2026). */
     public static function signatureProofDue(TransitionRound $round): CarbonImmutable
     {
-        return self::personalDue($round)->addMonths(self::int('signature_proof_months_after_document', 12));
+        return self::personalDue($round);
     }
 
     /** Klassenlehrpersonen Primar (transition_teachers): C + 3 Monate (A7, Auflage 146). */

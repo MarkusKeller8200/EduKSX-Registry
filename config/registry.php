@@ -324,7 +324,7 @@ return [
         'max_attempts' => 10,
         'retention' => [
             'days_after_transfer' => 30,
-            'months_after_round' => 6,
+            'months_after_round' => 3,
         ],
     ],
 
@@ -335,7 +335,7 @@ return [
     */
     'scans' => [
         'retention' => [
-            'months_after_round' => 6,
+            'months_after_round' => 3,
         ],
     ],
 
@@ -355,11 +355,11 @@ return [
     | «Vorschlag – Bestätigung Markus vor Echtbetrieb» (A1–A10, KONZEPT-UEBERTRITT U56–U59) und bewusst ohne env: ändern
     | nur per PR mit Nachführung von DATENSCHUTZ § 2 (Auflage 906).
     |
-    | categories.<key>.active: false = nur zählen (Vorschau, Nachweis), nichts löschen. «placement» bleibt aus, bis die
-    | Archivpflicht für Zuteilung, Stufe 3 und Rekurs entschieden ist (A4, ZU PRÜFEN; Folge 22-5).
+    | categories.<key>.active: false = nur zählen (Vorschau, Nachweis), nichts löschen. Entschieden am 26.12.2026:
+    | spätestens 3 Monate nach dem Stichtag ist das Kind mit allen Übertrittsdaten gelöscht (Auflage 1628).
     */
     'retention' => [
-        'personal_months_after_cutoff' => 6,
+        'personal_months_after_cutoff' => 3,
         'special_needs_on' => '10-31',
         'round_days_after_cutoff' => 30,
         'second_talk_request_days_after_done' => 30,
@@ -368,7 +368,6 @@ return [
             'decision_pdf_parents' => 30,
             'hearing_invitation' => 30,
         ],
-        'signature_proof_months_after_document' => 12,
         'history_days_after_delete' => 30,
         // Rekursfrist nach Eröffnung der Stufe 3 bzw. nach dem Rekursentscheid (Weiterzug), Auflage 915
         'appeal_period_days' => 30,
@@ -390,7 +389,7 @@ return [
         'preview_days' => 30,
         'categories' => [
             'personal' => ['active' => true],
-            'unplaced_k1' => ['active' => true],
+            'child' => ['active' => true],
             'special_needs' => ['active' => true],
             'round_work' => ['active' => true],
             'wishes' => ['active' => true],
@@ -406,7 +405,6 @@ return [
             'staff_lock' => ['active' => true],
             'queue' => ['active' => true],
             'history' => ['active' => true],
-            'placement' => ['active' => false],
             'career' => ['active' => false],
         ],
     ],

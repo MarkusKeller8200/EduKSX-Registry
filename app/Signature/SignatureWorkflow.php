@@ -913,7 +913,7 @@ final class SignatureWorkflow
 
     /**
      * Löschfrist (Auflage 154, vorläufig nach DATENSCHUTZ § 7): früheste von 30 Tagen nach der Übertragung nach Escola,
-     * 6 Monaten nach dem Ende der Einschulung (Beginn des Sek-Schuljahrs, 1. August) und – für die Rückseite – dem
+     * 3 Monaten nach dem Ende der Einschulung (Beginn des Sek-Schuljahrs, 1. August) und – für die Rückseite – dem
      * 31. Oktober des ersten Sek-Jahres.
      */
     public function deleteAfter(SignatureRequest $request, ?Carbon $transferredAt = null): Carbon
@@ -922,7 +922,7 @@ final class SignatureWorkflow
         $round = TransitionRound::query()->withTrashed()->findOrFail($student->transition_round_id);
         // Stichtag wie der Lösch-Job (#22, Auflage 914): eingestellter Schuljahresbeginn statt fest 1. August
         $end = Carbon::instance(RetentionDates::cutoff($round));
-        $candidates = [$end->copy()->addMonths((int) config('registry.signature.retention.months_after_round', 6))];
+        $candidates = [$end->copy()->addMonths((int) config('registry.signature.retention.months_after_round', 3))];
         if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS) {
             $candidates[] = Carbon::parse(sprintf('%04d-10-31', $round->school_year_start))->endOfDay();
         }

@@ -58,13 +58,12 @@ final class SubjectAccessTexts
      */
     private static function all(): array
     {
-        $months = RetentionDates::int('personal_months_after_cutoff', 6);
+        $months = RetentionDates::int('personal_months_after_cutoff', 3);
         $days = RetentionDates::int('round_days_after_cutoff', 30);
         $requestDays = RetentionDates::int('second_talk_request_days_after_done', 30);
-        $proof = $months + RetentionDates::int('signature_proof_months_after_document', 12);
         $signedDays = (int) config('registry.signature.retention.days_after_transfer', 30);
-        $signedMonths = (int) config('registry.signature.retention.months_after_round', 6);
-        $scanMonths = (int) config('registry.scans.retention.months_after_round', 6);
+        $signedMonths = (int) config('registry.signature.retention.months_after_round', 3);
+        $scanMonths = (int) config('registry.scans.retention.months_after_round', 3);
         $careerDays = RetentionDates::int('career_days_after_school_year', 30);
 
         $transferDays = max(1, (int) config('registry.escola.transfer_retention_days', 365));
@@ -77,12 +76,12 @@ final class SubjectAccessTexts
         $work = "{$days} Tage {$start}.{$hold}{$notEntering}";
         $back = 'Angaben zur Rückseite spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule';
         $closing = "spätestens {$months} Monate {$start}.{$hold}{$notEntering}";
-        $decision = "Zusammen mit den Stammdaten, wenn die Schule die Übertrittsdaten löscht, frühestens {$days} Tage {$start}. Automatisch werden Entscheide nicht gelöscht; wie lange sie zu archivieren sind, ist noch nicht festgelegt.";
+        $decision = "Zusammen mit den Stammdaten, spätestens {$months} Monate {$start}.{$hold} Die Schule bewahrt den Entscheid danach im Schülerdossier auf.";
         $law = self::TRANSITION_LAW;
 
         return [
             'master' => ['Übertritt von der Primar- in die Sekundarschule durchführen und die Klassen einteilen', $law, true,
-                "Wenn die Schule die Übertrittsdaten löscht, frühestens {$days} Tage {$start}. Ohne Übernahme in die Schullaufbahn und ohne Zuteilungsentscheid spätestens {$months} Monate {$start}.{$hold}", false],
+                "Wenn die Schule die Übertrittsdaten löscht, frühestens {$days} Tage {$start}. Spätestens {$months} Monate {$start}.{$hold}", false],
             'personal' => ['Adresse und Kontakt für den Übertritt und die Aufnahme in die Sekundarschule', $law, true, $personal, false],
             'languages' => ['Verständigung mit dem Kind und den Eltern', $law, false, $personal, false],
             'origins' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik', $law, false, $personal, false],
@@ -107,7 +106,7 @@ final class SubjectAccessTexts
                 "{$requestDays} Tage nach der Erledigung, spätestens {$days} Tage {$start}.{$hold}{$notEntering}", false],
             'parent_mail' => ['Zustellung des Zuteilungsentscheids per E-Mail, wenn die Eltern das wünschen', $law, false, $withMaster, false],
             'signatures' => ['Dokumente digital unterschreiben lassen und die Unterschrift nachweisen', $law, true,
-                "{$back}; liegt das Dokument dann noch beim Signaturdienst, erst danach. Übrige Angaben {$proof} Monate {$start}, spätestens mit den Stammdaten. Tritt das Kind nicht in die Sekundarschule ein, werden die unterschriebenen Dokumente sofort gelöscht; der Nachweis der Unterschrift bleibt bis zu diesen Fristen.", false],
+                "{$back}; liegt das Dokument dann noch beim Signaturdienst, erst danach. Übrige Angaben {$months} Monate {$start}.{$hold} Tritt das Kind nicht in die Sekundarschule ein, werden die unterschriebenen Dokumente sofort gelöscht; der Nachweis der Unterschrift bleibt bis zu diesen Fristen.", false],
             'onsite_signatures' => ['Unterschrift im Gespräch auf das Dokument setzen', $law, false, "{$back}; übrige Angaben zusammen mit den Stammdaten des Kindes. Wird das Dokument wieder geöffnet, sofort.{$notEntering}", false],
             'signed_documents' => ['Unterschriebene Dokumente aufbewahren, bis sie im Dossier der Schule abgelegt sind', $law, true,
                 "{$signedDays} Tage nach der Ablage im Dossier der Schule, spätestens {$signedMonths} Monate {$start}; {$back}.{$notEntering}", false],

@@ -6,8 +6,10 @@ use App\Access\AccountAdministration;
 use App\Mail\AgreementMail;
 use App\Mail\Templates\MailTemplates;
 use App\Models\SendingMunicipality;
+use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
+use App\Transition\RoundStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -32,8 +34,17 @@ final class MunicipalityAgreement
             'gemeinde_email' => (string) $municipality->contact_email,
             'gemeinde_telefon' => (string) $municipality->contact_phone,
             'dritte' => RegistrySettings::processors(),
+            'schuljahr' => self::schoolYear(),
             'datum' => now('Europe/Zurich')->format('d.m.Y'),
         ];
+    }
+
+    /** Schuljahr der neusten nicht abgeschlossenen Einschulung (eine Vereinbarung je Übertritt); ohne Einschulung leer. */
+    private static function schoolYear(): string
+    {
+        $year = TransitionRound::query()->where('status', '!=', RoundStatus::Closed->value)->max('school_year_start');
+
+        return is_numeric($year) ? $year.'/'.substr((string) ((int) $year + 1), -2) : '';
     }
 
     /**

@@ -28,7 +28,8 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48). Einladungen an Schulleitungen verschickt die Registry noch nicht; davor neue Datenschutz-Prüfung (1595) | Im Test |
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
 | Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Offen für den Entscheid: Neubestätigung bei geänderter Adresse, Löschung nach 30 Tagen. Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
-| Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46) | Im Test |
+| Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46); eine Vereinbarung je Übertritt | Im Test |
+| Alle Übertrittsdaten 3 Monate nach Beginn des Sek-Schuljahrs löschen (#255, #611, Auflage 1628); Archivpflicht durch die zuständige Stelle bestätigen | Im Test |
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |
@@ -355,7 +356,7 @@ Rest von #322. Plan in `docs/plan/plan-322-eltern-einmalcode.md`, Konzept U76, R
   ROLLEN-RECHTE neu erzeugt.
 - Auflage 977: erledigt – Archivierung ausserhalb der Registry in der Schulverwaltungsanwendung. Hinweis und Häkchen
   «Daten in die Schulverwaltungsanwendung übernommen» (Feld `confirm` unverändert); `Purposes` der Schullaufbahn
-  angepasst. Archivpflicht A4 der Zuteilungsentscheide (#255, U59) ist ein eigener Punkt und bleibt offen.
+  angepasst. Zuteilungsentscheide (#255, U59): am 26.12.2026 entschieden, Auflage 1628.
 - Auflage 1007: erledigt – keine Schwärzung der Kopien nötig.
 - Auflagen 940, 1014: zuständige Stelle ist die Schulverwaltung der Sekundarschule (Elterntext DATENSCHUTZ § 7,
   `SubjectAccessReport::LEARNER_PART_NOTICE` und `LEARNER_NOT_INCLUDED`). Frist 30 Tage bleibt Vorschlag.
@@ -580,7 +581,7 @@ Auflagen 474–476 (Logs/Sicherungen, verantwortliche Stelle, Vertrag), Frist 12
 - Echtbetrieb umgesetzt (12.12.2026): Lösch-Job #22 Runde 1 (PR #254, `registry:loeschfristen`, Fristen nur als
   Vorschlag, #22 bleibt offen bis Markus bestätigt; Folge #255–#258), Auskunft #23 (PR #263, Zusatzrolle «Auskunft»;
   Folge #259–#262), Abklärung Vorabkontrolle #8 (DATENSCHUTZ, oben). #247: 852/854 erledigt, 855–857 offen.
-- **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 (#255); Vorabkontrolle/DSFA einreichen (#8);
+- **Nur Markus:** Fristen A1–A10, U56–U63 bestätigen; Archivpflicht A4 durch die zuständige Stelle (1628); Vorabkontrolle/DSFA einreichen (#8);
   #28 Entra (braucht Core #86); #29 Hosting, Verträge, SPF/DKIM, Pentest; #45 Schlussprüfung; #242 Demo-Instanz;
   #247 Probelauf CMI/Escola; Sicherungsrotation (912); Frist der Auskunft (30 Tage, 940). Erledigt 14.12.2026:
   zuständige Stelle für Auskunft (940, Schulverwaltung der Sekundarschule), Rolle Löschen Schullaufbahn (970),

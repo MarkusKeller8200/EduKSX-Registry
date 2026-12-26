@@ -203,7 +203,7 @@ final class SubjectAccessReport
      * Kategorie der Auskunft → Kategorie des Lösch-Jobs (RetentionCatalog), mit Rekurs-Sperre ja/nein (wie die
      * Kategorie im Job). Nur Kategorien, die der Job ganz entfernt; Formular, Zuteilung, Stufe 3, Anhörung,
      * Unterschriften vor Ort, Scans, signierte Dokumente, Escola, Klasseneinteilung und Schullaufbahn löscht er nicht
-     * bzw. nur teilweise (Rückseite) und bleiben ohne «gelöscht am». K1 (unplaced_k1) entfernt das Kind ganz.
+     * bzw. nur teilweise (Rückseite) und bleiben ohne «gelöscht am». «child» entfernt das Kind ganz.
      *
      * @var array<string, array{0: string, 1: bool}>
      */
@@ -229,7 +229,7 @@ final class SubjectAccessReport
         // das Datum bleibt deshalb die späteste Frist (Stichtag + 30 Tage)
         'second_talk_request' => ['second_talk_requests', true],
         // Aufträge beim Signaturdienst bleiben gespeichert und erscheinen deshalb mit Angaben (Auflage 903)
-        'signatures' => ['signature_proof', false],
+        'signatures' => ['signature_proof', true],
     ];
 
     /**
@@ -238,7 +238,7 @@ final class SubjectAccessReport
      *
      * @var array<string, array{0: string, 1: bool}>
      */
-    private const DEFERRED_ONLY = ['master' => ['unplaced_k1', false], 'guardian' => ['personal', true]];
+    private const DEFERRED_ONLY = ['master' => ['child', true], 'guardian' => ['personal', true]];
 
     /** @var list<string> Kategorien, aus denen der Lösch-Job mit der Rückseite (K4) nur deren Anteil entfernt */
     private const SPECIAL_NEEDS_SHARE = ['signatures', 'onsite_signatures', 'signed_documents', 'scans'];
@@ -1146,9 +1146,9 @@ final class SubjectAccessReport
         }
         $id = $this->student()->id;
         $placement = AccountRights::has($this->user, 'placement_decisions.read_sensitive');
-        // Stammdaten: ohne Recht auf die Zuteilung nie, sonst verriete das Fehlen des Hinweises einen Entscheid
-        if ($key === 'master' && (! $placement || $this->student()->career_transferred_at !== null || PlacementDecision::query()->where('transition_student_id', $id)->exists())) {
-            return [];   // bleibt gespeichert (UnplacedK1Category), die Frist gilt nur ohne Übernahme und ohne Entscheid
+        // Stammdaten nach Ablauf der Frist hält nur ein Verfahren oder der Signaturdienst zurück: den Hinweis sieht nur, wer die Zuteilung sieht
+        if ($key === 'master' && ! $placement) {
+            return [];
         }
         // Aufträge der Rückseite haben eine eigene Frist; bei Erziehungsberechtigten zählen nur die eigenen Aufträge
         $requests = SignatureRequest::query()->where('transition_student_id', $id)
@@ -1268,7 +1268,7 @@ final class SubjectAccessReport
             return null;
         }
         $due = match ($retention) {
-            'personal', 'unplaced_k1' => RetentionDates::personalDue($round),
+            'personal', 'child' => RetentionDates::personalDue($round),
             'special_needs' => RetentionDates::specialNeedsDue($round),
             'round_work', 'wishes', 'second_talk_requests' => RetentionDates::roundDue($round),
             'signature_proof' => RetentionDates::signatureProofDue($round),

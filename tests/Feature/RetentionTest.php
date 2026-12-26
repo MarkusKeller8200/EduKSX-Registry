@@ -9,6 +9,7 @@ use App\Models\EmailDispatch;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\OneTimeCode;
+use App\Models\PaperScan;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\PrimaryOfficeProfile;
@@ -120,6 +121,7 @@ final class RetentionTest extends TestCase
         $request->forceFill([
             'transition_student_id' => $student->id, 'document_kind' => $kind, 'status' => 'stored', 'provider' => 'fake',
             'initiated_by_type' => 'user', 'sent_at' => now(), 'completed_at' => now(), 'stored_at' => now(),
+            'includes_second_stage' => $kind === SignatureRequest::KIND_SECOND_DECISION,
             'signed_sha256' => str_repeat('a', 64), 'provider_document_id' => 'erfunden-'.substr($student->id, -6).$kind,
             'remote_deleted_at' => $remotePending ? null : now(),
         ])->save();
@@ -143,57 +145,92 @@ final class RetentionTest extends TestCase
         return $row ?? [];
     }
 
-    public function test_k2_k3_k5_sechs_monate_nach_dem_stichtag_k1_mit_entscheid_bleibt(): void
+    public function test_kind_mit_allen_daten_drei_monate_nach_dem_stichtag(): void
     {
-        $student = $this->kid(decision: true);
-        // provisorische Zuteilung der KLP (#288, Auflage 1103): Rückfall mit K2
-        (new ProvisionalPlacement)->forceFill(['transition_round_id' => $student->transition_round_id, 'transition_student_id' => $student->id, 'division' => 'B'])->save();
+        $plain = $this->kid('Ohneentscheid');
+        $decided = $this->kid(decision: true);
+        $taken = $this->kid('Uebernommen', decision: true);
+        DB::table('transition_students')->where('id', $taken->id)->update(['career_transferred_at' => '2027-07-10 10:00:00']);
+        (new ProvisionalPlacement)->forceFill(['transition_round_id' => $decided->transition_round_id, 'transition_student_id' => $decided->id, 'division' => 'B'])->save();
+        $request = $this->signatureRequest($decided, SignatureRequest::KIND_FORM, document: true);
 
-        $this->at('2028-01-31 23:59:59');
+        $this->at('2027-10-31 23:59:59');
         $this->run_();
-        $this->assertNotNull($student->fresh()?->social_security_number);
+        $this->assertSame(3, TransitionStudent::query()->count());
+        $this->assertNotNull($decided->fresh()?->social_security_number);
         $this->assertSame(1, ProvisionalPlacement::query()->count());
-        $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
 
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $this->run_();
-        $fresh = TransitionStudent::query()->findOrFail($student->id);
-        $this->assertNull($fresh->social_security_number);
-        $this->assertNull($fresh->street_address);
-        $this->assertSame('Bärtschi', $fresh->family_name);
-        $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
-        $this->assertSame(0, TransitionStudentDetail::query()->where('transition_student_id', $student->id)->count());
-        $this->assertSame(0, ProvisionalPlacement::query()->count());
+        // übernommen oder nicht, mit oder ohne Entscheid (#255, #611, Auflage 1628)
+        foreach ([$plain, $decided, $taken] as $student) {
+            $this->assertNull(TransitionStudent::query()->find($student->id));
+        }
+        foreach ([PlacementDecision::class, TransitionGuardian::class, TransitionStudentDetail::class, ProvisionalPlacement::class, SignedDocument::class] as $model) {
+            $this->assertSame(0, $model::query()->count(), $model);
+        }
+        $this->assertNull(SignatureRequest::query()->find($request->id));
         // Historie: Quelle «job», gelöscht ohne Werte
         $history = DB::table('data_changes')->where('subject_type', 'transition_guardians')->where('action', 'deleted')->first();
         $this->assertNotNull($history);
         $this->assertSame('job', $history->source);
         $this->assertStringNotContainsString('MERKWERT', (string) $history->changes);
-        $this->assertSame(1, $this->event('personal')['deleted']);
-        // K1 mit Entscheid: Archivpflicht (U59, Auflage 904)
-        $this->assertSame(1, $this->event('unplaced_k1')['deferred_archive']);
+        $this->assertSame(3, $this->event('personal')['deleted']);
+        $this->assertSame(3, $this->event('child')['deleted']);
 
         // zweiter Lauf am selben Tag: nichts mehr, kein Fehler
         $before = DB::table('security_events')->where('action', 'retention.deleted')->count();
         $this->run_();
-        $this->assertSame($before + 2, DB::table('security_events')->where('action', 'retention.deleted')->count(), 'nur Rückstellungen erneut gezählt');
-        $run = (array) json_decode((string) DB::table('security_events')->where('action', 'retention.run')->orderByDesc('id')->value('details'), true);
-        $this->assertSame(0, $run['deleted']);
+        $this->assertSame($before, DB::table('security_events')->where('action', 'retention.deleted')->count());
     }
 
-    public function test_k1_ohne_entscheid_wird_geloescht_signaturdienst_stellt_zurueck(): void
+    public function test_signaturdienst_stellt_das_kind_zurueck(): void
     {
-        $gone = $this->kid('Ohneentscheid');
         $remote = $this->kid('Signaturdienst');
         $this->signatureRequest($remote, SignatureRequest::KIND_FORM, remotePending: true);
 
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $this->run_();
-        $this->assertNull(TransitionStudent::query()->find($gone->id));
         $this->assertNotNull(TransitionStudent::query()->find($remote->id));
-        $event = $this->event('unplaced_k1');
-        $this->assertSame(1, $event['deleted']);
-        $this->assertSame(1, $event['deferred_remote']);
+        $this->assertSame(1, $this->event('child')['deferred_remote']);
+    }
+
+    /** Auflage 1628: Mit laufendem Rekurs bleiben Entscheid, Nachweis, signiertes PDF und Scan, die Rückseite nicht. */
+    public function test_rekurs_haelt_auch_nachweis_pdf_und_scan(): void
+    {
+        $student = $this->kid('Rekurs', decision: true);
+        $board = $this->boardDecision($student, ['referred_on' => '2027-06-01', 'decided_on' => '2027-06-20', 'notified_on' => '2027-06-25', 'appeal_filed_on' => '2027-07-10']);
+        $request = $this->signatureRequest($student, SignatureRequest::KIND_FORM);
+        $withPdf = $this->signatureRequest($student, SignatureRequest::KIND_SECOND_DECISION, document: true);
+        SignedDocument::query()->where('signature_request_id', $withPdf->id)->update(['delete_after' => '2027-10-31 23:00:00']);
+        $scan = fn (string $document): PaperScan => tap(new PaperScan(['transition_student_id' => $student->id, 'document' => $document, 'pages' => 1, 'delete_after' => '2027-10-31 12:00:00']), function (PaperScan $s): void {
+            $s->setPdf('%PDF-1.4 erfunden');
+            $s->save();
+        });
+        $front = $scan(DocumentCodes::SECOND_DECISION);
+        $back = $scan(DocumentCodes::SPECIAL_NEEDS);
+        $prune = function (): void {
+            $this->run_();
+            $this->assertSame(0, Artisan::call('registry:signierte-dokumente-aufraeumen'));
+            $this->assertSame(0, Artisan::call('registry:scans-aufraeumen'));
+        };
+
+        $this->at('2027-11-02 00:00:00');
+        $prune();
+        $this->assertNotNull(TransitionStudent::query()->find($student->id));
+        $this->assertNotNull(SignatureRequest::query()->find($request->id));
+        $this->assertSame(1, SignedDocument::query()->count());
+        $this->assertNotNull(PaperScan::query()->find($front->id));
+        $this->assertNull(PaperScan::query()->find($back->id));
+        $this->assertSame(1, $this->event('child')['deferred_appeal']);
+        $this->assertSame(1, $this->event('signature_proof')['deferred_appeal']);
+
+        // Verfahren und Frist für den Weiterzug vorbei: alles weg
+        $board->forceFill(['appeal_decided_on' => '2027-11-10'])->save();
+        $this->at('2027-12-12 00:00:00');
+        $prune();
+        $this->assertNull(TransitionStudent::query()->find($student->id));
+        $this->assertSame(0, SignedDocument::query()->count() + PaperScan::query()->count() + SignatureRequest::query()->count());
     }
 
     public function test_rekurs_sperre_stufe_drei_rekurs_und_rekursfrist(): void
@@ -203,18 +240,18 @@ final class RetentionTest extends TestCase
         $referred = $this->kid('Ueberwiesen', decision: true);
         $this->boardDecision($referred, ['referred_on' => '2027-06-01']);
 
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $this->run_();
         $this->assertSame(2, $this->event('personal')['deferred_appeal']);
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $pending->id)->count());
 
         // Rekurs entschieden: Frist für den Weiterzug läuft noch 30 Tage (Auflage 915)
         PlacementDecision::query()->where('transition_student_id', $pending->id)->where('stage', 3)->firstOrFail()
-            ->forceFill(['appeal_decided_on' => '2028-02-10'])->save();
-        $this->at('2028-03-11 12:00:00');
+            ->forceFill(['appeal_decided_on' => '2027-11-10'])->save();
+        $this->at('2027-12-10 12:00:00');
         $this->run_();
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $pending->id)->count());
-        $this->at('2028-03-12 00:00:00');
+        $this->at('2027-12-11 00:00:00');
         $this->run_();
         $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $pending->id)->count());
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $referred->id)->count());
@@ -226,17 +263,17 @@ final class RetentionTest extends TestCase
         $this->boardDecision($student, ['referred_on' => '2027-06-01', 'decided_on' => '2027-06-20']);
 
         // entschieden, aber nicht eröffnet: Rekursfrist läuft noch nicht (Auflage 957)
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $this->run_();
         $this->assertSame(1, $this->event('personal')['deferred_appeal']);
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
 
         PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 3)->firstOrFail()
-            ->forceFill(['notified_on' => '2028-02-05'])->save();
-        $this->at('2028-03-06 12:00:00');
+            ->forceFill(['notified_on' => '2027-11-05'])->save();
+        $this->at('2027-12-05 12:00:00');
         $this->run_();
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
-        $this->at('2028-03-07 00:00:00');
+        $this->at('2027-12-06 00:00:00');
         $this->run_();
         $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $student->id)->count());
     }
@@ -334,38 +371,25 @@ final class RetentionTest extends TestCase
         $this->assertSame(0, EmailDispatch::query()->count());
     }
 
-    public function test_signaturnachweis_ein_jahr_nach_dem_pdf(): void
-    {
-        $student = $this->kid(decision: true);
-        $request = $this->signatureRequest($student, SignatureRequest::KIND_FORM);
-
-        $this->at('2029-01-31 23:59:59');
-        $this->run_();
-        $this->assertNotNull(SignatureRequest::query()->find($request->id));
-        $this->at('2029-02-01 00:00:00');
-        $this->run_();
-        $this->assertNull(SignatureRequest::query()->find($request->id));
-        $this->assertSame(1, $this->event('signature_proof')['deleted']);
-    }
-
     public function test_historie_geloeschter_datensaetze_nach_dreissig_tagen_auch_bei_kaskade(): void
     {
         $student = $this->kid(decision: true);
-        $this->at('2028-01-20 10:00:00');
+        $this->at('2027-10-20 10:00:00');
         $wish = PlacementWish::factory()->create(['transition_student_id' => $student->id]);
         // Löschung am Modell vorbei (wie über den Fremdschlüssel) schreibt kein «deleted» (Auflage 917)
         DB::table('placement_wishes')->where('id', $wish->id)->delete();
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $this->run_();
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_guardians')->exists());
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'placement_wishes')->where('subject_id', $wish->id)->exists());
 
-        $this->at('2028-03-02 00:00:01');
+        $this->at('2027-12-02 00:00:01');
         $this->run_();
         $this->assertFalse(DB::table('data_changes')->where('subject_type', 'transition_guardians')->exists());
         $this->assertFalse(DB::table('data_changes')->where('subject_type', 'placement_wishes')->where('subject_id', $wish->id)->exists());
+        $this->assertFalse(DB::table('data_changes')->where('subject_type', 'transition_students')->where('subject_id', $student->id)->exists());
         // Historie bestehender Datensätze bleibt
-        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_students')->where('subject_id', $student->id)->exists());
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_classes')->where('subject_id', $this->class->id)->exists());
         $this->assertGreaterThan(0, $this->event('history')['deleted']);
     }
 
@@ -374,7 +398,7 @@ final class RetentionTest extends TestCase
         $student = $this->kid(decision: true);
         $this->boardDecision($student, ['referred_on' => '2027-06-01']);
         $this->kid('Vorschaukind');
-        $this->at('2028-01-15 10:00:00');
+        $this->at('2027-10-15 10:00:00');
         $events = DB::table('security_events')->count();
         $changes = DB::table('data_changes')->count();
 
@@ -396,7 +420,7 @@ final class RetentionTest extends TestCase
         $student = $this->kid(decision: true);
         $this->boardDecision($student, ['referred_on' => '2027-06-01']);
         $this->kid('Vorschaukind');
-        $this->at('2028-01-15 10:00:00');
+        $this->at('2027-10-15 10:00:00');
         $events = DB::table('security_events')->count();
 
         $this->signIn('admin');
@@ -414,7 +438,7 @@ final class RetentionTest extends TestCase
                             $this->assertStringNotContainsString($forbidden, $json);
                         }
 
-                        // Stichtag 1. August 2027 + 6 Monate: Personalien in den nächsten 30 Tagen fällig
+                        // Stichtag 1. August 2027 + 3 Monate: Personalien in den nächsten 30 Tagen fällig
                         return is_array($personal) && $personal['round'] === $this->round->name
                             && $personal['due_now'] === 0 && $personal['due_soon'] === 1 && $personal['active'] === true;
                     });
@@ -442,7 +466,10 @@ final class RetentionTest extends TestCase
         TransitionGuardian::deleting(function (): void {
             throw new RuntimeException('MERKWERT-FEHLERMELDUNG merkwert.eltern@eltern.example');
         });
-        $this->at('2028-02-01 00:00:00');
+        TransitionStudent::deleting(function (): void {
+            throw new RuntimeException('MERKWERT-FEHLERMELDUNG');
+        });
+        $this->at('2027-11-01 00:00:00');
         $code = Artisan::call('registry:loeschfristen');
         $output = Artisan::output();
         $this->assertSame(1, $code);
@@ -465,7 +492,7 @@ final class RetentionTest extends TestCase
         $student = $this->kid(decision: true);
         // Abfrage der Wünsche schlägt fehl (Tabelle fehlt); Rückbau durch RefreshDatabase
         Schema::rename('placement_wishes', 'placement_wishes_weg');
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $code = Artisan::call('registry:loeschfristen');
         $this->assertSame(1, $code);
         $failed = DB::table('security_events')->where('action', 'retention.failed')->get()
@@ -518,9 +545,9 @@ final class RetentionTest extends TestCase
         $student = $this->kid(decision: true);
         $this->round->delete();
 
-        $this->at('2028-02-01 00:00:00');
+        $this->at('2027-11-01 00:00:00');
         $this->run_();
-        $this->assertNull(TransitionStudent::query()->findOrFail($student->id)->social_security_number);
+        $this->assertNull(TransitionStudent::query()->find($student->id));
         $other = Organization::run(self::OTHER_ORGANIZATION, fn () => TransitionStudent::query()->find($foreign->id));
         $this->assertNotNull($other?->social_security_number);
     }
@@ -530,11 +557,11 @@ final class RetentionTest extends TestCase
         config(['registry.school_year.cutoff' => '08-15']);
         app(Settings::class)->flush();
         $student = $this->kid(decision: true);
-        $this->assertSame('2028-02-15', PaperScans::deleteAfter($student, DocumentCodes::FORM)->toDateString());
-        $this->at('2028-02-14 23:59:59');
+        $this->assertSame('2027-11-15', PaperScans::deleteAfter($student, DocumentCodes::FORM)->toDateString());
+        $this->at('2027-11-14 23:59:59');
         $this->run_();
         $this->assertNotNull($student->fresh()?->social_security_number);
-        $this->at('2028-02-15 00:00:00');
+        $this->at('2027-11-15 00:00:00');
         $this->run_();
         $this->assertNull($student->fresh()?->social_security_number);
     }
@@ -565,9 +592,9 @@ final class RetentionTest extends TestCase
         // widerrufener Link ohne Verweise
         $revoked = AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $signing->id, 'expires_at' => '2027-07-31 00:00:00']);
         $revoked->forceFill(['revoked_at' => '2027-05-15 10:00:00'])->save();
-        // Unterzeichnende verweisen auf die Lehrperson (Nachweis der digitalen Unterschrift, Frist länger)
+        // Unterzeichnende verweisen auf die Lehrperson; der Signaturdienst hält Kind und Nachweis der digitalen Unterschrift
         $student = $this->kid(decision: true);
-        $request = $this->signatureRequest($student, SignatureRequest::KIND_FORM);
+        $request = $this->signatureRequest($student, SignatureRequest::KIND_FORM, remotePending: true);
         $signee = new SignatureSignee;
         $signee->forceFill(['signature_request_id' => $request->id, 'role' => 'teacher', 'transition_teacher_id' => $signing->id, 'signature_field' => 'teacher'])->save();
 
@@ -610,8 +637,9 @@ final class RetentionTest extends TestCase
         $this->assertFalse(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $plain->id)->exists());
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_teachers')->where('subject_id', $signing->id)->exists());
 
-        // Nachweis der Unterschrift fällig (Stichtag + 18 Monate): Auftrag samt Unterzeichnenden, danach die Lehrperson
-        $this->at('2029-02-01 00:00:00');
+        // beim Dienst gelöscht: Auftrag samt Unterzeichnenden, danach die Lehrperson
+        $request->forceFill(['remote_deleted_at' => now()])->save();
+        $this->at('2028-02-01 00:00:00');
         $this->run_();
         $this->assertNull(SignatureRequest::query()->find($request->id));
         $this->assertNull(TransitionTeacher::query()->find($signing->id));
@@ -774,7 +802,6 @@ final class RetentionTest extends TestCase
                 $this->assertStringContainsString('registry:loeschfristen', $purposes[$table]['retention'], "Purposes {$table}");
             }
         }
-        $this->assertFalse(RetentionCatalog::active('placement'));
 
         $commands = collect(app(Schedule::class)->events())->map(fn (Event $e): string => (string) $e->command.' '.(string) $e->description);
         $this->assertTrue($commands->contains(fn (string $c): bool => str_contains($c, 'registry:loeschfristen') || str_contains($c, 'registry-retention')));

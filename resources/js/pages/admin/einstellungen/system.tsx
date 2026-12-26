@@ -50,7 +50,6 @@ type RetentionRow = {
     /** null ohne Leserecht für Rekurse (Auflage 921) */
     deferred_appeal: number | null;
     deferred_remote: number;
-    deferred_archive: number;
     deferred_dependency: number;
 };
 
@@ -368,16 +367,13 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                 Zurückgestellt: Signaturdienst
                             </TableHead>
                             <TableHead numeric>
-                                Zurückgestellt: Archivpflicht
-                            </TableHead>
-                            <TableHead numeric>
                                 Zurückgestellt: andere Frist
                             </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {retention.rows.length === 0 ? (
-                            <TableEmpty colSpan={8}>
+                            <TableEmpty colSpan={7}>
                                 Nichts fällig und nichts zurückgestellt.
                             </TableEmpty>
                         ) : (
@@ -413,9 +409,6 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                     </TableCell>
                                     <TableCell numeric>
                                         {row.deferred_remote}
-                                    </TableCell>
-                                    <TableCell numeric>
-                                        {row.deferred_archive}
                                     </TableCell>
                                     <TableCell numeric>
                                         {row.deferred_dependency}

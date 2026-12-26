@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Button, Field, NativeSelect } from '@eduksx/ui';
+import { Alert, Field, NativeSelect } from '@eduksx/ui';
+import { SaveButton } from '@/components/save-button';
 
 export type MailRoute = {
     group: string;
@@ -125,9 +126,13 @@ export default function MailRoutes({
                 })}
                 {editable ? (
                     <div>
-                        <Button type="submit" disabled={form.processing}>
+                        <SaveButton
+                            changed={form.isDirty}
+                            type="submit"
+                            loading={form.processing}
+                        >
                             Zuordnung speichern
-                        </Button>
+                        </SaveButton>
                     </div>
                 ) : null}
             </form>

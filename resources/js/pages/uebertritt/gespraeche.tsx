@@ -18,6 +18,8 @@ import { useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type Student = {
     id: string;
@@ -168,13 +170,21 @@ function AppointmentRow({
                         </Field>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                { date, time, place },
+                                {
+                                    date: student.date,
+                                    time: student.time,
+                                    place: student.place,
+                                },
+                            )}
                             type="submit"
-                            disabled={busy}
+                            loading={busy}
                             aria-describedby={headingId}
                         >
                             Termin speichern
-                        </Button>
+                        </SaveButton>
                         {student.lock_version > 0 ? (
                             <Button
                                 type="button"

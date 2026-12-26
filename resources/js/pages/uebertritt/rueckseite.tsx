@@ -13,6 +13,7 @@ import {
 import DemoHint from '@/components/demo-hint';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
+import { SaveButton } from '@/components/save-button';
 
 type Option = { value: string; label: string };
 
@@ -365,9 +366,13 @@ export default function TransitionSpecialNeeds(props: Props) {
             </PageSection>
 
             <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-border bg-background py-3">
-                <Button onClick={() => save(false)} loading={form.processing}>
+                <SaveButton
+                    changed={form.isDirty || props.completed}
+                    onClick={() => save(false)}
+                    loading={form.processing}
+                >
                     Entwurf speichern
-                </Button>
+                </SaveButton>
                 <Button variant="outline" onClick={() => save(true)}>
                     Rückseite ausgefüllt
                 </Button>

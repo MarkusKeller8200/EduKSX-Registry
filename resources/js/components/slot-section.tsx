@@ -18,6 +18,8 @@ import {
 import { useState } from 'react';
 import { PageSection, SectionNote, TablePanel } from '@/components/page-layout';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 /** Zeitfenster für Eltern (#227 E4) */
 export type Slot = {
@@ -361,14 +363,22 @@ export default function SlotSection({
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={
+                                editing !== null &&
+                                hasChanges(edit, {
+                                    date: editing.date,
+                                    time: editing.time,
+                                    duration: editing.duration,
+                                    place: editing.place,
+                                })
+                            }
                             type="submit"
                             form="fenster-aendern"
                             loading={busy === 'edit'}
-                            disabled={busy !== null}
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

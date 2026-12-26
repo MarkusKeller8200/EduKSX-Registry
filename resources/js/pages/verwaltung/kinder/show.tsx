@@ -25,6 +25,8 @@ import {
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 type ExitOutcomeProps = {
     value: string | null;
@@ -101,9 +103,13 @@ function ExitOutcomeSection({
                             ))}
                         </NativeSelect>
                     </Field>
-                    <Button type="submit" disabled={form.processing}>
+                    <SaveButton
+                        changed={form.isDirty}
+                        type="submit"
+                        loading={form.processing}
+                    >
                         Resultat speichern
-                    </Button>
+                    </SaveButton>
                 </form>
             ) : null}
         </PageSection>
@@ -503,9 +509,15 @@ function SocialSecurityNumberEditor({
                         />
                     </Field>
                     <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={form.processing}>
+                        <SaveButton
+                            changed={hasChanges(form.data, {
+                                social_security_number: current,
+                            })}
+                            type="submit"
+                            loading={form.processing}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                         <Button
                             type="button"
                             variant="outline"
@@ -1534,7 +1546,8 @@ export default function AdminStudentShow(props: Props) {
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(boardForm.data, boardValues())}
                             loading={boardForm.processing}
                             onClick={() =>
                                 boardForm.put(
@@ -1547,7 +1560,7 @@ export default function AdminStudentShow(props: Props) {
                             }
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -1661,7 +1674,11 @@ export default function AdminStudentShow(props: Props) {
                         >
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(
+                                appealForm.data,
+                                appealValues(),
+                            )}
                             loading={appealForm.processing}
                             onClick={() =>
                                 appealForm.put(
@@ -1675,7 +1692,7 @@ export default function AdminStudentShow(props: Props) {
                             }
                         >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

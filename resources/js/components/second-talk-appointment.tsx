@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Button, Field, Input } from '@eduksx/ui';
+import { Alert, Field, Input } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 export type SecondTalkProps = {
     /** Stand der Planung für «Termin speichern» (#215) */
@@ -144,9 +145,13 @@ export function SecondTalkAppointment({
                         </Field>
                     </div>
                     <div>
-                        <Button type="submit" loading={form.processing}>
+                        <SaveButton
+                            changed={form.isDirty}
+                            type="submit"
+                            loading={form.processing}
+                        >
                             Termin speichern und mitteilen
-                        </Button>
+                        </SaveButton>
                     </div>
                 </form>
             ) : null}

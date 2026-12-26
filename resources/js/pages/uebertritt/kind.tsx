@@ -50,6 +50,7 @@ import {
 import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 type Personal = {
     family_name: string;
@@ -131,6 +132,8 @@ type Props = Omit<FormData, 'remarks'> & {
     remarks: FormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */
     data_checked_on: string | null;
+    /** Lehrperson im ZE2 aus der Planung vorausgefüllt und noch nicht gespeichert (#598) */
+    ze2_prefilled: boolean;
     /** Provisorische Zuteilung der Klasse (#288, Auflage 1104): nur Angebot zum Übernehmen; null ohne Vorschlag */
     ze1_proposal: { division: string; levels: Record<string, string> } | null;
     /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
@@ -435,13 +438,11 @@ function MissingSocialSecurityNumber({
                 />
             </Field>
             <div>
-                <Button
+                <SaveButton
+                    changed={form.data.social_security_number.trim() !== ''}
                     type="button"
                     variant="outline"
-                    disabled={
-                        form.processing ||
-                        form.data.social_security_number.trim() === ''
-                    }
+                    loading={form.processing}
                     onClick={() =>
                         form.put(
                             `/uebertritt/kinder/${studentId}/ahv-nummer${STEP_PREFIX}daten`,
@@ -460,7 +461,7 @@ function MissingSocialSecurityNumber({
                     }
                 >
                     AHV-Nummer speichern
-                </Button>
+                </SaveButton>
             </div>
         </StepPart>
     );
@@ -1932,14 +1933,17 @@ export default function TransitionStudentForm(props: Props) {
                     </Button>
                 ) : null}
                 {!readOnly ? (
-                    <Button
+                    <SaveButton
+                        changed={
+                            form.isDirty || (ze2Visible && props.ze2_prefilled)
+                        }
                         type="button"
                         variant="outline"
                         onClick={() => save()}
                         loading={form.processing}
                     >
                         Entwurf speichern
-                    </Button>
+                    </SaveButton>
                 ) : null}
                 {next !== null ? (
                     <Button

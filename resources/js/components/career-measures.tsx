@@ -20,6 +20,8 @@ import {
 import { useState } from 'react';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 export type CareerMeasure = {
     id: string;
@@ -96,6 +98,16 @@ export function CareerMeasures({
         });
         setEditing(m.id);
     };
+    // Neu: Art und Beginn sind vorbelegt, damit ist schon ein gültiger Eintrag da
+    const edited = measures.items.find((m) => m.id === editing);
+    const unsaved =
+        edited === undefined ||
+        hasChanges(form.data, {
+            measure_type: edited.measure_type,
+            detail: edited.detail,
+            starts_on: edited.starts_on,
+            ends_on: edited.ends_on,
+        });
     const save = () => {
         const options = {
             onSuccess: () => setEditing(null),
@@ -212,9 +224,13 @@ export function CareerMeasures({
                         >
                             Abbrechen
                         </Button>
-                        <Button onClick={save} loading={form.processing}>
+                        <SaveButton
+                            changed={unsaved}
+                            onClick={save}
+                            loading={form.processing}
+                        >
                             Speichern
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

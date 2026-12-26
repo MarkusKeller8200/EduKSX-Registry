@@ -15,6 +15,11 @@ Abschnitt 1, einen Entwurf des `database-designer` und das Urteil des `privacy-r
 | E5 | Passwort-Rücksetzen für Personen abgebender Gemeinden | Bleibt, mit Zeitpunkt und Prüfung; Weiteres als eigenes Issue | Offen |
 | E6 | `EDUKSX_ACCOUNT_CONTACT` | Funktionsadresse der Schulleitung, nur in der Umgebung des Servers: Die Administration könnte sie in der Oberfläche selbst ändern | Offen |
 
+E1 bis E3 klärt [EduKSX-Architektur #459](https://github.com/MarkusKeller8200/EduKSX-Architektur/issues/459) (Entscheid Projektverantwortliche:r
+26.12.2026: zuerst Architektur). Stand des Konzepts: KONZEPT-ANMELDUNG §3c ZF2 verbietet das Zurücksetzen bei gleichen oder höheren Rechten,
+ohne zu sagen, wie das gemessen wird; fürs Sperren gibt es keine Regel. §3d PP6 erlaubt privilegierte Konten zu zweit, die zweite Person
+braucht `accounts.reset_factor`. AD7 der Registry ist also strenger als das Konzept.
+
 ## 2. Lücken zwischen Core und Registry
 
 | Thema | Core | Folge |

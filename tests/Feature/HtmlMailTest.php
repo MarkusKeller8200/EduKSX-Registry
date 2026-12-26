@@ -2,17 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AccountConfirmationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\InvitationMail;
 use App\Mail\ParentConfirmMail;
 use App\Mail\Templates\MailMarkup;
 use App\Mail\Templates\MailTemplates;
+use App\Mail\Templates\TemplatedMail;
 use App\Models\SchoolLogo;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Contracts\Mail\Factory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia;
+use ReflectionClass;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
@@ -29,6 +33,31 @@ final class HtmlMailTest extends TestCase
         $this->assertInstanceOf(Email::class, $message);
 
         return $message;
+    }
+
+    public function test_jede_mail_klasse_verschickt_text_und_html(): void
+    {
+        $classes = collect(File::allFiles(app_path()))
+            ->filter(fn ($file): bool => str_contains($file->getContents(), 'extends Mailable'))
+            ->map(fn ($file): string => 'App\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname()));
+        $this->assertGreaterThan(30, $classes->count());
+        foreach ($classes as $class) {
+            $reflection = new ReflectionClass($class);
+            $this->assertContains(TemplatedMail::class, class_uses_recursive($class), $class);
+            // eigener Inhalt würde die HTML-Fassung umgehen
+            $this->assertSame((new ReflectionClass(TemplatedMail::class))->getFileName(), $reflection->getMethod('content')->getFileName(), $class);
+            $this->assertFalse($reflection->hasMethod('build'), $class);
+        }
+    }
+
+    public function test_bestaetigung_der_adresse_als_text_und_html(): void
+    {
+        $link = 'https://registry.example/bestaetigen/adresse#t=abc';
+        foreach ([false, true] as $changed) {
+            $mail = $this->sent(new AccountConfirmationMail('Petra Beispiel', $link, '02.01.2027', $changed));
+            $this->assertStringContainsString($link, (string) $mail->getTextBody());
+            $this->assertStringContainsString('href="'.$link.'"', (string) $mail->getHtmlBody());
+        }
     }
 
     public function test_auszeichnung_gilt_nur_fuer_die_vorlage(): void

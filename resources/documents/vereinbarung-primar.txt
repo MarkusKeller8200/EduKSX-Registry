@@ -44,7 +44,7 @@ Treten revidierte Erlasse in Kraft, gelten die entsprechenden neuen Bestimmungen
 - Sie betreibt Registry und unterstützt die Primarschulgemeinde bei Fragen zur Anwendung.
 - Sie verwendet die Daten nicht für andere Zwecke, insbesondere nicht für Werbung oder zum Training von Systemen der künstlichen Intelligenz.
 - Sie gibt Daten nur bekannt, wenn eine gesetzliche Grundlage besteht.
-- Sie zeigt der Primarschulgemeinde nur Daten der eigenen Gemeinde.
+- Sie zeigt der Primarschulgemeinde nur Daten der eigenen Schulgemeinde.
 
 ## 6. Informationssicherheit
 

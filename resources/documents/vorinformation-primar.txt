@@ -1,4 +1,4 @@
-Schulverwaltungen der Primarschulen im Einzugsgebiet der {schule}
+Schulverwaltungen der Primarschulen in den Kreisgemeinden der {schule}
 Kopie: Schulleitungen der Primarschulen
 
 {ort}, im {vorinformation_monat}

@@ -1,4 +1,4 @@
-Lehrpersonen der 6. Klassen im Einzugsgebiet der {schule}
+Lehrpersonen der 6. Klassen in den Kreisgemeinden der {schule}
 Kopie: Schulleitungen der Primarschulen
 
 {ort}, im {vorinformation_monat}
@@ -18,7 +18,7 @@ Mit dieser Vorinformation erhalten Sie die wichtigsten Eckdaten zum Übertritt i
 
 ## Das Verfahren
 
-Gesamtbeurteilung, schriftliche Empfehlung, Übertrittsgespräch und bei Bedarf ein Zweitgespräch mit einer Lehrperson der Sekundarschule bilden das Verfahren.
+Zum Verfahren gehören die Gesamtbeurteilung, die schriftliche Empfehlung, das Übertrittsgespräch und bei Bedarf ein Zweitgespräch mit einer Lehrperson der Sekundarschule.
 
 ## Termine, die bereits feststehen
 

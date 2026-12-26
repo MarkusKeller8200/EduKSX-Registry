@@ -27,6 +27,7 @@ final class SubjectAccessRole
             $target->isPrimaryOffice() => 'Konten der Schulverwaltung einer Primarschulgemeinde erhalten die Zusatzrolle «Auskunft» nicht.',
             ! in_array($target->role, User::SUBJECT_ACCESS_BASE_ROLES, true) => 'Die Zusatzrolle «Auskunft» gibt es nur zusammen mit einer Rolle der Verwaltung Sek.',
             ! $target->isActive() => 'Das Konto ist gesperrt.',
+            $target->isUnconfirmed() => RoleRequests::UNCONFIRMED,
             $target->subject_access_at !== null && ! RoleModel::dormant($target, User::SUBJECT_ACCESS) => 'Das Konto hat die Zusatzrolle «Auskunft» schon.',
             default => null,
         };
@@ -72,7 +73,7 @@ final class SubjectAccessRole
     public static function notify(string $kind, User $target, string $reference): void
     {
         $label = User::ROLE_LABELS[User::SUBJECT_ACCESS];
-        $recipients = array_values(array_unique(array_filter([$target->email, RoleRequests::schoolHeadAddress()])));
+        $recipients = array_values(array_unique(array_filter([$target->noticeEmail(), RoleRequests::schoolHeadAddress()])));
         foreach ($recipients as $address) {
             Mail::to($address)->queue(new RoleRequestMail($kind, $target->name, $label, $reference));
         }

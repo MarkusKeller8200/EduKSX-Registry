@@ -16,6 +16,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Benutzer direkt anlegen (#593):** Neben der Einladung lässt sich ein Konto mit Benutzername (E-Mail) und Startpasswort anlegen, eingegeben oder
+  erzeugt, unter «Administration › Benutzer» und «Schulgemeinde». Aktiv ist es erst, wenn die Person den Link in der E-Mail öffnet, das
+  Startpasswort eingibt und ein eigenes setzt. Ändert die Administration die Adresse eines genutzten Kontos, muss die Person die neue bestätigen und
+  ein neues Passwort setzen; ihr zweiter Faktor lässt sich 7 Tage lang nicht zurücksetzen. Nie bestätigte Konten werden nach 30 Tagen gelöscht. Drei neue Spalten, Migration beim Update; vor einem Rückbau auf eine
+  frühere Version unbestätigte Konten sperren. KONZEPT-ADMIN AD47, Auflagen 1640–1648.
 - **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
   heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
 - **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.

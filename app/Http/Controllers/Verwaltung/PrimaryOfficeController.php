@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
+use App\Access\Ident\IdentRoles;
 use App\Access\PrimaryStaff;
 use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
@@ -17,6 +18,7 @@ use App\Transition\CurrentRound;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\MunicipalityCounts;
+use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -48,7 +50,7 @@ class PrimaryOfficeController extends Controller
         // eine Abfrage für alle Konten, nur die nötigen Spalten
         $accounts = AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->with('primaryProfile')
-            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
+            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on', 'email_unconfirmed_since'])
             ->groupBy('sending_municipality_id');
 
         // aktive zuerst (Reihenfolge, Name), archivierte am Schluss
@@ -85,7 +87,7 @@ class PrimaryOfficeController extends Controller
                     'invite_domain' => AccountAdministration::primaryDomain($municipality),
                     'accounts' => $list,
                     'open' => $municipality->archived_at === null
-                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending'], true)),
+                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending', 'unconfirmed'], true)),
                     // Einladung macht die Person zum Admin, solange die Gemeinde keinen aktiven Admin hat (#159)
                     'will_be_admin' => ! RoleModel::active() && ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited'], true)),
                     'invited_on' => $delivery instanceof MunicipalityDelivery && $delivery->ended_at === null ? $delivery->invited_at->toDateString() : null,
@@ -96,6 +98,8 @@ class PrimaryOfficeController extends Controller
 
         return Inertia::render('verwaltung/schulen/index', [
             'assignmentsOnly' => RoleModel::active(),
+            // EduKSX-Ident führt die Schule: keine neuen Konten hier (#432)
+            'accountsFromIdent' => IdentRoles::leads(),
             'round' => $round instanceof TransitionRound ? [
                 'id' => $round->id,
                 'name' => $round->name,
@@ -168,6 +172,28 @@ class PrimaryOfficeController extends Controller
                 ];
             })->values()->all(),
         ] + $result;
+    }
+
+    /** Konto direkt anlegen (#593), auch ohne eröffnete Einschulung; aktiv erst nach der Bestätigung der Adresse. */
+    public function store(Request $request, string $municipality, AccountAdministration $accounts): RedirectResponse
+    {
+        $target = SendingMunicipality::query()->findOrFail($municipality);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'string', 'email', 'max:254'],
+            'initial_password' => ['required', 'string', PasswordRules::rule(true)],
+        ], ['initial_password.required' => 'Bitte ein Startpasswort eingeben oder erzeugen.']);
+        $accounts->createPrimaryOffice($this->actor($request), $target, (string) $data['name'], (string) $data['email'], (string) $data['initial_password']);
+
+        return back()->with('status', 'Konto angelegt. Die Person erhält eine E-Mail und bestätigt damit ihre Adresse; bitte das Startpasswort separat übergeben.');
+    }
+
+    /** Bestätigung der Adresse erneut senden (#593). */
+    public function confirmation(Request $request, string $user, AccountAdministration $accounts): RedirectResponse
+    {
+        $accounts->resendConfirmation($this->actor($request), $this->account($user));
+
+        return back()->with('status', 'Bestätigung erneut gesendet.');
     }
 
     /** Wartende Person bestätigen (#159 Teil A): Konto entsperren, Einladung mit Passwort-Link. */

@@ -1,4 +1,6 @@
-import { createPortal } from 'react-dom';
+import { Button } from '@eduksx/ui';
+import { useEffect, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import type { Holiday } from '@/components/month-calendar';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 import { formatDate } from '@/types/shared';
@@ -31,19 +33,63 @@ const today = (): string =>
 const CELL = 'border-b border-border py-0.5 pr-3 text-left align-top';
 
 /**
- * Druckblatt der Terminliste, A4 hoch (#574): nur beim Drucken sichtbar und dann allein. Es hängt direkt an `body`, damit
- * `app.css` alles andere (Menü, Meldungen, Seiteninhalt) ausblenden kann. Hinweise nur mit `notes` (Verwaltung Sek).
+ * Druckknöpfe und Druckblatt der Terminliste (#574). Ohne Hinweise ist der Normalfall, auch mit Ctrl+P: Die internen
+ * Hinweise stehen nur auf dem Blatt, solange «Mit Hinweisen drucken (intern)» druckt (Auflage 1571). Den Knopf gibt es
+ * nur mit `notes`, also wenn der Server die Hinweise liefert (Auflage 1572).
  */
-export default function SchedulePrintSheet({
-    head,
-    entries,
-    holidays,
+export default function SchedulePrint({
     notes = false,
+    ...sheet
 }: {
     head: ScheduleSheetHead;
     entries: ScheduleEntry[];
     holidays: Holiday[];
     notes?: boolean;
+}) {
+    const [internal, setInternal] = useState(false);
+
+    useEffect(() => {
+        const reset = () => setInternal(false);
+        window.addEventListener('afterprint', reset);
+        return () => window.removeEventListener('afterprint', reset);
+    }, []);
+
+    const print = (withNotes: boolean) => {
+        flushSync(() => setInternal(withNotes));
+        window.print();
+    };
+
+    return (
+        <>
+            <div className="flex flex-wrap gap-2 print:hidden">
+                <Button variant="outline" onClick={() => print(false)}>
+                    Terminliste drucken
+                </Button>
+                {notes ? (
+                    <Button variant="outline" onClick={() => print(true)}>
+                        Mit Hinweisen drucken (intern)
+                    </Button>
+                ) : null}
+            </div>
+            <Sheet {...sheet} notes={notes && internal} />
+        </>
+    );
+}
+
+/**
+ * Druckblatt, A4 hoch: nur beim Drucken sichtbar und dann allein. Es hängt direkt an `body`, damit `app.css` alles andere
+ * (Menü, Meldungen, Seiteninhalt) ausblenden kann.
+ */
+function Sheet({
+    head,
+    entries,
+    holidays,
+    notes,
+}: {
+    head: ScheduleSheetHead;
+    entries: ScheduleEntry[];
+    holidays: Holiday[];
+    notes: boolean;
 }) {
     return createPortal(
         <div
@@ -51,6 +97,9 @@ export default function SchedulePrintSheet({
             data-print-sheet
             className="text-[10pt] leading-snug"
         >
+            {notes ? (
+                <p className="font-semibold">Intern – nicht weitergeben</p>
+            ) : null}
             {head.logo === null ? (
                 <p>{head.school}</p>
             ) : (
@@ -66,6 +115,14 @@ export default function SchedulePrintSheet({
             <p className="mb-4">Stand: {today()}</p>
             <table className="w-full border-collapse">
                 <thead>
+                    {/* die Kopfzeile wiederholt sich auf jeder Seite */}
+                    {notes ? (
+                        <tr>
+                            <th colSpan={3} className={CELL}>
+                                Intern – nicht weitergeben
+                            </th>
+                        </tr>
+                    ) : null}
                     <tr>
                         <th scope="col" className={CELL}>
                             Datum

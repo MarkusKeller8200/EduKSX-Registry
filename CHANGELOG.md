@@ -16,12 +16,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   03.03. bis 24.03. (ein Zeitraum, «bis» nicht vor «von»), Entscheid der Behörde bei Uneinigkeit bis 30.06. (nur Verwaltung Sek) und erster
   Umstufungstermin 01.12. Bestehende Einschulungen bleiben unverändert. Neue Spalten, Migration beim Update.
 - **Terminliste drucken (#574):** Eigenes Blatt in A4 hoch mit Schule, Schuljahr, Stand, Wochentag, Terminen und Ferien, auf der Einschulung und
-  unter «Terminplan». Primar und Klassenlehrpersonen drucken nur ihre Termine, ohne Hinweise.
-- **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen, nur für die Verwaltung Sek sichtbar. Neue Schuljahre erhalten
-  Vorschläge, «Standardwerte einsetzen» füllt nur leere Hinweise. Bestehende Einschulungen bleiben leer. Neue Spalte, Migration beim Update.
+  unter «Terminplan». «Terminliste drucken» (auch Ctrl+P) druckt ohne Hinweise, für die Weitergabe; «Mit Hinweisen drucken (intern)» mit dem
+  Vermerk «Intern – nicht weitergeben». Primar und Klassenlehrpersonen drucken nur ihre Termine.
+- **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen ohne Angaben zu Personen, nur in der Verwaltung Sek mit dem Recht
+  «Einschulungen anlegen und bearbeiten» sichtbar. Neue Schuljahre erhalten Vorschläge, «Standardwerte einsetzen» füllt nur leere Hinweise.
+  Bestehende Einschulungen bleiben leer. Der Lösch-Job leert die Hinweise 30 Tage nach dem Stichtag, «Übertrittsdaten löschen» sofort. Neue
+  Spalte, Migration beim Update. Auflagen 1570–1573.
 - **Terminplan: Vorinformation an Primarschulen und Lehrpersonen (#577):** Freiwilliger Termin mit Vorgabe 15.12. im Jahr vor dem Schulbeginn, für
   Primar und Klassenlehrpersonen sichtbar und erster Schritt im Ablauf. Bestehende Einschulungen bleiben unverändert. Neue Spalte, Migration beim
   Update.
+- **Schulgemeinde: Anschrift und Schulleitungen (#581):** Je Gemeinde lassen sich Empfänger, Strasse, PLZ und Ort für Briefe sowie die
+  Funktionsadressen der Schulleitungen erfassen, alles freiwillig. Felder nebeneinander stehen auf gleicher Höhe. «Weitere Angaben»
+  (Plattform-ID, Reihenfolge) ist ab Werk aus und lässt sich unter «Einstellungen › Primarschulgemeinden» einschalten; gespeicherte Werte
+  bleiben. «Archiviert» steht neu im Abschnitt «Gemeinde». Neue Spalten, Migration beim Update. Auflagen 1590, 1591.
 - **Neuer Hauptmenüpunkt «Überblick» (#564):** Dashboard, Statistik, Ablauf und Terminplan. Das Sekretariat sieht neu Dashboard und Statistik, ohne
   Abteilungen, Anforderungsstufen und Zuteilungsentscheide und ohne Zugang zur Administration. Die Schulverwaltung Primar sieht Statistik (eigene
   Gemeinde), Ablauf und Terminplan, Klassenlehrpersonen dasselbe für die eigene Klasse. Der Terminplan zeigt Monatskalender und Liste mit den

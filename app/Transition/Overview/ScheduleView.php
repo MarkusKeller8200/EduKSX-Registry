@@ -28,13 +28,16 @@ final class ScheduleView
     ];
 
     /**
-     * Verwaltung Sek: alle gesetzten Termine, je mit internem Hinweis (#573). Nur hier; die anderen Gruppen erhalten den
-     * Schlüssel `note` nicht.
+     * Verwaltung Sek: alle gesetzten Termine. Mit `$withNotes` (nur mit `transition_rounds.write`, Auflage 1572) je mit
+     * internem Hinweis (#573); sonst, wie bei den anderen Gruppen, ohne den Schlüssel `note`.
      *
-     * @return list<array{key: string, label: string, date: string, until: string|null, note: string|null}>
+     * @return list<array{key: string, label: string, date: string, until: string|null, note?: string|null}>
      */
-    public static function all(TransitionRound $round): array
+    public static function all(TransitionRound $round, bool $withNotes): array
     {
+        if (! $withNotes) {
+            return self::entries($round, null);
+        }
         $notes = RoundSchedule::notes($round);
 
         return array_map(function (array $entry) use ($notes): array {

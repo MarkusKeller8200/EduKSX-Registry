@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $domain
  * @property string|null $teacher_email_domains Domains der Klassenlehrpersonen (#320), kommagetrennt; leer = Domain der Gemeinde
  * @property string|null $contact_phone
+ * @property string|null $postal_name Empfängerzeile in Briefen (#581), leer = Name der Gemeinde
+ * @property string|null $postal_street Strasse und Nummer oder Postfach
+ * @property string|null $postal_locality PLZ und Ort
+ * @property string|null $school_head_emails Funktionsadressen der Schulleitungen für die Kopie (#581), kommagetrennt
  * @property string|null $mail_signature Signatur der Schulverwaltung Primar in Mails (#315), leer = Signatur der Sek
  * @property bool $has_agreement
  * @property Carbon|null $agreement_signed_on

@@ -197,7 +197,7 @@ export type ScheduleFormData = {
     first_regrading_on: string;
 };
 
-/** Interne Hinweise je Termin (#573), Schlüssel = Terminfeld; nur Verwaltung Sek. */
+/** Interne Hinweise je Termin (#573), Schlüssel = Terminfeld; nur mit `transition_rounds.write`. */
 export type ScheduleNotes = Record<string, string>;
 
 /** Fristen der Einschulung mit Hinweis; ihr Datum steht unter «Einschulung bearbeiten». */
@@ -353,7 +353,7 @@ function NoteField({
     return (
         <Field
             label={`Hinweis: ${label}`}
-            hint="intern, keine Namen von Kindern"
+            hint="intern; keine Namen, keine Angaben zu Personen"
             error={error}
         >
             <Input
@@ -390,8 +390,9 @@ export function ScheduleFields({
     return (
         <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-                Hinweise sind intern: Nur die Verwaltung der Sekundarschule
-                sieht sie. Keine Namen von Kindern erfassen.
+                Hinweise sind intern: Nur wer Einschulungen bearbeiten darf,
+                sieht sie. Keine Namen und keine Angaben zu Personen, auch nicht
+                zu Eltern, Mitarbeitenden oder Gesundheit.
             </p>
             {SCHEDULE_FIELDS.map((field) => (
                 <div key={field.key} className="flex flex-col gap-2">

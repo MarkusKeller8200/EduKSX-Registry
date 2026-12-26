@@ -76,7 +76,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN)',
+                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»',
                 'proposal' => true,
             ],
             'transition_scopes' => [
@@ -98,7 +98,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'sending_municipalities' => [
-                'purpose' => 'Abgebende Kreisgemeinden und Importprofil',
+                'purpose' => 'Abgebende Kreisgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Gemeinde zum Schulkreis gehört',
                 'proposal' => true,

@@ -394,6 +394,75 @@ final class OverviewTest extends TestCase
         $check(['/eltern/uebersicht', '/eltern/angaben']);
     }
 
+    /** Hinweise nur mit `transition_rounds.write` (#573, Auflage 1572). */
+    public function test_hinweise_nicht_an_leserollen(): void
+    {
+        $round = $this->roundWithNotes();
+        foreach (['reader', 'school_head', 'special_needs'] as $role) {
+            $this->signIn($role);
+            $this->assertNotesHidden($round, $role);
+        }
+    }
+
+    /** Massgebend ist das Recht, nicht der Schreibschutz der abgeschlossenen Einschulung (Auflage 1572). */
+    public function test_hinweise_mit_schreibrecht_auch_bei_abgeschlossener_einschulung(): void
+    {
+        $round = $this->roundWithNotes();
+        $round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        foreach (['editor', 'secretariat', 'admin'] as $role) {
+            $this->signIn($role);
+            $this->assertNotesShown($round, $role);
+        }
+        $this->signIn('reader');
+        $this->assertNotesHidden($round, 'reader');
+    }
+
+    public function test_neues_rollenmodell_hinweise_nur_mit_schreibrecht(): void
+    {
+        $this->switchOn();
+        $round = $this->roundWithNotes();
+        foreach (['administration.special_needs', 'pedagogy.principal'] as $function) {
+            $this->login($this->account($function));
+            $this->assertNotesHidden($round, $function);
+        }
+        $this->login($this->account('administration.clerk'));
+        $this->assertNotesShown($round, 'administration.clerk');
+    }
+
+    private function roundWithNotes(): TransitionRound
+    {
+        $round = $this->roundWithAllDates();
+        $round->forceFill(['schedule_notes' => ['info_event_on' => 'INTERNERHINWEIS']])->save();
+
+        return $round;
+    }
+
+    private function assertNotesHidden(TransitionRound $round, string $who): void
+    {
+        foreach (['/verwaltung/terminplan', '/verwaltung/einschulungen/'.$round->id] as $url) {
+            $props = $this->get($url)->assertOk()->viewData('page')['props'];
+            $json = (string) json_encode($props);
+            $this->assertStringNotContainsString('INTERNERHINWEIS', $json, "{$who} {$url}");
+            $this->assertStringNotContainsString('schedule_notes', $json, "{$who} {$url}");
+            $this->assertStringNotContainsString('default_notes', $json, "{$who} {$url}");
+            $this->assertStringNotContainsString(RoundSchedule::DEFAULT_NOTES['info_event_on'], $json, "{$who} {$url}");
+            $dates = (string) json_encode([$props['entries'] ?? [], $props['print_sheet'] ?? [], $props['round']['schedule_list'] ?? []]);
+            $this->assertStringNotContainsString('"note":', $dates, "{$who} {$url}");
+        }
+        $this->get('/verwaltung/terminplan')->assertInertia(fn (AssertableInertia $page) => $page->where('notes', false));
+    }
+
+    private function assertNotesShown(TransitionRound $round, string $who): void
+    {
+        $this->get('/verwaltung/terminplan?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('notes', true)
+            ->where('entries', fn ($entries): bool => collect($entries)->firstWhere('key', 'info_event_on')['note'] === 'INTERNERHINWEIS'));
+        $this->get('/verwaltung/einschulungen/'.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round.schedule_notes.info_event_on', 'INTERNERHINWEIS')
+            ->has('default_notes')
+            ->where('print_sheet.entries', fn ($entries): bool => collect($entries)->firstWhere('key', 'info_event_on')['note'] === 'INTERNERHINWEIS'));
+    }
+
     private function roundWithAllDates(): TransitionRound
     {
         $round = TransitionRound::factory()->open()->create(['school_year_start' => (int) now()->year + 1]);

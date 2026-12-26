@@ -330,7 +330,7 @@ Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P
   Jahr), die ein neues Schuljahr erhält. #563: Spalten `gymnasium_exam_on`, `placement_from_on`, `placement_to_on`
   (freiwillig, nicht Teil der Reihenfolge, Einteilung ohne Ferien-Warnung), #569: `gymnasium_results_on`, #577: `pre_information_on`
   (Vorinformation an Primarschulen und Lehrpersonen, freiwillig, Vorgabe 15.12. im Jahr vor dem Schulbeginn, öffentlich). #573: `schedule_notes`
-  (JSON, Terminfeld → Hinweis bis 200 Zeichen, nur Verwaltung Sek, Vorschläge in `RoundSchedule::DEFAULT_NOTES`). Vorgabe ZE2
+  (JSON, Terminfeld → Hinweis bis 200 Zeichen, nur Verwaltung Sek mit `transition_rounds.write`, Vorschläge in `RoundSchedule::DEFAULT_NOTES`). Vorgabe ZE2
   23.04., weil § 34 VSV die Entscheide bis Ende April verlangt (#568).
   #580: `transfer_talks_from_on` und `transfer_talks_to_on` (Übertrittsgespräche, ein Zeitraum, 03.03.–24.03., öffentlich),
   `board_decision_due_on` (späteste Frist für den Entscheid der Behörde bei Uneinigkeit, 30.06., nur Verwaltung Sek; die

@@ -72,6 +72,12 @@ final class RegistrySettings
 
     public const SCHOOL_HEAD_EMAIL = 'notifications.school_head_email';
 
+    /** Primarschulgemeinden (#581): welche Angaben unter «Schulen erfassen» erscheinen. */
+    public const GROUP_MUNICIPALITIES = 'Primarschulgemeinden';
+
+    /** Abschnitt «Weitere Angaben» der Gemeinde (Plattform-ID, Reihenfolge), Vorgabe aus (AD45). */
+    public const MUNICIPALITY_DETAILS = 'municipalities.show_details';
+
     /** Elternzugang (#224, #294): Systemschalter für Funktionen, die die KLP je Klasse freigibt. */
     public const GROUP_PARENTS = 'Elternzugang';
 
@@ -411,6 +417,12 @@ final class RegistrySettings
             'default' => fn (): string => (string) config('registry.accounts.school_head_email', ''),
             'hint' => 'Erhält eine Mitteilung, wenn jemand eine sensible Rolle (z. B. Administration, Schulleitung) beantragt oder erhält; mit Rollen aus EduKSX-Ident auch Anfragen für ein Zweitgespräch, wenn niemand sonst sicher zuständig ist. Nur Funktionsadresse. Leer = nur die betroffene Person erhält eine Mail, die Oberfläche warnt. Früher REGISTRY_SCHOOL_HEAD_EMAIL.',
         ]);
+        // «Weitere Angaben» der Gemeinde (#581, Wunsch Markus 26.12.2026): kommt erst in einer späteren Version zum Zug
+        $settings->define(self::MUNICIPALITY_DETAILS, [
+            'type' => 'bool', 'label' => '«Weitere Angaben» bei den Gemeinden anzeigen', 'group' => self::GROUP_MUNICIPALITIES,
+            'default' => false,
+            'hint' => 'An: Unter «Schulen erfassen» erscheint je Gemeinde der Abschnitt «Weitere Angaben» mit Plattform-ID und Reihenfolge. Aus: Der Abschnitt fehlt, gespeicherte Werte bleiben unverändert und wirken weiter.',
+        ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [
             'type' => 'bool', 'label' => 'Provisorische Zuteilung im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
@@ -591,6 +603,16 @@ final class RegistrySettings
     {
         try {
             return app(Settings::class)->bool(self::PARENT_PROVISIONAL);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** «Weitere Angaben» der Gemeinde anzeigen und speichern (#581). */
+    public static function municipalityDetails(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::MUNICIPALITY_DETAILS);
         } catch (Throwable) {
             return false;
         }

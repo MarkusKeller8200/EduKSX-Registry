@@ -77,6 +77,8 @@ final class AccessTest extends TestCase
             ->assertSessionHasNoErrors();
         $round->refresh();
         $this->assertSame('draft', $round->status->value);
+        // nur eine eröffnete Einschulung lässt sich abschliessen (#571)
+        $round->forceFill(['status' => 'open'])->save();
         $this->post('/verwaltung/einschulungen/'.$round->id.'/abschliessen', ['confirm' => true, 'lock_version' => $round->lock_version])
             ->assertRedirect('/verwaltung/einschulungen/'.$round->id);
         $round->refresh();

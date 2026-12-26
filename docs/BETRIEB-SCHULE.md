@@ -300,6 +300,10 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 8. **Vereinbarung mit den Primarschulgemeinden** (#585): unter Mail - Kommunikation › Dokumente die offenen Punkte im Text ausfüllen und
    ihn prüfen lassen (Auflage 1624). Danach je Schulgemeinde unter Übertritt › Schulgemeinde herunterladen oder an die Funktions-E-Mail senden; dafür
    braucht es Strasse, PLZ und Ort der Schulgemeinde. Unterzeichnen, bevor echte Daten fliessen (Auflage 257).
+9. **Planung bestätigen** (je Einschulung, zuoberst auf ihrer Seite): Terminplan, Modell der Sekundarstufe, verantwortliche
+   Personen Administration und Technik, Mailserver. Erst dann lässt sie sich eröffnen. Der Punkt «Mailserver» verlangt die
+   Standard-Verbindung aus Ziffer 6, also `EDUKSX_MAIL_ENVIRONMENT=false`: Ein fest über die Server-Einstellung vorgegebener
+   Versand hat keine Testmail und lässt sich in Produktion nicht bestätigen.
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 

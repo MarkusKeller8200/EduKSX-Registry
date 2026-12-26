@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\Concerns\ConfirmsPlanning;
 use Tests\Concerns\ParentAccessFixtures;
 use Tests\Concerns\ParentOneTimeCodes;
 use Tests\Concerns\TransitionFixtures;
@@ -39,7 +40,7 @@ use Tests\TestCase;
  */
 final class TransitionOpeningTest extends TestCase
 {
-    use ParentAccessFixtures, ParentOneTimeCodes, RefreshDatabase, TransitionFixtures;
+    use ConfirmsPlanning, ParentAccessFixtures, ParentOneTimeCodes, RefreshDatabase, TransitionFixtures;
 
     protected function setUp(): void
     {
@@ -83,6 +84,7 @@ final class TransitionOpeningTest extends TestCase
     public function test_eroeffnen_nur_mit_recht_und_bestaetigung_und_protokolliert(): void
     {
         $this->round->forceFill(['status' => 'draft'])->save();
+        $this->confirmPlanning($this->round);
         $data = ['confirm' => true, 'lock_version' => $this->round->lock_version];
 
         $this->signIn('editor');
@@ -109,6 +111,7 @@ final class TransitionOpeningTest extends TestCase
     public function test_sekretariat_eroeffnet_und_schliesst_ab(): void
     {
         $this->round->forceFill(['status' => 'draft'])->save();
+        $this->confirmPlanning($this->round);
         $url = '/verwaltung/einschulungen/'.$this->round->id;
         $send = fn (string $action, array $more = []) => $this->post($url.'/'.$action, ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version] + $more);
         foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
@@ -154,6 +157,7 @@ final class TransitionOpeningTest extends TestCase
         $this->travelTo('2026-12-31 23:59:59');
         $this->signIn('admin');
         $this->round->forceFill(['status' => 'draft', 'school_year_start' => 2029, 'links_valid_until_on' => '2029-06-30'])->save();
+        $this->confirmPlanning($this->round);
         $open = fn () => $this->post($this->url('/eroeffnen'), ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version]);
         $open()->assertSessionHasErrors('open');
         $this->assertSame('draft', $this->round->refresh()->status->value);

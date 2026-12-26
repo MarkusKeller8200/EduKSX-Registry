@@ -76,7 +76,13 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»',
+                'retention' => 'mit den Übertrittsdaten der Einschulung (Archivpflicht ZU PRÜFEN); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
+                'proposal' => true,
+            ],
+            'transition_planning_confirmations' => [
+                'purpose' => 'Planung vor dem Eröffnen (#571): wer welchen Punkt wann bestätigt hat, mit Prüfwert über die bestätigten Angaben',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung; die bestätigende Person wird 30 Tage nach dem Stichtag (Löschjob registry:loeschfristen), mit «Übertrittsdaten löschen» oder mit ihrem Konto entfernt',
                 'proposal' => true,
             ],
             'transition_scopes' => [

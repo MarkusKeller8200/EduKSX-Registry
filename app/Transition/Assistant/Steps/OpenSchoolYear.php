@@ -5,6 +5,7 @@ namespace App\Transition\Assistant\Steps;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
+use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\RoundStatus;
 
@@ -42,7 +43,14 @@ final class OpenSchoolYear extends BaseStep
 
     public function progress(RoundSnapshot $snapshot): string
     {
-        return 'Einschulung '.mb_strtolower($snapshot->round->statusLabel()).', '.$this->scheduled($snapshot).' von '.self::required().' Terminen im Terminplan';
+        $text = 'Einschulung '.mb_strtolower($snapshot->round->statusLabel()).', '.$this->scheduled($snapshot).' von '.self::required().' Terminen im Terminplan';
+        if ($snapshot->round->status === RoundStatus::Draft) {
+            // Eröffnen verlangt die bestätigte Planung (#571)
+            $total = count(PlanningChecklist::POINTS);
+            $text .= ', '.($total - count(PlanningChecklist::unconfirmed($snapshot->round))).' von '.$total.' Punkten der Planung bestätigt';
+        }
+
+        return $text;
     }
 
     /** @return array{href: string, label: string} */

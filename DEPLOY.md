@@ -888,6 +888,10 @@ Testmails nach dem Test löschen (spätestens nach 30 Tagen). Sonst gehen die Ma
 `postfach@testpersonen.registry.example`, die kein Mailserver annimmt (nur im Worker-Protokoll sichtbar). In Produktion startet die
 Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.
 
+**Eröffnen im Testbetrieb (#571):** Der Punkt «Mailserver» der Planung verlangt eine geprüfte Standard-Verbindung oder
+«Testmail simulieren». Simulieren geht bei `APP_ENV` `local`, `staging` oder `testing` (auch ohne Testmodus, so auch auf einer
+lokalen Instanz aus `docker/lokal.sh`) und in der Demo, in `production` nie.
+
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.
 
 ## Demo-Instanz (#162, #240, KONZEPT-ADMIN AD25, AD26)

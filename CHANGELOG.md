@@ -11,6 +11,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
   heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
 - **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.
+- **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
+  zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
+  Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
+  **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
   der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung

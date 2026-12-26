@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Documents\DocumentTemplates;
 use App\Mail\MailGroup;
 use App\Mail\Templates\MailTemplates;
 use App\Transition\Access\TeacherEmailDomains;
@@ -433,6 +434,8 @@ final class RegistrySettings
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
         MailTemplates::define($settings);
+        // Dokumentvorlagen (#585): ebenfalls dort, Reiter «Dokumente»
+        DocumentTemplates::define($settings);
     }
 
     /**

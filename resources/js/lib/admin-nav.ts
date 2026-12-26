@@ -64,6 +64,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 recht: 'settings.write',
             },
             {
+                href: '/admin/mail/dokumente',
+                label: 'Dokumente',
+                recht: 'settings.write',
+            },
+            {
                 href: '/admin/mail/protokoll',
                 label: 'Mail-Protokoll',
                 recht: 'system.read',

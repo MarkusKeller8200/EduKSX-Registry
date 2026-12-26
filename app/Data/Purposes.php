@@ -76,7 +76,13 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Einschulung selbst ohne Personendaten, bleibt; Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»',
+                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt; Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
+                'proposal' => true,
+            ],
+            'transition_planning_confirmations' => [
+                'purpose' => 'Planung vor dem Eröffnen (#571): wer welchen Punkt wann bestätigt hat, mit Prüfwert über die bestätigten Angaben',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung; die bestätigende Person wird 30 Tage nach dem Stichtag (Löschjob registry:loeschfristen), mit «Übertrittsdaten löschen» oder mit ihrem Konto entfernt',
                 'proposal' => true,
             ],
             'transition_scopes' => [
@@ -98,7 +104,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'sending_municipalities' => [
-                'purpose' => 'Abgebende Kreisgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt',
+                'purpose' => 'Abgebende Primarschulgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Schulgemeinde zum Schulkreis gehört',
                 'proposal' => true,
@@ -135,7 +141,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_students' => [
-                'purpose' => self::TRANSITION.'; Personalien nach Formular Sek Bülach (U12, U13); Schulgemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
+                'purpose' => self::TRANSITION.'; Personalien nach Formular der Sekundarschule (U12, U13); Schulgemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Kind mit allen Übertrittsdaten Stichtag + 3 Monate, übernommen oder nicht (Entscheid 26.12.2026, Auflage 1628); früher von Hand mit «Übertrittsdaten löschen», frühestens Stichtag + 30 Tage (R9, #363); Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs',
                 'proposal' => true,
@@ -147,13 +153,13 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_guardians' => [
-                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular Sek Bülach); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235)',
+                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular der Sekundarschule); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs), Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); sofort bei Nicht-Eintritt',
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular Sek Bülach: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Anmeldung Sportschule (#324, U67)',
+                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Anmeldung Sportschule (#324, U67)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
                 'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by) Stichtag + 30 Tage (Vorschlag – Bestätigung Markus vor Echtbetrieb); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,

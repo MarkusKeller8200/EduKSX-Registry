@@ -7,8 +7,8 @@ use App\Models\TransitionRound;
 
 /**
  * Briefe einer Einschulung aus den Dokumentvorlagen (#579): Vorinformationen und Terminplan als Word (selbst versenden)
- * oder PDF. Jedes Mal neu, nie gespeichert; nur Termine, Ferien, Angaben der Schule und Funktionsangaben, keine Angaben
- * zu Kindern. Fehlt eine Angabe oder hat die Vorlage offene Punkte, trägt der Brief den Vermerk «ENTWURF».
+ * oder PDF. Jedes Mal neu, nie gespeichert; nur Termine, Ferien, Angaben der Schule und die dienstlichen Kontaktangaben
+ * der zwei verantwortlichen Personen, keine Angaben zu Kindern. Fehlt eine Angabe oder hat die Vorlage offene Punkte, trägt der Brief den Vermerk «ENTWURF».
  */
 final class Letters
 {

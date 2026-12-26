@@ -1,9 +1,10 @@
-"""Bereinigt eine Vorlagen-PDF (Formular Sek Bülach) für resources/vorlagen (Auflage 83).
+"""Bereinigt eine Vorlagen-PDF (Formular der Sekundarschule) für resources/vorlagen (Auflage 83).
 
 Entfernt Info- und XMP-Metadaten (Autor, Stichwörter, Werkzeug), Dokument-JavaScript (/Names), /OpenAction, /AA und
 nicht mehr verwendete Objekte. Seiteninhalt und Formularfelder (AcroForm) bleiben unverändert. Ausgabe als PDF ohne
-Objekt-Streams, damit der freie FPDI-Parser sie lesen kann. Danach sha256 in resources/forms/sek-buelach-*.php
-nachführen und die Koordinaten prüfen.
+Objekt-Streams, damit der freie FPDI-Parser sie lesen kann. Danach sha256 in resources/forms/sek-*.php
+nachführen und die Koordinaten prüfen. Anschrift, Logo und Name einer Schule gehören nicht in die Vorlage (#612):
+vorher in der Datei entfernen, das Overlay setzt die Angaben aus den Einstellungen.
 
 Aufruf: python3 -I scripts/vorlage_bereinigen.py <eingabe.pdf> <ausgabe.pdf>   (braucht pypdf)
 """

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Opis\JsonSchema\Validator;
+use Tests\Concerns\ConfirmsPlanning;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ use Tests\TestCase;
  */
 final class TransitionReportingTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ConfirmsPlanning, RefreshDatabase, TransitionFixtures;
 
     protected function setUp(): void
     {
@@ -39,6 +40,9 @@ final class TransitionReportingTest extends TestCase
     /** @param  array<string, mixed>  $more */
     private function act(string $action, array $more = []): TransitionScope
     {
+        if ($action === 'eroeffnen') {
+            $this->confirmPlanning($this->round->refresh());
+        }
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/'.$action, ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version] + $more)
             ->assertSessionHasNoErrors();
         $this->round->refresh();

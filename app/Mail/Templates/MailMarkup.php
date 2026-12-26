@@ -22,14 +22,15 @@ final class MailMarkup
     /** Platzhalter, deren Wert das System setzt und deren Adressen anklickbar sind. */
     public const LINKS = ['zugang', 'link'];
 
-    private const BOLD = '/(\*\*[^\n]+?\*\*)/u';
+    /** Fett gilt nur innerhalb einer Zeile und ohne Leerzeichen innen an den Sternchen. */
+    private const BOLD = '/(\*\*(?=\S)[^\n]+?(?<=\S)\*\*)/u';
 
     private const URL = '~(https?://[^\s<>"]*[^\s<>".,;:)])~u';
 
     /** Vorlage für die Textfassung: ohne die Sternchen. */
     public static function plain(string $template): string
     {
-        return (string) preg_replace('/\*\*([^\n]+?)\*\*/u', '$1', $template);
+        return (string) preg_replace_callback(self::BOLD, fn (array $m): string => substr($m[1], 2, -2), $template);
     }
 
     /**
@@ -69,8 +70,9 @@ final class MailMarkup
     private static function runs(string $text, array $values): array
     {
         $runs = [];
-        foreach (preg_split(self::BOLD, $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
-            $bold = strlen($part) > 4 && str_starts_with($part, '**') && str_ends_with($part, '**');
+        // ungerade Stellen sind die fetten Stücke; nur die Trennstelle entscheidet, wie bei der Textfassung (`plain`)
+        foreach (preg_split(self::BOLD, $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [] as $position => $part) {
+            $bold = $position % 2 === 1;
             $part = $bold ? substr($part, 2, -2) : $part;
             // gerade Stellen sind Text der Vorlage, ungerade Namen von Platzhaltern
             foreach (preg_split(MailTemplates::TOKEN_PATTERN, $part, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [] as $index => $piece) {

@@ -23,7 +23,7 @@ final class HistoryRetention
     public const TABLES = [
         'transition_rounds', 'transition_classes', 'transition_class_teachers', 'transition_teachers', 'sending_school_heads', 'transition_students',
         'transition_student_details', 'transition_guardians', 'transition_forms', 'transition_measures',
-        'transition_municipality_reviews', 'municipality_deliveries', 'placement_decisions', 'placement_wishes',
+        'transition_municipality_reviews', 'transition_planning_confirmations', 'municipality_deliveries', 'placement_decisions', 'placement_wishes',
         'second_talk_plans', 'second_talk_teachers', 'second_talk_requests', 'conversation_appointments', 'conversation_slots',
         'conversation_slot_bookings', 'board_hearings', 'signature_requests', 'signature_signees', 'signed_documents',
         'onsite_signatures', 'paper_scans', 'parent_accesses', 'parent_mail_requests', 'parent_preliminary_responses',

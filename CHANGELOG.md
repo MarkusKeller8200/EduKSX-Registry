@@ -13,6 +13,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Rückseite bleibt beim 31. Oktober. Ein laufender Rekurs hält alles zurück ausser der Rückseite. **Vor dem Update:** Einschulungen, deren
   Schuljahr schon länger als 3 Monate läuft, werden in der nächsten Nacht gelöscht; vorher exportieren und die Vorschau unter Administration ›
   System ansehen. Keine Migration. Auflage 1628.
+- **Keine festen Angaben der Sek Bülach mehr (#612):** Vorgaben der Schule sind erfunden («Sekundarschule Musterhausen», Musterweg 1,
+  8888 Musterhausen; Telefon, E-Mail und Website leer). Die Vorlage des Übertrittsformulars enthält keine Anschrift, kein Logo und keinen
+  Schulnamen mehr, der Download heisst `sek-formular`. Die Oberfläche nennt «Administration der Schule» statt «Fachstelle ICT». Demo, Testlisten
+  und Beispiele in Mail-Vorlagen verwenden Musterhausen und den Nachnamen Muster. Der Befehl `registry:gemeinden-anlegen` entfällt.
+  **Vor dem Update:** Wer die bisherigen Vorgaben nutzt, trägt die Angaben der Schule unter «Administration › Einstellungen › Kontakt und Anschrift
+  Sekundarschule» ein und setzt das Logo mit `REGISTRY_FORM_LOGO`; sonst stehen in Mails und PDF die erfundenen Angaben. Keine Migration.
 - **Vorbereitung und Planung enthält nur die Planung (#572):** Die Knöpfe und Aufgabenkarten zu anderen Bereichen sind weg; alles steht im Menü.
   Unter «Übertritt» neu «Klassen und Zugänge» (vorher «Zuteilung › Klassen und Kinder») und «Abschluss und Export» (CSV-Export, Importdateien für
   CMI und Escola, mit Auswahl der Einschulung). Die eingelesenen Listen stehen bei «Kinder importieren», die «Listen der Primarschulgemeinden»
@@ -25,8 +31,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
   die HTML-Fassung. Auflagen 1586–1588.
 - **Vorlagen-Designer und Briefe (#579):** Unter «Übertritt › Briefe» gibt es je Einschulung die Vorinformation an die Schulverwaltungen
-  Primar, die Vorinformation an die Klassenlehrpersonen und den Terminplan als Word (zum selbst Versenden) oder PDF, mit Terminen, Ferien und
-  Logo. Die Vorlagen lassen sich unter «Mail - Kommunikation › Dokumente» bearbeiten: durchsuchbare Legende aller Platzhalter, Knöpfe für Titel,
+  Primar, die Vorinformation an die Klassenlehrpersonen und den Terminplan als Word (zum selbst Versenden) oder PDF, mit Terminen, Ferien,
+  Logo und den verantwortlichen Personen aus «Planung bestätigen» (#571). Die Vorlagen lassen sich unter «Mail - Kommunikation › Dokumente» bearbeiten: durchsuchbare Legende aller Platzhalter, Knöpfe für Titel,
   Überschrift, Fett, Aufzählung und Terminzeile, Vorschau des ungespeicherten Texts. Die Vereinbarung gibt es neu auch als Word; PDF und Word
   tragen das Logo der Schule. Neue freiwillige Einstellung «Adresse der Demo». Keine Migration. **Vor dem ersten Versand:** offene Punkte in
   den Vorlagen klären. Auflagen 1581–1585.
@@ -34,6 +40,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Sekundarschule Schulhäuser mit Anschrift und je Einschulung Klassen, Klassenlehrpersonen und freiwillig Schulleitungen, auch ohne Einladung der
   Primarschule. Der Import legt Fehlendes weiter selbst an. Schulleitungen erhalten keinen Zugang und keine Mail; sie werden drei Monate nach
   Beginn des Sek-Schuljahres gelöscht. Neue Tabelle und Spalten, Migration beim Update. Auflagen 1592–1596.
+- **Planung bestätigen vor dem Eröffnen (#571):** Auf der Einschulung steht zuoberst eine Liste mit fünf Punkten: Terminplan, Modell der
+  Sekundarstufe (solange vorbereitet, dort änderbar), verantwortliche Person Administration und Technik (mit freiwilliger Funktion und
+  geschäftlichem Telefon) und Mailserver. «Einschulung eröffnen» geht erst, wenn alle fünf bestätigt sind; jede spätere Änderung an den
+  bestätigten Angaben öffnet den Punkt wieder. Bereits eröffnete Einschulungen laufen unverändert weiter. Eine vorbereitete Einschulung lässt sich nicht mehr abschliessen. Zwei Migrationen beim Update.
+  **Vor dem ersten Eröffnen in Produktion:** eine Standard-Mail-Verbindung mit Testmail; mit fest über die Server-Einstellung
+  vorgegebenem Versand (`EDUKSX_MAIL_ENVIRONMENT=true`) lässt sich der Punkt «Mailserver» nicht bestätigen. In den Umgebungen `local`,
+  `staging` und `testing` und in der Demo genügt «Testmail simulieren».
 - **Benutzer direkt anlegen (#593):** Neben der Einladung lässt sich ein Konto mit Benutzername (E-Mail) und Startpasswort anlegen, eingegeben oder
   erzeugt, unter «Administration › Benutzer» und «Schulgemeinde». Aktiv ist es erst, wenn die Person den Link in der E-Mail öffnet, das
   Startpasswort eingibt und ein eigenes setzt. Ändert die Administration die Adresse eines genutzten Kontos, muss die Person die neue bestätigen und
@@ -443,6 +456,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Neues Schuljahr anlegen (#607):** Beim Wechsel des Schuljahrs ziehen die vorausgefüllten Fristen mit; von Hand geänderte bleiben.
 - **BISTA-Angaben nachtragen (#598):** Nach dem Speichern bei einem Kind standen beim nächsten Kind dieselben Angaben im Fenster und liessen
   sich dort versehentlich speichern, auch die AHV-Nummer. Es öffnet sich jetzt immer leer. Wer schon echte Angaben nachgetragen hat, prüft sie bitte.
 - **Importprofil zweimal speichern (#598):** Wer dort speicherte, weiter änderte und ohne Neuladen nochmals speicherte, erhielt

@@ -172,7 +172,7 @@ final class SchoolFormSettingTest extends TestCase
         $settings = app(Settings::class);
         $this->assertTrue($settings->bool('school_form.enabled'));
         $this->assertTrue($settings->bool('special_needs.enabled'));
-        // bestehende Einschulungen behalten Formular und Rückseite (Sek Bülach)
+        // bestehende Einschulungen behalten Formular und Rückseite
         $this->assertTrue($this->round->refresh()->school_form);
         $this->assertTrue($this->round->special_needs_page);
 
@@ -315,9 +315,9 @@ final class SchoolFormSettingTest extends TestCase
     public function test_leere_vorlage_nur_mit_formular(): void
     {
         $this->signInTeacher();
-        $this->get('/uebertritt/vorlagen/formular-sek-buelach')->assertOk();
+        $this->get('/uebertritt/vorlagen/sek-formular')->assertOk();
         app(Settings::class)->set(['school_form.enabled' => false]);
-        $this->get('/uebertritt/vorlagen/formular-sek-buelach')->assertNotFound();
+        $this->get('/uebertritt/vorlagen/sek-formular')->assertNotFound();
     }
 
     /** Auflagen 328, 338, 341: Verwaltung in allen vier Kombinationen. */
@@ -529,7 +529,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'ze2')->count());
     }
 
-    /** Mit Formular der Sekundarschule (Bülach) bleibt die Nichteinigung ein Dokument «form» mit ZE2. */
+    /** Mit Formular der Sekundarschule bleibt die Nichteinigung ein Dokument «form» mit ZE2. */
     public function test_mit_formular_nichteinigung_ein_dokument(): void
     {
         $this->configure(true, true);
@@ -590,7 +590,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->assertEqualsWithDelta(88.3 / 2, $a->width, 0.001);
     }
 
-    /** Auflage 336: Titel und Meldungen ohne festen Namen «Sek Bülach»; Name der Schule aus den Einstellungen. */
+    /** Auflage 336: Titel und Meldungen ohne festen Schulnamen; Name der Schule aus den Einstellungen. */
     public function test_titel_mit_name_der_schule_aus_den_einstellungen(): void
     {
         app(Settings::class)->set(['school.name' => 'Sekundarschule Beispielstadt']);

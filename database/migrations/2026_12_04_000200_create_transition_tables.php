@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Übertritt Primar → Sek, Etappe 1 (docs/KONZEPT-UEBERTRITT.md, Datenmodell-Plan 2026-12-04): Runde, Kreisgemeinden,
+| Übertritt Primar → Sek, Etappe 1 (docs/KONZEPT-UEBERTRITT.md, Datenmodell-Plan 2026-12-04): Runde, Primarschulgemeinden,
 | Schulen, Klassenlehrpersonen, 6. Klassen. Übertrittsdaten befristet bis Connect produktiv ist (Entscheid U5), daher
 | je Tabelle platform_id für den späteren Wechsel.
 |
@@ -31,7 +31,7 @@ return new class extends Migration
             $t->date('submission_due_on');
             $t->date('second_submission_due_on')->nullable();
             $t->date('links_valid_until_on');
-            // Einteilungsgesuche der Eltern (Formular Sek Bülach, Rückseite)
+            // Einteilungsgesuche der Eltern (Formular der Sekundarschule, Rückseite)
             $t->date('placement_requests_due_on')->nullable();
             $t->string('status', 10)->default('draft');
             $t->timestamp('closed_at')->nullable();

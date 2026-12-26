@@ -27,7 +27,10 @@ class LetterController extends Controller
         $letters = [];
         foreach ($round === null ? [] : array_keys(DocumentTemplateCatalog::LETTERS) as $key) {
             [$label, $recipients] = DocumentTemplateCatalog::LETTERS[$key];
-            $letters[] = ['key' => $key, 'label' => $label, 'recipients' => $recipients] + Letters::problems($round, $key);
+            $problems = Letters::problems($round, $key);
+            // fehlende Kontakte erfasst man auf der Einschulung unter «Planung bestätigen»
+            $contacts = array_filter($problems['missing'], fn (string $label): bool => str_starts_with($label, 'Verantwortung '));
+            $letters[] = ['key' => $key, 'label' => $label, 'recipients' => $recipients, 'contacts_missing' => $contacts !== []] + $problems;
         }
 
         return Inertia::render('verwaltung/briefe', [

@@ -33,6 +33,10 @@ import type { ScheduleSheetHead } from '@/components/schedule-print';
 import type { Holiday } from '@/components/month-calendar';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
+import {
+    type Planning,
+    PlanningChecklist,
+} from '@/components/planning-checklist';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -127,6 +131,7 @@ export default function RoundShow({
     ident_closed_first: identClosedFirst,
     data_deletion: dataDeletion,
     next_step: nextStep,
+    planning,
 }: {
     round: Round;
     /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
@@ -147,6 +152,8 @@ export default function RoundShow({
         count: number;
     } | null;
     next_step: string | null;
+    /** «Planung bestätigen» (#571) */
+    planning: Planning;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
@@ -183,6 +190,18 @@ export default function RoundShow({
         roundData(round),
     );
 
+    const complete = planning.points.every((p) => p.state === 'confirmed');
+    const editRound = () => {
+        form.setData(roundData(round));
+        form.clearErrors();
+        setEditing(true);
+    };
+    const editSchedule = () => {
+        schedule.setData(scheduleData(round));
+        schedule.clearErrors();
+        setScheduling(true);
+    };
+
     const submit = () => {
         form.put(`/verwaltung/einschulungen/${round.id}`, {
             onSuccess: () => setEditing(false),
@@ -217,19 +236,15 @@ export default function RoundShow({
                             </Button>
                         ) : null}
                         {canWrite && !closed ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => {
-                                    form.setData(roundData(round));
-                                    form.clearErrors();
-                                    setEditing(true);
-                                }}
-                            >
+                            <Button variant="outline" onClick={editRound}>
                                 Bearbeiten
                             </Button>
                         ) : null}
                         {canOpenClose && draft && !round.access_ended ? (
-                            <Button onClick={() => setOpening(true)}>
+                            <Button
+                                onClick={() => setOpening(true)}
+                                disabled={!complete}
+                            >
                                 Einschulung eröffnen
                             </Button>
                         ) : null}
@@ -250,7 +265,7 @@ export default function RoundShow({
                                 Wieder öffnen …
                             </Button>
                         ) : null}
-                        {canOpenClose && !closed ? (
+                        {canOpenClose && !closed && !draft ? (
                             <Button
                                 variant="destructive"
                                 onClick={() => setClosing(true)}
@@ -409,6 +424,15 @@ export default function RoundShow({
                         errors.confirm}
                 </Alert>
             ) : null}
+            <PlanningChecklist
+                roundId={round.id}
+                lockVersion={round.lock_version}
+                draft={draft}
+                accessEnded={round.access_ended}
+                planning={planning}
+                onEditSchedule={editSchedule}
+                onEditDeadlines={editRound}
+            />
             <PageSection
                 title="Angaben"
                 columns={1}
@@ -456,11 +480,7 @@ export default function RoundShow({
                             {canWrite && !closed ? (
                                 <Button
                                     variant="outline"
-                                    onClick={() => {
-                                        schedule.setData(scheduleData(round));
-                                        schedule.clearErrors();
-                                        setScheduling(true);
-                                    }}
+                                    onClick={editSchedule}
                                 >
                                     Terminplan bearbeiten
                                 </Button>

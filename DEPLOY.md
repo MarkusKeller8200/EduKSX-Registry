@@ -869,8 +869,8 @@ Mit einem Login alle Rollen ausprobieren: Auf dem Server in `/docker/registry/.e
 
 ```bash
 REGISTRY_TEST_MODE=true
-REGISTRY_TEST_MODE_TESTERS=vorname.nachname@sekbuelach.ch
-REGISTRY_TEST_MODE_MAIL_TO=vorname.nachname@sekbuelach.ch   # Test-Postfach, optional
+REGISTRY_TEST_MODE_TESTERS=vorname.muster@schule.example
+REGISTRY_TEST_MODE_MAIL_TO=vorname.muster@schule.example   # Test-Postfach, optional
 ```
 
 `docker/compose.traefik.yaml` reicht den Schalter an `app`, `worker` und `scheduler` weiter (Vorgabe aus). Beim ersten
@@ -887,6 +887,10 @@ die Datenbank ist als Testinstanz markiert. Ein persönliches Postfach, kein Sam
 Testmails nach dem Test löschen (spätestens nach 30 Tagen). Sonst gehen die Mails an
 `postfach@testpersonen.registry.example`, die kein Mailserver annimmt (nur im Worker-Protokoll sichtbar). In Produktion startet die
 Anwendung nicht, wenn `REGISTRY_TEST_MODE` gesetzt ist.
+
+**Eröffnen im Testbetrieb (#571):** Der Punkt «Mailserver» der Planung verlangt eine geprüfte Standard-Verbindung oder
+«Testmail simulieren». Simulieren geht bei `APP_ENV` `local`, `staging` oder `testing` (auch ohne Testmodus, so auch auf einer
+lokalen Instanz aus `docker/lokal.sh`) und in der Demo, in `production` nie.
 
 Zustand und Protokoll ohne Shell: `ssh deploy@76.13.156.138 status` bzw. `logs` mit dem Registry-Schlüssel.
 

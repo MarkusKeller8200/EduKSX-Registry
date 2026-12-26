@@ -197,7 +197,7 @@
 | Ansichten: Breite (4 Stufen, Höchststufe je Seitenart #303) und hell/dunkel, nur `localStorage` | main (#41) | – | KONZEPT-ADMIN AD19–AD21, #38 |
 | Administration `/admin`: Menü, Übersicht (nur Zahlen), neue Rechte | main (#42) | – | KONZEPT-ADMIN, #39 |
 | Administration › Benutzer: Einladung, Rolle, Sperren, 2FA-Reset, Vier-Augen für `admin` und sensible Rollen (Bestätigung Schulleitung oder Administration, `roles.confirm`), Domain-Allowlist, frische TOTP-Bestätigung, Löschjob Anträge | Branch `admin/benutzer` | – | KONZEPT-ADMIN AD6–AD9, #43 |
-| Administration › Primarschulgemeinden (Kreisgemeinden), `registry:gemeinden-anlegen` | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
+| Administration › Primarschulgemeinden (Kreisgemeinden); Befehl `registry:gemeinden-anlegen` mit #612 entfernt | Branch `admin/organisationen` | – | KONZEPT-ADMIN AD14, AD15, #44 |
 | Startseite als Wegweiser (Anmelden, Hinweis KLP, Kacheln nach Recht), Kleinzahlregel mit `StatCount` in `/admin` und Primarschulgemeinden, Stichtag Schuljahr `REGISTRY_SCHOOL_YEAR_CUTOFF` | PR #74 | – | KONZEPT-ADMIN AD17, AD22; #15, #55, #56 |
 | Schullaufbahn: Lernende, Ereignisse (Eintritt bis Austritt), Rechte `career_events.*`, Abteilung/Bemerkung verschlüsselt mit Leseprotokoll | main | 0.1.0 | KONZEPT-REGISTRY §2, R8, #32 |
 | Digitale Unterschrift über Deepsign: KLP sendet nach Abschluss, ZE2 mit Sek-LP und SL Primar, Webhook + Abgleich, signierte PDFs verschlüsselt (Rückseite K4), Löschjob; Recht `signature_requests.write` | main (#91, Treiber `fake`) | 0.1.0 | KONZEPT-UEBERTRITT U18–U23, E1–E3; #16 |

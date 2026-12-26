@@ -69,7 +69,7 @@ Rollen `admin`, `school_head`, `special_needs` und `secretariat` vergibt sie nur
 Schulleitung für die Mitteilungen und die erlaubten Domains der dienstlichen Adressen (kommagetrennt; in Produktion
 setzen) stehen unter Administration › Einstellungen › «Adressen und Domains» (#320, früher Umgebungsvariablen). Entschiedene Rollenanträge löscht
 `registry:rollenantraege-aufraeumen` (täglich geplant) ein Jahr nach dem Entscheid.
-Die fünf Kreisgemeinden legt `php artisan registry:gemeinden-anlegen` an (mehrfach ausführbar).
+Die abgebenden Primarschulgemeinden erfasst die Schulverwaltung unter `/verwaltung/schulen`.
 
 Beim ersten Anmelden wird der zweite Faktor (TOTP) eingerichtet. Standard ist eine Schule je Instanz (Organisation
 `EDUKSX_ORGANIZATION_ID`, UUID; leer = fester Entwicklungswert, in Produktion setzen). Mehrere Schulen
@@ -112,7 +112,7 @@ Adresse, im Testmodus ohne Umleitung (#320); SMTP-Server nur öffentlich (Ports 
 startet registry die Worker neu (`queue:restart`).
 
 Kind «nicht eintretend» (#67): Administration und Schulleitung (Recht `transition_students.mark_not_entering`, frischer
-zweiter Faktor) markieren auf der Seite des Kindes, dass es nicht in die Sek Bülach eintritt. Das löscht sofort und
+zweiter Faktor) markieren auf der Seite des Kindes, dass es nicht in die Sekundarschule eintritt. Das löscht sofort und
 endgültig K2–K4 samt signierten Dokumenten und bricht laufende Unterschriften bei Deepsign ab; Dateien im
 Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-Entfernung offen».
 

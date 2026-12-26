@@ -184,7 +184,7 @@ final class TenantTest extends TestCase
 
     public function test_zuordnung_verlangt_uuid(): void
     {
-        config(['registry.tenants' => ['schule-a.example' => 'bülach']]);
+        config(['registry.tenants' => ['schule-a.example' => 'musterhausen']]);
 
         $this->expectException(RuntimeException::class);
         Organization::assertValidConfiguration();

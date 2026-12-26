@@ -24,7 +24,7 @@ use InvalidArgumentException;
  * Formulare exakt nach Vorlage (U26, U27, #65) als Dienst: Overlay auf die Vorlagen-PDF (OverlayPdf, Layouts in
  * resources/forms), liefert Bytes (für Download und für die digitale Signatur, U18 ff.), nie gespeichert.
  *
- * - Formular Sek Bülach (Stories F1, F2): Vorderseite der Vorlage (Originaldatei SJ 27/28), Kopf und Hinweise mit
+ * - Formular der Sekundarschule (Stories F1, F2): Vorderseite der Vorlage (SJ 27/28, ohne Angaben einer Schule), Kopf und Hinweise mit
  *   den Angaben der Schule aus den Einstellungen (Platzhalter, auch für andere Sekundarschulen); die Rückseite «Sonderpädagogische Massnahmen» (K4)
  *   ist ein eigenes Dokument (Auflage 45).
  * - VSA Zuteilungsentscheid 1 und 2: Vektor-PDF aus den VSA-Vorlagen; Anforderungsstufen I/II/III bleiben leer (U9).
@@ -62,18 +62,15 @@ class FormPdf
     ];
 
     /** Layout je Dokument (resources/forms/{name}.php). */
-    public const LAYOUT_FORM = 'sek-buelach-formular';
+    public const LAYOUT_FORM = 'sek-formular';
 
-    public const LAYOUT_SPECIAL_NEEDS = 'sek-buelach-rueckseite';
+    public const LAYOUT_SPECIAL_NEEDS = 'sek-rueckseite';
 
     /** @var array<int, string> */
     public const LAYOUT_PLACEMENT_DECISION = [1 => 'ze1', 2 => 'ze2'];
 
     /** Elterngespräch beim ZE1 auf dem Korrespondenzweg (#66, U35): Text statt Datum im Formular und im ZE1 */
     public const CORRESPONDENCE = 'auf dem Korrespondenzweg';
-
-    /** Nur bei genau diesem Namen der Schule gilt das Logo der Sek Bülach als Vorgabe (ohne REGISTRY_FORM_LOGO). */
-    public const DEFAULT_LOGO_SCHOOL = 'Sekundarschule Bülach';
 
     public function __construct(
         private readonly OverlayPdf $overlay = new OverlayPdf,
@@ -125,7 +122,7 @@ class FormPdf
     }
 
     /**
-     * Einträge des Formulars Sek Bülach (für PDF und Tests); K2 nur mit $withPersonal, Nationalität und Erstsprache dazu mit
+     * Einträge des Formulars der Sekundarschule (für PDF und Tests); K2 nur mit $withPersonal, Nationalität und Erstsprache dazu mit
      * $withProtected, die Nationalität ausserdem nur mit $withOrigin (Klassenlehrperson bis zum Abschluss der Klasse, RS10).
      * Die AHV-Nummer steht nie im Formular (DB-Standard RS10, Auflage 1423); das Feld der Vorlage bleibt leer.
      *
@@ -256,7 +253,7 @@ class FormPdf
     public static function headerValues(): array
     {
         $school = RegistrySettings::school();
-        $logo = self::logo($school['name']);
+        $logo = self::logo();
 
         return [
             'header_blank' => true,
@@ -272,21 +269,13 @@ class FormPdf
     }
 
     /**
-     * Pfad des Logos oder null (dann steht der Name im Kopf). REGISTRY_FORM_LOGO gesetzt: diese Datei, leer = keines;
-     * nicht gesetzt: Logo der Sek Bülach nur, wenn der Name der Schule genau «Sekundarschule Bülach» lautet (keine
-     * fremden Logos bei anderen Schulen, auch nicht über REGISTRY_SCHOOL_NAME). Nur JPEG und PNG ohne Transparenz und Interlacing: Dafür braucht TCPDF weder GD noch Imagick
+     * Pfad des Logos (REGISTRY_FORM_LOGO) oder null: leer bzw. nicht gesetzt = kein Logo, dann steht der Name der Schule
+     * im Kopf (#612). Nur JPEG und PNG ohne Transparenz und Interlacing: Dafür braucht TCPDF weder GD noch Imagick
      * und legt keine temporären Dateien an (Auflage 95); andere Dateien → Name statt Logo, mit Warnung im Log.
      */
-    public static function logo(string $schoolName): ?string
+    public static function logo(): ?string
     {
-        $configured = config('registry.school.logo');
-        if ($configured === null) {
-            if ($schoolName !== self::DEFAULT_LOGO_SCHOOL) {
-                return null;
-            }
-            $configured = config('registry.school.default_logo');
-        }
-        $path = trim((string) $configured);
+        $path = trim((string) config('registry.school.logo'));
         if ($path === '') {
             return null;
         }

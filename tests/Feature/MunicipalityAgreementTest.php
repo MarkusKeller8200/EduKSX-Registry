@@ -125,6 +125,7 @@ final class MunicipalityAgreementTest extends TestCase
     public function test_entwurf_laesst_sich_herunterladen_aber_nicht_senden(): void
     {
         Mail::fake();
+        app(Settings::class)->set(['school.phone' => '044 000 00 00', 'school.email' => 'schulverwaltung@sek-musterhausen.example'], null);
         $municipality = $this->municipality(['postal_street' => null]);
         $url = '/verwaltung/schulen/'.$municipality->id;
         $this->signIn('secretariat');

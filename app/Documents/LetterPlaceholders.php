@@ -5,9 +5,9 @@ namespace App\Documents;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
+use App\Transition\Planning\PlanningChecklist;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
-use Illuminate\Support\Carbon;
 
 /**
  * Platzhalter der Briefe (#579): Termine der Einschulung, Ferien der Schule, Ort, Demo und Kontakte. Jeder Termin und jede
@@ -46,20 +46,25 @@ final class LetterPlaceholders
     ];
 
     /**
-     * Ferien der Schule im Kalenderjahr des Schulbeginns: Platzhalter => [Bedeutung, Teile des Namens, Tage nach Ostern
-     * (berechnet, wenn nicht erfasst)].
+     * Ferien der Schule im Kalenderjahr des Schulbeginns: Platzhalter => [Bedeutung, Muster des Namens, Tage nach Ostern
+     * (berechnet, wenn nicht erfasst)]. Ferien zählen nur mit ihrem ganzen Wort (nicht «Sporttag», «Pfingstferien»),
+     * einzelne Tage nur als eigenes Wort (nicht «Auffahrtsbrücke»).
      */
     private const HOLIDAYS = [
-        'sportferien' => ['Sportferien', ['sport'], null],
-        'gruendonnerstag' => ['Gründonnerstag', ['gründonnerstag', 'gruendonnerstag'], -3],
-        'ostern' => ['Ostern', ['oster'], null],
-        'fruehlingsferien' => ['Frühlingsferien', ['frühling', 'fruehling'], null],
-        'auffahrt' => ['Auffahrt', ['auffahrt'], 39],
-        'pfingstmontag' => ['Pfingstmontag', ['pfingst'], null],
-        'sommerferien' => ['Sommerferien', ['sommer'], null],
+        'sportferien' => ['Sportferien', '/sportferien/iu', null],
+        'gruendonnerstag' => ['Gründonnerstag', '/(?<!\p{L})gr(ü|ue)ndonnerstag(?!\p{L})/iu', -3],
+        'ostern' => ['Ostern', '/osterferien|(?<!\p{L})ostern(?!\p{L})/iu', null],
+        'fruehlingsferien' => ['Frühlingsferien', '/fr(ü|ue)hlingsferien/iu', null],
+        'auffahrt' => ['Auffahrt', '/(?<!\p{L})auffahrt(?!\p{L})/iu', 39],
+        'pfingstmontag' => ['Pfingstmontag', '/(?<!\p{L})pfingstmontag(?!\p{L})/iu', 50],
+        'sommerferien' => ['Sommerferien', '/sommerferien/iu', null],
     ];
 
-    private const CONTACTS = ['kontakt_administration' => 'Verantwortung Administration', 'kontakt_technik' => 'Verantwortung Technik'];
+    /** Verantwortliche Personen: Platzhalter => [Bedeutung, Aufgabe in «Planung bestätigen» (#571)]. */
+    private const CONTACTS = [
+        'kontakt_administration' => ['Verantwortung Administration', 'administration'],
+        'kontakt_technik' => ['Verantwortung Technik', 'technology'],
+    ];
 
     private const CONTACT_FIELDS = ['funktion' => ['Funktion', 'Schulverwaltung'], 'name' => ['Name', 'Petra Muster'],
         'email' => ['E-Mail', 'verwaltung@sek-muster.example'], 'telefon' => ['Telefon', '044 000 00 00']];
@@ -105,7 +110,7 @@ final class LetterPlaceholders
                 $catalog[$key] = [$label.self::suffix($name, $key), $value, 'Ferien und Feiertage'];
             }
         }
-        foreach (self::CONTACTS as $contact => $label) {
+        foreach (self::CONTACTS as $contact => [$label]) {
             foreach (self::CONTACT_FIELDS as $field => [$title, $value]) {
                 $catalog[$contact.'_'.$field] = [$label.': '.$title, $value, 'Kontakte'];
             }
@@ -142,30 +147,37 @@ final class LetterPlaceholders
             $values[$name] = $date === null ? '' : self::month($date);
         }
         $periods = array_values(array_filter(SchoolHolidays::periods(), fn (array $period): bool => $period['from']->year === $year));
-        foreach (self::HOLIDAYS as $name => [, $needles, $afterEaster]) {
-            [$from, $to] = self::holiday($periods, $needles);
-            if ($from === null && $afterEaster !== null) {
+        foreach (self::HOLIDAYS as $name => [, $pattern, $afterEaster]) {
+            $matches = array_values(array_filter($periods, fn (array $period): bool => preg_match($pattern, $period['name']) === 1));
+            // mehrere Treffer: nicht raten, der Brief zeigt «[fehlt: …]»
+            $from = count($matches) === 1 ? $matches[0]['from'] : null;
+            $to = count($matches) === 1 ? $matches[0]['to'] : null;
+            if ($matches === [] && $afterEaster !== null) {
                 $from = self::easter($year)->addDays($afterEaster);
             }
             $values += self::forms($name, $from, $to);
         }
 
-        return $values + self::contacts();
+        return $values + self::contacts($round);
     }
 
     /**
-     * Verantwortliche für Administration und Technik: die eine Stelle für ihre Werte. Sie kommen mit #571 aus der Planung;
-     * bis dahin leer (im Brief «[fehlt: …]»).
+     * Verantwortliche für Administration und Technik aus «Planung bestätigen» (#571): Name und E-Mail aus dem Konto, dazu
+     * Funktion und Telefon der Einschulung. Nur solange das Konto wählbar ist (aktiv, Verwaltung Sek), sonst alles leer.
+     * Fehlt etwas, auch Funktion oder Telefon, steht im Brief «[fehlt: …]»: so bleiben keine leeren Klammern und Kommas
+     * zurück, und wer eine Angabe nicht will, nimmt den Platzhalter aus der Vorlage.
      *
      * @return array<string, string>
      */
-    public static function contacts(): array
+    public static function contacts(TransitionRound $round): array
     {
         $values = [];
-        foreach (array_keys(self::CONTACTS) as $contact) {
-            foreach (array_keys(self::CONTACT_FIELDS) as $field) {
-                $values[$contact.'_'.$field] = '';
-            }
+        foreach (self::CONTACTS as $contact => [, $role]) {
+            $user = PlanningChecklist::contact($round, $role);
+            $values[$contact.'_name'] = $user === null ? '' : $user->name;
+            $values[$contact.'_email'] = $user === null ? '' : $user->email;
+            $values[$contact.'_funktion'] = $user === null ? '' : trim((string) $round->getAttribute($role.'_contact_function'));
+            $values[$contact.'_telefon'] = $user === null ? '' : trim((string) $round->getAttribute($role.'_contact_phone'));
         }
 
         return $values;
@@ -223,23 +235,5 @@ final class LetterPlaceholders
             $name.'_lang' => ' (ausgeschrieben)',
             default => '',
         };
-    }
-
-    /**
-     * @param  list<array{name: string, from: Carbon, to: Carbon}>  $periods
-     * @param  list<string>  $needles
-     * @return array{0: DateTimeInterface|null, 1: DateTimeInterface|null}
-     */
-    private static function holiday(array $periods, array $needles): array
-    {
-        foreach ($periods as $period) {
-            foreach ($needles as $needle) {
-                if (str_contains(mb_strtolower($period['name']), $needle)) {
-                    return [$period['from'], $period['to']];
-                }
-            }
-        }
-
-        return [null, null];
     }
 }

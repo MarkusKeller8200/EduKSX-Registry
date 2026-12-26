@@ -30,6 +30,15 @@ type Round = {
     students_count: number;
 };
 
+const DEADLINE_KEYS = [
+    'placement_requests_due_on',
+    'submission_due_on',
+    'second_submission_due_on',
+    'links_valid_until_on',
+] as const;
+
+type DeadlineKey = (typeof DEADLINE_KEYS)[number];
+
 /**
  * V1 «Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
  * «Neues Schuljahr anlegen» (Story B1). Die übrigen Bereiche stehen im Menü (#572).
@@ -44,12 +53,7 @@ export default function RoundsIndex({
     nextSchoolYear: number;
     defaultReminderDays: number | null;
     /** Vorgaben aus Administration › Einstellungen (#63); null = kein Vorschlag */
-    defaultDeadlines: {
-        placement_requests_due_on: string | null;
-        submission_due_on: string | null;
-        second_submission_due_on: string | null;
-        links_valid_until_on: string | null;
-    };
+    defaultDeadlines: Record<DeadlineKey, string | null>;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
@@ -66,6 +70,29 @@ export default function RoundsIndex({
         reminder_days_before:
             defaultReminderDays === null ? '' : String(defaultReminderDays),
     });
+
+    // Vorgaben gelten für nextSchoolYear; unveränderte ziehen beim Wechsel des Schuljahrs mit (#607)
+    const [defaultsYear, setDefaultsYear] = useState(String(nextSchoolYear));
+    const deadlineFor = (key: DeadlineKey, year: string) => {
+        const value = defaultDeadlines[key];
+
+        return value === null ? '' : year + value.slice(4);
+    };
+    const setField = (key: keyof RoundFormData, value: string) => {
+        if (key !== 'school_year_start' || !/^20\d\d$/.test(value)) {
+            form.setData(key, value);
+
+            return;
+        }
+        const next = { ...form.data, school_year_start: value };
+        for (const field of DEADLINE_KEYS) {
+            if (next[field] === deadlineFor(field, defaultsYear)) {
+                next[field] = deadlineFor(field, value);
+            }
+        }
+        form.setData(next);
+        setDefaultsYear(value);
+    };
 
     const submit = () => {
         form.post('/verwaltung/einschulungen', {
@@ -199,7 +226,7 @@ export default function RoundsIndex({
                 <RoundFields
                     data={form.data}
                     errors={form.errors}
-                    setData={(key, value) => form.setData(key, value)}
+                    setData={setField}
                 />
             </Dialog>
         </AdminLayout>

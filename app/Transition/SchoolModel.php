@@ -11,7 +11,7 @@ use EduKSX\Core\Settings\Settings;
  * Sek-Modell einer Schule (KONZEPT-MANDANTEN § 5, Entscheid M4, #124): geführte Abteilungen und Niveaufächer mit
  * ihren Anforderungsstufen. Vorgabe in Administration › Einstellungen › «Abteilungen und Niveaus»; jede Einschulung
  * übernimmt beim Anlegen eine Kopie (transition_rounds.divisions, level_subjects, levels), damit spätere Änderungen
- * laufende Zuteilungen nicht verändern. Ohne Niveaufächer (Sek Bülach, U9) bleibt alles wie bisher.
+ * laufende Zuteilungen nicht verändern. Ohne Niveaufächer (U9) bleibt alles wie bisher.
  *
  * Dazu, ob die Schule das Formular der Sekundarschule verwendet (Entscheid M6, Einstellung «Formular der
  * Sekundarschule verwenden», Kopie in transition_rounds.school_form). Ohne Formular (nur ZE1/ZE2) entfallen

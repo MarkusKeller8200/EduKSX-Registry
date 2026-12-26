@@ -17,9 +17,12 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Models\User;
+use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\ClassStatus;
 use App\Transition\ParentConsent;
+use App\Transition\Planning\PlanningChecklist;
 use App\Transition\RoundStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +51,7 @@ final class DemoData
     public const MAX_CHILDREN = 200;
 
     /** Erfundener Ort der Beispielschule (DemoMode::applyConfig). */
-    public const PLACE = 'Beispielhausen';
+    public const PLACE = 'Musterhausen';
 
     /** Primarschulgemeinden (ohne echten Ortsnamen): Name → [Schulhäuser, Domain]. */
     public const MUNICIPALITIES = [
@@ -78,7 +81,7 @@ final class DemoData
         'Yilmaz', 'Nguyen', 'Rexhepi', 'Haller', 'Vogel', 'Sommer',
     ];
 
-    private const STREETS = ['Beispielweg', 'Ahornweg', 'Lindenstrasse', 'Bachweg', 'Sonnenrain', 'Wiesenstrasse', 'Gartenweg', 'Rebenstrasse'];
+    private const STREETS = ['Musterweg', 'Ahornweg', 'Lindenstrasse', 'Bachweg', 'Sonnenrain', 'Wiesenstrasse', 'Gartenweg', 'Rebenstrasse'];
 
     /** Nationalität und Erstsprache (Codes wie im Import). */
     private const ORIGINS = [['CH', 'de'], ['CH', 'de'], ['CH', 'de'], ['CH', 'de'], ['DE', 'de'], ['IT', 'it'], ['PT', 'pt'], ['XK', 'sq'], ['CH', 'fr']];
@@ -155,8 +158,28 @@ final class DemoData
         }
 
         TestMode::personas();
+        $this->planning($round);
 
         return $round;
+    }
+
+    /** Die eröffnete Demo-Einschulung hat eine bestätigte Planung (#571), soweit das ohne Testmail geht. */
+    private function planning(TransitionRound $round): void
+    {
+        $persona = User::query()->where('email', 'test.admin@'.TestMode::PERSONA_DOMAIN)->first();
+        if ($persona === null) {
+            return;
+        }
+        // nur fehlende Termine: die auf «heute» bezogenen Daten der Demo bleiben
+        $dates = array_filter(RegistrySettings::roundDefaults($round->school_year_start), fn (string $field): bool => $round->getAttribute($field) === null, ARRAY_FILTER_USE_KEY);
+        $round->forceFill($dates + [
+            'administration_contact_id' => $persona->id, 'technology_contact_id' => $persona->id, 'mail_test_simulated_at' => Carbon::now(),
+        ])->save();
+        foreach (PlanningChecklist::evaluate($round) as $point) {
+            if ($point['missing'] === []) {
+                PlanningChecklist::confirm($round, $point['key'], $persona, (string) $point['fingerprint']);
+            }
+        }
     }
 
     /** @return array<string, list<SendingSchool>> */
@@ -257,7 +280,7 @@ final class DemoData
             'nationality_code' => $nationality,
             'first_language_code' => $language,
             'street_address' => self::STREETS[$this->random->getInt(0, count(self::STREETS) - 1)].' '.$this->random->getInt(1, 60),
-            'postal_code' => '9990',
+            'postal_code' => '8888',
             'locality' => self::PLACE,
             'phone' => '+41 00 000 '.sprintf('%02d %02d', $this->random->getInt(10, 99), $this->random->getInt(10, 99)),
         ]);

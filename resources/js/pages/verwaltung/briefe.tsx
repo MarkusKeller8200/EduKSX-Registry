@@ -12,6 +12,8 @@ type Letter = {
     missing: string[];
     /** offene Punkte der Vorlage («[OFFEN: …]») */
     open: string[];
+    /** eine Angabe zu den verantwortlichen Personen fehlt */
+    contacts_missing: boolean;
 };
 
 /**
@@ -92,6 +94,18 @@ function LetterSection({
                     <Alert variant="warning" title="Noch ein Entwurf">
                         {letter.missing.length > 0 ? (
                             <p>Es fehlt: {letter.missing.join('; ')}.</p>
+                        ) : null}
+                        {letter.contacts_missing ? (
+                            <p>
+                                <Link
+                                    href={`/verwaltung/einschulungen/${roundId}#planung`}
+                                    className="underline underline-offset-4"
+                                >
+                                    Verantwortliche Personen auf der Einschulung
+                                    erfassen
+                                </Link>{' '}
+                                (Planung bestätigen).
+                            </p>
                         ) : null}
                         {letter.open.length > 0 ? (
                             <p>

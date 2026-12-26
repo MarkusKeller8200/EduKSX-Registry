@@ -51,6 +51,18 @@ final class TransitionSession
         }
     }
 
+    /** Leerlauf oder Höchstdauer der Sitzung abgelaufen (Auflage 7)? */
+    public static function expired(Request $request): bool
+    {
+        $data = self::data($request);
+        $now = now()->getTimestamp();
+
+        return $data !== null && (
+            $now - $data['seen_at'] > 60 * (int) config('registry.access.idle_minutes', 30)
+            || $now - $data['started_at'] > 60 * (int) config('registry.access.absolute_minutes', 240)
+        );
+    }
+
     public static function end(Request $request): void
     {
         // auch die Sicht aus dem Testmodus (KONZEPT-ADMIN AD23) endet

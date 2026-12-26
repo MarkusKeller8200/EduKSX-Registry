@@ -188,7 +188,7 @@ final class TestModeController extends Controller
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
         // Anmeldung bleibt gültig, gilt aber nicht als frisch: heikle Aktionen verlangen eine neue Bestätigung (Auflage 112)
-        $stale = now()->subMinutes(max(1, (int) config('registry.accounts.step_up_minutes', 10)) + 1)->getTimestamp();
+        $stale = TwoFactor::staleAt();
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, $confirmed !== null ? min((int) $confirmed, $stale) : $stale);
     }
 }

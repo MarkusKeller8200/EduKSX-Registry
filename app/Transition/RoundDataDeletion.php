@@ -8,6 +8,7 @@ use App\Models\TransitionStudent;
 use App\Retention\Holds;
 use App\Support\Features;
 use App\Support\Organization;
+use App\Transition\Process\RoundSchedule;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
@@ -50,7 +51,7 @@ final class RoundDataDeletion
 
     /**
      * Kaskade wie beim Löschvorschlag nach der Übernahme: Formular, Eltern, Rückseite, Entscheide, Unterschriften mit
-     * signierten Dokumenten.
+     * signierten Dokumenten. Dazu die Hinweise je Termin der Einschulung.
      *
      * @return array{deleted: int, appeal: int, remote: int, failed: int}
      */
@@ -89,6 +90,8 @@ final class RoundDataDeletion
                     $counts['failed']++;
                 }
             }
+            // Hinweise je Termin (Auflage 1570) sind Arbeitsdaten: sofort leeren, auch wenn Kinder zurückgestellt bleiben
+            RoundSchedule::clearNotes($round);
         } finally {
             // nur Zahlen, keine Namen; auch bei einem Abbruch
             SecurityLog::record('transition_students.round_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);

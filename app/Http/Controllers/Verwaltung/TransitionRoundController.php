@@ -19,6 +19,7 @@ use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\PlacementExport;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Overview\ScheduleView;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
 use App\Transition\RestoreHold;
@@ -76,7 +77,8 @@ class TransitionRoundController extends Controller
         // Sek-Modell der Schule als Kopie (#124, M4): spätere Änderungen der Vorgabe wirken nicht auf diese Einschulung
         // Termine, die der Dialog nicht zeigt, aus den Standardwerten (#562); «+» lässt Eingaben vorgehen, auch leere
         $round = TransitionRound::query()->create($data + RegistrySettings::roundDefaults($data['school_year_start'])
-            + SchoolModel::fromSettings()->roundAttributes() + ['status' => RoundStatus::Draft->value]);
+            + SchoolModel::fromSettings()->roundAttributes()
+            + ['status' => RoundStatus::Draft->value, 'schedule_notes' => RoundSchedule::DEFAULT_NOTES]);
 
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');
     }
@@ -84,6 +86,9 @@ class TransitionRoundController extends Controller
     public function show(Request $request, TransitionRound $round, Assistant $assistant): Response
     {
         $user = $request->user();
+        // Interne Hinweise je Termin (#573): nur mit dem Recht zum Bearbeiten, auch bei abgeschlossener Einschulung (1572)
+        $withNotes = AccountRights::granted($user, 'transition_rounds.write');
+        $notes = $withNotes ? RoundSchedule::notes($round) : [];
         // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
         ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round);
         // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
@@ -139,12 +144,19 @@ class TransitionRoundController extends Controller
                 'schedule' => RoundSchedule::dates($round),
                 'schedule_hints' => RoundSchedule::hints($round),
                 // alle Termine chronologisch mit Warnung Ferien/Wochenende (#329, U73)
-                'schedule_list' => RoundSchedule::chronological($round),
+                'schedule_list' => array_map(
+                    fn (array $entry): array => $withNotes ? $entry + ['note' => $notes[$entry['key']] ?? null] : $entry,
+                    RoundSchedule::chronological($round),
+                ),
+                ...($withNotes ? ['schedule_notes' => (object) $notes] : []),
                 'delivery_default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ],
+            // Druckblatt der Terminliste (#574): wie unter «Überblick › Terminplan»
+            'print_sheet' => ScheduleView::sheet($round) + ['entries' => ScheduleView::all($round, $withNotes), 'holidays' => ScheduleView::holidays()],
             'municipalities' => $municipalities,
             // «Standardwerte einsetzen» in den Formularen (#562): Jahr dieser Einschulung
             'default_dates' => RegistrySettings::roundDefaults($round->school_year_start),
+            ...($withNotes ? ['default_notes' => RoundSchedule::DEFAULT_NOTES] : []),
             // Abschluss in EduKSX-Ident steht noch aus (UT8, #510)
             'ident_closing_pending_since' => TransitionReporting::closingPendingSince($round),
             // in EduKSX-Ident abgeschlossen, hier noch offen: Zugänge von dort gelten nicht mehr

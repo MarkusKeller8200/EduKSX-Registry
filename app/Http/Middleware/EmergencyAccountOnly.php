@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class EmergencyAccountOnly
 {
-    public const OPEN = ['emergency.*', 'step-up', 'step-up.verify', 'logout', 'hilfe', 'rechtliches'];
+    public const OPEN = ['emergency.*', 'step-up', 'step-up.verify', 'step-up.status', 'step-up.tab', 'step-up.done', 'logout', 'hilfe', 'rechtliches'];
 
     private const SEEN = 'registry.emergency_seen_at';
 

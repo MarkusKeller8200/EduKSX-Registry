@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Alert, Button } from '@eduksx/ui';
+import { ensureStepUp } from '@/lib/step-up';
 
 /** Angaben der Seiten «Verbindungen» und «Versand nach Mailart» (#107, #131, #315). */
 export type MailProps = {
@@ -15,8 +16,20 @@ export type MailProps = {
     test_recipient: string;
 };
 
-/** Hinweis auf den zweiten Faktor vor Änderungen (Rückkehr zur Seite). */
+/**
+ * Hinweis auf den zweiten Faktor vor Änderungen: bestätigen im Fenster über der Seite, Eingaben bleiben stehen (#584).
+ * `url` ist der Rückfall über die eigene Seite.
+ */
 export function StepUpAlert({ url }: { url: string }) {
+    const confirm = async () => {
+        const result = await ensureStepUp();
+        if (result === 'unknown') {
+            router.visit(url);
+        } else if (result !== 'cancelled') {
+            router.reload();
+        }
+    };
+
     return (
         <Alert
             variant="warning"
@@ -25,13 +38,13 @@ export function StepUpAlert({ url }: { url: string }) {
                 <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => router.visit(url)}
+                    onClick={() => void confirm()}
                 >
                     Jetzt bestätigen
                 </Button>
             }
         >
-            Danach geht es zurück zu dieser Seite.
+            Ihre Eingaben auf dieser Seite bleiben stehen.
         </Alert>
     );
 }

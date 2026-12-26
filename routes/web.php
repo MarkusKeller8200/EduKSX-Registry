@@ -35,6 +35,7 @@ use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
 use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
+use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TestModeController;
 use App\Http\Controllers\Uebertritt\AccessController;
@@ -165,6 +166,9 @@ Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primars
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('info.primarschulverwaltung');
 
+// Logo der Sekundarschule (#578): öffentlich, ohne Personenbezug; gepflegt unter Administration › Einstellungen
+Route::get('/schullogo', [SchoolLogoController::class, 'show'])->name('school-logo');
+
 // robots.txt und sitemap.xml liefert der Core (config/eduksx.php › search_index, #394)
 
 // API-Beschreibung für den Steckbrief (manifest.urls.openapi); öffentlich, ohne Personendaten
@@ -241,6 +245,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    // Bestätigung im Fenster über der Seite (#584): Stand abfragen (204 frisch, sonst 423), mit EduKSX-Ident in neuem Tab
+    Route::get('/bestaetigen/stand', fn () => response()->noContent())->middleware('two-factor.fresh')->name('step-up.status');
+    Route::get('/bestaetigen/neuer-tab', [StepUpController::class, 'tab'])->name('step-up.tab');
+    Route::get('/bestaetigen/fertig', [StepUpController::class, 'done'])->name('step-up.done');
     // Notfallkonten (#432 R21): einzige Seite, siehe Middleware EmergencyAccountOnly
     Route::middleware('two-factor.fresh')->prefix('notfall')->name('emergency.')->group(function (): void {
         Route::get('/', [EmergencyController::class, 'show'])->name('show');
@@ -312,9 +320,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
-        // Mail-Signatur der Gemeinde (#315): Primar-Admin mit frischem zweitem Faktor
+        // Mail-Signatur der Gemeinde (#315): Primar-Admin mit frischem zweitem Faktor (60 Minuten, #590)
         Route::put('/gemeinde/signatur', [PrimaryMunicipalityController::class, 'updateSignature'])
-            ->middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->name('gemeinde.signature');
+            ->middleware(['can:primary_staff.manage', 'two-factor.fresh:extended', 'throttle:20,1'])->name('gemeinde.signature');
         Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {
             Route::post('/', [PrimaryMunicipalityController::class, 'store'])->name('store');
             Route::put('/{person}', [PrimaryMunicipalityController::class, 'update'])->whereUuid('person')->name('update');
@@ -412,16 +420,20 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/ablehnen', [PrimaryOfficeController::class, 'reject'])->name('reject');
                 Route::put('/admin', [PrimaryOfficeController::class, 'admin'])->name('admin');
             });
+            // Ändern: frischer zweiter Faktor nur für Domains, E-Mail-Adressen, Plattform-ID und Archivieren, geprüft im Controller (#590)
+            Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
             // Domain bestimmt, wer ein Konto erhält; Archivieren sperrt Konten: frischer zweiter Faktor (Auflage 423)
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/', [OrganizationController::class, 'store'])->name('store');
-                Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
                 Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->whereUuid('municipality')->name('destroy');
             });
         });
-        // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen, erinnern, Frist – Kontoänderung (AD8)
+        // Lieferung der Listen durch die Primarschulgemeinden (#111): einladen – Kontoänderung (AD8)
         Route::middleware(['can:primary_offices.invite', 'two-factor.fresh'])->group(function (): void {
             Route::post('/einschulungen/{round}/gemeinden/{municipality}/einladung', [DeliveryController::class, 'invite'])->whereUuid(['round', 'municipality'])->middleware('throttle:20,1')->name('lieferungen.invite');
+        });
+        // Erinnern und Frist ändern ohne erneuten Code; vor der ersten Anmeldung verlangt ihn der Controller (Passwortlink, #590)
+        Route::middleware('can:primary_offices.invite')->group(function (): void {
             Route::post('/lieferungen/{delivery}/erinnerung', [DeliveryController::class, 'remind'])->whereUuid('delivery')->middleware('throttle:20,1')->name('lieferungen.remind');
             Route::put('/lieferungen/{delivery}/frist', [DeliveryController::class, 'due'])->whereUuid('delivery')->name('lieferungen.due');
         });
@@ -528,15 +540,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 
         /*
         | Prozess nach VSA (#66, U28–U30, U38): Terminplan je Einschulung; Schulpflege der Sekundarstufe und Rekurs nur mit
-        | eigenem Recht und frischem zweitem Faktor, auch nach Abschluss der Einschulung (Entscheid im Mai/Juni).
+        | eigenem Recht und frischem zweitem Faktor (60 Minuten, #590), auch nach Abschluss der Einschulung (Entscheid im Mai/Juni).
         */
         Route::put('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.schedule');
-        Route::middleware(['can:placement_decisions.board_write', 'two-factor.fresh'])->group(function (): void {
+        Route::middleware(['can:placement_decisions.board_write', 'two-factor.fresh:extended'])->group(function (): void {
             Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
             Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');
         });
         // Anhörung vor der Schulpflege (#203, U45): zusätzlich read_sensitive, weil der Termin das Verfahren verrät (Auflage 639)
-        Route::middleware(['can:placement_decisions.board_write', 'can:placement_decisions.read_sensitive', 'two-factor.fresh'])->group(function (): void {
+        Route::middleware(['can:placement_decisions.board_write', 'can:placement_decisions.read_sensitive', 'two-factor.fresh:extended'])->group(function (): void {
             Route::put('/kinder/{student}/anhoerung', [BoardHearingController::class, 'update'])->whereUuid('student')->name('kinder.hearing');
             Route::delete('/kinder/{student}/anhoerung', [BoardHearingController::class, 'destroy'])->whereUuid('student')->name('kinder.hearing.destroy');
             Route::post('/kinder/{student}/anhoerung/einladung', [BoardHearingController::class, 'invite'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.hearing.invite');
@@ -626,15 +638,17 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         /*
         | Elternzugänge (#224 E1c, O7, Auflage 742): Stand je Zugang, Entsperren nur hier, Widerrufen auch hier. Nur mit
         | eingeschaltetem Elternzugang (sonst 404) und parent_access.write (Sekretariat, Administration); Aktionen mit
-        | frischem zweitem Faktor.
+        | frischem zweitem Faktor (60 Minuten, #590).
         */
         Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_access.write'])->group(function (): void {
             Route::get('/einschulungen/{round}/elternzugaenge', [ParentAccessController::class, 'index'])->whereUuid('round')->name('runden.parent_accesses');
-            Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
+            Route::middleware(['two-factor.fresh:extended', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/entsperren', [ParentAccessController::class, 'unlock'])->whereUuid('access')->name('parent_accesses.unlock');
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
                 Route::post('/elternzugaenge/personen/{guardian}/vermerk-setzen', [ParentAccessController::class, 'denyAccess'])->whereUuid('guardian')->name('parent_accesses.deny');
-                // Vermerk «kein Elternzugang» entfernen: nur die Verwaltung (Auflage 755, #343)
+            });
+            // Vermerk «kein Elternzugang» entfernen: nur die Verwaltung (Auflage 755, #343), Schutzvermerk darum weiter 10 Minuten (#590)
+            Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
             });
         });
@@ -763,6 +777,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
+        Route::post('/einstellungen/logo', [SchoolLogoController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.update');
+        Route::delete('/einstellungen/logo', [SchoolLogoController::class, 'destroy'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.destroy');
         // Mail - Kommunikation (#315): Verbindungen, Versand nach Mailart, Vorlagen und Mail-Protokoll an einem Ort.
         // Ändern nur mit frisch bestätigtem zweitem Faktor; vorher zur Bestätigung und zurück zur Seite (#107, UI-Befund S1)
         Route::prefix('mail')->name('mail.')->group(function (): void {
@@ -777,6 +793,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::middleware(['two-factor.fresh', 'throttle:30,1,mail-change'])->group(function (): void {
                     Route::put('/absender', [MailCommunicationController::class, 'updateSender'])->name('absender.update');
                     Route::put('/versand', [MailCommunicationController::class, 'updateRoutes'])->name('versand.update');
+                });
+                // Texte ohne Wirkung auf Konten und Empfänger (#590)
+                Route::middleware(['two-factor.fresh:extended', 'throttle:30,1,mail-change'])->group(function (): void {
                     Route::put('/signatur', [MailCommunicationController::class, 'updateSignature'])->name('signatur.update');
                     Route::put('/vorlagen/{key}/{variant}', [MailCommunicationController::class, 'updateTemplate'])
                         ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->name('vorlage.update');

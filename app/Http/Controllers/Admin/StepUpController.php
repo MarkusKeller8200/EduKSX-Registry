@@ -44,10 +44,27 @@ class StepUpController extends Controller
         return $request->user() instanceof User && AccountRights::has($request->user(), 'administration.access');
     }
 
+    /** Mit EduKSX-Ident in einem neuen Tab bestätigen (#584): Die Seite mit den Eingaben bleibt im ersten Tab offen. */
+    public function tab(Request $request): RedirectResponse|HttpResponse
+    {
+        if (! IdentRoles::session($request)) {
+            return redirect()->route('step-up');
+        }
+        $request->session()->put('url.intended', route('step-up.done'));
+
+        return EnsureRecentTwoFactor::viaIdent($request);
+    }
+
+    /** Ziel im neuen Tab nach der Rückkehr von EduKSX-Ident. */
+    public function done(Request $request): Response
+    {
+        return Inertia::render('bestaetigt', ['confirmed' => TwoFactor::isFresh($request, TwoFactor::minutes())]);
+    }
+
     public function verify(Request $request, TwoFactor $twoFactor): RedirectResponse|HttpResponse
     {
         if (IdentRoles::session($request)) {
-            return EnsureRecentTwoFactor::viaIdent($request);
+            return EnsureRecentTwoFactor::staysOnPage($request) ? EnsureRecentTwoFactor::stepUp($request) : EnsureRecentTwoFactor::viaIdent($request);
         }
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         /** @var User $user */
@@ -69,6 +86,10 @@ class StepUpController extends Controller
         RateLimiter::clear($key);
         $request->session()->put(TwoFactor::SESSION_STEP_UP, now()->getTimestamp());
         LocalLogin::log('mfa.step_up', $user->organization_id, new Actor('user', $user->id));
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->noContent();   // Fenster über der Seite (#584): sie bleibt mit den Eingaben stehen
+        }
 
         return redirect()->intended($this->isAdministration($request) ? route('admin.benutzer.index') : HomeRoute::for($user))->with('status', 'Bestätigt. Sie können die Aktion jetzt ausführen.');
     }

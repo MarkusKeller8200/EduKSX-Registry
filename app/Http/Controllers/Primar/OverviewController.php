@@ -48,6 +48,7 @@ class OverviewController extends Controller
             ...$props,
             'entries' => $delivery !== null ? ScheduleView::primary($delivery->round) : [],
             'holidays' => ScheduleView::holidays(),
+            'sheet' => $delivery !== null ? ScheduleView::sheet($delivery->round) : null,
             'edit_url' => null,
         ]);
     }

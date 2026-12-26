@@ -11,6 +11,23 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
   heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
 - **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.
+- **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
+  entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
+  der gedruckten Terminliste; Briefe und Mails folgen, die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung
+  `gd`; neue Tabelle, Migration beim Update.
+- **Terminplan: Übertrittsgespräche, Entscheid bei Uneinigkeit, Umstufungstermin (#580):** Freiwillige Termine mit Vorgabe: Übertrittsgespräche
+  03.03. bis 24.03. (ein Zeitraum, «bis» nicht vor «von»), Entscheid der Behörde bei Uneinigkeit bis 30.06. (nur Verwaltung Sek) und erster
+  Umstufungstermin 01.12. Bestehende Einschulungen bleiben unverändert. Neue Spalten, Migration beim Update.
+- **Terminliste drucken (#574):** Eigenes Blatt in A4 hoch mit Schule, Schuljahr, Stand, Wochentag, Terminen und Ferien, auf der Einschulung und
+  unter «Terminplan». «Terminliste drucken» (auch Ctrl+P) druckt ohne Hinweise, für die Weitergabe; «Mit Hinweisen drucken (intern)» mit dem
+  Vermerk «Intern – nicht weitergeben». Primar und Klassenlehrpersonen drucken nur ihre Termine.
+- **Terminplan: Hinweis je Termin (#573):** Kurzer Freitext bis 200 Zeichen ohne Angaben zu Personen, nur in der Verwaltung Sek mit dem Recht
+  «Einschulungen anlegen und bearbeiten» sichtbar. Neue Schuljahre erhalten Vorschläge, «Standardwerte einsetzen» füllt nur leere Hinweise.
+  Bestehende Einschulungen bleiben leer. Der Lösch-Job leert die Hinweise 30 Tage nach dem Stichtag, «Übertrittsdaten löschen» sofort. Neue
+  Spalte, Migration beim Update. Auflagen 1570–1573.
+- **Terminplan: Vorinformation an Primarschulen und Lehrpersonen (#577):** Freiwilliger Termin mit Vorgabe 15.12. im Jahr vor dem Schulbeginn, für
+  Primar und Klassenlehrpersonen sichtbar und erster Schritt im Ablauf. Bestehende Einschulungen bleiben unverändert. Neue Spalte, Migration beim
+  Update.
 - **Importprofil: Hinweis (#587):** Die Seite sagt zuoberst, dass nichts auszufüllen ist, weil der Import das Profil selbst nachführt.
 - **Schulgemeinde: Anschrift und Schulleitungen (#581):** Je Gemeinde lassen sich Empfänger, Strasse, PLZ und Ort für Briefe sowie die
   Funktionsadressen der Schulleitungen erfassen, alles freiwillig. Felder nebeneinander stehen auf gleicher Höhe. «Weitere Angaben»
@@ -275,6 +292,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiter Faktor im Alltag seltener (#590):** Schulpflege, Rekurs, Anhörung, Elternzugänge, Mail-Vorlagen und Signaturen verlangen den Code erst
+  60 Minuten nach der letzten Bestätigung statt nach 10. Erinnern und Frist der Lieferung sowie Name, Telefon, Anschrift, Vereinbarung und
+  Reihenfolge einer Gemeinde brauchen keinen erneuten Code mehr (Erinnern vor der ersten Anmeldung schon, wegen des Passwortlinks). Alles
+  andere bleibt bei 10 Minuten. Auflage 1602.
 - **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
   April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.
@@ -382,6 +403,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Eingaben bleiben bei der erneuten Bestätigung stehen (#584):** Verlangt die Registry beim Speichern nochmals den zweiten Faktor, erscheint
+  ein Fenster über der Seite. Die Eingaben bleiben stehen, danach speichert man nochmals. Das gilt für alle Formulare mit dieser Abfrage, für
+  die Auskunft und für die Rückseite der Klassenlehrperson (neuer Code nach 15 Minuten). Mit EduKSX-Ident läuft die Bestätigung in einem neuen
+  Tab. Wann und wie oft die Abfrage kommt, ändert sich nicht. Auflagen 1600 und 1601.
 - **«Ruht seit» einen Tag zu früh (#503):** Die eigene Seite zu EduKSX-Ident zeigt bei ruhenden Funktionen den Tag in Ortszeit; kurz nach
   Mitternacht stand dort der Vortag.
 - **«Übertrittsdaten löschen» beachtet Verfahren:** Nach der Übernahme in die Schullaufbahn bleiben Kinder mit hängigem Rekurs oder

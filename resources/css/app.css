@@ -37,6 +37,25 @@
         U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/*
+ * Druckblatt der Terminliste (#574), A4 hoch: Ist eines vorhanden, wird nur dieses gedruckt. Hell im dunklen Schema,
+ * Kopfzeile je Seite und ungeteilte Zeilen kommen aus dem Druck-CSS von @eduksx/ui.
+ */
+@page terminliste {
+    size: A4 portrait;
+    margin: 15mm;
+}
+
+@media print {
+    body:has(> [data-print-sheet]) > :not([data-print-sheet]) {
+        display: none !important;
+    }
+
+    [data-print-sheet] {
+        page: terminliste;
+    }
+}
+
 /* Druck: Die Fläche des Stils gehört nicht aufs Papier (#545) */
 @media print {
     :root[data-stil] body {

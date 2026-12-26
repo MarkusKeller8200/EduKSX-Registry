@@ -267,6 +267,10 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Website und Adresse der Einteilungsgesuche **der eigenen Schule** eintragen. Die Angaben erscheinen
    im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Das Logo der Sek Bülach erscheint nur, wenn `REGISTRY_FORM_LOGO` fehlt und der Name genau
    «Sekundarschule Bülach» lautet.
+
+   **Logo der Schule** (in derselben Rubrik, sofort gespeichert): PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel, kein SVG. Es ist
+   öffentlich abrufbar (`/schullogo`), steht im Kopf der gedruckten Terminliste (ohne Logo der Name der Schule) und liegt in der Datenbank, ist
+   also in deren Sicherung (§ 6) enthalten. Es ändert das Übertrittsformular nicht; dafür gilt weiter `REGISTRY_FORM_LOGO`.
 2. **Adressen und Domains:** erlaubte Domains der Schule (Konten, Absender, E-Mail der Schule; in Produktion Pflicht,
    keine Freemail-Domain), Domains der Sek-Lehrpersonen (Mitteilungen zum zweiten Gespräch und zur Anhörung),
    Funktionsadressen der Schulverwaltung und der Schulleitung (Mitteilungen ohne Link). Nur Funktionsadressen.
@@ -280,7 +284,9 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03., und Ferien der Schule). Die Vorgaben
    stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
    dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter
-   «Terminplan».
+   «Terminplan». Dort und auf der Einschulung druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise. Die internen
+   Hinweise je Termin («Terminplan bearbeiten») sehen und drucken («Mit Hinweisen drucken (intern)») nur Konten, die
+   Einschulungen bearbeiten dürfen.
 6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
    die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die
    Server-Einstellung gilt nur als Rückfall. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und

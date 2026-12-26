@@ -6,6 +6,7 @@ use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Mail\AccountConfirmationMail;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
@@ -35,12 +36,17 @@ use Illuminate\Validation\ValidationException;
  * - geschützte Konten: keine Änderung der E-Mail, kein Zurücksetzen von Passwort oder zweitem Faktor – nur per Befehl
  *   registry:konto-anlegen;
  * - E-Mail-Adressen nur aus den erlaubten Domains (Administration › Einstellungen «Erlaubte Domains der Schule», #320; leer = alle);
+ * - eine geänderte E-Mail-Adresse muss die Person bestätigen, vorher ist das Konto zu (#593);
+ * - Adresse nur bei eingerichtetem zweitem Faktor ändern, und diesen danach EMAIL_CHANGE_DAYS Tage nicht zurücksetzen;
  * - nach E-Mail-Änderung und 2FA-Reset: Mail an die bisherige Adresse, alle Sitzungen der Person beenden;
  * - wird die Person gesperrt oder verliert sie users.manage, verfallen ihre offenen Anträge;
  * - Sicherheitsprotokoll nur mit IDs und Rollennamen.
  */
 final class AccountAdministration
 {
+    /** So lange nach einer Adressänderung bleibt der zweite Faktor (#593, Auflage 1643). */
+    public const EMAIL_CHANGE_DAYS = 7;
+
     private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
 
     /** {@see IdentReturn} */
@@ -52,8 +58,12 @@ final class AccountAdministration
     /** {@see IdentReturn::exhausted()} */
     public const NO_REOPENING = 'Dieses Konto wurde nach langer Nichtbenutzung schon ein letztes Mal geöffnet, und die Person hat sich nicht rechtzeitig angemeldet. Von Hand lässt es sich nicht mehr öffnen, ausser einmal nach Prüfung durch zwei Personen, wenn die Verknüpfung fehlte oder die Schule das Konto gesperrt hatte. Sonst bitte unter «Löschen» entscheiden. Die fehlende Anmeldung allein ist kein Grund für die Löschung.';
 
-    /** Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag. */
-    public function create(User $actor, string $name, string $email, string $role): User
+    /**
+     * Neues Konto mit Einladungslink (kein Passwort im Klartext). Administration und sensible Rollen nur über einen Antrag.
+     *
+     * @param  string|null  $initialPassword  direkt anlegen (#593): Startpasswort statt Einladung; aktiv erst nach der Bestätigung der Adresse
+     */
+    public function create(User $actor, string $name, string $email, string $role, #[\SensitiveParameter] ?string $initialPassword = null): User
     {
         if (IdentRoles::leads()) {
             $this->deny('email', self::NOT_HERE);
@@ -65,7 +75,7 @@ final class AccountAdministration
             $this->deny('role', 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.');
         }
         if (! in_array($role, User::STAFF_ROLES, true)) {
-            $this->deny('role', 'Konten der Schulverwaltung einer Primarschulgemeinde entstehen über die Einladung auf der Seite der Einschulung.');
+            $this->deny('role', 'Konten der Schulverwaltung einer Primarschulgemeinde entstehen über die Einladung unter «Schulgemeinde».');
         }
         $email = Str::lower(trim($email));
         $this->denyForeignDomain($email);
@@ -74,12 +84,17 @@ final class AccountAdministration
         $user->forceFill([
             'name' => $name,
             'email' => $email,
-            'password' => self::unusablePassword(),
+            'password' => $initialPassword ?? self::unusablePassword(),
+            'email_unconfirmed_since' => $initialPassword !== null ? now() : null,
             'role' => $role,
             'created_by_id' => $actor->id,
         ])->save();
-        AccountLog::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role]);
-        $this->sendInvitation($user);
+        AccountLog::log('account.created', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'role' => $role] + ($initialPassword !== null ? ['via' => 'direct'] : []));
+        if ($initialPassword !== null) {
+            $this->sendConfirmation($user);
+        } else {
+            $this->sendInvitation($user);
+        }
 
         return $user;
     }
@@ -95,17 +110,7 @@ final class AccountAdministration
      */
     public function primaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email): array
     {
-        $email = Str::lower(trim($email));
-        $this->denyTestMode($actor, null, 'create', $email);
-        if ($municipality->archived_at !== null) {
-            $this->deny('email', 'Die Schulgemeinde ist archiviert.');
-        }
-        if (self::primaryDomain($municipality) === null) {
-            $this->deny('email', 'Bitte zuerst die Domain der Schulgemeinde (keine Freemail-Domain) unter «Vorbereitung und Planung» › Schulgemeinde eintragen.');
-        }
-        if (! self::isAllowedPrimaryEmail($municipality, $email)) {
-            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Schulgemeinde verwenden (Domain der Schulgemeinde, keine private Adresse).');
-        }
+        $email = $this->primaryOfficeEmail($actor, $municipality, $email);
         $existing = User::query()->whereRaw('lower(email) = ?', [$email])->first();
         if ($existing instanceof User) {
             if (! $existing->isPrimaryOffice() || $existing->sending_municipality_id !== $municipality->id) {
@@ -120,6 +125,46 @@ final class AccountAdministration
 
             return [$existing, false];
         }
+
+        return [$this->newPrimaryOffice($actor, $municipality, $name, $email, 'delivery_invitation'), true];
+    }
+
+    /**
+     * Konto der Schulverwaltung einer Primarschulgemeinde direkt anlegen (#593), auch ohne Lieferauftrag: gleiche Regeln
+     * zu Adresse und Admin wie bei der Einladung, aber nie für eine schon bekannte Adresse (Auflage 1642).
+     */
+    public function createPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, #[\SensitiveParameter] string $initialPassword): User
+    {
+        $email = $this->primaryOfficeEmail($actor, $municipality, $email);
+        if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
+            $this->deny('email', 'Für diese E-Mail-Adresse besteht schon ein Konto.');
+        }
+        $user = DB::transaction(fn (): User => $this->newPrimaryOffice($actor, $municipality, $name, $email, 'direct', $initialPassword));
+        $this->sendConfirmation($user);
+
+        return $user;
+    }
+
+    /** Geprüfte Adresse für ein Konto der Gemeinde. */
+    private function primaryOfficeEmail(User $actor, SendingMunicipality $municipality, string $email): string
+    {
+        $email = Str::lower(trim($email));
+        $this->denyTestMode($actor, null, 'create', $email);
+        if ($municipality->archived_at !== null) {
+            $this->deny('email', 'Die Schulgemeinde ist archiviert.');
+        }
+        if (self::primaryDomain($municipality) === null) {
+            $this->deny('email', 'Bitte zuerst die Domain der Schulgemeinde (keine Freemail-Domain) unter «Vorbereitung und Planung» › Schulgemeinde eintragen.');
+        }
+        if (! self::isAllowedPrimaryEmail($municipality, $email)) {
+            $this->deny('email', 'Bitte eine Adresse der Schule bzw. Schulgemeinde verwenden (Domain der Schulgemeinde, keine private Adresse).');
+        }
+
+        return $email;
+    }
+
+    private function newPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, string $via, #[\SensitiveParameter] ?string $initialPassword = null): User
+    {
         if (IdentRoles::leads()) {
             $this->deny('email', self::NOT_HERE);   // MX19: keine Ausnahme für Primar-Konten
         }
@@ -129,7 +174,8 @@ final class AccountAdministration
         $user->forceFill([
             'name' => $name,
             'email' => $email,
-            'password' => self::unusablePassword(),
+            'password' => $initialPassword ?? self::unusablePassword(),
+            'email_unconfirmed_since' => $initialPassword !== null ? now() : null,
             'role' => $role,
             'sending_municipality_id' => $municipality->id,
             'created_by_id' => $actor->id,
@@ -142,10 +188,10 @@ final class AccountAdministration
             'confirmed_by_id' => $actor->id,
         ])->save();
         AccountLog::log('account.created', $user->organization_id, self::actor($actor), [
-            'user_id' => $user->id, 'role' => $role, 'municipality_id' => $municipality->id, 'via' => 'delivery_invitation',
+            'user_id' => $user->id, 'role' => $role, 'municipality_id' => $municipality->id, 'via' => $via,
         ]);
 
-        return [$user, true];
+        return $user;
     }
 
     /** Freemail-Domains: nie Funktionsadresse einer Gemeinde und nie Adresse einer Primar-Verwaltung (Auflagen 170, 253). */
@@ -197,9 +243,34 @@ final class AccountAdministration
         if ($target->last_login_on !== null) {
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
         }
-        $target->forceFill(['password' => self::unusablePassword()])->save();
+        // ersetzt ein Startpasswort: Der Link belegt die Adresse ebenso
+        $target->forceFill(['password' => self::unusablePassword(), 'email_unconfirmed_since' => null])->save();
         AccountLog::log('password.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'via' => 'invitation']);
         $this->sendInvitation($target);
+    }
+
+    /** Link zum Bestätigen der Adresse erneut senden (#593), auch nach dem Entsperren; ein Startpasswort bleibt. */
+    public function resendConfirmation(User $actor, User $target): void
+    {
+        $this->denyTestMode($actor, $target, 'invitation');
+        $this->denySelf($actor, $target);
+        $this->denyProtected($target, 'Bei diesem Konto sendet die Administration keinen Link.');
+        if (! $target->isUnconfirmed()) {
+            $this->deny('invitation', 'Die E-Mail-Adresse dieses Kontos ist schon bestätigt.');
+        }
+        if (! $target->isActive()) {
+            $this->deny('invitation', 'Das Konto ist gesperrt.');
+        }
+        AccountLog::log('account.confirmation_sent', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        $this->sendConfirmation($target);
+    }
+
+    /** Vor einer Einladung mit Passwort-Link: Das Startpasswort gilt nicht mehr, der Link belegt die Adresse (#593). */
+    public static function replaceInitialPassword(User $user): void
+    {
+        if ($user->isUnconfirmed() && $user->last_login_on === null) {
+            $user->forceFill(['password' => self::unusablePassword(), 'email_unconfirmed_since' => null])->save();
+        }
     }
 
     /** Name und E-Mail. E-Mail nicht bei geschützten Konten und nicht beim eigenen Konto. */
@@ -224,15 +295,43 @@ final class AccountAdministration
             }
         }
         // das Speichern löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
-        DB::transaction(function () use ($actor, $target, $name, $email, $previous): void {
-            $target->forceFill(['name' => $name, 'email' => $email])->save();
+        // Die neue Adresse muss bestätigt werden (#593, Auflage 1643): Bis dahin ist das Konto zu und das bisherige Passwort ungültig.
+        // Ein Startpasswort bleibt, sein Konto ist ohnehin noch nicht bestätigt; eine offene Einladung geht neu an die neue Adresse
+        [$initial, $notice] = DB::transaction(function () use ($actor, $target, $name, $email, $previous): array {
+            // gesperrt neu lesen: Die Person kann gleichzeitig bestätigen
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            if ($target->email !== $previous) {
+                $this->deny('email', 'Die E-Mail-Adresse hat sich inzwischen geändert. Bitte die Seite neu laden.');
+            }
+            $used = $target->last_login_on !== null;
+            $initial = $target->isUnconfirmed() && ! $used;
+            if ($email !== $previous && $used && ! $target->hasTwoFactor()) {
+                // sonst genügte der Link an die neue Adresse für das ganze Konto (Auflage 1643)
+                $this->deny('email', 'Die Person hat keinen zweiten Faktor eingerichtet. Sie meldet sich zuerst mit der bisherigen Adresse an und richtet ihn ein.');
+            }
+            // sonst hat niemand die alte Adresse bestätigt (z. B. Tippfehler): keine Mitteilung dorthin (Auflage 1647)
+            $notice = $target->noticeEmail();
+            $target->forceFill(['name' => $name, 'email' => $email] + ($email === $previous || $initial ? [] : [
+                'password' => self::unusablePassword(),
+                'email_unconfirmed_since' => $used ? now() : null,
+                'confirmed_email' => $used ? $notice : null,
+                'email_changed_at' => $used ? now() : null,
+            ]))->save();
             if ($email !== $previous) {
                 $this->endSessions($target);
                 AccountLog::log('account.email_changed', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
             }
+
+            return [$initial, $notice];
         });
-        if ($email !== $previous) {
-            Mail::to($previous)->queue(new AccountNoticeMail('email_changed', $target->name));
+        if ($email === $previous) {
+            return;
+        }
+        if ($target->isActive() && ! PrimaryStaff::isPending($target)) {
+            $target->last_login_on === null && ! $initial ? $this->sendInvitation($target) : $this->sendConfirmation($target);
+        }
+        if ($notice !== null) {
+            Mail::to($notice)->queue(new AccountNoticeMail('email_changed', $target->name));
         }
     }
 
@@ -251,9 +350,12 @@ final class AccountAdministration
         if (in_array($role, User::ESCALATING_ROLES, true)) {
             $this->deny('role', 'Diese Rolle wird über einen Antrag mit zweiter Bestätigung vergeben.');
         }
+        if ($target->isUnconfirmed()) {
+            $this->deny('role', RoleRequests::UNCONFIRMED);
+        }
         // Primar-Verwaltung (#111, Auflage 253): weder hin noch weg – an eine Gemeinde gebunden, nur über die Einladung
         if (in_array($role, User::PRIMARY_OFFICE_ROLES, true) || $target->isPrimaryOffice()) {
-            $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung auf der Seite der Einschulung.');
+            $this->deny('role', 'Die Rolle der Schulverwaltung einer Primarschulgemeinde ändert sich nicht; das Konto entsteht über die Einladung unter «Schulgemeinde».');
         }
         // Super-Testperson (Auflage 412): Rolle fest, weder hin noch weg; zurücksetzen nur über den Testmodus
         if ($role === User::TEST_ALL || $target->role === User::TEST_ALL) {
@@ -319,7 +421,7 @@ final class AccountAdministration
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
         AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($previous !== null ? ['previous_lock_reason' => $previous] : []));
-        Mail::to($target->email)->queue(new AccountNoticeMail('disabled', $target->name));
+        self::notify($target, new AccountNoticeMail('disabled', $target->name));
     }
 
     /** @param  bool  $lastConfirmed  Die Kontoverwaltung hat bestätigt, dass es das letzte Öffnen von Hand ist (#481, 1472) */
@@ -368,6 +470,13 @@ final class AccountAdministration
         $due = $reopening['due'] ?? null;
         $last = $reopening['last'] ?? false;
         AccountLog::log('account.enabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($due !== null ? ['login_due_on' => $due->toDateString(), 'reopening' => $target->ident_reopened_count] : []) + ($last ? ['last_reopening' => true] : []));
+        if ($target->isUnconfirmed()) {
+            // «Sie können sich wieder anmelden» stimmt noch nicht: zuerst die Adresse bestätigen (#593)
+            AccountLog::log('account.confirmation_sent', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+            $this->sendConfirmation($target);
+
+            return;
+        }
         Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail($target->ident_reviewed_reopening ? 'ident_reopened_reviewed' : ($last ? 'ident_reopened_last' : 'ident_reopened'), $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
     }
 
@@ -380,6 +489,12 @@ final class AccountAdministration
         $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
         // löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
         DB::transaction(function () use ($actor, $target): void {
+            // gesperrt neu lesen: Dieselbe Person kann gleichzeitig die Adresse ändern
+            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
+            // Neue Adresse und neuer zweiter Faktor zusammen ergäben das ganze Konto (#593, Auflage 1643)
+            if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
+                $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
+            }
             $target->forceFill([
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,
@@ -443,6 +558,27 @@ final class AccountAdministration
     public static function actor(User $user): Actor
     {
         return new Actor('user', $user->id);
+    }
+
+    /** Mitteilung an die Person, nie an eine Adresse, die niemand bestätigt hat (#593, Auflage 1647). */
+    public static function notify(User $user, AccountNoticeMail $mail): void
+    {
+        $address = $user->noticeEmail();
+        if ($address !== null) {
+            Mail::to($address)->queue($mail);
+        }
+    }
+
+    private function sendConfirmation(User $user): void
+    {
+        if ($user->last_login_on !== null) {
+            // Adresse geändert: ohne Startpasswort, der Link setzt das neue Passwort
+            Mail::to($user->email)->queue(new AccountConfirmationMail($user->name, self::passwordLink($user), self::linkValidUntil(), changed: true));
+
+            return;
+        }
+        $link = URL::temporarySignedRoute('account.confirm', now()->addHours(self::invitationHours()), ['user' => $user->id, 'v' => self::passwordVersion($user)]);
+        Mail::to($user->email)->queue(new AccountConfirmationMail($user->name, $link, self::linkValidUntil()));
     }
 
     private function sendInvitation(User $user): void

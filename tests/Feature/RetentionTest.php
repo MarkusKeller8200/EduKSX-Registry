@@ -16,6 +16,8 @@ use App\Models\ProvisionalPlacement;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
 use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\SendingSchoolHead;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
@@ -777,5 +779,30 @@ final class RetentionTest extends TestCase
         $commands = collect(app(Schedule::class)->events())->map(fn (Event $e): string => (string) $e->command.' '.(string) $e->description);
         $this->assertTrue($commands->contains(fn (string $c): bool => str_contains($c, 'registry:loeschfristen') || str_contains($c, 'registry-retention')));
         $this->assertTrue($commands->contains(fn (string $c): bool => str_contains($c, 'queue:prune-failed --hours=720')));
+    }
+
+    /** Schulleitungen der Primar (#596, Auflage 1595): Stichtag + 3 Monate, Historie 30 Tage nach der Löschung. */
+    public function test_schulleitungen_der_primar_drei_monate_nach_dem_stichtag(): void
+    {
+        $this->at('2027-05-01 08:00:00');
+        $head = SendingSchoolHead::query()->create([
+            'transition_round_id' => $this->round->id, 'sending_school_id' => SendingSchool::factory()->create()->id,
+            'given_name' => 'Testleitung', 'family_name' => 'Muster', 'email' => 't.muster@schule.example',
+        ]);
+        $history = fn (): bool => DB::table('data_changes')->where('subject_type', 'sending_school_heads')->where('subject_id', $head->id)->exists();
+
+        $this->at('2027-10-31 23:59:59');
+        $this->run_();
+        $this->assertTrue(SendingSchoolHead::query()->whereKey($head->id)->exists());
+
+        $this->at('2027-11-01 00:00:00');
+        $this->run_();
+        $this->assertFalse(SendingSchoolHead::query()->whereKey($head->id)->exists());
+        $this->assertSame(1, $this->event('school_heads')['deleted']);
+        $this->assertTrue($history());
+
+        $this->at('2027-12-01 00:00:01');
+        $this->run_();
+        $this->assertFalse($history());
     }
 }

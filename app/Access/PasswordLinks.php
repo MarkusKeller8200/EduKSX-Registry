@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Hash;
 final class PasswordLinks
 {
     /** Diese Schritte senden einen Link. */
-    private const ISSUED = ['account.created', 'password.reset', 'primary_staff.confirmed', 'primary_staff.password_reset'];
+    private const ISSUED = ['account.created', 'account.confirmation_sent', 'password.reset', 'primary_staff.confirmed', 'primary_staff.password_reset'];
 
     /** Diese Schritte senden einen Link nur mit der Angabe `password_link` (Konten ohne bisherige Anmeldung). */
     private const ISSUED_IF_MARKED = ['delivery.invited', 'delivery.reminded'];
@@ -51,6 +51,11 @@ final class PasswordLinks
             }
         }
 
+        // Startpasswörter (#593) unabhängig vom Alter: Die anlegende Person kennt sie, und ein Link lässt sich erneut senden
+        foreach (DB::table('users')->whereNotNull('email_unconfirmed_since')->pluck('id') as $id) {
+            $open[$id] = true;
+        }
+
         return array_map(strval(...), array_keys($open));
     }
 
@@ -65,8 +70,11 @@ final class PasswordLinks
             if (! $hashes->has($id)) {
                 continue;
             }
-            $count += DB::table('users')->where('id', $id)->where('password', $hashes->get($id))
-                ->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
+            $unchanged = fn () => DB::table('users')->where('id', $id)->where('password', $hashes->get($id));
+            // Ohne gültiges Startpasswort hilft die Bestätigung nicht mehr: Das Konto braucht eine Einladung (#593)
+            $count += $unchanged()->whereNull('last_login_on')
+                ->update(['password' => Hash::make(AccountAdministration::unusablePassword()), 'email_unconfirmed_since' => null])
+                ?: $unchanged()->update(['password' => Hash::make(AccountAdministration::unusablePassword())]);
         }
 
         return $count;

@@ -134,7 +134,7 @@ final class EscolaImportFileTest extends TestCase
         $this->get($this->url('escola'))->assertOk();
         RestoreHold::hold();
         $this->get($this->url('escola'))->assertStatus(409);
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
+        $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
     }
 
     public function test_spaltenzahl_der_beiden_formate(): void
@@ -158,10 +158,10 @@ final class EscolaImportFileTest extends TestCase
             $this->signIn($role);
             $this->get($this->url('escola'))->assertForbidden();
             $this->get($this->url('cmi'))->assertForbidden();
-            $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
+            $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertForbidden();
         }
         $this->signIn('admin');
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true]));
+        $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => true]));
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/anders-import.csv')->assertNotFound();
         // alter Schlüssel der CMI-Vorlage gibt es nicht mehr
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/vorlage-import.csv')->assertNotFound();
@@ -181,7 +181,7 @@ final class EscolaImportFileTest extends TestCase
         $this->signIn('admin');
         $this->get($this->url('escola'))->assertForbidden();
         $this->get($this->url('cmi'))->assertForbidden();
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
+        $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', null));
     }
 
     /** Neues Rollenmodell (#322, Auflage 1354): jede Datei steht im Protokoll, ohne Protokoll gibt es keine. */
@@ -213,7 +213,7 @@ final class EscolaImportFileTest extends TestCase
     {
         $this->round->forceFill(['placement_completed_at' => null])->save();
         $this->signIn('admin');
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => false]));
+        $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('escola_file', ['available' => false]));
         $this->get($this->url('escola'))->assertStatus(409);
     }
 

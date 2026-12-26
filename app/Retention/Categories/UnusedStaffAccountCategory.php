@@ -20,7 +20,6 @@ use EduKSX\Core\Federation\Federation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -67,7 +66,7 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
                         + (IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : []))->save();
                     app(AccountAdministration::class)->endSessions($user);
                     AccountLog::log('account.disabled', $user->organization_id, null, ['user_id' => $user->id, 'via' => 'retention', 'lock_reason' => IdentReturn::UNUSED]);
-                    Mail::to($user->email)->queue((new AccountNoticeMail($viaIdent ? 'ident_unused_disabled' : 'unused_disabled', $user->name))->afterCommit());
+                    AccountAdministration::notify($user, (new AccountNoticeMail($viaIdent ? 'ident_unused_disabled' : 'unused_disabled', $user->name))->afterCommit());
 
                     return true;
                 });

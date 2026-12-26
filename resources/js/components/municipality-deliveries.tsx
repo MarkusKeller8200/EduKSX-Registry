@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
     AlertDialog,
     Button,
@@ -27,7 +27,6 @@ export type DeliveryMunicipality = {
     /** Kinder ohne Klasse (#159 Teil B) */
     unassigned_count: number;
     archived: boolean;
-    invite_domain: string | null;
     delivery: {
         id: string;
         due_on: string;
@@ -75,9 +74,8 @@ function status(m: DeliveryMunicipality): string {
 }
 
 /**
- * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110): Stand je Gemeinde als Text, Klassen
- * und Kinder; mit Recht «erinnern» und «Frist ändern». «Einladen» führt seit #157 zu «Vorbereitung und Planung» ›
- * Schulverwaltungen (Text aus der Vorlage, vor dem Versand bearbeitbar).
+ * Listen der Primarschulgemeinden (#111, Schritte 2 und 3 des Assistenten #110), auf «Schulgemeinde» (#572): Stand je
+ * Gemeinde als Text, Klassen und Kinder; mit Recht «erinnern» und «Frist ändern». Eingeladen wird in der Tabelle darüber.
  */
 export default function MunicipalityDeliveries({
     municipalities,
@@ -96,6 +94,11 @@ export default function MunicipalityDeliveries({
         (m) => !m.archived || m.delivery !== null || m.students_count > 0,
     );
 
+    // Spalte «Aktionen» nur, wenn es etwas zu erinnern oder zu verschieben gibt
+    const actions =
+        canInvite &&
+        visible.some((m) => m.delivery !== null && !m.delivery.ended);
+
     return (
         <section
             aria-labelledby="listen-gemeinden"
@@ -113,14 +116,14 @@ export default function MunicipalityDeliveries({
                         <TableHead>Frist</TableHead>
                         <TableHead numeric>Klassen</TableHead>
                         <TableHead numeric>Kinder</TableHead>
-                        {canInvite ? <TableHead>Aktionen</TableHead> : null}
+                        {actions ? <TableHead>Aktionen</TableHead> : null}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {visible.length === 0 ? (
-                        <TableEmpty colSpan={canInvite ? 6 : 5}>
+                        <TableEmpty colSpan={actions ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
-                            Schulgemeinden unter «Vorbereitung und Planung».
+                            Schulgemeinden mit «Neue Schulgemeinde».
                         </TableEmpty>
                     ) : (
                         visible.map((m) => (
@@ -149,21 +152,9 @@ export default function MunicipalityDeliveries({
                                         </span>
                                     ) : null}
                                 </TableCell>
-                                {canInvite ? (
+                                {actions ? (
                                     <TableCell>
                                         <div className="flex flex-wrap gap-2">
-                                            {/* Einladen seit #157 unter «Vorbereitung und Planung» › Schulverwaltungen */}
-                                            {m.archived ? null : (
-                                                <Link
-                                                    href={`/verwaltung/schulen#gemeinde-${m.id}`}
-                                                    aria-label={`Schulverwaltung von ${m.name} einladen`}
-                                                    className="inline-flex items-center text-sm underline underline-offset-4"
-                                                >
-                                                    {m.delivery === null
-                                                        ? 'Einladen …'
-                                                        : 'Erneut einladen …'}
-                                                </Link>
-                                            )}
                                             {m.delivery !== null &&
                                             !m.delivery.ended &&
                                             m.delivery.delivered_on === null ? (

@@ -21,7 +21,7 @@ final class HistoryRetention
      * einer gelöschten Person sowie einzeln gelöschte Ereignisse und Massnahmen, Auflage 971).
      */
     public const TABLES = [
-        'transition_rounds', 'transition_classes', 'transition_class_teachers', 'transition_teachers', 'transition_students',
+        'transition_rounds', 'transition_classes', 'transition_class_teachers', 'transition_teachers', 'sending_school_heads', 'transition_students',
         'transition_student_details', 'transition_guardians', 'transition_forms', 'transition_measures',
         'transition_municipality_reviews', 'municipality_deliveries', 'placement_decisions', 'placement_wishes',
         'second_talk_plans', 'second_talk_requests', 'conversation_appointments', 'conversation_slots',

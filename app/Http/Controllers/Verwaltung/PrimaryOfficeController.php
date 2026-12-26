@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
+use App\Access\Ident\IdentRoles;
 use App\Access\PrimaryStaff;
 use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
@@ -13,15 +14,18 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Transition\CurrentRound;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\MunicipalityCounts;
+use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * «Vorbereitung und Planung» › Schulgemeinde (#157, #158): je Primarschulgemeinde Name, Domain, Funktionsadresse
+ * Übertritt › Schulgemeinde (#157, #158): je Primarschulgemeinde Name, Domain, Funktionsadresse
  * und Telefon, dazu die Konten der
  * Schulverwaltung (Rolle primary_office) und «offen», solange keine Person ein aktives Konto hat oder eingeladen ist.
  * Eingeladen wird über die bestehende Einladung aus P2 (#111) für die neueste offene Einschulung (#510), mit
@@ -30,13 +34,13 @@ use Inertia\Response;
  * Datensparsam: je Konto nur Name, Stand und Admin, keine E-Mail-Adresse, kein Datum der letzten Anmeldung; nur bei
  * «wartet auf Bestätigung» E-Mail und Funktion, um die Identität zu prüfen (#159, Auflage 430). Recht
  * organizations.write an der Route (admin, Schulverwaltung Sek); Einladen, Bestätigen, Ablehnen und Admin setzen
- * zusätzlich mit primary_offices.invite und frischem zweitem Faktor.
+ * zusätzlich mit primary_offices.invite und frischem zweitem Faktor. Darunter der Stand der Listen je Gemeinde (#572).
  */
 class PrimaryOfficeController extends Controller
 {
     public function __construct(private readonly PrimaryStaff $staff) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $round = TransitionRound::query()->accessible()
             ->orderByDesc('school_year_start')->first();
@@ -46,7 +50,7 @@ class PrimaryOfficeController extends Controller
         // eine Abfrage für alle Konten, nur die nötigen Spalten
         $accounts = AccountRights::primaryOffices()->whereNotNull('sending_municipality_id')
             ->with('primaryProfile')
-            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on'])
+            ->orderBy('name')->get(['id', 'organization_id', 'name', 'email', 'role', 'role_changed_at', 'is_test_persona', 'created_at', 'sending_municipality_id', 'disabled_at', 'last_login_on', 'email_unconfirmed_since'])
             ->groupBy('sending_municipality_id');
 
         // aktive zuerst (Reihenfolge, Name), archivierte am Schluss
@@ -83,7 +87,7 @@ class PrimaryOfficeController extends Controller
                     'invite_domain' => AccountAdministration::primaryDomain($municipality),
                     'accounts' => $list,
                     'open' => $municipality->archived_at === null
-                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending'], true)),
+                        && collect($list)->every(fn (array $account): bool => in_array($account['status'], ['disabled', 'pending', 'unconfirmed'], true)),
                     // Einladung macht die Person zum Admin, solange die Gemeinde keinen aktiven Admin hat (#159)
                     'will_be_admin' => ! RoleModel::active() && ! collect($list)->contains(fn (array $account): bool => $account['admin'] && in_array($account['status'], ['active', 'invited'], true)),
                     'invited_on' => $delivery instanceof MunicipalityDelivery && $delivery->ended_at === null ? $delivery->invited_at->toDateString() : null,
@@ -94,6 +98,8 @@ class PrimaryOfficeController extends Controller
 
         return Inertia::render('verwaltung/schulen/index', [
             'assignmentsOnly' => RoleModel::active(),
+            // EduKSX-Ident führt die Schule: keine neuen Konten hier (#432)
+            'accountsFromIdent' => IdentRoles::leads(),
             'round' => $round instanceof TransitionRound ? [
                 'id' => $round->id,
                 'name' => $round->name,
@@ -106,7 +112,88 @@ class PrimaryOfficeController extends Controller
                 'signatur' => MailTemplates::secondarySignature(),
             ],
             'limits' => ['subject' => InvitationText::MAX_SUBJECT, 'text' => InvitationText::MAX_TEXT],
+            // Listen der Primarschulgemeinden (#111, #572): wie früher auf der Einschulung nur mit «Einschulungen lesen»
+            'lists' => $request->user()?->can('transition_rounds.read') === true ? $this->lists($request, $round) : null,
         ]);
+    }
+
+    /**
+     * Stand je Gemeinde: gewählte Einschulung, sonst die eröffnete mit Zugang, sonst die aktuelle.
+     *
+     * @return array<string, mixed>
+     */
+    private function lists(Request $request, ?TransitionRound $accessible): array
+    {
+        $rounds = TransitionRound::query()->orderByDesc('school_year_start')->get();
+        $selected = $request->query('einschulung');
+        $round = is_string($selected) ? $rounds->firstWhere('id', $selected) : null;
+        $round ??= $accessible ?? CurrentRound::find();
+        $result = [
+            'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all(),
+            'round' => null,
+            'accessible' => false,
+            'municipalities' => [],
+        ];
+        if ($round === null) {
+            return $result;
+        }
+        // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
+        ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round);
+        // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
+        $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
+            ->keyBy('sending_municipality_id');
+
+        return [
+            'round' => ['id' => $round->id, 'name' => $round->name],
+            'accessible' => $round->isAccessible(),
+            'municipalities' => SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $unassigned, $deliveries): array {
+                $delivery = $deliveries->get($municipality->id);
+
+                return [
+                    'id' => $municipality->id,
+                    'name' => $municipality->name,
+                    'classes_count' => $classes[$municipality->id] ?? 0,
+                    'students_count' => $students[$municipality->id] ?? 0,
+                    'unassigned_count' => $unassigned[$municipality->id] ?? 0,
+                    'archived' => $municipality->archived_at !== null,
+                    'delivery' => $delivery instanceof MunicipalityDelivery ? [
+                        'id' => $delivery->id,
+                        'due_on' => $delivery->due_on->toDateString(),
+                        'invited_on' => $delivery->invited_at->toDateString(),
+                        'invited_name' => $delivery->invitedUser?->name,
+                        'last_reminded_on' => $delivery->last_reminded_at?->toDateString(),
+                        'delivered_on' => $delivery->delivered_at?->toDateString(),
+                        'completed_on' => $delivery->completed_at?->toDateString(),
+                        'overdue' => $delivery->isOverdue(),
+                        'completed_automatically' => $delivery->completed_automatically,
+                        'expired' => $delivery->isExpired(),
+                        'ended' => $delivery->ended_at !== null,
+                    ] : null,
+                ];
+            })->values()->all(),
+        ] + $result;
+    }
+
+    /** Konto direkt anlegen (#593), auch ohne eröffnete Einschulung; aktiv erst nach der Bestätigung der Adresse. */
+    public function store(Request $request, string $municipality, AccountAdministration $accounts): RedirectResponse
+    {
+        $target = SendingMunicipality::query()->findOrFail($municipality);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'string', 'email', 'max:254'],
+            'initial_password' => ['required', 'string', PasswordRules::rule(true)],
+        ], ['initial_password.required' => 'Bitte ein Startpasswort eingeben oder erzeugen.']);
+        $accounts->createPrimaryOffice($this->actor($request), $target, (string) $data['name'], (string) $data['email'], (string) $data['initial_password']);
+
+        return back()->with('status', 'Konto angelegt. Die Person erhält eine E-Mail und bestätigt damit ihre Adresse; bitte das Startpasswort separat übergeben.');
+    }
+
+    /** Bestätigung der Adresse erneut senden (#593). */
+    public function confirmation(Request $request, string $user, AccountAdministration $accounts): RedirectResponse
+    {
+        $accounts->resendConfirmation($this->actor($request), $this->account($user));
+
+        return back()->with('status', 'Bestätigung erneut gesendet.');
     }
 
     /** Wartende Person bestätigen (#159 Teil A): Konto entsperren, Einladung mit Passwort-Link. */

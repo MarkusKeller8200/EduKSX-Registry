@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\AccountConfirmationController;
 use App\Http\Controllers\Auth\IdentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
@@ -75,6 +76,8 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
+use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
@@ -84,6 +87,7 @@ use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\PrimaryOfficeController;
 use App\Http\Controllers\Verwaltung\RoundDataDeletionController;
+use App\Http\Controllers\Verwaltung\RoundExportController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\ScheduleController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
@@ -201,6 +205,9 @@ if (config('eduksx.auth.local')) {
     Route::middleware([TransitionHeaders::class, 'throttle:10,1', 'no-demo'])->group(function (): void {
         Route::get('/anmelden/passwort/{user}', [PasswordSetupController::class, 'show'])->whereUuid('user')->name('password.setup');
         Route::post('/anmelden/passwort/{user}', [PasswordSetupController::class, 'store'])->whereUuid('user')->name('password.setup.store');
+        // direkt angelegtes Konto (#593): Adresse bestätigen und eigenes Passwort setzen
+        Route::get('/anmelden/bestaetigen/{user}', [AccountConfirmationController::class, 'show'])->whereUuid('user')->name('account.confirm');
+        Route::post('/anmelden/bestaetigen/{user}', [AccountConfirmationController::class, 'store'])->whereUuid('user')->name('account.confirm.store');
     });
 }
 
@@ -346,6 +353,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::get('/terminplan', ScheduleController::class)->middleware('can:transition_rounds.read')->name('terminplan');
 
+        // Übertritt › Abschluss und Export (#572): Exporte einer Einschulung, ohne Angabe die aktuelle
+        Route::get('/abschluss', RoundExportController::class)
+            ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive'])->name('abschluss');
+
         // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
         Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');
 
@@ -420,12 +431,33 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
                 ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
+            // Schulhäuser und 6. Klassen von Hand (#596, AD48): keine Kontoänderung, darum ohne frischen zweiten Faktor
+            Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'school', 'class'])->name('klassen.')->group(function (): void {
+                Route::post('/schulhaeuser', [MunicipalityClassesController::class, 'storeSchool'])->name('school.store');
+                Route::put('/schulhaeuser/{school}', [MunicipalityClassesController::class, 'updateSchool'])->name('school.update');
+                Route::delete('/schulhaeuser/{school}', [MunicipalityClassesController::class, 'destroySchool'])->name('school.destroy');
+                Route::post('/einschulungen/{round}/klassen', [MunicipalityClassesController::class, 'storeClass'])->name('store');
+                Route::put('/klassen/{class}', [MunicipalityClassesController::class, 'updateClass'])->name('update');
+                Route::delete('/klassen/{class}', [MunicipalityClassesController::class, 'destroyClass'])->name('destroy');
+            });
+            // Klassenlehrpersonen und Schulleitungen (#596, Auflagen 1595, 1596): zusätzlich invitations.write
+            Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'teacher', 'head'])->middleware('can:invitations.write')->name('personen.')->group(function (): void {
+                Route::post('/einschulungen/{round}/lehrpersonen', [MunicipalityPeopleController::class, 'storeTeacher'])->name('teacher.store');
+                Route::put('/lehrpersonen/{teacher}', [MunicipalityPeopleController::class, 'updateTeacher'])->name('teacher.update');
+                Route::delete('/lehrpersonen/{teacher}', [MunicipalityPeopleController::class, 'destroyTeacher'])->name('teacher.destroy');
+                Route::post('/einschulungen/{round}/schulleitungen', [MunicipalityPeopleController::class, 'storeHead'])->name('head.store');
+                Route::put('/schulleitungen/{head}', [MunicipalityPeopleController::class, 'updateHead'])->name('head.update');
+                Route::delete('/schulleitungen/{head}', [MunicipalityPeopleController::class, 'destroyHead'])->name('head.destroy');
+            });
             // Personen der Primar-Verwaltung (#159 Teil A): bestätigen, ablehnen, Admin – Kontoänderung (Auflage 432)
             Route::middleware(['can:primary_offices.invite', 'two-factor.fresh', 'throttle:20,1'])->prefix('konten/{user}')->whereUuid('user')->name('konten.')->group(function (): void {
                 Route::post('/bestaetigen', [PrimaryOfficeController::class, 'confirm'])->name('confirm');
                 Route::post('/ablehnen', [PrimaryOfficeController::class, 'reject'])->name('reject');
+                Route::post('/bestaetigung', [PrimaryOfficeController::class, 'confirmation'])->name('confirmation');
                 Route::put('/admin', [PrimaryOfficeController::class, 'admin'])->name('admin');
             });
+            // Konto direkt anlegen (#593): Kontoänderung wie die Einladung (AD8)
+            Route::post('/{municipality}/konten', [PrimaryOfficeController::class, 'store'])->whereUuid('municipality')->middleware(['can:primary_offices.invite', 'two-factor.fresh', 'throttle:20,1'])->name('konten.store');
             // Ändern: frischer zweiter Faktor nur für Domains, E-Mail-Adressen, Plattform-ID und Archivieren, geprüft im Controller (#590)
             Route::put('/{municipality}', [OrganizationController::class, 'update'])->whereUuid('municipality')->name('update');
             // Domain bestimmt, wer ein Konto erhält; Archivieren sperrt Konten: frischer zweiter Faktor (Auflage 423)
@@ -766,6 +798,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
                 Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
+                Route::post('/{user}/bestaetigung', [UserController::class, 'confirmation'])->name('confirmation');
                 // Verknüpfung mit EduKSX-Ident lösen und eine neue freigeben (#442)
                 Route::post('/{user}/ident-loesen', [IdentLinkController::class, 'unlink'])->name('ident.unlink');
                 Route::post('/{user}/ident-freigeben', [IdentLinkController::class, 'release'])->name('ident.release');

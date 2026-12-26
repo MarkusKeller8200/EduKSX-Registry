@@ -16,6 +16,8 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Import\ImportFields;
+use App\Transition\Manual\MunicipalityClasses;
+use App\Transition\Manual\MunicipalityPeople;
 use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -50,8 +52,11 @@ class OrganizationController extends Controller
         return redirect()->route('verwaltung.schulen.show', $municipality)->with('status', 'Schulgemeinde angelegt.');
     }
 
-    public function show(SendingMunicipality $municipality): Response
+    public function show(Request $request, SendingMunicipality $municipality, MunicipalityClasses $classes, MunicipalityPeople $people): Response
     {
+        $overview = $classes->overview($municipality);
+        $actor = $request->user();
+
         return Inertia::render('verwaltung/schulen/show', [
             'municipality' => [
                 'id' => $municipality->id,
@@ -83,6 +88,11 @@ class OrganizationController extends Controller
                 'sent_at' => $municipality->agreement_sent_at?->toIso8601String(),
                 'can_edit_template' => AccountRights::granted(request()->user(), 'settings.write'),
             ],
+            // Schulhäuser und 6. Klassen (#596, AD48): ohne Kinder (Auflage 1592)
+            'school_classes' => $overview,
+            // Lehrpersonen und Schulleitungen nur mit invitations.write (Auflagen 1595, 1596), sonst null
+            'people' => $actor instanceof User && AccountRights::granted($actor, 'invitations.write')
+                ? (object) $people->overview($municipality, array_column($overview['rounds'], 'id')) : null,
         ]);
     }
 

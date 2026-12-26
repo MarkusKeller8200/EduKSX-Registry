@@ -116,14 +116,14 @@ zweiter Faktor) markieren auf der Seite des Kindes, dass es nicht in die Sek Bü
 endgültig K2–K4 samt signierten Dokumenten und bricht laufende Unterschriften bei Deepsign ab; Dateien im
 Escola-Dossier stehen danach unter `/verwaltung/escola` in der Liste «Escola-Entfernung offen».
 
-ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter «ZE2-Gespräche» einer Einschulung planen Administration und
+ZE2-Gespräche und Einteilungswünsche (#114, #115): Unter Zuteilung › «Zuteilungsentscheid 2» planen Administration und
 Schulleitung (Recht `second_talks.write` und «Zuteilung lesen») das zweite Übertrittsgespräch mit einer Lehrperson der
 Sekundarschule und senden die Mitteilung ohne Link an sie und die Klassenlehrpersonen; Adressen nur aus den Domains
 der Sek-Lehrpersonen (Einstellungen) bzw. der Gemeinde (Übertritt › Schulgemeinde, #320); Versand und Fehlversand stehen im Mail-Protokoll der Administration. Der Termin ist
 freiwillig: Ohne Termin nennt die Mitteilung das Gespräch «vorgesehen» mit dem Kontakt der jeweils anderen Lehrperson,
 und die Klassenlehrperson trägt Datum, Zeit und Ort danach auf der Seite des Kindes ein (#215). Die Lehrpersonen zur
 Auswahl melden Schulleitung und Administration (Recht `second_talk_teachers.write`) je Einschulung unter Zuteilung ›
-«Lehrpersonen für Zweitgespräche» (#216). Unter «Rekurse und Wünsche» erfassen Administration, Schulleitung und Sekretariat
+«Lehrpersonen für Zweitgespräche» (#216). Unter Zuteilung › «Zuteilungswünsche» erfassen Administration, Schulleitung und Sekretariat
 (Recht `placement_wishes.write`) die Zuteilungswünsche der Eltern als Auswahl (Schulhaus, mit Kind, nicht mit Kind, bei
 Lehrperson, #204); die Klassenlehrperson erfasst sie im Schritt «Gespräch» für Kinder der eigenen Klasse. «Nicht mit
 Kind», Ergebnis, Grund und Fälle der Schulpflege nur mit «Zuteilung lesen».

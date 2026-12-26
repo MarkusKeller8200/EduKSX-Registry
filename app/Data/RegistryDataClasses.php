@@ -36,6 +36,9 @@ final class RegistryDataClasses
                 'two_factor_last_step' => self::I,
                 'last_login_on' => self::I,
                 'disabled_at' => self::I,
+                'email_unconfirmed_since' => self::I,
+                'confirmed_email' => self::P,
+                'email_changed_at' => self::I,
                 'created_by_id' => self::I,
                 'role_changed_at' => self::I,
                 // Zusatzrolle «Auskunft» (#23, Auflage 949): nur Zeitpunkt der Zuweisung
@@ -294,7 +297,20 @@ final class RegistryDataClasses
                 'sending_municipality_id' => self::I,
                 'name' => self::I,
                 'name_key' => self::I,
+                // Anschrift (#596): ohne Personennamen (Hinweis am Feld, Auflage 1590)
+                'postal_street' => self::I,
+                'postal_locality' => self::I,
                 'platform_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
+            'sending_school_heads' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_school_id' => self::I,
+                'given_name' => self::P,
+                'family_name' => self::P,
+                'email' => self::P,
+                'email_normalized' => self::P,
                 'lock_version' => self::I,
             ],
             'transition_teachers' => $standard + [

@@ -22,6 +22,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -95,13 +96,18 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->where('organization_id', Organization::id())],
             'role' => ['required', Rule::in(array_diff(User::STAFF_ROLES, User::ESCALATING_ROLES))],
+            'direct' => ['sometimes', 'boolean'],
+            'initial_password' => ['exclude_unless:direct,true', 'required', 'string', PasswordRules::rule(true)],
         ], [
+            'initial_password.required' => 'Bitte ein Startpasswort eingeben oder erzeugen.',
             'email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.',
             'role.in' => 'Diese Rolle wird nach dem Anlegen über einen Antrag mit zweiter Bestätigung vergeben.',
         ]);
-        $user = $this->accounts->create($this->actor($request), (string) $data['name'], (string) $data['email'], (string) $data['role']);
+        $user = $this->accounts->create($this->actor($request), (string) $data['name'], (string) $data['email'], (string) $data['role'], isset($data['initial_password']) ? (string) $data['initial_password'] : null);
 
-        return redirect()->route('admin.benutzer.show', $user)->with('status', 'Konto angelegt. Die Einladung ist unterwegs.');
+        return redirect()->route('admin.benutzer.show', $user)->with('status', $user->isUnconfirmed()
+            ? 'Konto angelegt. Die Person erhält eine E-Mail und bestätigt damit ihre Adresse; bitte das Startpasswort separat übergeben.'
+            : 'Konto angelegt. Die Einladung ist unterwegs.');
     }
 
     public function show(Request $request, User $user): Response
@@ -193,9 +199,11 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->where('organization_id', Organization::id())->ignore($user->id)],
         ], ['email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.']);
+        $previous = $user->email;
         $this->accounts->update($this->actor($request), $user, (string) $data['name'], (string) $data['email']);
 
-        return back()->with('status', 'Angaben gespeichert.');
+        return back()->with('status', $user->email === $previous || ! $user->isActive() ? 'Angaben gespeichert.'
+            : 'Angaben gespeichert. Die Person bestätigt die neue Adresse über den Link in der E-Mail; bis dahin kann sie sich nicht anmelden.');
     }
 
     public function role(Request $request, User $user): RedirectResponse
@@ -366,6 +374,14 @@ class UserController extends Controller
         return back()->with('status', 'Einladung erneut gesendet.');
     }
 
+    /** Bestätigung der Adresse erneut senden (#593). */
+    public function confirmation(Request $request, User $user): RedirectResponse
+    {
+        $this->accounts->resendConfirmation($this->actor($request), $user);
+
+        return back()->with('status', 'Bestätigung erneut gesendet.');
+    }
+
     public function requestRole(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
@@ -466,6 +482,8 @@ class UserController extends Controller
             // vom Abgleich oder von Hand geöffnet: Frist zur Anmeldung mit passender Funktion (1469)
             'ident_login_due_on' => $user->ident_login_due_on?->toDateString(),
             'disabled' => ! $user->isActive(),
+            // direkt angelegt, Adresse noch nicht bestätigt (#593)
+            'unconfirmed' => $user->isUnconfirmed(),
             // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
             'ident_held' => $held[$user->id] ?? null,
             // Zugang ruht, bis der Abgleich es bestätigt oder aufhebt (#431)

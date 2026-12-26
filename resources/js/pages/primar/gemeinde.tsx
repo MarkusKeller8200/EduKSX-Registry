@@ -36,7 +36,7 @@ type Person = {
     admin: boolean;
     /** Funktion steht in EduKSX-Ident und ist hier nicht bekannt (#433) */
     ident: boolean;
-    status: 'active' | 'invited' | 'disabled' | 'pending';
+    status: 'active' | 'invited' | 'unconfirmed' | 'disabled' | 'pending';
     self: boolean;
 };
 
@@ -54,6 +54,7 @@ type Municipality = {
 const STATUS: Record<Person['status'], string> = {
     active: 'aktiv',
     invited: 'eingeladen, noch nicht angemeldet',
+    unconfirmed: 'E-Mail noch nicht bestätigt',
     disabled: 'gesperrt',
     pending: 'wartet auf Bestätigung durch die Sekundarschule',
 };

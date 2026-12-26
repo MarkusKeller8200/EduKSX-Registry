@@ -61,7 +61,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U36 | Begriff | «Runde» bzw. «Übertrittsrunde» heisst **«Einschulung»**, Anzeige z. B. «Einschulung SJ 27/28»; Adresse `/verwaltung/einschulungen` (alte `/verwaltung/runden/…` leitet weiter). Interne Namen im Code (`TransitionRound`, `transition_rounds.*`) bleiben | BESCHLOSSEN 2026-12-05 (22:04) |
 | U37 | Glossary | Abkürzungen auf **allen Seiten** mit dem Script zur Einbindung von glossary.eduksx.ch hervorheben (Erklärbox, Link ins Glossary): feste Version mit SRI-Hash, `async`, Bereich `main`; ab Glossary-Einbindung 1.2.0 (EduKSX-Glossary #620) eine Zeile ohne eigenen JavaScript-Code: markiert ohne Umbau des Texts (kein Konflikt mit React), Tastatur über den Knopf «Begriffe auf dieser Seite»; dev nutzt bis zum Glossary-Release glossary-dev.markussx.ch; abschaltbar mit `GLOSSARY_EMBED_ENABLED=false` (in Produktion ohne Einstellung aus). Gewählt statt Kern im eigenen Bundle mit Index über Registry; Folge: Browser verbinden sich mit dem Glossary-Server (DATENSCHUTZ §4) | BESCHLOSSEN 2026-12-05 (22:20) – Datenschutz mit Auflagen 99–106 (DATENSCHUTZ § 8), Rest in #45 |
 | U38 | Rekurs | Rekurs gegen den Entscheid der Schulpflege wird **abgebildet** (bisher nicht vorgesehen): eingereicht am, entschieden am, Ergebnis (bestätigt / geändert mit Abteilung), Geschäftsnummer; ohne Begründung und Akten; Felder im Plan zu #66 (database-designer, privacy-reviewer) | BESCHLOSSEN 2026-12-06 (22:39) |
-| U39 | Schulverwaltung Primarschule | eigenes Konto mit Rolle `primary_office`, an genau eine Primarschulgemeinde gebunden; Einladung durch die Sek auf der Seite der Einschulung, 2FA-Pflicht; lädt die Liste der eigenen Gemeinde selbst hoch. **Abweichung zu U6/W6:** lokale Konten auch für Primar-Verwaltungen bis Ident/OIDC; diese Konten legt auch `editor` über die Einladung an (KONZEPT-ADMIN AD8) | BESCHLOSSEN 2026-12-08 (Entscheid Markus); umgesetzt #111, Auflagen 250–259; ergänzt #159 Teil A: Rolle `primary_office_admin` erfasst Personen der eigenen Gemeinde, die Sek bestätigt (Auflagen 430–437) |
+| U39 | Schulverwaltung Primarschule | eigenes Konto mit Rolle `primary_office`, an genau eine Primarschulgemeinde gebunden; Einladung durch die Sek unter «Schulgemeinde», 2FA-Pflicht; lädt die Liste der eigenen Gemeinde selbst hoch. **Abweichung zu U6/W6:** lokale Konten auch für Primar-Verwaltungen bis Ident/OIDC; diese Konten legt auch `editor` über die Einladung an (KONZEPT-ADMIN AD8) | BESCHLOSSEN 2026-12-08 (Entscheid Markus); umgesetzt #111, Auflagen 250–259; ergänzt #159 Teil A: Rolle `primary_office_admin` erfasst Personen der eigenen Gemeinde, die Sek bestätigt (Auflagen 430–437) |
 | U40 | ZE2-Gespräch planen (Schritt 9) | Die Schulverwaltung Sek teilt je Kind mit ZE1 «nicht einverstanden» eine Lehrperson der Sekundarschule, Termin und Ort zu (`second_talk_plans`, Recht `second_talks.write` für `admin` und `school_head`, Seite zusätzlich nur mit `placement_decisions.read_sensitive`); Mitteilung ohne Link an Sek-LP und Primar-KLP (Kind nur «Vorname N.», kein «ZE2», keine Abteilung); ZE2 im KLP-Formular mit Name und Adresse der Sek-LP vorausgefüllt, nur wenn leer. Liste der Sek-LP vorerst von Hand (**ZU PRÜFEN:** Quelle connect); Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #114); umgesetzt Paket P3 |
 | U41 | Rekurse und Einteilungswünsche (Schritt 10) | Übersicht je Einschulung: Schulpflege/Rekurs (nur `placement_decisions.read_sensitive`) und Ein-/Umteilungswünsche der Eltern (Schulhaus, Klasse, mit wem; Ergebnis offen / berücksichtigt / nicht berücksichtigt mit Grund) als Grundlage der Klasseneinteilung (#31); `placement_wishes`, Recht `placement_wishes.write` für `admin`, `school_head`, `secretariat`; Ergebnis und Grund nur mit `read_sensitive`. Rechtsgrundlage (**ZU PRÜFEN**, Auflage 260) | BESCHLOSSEN 2026-12-08 (Freigabe #115); umgesetzt Paket P3 |
 | U42 | Alle Felder der Gemeindelisten (#159 Teil B) | Der Import übernimmt alle Spalten der Vorlage der Sek («SUS Eintritt (CMI Import)») und des Escola-Exports, weil sie später in Escola gebraucht werden: auch Geschlecht (verschlüsselt), AHV (K3) und besondere Angaben K5 (Konfession, ISR, Beschwerden, Allergien, Medikamente, Bemerkungen, Ernährung; eigener Schlüssel, Ansicht nur `secretariat`). **Hebt «kein Geschlecht» aus U7/U13 auf.** BISTA-Pflichtfelder je Kind: AHV, Name, Vorname, Geschlecht, Geburtsdatum, Nationalität, Erstsprache, ISR. Zuordnung der Spalten automatisch, unsichere mit «!» und Bestätigung. Diagnosen und Abklärungen weiterhin nie. **Seit 23.12.2026 (#322):** ohne Aufenthaltsbewilligung; Sprache, Herkunft, AHV-Nummer und besondere Angaben (Sekretariat und Administration; Ansicht nur Sekretariat) nur mit Schreibrecht je Feldgruppe (EduKSX-Architektur RS7, RS8). Datenschutz später (Auflagen 450–457). **Paket I2:** Schulhaus, Klasse und KLP freiwillig, Abgleich über den normalisierten Namen («!» = ähnlich, mit Bestätigung), Kinder «ohne Klasse» direkt an Gemeinde und Einschulung; BISTA-Ampel je Kind; Primar-Verwaltung teilt Kinder ohne Klasse zu, trägt BISTA nach und schliesst die Lieferung ab (gesperrt bei BISTA-Lücken eintretender Kinder; neuer Import setzt zurück; seit #322 Paket 5c schliesst sie 30 Tage nach dem Liefertermin selbsttätig, und die Gemeinde sieht nur selbst erfasste, unveränderte Angaben, EduKSX-Architektur RS9; «Klassen geprüft» erst ohne Kinder ohne Klasse). Auflagen 458–466 | BESCHLOSSEN 2026-12-09 (Entscheid Markus, Chat; Entscheide 1–5 zu I2 09.12.2026 16:46); umgesetzt Pakete I1 und I2 |
@@ -450,7 +450,7 @@ Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
   `escola_transfers.batch_id` (Migration `2026_12_09_040100`), Ereignisse `escola.batch_started`, `_confirmed`,
   `_ended` nur mit IDs, Phase, Zählern und Grund. UI-Beschreibung: `docs/ui/escola-sammellauf.md`.
 - **Export (`App\Transition\Export\PlacementExport`, `PlacementExportController`):** Abschnitt «Export der eingeteilten
-  Lernenden (CSV)» auf der Seite der Einschulung; Route `GET /verwaltung/einschulungen/{round}/export/einteilung.csv`
+  Lernenden (CSV)» unter «Übertritt › Abschluss und Export» (`/verwaltung/abschluss`, #572); Route `GET /verwaltung/einschulungen/{round}/export/einteilung.csv`
   mit `transition_students.export`, `placement_decisions.read_sensitive` und frischem zweitem Faktor. Spalten
   `Escola-ID;Nachname;Vorname;Geburtsdatum;Abteilung;Primarschule;Klasse Primar;Schulhaus Sek;Klasse Sek`; Schulhaus
   und Klasse der Sek kommen seit #31 aus der Klasseneinteilung (leer, solange ein Kind nicht eingeteilt ist). Nur eintretende Kinder mit massgebender Abteilung,
@@ -482,7 +482,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - **Seiten:** `/verwaltung/einschulungen/{round}/sek-klassen`, `…/klasseneinteilung` (Filter auch in der Adresse,
   Sammelleiste mit «Zuteilen» und «Einteilung entfernen» mit Bestätigung, je Zeile Auswahl und Speichern, Rückmeldung
   über `aria-live`, Fokus nach dem Speichern auf Statuszeile bzw. Auswahlfeld der Zeile), `…/klasseneinteilung/uebersicht` (Druckansicht «Vertraulich»),
-  `/verwaltung/sek-klassen/{class}/liste`. Link auf der Seite der Einschulung; Abschnitt «Klasseneinteilung Sek» auf
+  `/verwaltung/sek-klassen/{class}/liste`. Menüpunkte unter «Klasseneinteilung»; Abschnitt «Klasseneinteilung Sek» auf
   der Seite des Kindes (nur mit beiden Rechten, im Leseprotokoll mit Kontext `detail`, Auflage 541). Schulhaus mit
   Klassen wird archiviert statt gelöscht (Meldung mit Anzahl); Klasse mit Kindern lässt sich nicht löschen (Grund mit
   Anzahl statt Knopf). Umbenennen führt die Abschrift in der Schullaufbahn nach.
@@ -715,9 +715,23 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   eigener Abschnitt neben «Digitale Unterschrift» (Papier läuft über «Papier zuordnen» der Verwaltung); kein Vollbild
   «Zum Unterschreiben übergeben», keine Sitzungs-Vorwarnung (ZU PRÜFEN mit ui-designer).
 
+## Menü nach «Vorbereitung und Planung nur Planung» (#572)
+
+- Die Seite der Einschulung zeigt nur noch Angaben, Terminplan mit Druck, Status (eröffnen, abschliessen, wieder
+  öffnen), «Offene Klassen erinnern» und «Übertrittsdaten löschen».
+- Menü «Übertritt»: Vorbereitung und Planung · Schulgemeinde (mit «Listen der Primarschulgemeinden», Stand je
+  Gemeinde) · Kinder importieren (mit den eingelesenen Listen) · Klassen und Zugänge (vorher «Zuteilung › Klassen und
+  Kinder») · Elternzugänge · Meldungen der Eltern · Abschluss und Export (CSV-Export, Importdateien CMI und Escola).
+- «Abschluss und Export» (`/verwaltung/abschluss`, `RoundExportController`) zeigt die aktuelle Einschulung, mit Auswahl
+  wie unter «Überblick»; Route mit `transition_rounds.read`, `transition_students.export` und
+  `placement_decisions.read_sensitive`.
+- Liste der Importe und Stand je Gemeinde verlangen zum Recht der neuen Seite (`imports.write` bzw.
+  `organizations.write`) weiterhin `transition_rounds.read`. Rollen ohne diese Rechte (z. B. `reader`, `school_head`)
+  sehen beides nicht mehr; der Ablauf zeigt ihnen den Stand als Zahlen.
+
 ## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
 
-- Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht · Klassen und Kinder ·
+- Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht ·
   Zuteilungsentscheid 1 · Zuteilungsentscheid 2 · Schulpflege und Rekurs · Zuteilungswünsche. Feste Adressen
   `/verwaltung/zuteilung/{klassen|ze1|ze2|schulpflege|wuensche}` leiten auf die Seiten der laufenden Einschulung
   (Klassen, Prüfstand, ZE2-Planung, Rekurse und Wünsche) weiter (`AllocationController`); die Seitenleiste markiert

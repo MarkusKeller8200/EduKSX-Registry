@@ -62,7 +62,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     vorbereitung: [
         {
             path: ROUND,
-            label: 'Einschulung (Lieferungen, Terminplan, Abschluss)',
+            label: 'Einschulung (Angaben, Terminplan, Status)',
             reach: 'link',
             via: 'Vorbereitung und Planung › Einschulung',
         },
@@ -97,6 +97,31 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'nach der Zuordnung der Spalten',
         },
     ],
+    'zuteilung-klassen': [
+        {
+            path: `${ROUND}/klassen`,
+            label: 'Klassen und Zugänge',
+            reach: 'menu',
+        },
+        {
+            path: '/verwaltung/klassen/{class}',
+            label: 'Klasse (Einladungen, Zugänge)',
+            reach: 'link',
+            via: 'Klassen und Zugänge › Klasse',
+        },
+        {
+            path: '/verwaltung/kinder/{student}',
+            label: 'Kind (Unterschriften, PDFs, Scans)',
+            reach: 'link',
+            via: 'Klasse, Zuteilungsentscheide, Wünsche, Papier, Scan oder Kinder einteilen › Kind',
+        },
+        {
+            path: '/verwaltung/kinder/{student}/auskunft',
+            label: 'Auskunft nach § 20 IDG (nur Zusatzrolle «Auskunft»)',
+            reach: 'link',
+            via: 'Kind › Auskunft erstellen',
+        },
+    ],
     elternzugaenge: [
         {
             path: `${ROUND}/elternzugaenge`,
@@ -112,31 +137,6 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
     ],
     // Zuteilung
-    'zuteilung-klassen': [
-        {
-            path: `${ROUND}/klassen`,
-            label: 'Klassen und Kinder',
-            reach: 'menu',
-        },
-        {
-            path: '/verwaltung/klassen/{class}',
-            label: 'Klasse (Einladungen, Zugänge)',
-            reach: 'link',
-            via: 'Klassen und Kinder › Klasse',
-        },
-        {
-            path: '/verwaltung/kinder/{student}',
-            label: 'Kind (Unterschriften, PDFs, Scans)',
-            reach: 'link',
-            via: 'Klasse, Zuteilungsentscheide, Wünsche, Papier, Scan oder Kinder einteilen › Kind',
-        },
-        {
-            path: '/verwaltung/kinder/{student}/auskunft',
-            label: 'Auskunft nach § 20 IDG (nur Zusatzrolle «Auskunft»)',
-            reach: 'link',
-            via: 'Kind › Auskunft erstellen',
-        },
-    ],
     'zuteilung-pruefliste': [
         {
             path: `${ROUND}/pruefliste`,
@@ -554,6 +554,12 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 label: 'Passwort setzen',
                 reach: 'mail',
                 via: 'Link aus der Einladung zum Konto',
+            },
+            {
+                path: '/anmelden/bestaetigen/{user}',
+                label: 'E-Mail-Adresse bestätigen',
+                reach: 'mail',
+                via: 'Link aus der Mail zum direkt angelegten Konto',
             },
             {
                 path: '/bestaetigen',

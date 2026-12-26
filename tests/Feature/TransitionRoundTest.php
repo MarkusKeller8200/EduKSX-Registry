@@ -120,7 +120,7 @@ final class TransitionRoundTest extends TestCase
 
     public function test_rundenuebersicht_mit_fester_zahl_abfragen(): void
     {
-        $this->signIn('reader');
+        $this->signIn('editor');
         $round = TransitionRound::factory()->create();
         $other = TransitionRound::factory()->create(['school_year_start' => $round->school_year_start + 1]);
 
@@ -144,7 +144,7 @@ final class TransitionRoundTest extends TestCase
         $queries = function () use ($round): array {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $this->get('/verwaltung/einschulungen/'.$round->id)->assertOk();
+            $this->get('/verwaltung/schulen?einschulung='.$round->id)->assertOk();
             DB::disableQueryLog();
 
             // Platzhalterlisten von Eager Loading («in (?, ?, …)») wachsen mit den Daten, nicht die Zahl der Abfragen
@@ -158,12 +158,12 @@ final class TransitionRoundTest extends TestCase
         $many = $queries();
 
         $this->assertSame($few, $many, 'Die Zahl der Abfragen darf nicht mit Gemeinden und Klassen wachsen.');
-        $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('municipalities', 8)
-            ->where('municipalities.0.name', 'Erfundene Gemeinde 1')
-            ->where('municipalities.0.classes_count', 1)
-            ->where('municipalities.0.students_count', 2)
-            ->where('municipalities.7.classes_count', 3)
-            ->where('municipalities.7.students_count', 6));
+        $this->get('/verwaltung/schulen?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('lists.municipalities', 8)
+            ->where('lists.municipalities.0.name', 'Erfundene Gemeinde 1')
+            ->where('lists.municipalities.0.classes_count', 1)
+            ->where('lists.municipalities.0.students_count', 2)
+            ->where('lists.municipalities.7.classes_count', 3)
+            ->where('lists.municipalities.7.students_count', 6));
     }
 }

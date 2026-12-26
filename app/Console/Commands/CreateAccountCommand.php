@@ -154,6 +154,8 @@ class CreateAccountCommand extends Command
             $renewed = $previousRole !== $role || RoleModel::dormant($user);
             $user->forceFill([
                 'password' => $password,
+                'confirmed_email' => null,
+                'email_unconfirmed_since' => null,   // Ausnahme (AD47): Notweg auf dem Server
                 'role' => $role,
                 'role_changed_at' => $renewed ? now() : $user->role_changed_at,
                 'two_factor_secret' => null,

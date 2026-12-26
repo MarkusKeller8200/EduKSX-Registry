@@ -27,6 +27,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Aktionen der Schulgemeinden einheitlich (#591), «Schulgemeinde» statt «Gemeinde» samt Menüpunkt (#592), Hinweis beim Importprofil (#587) | Im Test |
 | Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48). Einladungen an Schulleitungen verschickt die Registry noch nicht; davor neue Datenschutz-Prüfung (1595) | Im Test |
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
+| Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Offen für den Entscheid: Neubestätigung bei geänderter Adresse, Löschung nach 30 Tagen. Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46) | Im Test |
 | Text der Vereinbarung: sieben offene Punkte ausfüllen, prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |

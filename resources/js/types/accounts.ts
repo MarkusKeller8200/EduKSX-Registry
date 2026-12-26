@@ -18,6 +18,8 @@ export type Account = {
     /** Bis dann ist eine Anmeldung über EduKSX-Ident mit passender Funktion nötig, sonst folgt die Sperre (#432) */
     ident_login_due_on: string | null;
     disabled: boolean;
+    /** E-Mail-Adresse noch nicht bestätigt: Anmeldung erst danach (#593) */
+    unconfirmed: boolean;
     /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
     ident_held: 'delete' | 'lock' | null;
     /** Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident (#431) */

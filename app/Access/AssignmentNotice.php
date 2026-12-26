@@ -81,7 +81,7 @@ final class AssignmentNotice
             $from->isFuture() => $from->format('d.m.Y'),
             default => '',
         };
-        foreach (array_unique(array_filter([$user->email, RoleRequests::schoolHeadAddress()])) as $address) {
+        foreach (array_unique(array_filter([$user->noticeEmail(), RoleRequests::schoolHeadAddress()])) as $address) {
             Mail::to($address)->queue(new AssignmentMail($kind, $user->name, AccessFunctions::label($row->function_role), (string) $row->basis, $effective));
         }
     }

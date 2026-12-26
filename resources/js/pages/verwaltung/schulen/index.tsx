@@ -19,19 +19,24 @@ import {
     buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { DirectPrimaryAccount } from '@/components/direct-primary-account';
 import {
     PageBand,
     PageSection,
     SectionNote,
     TablePanel,
 } from '@/components/page-layout';
+import MunicipalityDeliveries, {
+    type DeliveryMunicipality,
+} from '@/components/municipality-deliveries';
+import { RoundSelect } from '@/components/overview-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
 type Account = {
     id: string;
     name: string;
-    status: 'active' | 'invited' | 'disabled' | 'pending';
+    status: 'active' | 'invited' | 'unconfirmed' | 'disabled' | 'pending';
     admin: boolean;
     /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
     dormant: boolean;
@@ -43,7 +48,7 @@ type Account = {
 };
 
 type AccountAction = {
-    kind: 'confirm' | 'reject' | 'grant' | 'revoke' | 'renew';
+    kind: 'confirm' | 'reject' | 'resend' | 'grant' | 'revoke' | 'renew';
     account: Account;
     municipality: string;
 } | null;
@@ -66,6 +71,7 @@ type Municipality = {
 const STATUS: Record<Account['status'], string> = {
     active: 'aktiv',
     invited: 'eingeladen, noch nicht angemeldet',
+    unconfirmed: 'E-Mail noch nicht bestätigt',
     disabled: 'gesperrt',
     pending: 'wartet auf Bestätigung',
 };
@@ -85,6 +91,12 @@ const ACTION_TEXT: Record<
         description:
             'Konto und Angaben werden gelöscht. Die Person hat sich nie angemeldet.',
         label: 'Ablehnen',
+    },
+    resend: {
+        title: 'Bestätigung erneut senden?',
+        description:
+            'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.',
+        label: 'Senden',
     },
     grant: {
         title: 'Admin setzen?',
@@ -117,20 +129,31 @@ const ACTION_TEXT: Record<
  */
 export default function PrimaryOffices({
     assignmentsOnly,
+    accountsFromIdent,
     round,
     municipalities,
     template,
     values,
     limits,
+    lists,
 }: {
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
+    /** EduKSX-Ident führt die Schule: hier keine neuen Konten (#432) */
+    accountsFromIdent: boolean;
     round: { id: string; name: string; default_due: string } | null;
     municipalities: Municipality[];
     template: { subject: string; text: string };
     /** {schule} und die Platzhalter aus «Kontakt und Anschrift Sekundarschule» (#314): kontakt, kontaktstelle, adresse … */
     values: Record<string, string>;
     limits: { subject: number; text: number };
+    /** Stand der Listen je Gemeinde (#572); null ohne «Einschulungen lesen» */
+    lists: {
+        rounds: { id: string; name: string }[];
+        round: { id: string; name: string } | null;
+        accessible: boolean;
+        municipalities: DeliveryMunicipality[];
+    } | null;
 }) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -150,6 +173,8 @@ export default function PrimaryOffices({
         };
         if (action.kind === 'confirm') {
             router.post(`${base}/bestaetigen`, {}, options);
+        } else if (action.kind === 'resend') {
+            router.post(`${base}/bestaetigung`, {}, options);
         } else if (action.kind === 'reject') {
             router.post(`${base}/ablehnen`, {}, options);
         } else {
@@ -185,16 +210,33 @@ export default function PrimaryOffices({
     /** Grund, warum «Einladen …» inaktiv ist; null = verfügbar */
     const inviteBlocked = (m: Municipality): string | null => {
         if (!canInvite) {
-            return 'Einladen: Ihnen fehlt das Recht dazu.';
+            return 'Ihnen fehlt das Recht dazu.';
         }
         if (m.archived) {
-            return 'Einladen: Die Schulgemeinde ist archiviert.';
+            return 'Die Schulgemeinde ist archiviert.';
         }
         if (round === null) {
-            return 'Einladen: Zuerst die Einschulung eröffnen.';
+            return 'Zuerst die Einschulung eröffnen.';
         }
         if (m.invite_domain === null) {
-            return 'Einladen: Zuerst unter «Bearbeiten» die Domain erfassen.';
+            return 'Zuerst unter «Bearbeiten» die Domain erfassen.';
+        }
+        return null;
+    };
+
+    /** Grund, warum «Konto anlegen …» (#593) inaktiv ist; geht auch ohne eröffnete Einschulung */
+    const directBlocked = (m: Municipality): string | null => {
+        if (!canInvite) {
+            return 'Ihnen fehlt das Recht dazu.';
+        }
+        if (m.archived) {
+            return 'Die Schulgemeinde ist archiviert.';
+        }
+        if (accountsFromIdent) {
+            return 'Neue Konten entstehen in EduKSX-Ident.';
+        }
+        if (m.invite_domain === null) {
+            return 'Zuerst unter «Bearbeiten» die Domain erfassen.';
         }
         return null;
     };
@@ -246,7 +288,8 @@ export default function PrimaryOffices({
             >
                 Primarschulgemeinden mit Domain und Funktionsadresse. Je
                 Schulgemeinde braucht es mindestens ein Konto der
-                Schulverwaltung; es entsteht mit der Einladung per E-Mail.
+                Schulverwaltung: per Einladung oder direkt mit einem
+                Startpasswort.
             </PageBand>
             {open > 0 && !(round === null && canInvite) ? (
                 <Alert variant="warning">
@@ -259,6 +302,7 @@ export default function PrimaryOffices({
                 <Alert variant="destructive">{errors.account}</Alert>
             ) : null}
             <PageSection
+                id="schulgemeinden"
                 title="Schulgemeinden und Konten"
                 description={
                     <>
@@ -398,6 +442,28 @@ export default function PrimaryOffices({
                                                             {canInvite ? (
                                                                 <span className="mt-1 flex flex-wrap gap-2">
                                                                     {a.status ===
+                                                                    'unconfirmed' ? (
+                                                                        <Button
+                                                                            variant="outline"
+                                                                            aria-label={`${a.name}: Bestätigung senden`}
+                                                                            onClick={() =>
+                                                                                setAction(
+                                                                                    {
+                                                                                        kind: 'resend',
+                                                                                        account:
+                                                                                            a,
+                                                                                        municipality:
+                                                                                            m.name,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            Bestätigung
+                                                                            senden
+                                                                            …
+                                                                        </Button>
+                                                                    ) : null}
+                                                                    {a.status ===
                                                                     'pending' ? (
                                                                         <>
                                                                             <Button
@@ -469,6 +535,11 @@ export default function PrimaryOffices({
                                                                                         ? `${a.name}: Admin entziehen`
                                                                                         : `${a.name}: Admin setzen`
                                                                                 }
+                                                                                disabled={
+                                                                                    a.status ===
+                                                                                        'unconfirmed' &&
+                                                                                    !a.admin
+                                                                                }
                                                                                 onClick={() =>
                                                                                     setAction(
                                                                                         {
@@ -507,6 +578,10 @@ export default function PrimaryOffices({
                                             <RowActions
                                                 municipality={m}
                                                 blocked={inviteBlocked(m)}
+                                                directBlocked={directBlocked(m)}
+                                                assignmentsOnly={
+                                                    assignmentsOnly
+                                                }
                                                 onInvite={() => startInvite(m)}
                                             />
                                         </TableCell>
@@ -517,6 +592,27 @@ export default function PrimaryOffices({
                     </Table>
                 </TablePanel>
             </PageSection>
+
+            {lists !== null ? (
+                lists.round === null ? (
+                    <Alert variant="info">
+                        Noch keine Einschulung: Listen der Primarschulgemeinden
+                        gibt es erst mit einem Schuljahr.
+                    </Alert>
+                ) : (
+                    <>
+                        <RoundSelect
+                            url="/verwaltung/schulen"
+                            rounds={lists.rounds}
+                            round={lists.round}
+                        />
+                        <MunicipalityDeliveries
+                            municipalities={lists.municipalities}
+                            canInvite={canInvite && lists.accessible}
+                        />
+                    </>
+                )
+            ) : null}
 
             <Dialog
                 open={creating}
@@ -691,13 +787,19 @@ export default function PrimaryOffices({
 function RowActions({
     municipality: m,
     blocked,
+    directBlocked,
+    assignmentsOnly,
     onInvite,
 }: {
     municipality: Municipality;
     blocked: string | null;
+    directBlocked: string | null;
+    assignmentsOnly: boolean;
     onInvite: () => void;
 }) {
     const reasonId = `einladen-grund-${m.id}`;
+    const directReasonId = `konto-grund-${m.id}`;
+    const same = blocked !== null && blocked === directBlocked;
 
     return (
         <>
@@ -718,10 +820,30 @@ function RowActions({
                 >
                     {m.invited_on === null ? 'Einladen …' : 'Erneut einladen …'}
                 </Button>
+                <DirectPrimaryAccount
+                    municipality={m}
+                    assignmentsOnly={assignmentsOnly}
+                    disabled={directBlocked !== null}
+                    describedBy={
+                        directBlocked === null
+                            ? undefined
+                            : same
+                              ? reasonId
+                              : directReasonId
+                    }
+                />
             </div>
             {blocked !== null ? (
                 <p id={reasonId} className="mt-1 text-sm text-muted-foreground">
-                    {blocked}
+                    {same ? 'Einladen, Konto anlegen' : 'Einladen'}: {blocked}
+                </p>
+            ) : null}
+            {directBlocked !== null && !same ? (
+                <p
+                    id={directReasonId}
+                    className="mt-1 text-sm text-muted-foreground"
+                >
+                    Konto anlegen: {directBlocked}
                 </p>
             ) : null}
         </>

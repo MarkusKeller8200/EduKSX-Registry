@@ -121,7 +121,7 @@ final class PlacementExportTest extends TestCase
         foreach (['reader', 'editor', 'school_head', 'special_needs', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->get($this->url())->assertForbidden();
-            $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page->where('export', null));
+            $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertForbidden();
         }
         // admin ohne placement_decisions.read_sensitive
         $roles = (array) config('eduksx.access.roles.admin');
@@ -131,7 +131,7 @@ final class PlacementExportTest extends TestCase
         config(['eduksx.access.roles.admin' => $roles]);
 
         $this->signIn('admin');
-        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('export', ['exportable' => 4, 'not_entering' => 1, 'without_placement' => 1]));
         $this->travel(11)->minutes();
         $this->get($this->url())->assertRedirect('/admin/bestaetigen');
@@ -232,7 +232,7 @@ final class PlacementExportTest extends TestCase
     {
         $round = TransitionRound::factory()->open()->create(['school_year_start' => 2029]);
         $this->signIn('admin');
-        $this->get('/verwaltung/einschulungen/'.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/verwaltung/abschluss?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('export', ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0]));
         $content = $this->content($this->get('/verwaltung/einschulungen/'.$round->id.'/export/einteilung.csv')->assertOk());
         $this->assertSame("\xEF\xBB\xBF".self::HEADER."\n", $content);

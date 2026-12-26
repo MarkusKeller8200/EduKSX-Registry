@@ -117,8 +117,8 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
             >
                 <p>
                     Die Sekundarschule lädt Sie per E-Mail ein, die Liste der 6.
-                    Klassen Ihrer Gemeinde selbst hochzuladen. Ihr Konto ist
-                    persönlich und gilt nur für Ihre Gemeinde.
+                    Klassen Ihrer Schulgemeinde selbst hochzuladen. Ihr Konto
+                    ist persönlich und gilt nur für Ihre Schulgemeinde.
                 </p>
                 <ol className={list}>
                     <li>
@@ -132,7 +132,7 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                     </li>
                     <li>
                         Nach der Anmeldung sehen Sie die Übersicht mit Frist und
-                        Stand für Ihre Gemeinde.
+                        Stand für Ihre Schulgemeinde.
                     </li>
                     <li>
                         Wählen Sie «Liste hochladen»: Datei wählen (Excel oder

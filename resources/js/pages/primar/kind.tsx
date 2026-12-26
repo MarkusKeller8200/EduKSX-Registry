@@ -271,7 +271,7 @@ export default function PrimaryStudent({
                     <>
                         <Badge variant="outline">{round.name}</Badge>
                         <Badge variant="outline">
-                            Gemeinde: {municipality}
+                            Schulgemeinde: {municipality}
                         </Badge>
                     </>
                 }

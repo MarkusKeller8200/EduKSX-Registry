@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Primarschulgemeinden = Kreisgemeinden (AD15) (#44, Stories A12, A14; KONZEPT-ADMIN AD14, AD15, Auflage 97), seit #158
- * unter «Vorbereitung und Planung» › Schulen erfassen (/verwaltung/schulen; die Liste liefert
+ * unter «Vorbereitung und Planung» › Schulgemeinde (/verwaltung/schulen; die Liste liefert
  * PrimaryOfficeController). Lesen und Schreiben mit `organizations.write` (admin und seit #158 die Schulverwaltung Sek).
  * Nur Funktionsadressen und Domain, Vereinbarung nur ja/nein mit Datum und Ablageort, Importprofil nur Spaltennamen
  * (eigene Unterseite). Historie über data_changes (Modell). Löschen nur ohne Schulen und Importe.
@@ -44,10 +44,10 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', Rule::unique('sending_municipalities', 'name')->where('organization_id', Organization::id())],
-        ], ['name.unique' => 'Diese Gemeinde besteht schon.']);
+        ], ['name.unique' => 'Diese Schulgemeinde besteht schon.']);
         $municipality = SendingMunicipality::query()->create(['name' => trim((string) $data['name'])]);
 
-        return redirect()->route('verwaltung.schulen.show', $municipality)->with('status', 'Gemeinde angelegt.');
+        return redirect()->route('verwaltung.schulen.show', $municipality)->with('status', 'Schulgemeinde angelegt.');
     }
 
     public function show(SendingMunicipality $municipality): Response
@@ -127,7 +127,7 @@ class OrganizationController extends Controller
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $freemail = array_intersect(TeacherEmailDomains::split((string) $value), AccountAdministration::FREEMAIL_DOMAINS);
                     if ($freemail !== []) {
-                        $fail('Keine Freemail-Domain ('.implode(', ', $freemail).'): nur Domains der Schule bzw. Gemeinde.');
+                        $fail('Keine Freemail-Domain ('.implode(', ', $freemail).'): nur Domains der Schule bzw. Schulgemeinde.');
                     }
                 }],
             'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
@@ -143,7 +143,7 @@ class OrganizationController extends Controller
                         return;
                     }
                     if (in_array(TeacherEmailDomains::domain($email), AccountAdministration::FREEMAIL_DOMAINS, true)) {
-                        $fail('Keine privaten Adressen (z. B. gmail.com): nur Funktionsadressen der Schule bzw. Gemeinde.');
+                        $fail('Keine privaten Adressen (z. B. gmail.com): nur Funktionsadressen der Schule bzw. Schulgemeinde.');
 
                         return;
                     }
@@ -162,10 +162,10 @@ class OrganizationController extends Controller
             'postal_name.not_regex' => 'Bitte nur eine Zeile angeben.',
             'postal_street.not_regex' => 'Bitte nur eine Zeile angeben.',
             'postal_locality.not_regex' => 'Bitte nur eine Zeile angeben.',
-            'platform_id.unique' => 'Diese Plattform-ID ist schon bei einer anderen Gemeinde eingetragen.',
+            'platform_id.unique' => 'Diese Plattform-ID ist schon bei einer anderen Schulgemeinde eingetragen.',
             'domain.regex' => 'Bitte nur die Domain angeben, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
             'teacher_email_domains.regex' => 'Bitte nur Domains angeben, kommagetrennt, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
-            'domain.not_in' => 'Keine Freemail-Domain: Konten nur mit Adressen der Schule bzw. Gemeinde.',
+            'domain.not_in' => 'Keine Freemail-Domain: Konten nur mit Adressen der Schule bzw. Schulgemeinde.',
             'agreement_signed_on.required_if' => 'Bitte das Datum der Vereinbarung angeben.',
         ]);
         $agreement = (bool) $data['has_agreement'];
@@ -235,11 +235,11 @@ class OrganizationController extends Controller
             $outside = User::query()->where('sending_municipality_id', $municipality->id)->whereNull('disabled_at')->get(['id', 'email'])
                 ->reject(fn (User $user): bool => AccountAdministration::isAllowedPrimaryEmail($municipality, $user->email))->count();
             if ($outside > 0) {
-                return back()->with('status', "Gemeinde gespeichert. {$outside} aktive Konten der Schulverwaltung haben eine Adresse ausserhalb der neuen Domain; bitte prüfen und bei Bedarf sperren.");
+                return back()->with('status', "Schulgemeinde gespeichert. {$outside} aktive Konten der Schulverwaltung haben eine Adresse ausserhalb der neuen Domain; bitte prüfen und bei Bedarf sperren.");
             }
         }
 
-        return back()->with('status', 'Gemeinde gespeichert.');
+        return back()->with('status', 'Schulgemeinde gespeichert.');
     }
 
     /** Import-Profil: nur bekannte Zielfelder und Spaltennamen (keine Werte, Auflage 97). */
@@ -265,11 +265,11 @@ class OrganizationController extends Controller
     public function destroy(SendingMunicipality $municipality): RedirectResponse
     {
         if ($this->inUse($municipality)) {
-            throw ValidationException::withMessages(['municipality' => 'Die Gemeinde hat Schulen, Importe, Lieferaufträge oder Konten der Schulverwaltung und lässt sich nicht löschen. Archivieren Sie sie stattdessen.']);
+            throw ValidationException::withMessages(['municipality' => 'Die Schulgemeinde hat Schulen, Importe, Lieferaufträge oder Konten der Schulverwaltung und lässt sich nicht löschen. Archivieren Sie sie stattdessen.']);
         }
         $municipality->delete();
 
-        return redirect()->route('verwaltung.schulen.index')->with('status', 'Gemeinde gelöscht.');
+        return redirect()->route('verwaltung.schulen.index')->with('status', 'Schulgemeinde gelöscht.');
     }
 
     private function inUse(SendingMunicipality $municipality): bool
@@ -300,7 +300,7 @@ class OrganizationController extends Controller
             $municipality->assertLockVersion($lockVersion);
             $municipality->forceFill($values)->save();
         } catch (StaleModel) {
-            throw ValidationException::withMessages(['lock_version' => 'Die Gemeinde wurde inzwischen geändert. Bitte die Seite neu laden.']);
+            throw ValidationException::withMessages(['lock_version' => 'Die Schulgemeinde wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
     }
 

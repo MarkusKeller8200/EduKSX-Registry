@@ -40,7 +40,7 @@ final class MailTemplateCatalog
         'adresse' => ['Strasse, PLZ und Ort der Sekundarschule (Einstellungen)', 'Musterstrasse 1, 8000 Musterstadt'],
         'telefon' => ['Telefon der Sekundarschule (Einstellungen)', '044 000 00 00'],
         'email_schule' => ['E-Mail der Sekundarschule (Einstellungen)', 'schulverwaltung@sek-muster.example'],
-        'signatur' => ['Signatur (Sek bzw. Schulverwaltung Primar der Gemeinde)', "Schulverwaltung\nSekundarschule Muster\nMusterstrasse 1, 8000 Musterstadt"],
+        'signatur' => ['Signatur (Sek bzw. Schulverwaltung Primar der Schulgemeinde)', "Schulverwaltung\nSekundarschule Muster\nMusterstrasse 1, 8000 Musterstadt"],
         'name' => ['Name der Person', 'Petra Beispiel'],
         'gemeinde' => ['Primarschulgemeinde', 'Primarschule Musterdorf'],
         'einschulung' => ['Bezeichnung der Einschulung', 'Einschulung 2027/28'],
@@ -170,15 +170,15 @@ final class MailTemplateCatalog
                 'changed' => ['label' => 'Adresse geändert', 'subject' => 'Bitte bestätigen Sie Ihre neue E-Mail-Adresse', 'body' => "Guten Tag {name}\n\nDie E-Mail-Adresse Ihres Kontos für die Verwaltung Übertritt der {schule} wurde auf diese Adresse geändert. Bitte bestätigen Sie sie und setzen Sie ein neues Passwort; bis dahin ist die Anmeldung nicht möglich:\n\n{zugang}\n\n".$noticeClosing],
             ]),
             'einladung-primar' => self::entry(MailGroup::Account, 'Einladung Schulverwaltung Primar', 'Schulverwaltung Primar', 'Vorschlag im Dialog «Einladen» (Liste der 6. Klassen); vor dem Versand änderbar.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'zugang'], $one(InvitationText::DEFAULT_SUBJECT, InvitationText::DEFAULT_TEXT)),
-            'konto-primar' => self::entry(MailGroup::Account, 'Konto Schulverwaltung Primar', 'Schulverwaltung Primar', 'Wenn eine Person der Schulverwaltung Primar ein Konto erhält, ohne Lieferauftrag (z. B. erfasst von der eigenen Gemeinde).', 'secondary', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
+            'konto-primar' => self::entry(MailGroup::Account, 'Konto Schulverwaltung Primar', 'Schulverwaltung Primar', 'Wenn eine Person der Schulverwaltung Primar ein Konto erhält, ohne Lieferauftrag (z. B. erfasst von der eigenen Schulgemeinde).', 'secondary', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
                 'Einladung: Liste der 6. Klassen für die Sekundarschule',
                 "Guten Tag {name}\n\nFür Sie wurde ein persönliches Konto eingerichtet, mit dem Sie für die Primarschulgemeinde {gemeinde} die Listen der 6. Klassen an die {schule} liefern. Bitte setzen Sie über diesen Link Ihr Passwort:\n\n{zugang}\n\n".$accountClosing,
             )),
-            'passwort-primar' => self::entry(MailGroup::Account, 'Passwort zurückgesetzt', 'Schulverwaltung Primar', 'Wenn die Schulverwaltung einer Gemeinde das Passwort einer Person zurücksetzt.', 'municipality', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
+            'passwort-primar' => self::entry(MailGroup::Account, 'Passwort zurückgesetzt', 'Schulverwaltung Primar', 'Wenn die Schulverwaltung einer Schulgemeinde das Passwort einer Person zurücksetzt.', 'municipality', ['name', 'gemeinde', 'zugang', 'gueltig_bis'], $one(
                 'Ihr Passwort wurde zurückgesetzt',
-                "Guten Tag {name}\n\nIhr Passwort für die Lieferung der Listen der Primarschulgemeinde {gemeinde} wurde zurückgesetzt durch die Schulverwaltung Ihrer Gemeinde. Bitte setzen Sie über diesen Link ein neues Passwort:\n\n{zugang}\n\nHaben Sie das nicht erwartet? Bitte melden Sie sich bei der Schulverwaltung Ihrer Gemeinde oder bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+                "Guten Tag {name}\n\nIhr Passwort für die Lieferung der Listen der Primarschulgemeinde {gemeinde} wurde zurückgesetzt durch die Schulverwaltung Ihrer Schulgemeinde. Bitte setzen Sie über diesen Link ein neues Passwort:\n\n{zugang}\n\nHaben Sie das nicht erwartet? Bitte melden Sie sich bei der Schulverwaltung Ihrer Schulgemeinde oder bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'primar-wartet' => self::entry(MailGroup::Account, 'Neue Person wartet auf Bestätigung', 'Schulverwaltung Sek', 'Wenn die Schulverwaltung einer Gemeinde eine neue Person erfasst.', 'secondary', ['gemeinde', 'link'], $one(
+            'primar-wartet' => self::entry(MailGroup::Account, 'Neue Person wartet auf Bestätigung', 'Schulverwaltung Sek', 'Wenn die Schulverwaltung einer Schulgemeinde eine neue Person erfasst.', 'secondary', ['gemeinde', 'link'], $one(
                 'Neue Person wartet auf Bestätigung ({gemeinde})',
                 "Guten Tag\n\nDie Schulverwaltung der Primarschulgemeinde {gemeinde} hat eine neue Person erfasst. Das Konto bleibt gesperrt, bis Sie es bestätigen. Unbestätigte Konten werden nach 30 Tagen gelöscht.\n\nBitte prüfen und bestätigen oder ablehnen: {link}\n\nFreundliche Grüsse\n{signatur}",
             )),
@@ -296,7 +296,7 @@ final class MailTemplateCatalog
                 "Guten Tag\n\nDie Primarschulgemeinde {gemeinde} hat für «{einschulung}» am {geliefert_am} eine Liste geliefert ({klassen} Klassen, {kinder} Kinder).\n\nBitte prüfen Sie Klassen und Klassenlehrpersonen: {link}\n\nFreundliche Grüsse\n{signatur}",
             )),
             // Vereinbarung als PDF im Anhang (#585)
-            'vereinbarung-primar' => self::entry(MailGroup::Notices, 'Vereinbarung mit der Primarschulgemeinde', 'Funktions-E-Mail der Primarschulgemeinde', 'Wenn die Schulverwaltung Sek die Vereinbarung als PDF sendet (Schulen erfassen › Gemeinde).', 'secondary', ['gemeinde'], $one(
+            'vereinbarung-primar' => self::entry(MailGroup::Notices, 'Vereinbarung mit der Primarschulgemeinde', 'Funktions-E-Mail der Primarschulgemeinde', 'Wenn die Schulverwaltung Sek die Vereinbarung als PDF sendet (Übertritt › Schulgemeinde).', 'secondary', ['gemeinde'], $one(
                 'Vereinbarung zum Übertritt in die Sekundarstufe ({gemeinde})',
                 "Guten Tag\n\nIm Anhang finden Sie die Vereinbarung über die Zusammenarbeit und den Datenaustausch beim Übertritt zwischen der Primarschulgemeinde {gemeinde} und der {schule}.\n\nBitte prüfen Sie das Dokument, lassen Sie es von den zuständigen Personen unterschreiben und senden Sie es an uns zurück: {adresse}. Sie erhalten danach ein beidseitig unterschriebenes Exemplar.\n\nBei Fragen erreichen Sie uns hier: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),

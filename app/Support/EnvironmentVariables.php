@@ -38,7 +38,7 @@ final class EnvironmentVariables
     /** Seit #320 in der Oberfläche: steht eine davon noch in der Umgebung, zeigt die Seite den neuen Ort */
     private const MOVED = [
         'REGISTRY_ALLOWED_EMAIL_DOMAINS' => 'Administration › Einstellungen › Adressen und Domains',
-        'REGISTRY_TEACHER_EMAIL_DOMAINS' => 'Verwaltung › Schulen (je Gemeinde) und Administration › Einstellungen › Adressen und Domains',
+        'REGISTRY_TEACHER_EMAIL_DOMAINS' => 'Übertritt › Schulgemeinde (je Schulgemeinde) und Administration › Einstellungen › Adressen und Domains',
         'REGISTRY_OFFICE_EMAIL' => 'Administration › Einstellungen › Adressen und Domains',
         'REGISTRY_SCHOOL_HEAD_EMAIL' => 'Administration › Einstellungen › Adressen und Domains',
         'REGISTRY_SCHOOL_NAME' => 'Administration › Einstellungen › Kontakt und Anschrift Sekundarschule',

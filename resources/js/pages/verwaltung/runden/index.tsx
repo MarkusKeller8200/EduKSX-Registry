@@ -69,7 +69,7 @@ export default function RoundsIndex({
         auth?.can['organizations.write'] === true
             ? {
                   href: '/verwaltung/schulen',
-                  title: 'Schulen erfassen',
+                  title: 'Schulgemeinde',
                   text: 'Primarschulgemeinden mit Domain und Funktionsadresse, Konten der Schulverwaltungen und Einladung.',
               }
             : null,

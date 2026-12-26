@@ -2,13 +2,16 @@ import { useForm } from '@inertiajs/react';
 import { Alert, Button, Dialog, Field, Input } from '@eduksx/ui';
 import { useState } from 'react';
 import { InitialPasswordField } from '@/components/initial-password-field';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 const EMPTY = { name: '', email: '', initial_password: '' };
 
 /** Konto der Schulverwaltung einer Primarschulgemeinde direkt anlegen (#593), neben der Einladung per E-Mail. */
 export function DirectPrimaryAccount({
     municipality,
-    disabledReason,
+    disabled,
+    describedBy,
     assignmentsOnly,
 }: {
     municipality: {
@@ -17,8 +20,9 @@ export function DirectPrimaryAccount({
         invite_domain: string | null;
         will_be_admin: boolean;
     };
-    /** Warum es gerade nicht geht; dann ist der Knopf inaktiv */
-    disabledReason: string | null;
+    disabled: boolean;
+    /** Kennung des Texts mit dem Grund, wenn der Knopf inaktiv ist */
+    describedBy: string | undefined;
     assignmentsOnly: boolean;
 }) {
     const [open, setOpen] = useState(false);
@@ -37,9 +41,9 @@ export function DirectPrimaryAccount({
         <>
             <Button
                 variant="outline"
-                aria-label={`Konto für ${municipality.name} direkt anlegen`}
-                disabled={disabledReason !== null}
-                title={disabledReason ?? undefined}
+                aria-label={`${municipality.name}: Konto anlegen`}
+                disabled={disabled}
+                aria-describedby={describedBy}
                 onClick={() => setOpen(true)}
             >
                 Konto anlegen …
@@ -54,7 +58,8 @@ export function DirectPrimaryAccount({
                         <Button variant="outline" onClick={close}>
                             Abbrechen
                         </Button>
-                        <Button
+                        <SaveButton
+                            changed={hasChanges(form.data, EMPTY)}
                             loading={form.processing}
                             onClick={() =>
                                 form.post(
@@ -64,7 +69,7 @@ export function DirectPrimaryAccount({
                             }
                         >
                             Konto anlegen
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >
@@ -77,9 +82,10 @@ export function DirectPrimaryAccount({
                     ) : null}
                     {municipality.will_be_admin ? (
                         <Alert variant="info">
-                            Die Gemeinde hat noch keine Person mit Admin. Diese
-                            Person wird Admin und kann weitere Personen ihrer
-                            Gemeinde erfassen; diese bestätigen Sie hier.
+                            Die Schulgemeinde hat noch keine Person mit Admin.
+                            Diese Person wird Admin und kann weitere Personen
+                            ihrer Schulgemeinde erfassen; diese bestätigen Sie
+                            hier.
                         </Alert>
                     ) : null}
                     <Field label="Name" error={form.errors.name} required>

@@ -136,7 +136,7 @@ class MunicipalityController extends Controller
         return back()->with('status', 'Passwort zurückgesetzt. '.$target->name.' erhält einen Link per E-Mail.');
     }
 
-    /** Status je Person wie auf «Schulen erfassen». */
+    /** Status je Person wie auf «Schulgemeinde». */
     public static function status(User $person): string
     {
         if (PrimaryStaff::isPending($person)) {

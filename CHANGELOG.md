@@ -9,10 +9,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Neu
 
 - **Benutzer direkt anlegen (#593):** Neben der Einladung lässt sich ein Konto mit Benutzername (E-Mail) und Startpasswort anlegen, eingegeben oder
-  erzeugt, unter «Administration › Benutzer» und «Schulen erfassen». Aktiv ist es erst, wenn die Person den Link in der E-Mail öffnet, das
+  erzeugt, unter «Administration › Benutzer» und «Schulgemeinde». Aktiv ist es erst, wenn die Person den Link in der E-Mail öffnet, das
   Startpasswort eingibt und ein eigenes setzt. Ändert die Administration die Adresse eines genutzten Kontos, muss die Person die neue bestätigen und
   ein neues Passwort setzen; ihr zweiter Faktor lässt sich 7 Tage lang nicht zurücksetzen. Nie bestätigte Konten werden nach 30 Tagen gelöscht. Drei neue Spalten, Migration beim Update; vor einem Rückbau auf eine
   frühere Version unbestätigte Konten sperren. KONZEPT-ADMIN AD47, Auflagen 1640–1648.
+- **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
+  heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
+- **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.
 - **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
   zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
   Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
@@ -302,6 +305,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   60 Minuten nach der letzten Bestätigung statt nach 10. Erinnern und Frist der Lieferung sowie Name, Telefon, Anschrift, Vereinbarung und
   Reihenfolge einer Gemeinde brauchen keinen erneuten Code mehr (Erinnern vor der ersten Anmeldung schon, wegen des Passwortlinks). Alles
   andere bleibt bei 10 Minuten. Auflage 1602.
+- **«Speichern» nur bei Änderungen (#598):** Der Knopf ist inaktiv, solange nichts geändert ist, und nach dem Speichern wieder. Vorbelegte
+  Werte, die erst mit dem Speichern gelten, lassen sich ohne Änderung speichern. Mit der Tastatur bleibt er erreichbar. Die Seiten der
+  Schulgemeinden, der Einschulung und der Schulverwaltung Primar folgen.
 - **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
   April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.
@@ -409,6 +415,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **BISTA-Angaben nachtragen (#598):** Nach dem Speichern bei einem Kind standen beim nächsten Kind dieselben Angaben im Fenster und liessen
+  sich dort versehentlich speichern, auch die AHV-Nummer. Es öffnet sich jetzt immer leer. Wer schon echte Angaben nachgetragen hat, prüft sie bitte.
 - **Eingaben bleiben bei der erneuten Bestätigung stehen (#584):** Verlangt die Registry beim Speichern nochmals den zweiten Faktor, erscheint
   ein Fenster über der Seite. Die Eingaben bleiben stehen, danach speichert man nochmals. Das gilt für alle Formulare mit dieser Abfrage, für
   die Auskunft und für die Rückseite der Klassenlehrperson (neuer Code nach 15 Minuten). Mit EduKSX-Ident läuft die Bestätigung in einem neuen

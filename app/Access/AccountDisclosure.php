@@ -34,7 +34,7 @@ final class AccountDisclosure
     public const NOT_DISCLOSED = [
         'id' => 'interne Kennung ohne Aussage zur Person',
         'organization_id' => 'gleich für alle Konten dieser Installation',
-        'sending_municipality_id' => 'steht als Name der Gemeinde bei der Rolle',
+        'sending_municipality_id' => 'steht als Name der Schulgemeinde bei der Rolle',
         'password' => 'nur als «gesetzt»: Prüfwert der Anmeldung',
         'two_factor_secret' => 'Geheimnis der Anmeldung; die Einrichtung steht als Datum',
         'two_factor_recovery_codes' => 'Geheimnis der Anmeldung',
@@ -348,7 +348,7 @@ final class AccountDisclosure
         $types = array_keys((array) json_decode((string) $scopes, true));
 
         return $types === [] || $types === ['organization'] ? 'ganze Schule' : 'eingeschränkt: '.implode(', ', array_map(fn (int|string $type): string => match ($type) {
-            'organization' => 'Schule', 'municipality' => 'Gemeinde', 'class' => 'Klasse', 'group' => 'Gruppe', 'level' => 'Stufe', 'site' => 'Schulhaus', default => (string) $type,
+            'organization' => 'Schule', 'municipality' => 'Schulgemeinde', 'class' => 'Klasse', 'group' => 'Gruppe', 'level' => 'Stufe', 'site' => 'Schulhaus', default => (string) $type,
         }, $types));
     }
 

@@ -146,13 +146,13 @@ export default function AdminOverview({
                     panel={false}
                 >
                     <TablePanel>
-                        <Table scrollLabel="Klassen und Kinder je Gemeinde">
+                        <Table scrollLabel="Klassen und Kinder je Schulgemeinde">
                             <TableCaption>
-                                Klassen und Kinder je Gemeinde (Anzahl)
+                                Klassen und Kinder je Schulgemeinde (Anzahl)
                             </TableCaption>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Gemeinde</TableHead>
+                                    <TableHead>Schulgemeinde</TableHead>
                                     <TableHead numeric>Klassen</TableHead>
                                     <TableHead numeric>Kinder</TableHead>
                                 </TableRow>
@@ -160,7 +160,7 @@ export default function AdminOverview({
                             <TableBody>
                                 {municipalities.length === 0 ? (
                                     <TableEmpty colSpan={3}>
-                                        Noch keine Gemeinde erfasst.
+                                        Noch keine Schulgemeinde erfasst.
                                     </TableEmpty>
                                 ) : (
                                     municipalities.map((m) => (

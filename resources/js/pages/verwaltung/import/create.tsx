@@ -65,7 +65,7 @@ export default function ImportCreate({
                         </Badge>
                         {fixedMunicipality !== null ? (
                             <Badge variant="outline">
-                                Gemeinde: {fixedMunicipality}
+                                Schulgemeinde: {fixedMunicipality}
                             </Badge>
                         ) : null}
                     </>
@@ -134,12 +134,12 @@ export default function ImportCreate({
                 >
                     {fixedMunicipality === null ? (
                         <Field
-                            label="Gemeinde"
+                            label="Schulgemeinde"
                             error={form.errors.sending_municipality_id}
                         >
                             <NativeSelect
                                 value={form.data.sending_municipality_id}
-                                placeholder="Neue Gemeinde erfassen"
+                                placeholder="Neue Schulgemeinde erfassen"
                                 onChange={(e) =>
                                     form.setData(
                                         'sending_municipality_id',
@@ -158,7 +158,7 @@ export default function ImportCreate({
                     {fixedMunicipality === null &&
                     form.data.sending_municipality_id === '' ? (
                         <Field
-                            label="Name der neuen Gemeinde"
+                            label="Name der neuen Schulgemeinde"
                             error={form.errors.new_municipality_name}
                             required
                         >

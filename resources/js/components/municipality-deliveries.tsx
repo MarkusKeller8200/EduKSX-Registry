@@ -103,10 +103,10 @@ export default function MunicipalityDeliveries({
                 Listen der Primarschulgemeinden
             </h2>
             <Table scrollLabel="Listen der Primarschulgemeinden">
-                <TableCaption>Stand je Gemeinde</TableCaption>
+                <TableCaption>Stand je Schulgemeinde</TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Gemeinde</TableHead>
+                        <TableHead>Schulgemeinde</TableHead>
                         <TableHead>Stand</TableHead>
                         <TableHead>Frist</TableHead>
                         <TableHead numeric>Klassen</TableHead>
@@ -118,7 +118,7 @@ export default function MunicipalityDeliveries({
                     {visible.length === 0 ? (
                         <TableEmpty colSpan={canInvite ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
-                            Gemeinden unter «Vorbereitung und Planung».
+                            Schulgemeinden unter «Vorbereitung und Planung».
                         </TableEmpty>
                     ) : (
                         visible.map((m) => (

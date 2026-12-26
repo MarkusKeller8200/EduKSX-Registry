@@ -60,7 +60,7 @@ const STATUS: Record<Person['status'], string> = {
 };
 
 const NOTE_HINT =
-    'Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Gemeinde, auch für die betroffene Person.';
+    'Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Schulgemeinde, auch für die betroffene Person.';
 
 const EMPTY = {
     given_name: '',
@@ -134,9 +134,9 @@ export default function PrimaryMunicipality({
 
     return (
         <PrimaryLayout>
-            <Head title="Gemeinde und Personen" />
+            <Head title="Schulgemeinde und Personen" />
             <PageBand
-                title="Gemeinde und Personen"
+                title="Schulgemeinde und Personen"
                 back={{ href: '/primar', label: 'Zurück zu den Listen' }}
                 badges={
                     municipality !== null ? (
@@ -151,14 +151,14 @@ export default function PrimaryMunicipality({
             />
             {municipality === null ? (
                 <Alert variant="warning">
-                    Ihre Gemeinde ist nicht mehr aktiv. Bitte wenden Sie sich an
-                    die Sekundarschule.
+                    Ihre Schulgemeinde ist nicht mehr aktiv. Bitte wenden Sie
+                    sich an die Sekundarschule.
                 </Alert>
             ) : (
                 <PageSection
                     id="angaben"
                     number={1}
-                    title="Angaben der Gemeinde"
+                    title="Angaben der Schulgemeinde"
                     description={
                         <p>
                             Diese Angaben ändert die Sekundarschule. Bitte
@@ -219,7 +219,7 @@ export default function PrimaryMunicipality({
                         <p>
                             {canManage
                                 ? `Neue Personen bestätigt die Sekundarschule; bis dahin bleibt das Konto gesperrt. Ohne Bestätigung wird es nach ${pendingDays} Tagen gelöscht.`
-                                : 'Personen erfassen und bearbeiten kann eine Person mit Admin in Ihrer Gemeinde.'}
+                                : 'Personen erfassen und bearbeiten kann eine Person mit Admin in Ihrer Schulgemeinde.'}
                         </p>
                     }
                 >
@@ -364,7 +364,7 @@ export default function PrimaryMunicipality({
                 }
                 description={
                     editing === 'new'
-                        ? `Adresse in der Domain ${municipality?.domain ?? 'Ihrer Gemeinde'}. Das Konto bleibt gesperrt, bis die Sekundarschule es bestätigt; dann erhält die Person eine Einladung per E-Mail.`
+                        ? `Adresse in der Domain ${municipality?.domain ?? 'Ihrer Schulgemeinde'}. Das Konto bleibt gesperrt, bis die Sekundarschule es bestätigt; dann erhält die Person eine Einladung per E-Mail.`
                         : 'Die E-Mail-Adresse ändert die Sekundarschule.'
                 }
                 footer={
@@ -541,7 +541,7 @@ function SignatureSection({
             description={
                 <p>
                     Mails der Registry an die Klassenlehrpersonen und Eltern
-                    Ihrer Gemeinde enden mit dieser Signatur. Ohne eigene
+                    Ihrer Schulgemeinde enden mit dieser Signatur. Ohne eigene
                     Signatur steht die Signatur der Sekundarschule. Nur
                     Funktionsangaben (Stelle, Adresse, Telefon,
                     Funktionsadresse), keine Namen von Personen und keine

@@ -147,7 +147,8 @@ export default function PrimaryStudents({
     };
 
     const openBista = (student: Student) => {
-        bista.reset();
+        // nicht reset(): Nach dem Speichern sind die Angaben des letzten Kindes die Vorgabe
+        bista.setData({ ...EMPTY_BISTA });
         bista.clearErrors();
         setEditing(student);
     };
@@ -164,7 +165,10 @@ export default function PrimaryStudents({
         );
         bista.put(`${base}/kinder/${editing.id}/bista`, {
             preserveScroll: true,
-            onSuccess: () => setEditing(null),
+            onSuccess: () => {
+                setEditing(null);
+                bista.reset();
+            },
         });
     };
 
@@ -180,7 +184,7 @@ export default function PrimaryStudents({
                     <>
                         <Badge variant="outline">{round.name}</Badge>
                         <Badge variant="outline">
-                            Gemeinde: {municipality}
+                            Schulgemeinde: {municipality}
                         </Badge>
                     </>
                 }
@@ -305,11 +309,15 @@ export default function PrimaryStudents({
                 )}
             </PageSection>
 
-            <PageSection number={2} title="Kinder der Gemeinde" panel={false}>
+            <PageSection
+                number={2}
+                title="Kinder der Schulgemeinde"
+                panel={false}
+            >
                 <TablePanel>
-                    <Table scrollLabel="Kinder der Gemeinde">
+                    <Table scrollLabel="Kinder der Schulgemeinde">
                         <TableCaption>
-                            Kinder der Gemeinde mit Klasse und BISTA-Stand
+                            Kinder der Schulgemeinde mit Klasse und BISTA-Stand
                         </TableCaption>
                         <TableHeader>
                             <TableRow>

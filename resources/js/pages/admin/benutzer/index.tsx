@@ -20,6 +20,8 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { InitialPasswordField } from '@/components/initial-password-field';
+import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import {
@@ -294,11 +296,15 @@ export default function UsersIndex({
                         <Button variant="outline" onClick={close}>
                             Abbrechen
                         </Button>
-                        <Button onClick={submit} loading={form.processing}>
+                        <SaveButton
+                            changed={hasChanges(form.data, EMPTY)}
+                            onClick={submit}
+                            loading={form.processing}
+                        >
                             {form.data.direct
                                 ? 'Konto anlegen'
                                 : 'Anlegen und einladen'}
-                        </Button>
+                        </SaveButton>
                     </>
                 }
             >

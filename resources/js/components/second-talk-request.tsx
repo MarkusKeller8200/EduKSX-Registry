@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Badge, Button, Field, Textarea } from '@eduksx/ui';
+import { Alert, Badge, Field, Textarea } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
+import { SaveButton } from '@/components/save-button';
 
 export type SecondTalkRequestProps = {
     /** 0 = noch keine Anfrage */
@@ -86,7 +87,12 @@ export function SecondTalkRequest({
                         />
                     </Field>
                     <div>
-                        <Button
+                        <SaveButton
+                            changed={
+                                form.isDirty ||
+                                (request.lock_version === 0 &&
+                                    request.message.trim() !== '')
+                            }
                             loading={form.processing}
                             onClick={() =>
                                 form.post(
@@ -98,7 +104,7 @@ export function SecondTalkRequest({
                             {request.lock_version === 0
                                 ? 'Anfrage senden'
                                 : 'Nachricht speichern'}
-                        </Button>
+                        </SaveButton>
                     </div>
                 </>
             ) : request.message ? (

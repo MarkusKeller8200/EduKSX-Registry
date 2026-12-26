@@ -11,6 +11,7 @@ use App\Retention\Categories\PlacementCategory;
 use App\Retention\Categories\PrimaryAccountCategory;
 use App\Retention\Categories\QueueCategory;
 use App\Retention\Categories\RoundWorkCategory;
+use App\Retention\Categories\SchoolHeadCategory;
 use App\Retention\Categories\SecondTalkRequestsCategory;
 use App\Retention\Categories\SignatureProofCategory;
 use App\Retention\Categories\SpecialNeedsCategory;
@@ -101,6 +102,13 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => 'A7, Story 22-9, Auflagen 146, 962, 964',
             ],
+            'school_heads' => [
+                'label' => 'Schulleitungen der Primarschule',
+                'tables' => ['sending_school_heads'],
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'vorschlag',
+                'source' => 'Auflage 1595',
+            ],
             'import_runs' => [
                 'label' => 'Import-Läufe mit Spaltennamen der Datei',
                 'tables' => ['import_runs'],
@@ -177,6 +185,7 @@ final class RetentionCatalog
             new SignatureProofCategory,
             new AccessLinkCategory,
             new TeacherCategory,
+            new SchoolHeadCategory,
             new ImportRunCategory,
             new UnplacedK1Category,
             new PlacementCategory,

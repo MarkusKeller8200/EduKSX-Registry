@@ -104,9 +104,16 @@ final class Purposes
                 'proposal' => true,
             ],
             'sending_schools' => [
-                'purpose' => 'Abgebende Schulen und Schulhäuser',
+                'purpose' => 'Abgebende Schulen und Schulhäuser, Anschrift für Briefe und Einladungen zum Übertritt',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Schule zur Schulgemeinde gehört',
+                'proposal' => true,
+            ],
+            // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
+            'sending_school_heads' => [
+                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang, heute kein Versand)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN)',
+                'retention' => 'Stichtag + 3 Monate wie die Klassenlehrpersonen, spätestens mit der Einschulung; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
             ],
             'transition_teachers' => [

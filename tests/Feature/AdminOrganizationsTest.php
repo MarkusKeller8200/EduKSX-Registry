@@ -7,9 +7,12 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionRound;
+use App\Support\RegistrySettings;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -51,6 +54,7 @@ final class AdminOrganizationsTest extends TestCase
     public function test_plattform_id_ist_eindeutig_und_wird_protokolliert(): void
     {
         $id = '019a0000-0000-7000-8000-00000000000a';
+        app(Settings::class)->set([RegistrySettings::MUNICIPALITY_DETAILS => 'true'], null);
         SendingMunicipality::factory()->create(['platform_id' => $id]);
         $municipality = SendingMunicipality::factory()->create();
         $this->signIn('editor');
@@ -95,6 +99,7 @@ final class AdminOrganizationsTest extends TestCase
 
     public function test_bearbeiten_mit_vereinbarung_und_historie(): void
     {
+        app(Settings::class)->set([RegistrySettings::MUNICIPALITY_DETAILS => 'true'], null);
         $municipality = SendingMunicipality::factory()->create(['name' => 'Testgemeinde C']);
         $this->signIn('admin');
         $data = [
@@ -132,6 +137,64 @@ final class AdminOrganizationsTest extends TestCase
         $this->assertNull($municipality->agreement_signed_on);
         $this->assertNull($municipality->agreement_location);
         $this->assertNotNull($municipality->archived_at);
+    }
+
+    /** #581: Anschrift für Briefe und Adressen der Schulleitungen, nur Funktionsadressen (Auflagen 1590, 1591). */
+    public function test_anschrift_und_adressen_der_schulleitungen(): void
+    {
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Testgemeinde F']);
+        $this->signIn('editor');
+        $data = [
+            'name' => 'Testgemeinde F', 'has_agreement' => false, 'archived' => false, 'lock_version' => $municipality->lock_version,
+            'postal_name' => 'Primarschulverwaltung Testgemeinde F', 'postal_street' => 'Schulweg 1', 'postal_locality' => '8000 Testort',
+        ];
+        $url = '/verwaltung/schulen/'.$municipality->id;
+
+        $this->put($url, ['school_head_emails' => 'schulleitung@gmail.com'] + $data)->assertSessionHasErrors('school_head_emails');
+        $this->put($url, ['school_head_emails' => 'schulleitung@schule-f.example, keine-adresse'] + $data)->assertSessionHasErrors('school_head_emails');
+        $this->put($url, ['postal_street' => "Schulweg 1\nZeile 2"] + $data)->assertSessionHasErrors('postal_street');
+        $this->put($url, ['school_head_emails' => 'Schulleitung-Nord@schule-f.example; schulleitung-sued@schule-f.example, schulleitung-nord@schule-f.example'] + $data)
+            ->assertSessionHasNoErrors();
+
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('municipality.postal_name', 'Primarschulverwaltung Testgemeinde F')
+            ->where('municipality.postal_street', 'Schulweg 1')
+            ->where('municipality.postal_locality', '8000 Testort')
+            ->where('municipality.school_head_emails', 'schulleitung-nord@schule-f.example, schulleitung-sued@schule-f.example'));
+
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'sending_municipalities')->where('action', 'updated')
+            ->where('changes', 'like', '%postal_street%')->where('changes', 'like', '%school_head_emails%')->exists());
+
+        // leer = ohne Angabe
+        $this->put($url, ['postal_name' => '', 'postal_street' => '', 'postal_locality' => '', 'school_head_emails' => '', 'lock_version' => $municipality->fresh()?->lock_version] + $data)
+            ->assertSessionHasNoErrors();
+        $municipality->refresh();
+        $this->assertNull($municipality->postal_name);
+        $this->assertNull($municipality->school_head_emails);
+    }
+
+    /** #581: ausgeschaltet bleiben Plattform-ID und Reihenfolge unverändert, archivieren geht weiter. */
+    public function test_weitere_angaben_sind_ab_werk_aus(): void
+    {
+        $id = '019a0000-0000-7000-8000-00000000000c';
+        $municipality = SendingMunicipality::factory()->create(['platform_id' => $id]);
+        $municipality->forceFill(['sort_order' => 7])->save();
+        $this->signIn('admin');
+        $url = '/verwaltung/schulen/'.$municipality->id;
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('show_details', false));
+
+        $this->put($url, ['name' => 'Testgemeinde G', 'has_agreement' => false, 'archived' => true, 'platform_id' => 'ungültig', 'sort_order' => 99, 'lock_version' => $municipality->lock_version])
+            ->assertSessionHasNoErrors();
+        $municipality->refresh();
+        $this->assertSame($id, $municipality->platform_id);
+        $this->assertSame(7, $municipality->sort_order);
+        $this->assertNotNull($municipality->archived_at);
+        $this->assertFalse(DB::table('security_events')->where('action', 'municipality.platform_id_changed')->exists());
+
+        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('groups', fn (Collection $groups): bool => $groups->pluck('label')->contains(RegistrySettings::GROUP_MUNICIPALITIES)));
+        app(Settings::class)->set([RegistrySettings::MUNICIPALITY_DETAILS => 'true'], null);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('show_details', true));
     }
 
     public function test_import_profil_nur_bekannte_felder(): void

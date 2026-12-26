@@ -9,6 +9,7 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Import\ImportFields;
 use Closure;
@@ -57,6 +58,10 @@ class OrganizationController extends Controller
                 // Domains, die heute für die Klassenlehrpersonen gelten (#320): eigene Domains, Domain, Funktionsadresse
                 'teacher_domains_effective' => TeacherEmailDomains::own($municipality),
                 'contact_phone' => $municipality->contact_phone ?? '',
+                'postal_name' => $municipality->postal_name ?? '',
+                'postal_street' => $municipality->postal_street ?? '',
+                'postal_locality' => $municipality->postal_locality ?? '',
+                'school_head_emails' => implode(', ', self::emails($municipality->school_head_emails)),
                 'has_agreement' => $municipality->has_agreement,
                 'agreement_signed_on' => $municipality->agreement_signed_on?->toDateString() ?? '',
                 'agreement_location' => $municipality->agreement_location ?? '',
@@ -66,6 +71,7 @@ class OrganizationController extends Controller
                 'lock_version' => $municipality->lock_version,
                 'can_delete' => ! $this->inUse($municipality),
             ],
+            'show_details' => RegistrySettings::municipalityDetails(),
         ]);
     }
 
@@ -96,6 +102,8 @@ class OrganizationController extends Controller
                 $request->merge([$field => strtolower(trim($request->input($field)))]);
             }
         }
+        // «Weitere Angaben» ausgeschaltet (#581): Plattform-ID und Reihenfolge weder prüfen noch ändern
+        $details = RegistrySettings::municipalityDetails();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', Rule::unique('sending_municipalities', 'name')
                 ->where('organization_id', Organization::id())->ignore($municipality->id)],
@@ -112,16 +120,37 @@ class OrganizationController extends Controller
                     }
                 }],
             'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
+            // Anschrift für Briefe (#581): nur Funktionsangaben, je eine Zeile
+            'postal_name' => ['nullable', 'string', 'max:120', 'not_regex:/[\x00-\x1F]/'],
+            'postal_street' => ['nullable', 'string', 'max:100', 'not_regex:/[\x00-\x1F]/'],
+            'postal_locality' => ['nullable', 'string', 'max:100', 'not_regex:/[\x00-\x1F]/'],
+            'school_head_emails' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, Closure $fail): void {
+                foreach (self::emails((string) $value) as $email) {
+                    if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                        $fail('Bitte nur E-Mail-Adressen angeben, mehrere mit Komma getrennt.');
+
+                        return;
+                    }
+                    if (in_array(TeacherEmailDomains::domain($email), AccountAdministration::FREEMAIL_DOMAINS, true)) {
+                        $fail('Keine privaten Adressen (z. B. gmail.com): nur Funktionsadressen der Schule bzw. Gemeinde.');
+
+                        return;
+                    }
+                }
+            }],
             'has_agreement' => ['required', 'boolean'],
             'agreement_signed_on' => ['nullable', 'date', 'required_if:has_agreement,true,1', 'before_or_equal:today'],
             'agreement_location' => ['nullable', 'string', 'max:200'],
             // bestimmt mit Rollen aus Ident, für wen eine Funktion gilt (#433, Auflage 1404): nie zweimal
-            'platform_id' => ['nullable', 'uuid', Rule::unique('sending_municipalities', 'platform_id')->where('organization_id', $municipality->organization_id)->ignore($municipality->id)],
+            'platform_id' => [Rule::excludeIf(! $details), 'nullable', 'uuid', Rule::unique('sending_municipalities', 'platform_id')->where('organization_id', $municipality->organization_id)->ignore($municipality->id)],
             'archived' => ['required', 'boolean'],
-            'sort_order' => ['required', 'integer', 'between:0,9999'],
+            'sort_order' => [Rule::excludeIf(! $details), 'required', 'integer', 'between:0,9999'],
             'lock_version' => ['required', 'integer'],
         ], [
             'contact_phone.regex' => 'Bitte nur Ziffern, Leerzeichen und + ( ) / . - verwenden.',
+            'postal_name.not_regex' => 'Bitte nur eine Zeile angeben.',
+            'postal_street.not_regex' => 'Bitte nur eine Zeile angeben.',
+            'postal_locality.not_regex' => 'Bitte nur eine Zeile angeben.',
             'platform_id.unique' => 'Diese Plattform-ID ist schon bei einer anderen Gemeinde eingetragen.',
             'domain.regex' => 'Bitte nur die Domain angeben, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
             'teacher_email_domains.regex' => 'Bitte nur Domains angeben, kommagetrennt, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
@@ -135,20 +164,27 @@ class OrganizationController extends Controller
         $teacherDomainsBefore = $municipality->teacher_email_domains;
         $teacherDomains = TeacherEmailDomains::split(isset($data['teacher_email_domains']) ? (string) $data['teacher_email_domains'] : null);
 
-        DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $platformBefore): void {
+        $heads = self::emails(isset($data['school_head_emails']) ? (string) $data['school_head_emails'] : null);
+
+        DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $heads, $details, $platformBefore): void {
             $this->save($municipality, (int) $data['lock_version'], [
                 'name' => trim((string) $data['name']),
                 'contact_email' => self::nullable($data['contact_email'] ?? null),
                 'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
                 'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
                 'contact_phone' => self::nullable($data['contact_phone'] ?? null),
+                'postal_name' => self::nullable($data['postal_name'] ?? null),
+                'postal_street' => self::nullable($data['postal_street'] ?? null),
+                'postal_locality' => self::nullable($data['postal_locality'] ?? null),
+                'school_head_emails' => $heads === [] ? null : implode(',', $heads),
                 'has_agreement' => $agreement,
                 'agreement_signed_on' => $agreement ? ($data['agreement_signed_on'] ?? null) : null,
                 'agreement_location' => $agreement ? self::nullable($data['agreement_location'] ?? null) : null,
-                'platform_id' => self::nullable($data['platform_id'] ?? null),
                 'archived_at' => (bool) $data['archived'] ? ($municipality->archived_at ?? now()) : null,
+            ] + ($details ? [
+                'platform_id' => self::nullable($data['platform_id'] ?? null),
                 'sort_order' => (int) $data['sort_order'],
-            ]);
+            ] : []));
             // Plattform-ID ordnet die Gemeinde auf der Plattform zu (Auflage 1404; für Rollen aus Ident zählt sie seit #510 nicht mehr): Sicherheitsereignis in derselben Transaktion, nur IDs
             if ($municipality->platform_id !== $platformBefore) {
                 $actor = $request->user();
@@ -241,6 +277,12 @@ class OrganizationController extends Controller
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => 'Die Gemeinde wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
+    }
+
+    /** @return list<string> kommagetrennte Adressen in Kleinbuchstaben, ohne Doppelte */
+    private static function emails(?string $list): array
+    {
+        return array_values(array_unique(preg_split('/[\s,;]+/', strtolower((string) $list), -1, PREG_SPLIT_NO_EMPTY) ?: []));
     }
 
     private static function nullable(mixed $value): ?string

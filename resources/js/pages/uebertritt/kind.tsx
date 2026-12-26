@@ -1935,7 +1935,10 @@ export default function TransitionStudentForm(props: Props) {
                 {!readOnly ? (
                     <SaveButton
                         changed={
-                            form.isDirty || (ze2Visible && props.ze2_prefilled)
+                            form.isDirty ||
+                            (ze2Visible &&
+                                props.ze2_prefilled &&
+                                !form.wasSuccessful)
                         }
                         type="button"
                         variant="outline"

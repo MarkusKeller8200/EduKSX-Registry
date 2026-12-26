@@ -165,7 +165,10 @@ export default function PrimaryStudents({
         );
         bista.put(`${base}/kinder/${editing.id}/bista`, {
             preserveScroll: true,
-            onSuccess: () => setEditing(null),
+            onSuccess: () => {
+                setEditing(null);
+                bista.reset();
+            },
         });
     };
 

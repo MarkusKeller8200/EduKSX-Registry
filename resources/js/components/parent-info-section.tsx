@@ -3,6 +3,7 @@ import { Alert, Badge, Checkbox, Field, Input, Textarea } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageSection, SectionNote } from '@/components/page-layout';
 import { SaveButton } from '@/components/save-button';
+import { hasChanges } from '@/lib/form-changes';
 
 /** Elterninfo der Klasse (#291 L5, #294 L8): Text der Einladung und Freigabe der provisorischen Zuteilung. */
 export type ParentInfo = {
@@ -44,7 +45,10 @@ export default function ParentInfoSection({
     };
     const shownSubject = subject.trim() || DEFAULT_SUBJECT;
     const shownIntro = intro.trim() || DEFAULT_INTRO;
-    const dirty = subject !== info.subject || intro !== info.intro;
+    const dirty = hasChanges(
+        { subject, intro },
+        { subject: info.subject, intro: info.intro },
+    );
 
     return (
         <PageSection

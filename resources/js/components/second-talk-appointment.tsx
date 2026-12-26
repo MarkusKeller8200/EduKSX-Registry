@@ -146,7 +146,12 @@ export function SecondTalkAppointment({
                     </div>
                     <div>
                         <SaveButton
-                            changed={form.isDirty}
+                            changed={
+                                // Termin der Sekundarschule bestätigen und mitteilen: auch ohne Änderung
+                                form.isDirty ||
+                                (talk.date !== null &&
+                                    !talk.scheduled_by_teacher)
+                            }
                             type="submit"
                             loading={form.processing}
                         >

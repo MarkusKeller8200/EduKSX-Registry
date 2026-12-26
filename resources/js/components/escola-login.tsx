@@ -27,6 +27,17 @@ function time(value: string | null): string {
     });
 }
 
+/** Passwort bzw. Code nach jeder Antwort leeren, ausser der zweite Faktor ist nochmals nötig (423, #584). */
+const clearAfter = (clear: () => void) => ({
+    onSuccess: clear,
+    onError: clear,
+    onHttpException: ({ status }: { status: number }) => {
+        if (status !== 423) {
+            clear();
+        }
+    },
+});
+
 /**
  * Escola-Anmeldung der Verwaltung (#17, Auflage 156): Benutzername und Passwort gehen nur an Escola (nichts wird
  * gespeichert), danach der Code des zweiten Faktors. Die Anmeldung gilt höchstens 15 Minuten und endet nach der
@@ -49,7 +60,7 @@ export default function EscolaLogin({
         event.preventDefault();
         login.post('/verwaltung/escola/anmelden', {
             preserveScroll: true,
-            onFinish: () => login.reset('password'),
+            ...clearAfter(() => login.reset('password')),
         });
     };
 
@@ -57,7 +68,7 @@ export default function EscolaLogin({
         event.preventDefault();
         code.post('/verwaltung/escola/code', {
             preserveScroll: true,
-            onFinish: () => code.reset('code'),
+            ...clearAfter(() => code.reset('code')),
         });
     };
 

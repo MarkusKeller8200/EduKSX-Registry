@@ -46,6 +46,7 @@ final class SitemapTest extends TestCase
         // Verknüpfen mit EduKSX-Ident abbrechen: Weiterleitung (#430)
         '/anmelden/ident/abbrechen',
         '/notfall',   // nur für die zwei Notfallkonten, die sonst nichts erreichen (#432 R21)
+        '/bestaetigen/stand', '/bestaetigen/neuer-tab',   // Stand als JSON und Weiterleitung zu EduKSX-Ident (#584)
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
         '/schullogo',   // Bilddatei, keine Seite (#578)

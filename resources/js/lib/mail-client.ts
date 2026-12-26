@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { MailProblem } from '@eduksx/ui';
 import { createCoreMailClient } from '@eduksx/ui/core';
 import type { MailClient, MailConnectionInput } from '@eduksx/ui';
+import { ensureStepUp } from '@/lib/step-up';
 
 /** Bestätigungsseite der Administration (frischer zweiter Faktor, Auflage 85). */
 export const STEP_UP_PATH = '/admin/bestaetigen';
@@ -31,7 +32,7 @@ export const registryMailFetch: typeof fetch = (input, init) =>
     );
 
 export type RegistryMailClientOptions = {
-    /** 423 (zweiter Faktor nicht frisch): zur Bestätigungsseite */
+    /** 423 (zweiter Faktor nicht frisch): Fenster über der Seite, Rückfall Bestätigungsseite */
     stepUp?: () => void;
     /** 401/419: Seite neu laden */
     reload?: () => void;
@@ -46,9 +47,8 @@ export type RegistryMailClientOptions = {
  * Endpunkte von registry (`admin.mail.*`), mit eigenem `fetch` ohne Schrägstrich am Pfadende, dazu die Antworten der
  * Middleware von registry:
  *
- * - 423 (zweiter Faktor nicht frisch): zur Bestätigungsseite; danach führt sie zurück zu den Einstellungen und die
- *   Aktion wird wiederholt (nichts wird automatisch nachgeholt). Rückfall: Die Seite zeigt den Hinweis zur
- *   Bestätigung schon vor dem Dialog.
+ * - 423 (zweiter Faktor nicht frisch): Bestätigung im Fenster über der Seite, die Eingaben im Dialog bleiben stehen
+ *   (#584); danach wiederholt die Person die Aktion (nichts wird automatisch nachgeholt).
  * - 401 (abgemeldet) und 419 (Sitzung bzw. CSRF-Token abgelaufen): Seite neu laden, damit die Anmeldung greift.
  * - Nach jeder erfolgreichen Änderung `onChanged` (die Seite lädt dann ihre Angaben nach, z. B. die Absendersperre).
  *
@@ -58,7 +58,14 @@ export function createRegistryMailClient(
     endpoint: string,
     options: RegistryMailClientOptions = {},
 ): MailClient {
-    const stepUp = options.stepUp ?? (() => router.visit(STEP_UP_PATH));
+    const stepUp =
+        options.stepUp ??
+        (() =>
+            void ensureStepUp().then((result) => {
+                if (result === 'unknown') {
+                    router.visit(STEP_UP_PATH);
+                }
+            }));
     const reload = options.reload ?? (() => window.location.reload());
     const onChanged = options.onChanged ?? (() => undefined);
     const inner =

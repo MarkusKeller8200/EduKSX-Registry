@@ -56,6 +56,7 @@ export default function SchoolShow({
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [confirmArchive, setConfirmArchive] = useState(false);
     const base = `/verwaltung/schulen/${municipality.id}`;
     const form = useForm({
         name: municipality.name,
@@ -75,6 +76,7 @@ export default function SchoolShow({
         sort_order: String(municipality.sort_order),
         lock_version: municipality.lock_version,
     });
+    const save = () => form.put(base, { preserveScroll: true });
 
     return (
         <AdminLayout>
@@ -109,7 +111,12 @@ export default function SchoolShow({
                 className="flex flex-col gap-6"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    form.put(base, { preserveScroll: true });
+                    // Archivieren sperrt Konten: zuerst nachfragen
+                    if (form.data.archived && !municipality.archived) {
+                        setConfirmArchive(true);
+                        return;
+                    }
+                    save();
                 }}
             >
                 <PageSection
@@ -404,6 +411,18 @@ export default function SchoolShow({
                     </div>
                 </PageSection>
             ) : null}
+            <AlertDialog
+                open={confirmArchive}
+                onOpenChange={setConfirmArchive}
+                title="Gemeinde archivieren?"
+                description="Die Konten der Schulverwaltung dieser Gemeinde werden gesperrt, neue Importe sind nicht mehr möglich. Die übrigen Änderungen werden mitgespeichert."
+                confirmLabel="Archivieren"
+                tone="destructive"
+                onConfirm={() => {
+                    setConfirmArchive(false);
+                    save();
+                }}
+            />
             <AlertDialog
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}

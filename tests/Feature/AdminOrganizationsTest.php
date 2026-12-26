@@ -162,6 +162,9 @@ final class AdminOrganizationsTest extends TestCase
             ->where('municipality.postal_locality', '8000 Testort')
             ->where('municipality.school_head_emails', 'schulleitung-nord@schule-f.example, schulleitung-sued@schule-f.example'));
 
+        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'sending_municipalities')->where('action', 'updated')
+            ->where('changes', 'like', '%postal_street%')->where('changes', 'like', '%school_head_emails%')->exists());
+
         // leer = ohne Angabe
         $this->put($url, ['postal_name' => '', 'postal_street' => '', 'postal_locality' => '', 'school_head_emails' => '', 'lock_version' => $municipality->fresh()?->lock_version] + $data)
             ->assertSessionHasNoErrors();

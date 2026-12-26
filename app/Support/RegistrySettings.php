@@ -393,7 +393,7 @@ final class RegistrySettings
         $settings->define(self::MUNICIPALITY_DETAILS, [
             'type' => 'bool', 'label' => '«Weitere Angaben» bei den Gemeinden anzeigen', 'group' => self::GROUP_MUNICIPALITIES,
             'default' => false,
-            'hint' => 'An: Unter «Schulen erfassen» erscheint je Gemeinde der Abschnitt «Weitere Angaben» mit Plattform-ID und Reihenfolge. Aus: Der Abschnitt fehlt, gespeicherte Werte bleiben unverändert.',
+            'hint' => 'An: Unter «Schulen erfassen» erscheint je Gemeinde der Abschnitt «Weitere Angaben» mit Plattform-ID und Reihenfolge. Aus: Der Abschnitt fehlt, gespeicherte Werte bleiben unverändert und wirken weiter.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [

@@ -259,6 +259,7 @@ final class PrimaryOfficeTest extends TestCase
             $this->assertTrue($mail->hasTo('verwaltung@sek.example'));
             $this->assertSame(1, $mail->classes);
             $this->assertSame(2, $mail->students);
+            $this->assertStringEndsWith('/pruefliste', $mail->link);
             $mail->assertDontSeeInText('Bärtschi');
             $mail->assertDontSeeInText('Kälin');
 

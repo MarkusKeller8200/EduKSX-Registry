@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Vorbereitung und Planung enthält nur die Planung (#572):** Die Knöpfe und Aufgabenkarten zu anderen Bereichen sind weg; alles steht im Menü.
+  Unter «Übertritt» neu «Klassen und Zugänge» (vorher «Zuteilung › Klassen und Kinder») und «Abschluss und Export» (CSV-Export, Importdateien für
+  CMI und Escola, mit Auswahl der Einschulung). Die eingelesenen Listen stehen bei «Kinder importieren», die «Listen der Primarschulgemeinden»
+  bei «Schulen erfassen». Wer «Kinder importieren» bzw. «Schulen erfassen» nicht öffnen darf, sieht diese beiden Listen nicht mehr. Adressen und
+  Downloads bleiben gleich, keine Migration.
+
 ### Neu
 
 - **Terminliste drucken (#574):** Eigenes Blatt in A4 hoch mit Schule, Schuljahr, Stand, Wochentag, Terminen und Ferien, auf der Einschulung und

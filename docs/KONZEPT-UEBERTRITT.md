@@ -742,7 +742,8 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - Terminplan: nötig sind alle Termine und Fristen, die `RoundSchedule::OPTIONAL` nicht nennt; in den Prüfwert gehen das Schuljahr und alle
   Termine ein, die internen Hinweise nicht. Hinweise zu Wochenende, Ferien und Reihenfolge hindern nicht.
 - Personen: aktive Konten der Verwaltung Sek; gesperrt oder gelöscht ⇒ Punkt wieder offen. «Funktion» (80 Zeichen) und
-  geschäftliches Telefon sind freiwillig und für Briefe an Primarschulen vorgesehen (#579).
+  geschäftliches Telefon sind freiwillig und erscheinen in den Briefen der Einschulung (#579, `{kontakt_…}`); fehlen sie, meldet
+  der Brief «[fehlt: …]».
 - Mailserver: geprüfte Standard-Verbindung (`MailRouting::activeConnection()`), Testmail wie bisher unter «Mail - Kommunikation».
   Eine Server-Einstellung aus der Umgebung hat keine Testmail und zählt nicht. «Testmail simulieren» in den Umgebungen `local`,
   `staging` und `testing` (unabhängig vom Testmodus) und in der Demo, in `production` nie; sendet nichts, ist als «simuliert»

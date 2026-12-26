@@ -9,6 +9,7 @@ use App\Documents\LetterPlaceholders;
 use App\Documents\Letters;
 use App\Mail\Templates\MailTemplates;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use EduKSX\Core\Settings\Settings;
@@ -148,6 +149,46 @@ final class LetterTest extends TestCase
         app(Settings::class)->set([DocumentTemplates::key('terminplan') => 'Ferien {fruehlingsferien}'], null);
         $this->assertContains('Frühlingsferien', Letters::problems($round, 'terminplan')['missing']);
         $this->assertStringContainsString('ENTWURF', (new Letters)->bytes($round, 'terminplan', 'docx'));
+    }
+
+    public function test_kontakte_aus_der_planung(): void
+    {
+        $round = $this->round();
+        $admin = User::factory()->role('secretariat')->create(['name' => 'Petra Beispiel', 'email' => 'petra@schule.example']);
+        $technik = User::factory()->role('admin')->create(['name' => 'Toni Muster', 'email' => 'toni@schule.example']);
+        $round->forceFill([
+            'administration_contact_id' => $admin->id, 'administration_contact_function' => 'Schulverwaltung', 'administration_contact_phone' => '044 000 00 00',
+            'technology_contact_id' => $technik->id,
+        ])->save();
+        $values = Letters::values($round->refresh());
+
+        $this->assertSame(['Petra Beispiel', 'petra@schule.example', 'Schulverwaltung', '044 000 00 00'], [
+            $values['kontakt_administration_name'], $values['kontakt_administration_email'],
+            $values['kontakt_administration_funktion'], $values['kontakt_administration_telefon'],
+        ]);
+        // freiwillige Angaben fehlen: gemeldet statt leerer Klammern
+        $this->assertSame(['Toni Muster', '', ''], [$values['kontakt_technik_name'], $values['kontakt_technik_funktion'], $values['kontakt_technik_telefon']]);
+        $this->assertContains('Verantwortung Technik: Telefon', Letters::problems($round, 'vorinformation-lehrpersonen')['missing']);
+        $word = (new Letters)->bytes($round, 'vorinformation-primar', 'docx');
+        $this->assertStringContainsString('Petra Beispiel', $word);
+        $this->assertStringContainsString('petra@schule.example, 044 000 00 00', $word);
+
+        // gesperrtes Konto: nichts von dieser Person, auch nicht Funktion und Telefon
+        $admin->forceFill(['disabled_at' => now()])->save();
+        $values = Letters::values($round);
+        foreach (['name', 'email', 'funktion', 'telefon'] as $field) {
+            $this->assertSame('', $values['kontakt_administration_'.$field], $field);
+        }
+        $word = (new Letters)->bytes($round, 'vorinformation-primar', 'docx');
+        $this->assertStringNotContainsString('Petra Beispiel', $word);
+        $this->assertStringContainsString('[fehlt: Verantwortung Administration: Name]', $word);
+
+        $this->signIn('editor');
+        $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->where('letters.0.contacts_missing', true));
+        // Rechte: Namen und Adressen nur mit transition_rounds.write
+        $this->signIn('reader');
+        $this->get('/verwaltung/einschulungen/'.$round->id.'/briefe/vorinformation-primar.docx')->assertForbidden();
+        $this->get('/verwaltung/briefe')->assertForbidden();
     }
 
     public function test_ohne_luecken_kein_entwurf(): void

@@ -404,7 +404,7 @@ export function PlanningChecklist({
                     </Field>
                     <Field
                         label="Funktion (freiwillig)"
-                        hint="Diese Angaben erscheinen später in Briefen an Primarschulen."
+                        hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
                         error={contact.errors.function}
                     >
                         <Input
@@ -417,7 +417,7 @@ export function PlanningChecklist({
                     </Field>
                     <Field
                         label="Telefon, geschäftlich (freiwillig)"
-                        hint="Diese Angaben erscheinen später in Briefen an Primarschulen."
+                        hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
                         error={contact.errors.phone}
                     >
                         <Input

@@ -5,6 +5,7 @@ namespace App\Documents;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
+use App\Transition\Planning\PlanningChecklist;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
@@ -59,7 +60,11 @@ final class LetterPlaceholders
         'sommerferien' => ['Sommerferien', '/sommerferien/iu', null],
     ];
 
-    private const CONTACTS = ['kontakt_administration' => 'Verantwortung Administration', 'kontakt_technik' => 'Verantwortung Technik'];
+    /** Verantwortliche Personen: Platzhalter => [Bedeutung, Aufgabe in «Planung bestätigen» (#571)]. */
+    private const CONTACTS = [
+        'kontakt_administration' => ['Verantwortung Administration', 'administration'],
+        'kontakt_technik' => ['Verantwortung Technik', 'technology'],
+    ];
 
     private const CONTACT_FIELDS = ['funktion' => ['Funktion', 'Schulverwaltung'], 'name' => ['Name', 'Petra Beispiel'],
         'email' => ['E-Mail', 'verwaltung@sek-muster.example'], 'telefon' => ['Telefon', '044 000 00 00']];
@@ -105,7 +110,7 @@ final class LetterPlaceholders
                 $catalog[$key] = [$label.self::suffix($name, $key), $value, 'Ferien und Feiertage'];
             }
         }
-        foreach (self::CONTACTS as $contact => $label) {
+        foreach (self::CONTACTS as $contact => [$label]) {
             foreach (self::CONTACT_FIELDS as $field => [$title, $value]) {
                 $catalog[$contact.'_'.$field] = [$label.': '.$title, $value, 'Kontakte'];
             }
@@ -153,22 +158,26 @@ final class LetterPlaceholders
             $values += self::forms($name, $from, $to);
         }
 
-        return $values + self::contacts();
+        return $values + self::contacts($round);
     }
 
     /**
-     * Verantwortliche für Administration und Technik: die eine Stelle für ihre Werte. Sie kommen mit #571 aus der Planung;
-     * bis dahin leer (im Brief «[fehlt: …]»).
+     * Verantwortliche für Administration und Technik aus «Planung bestätigen» (#571): Name und E-Mail aus dem Konto, dazu
+     * Funktion und Telefon der Einschulung. Nur solange das Konto wählbar ist (aktiv, Verwaltung Sek), sonst alles leer.
+     * Fehlt etwas, auch Funktion oder Telefon, steht im Brief «[fehlt: …]»: so bleiben keine leeren Klammern und Kommas
+     * zurück, und wer eine Angabe nicht will, nimmt den Platzhalter aus der Vorlage.
      *
      * @return array<string, string>
      */
-    public static function contacts(): array
+    public static function contacts(TransitionRound $round): array
     {
         $values = [];
-        foreach (array_keys(self::CONTACTS) as $contact) {
-            foreach (array_keys(self::CONTACT_FIELDS) as $field) {
-                $values[$contact.'_'.$field] = '';
-            }
+        foreach (self::CONTACTS as $contact => [, $role]) {
+            $user = PlanningChecklist::contact($round, $role);
+            $values[$contact.'_name'] = $user === null ? '' : $user->name;
+            $values[$contact.'_email'] = $user === null ? '' : $user->email;
+            $values[$contact.'_funktion'] = $user === null ? '' : trim((string) $round->getAttribute($role.'_contact_function'));
+            $values[$contact.'_telefon'] = $user === null ? '' : trim((string) $round->getAttribute($role.'_contact_phone'));
         }
 
         return $values;

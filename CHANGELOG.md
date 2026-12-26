@@ -20,8 +20,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
   die HTML-Fassung. Auflagen 1586–1588.
 - **Vorlagen-Designer und Briefe (#579):** Unter «Übertritt › Briefe» gibt es je Einschulung die Vorinformation an die Schulverwaltungen
-  Primar, die Vorinformation an die Klassenlehrpersonen und den Terminplan als Word (zum selbst Versenden) oder PDF, mit Terminen, Ferien und
-  Logo. Die Vorlagen lassen sich unter «Mail - Kommunikation › Dokumente» bearbeiten: durchsuchbare Legende aller Platzhalter, Knöpfe für Titel,
+  Primar, die Vorinformation an die Klassenlehrpersonen und den Terminplan als Word (zum selbst Versenden) oder PDF, mit Terminen, Ferien,
+  Logo und den verantwortlichen Personen aus «Planung bestätigen» (#571). Die Vorlagen lassen sich unter «Mail - Kommunikation › Dokumente» bearbeiten: durchsuchbare Legende aller Platzhalter, Knöpfe für Titel,
   Überschrift, Fett, Aufzählung und Terminzeile, Vorschau des ungespeicherten Texts. Die Vereinbarung gibt es neu auch als Word; PDF und Word
   tragen das Logo der Schule. Neue freiwillige Einstellung «Adresse der Demo». Keine Migration. **Vor dem ersten Versand:** offene Punkte in
   den Vorlagen klären. Auflagen 1581–1585.

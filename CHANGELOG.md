@@ -305,8 +305,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Reihenfolge einer Gemeinde brauchen keinen erneuten Code mehr (Erinnern vor der ersten Anmeldung schon, wegen des Passwortlinks). Alles
   andere bleibt bei 10 Minuten. Auflage 1602.
 - **«Speichern» nur bei Änderungen (#598):** Der Knopf ist inaktiv, solange nichts geändert ist, und nach dem Speichern wieder. Vorbelegte
-  Werte, die erst mit dem Speichern gelten, lassen sich ohne Änderung speichern. Mit der Tastatur bleibt er erreichbar. Die Seiten der
-  Schulgemeinden, der Einschulung und der Schulverwaltung Primar folgen.
+  Werte, die erst mit dem Speichern gelten, lassen sich ohne Änderung speichern. Mit der Tastatur bleibt er erreichbar. Gilt auch auf der
+  Seite der Schulgemeinde; Importprofil, Einschulung und Schulverwaltung Primar folgen.
 - **Zuteilungsentscheid 2 bis Ende April (#568):** Vorgabe neu 23.04. (bisher 15.05.), weil § 34 der Volksschulverordnung die Entscheide bis Ende
   April verlangt. Bestehende Einschulungen und geänderte Einstellungen bleiben.
 - **«Neues Schuljahr anlegen» (#566):** Knopf und Dialog unter «Vorbereitung und Planung» heissen neu so, weil das Schuljahr zuerst nur vorbereitet ist.

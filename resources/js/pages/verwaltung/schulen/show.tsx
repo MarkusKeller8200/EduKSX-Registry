@@ -19,6 +19,7 @@ import {
 } from '@/components/municipality-classes';
 import type { People } from '@/components/municipality-people';
 import { PageBand, PageSection } from '@/components/page-layout';
+import { SaveButton } from '@/components/save-button';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 
@@ -46,6 +47,28 @@ type Municipality = {
     can_delete: boolean;
 };
 
+/** Eingaben des Formulars aus dem gespeicherten Stand */
+function formValues(municipality: Municipality) {
+    return {
+        name: municipality.name,
+        contact_email: municipality.contact_email,
+        domain: municipality.domain,
+        teacher_email_domains: municipality.teacher_email_domains,
+        contact_phone: municipality.contact_phone,
+        postal_name: municipality.postal_name,
+        postal_street: municipality.postal_street,
+        postal_locality: municipality.postal_locality,
+        school_head_emails: municipality.school_head_emails,
+        has_agreement: municipality.has_agreement,
+        agreement_signed_on: municipality.agreement_signed_on,
+        agreement_location: municipality.agreement_location,
+        platform_id: municipality.platform_id,
+        archived: municipality.archived,
+        sort_order: String(municipality.sort_order),
+        lock_version: municipality.lock_version,
+    };
+}
+
 /**
  * Schulgemeinde › Bearbeiten (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
  * Anschrift für Briefe (#581), Archiviert; Vereinbarung ohne Upload. «Weitere Angaben» (Plattform-ID, Reihenfolge)
@@ -71,25 +94,22 @@ export default function SchoolShow({
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [confirmArchive, setConfirmArchive] = useState(false);
     const base = `/verwaltung/schulen/${municipality.id}`;
-    const form = useForm({
-        name: municipality.name,
-        contact_email: municipality.contact_email,
-        domain: municipality.domain,
-        teacher_email_domains: municipality.teacher_email_domains,
-        contact_phone: municipality.contact_phone,
-        postal_name: municipality.postal_name,
-        postal_street: municipality.postal_street,
-        postal_locality: municipality.postal_locality,
-        school_head_emails: municipality.school_head_emails,
-        has_agreement: municipality.has_agreement,
-        agreement_signed_on: municipality.agreement_signed_on,
-        agreement_location: municipality.agreement_location,
-        platform_id: municipality.platform_id,
-        archived: municipality.archived,
-        sort_order: String(municipality.sort_order),
-        lock_version: municipality.lock_version,
-    });
-    const save = () => form.put(base, { preserveScroll: true });
+    const form = useForm(formValues(municipality));
+    // Danach gilt der gespeicherte Stand: Speichern ist wieder inaktiv, und die neue lock_version zählt (#596)
+    const save = () =>
+        form.put(base, {
+            preserveScroll: true,
+            onSuccess: (page) =>
+                form.setData(
+                    formValues(
+                        (
+                            page.props as unknown as {
+                                municipality: Municipality;
+                            }
+                        ).municipality,
+                    ),
+                ),
+        });
 
     return (
         <AdminLayout>
@@ -416,9 +436,10 @@ export default function SchoolShow({
                     </PageSection>
                 ) : null}
                 <div className="flex justify-end">
-                    <Button type="submit" loading={form.processing}>
-                        Speichern
-                    </Button>
+                    <SaveButton
+                        changed={form.isDirty}
+                        loading={form.processing}
+                    />
                 </div>
             </form>
 

@@ -92,6 +92,11 @@ export default function MunicipalityDeliveries({
         (m) => !m.archived || m.delivery !== null || m.students_count > 0,
     );
 
+    // Spalte «Aktionen» nur, wenn es etwas zu erinnern oder zu verschieben gibt
+    const actions =
+        canInvite &&
+        visible.some((m) => m.delivery !== null && !m.delivery.ended);
+
     return (
         <section
             aria-labelledby="listen-gemeinden"
@@ -109,12 +114,12 @@ export default function MunicipalityDeliveries({
                         <TableHead>Frist</TableHead>
                         <TableHead numeric>Klassen</TableHead>
                         <TableHead numeric>Kinder</TableHead>
-                        {canInvite ? <TableHead>Aktionen</TableHead> : null}
+                        {actions ? <TableHead>Aktionen</TableHead> : null}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {visible.length === 0 ? (
-                        <TableEmpty colSpan={canInvite ? 6 : 5}>
+                        <TableEmpty colSpan={actions ? 6 : 5}>
                             Keine aktive Primarschulgemeinde. Erfassen Sie
                             Gemeinden mit «Neue Gemeinde».
                         </TableEmpty>
@@ -145,7 +150,7 @@ export default function MunicipalityDeliveries({
                                         </span>
                                     ) : null}
                                 </TableCell>
-                                {canInvite ? (
+                                {actions ? (
                                     <TableCell>
                                         <div className="flex flex-wrap gap-2">
                                             {m.delivery !== null &&

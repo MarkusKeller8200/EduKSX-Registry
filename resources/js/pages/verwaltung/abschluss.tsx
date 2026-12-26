@@ -69,7 +69,12 @@ export default function Closing({
                 title="Abschluss und Export"
                 badges={
                     round !== null ? (
-                        <Badge variant="outline">{round.status_label}</Badge>
+                        <>
+                            <Badge variant="outline">{round.name}</Badge>
+                            <Badge variant="outline">
+                                {round.status_label}
+                            </Badge>
+                        </>
                     ) : null
                 }
             />

@@ -50,7 +50,7 @@
         "pushed": "2026-12-25",
         "full_name": "MarkusKeller8200/EduKSX-UI",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -79,7 +79,7 @@
         "pushed": "2026-12-23",
         "full_name": "inertiajs/inertia",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -108,7 +108,7 @@
         "pushed": "2026-12-23",
         "full_name": "inertiajs/inertia",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -132,12 +132,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99211,
+        "stars": 99216,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -166,7 +166,7 @@
         "pushed": "2026-12-25",
         "full_name": "DefinitelyTyped/DefinitelyTyped",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -195,7 +195,7 @@
         "pushed": "2026-12-25",
         "full_name": "DefinitelyTyped/DefinitelyTyped",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -224,7 +224,7 @@
         "pushed": "2026-12-24",
         "full_name": "vitejs/vite-plugin-react",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -253,7 +253,7 @@
         "pushed": "2026-12-03",
         "full_name": "lukeed/clsx",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -282,7 +282,7 @@
         "pushed": "2026-12-22",
         "full_name": "laravel/vite-plugin",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -306,12 +306,12 @@
         "date": "2026-12-25"
       },
       "repo_info": {
-        "stars": 26752,
+        "stars": 26758,
         "archived": false,
         "pushed": "2026-12-24",
         "full_name": "lucide-icons/lucide",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -340,7 +340,7 @@
         "pushed": "2026-12-25",
         "full_name": "mozilla/pdf.js",
         "license": "Apache-2.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -369,7 +369,7 @@
         "pushed": "2026-05-15",
         "full_name": "cozmo/jsQR",
         "license": "Apache-2.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -388,7 +388,15 @@
         "stufe": "frei"
       },
       "checked": {
-        "version": "5.3.1",
+        "version": "6.0.0",
+        "license": "OFL-1.1",
+        "date": "2026-12-26"
+      },
+      "repo_info": {
+        "stars": 1852,
+        "archived": false,
+        "pushed": "2023-03-12",
+        "full_name": "floriankarsten/space-grotesk",
         "license": "OFL-1.1",
         "date": "2026-12-26"
       }
@@ -414,12 +422,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 251590,
+        "stars": 251596,
         "archived": false,
         "pushed": "2026-12-25",
         "full_name": "react/react",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -443,12 +451,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 251590,
+        "stars": 251596,
         "archived": false,
         "pushed": "2026-12-25",
         "full_name": "react/react",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -477,7 +485,7 @@
         "pushed": "2026-12-21",
         "full_name": "dcastil/tailwind-merge",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -502,12 +510,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99211,
+        "stars": 99216,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -536,7 +544,7 @@
         "pushed": "2026-12-15",
         "full_name": "Wombosvideo/tw-animate-css",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -560,12 +568,12 @@
         "date": "2026-12-25"
       },
       "repo_info": {
-        "stars": 112195,
+        "stars": 112196,
         "archived": false,
         "pushed": "2026-12-23",
         "full_name": "microsoft/TypeScript",
         "license": "Apache-2.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -595,7 +603,7 @@
         "pushed": "2026-12-25",
         "full_name": "voidzero-dev/vite-plus",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -619,12 +627,12 @@
         "date": "2026-12-25"
       },
       "repo_info": {
-        "stars": 1880,
+        "stars": 1881,
         "archived": false,
         "pushed": "2026-12-24",
         "full_name": "laravel/wayfinder",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -653,7 +661,7 @@
         "pushed": "2026-12-25",
         "full_name": "rolldown/rolldown",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -682,7 +690,7 @@
         "pushed": "2026-12-25",
         "full_name": "DefinitelyTyped/DefinitelyTyped",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -706,12 +714,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 251590,
+        "stars": 251596,
         "archived": false,
         "pushed": "2026-12-25",
         "full_name": "react/react",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -741,7 +749,7 @@
         "pushed": "2026-12-25",
         "full_name": "voidzero-dev/vite-plus",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -785,12 +793,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99211,
+        "stars": 99216,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -814,12 +822,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 99211,
+        "stars": 99216,
         "archived": false,
         "pushed": "2026-12-09",
         "full_name": "tailwindlabs/tailwindcss",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -844,12 +852,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 7763,
+        "stars": 7764,
         "archived": false,
         "pushed": "2026-12-22",
         "full_name": "parcel-bundler/lightningcss",
         "license": "MPL-2.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -874,12 +882,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 7763,
+        "stars": 7764,
         "archived": false,
         "pushed": "2026-12-22",
         "full_name": "parcel-bundler/lightningcss",
         "license": "MPL-2.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -909,7 +917,7 @@
         "pushed": "2026-12-25",
         "full_name": "MarkusKeller8200/EduKSX-Core",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -938,7 +946,7 @@
         "pushed": "2026-12-23",
         "full_name": "inertiajs/inertia-laravel",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -963,12 +971,12 @@
         "date": "2026-12-25"
       },
       "repo_info": {
-        "stars": 35433,
+        "stars": 35435,
         "archived": false,
         "pushed": "2026-12-23",
         "full_name": "laravel/framework",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -997,7 +1005,7 @@
         "pushed": "2026-12-25",
         "full_name": "laravel/tinker",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1021,12 +1029,12 @@
         "date": "2026-12-06"
       },
       "repo_info": {
-        "stars": 1880,
+        "stars": 1881,
         "archived": false,
         "pushed": "2026-12-24",
         "full_name": "laravel/wayfinder",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1055,7 +1063,7 @@
         "pushed": "2026-12-25",
         "full_name": "openspout/openspout",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1084,7 +1092,7 @@
         "pushed": "2026-11-18",
         "full_name": "FakerPHP/Faker",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1113,7 +1121,7 @@
         "pushed": "2026-12-18",
         "full_name": "larastan/larastan",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1142,7 +1150,7 @@
         "pushed": "2026-12-22",
         "full_name": "laravel/pail",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1191,7 +1199,7 @@
         "pushed": "2026-12-24",
         "full_name": "laravel/pint",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1220,7 +1228,7 @@
         "pushed": "2026-10-18",
         "full_name": "mockery/mockery",
         "license": "BSD-3-Clause",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1249,7 +1257,7 @@
         "pushed": "2026-12-24",
         "full_name": "nunomaduro/collision",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1273,12 +1281,12 @@
         "date": "2026-12-25"
       },
       "repo_info": {
-        "stars": 20071,
+        "stars": 20070,
         "archived": false,
         "pushed": "2026-12-25",
         "full_name": "sebastianbergmann/phpunit",
         "license": "BSD-3-Clause",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1299,7 +1307,7 @@
         "pushed": "2026-12-25",
         "full_name": "MarkusKeller8200/EduKSX-Glossary",
         "license": "AGPL-3.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1320,7 +1328,7 @@
         "pushed": "2026-12-25",
         "full_name": "MarkusKeller8200/EduKSX-Glossary",
         "license": "AGPL-3.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1338,10 +1346,10 @@
       "repo_info": {
         "stars": 1,
         "archived": false,
-        "pushed": "2026-12-24",
+        "pushed": "2026-12-25",
         "full_name": "MarkusKeller8200/EduKSX-Connectors",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1362,7 +1370,7 @@
         "pushed": "2026-12-25",
         "full_name": "MarkusKeller8200/EduKSX-Architektur",
         "license": "GPL-3.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1380,10 +1388,10 @@
       "repo_info": {
         "stars": 0,
         "archived": false,
-        "pushed": "2026-12-24",
+        "pushed": "2026-12-26",
         "full_name": "MarkusKeller8200/my-github-blueprint",
         "license": "MIT",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1404,7 +1412,7 @@
         "pushed": "2026-12-23",
         "full_name": "nette/utils",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1436,7 +1444,7 @@
         "pushed": "2026-12-17",
         "full_name": "browserslist/caniuse-lite",
         "license": "CC-BY-4.0",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1466,7 +1474,7 @@
         "pushed": "2026-12-23",
         "full_name": "tecnickcom/TCPDF",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {
@@ -1496,7 +1504,7 @@
         "pushed": "2026-12-24",
         "full_name": "tecnickcom/tc-lib-pdf",
         "license": "eigene",
-        "date": "2026-12-25"
+        "date": "2026-12-26"
       }
     },
     {

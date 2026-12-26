@@ -14,15 +14,16 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 
 | Punkt | Status |
 | --- | --- |
-| Gescheitertes Abmelden bei Escola im Protokoll (#548) | Im Test |
-| Stile «Campus» und «Bühne» zur Wahl, Vorgabe «Klassisch» (#545, Entscheid vom 26.12.2026). Vor jedem Update von `@eduksx/ui` auch diese Stile prüfen: `node scripts/barrierefreiheit.mjs <Adresse> campus` bzw. `buehne` | Im Test |
-| Alte Formular-Scans löschen, Papier bleibt (#520, Entscheid vom 26.12.2026, Auflage 1530) | Im Test |
-| Workflow `deploy` entfernt (#426). `docker/server/registry-deploy.sh` bleibt abweichend vom Issue: Instanzen weiterer Schulen rollen damit aus, mit Sicherung vor dem Update (1255, 1256). Secrets und Variablen der Umgebung «dev» (`VPS_…`, `DEPLOY_ENABLED`) und den Schlüssel in `/home/deploy/.ssh/authorized_keys` auf dem dev-Server räumt die Betriebsplattform auf | Im Test |
-| Fremdkomponenten nachgeführt (#235) | Im Test |
+| Gescheitertes Abmelden bei Escola im Protokoll (#548) | Erledigt (26.12.2026) |
+| Stile «Campus» und «Bühne» zur Wahl, Vorgabe «Klassisch» (#545, Entscheid vom 26.12.2026). Vor jedem Update von `@eduksx/ui` auch diese Stile prüfen: `node scripts/barrierefreiheit.mjs <Adresse> campus` bzw. `buehne` | Erledigt (26.12.2026) |
+| Alte Formular-Scans löschen, Papier bleibt (#520, Entscheid vom 26.12.2026, Auflage 1530) | Erledigt (26.12.2026) |
+| Workflow `deploy` entfernt (#426). `docker/server/registry-deploy.sh` bleibt abweichend vom Issue: Instanzen weiterer Schulen rollen damit aus, mit Sicherung vor dem Update (1255, 1256). Secrets und Variablen der Umgebung «dev» (`VPS_…`, `DEPLOY_ENABLED`) und den Schlüssel in `/home/deploy/.ssh/authorized_keys` auf dem dev-Server räumt die Betriebsplattform auf | Erledigt (26.12.2026) |
+| Fremdkomponenten nachgeführt (#235) | Erledigt (26.12.2026) |
 | Scan neu gedruckter Formulare wieder speichern (#556, `triage`), Barrierefreiheit auch in «Campus» und «Bühne» regelmässig prüfen (#557, `triage`) | Offen |
-| Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279): umgesetzt, nur noch abhaken | Im Test |
-| Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Im Test |
-| Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. Mit 0.7.0 entfernen: `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` | Im Test |
+| Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279) | Erledigt (26.12.2026) |
+| Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Erledigt (26.12.2026) |
+| Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` fallen mit #575 weg (`triage`, 0.7.0); Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |
+| Menü «Ablauf» nach «Statistik» (#560), Terminplan 2027/28 als Standardwerte (#562), Aufnahmeprüfung und Einteilung im Terminplan (#563), «Neues Schuljahr anlegen» (#566): auf Entscheid Projektverantwortliche:r abgehakt | Erledigt (26.12.2026) |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Demo (#242): Vertrag mit dem Hoster (829, 987) und Vorabkontrolle (830) durch Projektverantwortliche:r | Offen |

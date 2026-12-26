@@ -81,8 +81,8 @@ Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sin
 
 - Angaben zu sonderpädagogischen Massnahmen (Rückseite des Übertrittsformulars): in Registry spätestens am 31. Oktober des ersten Schuljahres in der Sekundarstufe
 - übrige Daten des Übertritts: [OFFEN: Löschfristen durch die Sekundarschule bestätigen, vorgesehen sind 6 Monate nach Beginn des Schuljahres für Personalien, Angaben zu den Eltern und besondere Angaben; Frist für Name, Geburtsdatum und Klasse übernommener Kinder ergänzen]
-- Schülerdossier der Sekundarschule und Sicherungen: [OFFEN: Fristen eintragen]
-- Zuteilungsentscheide: [OFFEN: Archivpflicht und Frist klären]
+- Schülerdossier der Sekundarschule und Sicherungen: [OFFEN: Fristen für Schülerdossier und Sicherungen eintragen]
+- Zuteilungsentscheide: [OFFEN: Archivpflicht und Frist für Zuteilungsentscheide klären]
 
 ## 12. Kontrolle
 

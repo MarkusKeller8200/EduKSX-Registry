@@ -178,7 +178,7 @@ export default function DocumentTemplateEdit({
                                 error={form.errors.body}
                             >
                                 <Textarea
-                                    rows={32}
+                                    rows={56}
                                     value={form.data.body}
                                     maxLength={template.max_body}
                                     disabled={!step_up_fresh}

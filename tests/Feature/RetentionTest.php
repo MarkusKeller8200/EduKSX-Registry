@@ -828,6 +828,42 @@ final class RetentionTest extends TestCase
         $this->assertTrue($reopened->fresh()?->isActive());
     }
 
+    public function test_anmeldung_oder_einladung_nach_der_ankuendigung_hebt_das_ende_auf(): void
+    {
+        Mail::fake();
+        $this->at('2027-05-01 08:00:00');
+        $municipality = SendingMunicipality::factory()->create();
+        $invited = $this->primaryAccount('eingeladen@gemeinde.example', $municipality, '2027-06-01');
+        $this->at('2027-10-02 04:00:00');
+        $this->run_();
+        $this->assertNotNull($invited->fresh()?->primary_access_ends_on);
+        $next = TransitionRound::factory()->create(['school_year_start' => 2028]);
+        (new MunicipalityDelivery)->forceFill(['transition_round_id' => $next->id, 'sending_municipality_id' => $municipality->id,
+            'due_on' => '2028-03-31', 'invited_at' => '2027-10-10 10:00:00', 'invited_user_id' => $invited->id])->save();
+        $this->at('2027-10-15 10:00:00');
+        $unused = $this->primaryAccount('unbenutzt@gemeinde.example', $municipality, null);
+        DB::table('users')->where('id', $unused->id)->update(['created_at' => '2027-09-15 10:00:00']);
+        $this->at('2027-11-01 04:00:00');
+        $this->run_();
+        $this->assertNotNull($invited->fresh());
+        $this->assertNull($invited->fresh()->primary_access_ends_on);
+
+        // 12 Monate ohne Anmeldung: angekündigt, dann doch angemeldet
+        $this->at('2028-08-16 04:00:00');
+        $this->run_();
+        $this->assertSame('2028-09-15', $unused->fresh()?->primary_access_ends_on?->toDateString());
+        DB::table('users')->where('id', $unused->id)->update(['last_login_on' => '2028-08-30']);
+        $this->at('2028-09-15 04:00:00');
+        $this->run_();
+        $this->assertNotNull($unused->fresh());
+        $this->assertNull($unused->fresh()->primary_access_ends_on);
+        // der Übertritt 2028 endet: neue Ankündigung mit neuer Frist
+        $this->at('2028-10-02 04:00:00');
+        $this->run_();
+        $this->assertSame('2028-11-01', $unused->fresh()?->primary_access_ends_on?->toDateString());
+        $this->assertSame('2028-11-01', $invited->fresh()?->primary_access_ends_on?->toDateString());
+    }
+
     public function test_ankuendigung_gilt_nicht_mehr_nach_entsperren_oder_neuer_funktions_adresse(): void
     {
         Mail::fake();

@@ -26,7 +26,8 @@ use Throwable;
  *   Sicherheitsprotokoll wird entfernt (AccountDeletion).
  * - «primary_lock» aussetzen: am angekündigten Tag der Zugang der Schulgemeinde, Sitzungen beendet.
  * - «primary_notice» ankündigen: 30 Tage vor dem Ende per E-Mail. Ohne Ankündigung endet kein Zugang; kommt sie später,
- *   verschiebt sich das Ende. Hat sich seither geändert, was geschehen soll, wird neu angekündigt.
+ *   verschiebt sich das Ende. Hat sich seither geändert, was geschehen soll, wird neu angekündigt; fällt der Grund weg
+ *   (Anmeldung, neue Einladung), fällt auch die Ankündigung weg.
  *
  * Nie: Testpersonen und geschützte Konten (Auflage 85), Konten mit einer Einladung für einen neueren Übertritt. Führt
  * EduKSX-Ident die Schule, endet hier kein laufender Zugang: Neue Konten der Primarschulen wären nicht möglich (#433). Nachweis je Konto ohne
@@ -45,7 +46,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     public function process(CarbonImmutable $asOf, bool $apply): RetentionCount
     {
         $count = new RetentionCount;
-        $round = $this->key === 'primary_notice' ? PrimaryAccessEnd::endingRound($asOf) : null;
+        $round = PrimaryAccessEnd::endingRound($asOf);
         foreach ($this->candidates($asOf)->orderBy('id')->pluck('id') as $id) {
             if (! $apply) {
                 $user = $this->candidates($asOf)->whereKey($id)->first();
@@ -58,7 +59,16 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
             try {
                 $done = DB::transaction(function () use ($id, $asOf, $round): bool {
                     $user = $this->candidates($asOf)->whereKey($id)->lockForUpdate()->first();
-                    if (! $user instanceof User || ! $this->applies($user, $asOf, $round)) {
+                    if (! $user instanceof User) {
+                        return false;
+                    }
+                    if ($this->key === 'primary_notice' && $user->primary_access_ends_on !== null && ! $this->due($user, $asOf, $round)) {
+                        // seither angemeldet oder neu eingeladen: ohne neue Ankündigung endet später nichts
+                        PrimaryAccessEnd::withdraw($user);
+
+                        return false;
+                    }
+                    if (! $this->applies($user, $asOf, $round)) {
                         return false;
                     }
                     $this->end($user, $asOf, $round);
@@ -88,7 +98,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         $ended = fn (Builder $q) => $q->whereNull('primary_access_paused_at')->where('primary_access_ends_on', '<', $asOf->addDay()->toDateString());
 
         return match ($this->key) {
-            'primary_notice' => $query->whereNull('primary_access_paused_at')->where(fn (Builder $q) => $q->whereNull('primary_access_ends_on')->orWhere($ended)),
+            'primary_notice' => $query->whereNull('primary_access_paused_at'),
             'primary_lock' => $query->where($ended)->where('primary_access_end', PrimaryAccessEnd::PAUSE),
             default => $query->where(fn (Builder $q) => $q
                 ->where(fn (Builder $e) => $e->where($ended)->where('primary_access_end', PrimaryAccessEnd::DELETE))
@@ -105,14 +115,21 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         if ($user->primary_access_paused_at !== null) {
             return true;   // nur «primary_accounts» wählt sie aus
         }
-        if (IdentRoles::leads() || PrimaryAccessEnd::invitedForNewer($user, $asOf)) {
+        if (! $this->due($user, $asOf, $round)) {
             return false;
         }
         if ($this->key !== 'primary_notice') {
             return PrimaryAccessEnd::stillAnnounced($user);
         }
-        if ($user->primary_access_ends_on !== null) {
-            return ! PrimaryAccessEnd::stillAnnounced($user);
+
+        return $user->primary_access_ends_on === null || ! PrimaryAccessEnd::stillAnnounced($user);
+    }
+
+    /** Soll der laufende Zugang enden? Gilt für die Ankündigung und nochmals am angekündigten Tag. */
+    private function due(User $user, CarbonImmutable $asOf, ?TransitionRound $round): bool
+    {
+        if (IdentRoles::leads() || PrimaryAccessEnd::invitedForNewer($user, $asOf)) {
+            return false;
         }
 
         return ($round !== null && $user->created_at?->lt(RetentionDates::cutoff($round)) === true) || PrimaryAccessEnd::unused($user, $asOf);

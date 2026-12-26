@@ -95,6 +95,13 @@ final class PrimaryAccessEnd
         }
     }
 
+    /** Der Grund für das Ende gilt nicht mehr: Ankündigung aufheben. */
+    public static function withdraw(User $user): void
+    {
+        $user->forceFill(['primary_access_ends_on' => null, 'primary_access_end' => null])->save();
+        AccountLog::record('account.end_withdrawn', $user->organization_id, ['user_id' => $user->id]);
+    }
+
     /** Gilt noch, was angekündigt wurde? Nein, wenn die Funktions-E-Mail der Schulgemeinde seither geändert hat. */
     public static function stillAnnounced(User $user): bool
     {

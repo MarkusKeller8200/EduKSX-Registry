@@ -106,7 +106,7 @@ final class RetentionCatalog
                 'label' => 'Schulleitungen der Primarschule',
                 'tables' => ['sending_school_heads'],
                 'retention' => 'Stichtag + 3 Monate',
-                'status' => 'vorschlag',
+                'status' => 'beschlossen',
                 'source' => 'Auflage 1595',
             ],
             'import_runs' => [

@@ -29,7 +29,7 @@ use Throwable;
  */
 final class RegistrySettings
 {
-    /** Vorgaben für ein neu eröffnetes Schuljahr (#63); Rubrik «Stufenübertritt» (#313, vorher «Neue Einschulung»). */
+    /** Vorgaben für ein neu angelegtes Schuljahr (#63); Rubrik «Stufenübertritt» (#313, vorher «Neue Einschulung»). */
     public const GROUP_ROUND = 'Stufenübertritt';
 
     public const GROUP_MAIL = 'Absender für die Server-Einstellung (Rückfall)';
@@ -183,7 +183,7 @@ final class RegistrySettings
         // Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (config/registry.php), ohne Sperre: .env.example setzt den Wert immer
         $settings->define('school_year.cutoff', ['default' => fn (): string => (string) config('registry.school_year.cutoff', '08-01')] + $day(
             'Stichtag Schuljahr', '08-01',
-            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Eröffnen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
+            'Beginn des Schuljahrs (TT.MM.); bestimmt das Schuljahr zu einem Datum und das vorgeschlagene Schuljahr beim Anlegen. Ab diesem Tag haben Gemeinden, Klassenlehrpersonen und Eltern keinen Zugang mehr zur Einschulung; bei schon eröffneten lässt sich das Ende nur vorverlegen. Vorgabe aus REGISTRY_SCHOOL_YEAR_CUTOFF (Form MM-TT).',
         ));
         $optional = 'Tag im Jahr des Schulbeginns (TT.MM.); leer = kein Vorschlag.';
         $settings->define('rounds.template_sent', $day(
@@ -255,7 +255,7 @@ final class RegistrySettings
         $settings->define('reminders.default_days_before', [
             'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,
             'default' => fn (): int => (int) config('registry.reminders.default_days_before', 5),
-            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag beim Eröffnen eines Schuljahrs; 0 = keine automatische Erinnerung.',
+            'group' => self::GROUP_ROUND, 'hint' => 'Vorschlag beim Anlegen eines Schuljahrs; 0 = keine automatische Erinnerung.',
         ]);
         $settings->define('mail.from_name', [
             'type' => 'text', 'label' => 'Absendername', 'max' => 100,

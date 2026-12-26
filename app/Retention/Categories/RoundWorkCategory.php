@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Retention\Holds;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
+use App\Transition\Process\RoundSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,8 @@ use Throwable;
 /**
  * Arbeitsstände der Einschulung, C + 30 Tage (Story 22-6, Auflagen 247, 268): Planung des zweiten Gesprächs, Termine
  * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
- * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Gezählt: Kinder bzw. Quittungen.
+ * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Hinweise je Termin (transition_rounds.schedule_notes, Auflage
+ * 1570) je Einschulung. Gezählt: Kinder, Quittungen bzw. Einschulungen mit Hinweisen.
  */
 final class RoundWorkCategory extends StudentCategory
 {
@@ -41,11 +43,15 @@ final class RoundWorkCategory extends StudentCategory
         }
         $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
         if (! $apply) {
-            $count->deleted += $reviews->count();
+            $count->deleted += $reviews->count() + ($round->schedule_notes === null ? 0 : 1);
 
             return $count;
         }
         try {
+            if ($round->schedule_notes !== null) {
+                RoundSchedule::clearNotes($round);
+                $count->deleted++;
+            }
             DB::transaction(function () use ($reviews, $count): void {
                 foreach ($reviews->get() as $review) {
                     $review->delete();

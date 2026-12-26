@@ -11,6 +11,7 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\Process\RoundSchedule;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -180,6 +181,8 @@ final class ParentPreinformationTest extends TestCase
             $response = $this->get($url)->assertOk();
             $json = (string) json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
             $this->assertStringNotContainsString('preinfo', $json, $url);
+            // der Termin «Vorinformation an Primarschulen …» (#577) und sein Hinweis-Vorschlag sind etwas anderes
+            $json = str_replace([RoundSchedule::FIELDS['pre_information_on'], RoundSchedule::DEFAULT_NOTES['pre_information_on']], '', $json);
             $this->assertStringNotContainsString('Vorinformation', $json, $url);
         }
     }

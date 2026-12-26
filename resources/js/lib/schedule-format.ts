@@ -6,6 +6,8 @@ export type ScheduleEntry = {
     label: string;
     date: string;
     until: string | null;
+    /** interner Hinweis (#573), nur in den Daten der Verwaltung Sek */
+    note?: string | null;
 };
 
 export function formatRange(from: string, until: string | null): string {
@@ -22,6 +24,9 @@ const SYLLABLES = [
     'Ein|tei|lungs|ge|su|che',
     'Ein|tei|lung',
     'Über|tritts|emp|feh|lung',
+    'Über|tritts|ge|sprä|che',
+    'Um|stu|fungs|ter|min',
+    'Un|ei|nig|keit',
     'Ge|samt|be|ur|tei|lung',
     'Auf|nah|me|prü|fung',
     'Prü|fungs|ent|schei|de',
@@ -31,6 +36,7 @@ const SYLLABLES = [
     'Se|kun|dar|schu|le',
     'Klas|sen|lehr|per|so|nen',
     'In|fo|ver|an|stal|tung',
+    'Vor|in|for|ma|ti|on',
     'Da|ten|lie|fe|rung',
     'Un|ter|schrif|ten',
     'Pro|mo|ti|ons|sit|zung',

@@ -82,7 +82,7 @@ final class LetterPlaceholders
         $example = CarbonImmutable::create(2027, 3, 2);
         $catalog = [
             'schuljahr' => ['Schuljahr der Einschulung', '2027/28', 'Schule und Dokument'],
-            'ort' => ['Ort der Schule (aus PLZ und Ort)', 'Musterstadt', 'Schule und Dokument'],
+            'ort' => ['Ort der Schule (aus PLZ und Ort)', 'Musterhausen', 'Schule und Dokument'],
             'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027', 'Schule und Dokument'],
             'demo_adresse' => ['Adresse der Demo (Einstellungen, Angaben der Schule)', 'https://demo.sek-muster.example', 'Schule und Dokument'],
         ];

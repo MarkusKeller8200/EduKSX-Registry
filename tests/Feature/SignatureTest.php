@@ -672,8 +672,8 @@ final class SignatureTest extends TestCase
         $form = SignedDocument::query()->where('signature_request_id', $this->request('form')->id)->firstOrFail();
         $special = SignedDocument::query()->where('signature_request_id', $this->request('special_needs')->id)->firstOrFail();
 
-        // Auflage 154: Formular 6 Monate nach Ende der Einschulung, Rückseite spätestens 31.10. des ersten Sek-Jahres
-        $this->assertSame(sprintf('%d-02-01', $year + 1), $form->delete_after->toDateString());
+        // Auflage 154: Formular 3 Monate nach dem Stichtag, Rückseite spätestens 31.10. des ersten Sek-Jahres
+        $this->assertSame(sprintf('%d-11-01', $year), $form->delete_after->toDateString());
         $this->assertSame(sprintf('%d-10-31', $year), $special->delete_after->toDateString());
         // nach der Übertragung nach Escola (#17): 30 Tage, wenn früher
         app(SignatureWorkflow::class)->markTransferred($form);
@@ -1077,6 +1077,10 @@ final class SignatureTest extends TestCase
     #[DataProvider('restoreLimits')]
     public function test_abholen_nach_dem_ende_nur_wenn_das_dokument_noch_gilt(string $case, ?string $stored): void
     {
+        if ($case === 'loeschfrist_vorbei') {
+            // mit Stichtag 1. August enden beide Fristen am selben Tag
+            config(['registry.school_year.cutoff' => '08-15']);
+        }
         $this->sendBoth();
         $workflow = app(SignatureWorkflow::class);
         Queue::fake();

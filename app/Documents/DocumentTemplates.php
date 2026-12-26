@@ -54,7 +54,7 @@ final class DocumentTemplates
     }
 
     /**
-     * Erfundene Werte für die Vorschau in der Administration; die Angaben der Schule gelten, soweit erfasst.
+     * Erfundene Werte für die Vorschau in der Administration, nie Angaben der eigenen Schule.
      *
      * @return array<string, string>
      */
@@ -66,7 +66,7 @@ final class DocumentTemplates
             $values[$name] = DocumentTemplateCatalog::describe($name, $letter)[1];
         }
 
-        return array_filter(MailTemplates::schoolValues(), fn (string $value): bool => $value !== '') + $values;
+        return $values;
     }
 
     /** @return list<string> Texte der offenen Punkte, ohne «[OFFEN: …]» */

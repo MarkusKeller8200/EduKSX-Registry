@@ -101,6 +101,9 @@ final class RegistrySettings
     /** Datenschutzhinweis der Schule (#432 C2 N2): Link, nur https. Ohne ihn entsteht kein Konto aus EduKSX-Ident. */
     public const PRIVACY_URL = 'school.privacy_url';
 
+    /** Beigezogene Dritte mit Zweck und Ort (#585), für die Vereinbarung ({dritte}); je Zeile einer. */
+    public const PROCESSORS = 'school.processors';
+
     /** Adresse der Demo (#579), für Briefe ({demo_adresse}); freiwillig. */
     public const DEMO_URL = 'school.demo_url';
 
@@ -316,7 +319,7 @@ final class RegistrySettings
         // Hinweis «öffentlich und auffindbar» in jedem Feld (Auflage 1170).
         $public = ' Öffentlich sichtbar, nur Funktionsangaben.';
         $school = [
-            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik erscheinen öffentlich (Hilfe, Rechtliches, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
+            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik ausser «Beigezogene Dritte» erscheinen öffentlich (Hilfe, Rechtliches, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
             'school.office' => ['Kontaktstelle', 'Z. B. «Schulverwaltung»; steht vor dem Namen der Schule im Kontakt und als erste Zeile im Formularkopf. Funktion, keine Namen von Personen.', 'text'],
             'school.street' => ['Strasse und Nummer', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
             'school.locality' => ['PLZ und Ort', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
@@ -388,6 +391,10 @@ final class RegistrySettings
             'type' => 'text', 'label' => 'Datenschutzhinweis der Schule (Link)', 'max' => 300, 'default' => '',
             'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.', 'group' => self::GROUP_SCHOOL,
             'hint' => 'Erscheint Mitarbeitenden, bevor bei der ersten Anmeldung über EduKSX-Ident ein Konto entsteht. Er muss die Registry nennen. Leer = es entstehen keine Konten aus EduKSX-Ident.',
+        ]);
+        $settings->define(self::PROCESSORS, [
+            'type' => 'text', 'label' => 'Beigezogene Dritte', 'max' => 2000, 'default' => '', 'group' => self::GROUP_SCHOOL,
+            'hint' => 'Je Zeile ein Dienstleister mit Zweck und Ort der Datenbearbeitung, z. B. «Muster Hosting AG, Betrieb der Server, Schweiz». Mindestens Hosting, Betrieb und E-Mail-Versand. Erscheint nur in der Vereinbarung mit den Primarschulgemeinden ({dritte}), nicht öffentlich. Leer = die Vereinbarung bleibt ein Entwurf. Keine Namen von Personen.',
         ]);
         $settings->define(self::DEMO_URL, [
             'type' => 'text', 'label' => 'Adresse der Demo (Link)', 'max' => 300, 'default' => '',
@@ -541,6 +548,12 @@ final class RegistrySettings
         return self::link(self::PRIVACY_URL);
     }
 
+    /** Beigezogene Dritte für die Vereinbarung (#585); '' = nicht erfasst. */
+    public static function processors(): string
+    {
+        return trim(str_replace(["\r\n", "\r"], "\n", app(Settings::class)->string(self::PROCESSORS)));
+    }
+
     /** Adresse der Demo für Briefe (#579): nur gültige https-Adresse, sonst null. */
     public static function demoAddress(): ?string
     {
@@ -638,7 +651,7 @@ final class RegistrySettings
     /** Mehrzeilige Felder (Textfeld statt Eingabezeile). */
     public static function multiline(string $key): bool
     {
-        return $key === self::INVITATION_TEXT || $key === SchoolHolidays::SETTING;
+        return $key === self::INVITATION_TEXT || $key === SchoolHolidays::SETTING || $key === self::PROCESSORS;
     }
 
     /**

@@ -4,19 +4,19 @@ namespace App\Retention;
 
 use App\Retention\Categories\AccessLinkCategory;
 use App\Retention\Categories\CareerCategory;
+use App\Retention\Categories\ChildCategory;
 use App\Retention\Categories\EmailCategory;
 use App\Retention\Categories\ImportRunCategory;
 use App\Retention\Categories\PersonalCategory;
-use App\Retention\Categories\PlacementCategory;
 use App\Retention\Categories\PrimaryAccountCategory;
 use App\Retention\Categories\QueueCategory;
 use App\Retention\Categories\RoundWorkCategory;
 use App\Retention\Categories\SchoolHeadCategory;
 use App\Retention\Categories\SecondTalkRequestsCategory;
+use App\Retention\Categories\SecondTalkTeacherCategory;
 use App\Retention\Categories\SignatureProofCategory;
 use App\Retention\Categories\SpecialNeedsCategory;
 use App\Retention\Categories\TeacherCategory;
-use App\Retention\Categories\UnplacedK1Category;
 use App\Retention\Categories\UnusedStaffAccountCategory;
 use App\Retention\Categories\WishesCategory;
 
@@ -35,16 +35,16 @@ final class RetentionCatalog
             'personal' => [
                 'label' => 'Personalien, AHV-Nummer, Erziehungsberechtigte, weitere und besondere Angaben (K2, K3, K5)',
                 'tables' => ['transition_students', 'transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_preliminary_responses', 'provisional_placements', 'conversation_waivers'],
-                'retention' => 'Stichtag + 6 Monate',
-                'status' => 'vorschlag',
-                'source' => 'A3, Story 22-3',
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'beschlossen',
+                'source' => 'A3, Story 22-3, Entscheid 26.12.2026',
             ],
-            'unplaced_k1' => [
-                'label' => 'Kind nicht übernommen (K1 mit allen abhängigen Daten)',
-                'tables' => ['transition_students'],
-                'retention' => 'Stichtag + 6 Monate, nur ohne Zuteilungsentscheid',
-                'status' => 'vorschlag',
-                'source' => 'A3, U59, Auflage 228',
+            'child' => [
+                'label' => 'Kind mit allen Übertrittsdaten, auch Zuteilungsentscheide, Stufe 3 und Rekurs',
+                'tables' => ['transition_students', 'placement_decisions', 'escola_transfers'],
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, #255, #611, Auflage 1628',
             ],
             'special_needs' => [
                 'label' => 'Rückseite (K4) mit Massnahmen, Codes, Unterschriften vor Ort, Scans, PDF, Grund des Wiederöffnens',
@@ -84,9 +84,9 @@ final class RetentionCatalog
             'signature_proof' => [
                 'label' => 'Nachweis der digitalen Unterschrift',
                 'tables' => ['signature_requests', 'signature_signees'],
-                'retention' => 'Stichtag + 6 Monate + 12 Monate',
-                'status' => 'vorschlag',
-                'source' => 'A8, Auflagen 155, 198',
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'beschlossen',
+                'source' => 'A8, Auflagen 155, 198, Entscheid 26.12.2026',
             ],
             'access_links' => [
                 'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes',
@@ -109,6 +109,13 @@ final class RetentionCatalog
                 'status' => 'beschlossen',
                 'source' => 'Auflage 1595',
             ],
+            'second_talk_teachers' => [
+                'label' => 'Lehrpersonen der Sekundarschule für Zweitgespräche',
+                'tables' => ['second_talk_teachers'],
+                'retention' => 'Stichtag + 3 Monate',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflage 1628',
+            ],
             'import_runs' => [
                 'label' => 'Import-Läufe mit Spaltennamen der Datei',
                 'tables' => ['import_runs'],
@@ -119,16 +126,23 @@ final class RetentionCatalog
             'primary_accounts' => [
                 'label' => 'Konten der Primar-Verwaltung löschen',
                 'tables' => ['users', 'primary_office_profiles'],
-                'retention' => '12 Monate nach der letzten Anmeldung',
-                'status' => 'vorschlag',
-                'source' => 'A7, Story 22-9, Auflagen 258, 961',
+                'retention' => 'persönliche Konten am angekündigten Ende (Stichtag + 3 Monate) oder nach 12 Monaten ohne Anmeldung; ausgesetzter Zugang der Schulgemeinde 12 Monate nach dem Aussetzen',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflagen 961, 1630',
             ],
             'primary_lock' => [
-                'label' => 'Konten der Primar-Verwaltung sperren',
+                'label' => 'Zugänge der Schulgemeinden aussetzen',
+                'tables' => ['users', 'primary_office_profiles'],
+                'retention' => 'am angekündigten Ende (Stichtag + 3 Monate); Angaben zur Person, Passwort und zweiter Faktor sofort',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflagen 960, 1630',
+            ],
+            'primary_notice' => [
+                'label' => 'Ende der Zugänge der Primarschulen ankündigen',
                 'tables' => ['users'],
-                'retention' => 'Stichtag der neuesten Einschulung + 3 Monate, Konto 3 Monate unverändert',
-                'status' => 'vorschlag',
-                'source' => 'A7, Story 22-9, Auflagen 258, 960',
+                'retention' => '30 Tage vor dem Ende per E-Mail',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 26.12.2026, Auflage 1630',
             ],
             'staff_lock' => [
                 'label' => 'Ungenutzte Konten der Verwaltung Sek sperren',
@@ -158,18 +172,11 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => 'U58, Auflagen 128, 917',
             ],
-            'placement' => [
-                'label' => 'Zuteilungsentscheide, Stufe 3 und Rekurs (nur zählen)',
-                'tables' => ['placement_decisions'],
-                'retention' => 'nach Archivpflicht',
-                'status' => 'zu_pruefen',
-                'source' => 'A4, Auflagen 198, 204, 324',
-            ],
         ];
     }
 
     /**
-     * Kategorien je Einschulung in der Reihenfolge des Laufs (K1 nach den übrigen Kategorien des Kindes).
+     * Kategorien je Einschulung in der Reihenfolge des Laufs (Kind nach seinen übrigen Kategorien, danach die Lehrpersonen).
      *
      * @return list<RetentionCategory>
      */
@@ -183,34 +190,35 @@ final class RetentionCatalog
             new SecondTalkRequestsCategory,
             new EmailCategory,
             new SignatureProofCategory,
+            new ChildCategory,
             new AccessLinkCategory,
             new TeacherCategory,
             new SchoolHeadCategory,
+            new SecondTalkTeacherCategory,
             new ImportRunCategory,
-            new UnplacedK1Category,
-            new PlacementCategory,
         ];
     }
 
     /**
-     * Kategorien ohne Einschulung (#257), nach den Einschulungen und vor der Historie: Löschen vor Sperren der Konten.
+     * Kategorien ohne Einschulung (#257), nach den Einschulungen und vor der Historie.
      *
      * @return list<OrganizationRetentionCategory>
      */
     public static function organizationCategories(): array
     {
         return [
-            new PrimaryAccountCategory(lock: false),
-            new PrimaryAccountCategory(lock: true),
+            new PrimaryAccountCategory('primary_accounts'),
+            new PrimaryAccountCategory('primary_lock'),
+            new PrimaryAccountCategory('primary_notice'),
             new UnusedStaffAccountCategory,
             new QueueCategory,
             new CareerCategory,
         ];
     }
 
-    /** Kategorie löscht (true) oder zählt nur (false); «placement» und «career» (Knopf, R9) zählen immer nur. */
+    /** Kategorie löscht (true) oder zählt nur (false); «career» (Knopf, R9) zählt immer nur. */
     public static function active(string $key): bool
     {
-        return ! in_array($key, ['placement', 'career'], true) && (bool) config("registry.retention.categories.{$key}.active", false);
+        return $key !== 'career' && (bool) config("registry.retention.categories.{$key}.active", false);
     }
 }

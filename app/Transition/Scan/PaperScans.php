@@ -75,7 +75,7 @@ final class PaperScans
         $round = TransitionRound::query()->withTrashed()->findOrFail($student->transition_round_id);
         // Stichtag wie der Lösch-Job (#22, Auflage 914): eingestellter Schuljahresbeginn statt fest 1. August
         $end = Carbon::instance(RetentionDates::cutoff($round))
-            ->addMonths((int) config('registry.scans.retention.months_after_round', 6));
+            ->addMonths((int) config('registry.scans.retention.months_after_round', 3));
         if ($document === DocumentCodes::SPECIAL_NEEDS) {
             $october = Carbon::parse(sprintf('%04d-10-31', $round->school_year_start))->endOfDay();
 

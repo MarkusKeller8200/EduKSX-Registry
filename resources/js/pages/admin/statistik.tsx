@@ -19,6 +19,7 @@ import {
 import type { StatValue } from '@eduksx/ui';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
+import { formatDate } from '@/types/shared';
 
 type RoundOption = { id: string; name: string; school_year: string };
 
@@ -50,6 +51,10 @@ type Statistics = {
     round_totals: { key: string; label: string; value: StatValue }[];
     classes_count: number;
     students_total: StatValue;
+    /** Tag, an dem die Zahlen vor der Löschung der Kinder festgehalten wurden (#615) */
+    archived_on?: string | null;
+    /** Zahlen, die dabei nicht mehr zu ermitteln waren */
+    missing?: string[];
 };
 
 /**
@@ -121,6 +126,18 @@ export default function AdminStatistics({
                             {statistics.classes_count} – Kinder:{' '}
                             <StatCount value={statistics.students_total} />
                         </p>
+                        {statistics.archived_on ? (
+                            <Alert variant="info">
+                                Die Zahlen wurden am{' '}
+                                {formatDate(statistics.archived_on)}{' '}
+                                festgehalten. Danach werden die Daten der Kinder
+                                gelöscht; die Zahlen bleiben und ändern sich
+                                nicht mehr.
+                                {statistics.missing?.length
+                                    ? ` Nicht mehr zu ermitteln: ${statistics.missing.join(', ')}.`
+                                    : null}
+                            </Alert>
+                        ) : null}
                     </PageSection>
 
                     <PageSection

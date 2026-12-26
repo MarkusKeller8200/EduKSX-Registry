@@ -13,7 +13,7 @@ use Illuminate\Mail\Mailable;
  * E-Mail geändert (an die bisherige Adresse), zweiter Faktor zurückgesetzt, Rolle geändert, gesperrt, entsperrt; dazu
  * Verknüpfung mit EduKSX-Ident entstanden oder gelöst, neue freigegeben (#442) und Sperre aus EduKSX-Ident (#430)
  * oder nach 12 Monaten ohne Anmeldung (#432).
- * Ohne Links.
+ * Dazu die Ankündigung, dass der Zugang einer Schulverwaltung Primar endet (1630). Ohne Links.
  */
 final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
@@ -48,6 +48,8 @@ final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, Sho
         'ident_reopened_reviewed' => 'Ihr Konto wurde ein letztes Mal entsperrt',
         'ident_login_extended' => 'Sie haben mehr Zeit für die Anmeldung',
         'ident_created' => 'Für Sie wurde ein Konto angelegt',
+        'primary_access_deletion' => 'Ihr Konto für den Übertritt wird gelöscht',
+        'primary_access_pause' => 'Der Zugang Ihrer Schulgemeinde wird ausgesetzt',
     ];
 
     public function __construct(
@@ -77,7 +79,7 @@ final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, Sho
         $mail = $this->fromTemplate();
         $due = $this->dueOn ?? null;   // vor diesem Update eingereiht: ohne Wert
         if ($due !== null && ! str_contains($mail['body'], $due)) {
-            $sentence = "\n\nMelden Sie sich bis {$due} mit EduKSX-Ident und einer Funktion der Schulverwaltung in der Registry an. Sonst wird das Konto danach wieder gesperrt.";
+            $sentence = str_starts_with($this->kind, 'primary_access_') ? "\n\nDer Zugang endet am {$due}." : "\n\nMelden Sie sich bis {$due} mit EduKSX-Ident und einer Funktion der Schulverwaltung in der Registry an. Sonst wird das Konto danach wieder gesperrt.";
             $mail['body'] .= $sentence;
             $mail['source'] .= $sentence;
         }

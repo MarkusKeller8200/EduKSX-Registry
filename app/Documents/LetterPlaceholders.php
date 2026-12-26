@@ -66,7 +66,7 @@ final class LetterPlaceholders
         'kontakt_technik' => ['Verantwortung Technik', 'technology'],
     ];
 
-    private const CONTACT_FIELDS = ['funktion' => ['Funktion', 'Schulverwaltung'], 'name' => ['Name', 'Petra Beispiel'],
+    private const CONTACT_FIELDS = ['funktion' => ['Funktion', 'Schulverwaltung'], 'name' => ['Name', 'Petra Muster'],
         'email' => ['E-Mail', 'verwaltung@sek-muster.example'], 'telefon' => ['Telefon', '044 000 00 00']];
 
     private const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -87,7 +87,7 @@ final class LetterPlaceholders
         $example = CarbonImmutable::create(2027, 3, 2);
         $catalog = [
             'schuljahr' => ['Schuljahr der Einschulung', '2027/28', 'Schule und Dokument'],
-            'ort' => ['Ort der Schule (aus PLZ und Ort)', 'Musterstadt', 'Schule und Dokument'],
+            'ort' => ['Ort der Schule (aus PLZ und Ort)', 'Musterhausen', 'Schule und Dokument'],
             'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027', 'Schule und Dokument'],
             'demo_adresse' => ['Adresse der Demo (Einstellungen, Angaben der Schule)', 'https://demo.sek-muster.example', 'Schule und Dokument'],
         ];

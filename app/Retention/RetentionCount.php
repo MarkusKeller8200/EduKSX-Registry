@@ -17,8 +17,6 @@ final class RetentionCount
 
     public int $deferredRemote = 0;
 
-    public int $deferredArchive = 0;
-
     public int $deferredDependency = 0;
 
     public int $specialNeedsDespiteAppeal = 0;
@@ -30,16 +28,15 @@ final class RetentionCount
 
     public function deferred(): int
     {
-        return $this->deferredAppeal + $this->deferredRemote + $this->deferredArchive + $this->deferredDependency;
+        return $this->deferredAppeal + $this->deferredRemote + $this->deferredDependency;
     }
 
-    /** Einen Datensatz zählen: gelöscht (null) bzw. zurückgestellt nach Grund ('appeal', 'remote', 'archive', 'dependency'). */
+    /** Einen Datensatz zählen: gelöscht (null) bzw. zurückgestellt nach Grund ('appeal', 'remote', 'dependency'). */
     public function tally(?string $reason): void
     {
         match ($reason) {
             'appeal' => $this->deferredAppeal++,
             'remote' => $this->deferredRemote++,
-            'archive' => $this->deferredArchive++,
             'dependency' => $this->deferredDependency++,
             default => $this->deleted++,
         };
@@ -55,21 +52,19 @@ final class RetentionCount
         $this->deleted += $other->deleted;
         $this->deferredAppeal += $other->deferredAppeal;
         $this->deferredRemote += $other->deferredRemote;
-        $this->deferredArchive += $other->deferredArchive;
         $this->deferredDependency += $other->deferredDependency;
         $this->specialNeedsDespiteAppeal += $other->specialNeedsDespiteAppeal;
         $this->failed += $other->failed;
         $this->errors += $other->errors;
     }
 
-    /** @return array{deleted: int, deferred_appeal: int, deferred_remote: int, deferred_archive: int, deferred_dependency: int, special_needs_despite_appeal: int, failed: int} */
+    /** @return array{deleted: int, deferred_appeal: int, deferred_remote: int, deferred_dependency: int, special_needs_despite_appeal: int, failed: int} */
     public function toArray(): array
     {
         return [
             'deleted' => $this->deleted,
             'deferred_appeal' => $this->deferredAppeal,
             'deferred_remote' => $this->deferredRemote,
-            'deferred_archive' => $this->deferredArchive,
             'deferred_dependency' => $this->deferredDependency,
             'special_needs_despite_appeal' => $this->specialNeedsDespiteAppeal,
             'failed' => $this->failed,

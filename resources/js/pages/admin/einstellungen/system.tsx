@@ -50,7 +50,6 @@ type RetentionRow = {
     /** null ohne Leserecht für Rekurse (Auflage 921) */
     deferred_appeal: number | null;
     deferred_remote: number;
-    deferred_archive: number;
     deferred_dependency: number;
 };
 
@@ -133,6 +132,13 @@ function CheckList({ checks }: { checks: StatusCheck[] }) {
         </>
     );
 }
+
+/** Kategorien des Lösch-Jobs, die nichts löschen */
+const NOT_DELETED: Record<string, string> = {
+    primary_notice: 'wird angekündigt',
+    primary_lock: 'wird ausgesetzt',
+    staff_lock: 'wird gesperrt',
+};
 
 /**
  * Administration › System (#63, KONZEPT-ADMIN AD11, AD13): Zustand, Warteschlange, Sicherungen nur als Liste (kein
@@ -368,16 +374,13 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                 Zurückgestellt: Signaturdienst
                             </TableHead>
                             <TableHead numeric>
-                                Zurückgestellt: Archivpflicht
-                            </TableHead>
-                            <TableHead numeric>
                                 Zurückgestellt: andere Frist
                             </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {retention.rows.length === 0 ? (
-                            <TableEmpty colSpan={8}>
+                            <TableEmpty colSpan={7}>
                                 Nichts fällig und nichts zurückgestellt.
                             </TableEmpty>
                         ) : (
@@ -394,13 +397,11 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                                 </Badge>
                                             </>
                                         )}
-                                        {[
-                                            'primary_lock',
-                                            'staff_lock',
-                                        ].includes(row.category) ? (
+                                        {row.category in NOT_DELETED ? (
                                             <span className="block text-sm text-muted-foreground">
-                                                «Fällig jetzt» heisst: wird
-                                                gesperrt, nicht gelöscht.
+                                                «Fällig jetzt» heisst:{' '}
+                                                {NOT_DELETED[row.category]},
+                                                nicht gelöscht.
                                             </span>
                                         ) : null}
                                     </TableCell>
@@ -413,9 +414,6 @@ function RetentionTable({ retention }: { retention: Retention }) {
                                     </TableCell>
                                     <TableCell numeric>
                                         {row.deferred_remote}
-                                    </TableCell>
-                                    <TableCell numeric>
-                                        {row.deferred_archive}
                                     </TableCell>
                                     <TableCell numeric>
                                         {row.deferred_dependency}

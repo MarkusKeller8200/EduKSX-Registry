@@ -143,7 +143,7 @@ class MunicipalityController extends Controller
             return 'pending';
         }
         if (! $person->isActive()) {
-            return 'disabled';
+            return $person->primary_access_paused_at !== null ? 'paused' : 'disabled';
         }
 
         if ($person->isUnconfirmed()) {

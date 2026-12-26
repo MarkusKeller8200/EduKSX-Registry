@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Übertrittsdaten nach 3 Monaten gelöscht (#255, #611):** Der tägliche Lösch-Job löscht 3 Monate nach Beginn des Sek-Schuljahrs jedes Kind mit
+  allen Übertrittsdaten, auch übernommene Kinder, Zuteilungsentscheide, Unterschriften und Scans (bisher 6 bzw. 18 Monate, Entscheide nie). Die
+  Rückseite bleibt beim 31. Oktober. Ein laufender Rekurs hält alles zurück ausser der Rückseite. **Vor dem Update:** Einschulungen, deren
+  Schuljahr schon länger als 3 Monate läuft, werden in der nächsten Nacht gelöscht; vorher exportieren und die Vorschau unter Administration ›
+  System ansehen. Keine Migration. Auflage 1628.
+- **Zugänge der Primarschulen enden nach dem Übertritt (#615):** Registry kündigt das Ende 30 Tage vorher per E-Mail an. 3 Monate nach Beginn des
+  Sek-Schuljahrs werden persönliche Konten gelöscht, der Zugang der Schulgemeinde (Konto mit ihrer Funktions-E-Mail) wird ausgesetzt. Die
+  nächste Einladung öffnet ihn wieder, längstens 12 Monate lang. Bisher wurden Konten nur ohne Ankündigung gesperrt. Auflage 1630.
 - **Keine festen Angaben der Sek Bülach mehr (#612):** Vorgaben der Schule sind erfunden («Sekundarschule Musterhausen», Musterweg 1,
   8888 Musterhausen; Telefon, E-Mail und Website leer). Die Vorlage des Übertrittsformulars enthält keine Anschrift, kein Logo und keinen
   Schulnamen mehr, der Download heisst `sek-formular`. Die Oberfläche nennt «Administration der Schule» statt «Fachstelle ICT». Demo, Testlisten
@@ -22,6 +30,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,
+  Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
+  sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration
+  (Tabelle `transition_statistics`, zwei Felder an `users`). Auflage 1629.
 - **HTML-Mails (#579):** Alle Mails aus Vorlagen gehen neu als Text und HTML mit dem Logo der Schule (eingebettet) oder ihrem Namen. In den
   Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
   die HTML-Fassung. Auflagen 1586–1588.
@@ -53,7 +65,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Vereinbarung mit den Primarschulen (#585):** Bei einer erfassten Gemeinde erzeugt der Abschnitt «Vereinbarung» das PDF für diese Schule,
   zum Herunterladen oder zum Versand an ihre Funktions-E-Mail. Der Text steht unter «Mail - Kommunikation › Dokumente» und lässt sich mit
   Platzhaltern anpassen. Fehlen Angaben oder hat der Text offene Punkte, trägt das PDF den Vermerk «ENTWURF» und lässt sich nicht versenden.
-  **Vor dem ersten Versand:** offene Punkte ausfüllen und den Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1626.
+  Der Text gilt für jede Sekundarschule: Angaben der Schule stehen nur als Platzhalter, Beispiele und Vorschau zeigen erfundene Werte. Die
+  Dienstleister trägt die Schule unter «Einstellungen › Kontakt und Anschrift Sekundarschule › Beigezogene Dritte» ein, sonst bleibt es ein
+  Entwurf. Sie gilt je Übertritt für ein Schuljahr und endet ohne
+  Kündigung mit der Löschung der Daten. **Vor dem ersten Versand:** Text prüfen lassen. Neue Spalte, Migration beim Update. Auflagen 1620–1628.
 - **Logo der Sekundarschule (#578):** Unter «Administration › Einstellungen» bei den Angaben der Schule hochladen, ansehen, ersetzen und
   entfernen (PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel; der Server schreibt das Bild neu, ohne Metadaten; kein SVG). Es steht im Kopf
   der gedruckten Terminliste, in Dokumenten und Mails (#579), die Übertrittsformulare bleiben unverändert. Das Image enthält neu die PHP-Erweiterung

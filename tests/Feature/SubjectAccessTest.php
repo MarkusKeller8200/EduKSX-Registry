@@ -549,7 +549,12 @@ final class SubjectAccessTest extends TestCase
         $year = $this->round->school_year_start;
         // Rekurs entschieden, Rekursfrist vorbei: keine Sperre mehr
         PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['appeal_decided_on' => $year.'-06-01']);
-        $this->travelTo(CarbonImmutable::parse(($year + 1).'-02-01 04:00', 'Europe/Zurich'));
+        // ein Dokument liegt noch beim Signaturdienst: Das Kind bleibt (Auflage 903), sonst wäre es mit allen Angaben gelöscht
+        $request = new SignatureRequest;
+        $request->forceFill(['transition_student_id' => $this->student->id, 'document_kind' => SignatureRequest::KIND_FORM, 'status' => 'stored', 'provider' => 'fake',
+            'initiated_by_type' => 'user', 'sent_at' => now(), 'completed_at' => now(), 'stored_at' => now(),
+            'signed_sha256' => str_repeat('a', 64), 'provider_document_id' => 'erfunden-form', 'remote_deleted_at' => null])->save();
+        $this->travelTo(CarbonImmutable::parse($year.'-11-01 04:00', 'Europe/Zurich'));
         $this->assertSame(0, Artisan::call('registry:loeschfristen'));
         $this->assertSame(0, TransitionGuardian::query()->where('transition_student_id', $this->student->id)->count());
 
@@ -557,11 +562,11 @@ final class SubjectAccessTest extends TestCase
         $response = $this->post($this->url(), $this->valid())->assertOk();
         $json = $this->decode($response);
         $categories = collect($json['categories'])->keyBy('key');
-        // K2 und Erziehungsberechtigte: Stichtag (1. August) + 6 Monate
+        // K2 und Erziehungsberechtigte: Stichtag (1. August) + 3 Monate
         foreach (['personal', 'guardians'] as $key) {
             $this->assertSame('deleted', $categories[$key]['status'], $key);
-            $this->assertSame('Keine Angaben. Allfällige Angaben wurden am 01.02.'.($year + 1).' nach Ablauf der Löschfrist gelöscht.', $categories[$key]['status_label']);
-            $this->assertSame(($year + 1).'-02-01', $categories[$key]['deleted_on']);
+            $this->assertSame('Keine Angaben. Allfällige Angaben wurden am 01.11.'.$year.' nach Ablauf der Löschfrist gelöscht.', $categories[$key]['status_label']);
+            $this->assertSame($year.'-11-01', $categories[$key]['deleted_on']);
             $this->assertSame('retention', $categories[$key]['deleted_reason']);
         }
         // Wünsche und Termine: Stichtag + 30 Tage; Rückseite: 31. Oktober
@@ -580,13 +585,14 @@ final class SubjectAccessTest extends TestCase
         }
         $this->assertSame('empty', $categories['hearing']['status']);
         $this->assertArrayNotHasKey('deleted_on', $categories['hearing']);
-        // Signaturnachweis erst 12 Monate später fällig
-        $this->assertSame('empty', $categories['signatures']['status']);
+        // Signaturnachweis: zurückgestellt, bis der Dienst das Dokument gelöscht hat
+        $this->assertSame(['data', 'signature_service'], [$categories['signatures']['status'], $categories['signatures']['deferred_reason']]);
+        $this->assertSame([$year.'-11-01', 'signature_service'], [$categories['master']['deferred_since'], $categories['master']['deferred_reason']]);
         $this->assertContains(SubjectAccessReport::RETENTION_NOTICE, $json['notices']);
         // Protokoll ohne neue Angaben (Auflage 934)
         $details = (string) DB::table('security_events')->where('action', 'subject_access.exported')->value('details');
         $this->assertStringNotContainsString('deleted_on', $details);
-        $this->assertStringNotContainsString(($year + 1).'-02-01', $details);
+        $this->assertStringNotContainsString($year.'-11-01', $details);
 
         // PDF mit derselben Struktur
         $this->post($this->url(), $this->valid(['format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
@@ -620,7 +626,7 @@ final class SubjectAccessTest extends TestCase
         $this->assertSame('data', $categories['personal']['status']);
         $this->assertSame('empty', $categories['details']['status']);
         // mit Hinweis (#272); ohne Angaben keiner
-        $this->assertSame(['Löschfrist am 01.02.'.($year + 1).' abgelaufen. Die Löschung ist zurückgestellt, solange ein Verfahren (Stufe 3 oder Rekurs) hängig ist oder die Rekursfrist läuft.', ($year + 1).'-02-01', 'appeal'],
+        $this->assertSame(['Löschfrist am 01.11.'.$year.' abgelaufen. Die Löschung ist zurückgestellt, solange ein Verfahren (Stufe 3 oder Rekurs) hängig ist oder die Rekursfrist läuft.', $year.'-11-01', 'appeal'],
             [$categories['guardians']['retention_note'], $categories['guardians']['deferred_since'], $categories['guardians']['deferred_reason']]);
         $this->assertSame($year.'-08-31', $categories['wishes']['deferred_since']);
         $this->assertArrayNotHasKey('retention_note', $categories['details']);
@@ -651,7 +657,7 @@ final class SubjectAccessTest extends TestCase
         $categories = collect($json['categories'])->keyBy('key');
         $this->assertSame('data', $categories['guardian']['status']);
         $this->assertSame('empty', $categories['parent_access']['status']);
-        // Signaturnachweis (Stichtag + 18 Monate) abgelaufen, aber seither kein Lauf des Lösch-Jobs: nicht «gelöscht»
+        // Signaturnachweis (Stichtag + 3 Monate) abgelaufen, aber seither kein Lauf des Lösch-Jobs: nicht «gelöscht»
         $this->assertSame('empty', $categories['signatures']['status']);
         $this->assertArrayNotHasKey('deleted_on', $categories['signatures']);
 
@@ -659,7 +665,7 @@ final class SubjectAccessTest extends TestCase
         SecurityLog::record('retention.run', Organization::id(), ['rounds' => 0]);
         $categories = collect($this->decode($this->post($this->url(), $guardian)->assertOk())['categories'])->keyBy('key');
         $this->assertSame('deleted', $categories['signatures']['status']);
-        $this->assertSame(($year + 2).'-02-01', $categories['signatures']['deleted_on'] ?? null);
+        $this->assertSame($year.'-11-01', $categories['signatures']['deleted_on'] ?? null);
     }
 
     public function test_teilauskunft_ohne_k4_meldet_ausgeblendete_auftraege_nicht_als_geloescht(): void
@@ -676,7 +682,7 @@ final class SubjectAccessTest extends TestCase
         $signee->forceFill(['signature_request_id' => $request->id, 'role' => 'guardian', 'transition_guardian_id' => $guardian->id,
             'signing_order' => 2, 'signature_field' => 'parents_completeness', 'signed_at' => now()])->save();
 
-        // Signaturnachweis (Stichtag + 18 Monate) abgelaufen, Job gelaufen; Rekurs hängig: Eltern bleiben gespeichert
+        // Signaturnachweis (Stichtag + 3 Monate) abgelaufen, Job gelaufen; Rekurs hängig: Eltern bleiben gespeichert
         $year = $this->round->school_year_start;
         $this->travelTo(CarbonImmutable::parse(($year + 2).'-02-02 04:00', 'Europe/Zurich'));
         $this->assertSame(0, Artisan::call('registry:loeschfristen'));
@@ -705,12 +711,13 @@ final class SubjectAccessTest extends TestCase
         $this->assertStringStartsWith('Rückseite: Löschfrist am 31.10.'.$year.' abgelaufen.', $categories['signatures']['retention_note']);
         $this->assertSame($year.'-10-31', $categories['scans']['partially_deleted_on']);
 
-        // Auftrag entfernt: jetzt «gelöscht», auch in der Teilauskunft
+        // Auftrag entfernt und Rekurs entschieden: jetzt «gelöscht», auch in der Teilauskunft
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['appeal_decided_on' => $year.'-06-01']);
         $signee->delete();
         $request->delete();
         $categories = collect($this->decode($this->post($this->url(), $this->valid())->assertOk())['categories'])->keyBy('key');
         $this->assertSame('deleted', $categories['signatures']['status']);
-        $this->assertSame(($year + 2).'-02-01', $categories['signatures']['deleted_on']);
+        $this->assertSame($year.'-11-01', $categories['signatures']['deleted_on']);
     }
 
     public function test_hinweis_zum_signaturdienst_zaehlt_bei_erziehungsberechtigten_nur_eigene_auftraege(): void
@@ -729,15 +736,16 @@ final class SubjectAccessTest extends TestCase
                     'signing_order' => 2, 'signature_field' => 'parents_completeness', 'signed_at' => now()])->save();
             }
         }
-        // Frist abgelaufen, Job noch nicht gelaufen; Rekurs hängig
+        // Frist abgelaufen, Job noch nicht gelaufen, kein Rekurs mehr hängig
         $year = $this->round->school_year_start;
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['appeal_decided_on' => $year.'-06-01']);
         $this->travelTo(CarbonImmutable::parse(($year + 2).'-02-02 10:00', 'Europe/Zurich'));
         $this->signInWithSubjectAccess('school_head');
         $child = collect($this->decode($this->post($this->url(), $this->valid())->assertOk())['categories'])->keyBy('key');
-        $this->assertSame([($year + 2).'-02-01', 'signature_service'], [$child['signatures']['deferred_since'], $child['signatures']['deferred_reason']]);
+        $this->assertSame([$year.'-11-01', 'signature_service'], [$child['signatures']['deferred_since'], $child['signatures']['deferred_reason']]);
         $guardian = collect($this->decode($this->post($this->url(), ['subject' => 'guardian_1', 'format' => 'json', 'reference' => 'DS 2028.3', 'confirmed' => '1'])->assertOk())['categories'])->keyBy('key');
         $this->assertSame('pending', $guardian['signatures']['deferred_reason']);
-        $this->assertSame([($year + 1).'-02-01', 'pending'], [$guardian['guardian']['deferred_since'], $guardian['guardian']['deferred_reason']]);
+        $this->assertSame([$year.'-11-01', 'pending'], [$guardian['guardian']['deferred_since'], $guardian['guardian']['deferred_reason']]);
     }
 
     public function test_ohne_recht_auf_die_zuteilung_verraet_der_hinweis_keine_sperre(): void
@@ -752,18 +760,18 @@ final class SubjectAccessTest extends TestCase
         $this->assertArrayNotHasKey('retention_note', $categories['master']);
     }
 
-    public function test_stammdaten_ohne_entscheid_und_ohne_uebernahme_nennen_die_abgelaufene_frist(): void
+    public function test_stammdaten_nennen_die_abgelaufene_frist_nur_mit_recht_auf_die_zuteilung(): void
     {
-        $year = $this->round->school_year_start + 1;
-        $this->travelTo(CarbonImmutable::parse($year.'-02-02 10:00', 'Europe/Zurich'));
+        $year = $this->round->school_year_start;
+        $this->travelTo(CarbonImmutable::parse(($year + 1).'-02-02 10:00', 'Europe/Zurich'));
         $this->signInWithSubjectAccess('school_head');
         $master = fn (): array => collect($this->decode($this->post($this->url(), $this->valid())->assertOk())['categories'])->keyBy('key')['master'];
-        // mit Entscheid bleiben die Stammdaten gespeichert: kein Hinweis
-        $this->assertArrayNotHasKey('retention_note', $master());
+        // Rekurs hängig: zurückgestellt (Auflage 1628)
+        $this->assertSame([$year.'-11-01', 'appeal'], [$master()['deferred_since'], $master()['deferred_reason']]);
         PlacementDecision::query()->where('transition_student_id', $this->student->id)->delete();
-        $this->assertSame([$year.'-02-01', 'pending'], [$master()['deferred_since'], $master()['deferred_reason']]);
+        $this->assertSame([$year.'-11-01', 'pending'], [$master()['deferred_since'], $master()['deferred_reason']]);
 
-        // ohne Recht auf die Zuteilung nie, sonst verriete das Fehlen einen Entscheid
+        // ohne Recht auf die Zuteilung nie, sonst verriete der Hinweis eine Sperre
         $this->flushSession();
         $this->signInWithSubjectAccess('secretariat');
         $this->assertArrayNotHasKey('retention_note', $master());

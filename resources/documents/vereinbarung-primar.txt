@@ -14,7 +14,7 @@ nachfolgend «Primarschulgemeinde»
 
 ## 1. Gegenstand und Zweck
 
-Die Parteien führen den Übertritt der Schülerinnen und Schüler der 6. Klasse in die Sekundarstufe gemeinsam durch. Dafür nutzen sie die Fachanwendung EduKSX-Registry (nachfolgend «Registry»), welche die Sekundarschule bereitstellt. Diese Vereinbarung regelt Aufgaben, Verantwortung und Datenschutz.
+Die Parteien führen den Übertritt der Schülerinnen und Schüler der 6. Klasse in die Sekundarstufe auf das Schuljahr {schuljahr} gemeinsam durch. Dafür nutzen sie die Fachanwendung EduKSX-Registry (nachfolgend «Registry»), welche die Sekundarschule bereitstellt. Diese Vereinbarung regelt Aufgaben, Verantwortung und Datenschutz.
 
 Die Daten dienen nur der Vorbereitung und Durchführung des Übertritts: Übertrittsgespräche, Zuteilungsentscheide, Klasseneinteilung und Übernahme in die Schulverwaltung der Sekundarschule.
 
@@ -59,7 +59,7 @@ Die Sekundarschule schützt die Daten mit angemessenen technischen und organisat
 
 Die Sekundarschule zieht für den Betrieb folgende Dritte bei:
 
-[OFFEN: Anbieter mit Zweck und Ort der Datenbearbeitung eintragen, mindestens Hosting, Betrieb und E-Mail-Versand, dazu Schulverwaltungssoftware, Schnittstellen und digitale Unterschriften, falls genutzt; die Verträge müssen vor der Unterzeichnung bestehen]
+{dritte}
 
 Mit jedem Dritten besteht ein schriftlicher Vertrag, der mindestens den Anforderungen dieser Vereinbarung entspricht. Die Primarschulgemeinde stimmt dem Beizug zu. Neue oder andere Dritte teilt die Sekundarschule vorgängig schriftlich mit. Ist die Primarschulgemeinde nicht einverstanden, kann sie die Vereinbarung auf diesen Zeitpunkt auflösen.
 
@@ -77,12 +77,17 @@ Stellt eine Partei fest, dass Daten verloren gingen, missbraucht wurden oder Unb
 
 ## 11. Aufbewahrung und Löschung
 
-Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sind. Vorbehalten bleiben Archivpflichten und laufende Rechtsmittelverfahren. Es gelten folgende Fristen:
+Die Daten werden gelöscht, sobald sie für den Übertritt nicht mehr nötig sind. Vorbehalten bleiben Archivpflichten und laufende Rechtsmittelverfahren. Liegt ein Dokument noch beim Dienst für digitale Unterschriften, werden die Daten gelöscht, sobald es dort gelöscht ist. Es gelten folgende Fristen:
 
 - Angaben zu sonderpädagogischen Massnahmen (Rückseite des Übertrittsformulars): in Registry spätestens am 31. Oktober des ersten Schuljahres in der Sekundarstufe
-- übrige Daten des Übertritts: [OFFEN: Löschfristen durch die Sekundarschule bestätigen, vorgesehen sind 6 Monate nach Beginn des Schuljahres für Personalien, Angaben zu den Eltern und besondere Angaben; Frist für Name, Geburtsdatum und Klasse übernommener Kinder ergänzen]
-- Schülerdossier der Sekundarschule und Sicherungen: [OFFEN: Fristen für Schülerdossier und Sicherungen eintragen]
-- Zuteilungsentscheide: [OFFEN: Archivpflicht und Frist für Zuteilungsentscheide klären]
+- alle übrigen Daten des Übertritts, auch Zuteilungsentscheide und Nachweise digitaler Unterschriften: in Registry spätestens 3 Monate nach Beginn des Schuljahres. Vorher übernimmt die Sekundarschule die Daten, die sie weiter braucht, in ihre Schulverwaltung und die Zuteilungsentscheide in das Schülerdossier.
+- persönliche Konten der Schulverwaltung der Primarschulgemeinde: werden 3 Monate nach Beginn des Schuljahres gelöscht, frühestens 30 Tage nach einer Ankündigung per E-Mail; gesperrte und nicht bestätigte Konten ohne Ankündigung. Konten, die schon für einen weiteren Übertritt eingeladen sind, bleiben bis zu dessen Ende.
+- Zugang der Primarschulgemeinde über ihre Funktionsadresse: wird zum gleichen Zeitpunkt ausgesetzt. Name und weitere Angaben zu einer Person werden gelöscht, die Funktionsadresse bleibt gespeichert. Für einen weiteren Übertritt kann ihn die Sekundarschule wieder öffnen; nach 12 Monaten wird er gelöscht.
+- Statistik je Schuljahr: bleibt bestehen. Sie enthält nur Anzahlen (Schülerinnen und Schüler, Geschlecht, Schulgemeinde, Schulhaus und Klasse, Anmeldungen an Privatschulen und Gymnasien, bestandene Prüfungen, sonderpädagogische Massnahmen, Zuteilungen), keine Namen und keine Angaben zu einzelnen Personen. Werte unter 5 werden nicht angezeigt.
+- Änderungsprotokoll gelöschter Einträge: höchstens 30 Tage nach der Löschung
+- Sicherheitsprotokoll: in der Regel 365 Tage, Einträge zu Konten und Rechten 5 Jahre; ohne Namen, nur mit internen Kennungen
+- Sicherungen: werden nach höchstens 30 Tagen überschrieben
+- Schülerdossier der Sekundarschule: nach den gesetzlichen Vorgaben für Schülerdossiers
 
 ## 12. Kontrolle
 
@@ -90,14 +95,14 @@ Die Primarschulgemeinde kann verlangen, dass die Sekundarschule die Einhaltung d
 
 ## 13. Kosten und Haftung
 
-[OFFEN: Kostenregelung bestätigen, Vorschlag: Die Nutzung von Registry ist für die Primarschulgemeinde kostenlos, jede Partei trägt ihren eigenen Aufwand] Die Haftung richtet sich nach dem kantonalen Haftungsrecht.
+Die Nutzung von Registry ist für die Primarschulgemeinde kostenlos. Jede Partei trägt ihren eigenen Aufwand. Die Haftung richtet sich nach dem kantonalen Haftungsrecht.
 
 ## 14. Dauer und Auflösung
 
-- Die Vereinbarung gilt ab der Unterzeichnung durch beide Parteien auf unbestimmte Zeit.
-- Jede Partei kann sie schriftlich auf das Ende eines Schuljahres (31. Juli) kündigen. [OFFEN: Kündigungsfrist festlegen, Vorschlag: 6 Monate]
+- Die Vereinbarung gilt ab der Unterzeichnung durch beide Parteien und nur für den Übertritt auf das Schuljahr {schuljahr}. Für jeden weiteren Übertritt schliessen die Parteien eine neue Vereinbarung.
+- Sie endet ohne Kündigung, sobald die Daten dieses Übertritts in Registry gelöscht und die Sicherungen überschrieben sind. Für die übrigen Angaben gelten die Fristen nach Ziffer 11 weiter.
 - Verletzt eine Partei diese Vereinbarung schwer, kann die andere sie nach erfolgloser Mahnung fristlos auflösen.
-- Nach dem Ende gibt die Sekundarschule die im Auftrag bearbeiteten Daten auf Wunsch in einem gängigen Format zurück und löscht sie, soweit keine gesetzliche Pflicht zur Aufbewahrung besteht.
+- Endet sie vorzeitig, gibt die Sekundarschule die im Auftrag bearbeiteten Daten auf Wunsch in einem gängigen Format zurück und löscht sie, soweit keine gesetzliche Pflicht zur Aufbewahrung besteht.
 
 ## 15. Schlussbestimmungen
 
@@ -137,5 +142,3 @@ Beide Parteien nennen nur Funktionsadressen und halten sie aktuell.
 - **Primarschulgemeinde:** {gemeinde_email}
 
 Stand: {datum}
-
-[OFFEN: Prüfung durch die zuständige Stelle bestätigen, auch die Verteilung der Verantwortung in Ziffer 3, danach diesen Punkt entfernen]

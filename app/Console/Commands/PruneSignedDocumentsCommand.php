@@ -2,13 +2,17 @@
 
 namespace App\Console\Commands;
 
+use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
+use App\Retention\Holds;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 /**
  * Signierte PDFs nach der Löschfrist löschen (#16, Auflage 154, vorläufig nach DATENSCHUTZ § 7): delete_after ist die
- * früheste von 30 Tagen nach der Übertragung nach Escola, 6 Monaten nach dem Ende der Einschulung und (Rückseite)
+ * früheste von 30 Tagen nach der Übertragung nach Escola, 3 Monaten nach dem Beginn des Sek-Schuljahrs und (Rückseite)
  * dem 31. Oktober des ersten Sek-Jahres. Der Nachweis (Prüfsumme, Zeitpunkt) bleibt in signature_requests.
+ * Zurückgestellt, solange ein Rekurs läuft (Auflagen 915, 1628), ausser der Rückseite (U14) und nach Escola übertragenen.
  * Läuft täglich (routes/console.php).
  */
 class PruneSignedDocumentsCommand extends Command
@@ -20,8 +24,13 @@ class PruneSignedDocumentsCommand extends Command
     public function handle(): int
     {
         $deleted = 0;
-        SignedDocument::query()->withoutContent()->where('delete_after', '<=', now())
-            ->each(function (SignedDocument $document) use (&$deleted): void {
+        SignedDocument::query()->withoutContent()->with('request')->where('delete_after', '<=', now())
+            ->lazyById()->each(function (SignedDocument $document) use (&$deleted): void {
+                $request = $document->request;
+                if ($document->transferred_at === null && $request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS
+                    && Holds::appealPending($request->transition_student_id, CarbonImmutable::now())) {
+                    return;
+                }
                 $document->delete();
                 $deleted++;
             });

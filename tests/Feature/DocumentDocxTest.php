@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Documents\DocumentDocx;
 use App\Documents\DocumentMarkup;
 use App\Documents\DocumentPdf;
-use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
+use App\Documents\MunicipalityAgreement;
 use App\Models\SendingMunicipality;
 use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,6 +97,7 @@ final class DocumentDocxTest extends TestCase
         $parts = $this->parts((string) $response->getContent());
         $this->assertStringContainsString('Testgemeinde W', $parts['word/document.xml']);
         $this->assertStringContainsString('ENTWURF', $parts['word/header1.xml']);
-        $this->assertNotSame([], DocumentTemplates::openPoints(DocumentTemplates::text(DocumentTemplateCatalog::AGREEMENT)));
+        // Entwurf wegen fehlender Angaben (z. B. Schuljahr, Dritte), die Vorlage selbst hat keine offenen Punkte
+        $this->assertNotSame([], MunicipalityAgreement::problems($municipality)['missing']);
     }
 }

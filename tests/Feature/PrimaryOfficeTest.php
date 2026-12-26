@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\PrimaryAccessEnd;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
 use App\Mail\AccountInvitationMail;
@@ -111,6 +112,43 @@ final class PrimaryOfficeTest extends TestCase
             ->assertRedirect('/primar/importe/'.$run->id.'/vorschau');
 
         return $run->refresh();
+    }
+
+    public function test_einladung_oeffnet_ausgesetzten_zugang_der_gemeinde_wieder(): void
+    {
+        $user = $this->primaryOffice(email: 'schulverwaltung@beispielhausen.example');
+        PrimaryAccessEnd::pause($user);
+        $this->assertFalse($user->refresh()->isActive());
+
+        // nur die Einladung öffnet ihn, nicht das Entsperren
+        $admin = $this->signIn('admin');
+        try {
+            app(AccountAdministration::class)->enable($admin, $user);
+            $this->fail('Entsperren darf nicht gehen.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('ausgesetzt', $e->getMessage());
+        }
+        $this->signIn('editor');
+        $this->invite($this->municipality, 'schulverwaltung@beispielhausen.example')->assertRedirect()->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertTrue($user->isActive());
+        $this->assertNull($user->primary_access_paused_at);
+        $this->assertSame('Petra Meier', $user->name);
+        $this->assertSame('primary_office_admin', $user->role);
+        $this->assertNull($user->two_factor_secret);
+        $this->assertSame(1, User::query()->where('email', 'schulverwaltung@beispielhausen.example')->count());
+        // neue Person: Link zum Setzen des Passworts statt nur Hinweis auf den Auftrag
+        Mail::assertSent(AccountInvitationMail::class, fn (AccountInvitationMail $mail): bool => $mail->hasTo('schulverwaltung@beispielhausen.example'));
+    }
+
+    public function test_neue_einladung_nimmt_die_ankuendigung_zurueck(): void
+    {
+        $user = $this->primaryOffice();
+        $user->forceFill(['primary_access_ends_on' => today()->addDays(10)])->save();
+        $this->signIn('editor');
+        $this->invite($this->municipality)->assertSessionHasNoErrors();
+        $this->assertNull($user->refresh()->primary_access_ends_on);
     }
 
     public function test_sek_laedt_ein_und_legt_ein_konto_der_gemeinde_an(): void

@@ -38,12 +38,14 @@ final class DocumentTemplateCatalog
      * @var array<string, array{0: string, 1: string}>
      */
     public const PLACEHOLDERS = [
-        'gemeinde' => ['Name der Primarschulgemeinde', 'Primarschule Musterdorf'],
-        'gemeinde_empfaenger' => ['Empfänger in Briefen (leer erfasst: Name der Schulgemeinde)', 'Schulverwaltung Primarschule Musterdorf'],
-        'gemeinde_strasse' => ['Strasse oder Postfach der Schulgemeinde', 'Dorfstrasse 5'],
-        'gemeinde_plz_ort' => ['PLZ und Ort der Schulgemeinde', '8000 Musterdorf'],
-        'gemeinde_email' => ['Funktions-E-Mail der Schulgemeinde', 'schulverwaltung@ps-musterdorf.example'],
+        'gemeinde' => ['Name der Primarschulgemeinde', 'Primarschule Musterhausen'],
+        'gemeinde_empfaenger' => ['Empfänger in Briefen (leer erfasst: Name der Schulgemeinde)', 'Schulverwaltung Primarschule Musterhausen'],
+        'gemeinde_strasse' => ['Strasse oder Postfach der Schulgemeinde', 'Musterweg 1'],
+        'gemeinde_plz_ort' => ['PLZ und Ort der Schulgemeinde', '8888 Musterhausen'],
+        'gemeinde_email' => ['Funktions-E-Mail der Schulgemeinde', 'schulverwaltung@ps-musterhausen.example'],
         'gemeinde_telefon' => ['Telefon der Schulgemeinde (Funktionsnummer)', '044 000 00 01'],
+        'dritte' => ['Beigezogene Dritte mit Zweck und Ort (Einstellungen)', "Muster Hosting AG, Betrieb der Server, Schweiz\nMuster Mail AG, Versand der E-Mails, Schweiz"],
+        'schuljahr' => ['Schuljahr, auf das übergetreten wird (neuste nicht abgeschlossene Einschulung)', '2027/28'],
         'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027'],
         self::SIGNATURES => ['Block mit den Unterschriften beider Parteien (eigene Zeile)', ''],
     ];
@@ -72,7 +74,7 @@ final class DocumentTemplateCatalog
                 'usage' => 'Übertritt › Schulgemeinde, Abschnitt «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
                 'file' => 'Vereinbarung-Uebertritt',
                 'signatures' => true,
-                'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'datum', self::SIGNATURES],
+                'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'dritte', 'schuljahr', 'datum', self::SIGNATURES],
                 'body' => $text(self::AGREEMENT),
             ],
         ] + $letters;

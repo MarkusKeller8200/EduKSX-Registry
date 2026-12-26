@@ -32,6 +32,10 @@ export default function AgreementActions({
 }) {
     const [confirm, setConfirm] = useState(false);
     const [sending, setSending] = useState(false);
+    // z. B. «Beigezogene Dritte mit Zweck und Ort (Einstellungen)»
+    const inSettings = agreement.missing.some((label) =>
+        label.includes('(Einstellungen)'),
+    );
     const draft = agreement.missing.length > 0 || agreement.open.length > 0;
 
     return (
@@ -40,7 +44,19 @@ export default function AgreementActions({
             {draft ? (
                 <Alert variant="warning" title="Noch ein Entwurf">
                     {agreement.missing.length > 0 ? (
-                        <p>Es fehlt: {agreement.missing.join('; ')}.</p>
+                        <p>
+                            Es fehlt: {agreement.missing.join('; ')}.{' '}
+                            {!inSettings ? null : agreement.can_edit_template ? (
+                                <Link
+                                    href="/admin/einstellungen"
+                                    className="font-medium underline underline-offset-4"
+                                >
+                                    Einstellungen öffnen
+                                </Link>
+                            ) : (
+                                'Angaben aus den Einstellungen erfasst die Administration.'
+                            )}
+                        </p>
                     ) : null}
                     {agreement.open.length > 0 ? (
                         <p>

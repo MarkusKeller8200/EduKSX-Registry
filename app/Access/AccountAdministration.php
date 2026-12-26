@@ -119,9 +119,14 @@ final class AccountAdministration
             if (PrimaryStaff::isPending($existing)) {
                 $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Schulgemeinde bestätigen.');
             }
+            if ($existing->primary_access_paused_at !== null) {
+                $this->reopenPrimaryAccess($existing, $actor, $municipality, $name);
+            }
             if (! $existing->isActive()) {
                 $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
             }
+            // für einen neuen Übertritt eingeladen: Eine Ankündigung zum bisherigen gilt nicht mehr
+            $existing->forceFill(['primary_access_ends_on' => null, 'primary_access_end' => null])->save();
 
             return [$existing, false];
         }
@@ -136,6 +141,9 @@ final class AccountAdministration
     public function createPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, #[\SensitiveParameter] string $initialPassword): User
     {
         $email = $this->primaryOfficeEmail($actor, $municipality, $email);
+        if (User::query()->whereRaw('lower(email) = ?', [$email])->whereNotNull('primary_access_paused_at')->exists()) {
+            $this->deny('email', 'Der Zugang mit dieser Adresse ist ausgesetzt. Die Einladung zum Lieferauftrag öffnet ihn wieder.');
+        }
         if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
             $this->deny('email', 'Für diese E-Mail-Adresse besteht schon ein Konto.');
         }
@@ -161,6 +169,26 @@ final class AccountAdministration
         }
 
         return $email;
+    }
+
+    /**
+     * Ausgesetzter Zugang der Schulgemeinde (1630), mit der Einladung zum nächsten Übertritt: neuer Name; Passwort und zweiter
+     * Faktor entstehen über den Link neu. Rolle wie bei einem neuen Konto.
+     */
+    private function reopenPrimaryAccess(User $user, User $actor, SendingMunicipality $municipality, string $name): void
+    {
+        if (IdentRoles::leads()) {
+            $this->deny('email', self::NOT_HERE);   // MX19
+        }
+        $user->forceFill([
+            'name' => $name,
+            'role' => PrimaryStaff::hasActiveAdmin($municipality) ? User::PRIMARY_OFFICE : User::PRIMARY_OFFICE_ADMIN,
+            'disabled_at' => null,
+            'primary_access_paused_at' => null,
+        ])->save();
+        // Beginn der 12 Monate ohne Anmeldung: sonst zählte die Anlage des Kontos
+        $user->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
+        AccountLog::log('account.enabled', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'via' => 'delivery_invitation']);
     }
 
     private function newPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, string $via, #[\SensitiveParameter] ?string $initialPassword = null): User
@@ -435,6 +463,9 @@ final class AccountAdministration
         // wartet auf Bestätigung (#159 Teil A): entsperren nur über «Bestätigen» auf Schulgemeinde
         if (PrimaryStaff::isPending($target)) {
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulgemeinde).');
+        }
+        if ($target->primary_access_paused_at !== null) {
+            $this->deny('account', 'Der Zugang ist nach dem Übertritt ausgesetzt. Die Einladung zum nächsten Lieferauftrag öffnet ihn wieder.');
         }
         if ($target->lock_reason === IdentReturn::REPLACED) {
             $this->deny('account', self::REPLACED);

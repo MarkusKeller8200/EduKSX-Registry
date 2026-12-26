@@ -2,7 +2,7 @@
 
 namespace App\Retention\Categories;
 
-use App\Models\PlacementDecision;
+use App\Models\EscolaTransfer;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
@@ -11,17 +11,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * K1 nicht übernommener Kinder (ohne Übernahme in die Schullaufbahn, auch «nicht eintretend»): Kind löschen, C + 6
- * Monate (A3, U59 Variante A, «Vorschlag – Bestätigung Markus vor Echtbetrieb»). Mit dem Kind gehen über den
- * Fremdschlüssel alle abhängigen Zeilen. Zurückgestellt: Kind mit Zuteilungsentscheid (Archivpflicht ZU PRÜFEN, A4,
- * Auflage 904), Rekurs (915), Dokument beim Signaturdienst (903). Übernommene Kinder löscht der Knopf der
- * Schullaufbahn (R9, #81).
+ * Kind mit allen Übertrittsdaten löschen, übernommen oder nicht: C + 3 Monate (Entscheid 26.12.2026, #255, #611,
+ * Auflage 1628). Was die Sekundarschule weiter braucht, liegt dann in ihrer Schulverwaltung, Zuteilungsentscheide im
+ * Schülerdossier. Über den Fremdschlüssel gehen alle abhängigen Zeilen mit, auch Entscheide, Stufe 3 und
+ * Klasseneinteilung. Zurückgestellt: Rekurs (915), Dokument beim Signaturdienst (903).
  */
-final class UnplacedK1Category extends StudentCategory
+final class ChildCategory extends StudentCategory
 {
     public function key(): string
     {
-        return 'unplaced_k1';
+        return 'child';
     }
 
     protected function due(TransitionRound $round): CarbonImmutable
@@ -31,19 +30,13 @@ final class UnplacedK1Category extends StudentCategory
 
     protected function candidates(Builder $query): Builder
     {
-        return $query->whereNull('career_transferred_at');
+        return $query;
     }
 
     protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string
     {
-        if ($student->career_transferred_at !== null) {
-            return 'archive';
-        }
         if (Holds::appealPending($student->id, $asOf)) {
             return 'appeal';
-        }
-        if (PlacementDecision::query()->where('transition_student_id', $student->id)->exists()) {
-            return 'archive';
         }
 
         return Holds::remotePending($student->id) ? 'remote' : null;
@@ -51,6 +44,8 @@ final class UnplacedK1Category extends StudentCategory
 
     protected function erase(TransitionStudent $student, CarbonImmutable $asOf): void
     {
+        // Übertragungsprotokoll nennt die Escola-ID; der Fremdschlüssel würde nur den Bezug zum Kind leeren
+        EscolaTransfer::query()->where('transition_student_id', $student->id)->get()->each->delete();
         // Eloquent: Historie «deleted» ohne Werte; Kinder-Tabellen über den Fremdschlüssel (cascade)
         $student->delete();
     }

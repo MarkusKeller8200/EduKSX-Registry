@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string $sending_municipality_id
  * @property string $name
  * @property string|null $name_key normalisierter Name für den Abgleich (App\Transition\NameKey)
+ * @property string|null $postal_street Anschrift (#596), ohne Personennamen
+ * @property string|null $postal_locality PLZ und Ort
  * @property string|null $platform_id
  * @property int $lock_version
  * @property Carbon|null $created_at
@@ -33,7 +35,7 @@ class SendingSchool extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['sending_municipality_id', 'name', 'platform_id'];
+    protected $fillable = ['sending_municipality_id', 'name', 'postal_street', 'postal_locality', 'platform_id'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];

@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen von Hand (#596):** Auf der Seite der Schulgemeinde erfasst und ändert die
+  Sekundarschule Schulhäuser mit Anschrift und je Einschulung Klassen, Klassenlehrpersonen und freiwillig Schulleitungen, auch ohne Einladung der
+  Primarschule. Der Import legt Fehlendes weiter selbst an. Schulleitungen erhalten keinen Zugang und keine Mail; sie werden drei Monate nach
+  Beginn des Sek-Schuljahres gelöscht. Neue Tabelle und Spalten, Migration beim Update. Auflagen 1592–1596.
 - **«Schulgemeinde» statt «Gemeinde» (#592):** Seiten, Meldungen, Mails und Einstellungen schreiben «Schulgemeinde». Der Menüpunkt «Schulen erfassen»
   heisst neu «Schulgemeinde», die Adresse bleibt. Selbst angepasste Mail-Vorlagen und Platzhalter wie `{gemeinde}` bleiben unverändert.
 - **Schulgemeinde: Aktionen einheitlich (#591):** «Bearbeiten» und «Einladen …» sehen gleich aus. Was nicht verfügbar ist, bleibt sichtbar und inaktiv, mit Grund.

@@ -13,6 +13,11 @@ import {
 import { useState } from 'react';
 import AgreementActions from '@/components/agreement-actions';
 import type { Agreement } from '@/components/agreement-actions';
+import {
+    MunicipalityClasses,
+    type SchoolClasses,
+} from '@/components/municipality-classes';
+import type { People } from '@/components/municipality-people';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
@@ -50,11 +55,15 @@ export default function SchoolShow({
     municipality,
     show_details: showDetails,
     agreement,
+    school_classes: schoolClasses,
+    people,
 }: {
     municipality: Municipality;
     agreement: Agreement;
     /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
     show_details: boolean;
+    school_classes: SchoolClasses;
+    people: Record<string, People> | null;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string> }
@@ -97,12 +106,20 @@ export default function SchoolShow({
                     ) : null
                 }
                 actions={
-                    <Link
-                        href={`${base}/importprofil`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Importprofil
-                    </Link>
+                    <>
+                        <a
+                            href="#schulhaeuser"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Schulhäuser und Klassen
+                        </a>
+                        <Link
+                            href={`${base}/importprofil`}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Importprofil
+                        </Link>
+                    </>
                 }
             />
             {errors.lock_version || errors.municipality ? (
@@ -229,7 +246,7 @@ export default function SchoolShow({
                     <Field
                         label="E-Mail der Schulleitungen"
                         error={form.errors.school_head_emails}
-                        hint="Für die Kopie von Briefen und Informationen an die Schulleitungen. Nur Funktionsadressen (z. B. schulleitung@…), mehrere mit Komma getrennt."
+                        hint="Für die Kopie von Briefen und Informationen an die Schulleitungen. Nur Funktionsadressen (z. B. schulleitung@…), mehrere mit Komma getrennt. Schulleitungen mit Namen stehen unten bei «Schulhäuser und 6. Klassen»."
                     >
                         <Input
                             value={form.data.school_head_emails}
@@ -405,13 +422,20 @@ export default function SchoolShow({
                 </div>
             </form>
 
+            <MunicipalityClasses
+                base={base}
+                data={schoolClasses}
+                people={people}
+                archived={municipality.archived}
+            />
+
             <PageSection
                 id="loeschen"
                 title="Löschen"
                 description={
                     municipality.can_delete
-                        ? 'Möglich, weil die Schulgemeinde keine Schulen und keine Importe hat.'
-                        : 'Nicht möglich, weil die Schulgemeinde Schulen, Importe, Lieferaufträge oder Konten hat. Sie lässt sich oben archivieren.'
+                        ? 'Möglich, weil die Schulgemeinde keine Schulhäuser und keine Importe hat.'
+                        : `Nicht möglich, weil die Schulgemeinde Schulhäuser, Importe, Lieferaufträge oder Konten hat.${municipality.archived ? '' : ' Sie lässt sich oben archivieren.'}`
                 }
                 panel={false}
             >
@@ -441,7 +465,7 @@ export default function SchoolShow({
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
                 title="Schulgemeinde löschen?"
-                description="Möglich, weil die Schulgemeinde keine Schulen und keine Importe hat."
+                description="Möglich, weil die Schulgemeinde keine Schulhäuser und keine Importe hat."
                 confirmLabel="Löschen"
                 tone="destructive"
                 onConfirm={() => {

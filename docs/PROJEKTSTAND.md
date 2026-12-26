@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-26: Schulhäuser mit Anschrift, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48, Auflagen 1592–1596). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-26: Vereinbarung mit den Primarschulgemeinden als Vorlage, PDF und Versand an die Funktions-E-Mail (#585, AD46, Auflagen 1620–1626). Eine Migration, Manifest unverändert. Der Text ist ein Entwurf mit sieben offenen Punkten. Status: Im Test.
 >
 > 2026-12-26: Zweiter Faktor im Alltag seltener (#590, AD8, Auflage 1602): 60 Minuten für fachliche Arbeiten, ohne für harmlose Angaben. Keine Migration. Status: Im Test.

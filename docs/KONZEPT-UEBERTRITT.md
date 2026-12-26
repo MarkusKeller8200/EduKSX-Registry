@@ -116,7 +116,7 @@ Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola ve
 
 ## 4. Datenmodell (Überblick)
 
-`transition_rounds` · `sending_municipalities` · `sending_schools` · `transition_teachers` · `transition_classes` ·
+`transition_rounds` · `sending_municipalities` · `sending_schools` · `sending_school_heads` · `transition_teachers` · `transition_classes` ·
 `transition_students` · `import_runs` · `import_rows` (Staging, verschlüsselt, 24 h) · `access_links` ·
 `one_time_codes` · `placement_decisions` · `email_dispatches` (ohne Untertabelle für Anforderungsstufen, U9).
 Alle mit `organization_id`, zusammengesetzte Fremdschlüssel, STRICT, gelöscht über die Runde.

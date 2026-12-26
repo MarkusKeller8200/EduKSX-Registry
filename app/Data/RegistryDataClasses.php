@@ -294,7 +294,20 @@ final class RegistryDataClasses
                 'sending_municipality_id' => self::I,
                 'name' => self::I,
                 'name_key' => self::I,
+                // Anschrift (#596): ohne Personennamen (Hinweis am Feld, Auflage 1590)
+                'postal_street' => self::I,
+                'postal_locality' => self::I,
                 'platform_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
+            'sending_school_heads' => $standard + [
+                'transition_round_id' => self::I,
+                'sending_school_id' => self::I,
+                'given_name' => self::P,
+                'family_name' => self::P,
+                'email' => self::P,
+                'email_normalized' => self::P,
                 'lock_version' => self::I,
             ],
             'transition_teachers' => $standard + [

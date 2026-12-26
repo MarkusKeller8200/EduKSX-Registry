@@ -75,6 +75,8 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
+use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
@@ -420,6 +422,24 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
                 ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
+            // Schulhäuser und 6. Klassen von Hand (#596, AD48): keine Kontoänderung, darum ohne frischen zweiten Faktor
+            Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'school', 'class'])->name('klassen.')->group(function (): void {
+                Route::post('/schulhaeuser', [MunicipalityClassesController::class, 'storeSchool'])->name('school.store');
+                Route::put('/schulhaeuser/{school}', [MunicipalityClassesController::class, 'updateSchool'])->name('school.update');
+                Route::delete('/schulhaeuser/{school}', [MunicipalityClassesController::class, 'destroySchool'])->name('school.destroy');
+                Route::post('/einschulungen/{round}/klassen', [MunicipalityClassesController::class, 'storeClass'])->name('store');
+                Route::put('/klassen/{class}', [MunicipalityClassesController::class, 'updateClass'])->name('update');
+                Route::delete('/klassen/{class}', [MunicipalityClassesController::class, 'destroyClass'])->name('destroy');
+            });
+            // Klassenlehrpersonen und Schulleitungen (#596, Auflagen 1595, 1596): zusätzlich invitations.write
+            Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'teacher', 'head'])->middleware('can:invitations.write')->name('personen.')->group(function (): void {
+                Route::post('/einschulungen/{round}/lehrpersonen', [MunicipalityPeopleController::class, 'storeTeacher'])->name('teacher.store');
+                Route::put('/lehrpersonen/{teacher}', [MunicipalityPeopleController::class, 'updateTeacher'])->name('teacher.update');
+                Route::delete('/lehrpersonen/{teacher}', [MunicipalityPeopleController::class, 'destroyTeacher'])->name('teacher.destroy');
+                Route::post('/einschulungen/{round}/schulleitungen', [MunicipalityPeopleController::class, 'storeHead'])->name('head.store');
+                Route::put('/schulleitungen/{head}', [MunicipalityPeopleController::class, 'updateHead'])->name('head.update');
+                Route::delete('/schulleitungen/{head}', [MunicipalityPeopleController::class, 'destroyHead'])->name('head.destroy');
+            });
             // Personen der Primar-Verwaltung (#159 Teil A): bestätigen, ablehnen, Admin – Kontoänderung (Auflage 432)
             Route::middleware(['can:primary_offices.invite', 'two-factor.fresh', 'throttle:20,1'])->prefix('konten/{user}')->whereUuid('user')->name('konten.')->group(function (): void {
                 Route::post('/bestaetigen', [PrimaryOfficeController::class, 'confirm'])->name('confirm');

@@ -711,7 +711,7 @@ function RowActions({
                 </Link>
                 <Button
                     variant="outline"
-                    aria-label={`Schulverwaltung von ${m.name} einladen`}
+                    aria-label={`Schulverwaltung von ${m.name} ${m.invited_on === null ? 'einladen' : 'erneut einladen'}`}
                     aria-describedby={blocked !== null ? reasonId : undefined}
                     disabled={blocked !== null}
                     onClick={onInvite}

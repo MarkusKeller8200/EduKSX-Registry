@@ -84,6 +84,8 @@ class ClassController extends Controller
                     ];
                 }
 
+                $ssnMissing = ! $submitted && trim((string) $student->social_security_number) === '';
+
                 return [
                     ...$base,
                     'note' => null,
@@ -95,8 +97,9 @@ class ClassController extends Controller
                     'data_checked' => FormSteps::of($student)['data'],
                     'preinfo_given' => $preinfo ? $given->has($student->id) : null,
                     // AHV-Nummer (Auflage 1423): nur ob sie fehlt, und nur bis zum Abschluss der Klasse
-                    'ssn_missing' => ! $submitted && trim((string) $student->social_security_number) === '',
-                    'ssn_editable' => ! $submitted && ! Deadline::studentLocked($student),
+                    'ssn_missing' => $ssnMissing,
+                    // nur wo sie fehlt: die Frist je Kind lässt nach der Klassenfrist auf Uneinigkeit schliessen (Auflage 1820)
+                    'ssn_editable' => $ssnMissing && ! Deadline::studentLocked($student),
                 ];
             })->values()->all(),
         ]);

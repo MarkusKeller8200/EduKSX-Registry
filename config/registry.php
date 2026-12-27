@@ -368,6 +368,7 @@ return [
             'hearing_invitation' => 30,
         ],
         'history_days_after_delete' => 30,
+        'template_history_days' => 30,   // Entscheid 27.12.2026 (#649, Auflage 1757)
         // Rekursfrist nach Eröffnung der Stufe 3 bzw. nach dem Rekursentscheid (Weiterzug), Auflage 915
         'appeal_period_days' => 30,
         'failed_jobs_days' => 30,
@@ -408,6 +409,7 @@ return [
             'primary_lock' => ['active' => true],
             'staff_lock' => ['active' => true],
             'queue' => ['active' => true],
+            'template_history' => ['active' => true],
             'history' => ['active' => true],
             'career' => ['active' => false],
         ],

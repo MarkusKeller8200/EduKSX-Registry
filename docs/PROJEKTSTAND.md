@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Alte Texte der Dokumentvorlagen verschwinden 30 Tage nach der Änderung aus der Historie der Einstellungen (#649, Auflage 1757). Keine Migration. Status: Im Test.
+>
 > 2026-12-27: Eigene Korrespondenzvorlagen, Briefpapier und frühere Fassungen (#640, #641, #642, AD62–AD64, Auflagen 1752–1758). Migration `2026_12_27_001000` (additiv), Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: «Briefe» heisst «Korrespondenzvorlagen»: Status je Vorlage, fehlende Angaben gesammelt, Vorschau mit offenen Punkten (#638, #639, AD60, Auflagen 1750, 1751). Keine Migration, Manifest unverändert. Status: Im Test.

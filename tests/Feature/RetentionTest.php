@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Data\Purposes;
+use App\Documents\DocumentTemplates;
 use App\Mail\AccountNoticeMail;
 use App\Models\AccessLink;
 use App\Models\ConversationAppointment;
@@ -35,11 +36,13 @@ use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Retention\Categories\QueueCategory;
+use App\Retention\Categories\TemplateHistoryCategory;
 use App\Retention\RetentionCatalog;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Scan\PaperScans;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -914,6 +917,34 @@ final class RetentionTest extends TestCase
         $this->assertSame([$running, $recent, $delayed, $other], DB::table('jobs')->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all());
         $this->assertNotContains($stale, DB::table('jobs')->pluck('id')->all());
         $this->assertNotContains($stuck, DB::table('jobs')->pluck('id')->all());
+    }
+
+    public function test_vorlagentexte_in_der_historie_nach_dreissig_tagen_geleert(): void
+    {
+        $texts = fn (): array => DB::table(DataChanges::table())->where('subject_type', 'settings')->orderBy('id')->pluck('changes')->all();
+        $settings = app(Settings::class);
+        $key = DocumentTemplates::key('terminplan');
+        $this->at('2028-01-01 12:00:00');
+        $settings->set([$key => 'MERKWERT alt'], null);
+        $settings->set(['school.name' => 'Schule Musterhausen'], null);
+        $this->at('2028-01-20 12:00:00');
+        $settings->set([$key => 'MERKWERT neu'], null);
+        $before = $texts();
+
+        $this->at('2028-01-31 11:59:00');
+        $this->assertSame(0, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
+        $this->at('2028-02-01 03:35:00');
+        $this->assertSame(1, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), false)->deleted);
+        $this->assertSame($before, $texts());
+        $this->run_();
+        $after = $texts();
+        $this->assertSame(['value' => 'changed'], json_decode((string) $after[0], true));
+        // andere Einstellungen und jüngere Änderungen unverändert
+        $this->assertSame(array_slice($before, 1), array_slice($after, 1));
+        $this->assertSame(1, $this->event('template_history')['deleted']);
+        // wiederholbar; der geltende Text bleibt
+        $this->assertSame(0, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
+        $this->assertSame('MERKWERT neu', DocumentTemplates::text('terminplan'));
     }
 
     public function test_katalog_purposes_datenschutz_und_zeitplan(): void

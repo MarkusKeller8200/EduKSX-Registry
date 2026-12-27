@@ -102,7 +102,11 @@ export const TITLE_PICTURES = {
     talk: {
         ...LANDSCAPE,
         title: 'Lehrperson im Gespräch mit Eltern',
-        usedOn: ['Meine Klasse', 'Unterschriften (Klassenlehrperson)'],
+        usedOn: [
+            'Meine Klasse',
+            'Unterschriften (Klassenlehrperson)',
+            'Zuteilung (Klassenlehrperson)',
+        ],
         layers: layers('sekundarschule', (season) => `gespraech-${season}`),
     },
     feedback: {

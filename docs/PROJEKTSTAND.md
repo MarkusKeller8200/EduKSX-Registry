@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-27: Zuteilungsentscheid 1 als Prüfliste mit fünf Prüfstatus und fortlaufendem Prüfmodus (#691, U89, Auflagen 1900–1907). Eine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-27: Zuteilung der Klassenlehrperson als direkt bearbeitbare Tabelle (#678, U83, Auflagen 1840, 1841). Keine Migration. Status: Im Test.
 >
 > 2026-12-27: Übertrittskalender der Klassenlehrperson mit Woche, Gesprächen, freien Fenstern, Doppelbelegungen, Gesprächsliste und Präsentationsmodus (#676, AD72, U82, Auflagen 1814–1819). Eine Migration, Manifest unverändert. Status: Im Test.
 >

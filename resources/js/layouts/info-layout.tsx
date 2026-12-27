@@ -8,7 +8,10 @@ import {
     viewAlignClass,
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
-import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
+import HeaderTools, {
+    DeveloperPreview,
+    PUBLIC_PAGES,
+} from '@/components/header-tools';
 import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -39,7 +42,11 @@ export default function InfoLayout({
     return (
         <div className="flex min-h-screen flex-col">
             <Head title={title} />
-            <AppHeader product="Registry" homeUrl="/">
+            <AppHeader
+                product="Registry"
+                homeUrl="/"
+                brandActions={<DeveloperPreview />}
+            >
                 <HeaderTools
                     pages={PUBLIC_PAGES}
                     view={view}

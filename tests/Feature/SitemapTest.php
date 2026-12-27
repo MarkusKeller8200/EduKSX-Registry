@@ -50,6 +50,7 @@ final class SitemapTest extends TestCase
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
         '/schullogo',   // Bilddatei, keine Seite (#578)
+        '/verwaltung/schulen/{municipality}/bild',   // Bilddatei, keine Seite (#621)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung

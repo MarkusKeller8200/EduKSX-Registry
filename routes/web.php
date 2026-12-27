@@ -80,6 +80,7 @@ use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
+use App\Http\Controllers\Verwaltung\MunicipalityImageController;
 use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
@@ -450,6 +451,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->name('agreement.download');
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
                 ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
+            // Eigenes Bild im Seitenkopf (#621)
+            Route::get('/{municipality}/bild', [MunicipalityImageController::class, 'show'])->whereUuid('municipality')->name('bild.show');
+            Route::post('/{municipality}/bild', [MunicipalityImageController::class, 'update'])->whereUuid('municipality')->middleware('throttle:20,1')->name('bild.update');
+            Route::delete('/{municipality}/bild', [MunicipalityImageController::class, 'destroy'])->whereUuid('municipality')->name('bild.destroy');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
             // Schulhäuser und 6. Klassen von Hand (#596, AD48): keine Kontoänderung, darum ohne frischen zweiten Faktor
             Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'school', 'class'])->name('klassen.')->group(function (): void {

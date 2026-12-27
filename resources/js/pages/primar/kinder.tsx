@@ -215,7 +215,7 @@ export default function PrimaryStudents({
                                     variant: 'outline',
                                 })}
                             >
-                                Liste hochladen
+                                Klassenliste importieren
                             </Link>
                         ) : null}
                     </>

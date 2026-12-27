@@ -286,7 +286,7 @@ final class PrimaryOfficeTest extends TestCase
             ->where('summary.valid', 2));
         $this->assertTrue(DB::table('security_events')->where('action', 'delivery.preview_read')->exists());
 
-        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar');
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$run->id.'/ergebnis');
 
         $this->assertSame(2, TransitionStudent::query()->count());
         $delivery->refresh();
@@ -342,7 +342,7 @@ final class PrimaryOfficeTest extends TestCase
         $this->deliveryFor($user);
         $this->actAs($user);
         $run = $this->prepare($this->csv('Bärtschi'));
-        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar');
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$run->id.'/ergebnis');
         $student = TransitionStudent::query()->firstOrFail();
         $student->forceFill(['given_name' => 'Geprüft'])->save();
 
@@ -351,7 +351,9 @@ final class PrimaryOfficeTest extends TestCase
             'Schulhaus;Klasse;Name;Vorname;Geburtsdatum;KLP Name;KLP Vorname;KLP Telefon;KLP E-Mail',
             'Schulhaus Bühl;6a;Bärtschi;Geprüft;12.03.2015;Kälin;Jürg;;k.kaelin@beispielhausen.example',
         ])."\r\n");
-        $this->post('/primar/importe/'.$second->id.'/uebernehmen', ['include_duplicates' => [$second->rows()->value('id')]])->assertRedirect('/primar');
+        // schon vorhandene Kinder lassen sich nicht als eigenes Kind importieren
+        $this->post('/primar/importe/'.$second->id.'/entscheid', ['row' => $second->rows()->value('id'), 'resolution' => 'include'])->assertSessionHasErrors('row');
+        $this->post('/primar/importe/'.$second->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$second->id.'/ergebnis');
         $this->assertSame(1, TransitionStudent::query()->count());
         $this->assertSame('Geprüft', $student->refresh()->given_name);
     }

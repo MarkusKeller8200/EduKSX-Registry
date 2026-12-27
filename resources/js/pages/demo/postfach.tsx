@@ -151,7 +151,7 @@ export default function DemoPostfach({ mails, signatures, samples }: Props) {
                 <InfoSection id="beispieldateien" title="Beispieldateien">
                     <p>
                         Erfundene Schülerlisten für den Import unter Übertritt ›
-                        Kinder importieren.
+                        Klassenlisten importieren.
                     </p>
                     <ul className="list-disc space-y-1 pl-5">
                         {samples.map((file) => (

@@ -1,10 +1,25 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { Alert, Badge, Button, Field, Input, NativeSelect } from '@eduksx/ui';
+import { router, useForm } from '@inertiajs/react';
+import {
+    Alert,
+    Button,
+    Field,
+    FieldError,
+    FileDrop,
+    Input,
+    NativeSelect,
+    buttonClasses,
+} from '@eduksx/ui';
+import {
+    ArrowRight,
+    Download,
+    FileSpreadsheet,
+    ShieldCheck,
+} from '@eduksx/ui/lucide';
 import type { FormEvent } from 'react';
 import DemoHint from '@/components/demo-hint';
-import { PageBand, PageSection } from '@/components/page-layout';
-import ImportFrame, { type ImportLayout } from '@/components/import-frame';
+import type { ImportLayout } from '@/components/import-frame';
 import ImportRuns, { type ImportRun } from '@/components/import-runs';
+import { ImportWizard, WizardCard } from '@/components/import-wizard';
 
 type Props = {
     round: { id: string; name: string; closed: boolean };
@@ -16,13 +31,24 @@ type Props = {
     layout: ImportLayout;
     maxKilobytes: number;
     maxRows: number;
-    /** nur Verwaltung Sek mit «Einschulungen lesen» (#572) */
+    /** Verwaltung Sek nur mit «Einschulungen lesen» (#572); Primar: eigene Importe */
     imports?: ImportRun[] | null;
     /** Auswahl der Einschulung, nur Verwaltung Sek (#572) */
     rounds?: { id: string; name: string }[];
+    /** nach «Zurück» dieselbe Schulgemeinde */
+    selectedMunicipality?: string | null;
 };
 
-/** V3 Import – Datei: Gemeinde wählen oder neu erfassen, Excel- oder CSV-Datei wählen (Story A1, #24). */
+/** Wert der Auswahl für eine noch nicht erfasste Schulgemeinde */
+const NEW = 'neu';
+
+const REQUIRED = [
+    'Name und Vorname',
+    'Geburtsdatum',
+    'Mindestens eine erziehungsberechtigte Person',
+];
+
+/** Importassistent, Schritt 1 «Datei wählen» (Story A1, #24, #626). */
 export default function ImportCreate({
     round,
     municipalities,
@@ -33,83 +59,75 @@ export default function ImportCreate({
     maxRows,
     imports,
     rounds = [],
+    selectedMunicipality = null,
 }: Props) {
+    // ohne Vorauswahl: Eine Liste soll nie versehentlich bei der ersten Schulgemeinde landen
     const form = useForm<{
-        sending_municipality_id: string;
+        municipality: string;
         new_municipality_name: string;
         file: File | null;
     }>({
-        sending_municipality_id: municipalities[0]?.id ?? '',
+        municipality: municipalities.some((m) => m.id === selectedMunicipality)
+            ? (selectedMunicipality ?? '')
+            : '',
         new_municipality_name: '',
         file: null,
     });
-
-    const title = layout === 'primary' ? 'Liste hochladen' : 'Liste einlesen';
+    const errors = form.errors as Record<string, string | undefined>;
+    const isNew = form.data.municipality === NEW;
+    const ready =
+        form.data.file !== null &&
+        (fixedMunicipality !== null ||
+            (isNew
+                ? form.data.new_municipality_name.trim() !== ''
+                : form.data.municipality !== ''));
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(urls.store, {
-            forceFormData: true,
-        });
+        if (!ready || round.closed) {
+            return;
+        }
+        form.transform((data) => ({
+            file: data.file,
+            ...(fixedMunicipality !== null
+                ? {}
+                : isNew
+                  ? { new_municipality_name: data.new_municipality_name }
+                  : { sending_municipality_id: data.municipality }),
+        }));
+        form.post(urls.store, { forceFormData: true });
     };
 
     return (
-        <ImportFrame layout={layout}>
-            <Head title={title} />
-            <PageBand
-                title={title}
-                back={{
-                    href: urls.back,
-                    label:
-                        layout === 'primary'
-                            ? 'Listen für die Sekundarschule'
-                            : round.name,
-                }}
-                badges={
-                    <>
-                        <Badge variant="outline">
-                            Einschulung: {round.name}
-                        </Badge>
-                        {fixedMunicipality !== null ? (
-                            <Badge variant="outline">
-                                Schulgemeinde: {fixedMunicipality}
-                            </Badge>
-                        ) : null}
-                    </>
-                }
-                actions={
-                    <Button
-                        type="submit"
-                        form="liste-einlesen"
-                        loading={form.processing}
-                        disabled={round.closed}
-                    >
-                        Weiter: Spalten zuordnen
-                    </Button>
-                }
-            />
+        <ImportWizard
+            layout={layout}
+            round={round.name}
+            step={0}
+            tools={
+                rounds.length > 1 ? (
+                    <Field label="Einschulung" className="max-w-72">
+                        <NativeSelect
+                            value={round.id}
+                            onChange={(e) =>
+                                router.get(
+                                    `/verwaltung/einschulungen/${e.target.value}/import`,
+                                )
+                            }
+                        >
+                            {rounds.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                    {r.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                ) : null
+            }
+        >
             <DemoHint>
                 Demo: Bitte nur die erfundenen Beispieldateien aus dem
                 Demo-Postfach importieren, nie echte Klassenlisten.
             </DemoHint>
-            {rounds.length > 1 ? (
-                <Field label="Einschulung">
-                    <NativeSelect
-                        value={round.id}
-                        onChange={(e) =>
-                            router.get(
-                                `/verwaltung/einschulungen/${e.target.value}/import`,
-                            )
-                        }
-                    >
-                        {rounds.map((r) => (
-                            <option key={r.id} value={r.id}>
-                                {r.name}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Field>
-            ) : null}
             {round.closed ? (
                 <Alert variant="warning">
                     Die Einschulung ist abgeschlossen. Ein Import ist nicht mehr
@@ -117,59 +135,52 @@ export default function ImportCreate({
                 </Alert>
             ) : null}
             <form
-                id="liste-einlesen"
                 onSubmit={submit}
-                className="flex flex-col gap-6"
                 noValidate
+                className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
             >
-                <PageSection
-                    number={1}
+                <WizardCard
                     title="Datei wählen"
-                    columns={1}
-                    description={
-                        <p>
-                            Excel-Datei (.xlsx) oder CSV-Datei (Trennzeichen ;
-                            oder ,), bis {maxKilobytes / 1024} MB und {maxRows}{' '}
-                            Zeilen. Die Datei wird nur gelesen und nicht
-                            gespeichert. Übernommen werden nur die zugeordneten
-                            Spalten: Angaben zum Kind, zu den
-                            Erziehungsberechtigten und zur Klassenlehrperson.
-                            Nötig sind je Kind Name, Vorname, Geburtsdatum und
-                            mindestens eine erziehungsberechtigte Person.
-                            Schulhaus, Klasse und Klassenlehrperson sind
-                            freiwillig; Kinder ohne Klasse werden danach von
-                            Hand einer Klasse zugeteilt.
-                            {urls.template ? (
-                                <>
-                                    {' '}
-                                    Am einfachsten mit der{' '}
-                                    <a
-                                        href={urls.template}
-                                        className="underline underline-offset-4"
-                                    >
-                                        Excel-Vorlage
-                                    </a>
-                                    : Sie enthält alle Spalten mit den
-                                    E-Mail-Adressen beider
-                                    Erziehungsberechtigten.
-                                </>
-                            ) : null}
-                        </p>
+                    footer={
+                        <>
+                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <ShieldCheck
+                                    className="size-5 shrink-0"
+                                    aria-hidden
+                                />
+                                Die Datei wird nur gelesen und nicht
+                                gespeichert.
+                            </p>
+                            <Button
+                                type="submit"
+                                className="ml-auto"
+                                loading={form.processing}
+                                disabled={!ready || round.closed}
+                            >
+                                Weiter zur Spaltenzuordnung
+                                <ArrowRight aria-hidden />
+                            </Button>
+                        </>
                     }
                 >
-                    {fixedMunicipality === null ? (
+                    {fixedMunicipality !== null ? (
+                        <p>
+                            <span className="block text-sm font-medium">
+                                Schulgemeinde
+                            </span>
+                            {fixedMunicipality}
+                        </p>
+                    ) : (
                         <Field
                             label="Schulgemeinde"
-                            error={form.errors.sending_municipality_id}
+                            error={errors.sending_municipality_id}
+                            required
                         >
                             <NativeSelect
-                                value={form.data.sending_municipality_id}
-                                placeholder="Neue Schulgemeinde erfassen"
+                                value={form.data.municipality}
+                                placeholder="Bitte wählen"
                                 onChange={(e) =>
-                                    form.setData(
-                                        'sending_municipality_id',
-                                        e.target.value,
-                                    )
+                                    form.setData('municipality', e.target.value)
                                 }
                             >
                                 {municipalities.map((m) => (
@@ -177,14 +188,16 @@ export default function ImportCreate({
                                         {m.name}
                                     </option>
                                 ))}
+                                <option value={NEW}>
+                                    Neue Schulgemeinde erfassen …
+                                </option>
                             </NativeSelect>
                         </Field>
-                    ) : null}
-                    {fixedMunicipality === null &&
-                    form.data.sending_municipality_id === '' ? (
+                    )}
+                    {isNew ? (
                         <Field
                             label="Name der neuen Schulgemeinde"
-                            error={form.errors.new_municipality_name}
+                            error={errors.new_municipality_name}
                             required
                         >
                             <Input
@@ -199,21 +212,72 @@ export default function ImportCreate({
                             />
                         </Field>
                     ) : null}
-                    <Field label="Datei" error={form.errors.file} required>
-                        <Input
-                            type="file"
-                            accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                            onChange={(e) =>
-                                form.setData(
-                                    'file',
-                                    e.target.files?.[0] ?? null,
-                                )
-                            }
+                    <div className="flex flex-col gap-2">
+                        <FileDrop
+                            label="Klassenliste hier ablegen oder auswählen"
+                            accept=".xlsx,.csv"
+                            typeLabel={`Excel (.xlsx) oder CSV, höchstens ${maxRows.toLocaleString('de-CH')} Zeilen`}
+                            maxSize={maxKilobytes * 1024}
+                            files={form.data.file ? [form.data.file] : []}
+                            onFilesChange={(files) => {
+                                form.clearErrors();
+                                form.setData('file', files.at(-1) ?? null);
+                            }}
+                            disabled={round.closed}
                         />
-                    </Field>
-                </PageSection>
+                        {errors.file ? (
+                            <div role="alert">
+                                <FieldError>{errors.file}</FieldError>
+                            </div>
+                        ) : null}
+                    </div>
+                </WizardCard>
+                <WizardCard title="Excel-Vorlage">
+                    <div className="flex items-start gap-4">
+                        <span
+                            aria-hidden
+                            className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-muted text-link"
+                        >
+                            <FileSpreadsheet className="size-7" />
+                        </span>
+                        <div className="flex min-w-0 flex-col items-start gap-3">
+                            <p className="text-sm text-muted-foreground">
+                                Enthält alle Spalten, auch die E-Mail-Adressen
+                                beider Erziehungsberechtigten.
+                            </p>
+                            {urls.template ? (
+                                <a
+                                    href={urls.template}
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    <Download aria-hidden />
+                                    Vorlage herunterladen
+                                </a>
+                            ) : null}
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-3 border-t border-border pt-5">
+                        <h3 className="text-lg font-semibold">
+                            Pflichtangaben pro Kind
+                        </h3>
+                        <ul className="list-disc space-y-1 pl-5 marker:text-link">
+                            {REQUIRED.map((text) => (
+                                <li key={text}>{text}</li>
+                            ))}
+                        </ul>
+                        <h3 className="font-semibold">Optional</h3>
+                        <ul className="list-disc space-y-1 pl-5 marker:text-link">
+                            <li>Schulhaus, Klasse und Klassenlehrperson</li>
+                        </ul>
+                        <p className="text-sm text-muted-foreground">
+                            Kinder ohne Klasse werden danach von Hand zugeteilt.
+                        </p>
+                    </div>
+                </WizardCard>
             </form>
             {imports ? <ImportRuns imports={imports} /> : null}
-        </ImportFrame>
+        </ImportWizard>
     );
 }

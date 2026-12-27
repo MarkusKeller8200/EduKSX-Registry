@@ -135,10 +135,10 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         Stand für Ihre Schulgemeinde.
                     </li>
                     <li>
-                        Wählen Sie «Liste hochladen»: Datei wählen (Excel oder
-                        CSV), Spalten zuordnen, Vorschau prüfen, übernehmen. Die
-                        Sekundarschule sieht danach, dass Ihre Liste geliefert
-                        ist.
+                        Wählen Sie «Klassenlisten importieren»: Datei wählen
+                        (Excel oder CSV), Spalten zuordnen, Daten prüfen,
+                        importieren. Die Sekundarschule sieht danach, dass Ihre
+                        Liste geliefert ist.
                     </li>
                 </ol>
             </InfoSection>

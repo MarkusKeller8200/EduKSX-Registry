@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Import\ImportReport;
 use App\Transition\ImportStatus;
 use Database\Factories\ImportRunFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -37,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property int $created_count
  * @property int $bista_incomplete_count übernommene Kinder mit BISTA-Lücken (#159 Teil B)
  * @property int $unassigned_count übernommene Kinder ohne Klasse (#159 Teil B)
+ * @property array{lines: list<array{0: int, 1: string, 2: list<string>, 3: list<string>}>}|null $report Importprotokoll ohne Namen und Werte ({@see ImportReport})
  * @property Carbon|null $applied_at
  * @property Carbon|null $discarded_at
  * @property int $lock_version
@@ -69,6 +71,7 @@ class ImportRun extends Model
             'dropped_columns' => 'array',
             'denied_groups' => 'array',
             'column_map' => 'array',
+            'report' => 'array',
             'row_count' => 'integer',
             'error_count' => 'integer',
             'duplicate_count' => 'integer',

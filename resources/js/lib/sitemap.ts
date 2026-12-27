@@ -88,7 +88,11 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     ablauf: [{ path: `${ROUND}/ablauf`, label: 'Ablauf', reach: 'menu' }],
     import: [
-        { path: `${ROUND}/import`, label: 'Kinder importieren', reach: 'menu' },
+        {
+            path: `${ROUND}/import`,
+            label: 'Klassenlisten importieren',
+            reach: 'menu',
+        },
         {
             path: '/verwaltung/importe/{run}/zuordnung',
             label: 'Import: Spalten zuordnen',
@@ -97,9 +101,15 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
         {
             path: '/verwaltung/importe/{run}/vorschau',
-            label: 'Import: Vorschau',
+            label: 'Import: Daten prüfen und importieren',
             reach: 'flow',
             via: 'nach der Zuordnung der Spalten',
+        },
+        {
+            path: '/verwaltung/importe/{run}/ergebnis',
+            label: 'Import: Ergebnis und Protokoll',
+            reach: 'flow',
+            via: 'nach dem Importieren',
         },
     ],
     'zuteilung-klassen': [
@@ -328,7 +338,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     'primar-liste': [
         {
             path: '/primar/einschulungen/{round}/liste',
-            label: 'Liste hochladen',
+            label: 'Klassenlisten importieren',
             reach: 'menu',
         },
         {
@@ -339,9 +349,15 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
         {
             path: '/primar/importe/{run}/vorschau',
-            label: 'Liste: Vorschau',
+            label: 'Liste: Daten prüfen und importieren',
             reach: 'flow',
             via: 'nach der Zuordnung der Spalten',
+        },
+        {
+            path: '/primar/importe/{run}/ergebnis',
+            label: 'Liste: Ergebnis und Protokoll',
+            reach: 'flow',
+            via: 'nach dem Importieren',
         },
     ],
 };

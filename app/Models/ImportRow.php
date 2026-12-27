@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $difference_codes
  * @property list<string>|null $warning_codes
  * @property array<string, array{kind: string, id?: string, suggestion?: string, token?: string}>|null $matches Abgleich Schulhaus/Klasse/KLP: nur Art und IDs (#159 Teil B)
+ * @property string|null $resolution Entscheid zu einer Zeile mit Klärungsbedarf: skip (auslassen) oder include (als eigenes Kind importieren)
+ * @property list<string>|null $corrected_fields im Assistenten korrigierte Felder, ohne Werte (#627)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -46,6 +48,7 @@ class ImportRow extends Model
             'difference_codes' => 'array',
             'warning_codes' => 'array',
             'matches' => 'array',
+            'corrected_fields' => 'array',
         ];
     }
 
@@ -58,5 +61,17 @@ class ImportRow extends Model
     public function hasErrors(): bool
     {
         return ($this->error_codes ?? []) !== [];
+    }
+
+    /** Klärungsbedarf: Fehler, doppelt in der Liste oder schon vorhanden mit Abweichungen (#627). */
+    public function needsDecision(): bool
+    {
+        return $this->hasErrors() || $this->duplicate_kind === 'in_file' || ($this->duplicate_kind === 'existing' && ($this->difference_codes ?? []) !== []);
+    }
+
+    /** Wird diese Zeile als neues Kind importiert? */
+    public function willImport(): bool
+    {
+        return ! $this->hasErrors() && ($this->duplicate_kind === null || ($this->duplicate_kind === 'in_file' && $this->resolution === 'include'));
     }
 }

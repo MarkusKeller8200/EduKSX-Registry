@@ -246,7 +246,7 @@ final class PrimaryDeliveryTest extends TestCase
         ])->assertRedirect()->headers->get('Location');
         $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
         $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])->assertRedirect();
-        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar');
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$run->id.'/ergebnis');
         // Ausnahme RS9: kein Schreibrecht je Gruppe nötig, das Protokoll nennt sie trotzdem
         $applied = (array) json_decode((string) DB::table('security_events')->where('action', 'imports.applied')->value('details'), true);
         $this->assertSame([['languages', 'origins'], []], [$applied['written_groups'], $applied['denied_groups']]);

@@ -23,25 +23,26 @@ use Illuminate\Support\Facades\DB;
  * und Klassenlehrperson(en) –, Historie mit Quelle «import». Schulhaus, Klasse und KLP sind freiwillig und werden mit
  * dem Bestand abgeglichen (ImportMatcher, Paket I2); ohne Klasse bleibt das Kind «ohne Klasse». Bestehende Kinder
  * werden nicht verändert und nichts wird gelöscht (erneuter Import ergänzt nur); Dubletten in der Datei nur auf
- * ausdrücklichen Wunsch. Danach wird der Zwischenstand gelöscht.
+ * ausdrücklichen Wunsch (Entscheid an der Zeile). Danach wird der Zwischenstand gelöscht; vom Import bleibt das Protokoll
+ * ohne Namen (ImportReport, #627).
  */
 final class ImportApplier
 {
     /**
-     * @param  list<string>  $includeDuplicateRowIds  Zeilen mit Dublette in der Datei, die trotzdem übernommen werden
      * @param  list<string>  $acceptedSuggestions  bestätigte Vorschläge («!») für ähnliche Schulhäuser, Klassen und LP
      * @return array<string, int> Zähler students, guardians, schools, classes, teachers, skipped, unassigned, bista_incomplete
      */
-    public function apply(ImportRun $run, array $includeDuplicateRowIds = [], array $acceptedSuggestions = []): array
+    public function apply(ImportRun $run, array $acceptedSuggestions = []): array
     {
-        return DataChanges::withSource('import', fn (): array => DB::transaction(function () use ($run, $includeDuplicateRowIds, $acceptedSuggestions): array {
+        return DataChanges::withSource('import', fn (): array => DB::transaction(function () use ($run, $acceptedSuggestions): array {
             $counts = ['students' => 0, 'guardians' => 0, 'schools' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0, 'unassigned' => 0, 'bista_incomplete' => 0];
             // Bestand jetzt neu lesen (nicht dem Stand der Vorschau trauen); neu Angelegtes kommt dazu
             $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
 
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $includeDuplicateRowIds, $acceptedSuggestions, $matcher, &$counts): void {
-                $include = ! $row->hasErrors()
-                    && ($row->duplicate_kind === null || ($row->duplicate_kind === 'in_file' && in_array($row->id, $includeDuplicateRowIds, true)));
+            $lines = [];
+            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $acceptedSuggestions, $matcher, &$counts, &$lines): void {
+                $include = $row->willImport();
+                $lines[] = ImportReport::line($row, $include);
                 if (! $include) {
                     $counts['skipped']++;
 
@@ -199,6 +200,7 @@ final class ImportApplier
                 'created_count' => $counts['students'],
                 'bista_incomplete_count' => $counts['bista_incomplete'],
                 'unassigned_count' => $counts['unassigned'],
+                'report' => ['lines' => $lines],
                 'applied_at' => now(),
             ])->save();
 

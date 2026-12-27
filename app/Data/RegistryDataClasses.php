@@ -501,6 +501,8 @@ final class RegistryDataClasses
                 'created_count' => self::I,
                 'bista_incomplete_count' => self::I,
                 'unassigned_count' => self::I,
+                // Importprotokoll (#627, Auflage 1682): ohne Werte; die Historie hält nur «changed» fest
+                'report' => self::P,
                 'applied_at' => self::I,
                 'discarded_at' => self::I,
                 'lock_version' => self::I,
@@ -516,6 +518,9 @@ final class RegistryDataClasses
                 'warning_codes' => self::I,
                 // Abgleich Schulhaus/Klasse/KLP: nur Art und IDs (#159 Teil B, Paket I2)
                 'matches' => self::I,
+                // Entscheid und Namen der korrigierten Felder (#627)
+                'resolution' => self::I,
+                'corrected_fields' => self::I,
             ],
             'access_links' => $standard + [
                 'transition_class_id' => self::I,

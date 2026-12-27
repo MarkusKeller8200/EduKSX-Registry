@@ -131,7 +131,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
 
     const transition = (
         [
-            // Reihenfolge nach Wunsch Markus (26.12.2026): Vorbereitung und Planung, Schulgemeinde, Kinder importieren.
+            // Reihenfolge nach Wunsch Markus (26.12.2026): Vorbereitung und Planung, Schulgemeinde, Klassenlisten importieren.
             // Feste Adressen /verwaltung/einschulung/… leiten auf die laufende Einschulung weiter: jede Eingabeseite
             // hat einen Menüpunkt (Wunsch Markus 11.12.2026)
             has(can, 'transition_rounds.read') && {
@@ -149,7 +149,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
             },
             has(can, 'transition_rounds.read', 'imports.write') && {
                 id: 'import',
-                label: 'Kinder importieren',
+                label: 'Klassenlisten importieren',
                 href: '/verwaltung/einschulung/import',
                 icon: icon(Upload),
             },
@@ -572,7 +572,7 @@ export function primaryNav(): NavGroup[] {
                 },
                 {
                     id: 'primar-liste',
-                    label: 'Liste hochladen',
+                    label: 'Klassenlisten importieren',
                     href: '/primar/aktuell/liste',
                     icon: icon(Upload),
                 },
@@ -590,7 +590,7 @@ export function primaryNav(): NavGroup[] {
 /** Treffer für die aktuelle Seite: Eintrag und Pfad von der Gruppe bis zum Eintrag. */
 /**
  * Seiten ohne eigenen Menüeintrag, die fachlich unter einem Eintrag liegen (Pfad und markierter Eintrag, §2.17):
- * Klasse und Kind gehören zu «Klassen und Zugänge», Importe zu «Kinder importieren», Klassenlisten der Sek zu
+ * Klasse und Kind gehören zu «Klassen und Zugänge», Importe zu «Klassenlisten importieren», Klassenlisten der Sek zu
  * «Kinder einteilen».
  */
 const ALIASES: Record<string, string[]> = {

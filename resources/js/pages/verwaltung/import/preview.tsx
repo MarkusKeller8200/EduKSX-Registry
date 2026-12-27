@@ -1,11 +1,9 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
     Alert,
-    AlertDialog,
-    Badge,
     Button,
-    buttonClasses,
     Checkbox,
+    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -14,10 +12,28 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    ToggleGroup,
+    buttonClasses,
 } from '@eduksx/ui';
-import { useState } from 'react';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
-import ImportFrame, { type ImportLayout } from '@/components/import-frame';
+import {
+    ArrowLeft,
+    ArrowRight,
+    CircleCheck,
+    Copy,
+    Download,
+    TriangleAlert,
+} from '@eduksx/ui/lucide';
+import { useEffect, useRef, useState } from 'react';
+import { ImportBack } from '@/components/import-back';
+import type { ImportLayout } from '@/components/import-frame';
+import { CompareRow, CorrectRow } from '@/components/import-row-sheet';
+import {
+    DeniedGroups,
+    ImportWizard,
+    WizardCard,
+    type ImportUrls,
+} from '@/components/import-wizard';
+import { TextButton } from '@/components/text-button';
 import { formatDate } from '@/types/shared';
 
 type Row = {
@@ -30,9 +46,12 @@ type Row = {
     class: string | null;
     school: string | null;
     teacher: string;
-    teacher_email: string | null;
     errors: { code: string; message: string }[];
     duplicate: 'in_file' | 'existing' | null;
+    /** Fehler, doppelt in der Liste oder Abweichung zum erfassten Kind */
+    needs_decision: boolean;
+    resolution: 'skip' | 'include' | null;
+    corrected: boolean;
     differences: string[];
     warnings: string[];
     bista_missing: string[];
@@ -52,14 +71,6 @@ type Suggestion = {
     rows: number;
 };
 
-type ImportUrls = {
-    mapping: string;
-    preview: string;
-    errors: string;
-    apply: string;
-    discard: string;
-};
-
 type Props = {
     urls: ImportUrls;
     layout: ImportLayout;
@@ -74,6 +85,8 @@ type Props = {
     summary: {
         rows: number;
         valid: number;
+        open: number;
+        importing: number;
         errors: number;
         duplicates_in_file: number;
         existing: number;
@@ -92,25 +105,40 @@ type Props = {
     validRows: Row[];
 };
 
-/** Art des Abgleichs als kurzer Zusatz; «!» = unsicher, bitte prüfen. */
-function matchLabel(kind: string | null): string | null {
-    switch (kind) {
-        case 'new':
-            return 'neu';
-        case 'similar':
-            return '! ähnlich';
-        case 'none':
-        case 'no_school':
-            return 'ohne Klasse';
-        case 'ambiguous':
-            return '! mehrdeutig';
-        case 'not_found':
-            return '! nicht gefunden';
-        case 'incomplete':
-            return '! ohne Name';
-        default:
-            return null;
-    }
+type View = 'alle' | 'bereit' | 'klaeren';
+type Kind = 'alle' | 'fehler' | 'dublette' | 'abweichung';
+
+const PAGE_ROWS = 50;
+
+/** Art des Abgleichs als kurzer Zusatz. */
+const MATCH: Record<string, string> = {
+    new: 'neu',
+    similar: 'ähnlich, bitte prüfen',
+    none: 'ohne Klasse',
+    no_school: 'ohne Klasse',
+    ambiguous: 'mehrdeutig',
+    not_found: 'nicht gefunden',
+    incomplete: 'ohne Name',
+};
+
+const SUGGESTION_TYPE: Record<Suggestion['type'], string> = {
+    school: 'Schulhaus',
+    class: 'Klasse',
+    teacher: 'Klassenlehrperson',
+};
+
+function kindOf(row: Row): Exclude<Kind, 'alle'> {
+    return row.errors.length > 0
+        ? 'fehler'
+        : row.duplicate === 'in_file'
+          ? 'dublette'
+          : 'abweichung';
+}
+
+function childName(row: Row): string {
+    const name = [row.family_name, row.given_name].filter(Boolean).join(' ');
+
+    return name === '' ? '–' : name;
 }
 
 function WithMatch({
@@ -120,13 +148,13 @@ function WithMatch({
     value: string | null;
     kind: string | null;
 }) {
-    const label = matchLabel(kind);
+    const label = kind === null ? undefined : MATCH[kind];
 
     return (
         <>
             {value !== null && value !== '' ? value : '–'}
-            {label !== null ? (
-                <span className="block text-xs text-muted-foreground">
+            {label ? (
+                <span className="block text-sm text-muted-foreground">
                     {label}
                 </span>
             ) : null}
@@ -134,59 +162,41 @@ function WithMatch({
     );
 }
 
-const SUGGESTION_TYPE: Record<Suggestion['type'], string> = {
-    school: 'Schulhaus',
-    class: 'Klasse',
-    teacher: 'Klassenlehrperson',
-};
+/** Was an der Zeile zu klären ist, mit Symbol und Text. */
+function Notice({ row }: { row: Row }) {
+    const error = row.errors.length > 0;
+    const texts = error
+        ? row.errors.map((e) => e.message)
+        : row.duplicate === 'in_file'
+          ? ['Mögliche Dublette: steht mehrmals in der Liste.']
+          : ['Mögliche Dublette: schon erfasst.', ...row.differences];
+    const Icon = error ? TriangleAlert : Copy;
 
-function RowCells({ row }: { row: Row }) {
     return (
-        <>
-            <TableCell numeric>{row.line}</TableCell>
-            <TableCell>{row.family_name ?? '–'}</TableCell>
-            <TableCell>{row.given_name ?? '–'}</TableCell>
-            <TableCell>{formatDate(row.born_on)}</TableCell>
-            <TableCell>
-                <WithMatch value={row.class} kind={row.matches.class} />
-            </TableCell>
-            <TableCell>
-                <WithMatch value={row.school} kind={row.matches.school} />
-            </TableCell>
-            <TableCell numeric>{row.guardians}</TableCell>
-            <TableCell>
-                <WithMatch value={row.teacher} kind={row.matches.teacher} />
-            </TableCell>
-            <TableCell>
-                {row.bista_missing.length > 0 ? (
-                    <span title={`Fehlt: ${row.bista_missing.join(', ')}`}>
-                        ! {row.bista_missing.length} fehlen
+        <span className="flex items-start gap-3">
+            <Icon
+                className={
+                    error
+                        ? 'mt-0.5 size-5 shrink-0 text-destructive-foreground'
+                        : 'mt-0.5 size-5 shrink-0 text-value-amber-foreground'
+                }
+                aria-hidden
+            />
+            <span>
+                {texts.map((text) => (
+                    <span key={text} className="block">
+                        {text}
                     </span>
-                ) : (
-                    'vollständig'
-                )}
-            </TableCell>
-        </>
+                ))}
+            </span>
+        </span>
     );
 }
 
-function RowHead() {
-    return (
-        <>
-            <TableHead numeric>Zeile</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>Vorname</TableHead>
-            <TableHead>Geburtsdatum</TableHead>
-            <TableHead>Klasse</TableHead>
-            <TableHead>Schulhaus</TableHead>
-            <TableHead numeric>Eltern</TableHead>
-            <TableHead>Klassenlehrperson</TableHead>
-            <TableHead>BISTA</TableHead>
-        </>
-    );
-}
-
-/** V5 Import – Vorschau: Zusammenfassung, Fehler, Dubletten, erste Zeilen; übernehmen oder verwerfen (A1–A3). */
+/**
+ * Importassistent, Schritte 3 «Daten prüfen» und 4 «Importieren» (A1–A3, #626, #627). Weiter geht es erst, wenn jede Zeile mit
+ * Klärungsbedarf korrigiert oder entschieden ist; importiert wird erst nach der verbindlichen Bestätigung.
+ */
 export default function ImportPreview({
     urls,
     layout,
@@ -200,13 +210,84 @@ export default function ImportPreview({
     suggestions,
 }: Props) {
     const [confirming, setConfirming] = useState(false);
-    const form = useForm<{
-        include_duplicates: string[];
-        accept_suggestions: string[];
-    }>({
-        include_duplicates: [],
+    const [view, setView] = useState<View>(
+        summary.open > 0 ? 'klaeren' : 'alle',
+    );
+    const [kind, setKind] = useState<Kind>('alle');
+    const [limit, setLimit] = useState(PAGE_ROWS);
+    const [sheet, setSheet] = useState<{
+        mode: 'correct' | 'compare';
+        row: Row;
+    } | null>(null);
+    const [skipping, setSkipping] = useState(false);
+    const [failed, setFailed] = useState<string | null>(null);
+    const listRef = useRef<HTMLHeadingElement>(null);
+    const form = useForm<{ accept_suggestions: string[] }>({
         accept_suggestions: [],
     });
+    const [agreed, setAgreed] = useState(false);
+    const topRef = useRef<HTMLDivElement>(null);
+    const firstRender = useRef(true);
+
+    // nach dem Wechsel zwischen Schritt 3 und 4 oben beginnen, auch für Bildschirmleser
+    useEffect(() => {
+        if (firstRender.current) {
+            firstRender.current = false;
+
+            return;
+        }
+        topRef.current?.focus({ preventScroll: true });
+        topRef.current?.scrollIntoView({ block: 'start' });
+    }, [confirming]);
+
+    // Knopf mit der Zeile verschwunden: bei der Überschrift der Liste weiterfahren statt am Seitenanfang
+    const keepFocus = () =>
+        window.setTimeout(() => {
+            if (
+                document.activeElement === null ||
+                document.activeElement === document.body
+            ) {
+                listRef.current?.focus({ preventScroll: true });
+            }
+        }, 400);
+    const byLine = (a: Row, b: Row) => a.line - b.line;
+    const all = [...errorRows, ...duplicateRows, ...validRows].sort(byLine);
+    const clarify = all.filter((row) => row.needs_decision);
+    // Bereit und Klärungsbedarf ergeben zusammen alle Zeilen
+    const ready = all.filter(
+        (row) => !row.needs_decision || row.resolution !== null,
+    );
+    const listed = view === 'bereit' ? ready : all;
+    const shownClarify = clarify.filter(
+        (row) => kind === 'alle' || kindOf(row) === kind,
+    );
+    const unchanged = duplicateRows.filter(
+        (row) => row.duplicate === 'existing',
+    ).length;
+    const skipped = summary.rows - summary.importing - unchanged;
+
+    const decide = (row: string | null, resolution: 'skip' | null) =>
+        router.post(
+            urls.decide,
+            { row, resolution },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => {
+                    setSkipping(true);
+                    setFailed(null);
+                },
+                onError: (errors) => setFailed(Object.values(errors)[0]),
+                onFinish: () => {
+                    setSkipping(false);
+                    keepFocus();
+                },
+            },
+        );
+    const closeSheet = () => {
+        setSheet(null);
+        keepFocus();
+    };
     const toggleSuggestion = (token: string, checked: boolean) => {
         const current = form.data.accept_suggestions.filter((x) => x !== token);
         form.setData(
@@ -214,106 +295,301 @@ export default function ImportPreview({
             checked ? [...current, token] : current,
         );
     };
-    const toggle = (id: string, checked: boolean) => {
-        const current = form.data.include_duplicates.filter((x) => x !== id);
-        form.setData(
-            'include_duplicates',
-            checked ? [...current, id] : current,
+    const runError = (form.errors as Record<string, string | undefined>).run;
+
+    const action = (row: Row) => {
+        if (row.resolution !== null) {
+            return (
+                <span className="flex flex-wrap items-center gap-x-3">
+                    <span className="text-sm">
+                        {row.resolution === 'include'
+                            ? 'Eigenes Kind'
+                            : row.duplicate === 'existing'
+                              ? 'Bleibt unverändert'
+                              : 'Ausgelassen'}
+                    </span>
+                    <TextButton
+                        disabled={skipping}
+                        aria-label={`Entscheid zu Zeile ${row.line} zurücknehmen`}
+                        onClick={() => decide(row.id, null)}
+                    >
+                        Zurücknehmen
+                    </TextButton>
+                </span>
+            );
+        }
+        if (row.errors.length > 0) {
+            return (
+                <span className="flex flex-wrap items-center gap-x-4">
+                    <TextButton
+                        aria-label={`Zeile ${row.line} korrigieren`}
+                        onClick={() => setSheet({ mode: 'correct', row })}
+                    >
+                        Korrigieren
+                    </TextButton>
+                    <TextButton
+                        disabled={skipping}
+                        aria-label={`Zeile ${row.line} auslassen`}
+                        onClick={() => decide(row.id, 'skip')}
+                    >
+                        Auslassen
+                    </TextButton>
+                </span>
+            );
+        }
+
+        return (
+            <TextButton
+                aria-label={`Zeile ${row.line} vergleichen`}
+                onClick={() => setSheet({ mode: 'compare', row })}
+            >
+                Vergleichen
+            </TextButton>
         );
     };
-    const apply = () =>
-        new Promise<void>((resolve, reject) => {
-            form.post(urls.apply, {
-                onSuccess: () => resolve(),
-                onError: () => reject(new Error('Übernahme fehlgeschlagen')),
-            });
-        });
 
-    return (
-        <ImportFrame layout={layout}>
-            <Head title="Vorschau Import" />
-            <PageBand
-                title="Vorschau Import"
-                badges={
+    const check = (
+        <>
+            <DeniedGroups groups={run.denied_groups} />
+            <WizardCard
+                title="Daten prüfen"
+                subtitle={`${run.municipality} · ${summary.rows} Zeilen`}
+                footer={
                     <>
-                        <Badge variant="outline">{run.municipality}</Badge>
-                        <Badge variant="outline">{run.round.name}</Badge>
+                        <ImportBack discardUrl={urls.discard} />
+                        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                            <p
+                                role="status"
+                                className="text-sm text-muted-foreground"
+                            >
+                                {summary.open === 0
+                                    ? 'Alle Zeilen sind geklärt'
+                                    : summary.open === 1
+                                      ? 'Noch 1 Zeile klären'
+                                      : `Noch ${summary.open} Zeilen klären`}
+                            </p>
+                            <Button
+                                disabled={summary.open > 0}
+                                onClick={() => setConfirming(true)}
+                            >
+                                Weiter zum Import
+                                <ArrowRight aria-hidden />
+                            </Button>
+                        </div>
                     </>
                 }
-                actions={
+            >
+                <ToggleGroup<View>
+                    label="Zeilen filtern"
+                    value={view}
+                    onChange={(next) => {
+                        setView(next);
+                        setLimit(PAGE_ROWS);
+                    }}
+                    className="self-start"
+                    options={[
+                        { value: 'alle', label: `Alle ${all.length}` },
+                        { value: 'bereit', label: `Bereit ${ready.length}` },
+                        {
+                            value: 'klaeren',
+                            label: `Klärungsbedarf ${summary.open}`,
+                        },
+                    ]}
+                />
+                {failed !== null ? (
+                    <Alert variant="destructive">{failed}</Alert>
+                ) : null}
+                {view === 'klaeren' ? (
                     <>
-                        <Button
-                            variant="outline"
-                            onClick={() => router.post(urls.discard)}
-                        >
-                            Verwerfen
-                        </Button>
-                        <Button onClick={() => setConfirming(true)}>
-                            Import übernehmen
-                        </Button>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h3
+                                ref={listRef}
+                                tabIndex={-1}
+                                className="text-lg font-semibold outline-none"
+                            >
+                                Klärungsbedarf
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-3">
+                                {summary.errors > 0 ? (
+                                    <a
+                                        href={urls.errors}
+                                        className={buttonClasses({
+                                            variant: 'ghost',
+                                        })}
+                                    >
+                                        <Download aria-hidden />
+                                        Fehlerliste ohne Namen
+                                    </a>
+                                ) : null}
+                                {summary.open > 1 ? (
+                                    <Button
+                                        variant="outline"
+                                        disabled={skipping}
+                                        onClick={() => decide(null, 'skip')}
+                                    >
+                                        Alle offenen auslassen
+                                    </Button>
+                                ) : null}
+                                <NativeSelect
+                                    aria-label="Hinweise filtern"
+                                    className="w-52"
+                                    value={kind}
+                                    onChange={(e) =>
+                                        setKind(e.target.value as Kind)
+                                    }
+                                >
+                                    <option value="alle">Alle Hinweise</option>
+                                    <option value="fehler">Fehler</option>
+                                    <option value="dublette">
+                                        Doppelt in der Liste
+                                    </option>
+                                    <option value="abweichung">
+                                        Schon erfasst
+                                    </option>
+                                </NativeSelect>
+                            </div>
+                        </div>
+                        <Table scrollLabel="Zeilen mit Klärungsbedarf">
+                            <TableCaption className="sr-only">
+                                Zeilen mit Klärungsbedarf
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead numeric>Zeile</TableHead>
+                                    <TableHead>Kind</TableHead>
+                                    <TableHead className="max-md:hidden">
+                                        Klasse
+                                    </TableHead>
+                                    <TableHead>Hinweis</TableHead>
+                                    <TableHead className="max-md:hidden">
+                                        Aktion
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {shownClarify.length === 0 ? (
+                                    <TableEmpty colSpan={5}>
+                                        {clarify.length === 0
+                                            ? 'Kein Klärungsbedarf. Alle Zeilen sind bereit.'
+                                            : 'Keine Zeilen mit diesem Hinweis.'}
+                                    </TableEmpty>
+                                ) : (
+                                    shownClarify.map((row) => (
+                                        <TableRow key={row.id}>
+                                            <TableCell numeric>
+                                                {row.line}
+                                            </TableCell>
+                                            <TableCell>
+                                                {childName(row)}
+                                                {row.class ? (
+                                                    <span className="block text-sm text-muted-foreground md:hidden">
+                                                        {row.class}
+                                                    </span>
+                                                ) : null}
+                                            </TableCell>
+                                            <TableCell className="max-md:hidden">
+                                                {row.class ?? '–'}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Notice row={row} />
+                                                {/* schmal: Aktion ohne seitliches Rollen erreichbar */}
+                                                <div className="mt-2 pl-8 md:hidden">
+                                                    {action(row)}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="max-md:hidden">
+                                                {action(row)}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
                     </>
-                }
-            />
-            <PageSection number={3} title="Zusammenfassung" columns={1}>
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                    <dt className="font-medium">Zeilen in der Datei</dt>
-                    <dd>{summary.rows}</dd>
-                    <dt className="font-medium">Neu zu übernehmen</dt>
-                    <dd>{summary.valid}</dd>
-                    <dt className="font-medium">
-                        Mit Fehlern (nicht übernommen)
-                    </dt>
-                    <dd>{summary.errors}</dd>
-                    <dt className="font-medium">Doppelt in der Datei</dt>
-                    <dd>{summary.duplicates_in_file}</dd>
-                    <dt className="font-medium">Schon vorhanden</dt>
-                    <dd>
-                        {summary.existing}
-                        {summary.differences > 0
-                            ? `, davon ${summary.differences} mit Abweichungen`
-                            : ''}
-                    </dd>
-                    <dt className="font-medium">Nicht mehr in der Datei</dt>
-                    <dd>{summary.missing}</dd>
-                    <dt className="font-medium">Ohne Klasse übernommen</dt>
-                    <dd>{summary.unassigned}</dd>
-                </dl>
-            </PageSection>
-            {run.denied_groups.length > 0 ? (
-                <Alert variant="warning">
-                    Mit deiner Rolle lassen sich diese Angaben nicht
-                    importieren: {run.denied_groups.join(', ')}. Diese Spalten
-                    und Spalten mit unklarem Namen wurden nicht gespeichert.
-                    Fehlt eine andere Spalte, sie in der Datei eindeutig
-                    benennen und die Liste neu hochladen. Sollen auch die
-                    genannten Angaben mitkommen, diesen Import verwerfen und die
-                    Liste von einer Person mit diesem Recht hochladen lassen:
-                    Bei schon erfassten Kindern trägt ein Import nichts nach.
-                </Alert>
-            ) : null}
-            {summary.unassigned > 0 ? (
-                <Alert variant="info">
-                    {summary.unassigned === 1
-                        ? '1 Kind wird'
-                        : `${summary.unassigned} Kinder werden`}{' '}
-                    ohne Klasse übernommen (Klasse fehlt oder lässt sich nicht
-                    eindeutig zuordnen). Die Zuteilung zu einer Klasse folgt
-                    danach von Hand unter «Kinder ohne Klasse».
-                </Alert>
-            ) : null}
+                ) : (
+                    <>
+                        <Table scrollLabel="Zeilen der Liste">
+                            <TableCaption className="sr-only">
+                                Zeilen der Liste
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead numeric>Zeile</TableHead>
+                                    <TableHead>Kind</TableHead>
+                                    <TableHead>Geburtsdatum</TableHead>
+                                    <TableHead>Schulhaus</TableHead>
+                                    <TableHead>Klasse</TableHead>
+                                    <TableHead>Klassenlehrperson</TableHead>
+                                    <TableHead>Stand</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {listed.length === 0 ? (
+                                    <TableEmpty colSpan={7}>
+                                        Keine Zeilen.
+                                    </TableEmpty>
+                                ) : (
+                                    listed.slice(0, limit).map((row) => (
+                                        <TableRow key={row.id}>
+                                            <TableCell numeric>
+                                                {row.line}
+                                            </TableCell>
+                                            <TableCell>
+                                                {childName(row)}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(row.born_on)}
+                                            </TableCell>
+                                            <TableCell>
+                                                <WithMatch
+                                                    value={row.school}
+                                                    kind={row.matches.school}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <WithMatch
+                                                    value={row.class}
+                                                    kind={row.matches.class}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <WithMatch
+                                                    value={row.teacher}
+                                                    kind={row.matches.teacher}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <RowState
+                                                    row={row}
+                                                    onEdit={() =>
+                                                        setSheet({
+                                                            mode: 'correct',
+                                                            row,
+                                                        })
+                                                    }
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                        {listed.length > limit ? (
+                            <Button
+                                variant="outline"
+                                className="self-center"
+                                onClick={() => setLimit(limit + PAGE_ROWS)}
+                            >
+                                Weitere Zeilen zeigen ({listed.length - limit})
+                            </Button>
+                        ) : null}
+                    </>
+                )}
+            </WizardCard>
             {suggestions.length > 0 ? (
-                <PageSection
-                    id="aehnliche-namen"
-                    title="Ähnliche Namen prüfen («!»)"
-                    columns={1}
-                    description={
-                        <p>
-                            Diese Namen aus der Datei sind ähnlich wie
-                            bestehende. Ohne Häkchen wird ein neuer Eintrag
-                            angelegt bzw. bei der Klassenlehrperson keine
-                            zugeordnet.
-                        </p>
-                    }
+                <WizardCard
+                    title="Ähnliche Namen"
+                    subtitle="Diese Namen gleichen bestehenden. Ohne Häkchen entsteht ein neuer Eintrag; eine Klassenlehrperson wird dann nicht zugeordnet."
                 >
                     <ul className="flex flex-col gap-2">
                         {suggestions.map((s) => (
@@ -333,191 +609,188 @@ export default function ImportPreview({
                             </li>
                         ))}
                     </ul>
-                </PageSection>
-            ) : null}
-            {ignoredColumns.length > 0 ? (
-                <Alert variant="info">
-                    Diese Spalten der Datei wurden nicht übernommen und
-                    verworfen: {ignoredColumns.join(', ')}.
-                </Alert>
-            ) : null}
-            {summary.warnings > 0 ? (
-                <Alert variant="warning">
-                    {summary.warnings} Zeilen mit Hinweisen (z. B. Prüfziffer
-                    der AHV-Nummer). Sie werden übernommen. Die
-                    Klassenlehrperson prüft die Personalien, die AHV-Nummer das
-                    Sekretariat auf der Seite des Kindes.
-                </Alert>
+                </WizardCard>
             ) : null}
             {hiddenWarnings ? (
                 <Alert variant="info">
                     Bei den besonderen Angaben gibt es Hinweise. Ansehen und
-                    prüfen kann sie nur das Sekretariat, nach der Übernahme auf
-                    der Seite des Kindes.
+                    prüfen kann sie nur das Sekretariat, nach dem Import auf der
+                    Seite des Kindes.
                 </Alert>
             ) : null}
-            {summary.bista_incomplete > 0 ? (
-                <Alert variant="warning">
-                    {summary.bista_incomplete === 1
-                        ? '1 Kind ist'
-                        : `${summary.bista_incomplete} Kinder sind`}{' '}
-                    für die BISTA unvollständig (AHV-Nummer, Name, Vorname,
-                    Geschlecht, Geburtsdatum, Nationalität, Erstsprache oder ISR
-                    fehlt). Sie werden übernommen und markiert; die Angaben
-                    müssen vor dem Abschluss der Liste ergänzt werden.
-                </Alert>
-            ) : null}
-            {summary.missing > 0 ? (
-                <Alert variant="info">
-                    {summary.missing} früher eingelesene Kinder dieser
-                    Schulgemeinde fehlen in der Datei. Sie bleiben gespeichert;
-                    bitte bei der Schulgemeinde nachfragen.
-                </Alert>
-            ) : null}
-
-            <TablePanel>
-                <Table scrollLabel="Zeilen mit Fehlern">
-                    <TableCaption>Zeilen mit Fehlern</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <RowHead />
-                            <TableHead>Fehler</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {errorRows.length === 0 ? (
-                            <TableEmpty colSpan={9}>Keine Fehler.</TableEmpty>
-                        ) : (
-                            errorRows.map((row) => (
-                                <TableRow key={row.id}>
-                                    <RowCells row={row} />
-                                    <TableCell>
-                                        <ul>
-                                            {row.errors.map((error) => (
-                                                <li key={error.code}>
-                                                    {error.message}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
-            {errorRows.length > 0 ? (
-                <p>
-                    <a
-                        href={urls.errors}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Fehlerliste herunterladen (ohne Namen)
-                    </a>
+            {ignoredColumns.length > 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    Nicht übernommene Spalten: {ignoredColumns.join(', ')}.
                 </p>
             ) : null}
+        </>
+    );
 
-            <TablePanel>
-                <Table scrollLabel="Dubletten">
-                    <TableCaption>Dubletten</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <RowHead />
-                            <TableHead>Hinweis</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {duplicateRows.length === 0 ? (
-                            <TableEmpty colSpan={9}>
-                                Keine Dubletten.
-                            </TableEmpty>
-                        ) : (
-                            duplicateRows.map((row) => (
-                                <TableRow key={row.id}>
-                                    <RowCells row={row} />
-                                    <TableCell>
-                                        {row.duplicate === 'in_file' ? (
-                                            <Checkbox
-                                                label="Doppelt in der Datei – trotzdem als eigenes Kind übernehmen"
-                                                checked={form.data.include_duplicates.includes(
-                                                    row.id,
-                                                )}
-                                                onChange={(e) =>
-                                                    toggle(
-                                                        row.id,
-                                                        e.target.checked,
-                                                    )
-                                                }
-                                            />
-                                        ) : (
-                                            <>
-                                                Schon vorhanden, wird nicht
-                                                verändert.
-                                                {row.differences.length > 0 ? (
-                                                    <ul>
-                                                        {row.differences.map(
-                                                            (text) => (
-                                                                <li key={text}>
-                                                                    {text}
-                                                                </li>
-                                                            ),
-                                                        )}
-                                                    </ul>
-                                                ) : null}
-                                            </>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
+    const numbers = [
+        ['Neu importiert', summary.importing],
+        ['Schon erfasst, unverändert', unchanged],
+        ['Ausgelassen', skipped],
+    ] as const;
+    const notes = [
+        summary.unassigned > 0
+            ? `${summary.unassigned === 1 ? '1 Kind hat' : `${summary.unassigned} Kinder haben`} keine Klasse und werden danach von Hand zugeteilt.`
+            : null,
+        summary.bista_incomplete > 0
+            ? `Bei ${summary.bista_incomplete === 1 ? '1 Kind' : `${summary.bista_incomplete} Kindern`} fehlen Angaben für BISTA. Sie werden importiert und müssen vor dem Abschluss der Liste ergänzt werden.`
+            : null,
+        summary.warnings > 0
+            ? `${summary.warnings === 1 ? '1 Zeile hat' : `${summary.warnings} Zeilen haben`} Hinweise, z. B. zur Prüfziffer der AHV-Nummer.`
+            : null,
+        summary.missing > 0
+            ? `${summary.missing === 1 ? '1 früher importiertes Kind fehlt' : `${summary.missing} früher importierte Kinder fehlen`} in dieser Liste. Sie bleiben gespeichert; bitte bei der Schulgemeinde nachfragen.`
+            : null,
+    ].filter((note): note is string => note !== null);
 
-            <TablePanel>
-                <Table scrollLabel="Neue Kinder">
-                    <TableCaption>Neue Kinder (erste 20 Zeilen)</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <RowHead />
-                            <TableHead>Hinweise</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {validRows.length === 0 ? (
-                            <TableEmpty colSpan={10}>
-                                Keine neuen Kinder.
-                            </TableEmpty>
-                        ) : (
-                            validRows.map((row) => (
-                                <TableRow key={row.id}>
-                                    <RowCells row={row} />
-                                    <TableCell>
-                                        {row.warnings.length === 0 ? (
-                                            '–'
-                                        ) : (
-                                            <ul>
-                                                {row.warnings.map((text) => (
-                                                    <li key={text}>{text}</li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
+    const confirm = (
+        <WizardCard
+            title="Importieren"
+            subtitle={`${run.municipality} · ${summary.rows} Zeilen`}
+            footer={
+                <>
+                    <Button
+                        variant="outline"
+                        disabled={form.processing}
+                        onClick={() => {
+                            setAgreed(false);
+                            setConfirming(false);
+                        }}
+                    >
+                        <ArrowLeft aria-hidden />
+                        Zurück
+                    </Button>
+                    <Button
+                        className="ml-auto"
+                        loading={form.processing}
+                        disabled={!agreed}
+                        onClick={() => form.post(urls.apply)}
+                    >
+                        {summary.importing === 0
+                            ? 'Ohne neue Kinder abschliessen'
+                            : summary.importing === 1
+                              ? '1 Kind importieren'
+                              : `${summary.importing} Kinder importieren`}
+                    </Button>
+                </>
+            }
+        >
+            {runError ? <Alert variant="destructive">{runError}</Alert> : null}
+            <dl className="grid gap-3 sm:grid-cols-3">
+                {numbers.map(([label, value]) => (
+                    <div
+                        key={label}
+                        className="flex flex-col-reverse justify-end rounded-lg border border-border p-4"
+                    >
+                        <dt className="text-sm text-muted-foreground">
+                            {label}
+                        </dt>
+                        <dd className="text-3xl font-semibold tabular-nums">
+                            {value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {notes.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                    <h3 className="font-semibold">Zu beachten</h3>
+                    <ul className="list-disc space-y-1 pl-5">
+                        {notes.map((note) => (
+                            <li key={note}>{note}</li>
+                        ))}
+                    </ul>
+                </div>
+            ) : null}
+            <div className="rounded-lg bg-muted p-4">
+                <Checkbox
+                    label={`Ich habe die Angaben geprüft und importiere sie verbindlich für ${run.municipality}.`}
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                />
+            </div>
+        </WizardCard>
+    );
 
-            <AlertDialog
-                open={confirming}
-                onOpenChange={setConfirming}
-                title="Import übernehmen?"
-                description={`${summary.valid + form.data.include_duplicates.length} Kinder werden neu übernommen. Zeilen mit Fehlern und vorhandene Kinder bleiben unverändert.`}
-                confirmLabel="Übernehmen"
-                onConfirm={apply}
-            />
-        </ImportFrame>
+    return (
+        <ImportWizard
+            layout={layout}
+            round={run.round.name}
+            step={confirming ? 3 : 2}
+        >
+            <div
+                ref={topRef}
+                tabIndex={-1}
+                className="flex scroll-mt-20 flex-col gap-6 outline-none"
+            >
+                {confirming ? confirm : check}
+            </div>
+            {sheet?.mode === 'correct' ? (
+                <CorrectRow
+                    key={sheet.row.id}
+                    url={`${urls.rows}/${sheet.row.id}`}
+                    line={sheet.row.line}
+                    onClose={closeSheet}
+                />
+            ) : null}
+            {sheet?.mode === 'compare' ? (
+                <CompareRow
+                    key={sheet.row.id}
+                    url={`${urls.rows}/${sheet.row.id}`}
+                    decideUrl={urls.decide}
+                    row={sheet.row.id}
+                    line={sheet.row.line}
+                    onClose={closeSheet}
+                />
+            ) : null}
+        </ImportWizard>
+    );
+}
+
+/** Stand einer Zeile in «Alle» und «Bereit»; Hinweise lassen sich dort ebenfalls korrigieren. */
+function RowState({ row, onEdit }: { row: Row; onEdit: () => void }) {
+    if (row.needs_decision) {
+        return row.resolution === null
+            ? 'Klärungsbedarf'
+            : row.resolution === 'include'
+              ? 'Bereit, eigenes Kind'
+              : row.duplicate === 'existing'
+                ? 'Schon erfasst, unverändert'
+                : 'Ausgelassen';
+    }
+    if (row.duplicate === 'existing') {
+        return 'Schon erfasst, unverändert';
+    }
+
+    return (
+        <span className="flex flex-col items-start gap-1">
+            <span className="flex items-center gap-2">
+                <CircleCheck
+                    className="size-4 shrink-0 text-link"
+                    aria-hidden
+                />
+                {row.corrected ? 'Bereit, korrigiert' : 'Bereit'}
+            </span>
+            {row.warnings.map((text) => (
+                <span key={text} className="text-sm text-muted-foreground">
+                    {text}
+                </span>
+            ))}
+            {row.bista_missing.length > 0 ? (
+                <span className="text-sm text-muted-foreground">
+                    Für BISTA fehlt: {row.bista_missing.join(', ')}
+                </span>
+            ) : null}
+            {row.warnings.length > 0 ? (
+                <TextButton
+                    aria-label={`Zeile ${row.line} korrigieren`}
+                    onClick={onEdit}
+                >
+                    Korrigieren
+                </TextButton>
+            ) : null}
+        </span>
     );
 }

@@ -9,6 +9,7 @@ use App\Transition\Bista;
 use App\Transition\ImportStatus;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\SocialSecurityNumber;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -27,71 +28,30 @@ final class ImportPreparer
     {
         $round = $run->round;
         $headers = $run->source_columns;
-        $existing = $this->existingStudents($run);
-        // Abgleich Schulhaus/Klasse/KLP mit dem Bestand der Gemeinde (#159 Teil B, Paket I2)
-        $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
-        $seen = [];
-        $errors = 0;
-        $duplicates = 0;
-        $skipped = 0;
 
-        DB::transaction(function () use ($run, $map, $round, $headers, $existing, $matcher, &$seen, &$errors, &$duplicates, &$skipped): void {
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($map, $round, $headers, $existing, $matcher, &$seen, &$errors, &$duplicates, &$skipped): void {
+        DB::transaction(function () use ($run, $map, $round, $headers): void {
+            $rows = $run->rows()->orderBy('line_number')->get();
+            foreach ($rows as $key => $row) {
                 [$values, $codes, $warnings] = $this->mapRow($row->values, $map, $round->school_year_start, $headers);
                 // vorbereitete Leerzeile (z. B. nur Schulgemeinde ausgefüllt): ohne Name, Vorname und Geburtsdatum weglassen
                 if (($values['family_name'] ?? null) === null && ($values['given_name'] ?? null) === null && ($values['born_on'] ?? null) === null) {
                     $row->delete();
-                    $skipped++;
+                    $rows->forget($key);
 
-                    return;
+                    continue;
                 }
-                $duplicateKind = null;
-                $existingId = null;
-                $differences = [];
-                if ($codes === []) {
-                    $keys = $this->keys($values);
-                    foreach ($keys as $key) {
-                        if (isset($seen[$key])) {
-                            $duplicateKind = 'in_file';
-                        }
-                    }
-                    foreach ($keys as $key) {
-                        $seen[$key] = true;
-                    }
-                    if ($duplicateKind === null) {
-                        $student = $this->match($existing, $keys);
-                        if ($student !== null) {
-                            $duplicateKind = 'existing';
-                            $existingId = $student['id'];
-                            $differences = $this->differences($student, $values);
-                        }
-                    }
-                } else {
-                    $errors++;
-                }
-                if ($duplicateKind !== null) {
-                    $duplicates++;
-                }
-                $matched = $codes === [] ? $matcher->match($values) : ['matches' => [], 'warnings' => []];
-                $warnings = array_values(array_unique([...$warnings, ...$matched['warnings']]));
                 $row->forceFill([
                     'values' => $values,
                     'error_codes' => $codes === [] ? null : $codes,
                     'warning_codes' => $warnings === [] ? null : $warnings,
-                    'duplicate_kind' => $duplicateKind,
-                    'existing_student_id' => $existingId,
-                    'difference_codes' => $differences === [] ? null : $differences,
-                    'matches' => $matched['matches'] === [] ? null : $matched['matches'],
-                ])->save();
-            });
-
+                ]);
+            }
             $run->forceFill([
                 'status' => ImportStatus::Preview,
                 'column_map' => array_filter($map, fn (?int $index): bool => $index !== null),
-                'row_count' => max(0, $run->row_count - $skipped),
-                'error_count' => $errors,
-                'duplicate_count' => $duplicates,
-            ])->save();
+                'row_count' => $rows->count(),
+            ]);
+            $this->evaluate($run, $rows);
 
             // Spaltenprofil der Gemeinde: nur Spaltennamen (keine Werte)
             // (Felder ohne Schreibrecht behalten ihren Eintrag: Ihre Spalte hat dieser Lauf nie gesehen)
@@ -103,6 +63,180 @@ final class ImportPreparer
             }
             $run->municipality->forceFill(['import_column_map' => $profile])->save();
         });
+    }
+
+    /**
+     * Dubletten in der Liste und im Bestand, Abweichungen und Abgleich von Schulhaus, Klasse und KLP für alle Zeilen;
+     * speichert Zeilen und Zähler. Läuft nach dem Zuordnen und nach jeder Korrektur, weil eine Zeile andere betreffen kann.
+     *
+     * @param  Collection<int, ImportRow>  $rows  nach Zeilennummer
+     */
+    private function evaluate(ImportRun $run, Collection $rows): void
+    {
+        $existing = $this->existingStudents($run);
+        $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
+        $seen = [];
+        foreach ($rows as $row) {
+            $duplicateKind = null;
+            $existingId = null;
+            $differences = [];
+            $matched = ['matches' => [], 'warnings' => []];
+            // Hinweise des Abgleichs neu bestimmen, die übrigen bleiben
+            $warnings = array_values(array_diff($row->warning_codes ?? [], ImportMatcher::WARNINGS));
+            if (! $row->hasErrors()) {
+                /** @var array<string, string|null> $values */
+                $values = $row->values;
+                $keys = $this->keys($values);
+                // der Bestand geht vor: ein schon erfasstes Kind lässt sich nie «als eigenes Kind» importieren
+                $student = $this->match($existing, $keys);
+                if ($student !== null) {
+                    $duplicateKind = 'existing';
+                    $existingId = $student['id'];
+                    $differences = $this->differences($student, $values);
+                } elseif (array_intersect_key($seen, array_flip($keys)) !== []) {
+                    $duplicateKind = 'in_file';
+                }
+                $seen += array_fill_keys($keys, true);
+                $matched = $matcher->match($values);
+                $warnings = array_values(array_unique([...$warnings, ...$matched['warnings']]));
+            }
+            // ein Entscheid gilt nur für den Stand, zu dem er getroffen wurde
+            if ($row->duplicate_kind !== $duplicateKind || $row->existing_student_id !== $existingId || ($row->difference_codes ?? []) !== $differences) {
+                $row->resolution = null;
+            }
+            $row->forceFill([
+                'warning_codes' => $warnings === [] ? null : $warnings,
+                'duplicate_kind' => $duplicateKind,
+                'existing_student_id' => $existingId,
+                'difference_codes' => $differences === [] ? null : $differences,
+                'matches' => $matched['matches'] === [] ? null : $matched['matches'],
+            ])->save();
+        }
+        $run->forceFill([
+            'error_count' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())->count(),
+            'duplicate_count' => $rows->whereNotNull('duplicate_kind')->count(),
+        ])->save();
+    }
+
+    /**
+     * Felder einer Zeile, die sich im Assistenten korrigieren lassen (#627): Grunddaten, Schulhaus, Klasse und eine
+     * erziehungsberechtigte Person sowie jedes Feld mit Fehler oder Hinweis. Nie besondere Angaben (K5, Auflage 1432) und
+     * nie Feldgruppen ohne Schreibrecht (RS8).
+     *
+     * @return list<string>
+     */
+    public function correctable(ImportRun $run, ImportRow $row): array
+    {
+        $fields = ['family_name', 'given_name', 'born_on', 'school', 'class', 'guardian1_last_name', 'guardian1_first_name', 'guardian1_email'];
+        foreach ([...($row->error_codes ?? []), ...($row->warning_codes ?? [])] as $code) {
+            $field = explode('.', $code)[0];
+            $fields = $field === 'teacher'
+                ? [...$fields, 'teacher_family_name', 'teacher_given_name', 'teacher_email']
+                : [...$fields, $field];
+        }
+        $closed = ImportGroups::fields(array_values(array_unique([...($run->denied_groups ?? []), 'special_details'])));
+
+        return array_values(array_diff(array_intersect(ImportFields::keys(), $fields), $closed));
+    }
+
+    /**
+     * Zeile korrigieren und die ganze Liste neu prüfen (#627). Geprüft wird jede Angabe wie aus der Datei; bleibt ein Fehler,
+     * wird nichts gespeichert und je Feld gemeldet.
+     *
+     * @param  array<string, string|null>  $input  nur geänderte Felder
+     * @return array<string, string> Feld → Meldung; leer = gespeichert
+     */
+    public function correct(ImportRun $run, ImportRow $row, array $input): array
+    {
+        $year = $run->round->school_year_start;
+        /** @var array<string, string|null> $values */
+        $values = $row->values;
+        // die Zeile gilt mit dem Speichern als durchgesehen, auch wenn der Datei Spalten fehlten
+        $codes = array_values(array_diff($row->error_codes ?? [], ['row.column_count', 'guardian.missing', 'guardian1_last_name.missing', 'guardian2_last_name.missing']));
+        $warnings = $row->warning_codes ?? [];
+        $errors = [];
+        $other = fn (string $field): callable => fn (string $code): bool => explode('.', $code)[0] !== $field;
+        foreach ($input as $field => $raw) {
+            $definition = ImportFields::all()[$field];
+            unset($values[$field.'_text']);
+            [$new, $newCodes, $newWarnings] = $this->mapField($field, $definition, $this->clean($raw), $year);
+            $values = $new + $values;
+            $codes = [...array_values(array_filter($codes, $other($field))), ...$newCodes];
+            $warnings = [...array_values(array_filter($warnings, $other($field))), ...$newWarnings];
+            // was hier neu eingegeben ist, geht nie still verloren
+            foreach ($newWarnings as $code) {
+                if ($new[$field] === null && ! str_ends_with($code, '.unmapped')) {
+                    $errors[$field] = ImportErrors::message($code);
+                }
+            }
+        }
+        [$values, $codes, $warnings] = $this->guardians($values, $codes, $warnings, $run->column_map ?? [], $run->source_columns);
+        foreach ($codes as $code) {
+            $field = explode('.', $code)[0];
+            $errors[$field === 'guardian' ? 'guardian1_last_name' : $field] ??= ImportErrors::message($code);
+        }
+        if ($errors !== []) {
+            return $errors;
+        }
+        DB::transaction(function () use ($run, $row, $values, $warnings, $input): void {
+            $rows = $run->rows()->orderBy('line_number')->get();
+            $target = $rows->firstWhere('id', $row->id);
+            if (! $target instanceof ImportRow) {
+                return;
+            }
+            $target->forceFill([
+                'values' => $values,
+                'error_codes' => null,
+                'warning_codes' => $warnings === [] ? null : array_values(array_unique($warnings)),
+                'resolution' => null,
+                'corrected_fields' => array_values(array_unique([...($target->corrected_fields ?? []), ...array_keys($input)])),
+            ]);
+            $this->evaluate($run, $rows);
+        });
+
+        return [];
+    }
+
+    /**
+     * Vergleich für eine mögliche Dublette (#627): die Grunddaten der Zeile neben dem bestehenden Kind bzw. der ersten gleichen
+     * Zeile der Liste. Nur Name, Vorname, Geburtsdatum, Schulhaus und Klasse, nie weitere Personalien (Auflage 1681).
+     *
+     * @return array{line: int|null, fields: list<array{key: string, label: string, file: string|null, other: string|null, different: bool}>}|null
+     */
+    public function comparison(ImportRun $run, ImportRow $row): ?array
+    {
+        /** @var array<string, string|null> $values */
+        $values = $row->values;
+        $line = null;
+        $other = null;
+        if ($row->duplicate_kind === 'existing') {
+            $other = collect($this->existingStudents($run))->firstWhere('id', $row->existing_student_id);
+        } elseif ($row->duplicate_kind === 'in_file') {
+            $keys = $this->keys($values);
+            foreach ($run->rows()->where('line_number', '<', $row->line_number)->orderBy('line_number')->get() as $earlier) {
+                /** @var array<string, string|null> $candidate */
+                $candidate = $earlier->values;
+                if (! $earlier->hasErrors() && array_intersect($keys, $this->keys($candidate)) !== []) {
+                    [$line, $other] = [$earlier->line_number, $candidate];
+                    break;
+                }
+            }
+        }
+        if ($other === null) {
+            return null;
+        }
+        $fields = [];
+        foreach (['family_name', 'given_name', 'born_on', 'school', 'class'] as $field) {
+            $file = $values[$field] ?? null;
+            $value = ($other[$field] ?? '') === '' ? null : (string) $other[$field];
+            $fields[] = [
+                'key' => $field, 'label' => ImportFields::label($field), 'file' => $file, 'other' => $value,
+                // fehlt Schulhaus oder Klasse in der Liste, ist das keine Abweichung (freiwillig)
+                'different' => ! ($file === null && in_array($field, ['school', 'class'], true)) && mb_strtolower((string) $file) !== mb_strtolower((string) $value),
+            ];
+        }
+
+        return ['line' => $line, 'fields' => $fields];
     }
 
     /**
@@ -170,64 +304,106 @@ final class ImportPreparer
         $warnings = [];
         $missingColumns = false;
         foreach (ImportFields::all() as $field => $definition) {
-            // Zusatzfelder (#159 Teil B): ein falscher Wert wird nicht übernommen und nur gemeldet, die Zeile bleibt
-            // Schulhaus, Klasse und KLP sind freiwillig (Paket I2): ein falscher Wert lässt die Zeile ebenfalls stehen
-            $soft = in_array($definition['store'], ['personal', 'schooling', 'special', 'guardian_details', 'gender', 'isr', 'school', 'class', 'teacher'], true);
             $index = $map[$field] ?? null;
             if ($index !== null && ! array_key_exists($index, $cells)) {
                 $missingColumns = true;
             }
-            $raw = $index !== null ? trim((string) preg_replace('/\s+/u', ' ', (string) ($cells[$index] ?? ''))) : '';
-            if ($raw === '') {
-                $values[$field] = null;
-                if ($definition['required']) {
-                    $codes[] = $field.'.missing';
-                }
-
-                continue;
-            }
-            if (mb_strlen($raw) > $definition['max']) {
-                if ($soft) {
-                    $warnings[] = $field.'.too_long';
-                    $values[$field] = null;
-
-                    continue;
-                }
-                $codes[] = $field.'.too_long';
-            }
-            $value = $raw;
-            foreach ($definition['reject'] ?? [] as $code => $pattern) {
-                if (preg_match($pattern, $raw) === 1) {
-                    $codes[] = $field.'.'.$code;
-                    $value = null;   // abgelehnter Wert bleibt auch nicht im Zwischenstand
-                }
-            }
-            if ($value !== null) {
-                [$value, $problem, $warning] = $this->typed($definition['type'], $value, $schoolYearStart);
-                if ($problem !== null) {
-                    // Beziehung: unbekannter Wortlaut → «Erziehungsberechtigte:r» (nie aus der Spalte raten)
-                    if ($definition['type'] === 'relationship') {
-                        $warnings[] = $field.'.'.$problem;
-                        $value = RelationshipType::Guardian->value;
-                    } elseif ($soft || $definition['type'] === 'ahv') {
-                        // AHV in falschem Format: Hinweis, Zeile bleibt (Plan 3.5)
-                        $warnings[] = $field.'.'.$problem;
-                        $value = null;
-                    } else {
-                        $codes[] = $field.'.'.$problem;
-                    }
-                }
-                if ($warning !== null) {
-                    $warnings[] = $field.'.'.$warning;
-                }
-                // Wortlaut behalten (Nationalität, Erstsprache, ISR): Escola braucht ihn, auch wenn kein Code passt
-                if (in_array($definition['type'], ['country', 'language', 'isr'], true)) {
-                    $values[$field.'_text'] = $raw;
-                }
-            }
-            $values[$field] = $value;
+            [$new, $newCodes, $newWarnings] = $this->mapField($field, $definition, $index !== null ? $this->clean((string) ($cells[$index] ?? '')) : '', $schoolYearStart);
+            $values = [...$values, ...$new];
+            $codes = [...$codes, ...$newCodes];
+            $warnings = [...$warnings, ...$newWarnings];
+        }
+        [$values, $codes, $warnings] = $this->guardians($values, $codes, $warnings, $map, $headers);
+        if ($missingColumns) {
+            $codes[] = 'row.column_count';
         }
 
+        return [$values, array_values(array_unique($codes)), array_values(array_unique($warnings))];
+    }
+
+    private function clean(?string $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $value));
+    }
+
+    /**
+     * Eine Angabe prüfen und umwandeln.
+     *
+     * @param  array{type: string, required: bool, max: int, store: string, reject?: array<string, string>, ...}  $definition
+     * @return array{0: array<string, string|null>, 1: list<string>, 2: list<string>} Werte (mit Wortlaut), Fehler, Hinweise
+     */
+    private function mapField(string $field, array $definition, string $raw, int $schoolYearStart): array
+    {
+        // Zusatzfelder (#159 Teil B): ein falscher Wert wird nicht übernommen und nur gemeldet, die Zeile bleibt
+        // Schulhaus, Klasse und KLP sind freiwillig (Paket I2): ein falscher Wert lässt die Zeile ebenfalls stehen
+        $soft = in_array($definition['store'], ['personal', 'schooling', 'special', 'guardian_details', 'gender', 'isr', 'school', 'class', 'teacher'], true);
+        $values = [];
+        $codes = [];
+        $warnings = [];
+        if ($raw === '') {
+            $values[$field] = null;
+            if ($definition['required']) {
+                $codes[] = $field.'.missing';
+            }
+
+            return [$values, $codes, $warnings];
+        }
+        if (mb_strlen($raw) > $definition['max']) {
+            if ($soft) {
+                $warnings[] = $field.'.too_long';
+                $values[$field] = null;
+
+                return [$values, $codes, $warnings];
+            }
+            $codes[] = $field.'.too_long';
+        }
+        $value = $raw;
+        foreach ($definition['reject'] ?? [] as $code => $pattern) {
+            if (preg_match($pattern, $raw) === 1) {
+                $codes[] = $field.'.'.$code;
+                $value = null;   // abgelehnter Wert bleibt auch nicht im Zwischenstand
+            }
+        }
+        if ($value !== null) {
+            [$value, $problem, $warning] = $this->typed($definition['type'], $value, $schoolYearStart);
+            if ($problem !== null) {
+                // Beziehung: unbekannter Wortlaut → «Erziehungsberechtigte:r» (nie aus der Spalte raten)
+                if ($definition['type'] === 'relationship') {
+                    $warnings[] = $field.'.'.$problem;
+                    $value = RelationshipType::Guardian->value;
+                } elseif ($soft || $definition['type'] === 'ahv') {
+                    // AHV in falschem Format: Hinweis, Zeile bleibt (Plan 3.5)
+                    $warnings[] = $field.'.'.$problem;
+                    $value = null;
+                } else {
+                    $codes[] = $field.'.'.$problem;
+                }
+            }
+            if ($warning !== null) {
+                $warnings[] = $field.'.'.$warning;
+            }
+            // Wortlaut behalten (Nationalität, Erstsprache, ISR): Escola braucht ihn, auch wenn kein Code passt
+            if (in_array($definition['type'], ['country', 'language', 'isr'], true)) {
+                $values[$field.'_text'] = $raw;
+            }
+        }
+        $values[$field] = $value;
+
+        return [$values, $codes, $warnings];
+    }
+
+    /**
+     * Erziehungsberechtigte einer Zeile prüfen und die Beziehung ergänzen; mindestens eine Person je Kind.
+     *
+     * @param  array<string, string|null>  $values
+     * @param  list<string>  $codes
+     * @param  list<string>  $warnings
+     * @param  array<string, int|null>  $map
+     * @param  list<string>  $headers
+     * @return array{0: array<string, string|null>, 1: list<string>, 2: list<string>}
+     */
+    private function guardians(array $values, array $codes, array $warnings, array $map, array $headers): array
+    {
         foreach (['guardian1', 'guardian2'] as $guardian) {
             // eine Person gilt als angegeben, wenn Name, Vorname oder ein Kontakt da ist (Adresse allein genügt nicht)
             $given = array_filter(['last_name', 'first_name', 'email', 'mobile_phone', 'phone', 'work_phone', 'work_email'],
@@ -256,11 +432,7 @@ final class ImportPreparer
             $codes[] = 'guardian.missing';
         }
 
-        if ($missingColumns) {
-            $codes[] = 'row.column_count';
-        }
-
-        return [$values, array_values(array_unique($codes)), array_values(array_unique($warnings))];
+        return [$values, $codes, $warnings];
     }
 
     /**

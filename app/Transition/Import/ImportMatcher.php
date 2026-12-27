@@ -23,6 +23,9 @@ use App\Transition\NameKey;
  */
 final class ImportMatcher
 {
+    /** Hinweise aus dem Abgleich; sie werden bei jeder Prüfung neu bestimmt. */
+    public const WARNINGS = ['school.similar', 'class.similar', 'class.no_school', 'class.ambiguous', 'teacher.similar', 'teacher.ambiguous', 'teacher.not_found', 'teacher.incomplete'];
+
     /** @var array<string, array{id: string, name: string, key: string}> Schlüssel → Schulhaus */
     private array $schools = [];
 

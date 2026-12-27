@@ -177,7 +177,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'import_runs' => [
-                'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt)',
+                'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt), Importprotokoll je Zeile ohne Namen und Werte',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 30 Tage, zurückgestellt bis der Lieferauftrag der Schulgemeinde abgeschlossen ist; spätestens mit der Einschulung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 136, 965; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,

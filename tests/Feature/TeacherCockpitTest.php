@@ -214,7 +214,7 @@ final class TeacherCockpitTest extends TestCase
             ->where('signatures.signed', 3)
             ->where('signatures.missing', 1)
             ->where('signatures.channels', ['paper' => 1, 'digital' => 1, 'onsite' => 1])
-            ->where('unsigned', [['id' => $open->id, 'name' => 'Offen Kim', 'submitted' => false]]));
+            ->where('unsigned', [['id' => $open->id, 'name' => 'Kim Offen', 'submitted' => false]]));
         // dieselbe Zahl wie in der Erinnerung und in der Übersicht der Verwaltung
         $this->assertSame(['missing' => 1, 'total' => 4], app(Reminders::class)->missingSignatures($this->round)[$this->class->id]);
         $this->assertSame('paper', TeacherChecklist::channel($paper->fresh()));

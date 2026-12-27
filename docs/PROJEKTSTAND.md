@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-27: Klassen-Cockpit für Klassenlehrpersonen mit Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1823). Keine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Terminplan als Monat, Liste und Jahr mit Terminprüfung und Bestätigung (#665, #666, AD69, Auflagen 1800–1802). Eine Migration, Manifest unverändert. Status: Im Test.
 >

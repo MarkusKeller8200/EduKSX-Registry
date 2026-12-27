@@ -134,7 +134,24 @@ export function ClassClosing({
                             )}
                         </Check>
                     </>
-                ) : null}
+                ) : (
+                    <>
+                        <Check
+                            state="info"
+                            title="Fehlende AHV-Nummern ergänzen"
+                        >
+                            Nach dem Abschluss ergänzt sie nur noch die
+                            Schulverwaltung.
+                        </Check>
+                        <Check
+                            state="info"
+                            title="Papierformulare rechtzeitig ausdrucken"
+                        >
+                            Drucken Sie Formulare, die auf Papier unterschrieben
+                            werden, vor dem Abschluss.
+                        </Check>
+                    </>
+                )}
                 <Check state="info" title="Nationalität wird ausgeblendet">
                     Nach dem Abschluss zeigen Seite und PDF die Nationalität der
                     Kinder nicht mehr.

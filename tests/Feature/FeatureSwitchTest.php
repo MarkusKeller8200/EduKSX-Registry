@@ -86,7 +86,7 @@ final class FeatureSwitchTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()
             ->assertInertia(function (AssertableInertia $page): void {
                 $labels = array_column((array) $page->toArray()['props']['steps'], 'label');
-                $this->assertNotContains('Schulhaus- und Klasseneinteilung', $labels);
+                $this->assertNotContains('Schulhäuser und Klassen einteilen', $labels);
                 $this->assertCount(11, $labels);
             });
     }
@@ -181,7 +181,7 @@ final class FeatureSwitchTest extends TestCase
             ->assertInertia(function (AssertableInertia $page): void {
                 $props = $page->toArray()['props'];
                 $this->assertFalse($props['auth']['can']['escola_transfers.write']);
-                $step = collect($props['steps'])->firstWhere('label', 'Import in Escola inkl. Formulare');
+                $step = collect($props['steps'])->firstWhere('label', 'Escola-Import mit Formularen');
                 $this->assertSame('open', $step['state']);
                 $this->assertSame('/verwaltung/abschluss?einschulung='.$this->round->id, $step['link']['href']);
                 $this->assertStringNotContainsString('Sammellauf', json_encode($step, JSON_UNESCAPED_UNICODE));

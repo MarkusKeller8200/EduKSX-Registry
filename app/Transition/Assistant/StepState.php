@@ -16,10 +16,10 @@ enum StepState: string
     public function label(): string
     {
         return match ($this) {
-            self::Open => 'offen',
-            self::Running => 'läuft',
-            self::Done => 'erledigt',
-            self::Planned => 'folgt',
+            self::Open => 'Offen',
+            self::Running => 'In Bearbeitung',
+            self::Done => 'Abgeschlossen',
+            self::Planned => 'Folgt',
         };
     }
 }

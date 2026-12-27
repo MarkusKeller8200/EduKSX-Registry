@@ -32,7 +32,7 @@ abstract class BaseStep implements AssistantStep
         return null;
     }
 
-    /** Stand aus «x von y»: nichts → offen, teilweise → läuft, alles → erledigt. */
+    /** Stand aus «x von y»: nichts → offen, teilweise → in Bearbeitung, alles → abgeschlossen. */
     protected static function fromCounts(int $done, int $total): StepState
     {
         return match (true) {

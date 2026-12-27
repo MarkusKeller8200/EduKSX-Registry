@@ -75,8 +75,21 @@ export const TITLE_PICTURES = {
             'Klassen und Zugänge',
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',
+            'Statistik',
         ],
         layers: layers('sekundarschule'),
+    },
+    pupils: {
+        ...LANDSCAPE,
+        title: 'Zwei Kinder auf dem Schulweg',
+        usedOn: ['Dashboard'],
+        layers: layers('sekundarschule', (season) => `kinder-${season}`),
+    },
+    signpost: {
+        ...LANDSCAPE,
+        title: 'Wegweiser',
+        usedOn: ['Ablauf'],
+        layers: layers('sekundarschule', winterly('wegweiser')),
     },
     parents: {
         ...LANDSCAPE,

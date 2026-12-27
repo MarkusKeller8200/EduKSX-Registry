@@ -1,7 +1,12 @@
-import { StatCount } from '@eduksx/ui';
+import { StatCount, cn } from '@eduksx/ui';
 import type { StatValue } from '@eduksx/ui';
 
-export type StatBar = { label: string; value: StatValue };
+export type StatBar = {
+    label: string;
+    value: StatValue;
+    /** Farbe des Balkens aus den Tokens, z. B. `var(--chart-2)` */
+    color?: string;
+};
 
 /**
  * Balken des Dashboards (#564, Auflage 1569): jeder Wert steht als Text in der Liste, der Balken ist nur Schmuck
@@ -10,17 +15,22 @@ export type StatBar = { label: string; value: StatValue };
  */
 export default function StatBars({
     title,
+    hideTitle = false,
     bars,
     max,
 }: {
     title: string;
+    /** Titel nur für Bildschirmleser, z. B. wenn die Karte ihn schon nennt */
+    hideTitle?: boolean;
     bars: StatBar[];
     /** grösster sichtbarer Wert des Diagramms */
     max: number;
 }) {
     return (
         <figure className="flex flex-col gap-2">
-            <figcaption className="font-medium">{title}</figcaption>
+            <figcaption className={cn('font-medium', hideTitle && 'sr-only')}>
+                {title}
+            </figcaption>
             <ul className="flex flex-col gap-1 text-sm">
                 {bars.map((bar) => (
                     <li
@@ -35,7 +45,7 @@ export default function StatBars({
                                         width={`${(bar.value / max) * 100}%`}
                                         height="12"
                                         rx="2"
-                                        fill="var(--chart-1)"
+                                        fill={bar.color ?? 'var(--chart-1)'}
                                     />
                                 </svg>
                             ) : null}

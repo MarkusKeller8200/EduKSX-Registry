@@ -10,7 +10,7 @@ export function DateTile({
     until?: string | null;
 }) {
     return (
-        <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-secondary px-2 py-1 text-secondary-foreground">
+        <span className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-secondary px-2 py-1 text-secondary-foreground">
             <span className="sr-only">{formatRange(date, until)}</span>
             <span
                 aria-hidden
@@ -21,6 +21,6 @@ export function DateTile({
             <span aria-hidden className="text-xs font-semibold uppercase">
                 {MONTHS_DE[Number(date.slice(5, 7)) - 1].slice(0, 3)}
             </span>
-        </div>
+        </span>
     );
 }

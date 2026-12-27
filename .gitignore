@@ -36,6 +36,7 @@ Thumbs.db
 *.sqlite
 *.sqlite-journal
 /storage/app/backups
+/storage/demo
 __pycache__/
 
 # EduKSX-Icons kommen aus @eduksx/ui (scripts/eduksx-icons.mjs, #73)

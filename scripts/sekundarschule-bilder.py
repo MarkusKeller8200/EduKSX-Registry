@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Erzeugt die Titelbilder der Sekundarschule in Ebenen: für «Vorbereitung und Planung» (#619), mit Briefkasten und
 fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635),
-dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658).
+dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658), mit zwei Kindern für «Dashboard» (#662) und mit Wegweiser für «Ablauf» (#664).
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (briefkasten, eltern bzw. flieger), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (briefkasten, eltern, flieger, kinder bzw. wegweiser), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
@@ -97,6 +97,41 @@ def papierflieger():
             '<g transform="translate(524 42) rotate(-8)" stroke="#8fa3b5" stroke-width=".8" stroke-linejoin="round"><path d="M0 0L64-26L20 9z" fill="#fff"/><path d="M20 9L64-26L36 17z" fill="#e6edf4"/><path d="M20 9L23 23L29 13z" fill="#b9c8d6"/><path d="M0 0L64-26L14 5z" fill="#f6f9fc"/></g>')
 
 
+MUETZE_KIND = '<path d="M39.500 30C39.500 22 43 18.500 48.500 18.500S57.500 22 57.500 30z" fill="#c9313b"/><rect x="39" y="28" width="19" height="4" rx="2" fill="#a5252e"/><circle cx="48.500" cy="17.500" r="2.800" fill="#fff"/><rect x="42.500" y="41" width="12" height="4.500" rx="2.200" fill="#c9313b"/>'
+
+
+def kind(pulli, pulli2):
+    """Kind von hinten mit Rucksack, die linke Hand ausgestreckt."""
+    haut = '#e8b48f'
+    s = ['<path d="M40 74L41 102H47L48 82L50 102H56L57 74z" fill="#3c5a86"/><path d="M39 105c0-3.500 2-5 4.500-5s4.500 1.5 4.500 5zM49 105c0-3.500 2-5 4.500-5s4.500 1.5 4.500 5z" fill="#c8463a"/>']
+    s.append(f'<path d="M39 50C34 52 30 53 27 53" stroke="{pulli2}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="26" cy="54" r="3.4" fill="{haut}"/><path d="M58 50C62 57 63 64 62 71" stroke="{pulli2}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="62" cy="75" r="2.8" fill="{haut}"/>')
+    s.append(f'<path d="M43 44C38 45 36 48 36 52L38 78C45 80 52 80 59 78L61 52C61 48 58 45 54 44z" fill="{pulli}"/>')
+    s.append('<rect x="39.5" y="47" width="18" height="25" rx="5" fill="#0d9488"/><path d="M39.500 55c6 4 12 4 18 0" stroke="#0b6f67" stroke-width="1.2" fill="none"/><rect x="42.5" y="60" width="12" height="9" rx="2" fill="#14b8a6"/><path d="M46 47c0-4 5-4 5 0" stroke="#0b6f67" stroke-width="1.4" fill="none"/>')
+    s.append(f'<rect x="46" y="38" width="5" height="7" fill="{haut}"/><circle cx="40.300" cy="33" r="1.9" fill="{haut}"/><circle cx="56.700" cy="33" r="1.9" fill="{haut}"/><path d="M40.500 32C40 24 44 21 48.500 21S57 24 56.500 32C56 39 53 41 48.500 41S41 39 40.500 32z" fill="#7d4e2d"/><path d="M45 21c2-3 5-3 7-1" stroke="#7d4e2d" stroke-width="2" fill="none" stroke-linecap="round"/>')
+    return s
+
+
+def zwei_kinder(name):
+    """Zwei Kinder Hand in Hand auf dem Weg zur Schule (#662)."""
+    links, rechts = {'fruehling': (('#d9577a', '#b83f61'), ('#2f7fb5', '#236690')), 'sommer': (('#e2574c', '#bf4038'), ('#f2b33d', '#d59726')),
+                     'herbst': (('#c2703a', '#9f572a'), ('#3f7d5c', '#306349')), 'winter': (('#7a4fa3', '#613c85'), ('#2f6fa8', '#235884'))}[name]
+    muetze = MUETZE_KIND if name == 'winter' else ''
+    return ('<g transform="translate(508 113)"><ellipse cx="26" cy="104" rx="46" ry="4.5" fill="#2b4a35" opacity=".22"/>'
+            # an der Hand gespiegelt
+            f'<g transform="translate(52 0) scale(-1 1)">{"".join(kind(*links))}{muetze}</g>{"".join(kind(*rechts))}{muetze}</g>')
+
+
+def wegweiser(winter):
+    """Wegweiser mit zwei Tafeln am Weg zur Schule (#664); ohne Beschriftung."""
+    s = ['<ellipse cx="520" cy="219" rx="26" ry="4" fill="#2b4a35" opacity=".22"/><rect x="514" y="98" width="12" height="121" rx="2" fill="#9a6335"/><path d="M514 100h4v119h-4z" fill="#b47a45"/>']
+    s.append('<path d="M480 112H556L574 126L556 140H480z" fill="#d99a55"/><path d="M480 135H562L556 140H480z" fill="#b87937"/><path d="M490 122h52M490 130h38" stroke="#b87937" stroke-width="1.6" stroke-linecap="round"/>')
+    s.append('<path d="M562 148H488L470 162L488 176H562z" fill="#d99a55"/><path d="M482 171H562V176H488z" fill="#b87937"/><path d="M498 158h52M512 166h38" stroke="#b87937" stroke-width="1.6" stroke-linecap="round"/>')
+    s.append('<g fill="#7a4a26"><circle cx="520" cy="117" r="1.7"/><circle cx="520" cy="135" r="1.7"/><circle cx="520" cy="153" r="1.7"/><circle cx="520" cy="171" r="1.7"/></g>')
+    if winter:
+        s.append('<path d="M510 99c1-7 19-7 20 0c-5 3-14 3-20 0zM478 113c1-6 20-4 34-5s34-2 46 5c-10 3-18-1-30 1s-36 3-50-1zM486 149c2-6 20-4 32-5s32-1 46 4c-10 4-20 0-32 1s-34 4-46 0z" fill="#fff"/>')
+    return ''.join(s)
+
+
 def eltern_und_kind(name):
     """Elternteil und Kind von hinten, Hand in Hand auf dem Weg zur Schule; Kleidung zur Jahreszeit."""
     winter = name == 'winter'
@@ -118,15 +153,10 @@ def eltern_und_kind(name):
     if winter:  # Schal unter den Haaren
         s.append('<rect x="-9" y="11" width="18" height="6.5" rx="3.2" fill="#f1e3c8"/>')
     s.append(f'<path d="M-3 0C-8 8-7 22-1 32C6 23 8 8 3 0z" fill="{haar2}"/><path d="M-1 6c-2 6-2 12 0 19" stroke="{haar}" stroke-width="1.4" fill="none"/><rect x="-4" y="1" width="8" height="2.8" rx="1.4" fill="#0f766e"/>')
-    # Kind: Beine, Arme, Körper, Rucksack, Kopf
-    s.append('<path d="M40 74L41 102H47L48 82L50 102H56L57 74z" fill="#3c5a86"/><path d="M39 105c0-3.500 2-5 4.500-5s4.500 1.5 4.500 5zM49 105c0-3.500 2-5 4.500-5s4.500 1.5 4.500 5z" fill="#c8463a"/>')
-    s.append(f'<path d="M39 50C34 52 30 53 27 53" stroke="{pulli2}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="26" cy="54" r="3.4" fill="{haut}"/><path d="M58 50C62 57 63 64 62 71" stroke="{pulli2}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="62" cy="75" r="2.8" fill="{haut}"/>')
-    s.append(f'<path d="M43 44C38 45 36 48 36 52L38 78C45 80 52 80 59 78L61 52C61 48 58 45 54 44z" fill="{pulli}"/>')
-    s.append('<rect x="39.5" y="47" width="18" height="25" rx="5" fill="#0d9488"/><path d="M39.500 55c6 4 12 4 18 0" stroke="#0b6f67" stroke-width="1.2" fill="none"/><rect x="42.5" y="60" width="12" height="9" rx="2" fill="#14b8a6"/><path d="M46 47c0-4 5-4 5 0" stroke="#0b6f67" stroke-width="1.4" fill="none"/>')
-    s.append(f'<rect x="46" y="38" width="5" height="7" fill="{haut}"/><circle cx="40.300" cy="33" r="1.9" fill="{haut}"/><circle cx="56.700" cy="33" r="1.9" fill="{haut}"/><path d="M40.500 32C40 24 44 21 48.500 21S57 24 56.500 32C56 39 53 41 48.500 41S41 39 40.500 32z" fill="#7d4e2d"/><path d="M45 21c2-3 5-3 7-1" stroke="#7d4e2d" stroke-width="2" fill="none" stroke-linecap="round"/>')
+    s += kind(pulli, pulli2)
     if winter:  # Mützen, Schal des Kindes
         s.append('<path d="M-10 2C-10-8-6-12 0-12S10-8 10 2z" fill="#f1e3c8"/><rect x="-10.500" y="0" width="21" height="4" rx="2" fill="#dcc89f"/><circle cx="0" cy="-13" r="3" fill="#fff"/>')
-        s.append('<path d="M39.500 30C39.500 22 43 18.500 48.500 18.500S57.500 22 57.500 30z" fill="#c9313b"/><rect x="39" y="28" width="19" height="4" rx="2" fill="#a5252e"/><circle cx="48.500" cy="17.500" r="2.800" fill="#fff"/><rect x="42.500" y="41" width="12" height="4.500" rx="2.200" fill="#c9313b"/>')
+        s.append(MUETZE_KIND)
     return f'<g transform="translate(508 113)">{"".join(s)}</g>'
 
 
@@ -253,6 +283,9 @@ if __name__ == '__main__':
         for ebene, teile in ebenen(name, farben).items():
             schreibe(f'sekundarschule-{ebene}', W, H, teile, verlaeufe(farben))
         schreibe(f'sekundarschule-eltern-{name}', W, H, [eltern_und_kind(name)])
+        schreibe(f'sekundarschule-kinder-{name}', W, H, [zwei_kinder(name)])
         schreibe(f'sekundarschule-flieger-{name}', W, H, [papierflieger(), eltern_und_kind(name)])
+    schreibe('sekundarschule-wegweiser', W, H, [wegweiser(False)])
+    schreibe('sekundarschule-wegweiser-winter', W, H, [wegweiser(True)])
     schreibe('sekundarschule-briefkasten', W, H, [briefkasten(False)])
     schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])

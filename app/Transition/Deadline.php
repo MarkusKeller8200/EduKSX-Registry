@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  */
 final class Deadline
 {
+    /** So viele Tage vorher gilt eine Frist als nah (Dashboard, Ablauf; #662, #664). */
+    public const SOON_DAYS = 14;
+
     /** Frist der Klasse (ZE1 oder Verlängerung), z. B. für die Klassenliste. */
     public static function forClass(TransitionClass $class): Carbon
     {
@@ -43,6 +46,14 @@ final class Deadline
     public static function passed(Carbon $deadline, ?Carbon $now = null): bool
     {
         return ($now ?? now())->greaterThan($deadline->copy()->endOfDay());
+    }
+
+    /** Frist noch nicht vorbei, aber höchstens {@see SOON_DAYS} Tage entfernt. */
+    public static function soon(Carbon $deadline, ?Carbon $now = null): bool
+    {
+        $now ??= now();
+
+        return ! self::passed($deadline, $now) && $deadline->copy()->startOfDay()->lessThanOrEqualTo($now->copy()->addDays(self::SOON_DAYS));
     }
 
     public static function studentLocked(TransitionStudent $student): bool

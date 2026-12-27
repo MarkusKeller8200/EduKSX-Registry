@@ -22,7 +22,7 @@ final class InvitePrimaryOffices extends BaseStep
 
     public function label(): string
     {
-        return 'Einladung an die Primar-Verwaltungen';
+        return 'Primarverwaltungen einladen';
     }
 
     public function office(): string

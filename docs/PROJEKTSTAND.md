@@ -9,6 +9,8 @@
 
 > 2026-12-27: Stil «Klassisch» in der Ursprungsfassung auf den Seiten unter «Übertritt», mit denselben Funktionen wie «Campus» (#653). Nur Darstellung, keine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-27: Dashboard, Statistik und Ablauf der Verwaltung Sek neu gestaltet (#662, #663, #664, AD68, Auflagen 1569, 1790, 1791). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Rückmeldungen der Eltern als Posteingang mit Reiter «Entschieden» und Anzahl im Menü (#658, AD67, Auflagen 1780–1784). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Titelbilder in Ebenen mit animierter Jahreszeit, Wechsel von Hand bis zum Neuladen, Seite Administration › Titelbilder (#654, #655, AD66). Keine Migration, Manifest unverändert. Status: Im Test.

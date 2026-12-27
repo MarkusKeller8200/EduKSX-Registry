@@ -166,7 +166,7 @@ class ParentAccessController extends Controller
             throw ValidationException::withMessages(['parent_access' => 'In der Klasse ist keine E-Mail-Adresse bestätigt. Bitte Briefe drucken.']);
         }
 
-        return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie heute schon genug Mails ausgelöst wurden." : ''));
+        return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie eben oder heute schon genug Mails ausgelöst wurden." : ''));
     }
 
     /**

@@ -367,12 +367,9 @@ function Classic({ view, ...props }: ViewProps) {
             >
                 {view.families.flatMap(({ student, guardians }) =>
                     guardians.map((g, index) => (
-                        <TableRow key={g.id}>
+                        <TableRow key={g.id} className="*:align-top">
                             {index === 0 ? (
-                                <TableCell
-                                    rowSpan={guardians.length}
-                                    className="align-top"
-                                >
+                                <TableCell rowSpan={guardians.length}>
                                     <Child student={student} />
                                 </TableCell>
                             ) : null}
@@ -390,12 +387,11 @@ function Classic({ view, ...props }: ViewProps) {
                                         name={g.name}
                                         items={contactActions(g).map(
                                             (item) => ({
-                                                label: item.label,
+                                                label: item.short,
                                                 blocked:
                                                     props.busy === g.id
                                                         ? ''
                                                         : null,
-                                                primary: item.primary,
                                                 run: () =>
                                                     props.onAction(
                                                         item.kind,

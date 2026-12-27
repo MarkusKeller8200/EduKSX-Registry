@@ -29,6 +29,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
   Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
   Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
+- **Elterninfo in drei Registern (#682):** «Elternzugänge» zeigt, welche Eltern der Klasse schon erreichbar sind: bestätigt, angefragt oder noch nicht
+  bestätigt, je Kind gruppiert und nach Stand filterbar. Je Person steht der nächste Schritt als Knopf, alles Weitere im Menü. Neu lässt sich die
+  Bestätigung der E-Mail-Adresse bei der ganzen Klasse auf einmal anfordern. «Einladungstext» zeigt neben der Eingabe die E-Mail, wie sie die Schule
+  versendet. «Einladungen» nennt vor dem Versand die Anzahl E-Mails und Briefe; die Zahl der Briefe entspricht dem PDF. Der Stil «Klassisch» behält
+  seinen Aufbau, mit denselben Funktionen. Rechte bleiben gleich, keine Migration.
 - **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
   Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
   die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder

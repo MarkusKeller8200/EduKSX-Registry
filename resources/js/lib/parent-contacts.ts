@@ -61,6 +61,11 @@ export function accessSteps(guardians: Guardian[]) {
     };
 }
 
+const SHORT: Record<string, string> = {
+    'Bestätigung anfordern': 'Anfrage senden',
+    'Zugang widerrufen …': 'Widerrufen …',
+};
+
 export type ContactAction =
     | 'confirm'
     | 'send'
@@ -72,6 +77,8 @@ export type ContactAction =
 export type ContactActionItem = {
     kind: ContactAction;
     label: string;
+    /** kurze Form für die Knöpfe in «Klassisch» */
+    short: string;
     /** nächster Schritt dieser Person, als Knopf in der Zeile */
     primary: boolean;
     destructive: boolean;
@@ -105,7 +112,7 @@ export function contactActions(g: Guardian): ContactActionItem[] {
         ],
         [
             'letter',
-            g.confirmed ? 'Codebrief (PDF)' : 'Brief ohne Code (PDF)',
+            g.confirmed ? 'Codebrief drucken' : 'Brief ohne Code',
             !g.has_code,
         ],
         [
@@ -115,7 +122,7 @@ export function contactActions(g: Guardian): ContactActionItem[] {
         ],
         ['new_code', 'Neuer Code …', g.has_code],
         ['revoke', 'Zugang widerrufen …', g.link_active || g.has_code],
-        ['no_access', '«Kein Elternzugang» …', true],
+        ['no_access', 'Kein Zugang …', true],
     ];
 
     return items
@@ -123,6 +130,7 @@ export function contactActions(g: Guardian): ContactActionItem[] {
         .map(([kind, label]) => ({
             kind,
             label,
+            short: SHORT[label] ?? label,
             primary: kind === next,
             destructive: kind === 'revoke' || kind === 'no_access',
         }));

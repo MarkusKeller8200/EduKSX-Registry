@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: «Elterninfo» der Klassenlehrperson in drei Registern, Bestätigung für die ganze Klasse anfordern, Mail-Vorschau aus der Vorlage (#682, U84, Auflagen 1860–1863). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Mail-Erinnerung vor Fristablauf an die verantwortliche Person Administration (#668, AD69, Auflagen 1809, 1810). Eine Migration, Manifest unverändert. Status: Im Test.

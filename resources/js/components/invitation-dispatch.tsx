@@ -122,8 +122,8 @@ export function InvitationDispatch({
                     tone="sky"
                     label={
                         preview.mails === 1
-                            ? 'Einladung per E-Mail'
-                            : 'Einladungen per E-Mail'
+                            ? 'Einladung per E‑Mail'
+                            : 'Einladungen per E‑Mail'
                     }
                 >
                     {preview.mails}
@@ -152,7 +152,7 @@ export function InvitationDispatch({
                     </h2>
                     <Buttons {...props} />
                 </div>
-                <div className="rounded-lg border border-border">
+                <div className="hidden rounded-lg border border-border md:block">
                     <Table scrollLabel="Einladungen">
                         <TableCaption className="sr-only">
                             {`Einladungen der Klasse ${props.className}`}
@@ -188,6 +188,38 @@ export function InvitationDispatch({
                         </TableBody>
                     </Table>
                 </div>
+                <ul className="divide-y divide-border rounded-lg border border-border md:hidden">
+                    {students.map((student) => (
+                        <li
+                            key={student.id}
+                            className="flex flex-col gap-3 px-4 py-3"
+                        >
+                            <span className="font-semibold">
+                                {childName(student)}
+                            </span>
+                            <div className="flex flex-wrap items-start gap-2">
+                                <Appointment
+                                    student={student}
+                                    freeSlots={props.freeSlots}
+                                />
+                                <InvitationState
+                                    invitation={student.invitation}
+                                />
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-sm tabular-nums">
+                                    E-Mails: {student.invitation.mails}, Briefe:{' '}
+                                    {student.invitation.letters +
+                                        student.invitation.code_letters}
+                                </span>
+                                <InviteAction
+                                    student={student}
+                                    onInvite={props.onInvite}
+                                />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
                 <SectionNote>{PRIVACY_NOTE}</SectionNote>
             </Card>
         </div>
@@ -280,29 +312,20 @@ function Buttons({
     );
 }
 
-function Row({
-    student,
-    freeSlots,
-    onInvite,
-}: Pick<DispatchProps, 'freeSlots' | 'onInvite'> & {
+type RowProps = Pick<DispatchProps, 'freeSlots' | 'onInvite'> & {
     student: ParentStudent;
-}) {
+};
+
+function Row({ student, freeSlots, onInvite }: RowProps) {
     const { invitation } = student;
-    const name = childName(student);
 
     return (
         <TableRow>
-            <TableCell className="font-semibold">{name}</TableCell>
+            <TableCell className="font-semibold">
+                {childName(student)}
+            </TableCell>
             <TableCell>
-                {student.has_appointment ? (
-                    <StateBadge tone="green" icon={<CalendarCheck />}>
-                        Geplant
-                    </StateBadge>
-                ) : (
-                    <StateBadge tone="blue" icon={<CalendarClock />}>
-                        {freeSlots > 0 ? 'Wahl online' : 'Offen'}
-                    </StateBadge>
-                )}
+                <Appointment student={student} freeSlots={freeSlots} />
             </TableCell>
             <TableCell>
                 <InvitationState invitation={invitation} />
@@ -312,24 +335,46 @@ function Row({
                 {invitation.letters + invitation.code_letters}
             </TableCell>
             <TableCell>
-                {invitation.mails > 0 ? (
-                    <Button
-                        variant="outline"
-                        className="w-36"
-                        aria-label={`Eltern von ${name} einladen`}
-                        onClick={() => onInvite(student)}
-                    >
-                        {invitation.state === 'not_invited'
-                            ? 'Einladen'
-                            : 'Erneut senden'}
-                    </Button>
-                ) : (
-                    <span className="text-sm text-muted-foreground">
-                        {invitation.letters > 0 ? 'nur Brief' : '–'}
-                    </span>
-                )}
+                <InviteAction student={student} onInvite={onInvite} />
             </TableCell>
         </TableRow>
+    );
+}
+
+function Appointment({
+    student,
+    freeSlots,
+}: Pick<RowProps, 'student' | 'freeSlots'>) {
+    return student.has_appointment ? (
+        <StateBadge tone="green" icon={<CalendarCheck />}>
+            Geplant
+        </StateBadge>
+    ) : (
+        <StateBadge tone="blue" icon={<CalendarClock />}>
+            {freeSlots > 0 ? 'Wahl online' : 'Offen'}
+        </StateBadge>
+    );
+}
+
+function InviteAction({
+    student,
+    onInvite,
+}: Pick<RowProps, 'student' | 'onInvite'>) {
+    const { invitation } = student;
+
+    return invitation.mails > 0 ? (
+        <Button
+            variant="outline"
+            className="w-36"
+            aria-label={`Eltern von ${childName(student)} einladen`}
+            onClick={() => onInvite(student)}
+        >
+            {invitation.state === 'not_invited' ? 'Einladen' : 'Erneut senden'}
+        </Button>
+    ) : (
+        <span className="text-sm text-muted-foreground">
+            {invitation.letters > 0 ? 'nur Brief' : '–'}
+        </span>
     );
 }
 

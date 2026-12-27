@@ -1,6 +1,7 @@
+import { router } from '@inertiajs/react';
 import { Tabs, cn } from '@eduksx/ui';
 import type { TabItem } from '@eduksx/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export type PageTab = Omit<TabItem, 'title'> & {
     title: string;
@@ -26,16 +27,33 @@ export function usePageTab(
         return wanted !== null && ids.includes(wanted) ? wanted : ids[0];
     });
 
+    // Nach dem Speichern nennt der Server die Adresse ohne Reiter, obwohl er offen bleibt: wieder eintragen
+    const first = ids[0];
+    useEffect(() => {
+        const path = window.location.pathname;
+
+        return router.on('navigate', () => {
+            // nicht auf der nächsten Seite, die diese gerade ablöst
+            if (tab !== first && window.location.pathname === path) {
+                writeTab(tab);
+            }
+        });
+    }, [tab, first]);
+
     return [
         tab,
         (id) => {
             setTab(id);
-            const url = new URL(window.location.href);
-            url.searchParams.set('reiter', id);
-            // der Zustand von Inertia bleibt am Eintrag des Verlaufs
-            window.history.replaceState(window.history.state, '', url);
+            writeTab(id);
         },
     ];
+}
+
+function writeTab(id: string): void {
+    const url = new URL(window.location.href);
+    url.searchParams.set('reiter', id);
+    // der Zustand von Inertia bleibt am Eintrag des Verlaufs
+    window.history.replaceState(window.history.state, '', url);
 }
 
 /** Reiter einer Seite in grösserer Schrift, mit Punkt für offenen Handlungsbedarf. Zustand aus `usePageTab`. */

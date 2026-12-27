@@ -33,13 +33,13 @@ final class RoundStatistics
 {
     /** Totale der Sek je Einschulung (Auflage 88: nicht je Gemeinde). */
     public const ROUND_TOTALS = [
-        'decided' => 'Kinder mit eingereichtem Zuteilungsentscheid (ZE1 oder ZE2)',
-        'ze2' => 'davon mit ZE2',
+        'decided' => 'Zuteilungsentscheid eingereicht',
+        'ze2' => 'davon ZE2',
         'completed' => 'Formular abgeschlossen',
         'gymnasium' => 'Gymnasium angemeldet',
         'private_school' => 'Privatschule angemeldet',
         // #67 (U31): eigene Zahl, Kleinzahlregel wie alle Zellen (Datenschutz-Auflage 201)
-        'not_entering' => 'Treten nicht in die Sekundarschule ein',
+        'not_entering' => 'Kein Eintritt in die Sek',
     ];
 
     /**
@@ -48,8 +48,10 @@ final class RoundStatistics
      */
     public static function for(TransitionRound $round, bool $sensitive): array
     {
-        $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get();
         ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
+        // archivierte Schulgemeinden nur, solange sie in dieser Einschulung Kinder haben
+        $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get()
+            ->filter(fn (SendingMunicipality $m): bool => $m->archived_at === null || ($students[$m->id] ?? 0) > 0)->values();
         $schoolModel = SchoolModel::fromRound($round);
         $raw = self::rawCounts($round, $schoolModel, $sensitive);
 
@@ -91,6 +93,26 @@ final class RoundStatistics
         }
         foreach (array_keys($roundTotalLabels) as $key) {
             $model->add("round.$key", $raw['round'][$key] ?? 0);
+        }
+        // Ist das Total verborgen, grenzte ein Wert über der Summe der sichtbaren Gemeinden die kleine Gemeinde ein (Auflage 1790)
+        $visibleSum = array_sum(array_filter($published['cells'], is_int(...)));
+        foreach (is_array($published['total']) ? array_intersect(['decided', 'completed'], array_keys($roundTotalLabels)) : [] as $key) {
+            $value = $raw['round'][$key] ?? 0;
+            if ($value > $visibleSum && $value >= SmallCounts::threshold()) {
+                $model->addFixed("round.$key", $value, ['suppressed' => 'secondary']);
+            }
+        }
+        // Rest («noch nicht abgeschlossen», «noch ohne Entscheid»): nie ausgeliefert, aber mit Kleinzahlregel, sonst zeigte
+        // «118 von 120» die Zahl 2 (#662, Auflage 1790)
+        foreach (array_intersect(['decided', 'completed'], array_keys($roundTotalLabels)) as $key) {
+            $rest = array_sum($studentCounts) - ($raw['round'][$key] ?? 0);
+            if (is_array($published['total'])) {
+                // mit dem Total ist auch der Rest verborgen, der Wert selbst darf darum stehen bleiben
+                $model->addFixed("rest.$key", $rest, ['suppressed' => 'secondary']);
+            } else {
+                $model->add("rest.$key", $rest);
+            }
+            $model->line(["round.$key", "rest.$key"], ['students.total']);
         }
         if ($sensitive) {
             $model->line(['division.A.total', 'division.B.total', 'division.C.total'], ['round.decided']);

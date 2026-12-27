@@ -9,8 +9,8 @@ use App\Transition\Assistant\StepState;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
 
 /**
- * Schritt 11: Schulhaus- und Klasseneinteilung (#31, K5, Entscheide F8, F9). «erledigt» = Abschlussvermerk gesetzt,
- * sonst «läuft». Fortschritt nur als Zahlen ohne Abteilungen: mit placement_decisions.read_sensitive «N von M Kindern
+ * Schritt 11: Schulhaus- und Klasseneinteilung (#31, K5, Entscheide F8, F9). «abgeschlossen» = Abschlussvermerk gesetzt,
+ * sonst «in Bearbeitung». Fortschritt nur als Zahlen ohne Abteilungen: mit placement_decisions.read_sensitive «N von M Kindern
  * eingeteilt» (M = einteilbar, mit massgebender Zuteilung), nach dem Abschluss zusätzlich Kinder, die seither ohne
  * Klasse dazugekommen sind. Ohne das Recht nur «N Kinder mit Klasse, M nur mit Schulhaus», ohne Gesamtzahl der
  * eintretenden Kinder (sonst liesse sich «Zuteilung offen» errechnen, Auflage 527). Link nur mit
@@ -30,7 +30,7 @@ final class SchoolAssignment extends BaseStep
 
     public function label(): string
     {
-        return 'Schulhaus- und Klasseneinteilung';
+        return 'Schulhäuser und Klassen einteilen';
     }
 
     public function office(): string
@@ -38,7 +38,7 @@ final class SchoolAssignment extends BaseStep
         return 'Verwaltung Sek';
     }
 
-    /** Ruht die Klasseneinteilung (#344), fehlt der Schritt im Ablauf; sonst bliebe er für immer «läuft». */
+    /** Ruht die Klasseneinteilung (#344), fehlt der Schritt im Ablauf; sonst bliebe er für immer «in Bearbeitung». */
     public function visible(RoundSnapshot $snapshot): bool
     {
         return Features::classAssignment();

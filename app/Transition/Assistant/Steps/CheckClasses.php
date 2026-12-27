@@ -21,7 +21,7 @@ final class CheckClasses extends BaseStep
 
     public function label(): string
     {
-        return 'Klassen und Klassenlehrpersonen prüfen';
+        return 'Klassen und Lehrpersonen prüfen';
     }
 
     public function office(): string

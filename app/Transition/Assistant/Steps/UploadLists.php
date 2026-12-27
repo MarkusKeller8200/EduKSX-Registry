@@ -26,7 +26,7 @@ final class UploadLists extends BaseStep
 
     public function label(): string
     {
-        return 'Listen hochladen (Kinder, Eltern, Klassenlehrpersonen)';
+        return 'Klassenlisten hochladen';
     }
 
     public function office(): string

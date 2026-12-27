@@ -8,7 +8,8 @@ use App\Transition\Deadline;
 
 /**
  * Assistent «Ablauf» je Einschulung (#110, Plan P1): Schritte aus der {@see StepRegistry} mit berechnetem Stand
- * (offen, läuft, erledigt, folgt; Zusatz «überfällig» bei Frist vorbei und nicht erledigt), Stelle, Frist und Link.
+ * (offen, in Bearbeitung, abgeschlossen, folgt; Zusatz «überfällig» bei Frist vorbei, «nähert sich» ab 14 Tagen vorher,
+ * beides nur, solange der Schritt nicht abgeschlossen ist), Stelle, Frist und Link.
  * Aktueller Schritt = erster sichtbarer Schritt, der weder erledigt ist noch folgt. Speichert nichts.
  */
 final class Assistant
@@ -24,9 +25,31 @@ final class Assistant
     }
 
     /**
-     * @return list<array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, progress: string|null, deadline: string|null, link: array{href: string, label: string}|null, note: string|null, current: bool}>
+     * @return list<array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, due_soon: bool, progress: string|null, deadline: string|null, link: array{href: string, label: string}|null, note: string|null, current: bool}>
      */
     public function steps(RoundSnapshot $snapshot): array
+    {
+        return array_map(fn (array $item): array => $item['base'] + [
+            'progress' => $item['step']->progress($snapshot),
+            'note' => $item['step']->note($snapshot),
+        ], $this->evaluate($snapshot));
+    }
+
+    /**
+     * Aufgaben für das Dashboard (#662, Auflage 1791): die nicht abgeschlossenen Schritte ohne Fortschritt und Hinweis. Deren
+     * genaue Zahlen umgingen sonst die Kleinzahlregel der Statistik; sie werden hier gar nicht erst berechnet.
+     *
+     * @return list<array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, due_soon: bool, deadline: string|null, link: array{href: string, label: string}|null, current: bool}>
+     */
+    public function tasks(RoundSnapshot $snapshot): array
+    {
+        return array_values(array_filter(array_column($this->evaluate($snapshot), 'base'), fn (array $step): bool => in_array($step['state'], [StepState::Open->value, StepState::Running->value], true)));
+    }
+
+    /**
+     * @return list<array{step: AssistantStep, base: array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, due_soon: bool, deadline: string|null, link: array{href: string, label: string}|null, current: bool}}>
+     */
+    private function evaluate(RoundSnapshot $snapshot): array
     {
         $visible = array_values(array_filter($this->registry->steps(), fn (AssistantStep $s): bool => $s->visible($snapshot)));
         $total = count($visible);
@@ -36,9 +59,11 @@ final class Assistant
             $state = $step->state($snapshot);
             $deadline = $step->deadline($snapshot);
             $actionable = $state === StepState::Open || $state === StepState::Running;
+            // nach dem Abschluss der Einschulung mahnt keine Frist mehr
+            $pressing = $actionable && $deadline !== null && ! $snapshot->round->isClosed();
             $current = ! $currentFound && $actionable;
             $currentFound = $currentFound || $current;
-            $result[] = [
+            $result[] = ['step' => $step, 'base' => [
                 'number' => $index + 1,
                 'total' => $total,
                 'key' => $step->key(),
@@ -47,13 +72,12 @@ final class Assistant
                 'state' => $state->value,
                 'state_label' => $state->label(),
                 // «überfällig» nur bei Schritten mit eigener Funktion (nicht «folgt», Auflage 242)
-                'overdue' => $actionable && $deadline !== null && Deadline::passed($deadline),
-                'progress' => $step->progress($snapshot),
+                'overdue' => $pressing && Deadline::passed($deadline),
+                'due_soon' => $pressing && Deadline::soon($deadline),
                 'deadline' => $deadline?->toDateString(),
                 'link' => $step->link($snapshot),
-                'note' => $step->note($snapshot),
                 'current' => $current,
-            ];
+            ]];
         }
 
         return $result;
@@ -66,7 +90,7 @@ final class Assistant
      */
     public function next(RoundSnapshot $snapshot): ?array
     {
-        foreach ($this->steps($snapshot) as $step) {
+        foreach (array_column($this->evaluate($snapshot), 'base') as $step) {
             if ($step['current']) {
                 return ['label' => $step['label'], 'link' => $step['link']];
             }

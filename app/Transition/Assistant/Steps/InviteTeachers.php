@@ -21,7 +21,7 @@ final class InviteTeachers extends BaseStep
 
     public function label(): string
     {
-        return 'Einladung an die Klassenlehrpersonen der 6. Klassen';
+        return 'Klassenlehrpersonen einladen';
     }
 
     public function office(): string

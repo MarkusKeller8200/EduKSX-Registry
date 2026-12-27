@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Access\RoleModel;
 use App\Auth\TwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
+use App\Models\SendingMunicipality;
+use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Statistics\StatisticsArchive;
 use App\Support\SmallCounts;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Process\RoundSchedule;
@@ -429,6 +433,140 @@ final class OverviewTest extends TestCase
         }
         $this->login($this->account('administration.clerk'));
         $this->assertNotesShown($round, 'administration.clerk');
+    }
+
+    /** Aufgaben ohne genaue Zahlen und Hinweise: Sie umgingen sonst die Kleinzahlregel (#662, Auflage 1791). */
+    public function test_dashboard_aufgaben_nur_mit_erlaubten_feldern(): void
+    {
+        $this->createClassWithStudents();
+        $this->signIn('school_head');
+        $props = $this->get('/verwaltung/dashboard')->assertOk()->viewData('page')['props'];
+
+        $this->assertNotEmpty($props['tasks']);
+        foreach ($props['tasks'] as $task) {
+            $this->assertEqualsCanonicalizing(['number', 'total', 'key', 'label', 'office', 'state', 'state_label', 'overdue', 'due_soon', 'deadline', 'link', 'current'], array_keys($task));
+            $this->assertContains($task['state'], ['open', 'running']);
+        }
+        $this->assertCount(1, array_filter($props['tasks'], fn (array $task): bool => $task['current']));
+    }
+
+    public function test_dashboard_ohne_aufgaben_nach_abschluss_und_mit_festgehaltenen_zahlen(): void
+    {
+        $this->createClassWithStudents();
+        $this->signIn('school_head');
+        $this->assertTrue(StatisticsArchive::freeze($this->round));
+        // nach der Löschung rechnete der Ablauf nur noch mit zurückgestellten Kindern
+        $this->get('/verwaltung/dashboard')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tasks', null)->where('progress', []));
+
+        $closed = TransitionRound::factory()->create(['school_year_start' => (int) now()->year + 3]);
+        $closed->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->get('/verwaltung/dashboard?einschulung='.$closed->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tasks', null)->where('closed', true));
+    }
+
+    /** Frist zu ZE2 nur mit `placement_decisions.read_sensitive` (Auflage 242), auch «nähert sich» und «überfällig». */
+    public function test_frist_ze2_nur_mit_recht_in_dashboard_und_ablauf(): void
+    {
+        $this->createClassWithStudents();
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/ablauf';
+        foreach ([3 => 'due_soon', -3 => 'overdue'] as $days => $flag) {
+            $this->round->forceFill(['second_talks_from_on' => null, 'submission_due_on' => now()->addDays($days)->toDateString(), 'second_submission_due_on' => now()->addDays($days)->toDateString()])->save();
+            foreach (['secretariat' => false, 'school_head' => true] as $role => $shown) {
+                $this->signIn($role);
+                foreach (['/verwaltung/dashboard' => 'tasks', $url => 'steps'] as $path => $prop) {
+                    $step = collect($this->get($path)->assertOk()->viewData('page')['props'][$prop])->firstWhere('key', 'plan_second_decision');
+                    $this->assertSame('open', $step['state'], "{$role} {$path}");
+                    $this->assertSame($shown, $step['deadline'] !== null, "{$role} {$path}");
+                    $this->assertSame($shown && $flag === 'due_soon', $step['due_soon'], "{$role} {$path}");
+                    $this->assertSame($shown && $flag === 'overdue', $step['overdue'], "{$role} {$path}");
+                }
+            }
+        }
+    }
+
+    /** Fortschritt aus der Ausgabe der Statistik; der Rest ist nie rückrechenbar (Auflagen 1569, 1790). */
+    public function test_fortschritt_ohne_rueckrechenbaren_rest(): void
+    {
+        $this->createClassWithStudents();
+        TransitionStudent::factory()->count(22)->create(['transition_class_id' => $this->class->id]);
+        // auch die zweite Gemeinde über der Schwelle, sonst ist schon das Total verborgen
+        TransitionStudent::factory()->count(5)->create(['transition_class_id' => $this->foreignStudent->transition_class_id]);
+        $students = TransitionStudent::query()->where('transition_round_id', $this->round->id)->get();
+        $total = $students->count();
+        $complete = fn (int $count) => $students->take($count)->each(fn (TransitionStudent $s) => TransitionForm::query()->where('transition_student_id', $s->id)->exists()
+            ? null : TransitionForm::factory()->create(['transition_student_id' => $s->id])->forceFill(['submitted_at' => now()])->save());
+        $this->signIn('secretariat');
+        $progress = fn (): array => $this->get('/verwaltung/dashboard')->assertOk()->viewData('page')['props']['progress'];
+
+        $complete(10);
+        $this->assertSame(['completed'], array_column($progress(), 'key'), 'ohne Zuteilungsentscheide');
+        $statistics = $this->get('/verwaltung/statistik')->viewData('page')['props']['statistics'];
+        $this->assertStringNotContainsString('rest', (string) json_encode($statistics));
+        $this->assertSame($total, $statistics['students_total']);
+        $this->assertSame([10, intdiv(1000, $total)], [$progress()[0]['value'], $progress()[0]['percent']]);
+
+        $complete($total - 2);
+        $this->assertSame(['suppressed' => 'secondary'], $progress()[0]['value'], 'zwei fehlende Kinder bleiben verborgen');
+        $this->assertNull($progress()[0]['percent']);
+    }
+
+    /** Mit verborgenem Total grenzte ein Wert über der Summe der sichtbaren Gemeinden die kleine Gemeinde ein (Auflage 1790). */
+    public function test_fortschritt_grenzt_kleine_gemeinde_nicht_ein(): void
+    {
+        $this->createClassWithStudents();
+        TransitionStudent::factory()->count(22)->create(['transition_class_id' => $this->class->id]);
+        $students = TransitionStudent::query()->where('transition_round_id', $this->round->id)->get()
+            ->sortBy(fn (TransitionStudent $s): int => $s->sending_municipality_id === $this->class->sending_municipality_id ? 0 : 1)->values();
+        $visible = $students->where('sending_municipality_id', $this->class->sending_municipality_id)->count();
+        $this->assertGreaterThan($visible, $students->count());
+        $complete = fn (int $count) => $students->take($count)->each(fn (TransitionStudent $s) => TransitionForm::query()->where('transition_student_id', $s->id)->exists()
+            ? null : TransitionForm::factory()->create(['transition_student_id' => $s->id])->forceFill(['submitted_at' => now()])->save());
+        $this->signIn('secretariat');
+        $completed = fn (): array => $this->get('/verwaltung/dashboard')->assertOk()->viewData('page')['props']['progress'][0];
+
+        $complete(10);
+        $this->assertSame(['suppressed' => 'secondary'], $completed()['total']);
+        $this->assertSame(10, $completed()['value']);
+        $complete($visible + 1);
+        $this->assertSame(['suppressed' => 'secondary'], $completed()['value']);
+    }
+
+    public function test_dashboard_aufgaben_nur_mit_recht_auf_einschulungen(): void
+    {
+        $this->createClassWithStudents();
+        config()->set('access.today.roles.secretariat', ['transition_statistics.read', 'administration.access']);
+        RoleModel::apply();
+        $this->signIn('secretariat');
+        $this->get('/verwaltung/dashboard')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('statistics.tables')->where('tasks', null));
+    }
+
+    public function test_archivierte_schulgemeinde_nur_mit_kindern_in_der_statistik(): void
+    {
+        $this->createClassWithStudents();
+        SendingMunicipality::query()->update(['archived_at' => now()]);
+        $empty = SendingMunicipality::factory()->create(['name' => 'Leerhausen']);
+        $this->signIn('secretariat');
+        $rows = fn (): array => array_column($this->get('/verwaltung/statistik')->assertOk()->viewData('page')['props']['statistics']['tables'][0]['rows'], 'label');
+
+        $with = $rows();
+        $this->assertContains('Leerhausen', $with);
+        $this->assertGreaterThan(1, count($with), 'archiviert, aber mit Kindern');
+        $empty->forceFill(['archived_at' => now()])->save();
+        $this->assertNotContains('Leerhausen', $rows());
+    }
+
+    public function test_ablauf_mahnt_nach_dem_abschluss_nicht_mehr(): void
+    {
+        $this->createClassWithStudents();
+        $this->round->forceFill(['submission_due_on' => now()->subDays(3)->toDateString()])->save();
+        $this->signIn('school_head');
+        $overdue = fn (): int => collect($this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()->viewData('page')['props']['steps'])->where('overdue', true)->count();
+
+        $this->assertGreaterThan(0, $overdue());
+        $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->assertSame(0, $overdue());
     }
 
     private function roundWithNotes(): TransitionRound

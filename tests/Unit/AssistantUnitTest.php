@@ -3,9 +3,11 @@
 namespace Tests\Unit;
 
 use App\Models\TransitionForm;
+use App\Statistics\RoundProgress;
 use App\Transition\Assistant\AssistantStep;
 use App\Transition\Assistant\StepRegistry;
 use App\Transition\Assistant\StepState;
+use App\Transition\Deadline;
 use App\Transition\Form\ReviewState;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -30,7 +32,7 @@ final class AssistantUnitTest extends TestCase
 
     public function test_staende_in_worten(): void
     {
-        $this->assertSame(['offen', 'läuft', 'erledigt', 'folgt'], array_map(fn (StepState $s): string => $s->label(), StepState::cases()));
+        $this->assertSame(['Offen', 'In Bearbeitung', 'Abgeschlossen', 'Folgt'], array_map(fn (StepState $s): string => $s->label(), StepState::cases()));
     }
 
     public function test_pruefstand_wird_berechnet(): void
@@ -52,5 +54,23 @@ final class AssistantUnitTest extends TestCase
         $form->submitted_at = Carbon::parse('2027-03-02 08:00:00');
         $this->assertSame(ReviewState::Unreviewed, ReviewState::of($form));
         $this->assertSame('Rückfrage', ReviewState::Query->label());
+    }
+
+    public function test_frist_naehert_sich_ab_vierzehn_tagen_vorher(): void
+    {
+        $now = Carbon::parse('2027-03-01 23:30');
+        foreach (['2027-02-28' => false, '2027-03-01' => true, '2027-03-15' => true, '2027-03-16' => false] as $date => $soon) {
+            $this->assertSame($soon, Deadline::soon(Carbon::parse($date), $now), $date);
+        }
+    }
+
+    public function test_anteil_erst_ab_zwanzig_kindern_und_nur_mit_sichtbaren_werten(): void
+    {
+        $small = ['suppressed' => 'small'];
+        foreach ([[[15, 19], null], [[15, 20], 75], [[239, 240], 99], [[240, 240], 100], [[$small, 40], null], [[30, $small], null]] as [[$value, $total], $percent]) {
+            $progress = RoundProgress::from(['round_totals' => [['key' => 'completed', 'label' => 'x', 'value' => $value]], 'students_total' => $total]);
+            $this->assertSame([$percent], array_column($progress, 'percent'));
+        }
+        $this->assertSame([], RoundProgress::from(['round_totals' => [], 'students_total' => 40]));
     }
 }

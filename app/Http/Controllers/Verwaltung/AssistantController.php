@@ -31,6 +31,8 @@ class AssistantController extends Controller
                 'status' => $round->status->value,
                 'status_label' => $round->statusLabel(),
             ],
+            'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
+                ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'steps' => $steps,
             'offices' => array_values(array_unique(array_column($steps, 'office'))),
         ]);

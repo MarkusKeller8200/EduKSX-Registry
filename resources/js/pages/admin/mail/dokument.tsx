@@ -7,6 +7,7 @@ import {
     Textarea,
     buttonClasses,
 } from '@eduksx/ui';
+import { useState } from 'react';
 import MailPlaceholders, {
     insertAt,
     textarea,
@@ -22,6 +23,10 @@ import TemplateBlocks, {
 import type { Block } from '@/components/template-preview';
 import TemplateTools from '@/components/template-tools';
 import AdministrationLayout from '@/layouts/administration-layout';
+import { LetterTemplateSheet } from '@/components/letter-template-sheet';
+import type { TemplateLimits } from '@/components/letter-template-sheet';
+import { TemplateVersions } from '@/components/template-versions';
+import type { TemplateVersion } from '@/components/template-versions';
 import { SaveButton } from '@/components/save-button';
 import { afterSave } from '@/lib/after-save';
 
@@ -30,9 +35,15 @@ const BODY_ID = 'dokument-text';
 type Template = {
     key: string;
     label: string;
+    recipients: string;
     usage: string;
+    /** eigene Vorlage der Schule (#640) */
+    own: boolean;
     body: string;
-    default_body: string;
+    /** Kennzeichen des geladenen Texts; meldet, wenn inzwischen jemand anderes gespeichert hat */
+    stamp: string;
+    /** mitgelieferter Text; eigene Vorlagen haben keinen */
+    default_body: string | null;
     customized: boolean;
     max_body: number;
     /** offene Punkte der gespeicherten Fassung */
@@ -48,16 +59,25 @@ type Template = {
  */
 export default function DocumentTemplateEdit({
     template,
+    versions,
+    keep_versions,
+    max,
     placeholders,
     step_up_fresh,
     step_up_url,
 }: {
     template: Template;
+    versions: TemplateVersion[];
+    keep_versions: number;
+    max: TemplateLimits;
     placeholders: Placeholder[];
     step_up_fresh: boolean;
     step_up_url: string;
 }) {
     const form = useForm({ body: template.body });
+    // nur nach dem eigenen Speichern erneuert, nicht beim Neuladen der Angaben
+    const [stamp, setStamp] = useState(template.stamp);
+    const [renaming, setRenaming] = useState(false);
     const url = `/admin/mail/dokumente/${template.key}`;
     const unknown = unknownTokens(form.data.body, placeholders);
     const preview = useTemplatePreview<{ blocks: Block[] }>(`${url}/vorschau`, {
@@ -71,7 +91,9 @@ export default function DocumentTemplateEdit({
                 title={template.label}
                 back={{ href: '/admin/mail/dokumente', label: 'Dokumente' }}
                 badges={
-                    template.customized ? (
+                    template.own ? (
+                        <Badge variant="info">eigene</Badge>
+                    ) : template.customized ? (
                         <Badge variant="info">angepasst</Badge>
                     ) : (
                         <Badge variant="secondary">Vorgabe</Badge>
@@ -91,15 +113,27 @@ export default function DocumentTemplateEdit({
                                 (öffnet in einem neuen Tab)
                             </span>
                         </a>
-                        <Button
-                            variant="outline"
-                            disabled={!step_up_fresh}
-                            onClick={() =>
-                                form.setData('body', template.default_body)
-                            }
-                        >
-                            Vorlage zurücksetzen
-                        </Button>
+                        {template.own ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => setRenaming(true)}
+                            >
+                                Name und Empfänger
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="outline"
+                                disabled={!step_up_fresh}
+                                onClick={() =>
+                                    form.setData(
+                                        'body',
+                                        template.default_body ?? '',
+                                    )
+                                }
+                            >
+                                Vorlage zurücksetzen
+                            </Button>
+                        )}
                         <SaveButton
                             changed={form.isDirty}
                             type="submit"
@@ -151,9 +185,20 @@ export default function DocumentTemplateEdit({
                 id="dokument"
                 onSubmit={(event) => {
                     event.preventDefault();
+                    const saved = afterSave(form);
+                    form.transform((data) => ({ ...data, stamp }));
                     form.put(url, {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: (page) => {
+                            saved(page);
+                            setStamp(
+                                (
+                                    page.props as unknown as {
+                                        template: Template;
+                                    }
+                                ).template.stamp,
+                            );
+                        },
                     });
                 }}
                 className="contents"
@@ -241,6 +286,24 @@ export default function DocumentTemplateEdit({
                     </div>
                 </PageSection>
             </form>
+            <TemplateVersions
+                url={url}
+                versions={versions}
+                keep={keep_versions}
+                changed={form.isDirty}
+                disabled={!step_up_fresh}
+                onRestore={(body) => {
+                    form.setData('body', body);
+                    textarea(BODY_ID)?.focus();
+                }}
+            />
+            {renaming ? (
+                <LetterTemplateSheet
+                    max={max}
+                    edit={template}
+                    onClose={() => setRenaming(false)}
+                />
+            ) : null}
         </AdministrationLayout>
     );
 }

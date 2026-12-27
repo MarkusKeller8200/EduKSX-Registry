@@ -7,12 +7,14 @@ use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Documents\Letters;
 use App\Documents\MunicipalityAgreement;
+use App\Documents\TemplateStore;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\Templates\MailTemplates;
+use App\Models\DocumentTemplateVersion;
+use App\Models\LetterTemplate;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
-use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,11 +26,12 @@ use Inertia\Response;
 /**
  * Administration › Mail - Kommunikation › Dokumente (#585, #579, AD46): Text der Dokumentvorlagen bearbeiten, Vorschau des
  * ungespeicherten Texts und als PDF, beides mit erfundenen Werten. Recht `settings.write`; Ändern mit frischem zweitem Faktor (Route), im Sicherheitsprotokoll nur
- * der Schlüssel (wie Mail-Vorlagen, Auflage 553).
+ * der Schlüssel (wie Mail-Vorlagen, Auflage 553). Dazu eigene Vorlagen anlegen, umbenennen und löschen (#640) und frühere
+ * Fassungen ansehen, übernehmen und löschen (#642).
  */
 class DocumentTemplateController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $documents = [];
         foreach (DocumentTemplateCatalog::all() as $key => $template) {
@@ -39,29 +42,148 @@ class DocumentTemplateController extends Controller
                 'usage' => $template['usage'],
                 'customized' => DocumentTemplates::customized($key),
                 'open' => count(DocumentTemplates::openPoints(DocumentTemplates::text($key))),
+                'own' => false,
+                'letter' => ! $template['signatures'],
+            ];
+        }
+        foreach (LetterTemplate::query()->orderBy('label')->get() as $own) {
+            $documents[] = [
+                'key' => $own->key(),
+                'label' => $own->label,
+                'recipients' => $own->recipients,
+                'usage' => 'Übertritt › Korrespondenzvorlagen',
+                'customized' => false,
+                'open' => $own->openCount(),
+                'own' => true,
+                'letter' => true,
             ];
         }
 
-        return Inertia::render('admin/mail/dokumente', ['documents' => $documents]);
+        return Inertia::render('admin/mail/dokumente', [
+            'documents' => $documents,
+            'max' => ['label' => LetterTemplate::MAX_LABEL, 'recipients' => LetterTemplate::MAX_RECIPIENTS],
+            'create' => $request->boolean('neu'),
+        ]);
     }
 
-    public function edit(Request $request, string $key): Response
+    /** Eigene Vorlage anlegen (#640), leer oder als Kopie eines Briefs; danach geht es in den Vorlagen-Designer. */
+    public function store(Request $request, TemplateStore $store): RedirectResponse
+    {
+        [$label, $recipients] = self::description($request);
+        $source = (string) $request->input('source', '');
+        if ($source !== '' && ! DocumentTemplateCatalog::isLetter($source)) {
+            throw ValidationException::withMessages(['source' => 'Diese Vorlage lässt sich nicht kopieren.']);
+        }
+        $body = $source !== '' ? DocumentTemplates::text($source) : "{ort}, {datum}\n\n# {$label}\n\n[OFFEN: Text der Vorlage schreiben]\n\n{schule}";
+        $template = $store->create($label, $recipients, $body);
+        self::log($template, 'created');
+
+        return redirect()->route('admin.mail.dokument', ['key' => $template->key()])->with('status', 'Vorlage angelegt.');
+    }
+
+    public function describe(Request $request, TemplateStore $store, string $key): RedirectResponse
+    {
+        $template = LetterTemplate::findByKey($key) ?? abort(404);
+        [$label, $recipients] = self::description($request);
+        $changed = $store->describe($template, $label, $recipients);
+        if ($changed) {
+            self::log($template, 'updated');
+        }
+
+        return redirect()->route('admin.mail.dokument', ['key' => $key])->with('status', $changed ? 'Angaben gespeichert.' : 'Keine Änderung.');
+    }
+
+    /** Nur eigene Vorlagen; die mitgelieferten gibt es hier nicht (404). */
+    public function destroy(TemplateStore $store, string $key): RedirectResponse
+    {
+        $template = LetterTemplate::findByKey($key) ?? abort(404);
+        $store->delete($template);
+        self::log($template, 'deleted');
+
+        return redirect()->route('admin.mail.dokumente')->with('status', 'Vorlage gelöscht.');
+    }
+
+    /** Text einer früheren Fassung und ihre Vorschau mit erfundenen Werten (#642). */
+    public function version(string $key, string $version): JsonResponse
+    {
+        $template = DocumentTemplateCatalog::get($key) ?? abort(404);
+        $body = self::findVersion($key, $version)->body;
+
+        return response()->json(['body' => $body, 'blocks' => DocumentTemplates::blocks($body, DocumentTemplates::exampleValues($key), $template['signatures'])])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Frühere Fassung löschen, z. B. wenn versehentlich ein Name darin steht. Die geltende bleibt. */
+    public function destroyVersion(TemplateStore $store, string $key, string $version): RedirectResponse
+    {
+        $entry = self::findVersion($key, $version);
+        if ($entry->is($store->versions($key)->first())) {
+            throw ValidationException::withMessages(['version' => 'Die geltende Fassung lässt sich nicht löschen.']);
+        }
+        $entry->delete();
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['document.template.version'], 'template' => $key, 'change' => 'deleted']);
+
+        return redirect()->route('admin.mail.dokument', ['key' => $key])->with('status', 'Fassung gelöscht.');
+    }
+
+    private static function findVersion(string $key, string $version): DocumentTemplateVersion
+    {
+        return DocumentTemplateVersion::query()->where('template_key', $key)->find($version) ?? abort(404);
+    }
+
+    /** @return array{0: string, 1: string} Bezeichnung und Empfänger */
+    private static function description(Request $request): array
+    {
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:'.LetterTemplate::MAX_LABEL, 'not_regex:/[{}\[\]\r\n]/'],
+            'recipients' => ['nullable', 'string', 'max:'.LetterTemplate::MAX_RECIPIENTS, 'not_regex:/[\r\n]/'],
+        ], [
+            'label.required' => 'Der Name fehlt.', 'label.max' => 'Höchstens :max Zeichen.', 'label.not_regex' => 'Ohne Klammern und Zeilenumbruch.',
+            'recipients.max' => 'Höchstens :max Zeichen.', 'recipients.not_regex' => 'Ohne Zeilenumbruch.',
+        ]);
+
+        return [trim($data['label']), trim((string) ($data['recipients'] ?? ''))];
+    }
+
+    /** Nachweis ohne Text und Bezeichnung (Auflage 1753). */
+    private static function log(LetterTemplate $template, string $change): void
+    {
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['document.template.own'], 'template' => $template->key(), 'change' => $change]);
+        MailSettingsChangedMail::notify();
+    }
+
+    public function edit(Request $request, TemplateStore $store, string $key): Response
     {
         $template = DocumentTemplateCatalog::get($key) ?? abort(404);
         $letter = ! $template['signatures'];
+        $own = LetterTemplate::findByKey($key) !== null;
+        $body = DocumentTemplates::text($key);
+        $versions = $store->versions($key);
 
         return Inertia::render('admin/mail/dokument', [
             'template' => [
                 'key' => $key,
                 'label' => $template['label'],
                 'usage' => $template['usage'],
-                'body' => DocumentTemplates::text($key),
-                'default_body' => $template['body'],
+                'recipients' => $template['recipients'],
+                'own' => $own,
+                'body' => $body,
+                'stamp' => TemplateStore::stamp($body),
+                // eine eigene Vorlage hat kein mitgeliefertes Original
+                'default_body' => $own ? null : $template['body'],
                 'customized' => DocumentTemplates::customized($key),
                 'max_body' => DocumentTemplates::MAX_BODY,
-                'open' => DocumentTemplates::openPoints(DocumentTemplates::text($key)),
+                'open' => DocumentTemplates::openPoints($body),
                 'letter' => $letter,
             ],
+            // ohne Person (Auflage 1756); die erste ist die geltende, wenn seither niemand am Weg vorbei gespeichert hat
+            'versions' => array_values($versions->map(fn (DocumentTemplateVersion $version, int $index): array => [
+                'id' => $version->id,
+                'saved_at' => $version->created_at->toIso8601String(),
+                'current' => $index === 0 && $version->body === $body,
+            ])->all()),
+            'keep_versions' => TemplateStore::KEEP_VERSIONS,
+            'max' => ['label' => LetterTemplate::MAX_LABEL, 'recipients' => LetterTemplate::MAX_RECIPIENTS],
             'placeholders' => array_map(function (string $name) use ($letter): array {
                 [$label, $example] = DocumentTemplateCatalog::describe($name, $letter);
 
@@ -76,7 +198,7 @@ class DocumentTemplateController extends Controller
         ]);
     }
 
-    public function update(Request $request, Settings $settings, string $key): RedirectResponse
+    public function update(Request $request, TemplateStore $store, string $key): RedirectResponse
     {
         $template = DocumentTemplateCatalog::get($key) ?? abort(404);
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
@@ -94,13 +216,17 @@ class DocumentTemplateController extends Controller
         if ($error !== null) {
             throw ValidationException::withMessages(['body' => $error]);
         }
-        $changed = $settings->set([DocumentTemplates::key($key) => $body], (string) $request->user()?->getAuthIdentifier());
-        if ($changed !== []) {
-            SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'document_template_changed' => true]);
+        $stamp = $request->input('stamp');
+        $changed = $store->save($key, $body, is_string($stamp) ? $stamp : null, (string) $request->user()?->getAuthIdentifier());
+        $own = LetterTemplate::findByKey($key);
+        if ($changed && $own !== null) {
+            self::log($own, 'updated');
+        } elseif ($changed) {
+            SecurityLog::record('settings.updated', Organization::id(), ['keys' => [DocumentTemplates::key($key)], 'document_template_changed' => true]);
             MailSettingsChangedMail::notify();
         }
 
-        return redirect()->route('admin.mail.dokument', ['key' => $key])->with('status', $changed === [] ? 'Keine Änderung.' : 'Vorlage gespeichert.');
+        return redirect()->route('admin.mail.dokument', ['key' => $key])->with('status', $changed ? 'Vorlage gespeichert.' : 'Keine Änderung.');
     }
 
     /**

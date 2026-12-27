@@ -1,7 +1,6 @@
 <?php
 
 use App\Demo\DemoMode;
-use App\Documents\DocumentTemplateCatalog;
 use App\Documents\Letters;
 use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
@@ -10,6 +9,7 @@ use App\Http\Controllers\Admin\DocumentTemplateController;
 use App\Http\Controllers\Admin\EnvironmentController;
 use App\Http\Controllers\Admin\IdentHandoverController;
 use App\Http\Controllers\Admin\IdentLinkController;
+use App\Http\Controllers\Admin\LetterheadController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -370,9 +370,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Übertritt › Korrespondenzvorlagen (#579, #638, #639): Vorinformationen und Terminplan als Word oder PDF; keine Angaben zu Kindern
         Route::middleware('can:transition_rounds.write')->group(function (): void {
             Route::get('/briefe', [LetterController::class, 'index'])->name('briefe');
-            Route::get('/briefe/{key}', [LetterController::class, 'show'])->whereIn('key', array_keys(DocumentTemplateCatalog::LETTERS))->name('briefe.show');
+            Route::get('/briefe/{key}', [LetterController::class, 'show'])->where('key', '[a-z0-9-]+')->name('briefe.show');
             Route::get('/einschulungen/{round}/briefe/{key}.{format}', [LetterController::class, 'download'])->whereUuid('round')
-                ->whereIn('key', array_keys(DocumentTemplateCatalog::LETTERS))->whereIn('format', array_keys(Letters::FORMATS))
+                ->where('key', '[a-z0-9-]+')->whereIn('format', array_keys(Letters::FORMATS))
                 ->middleware('throttle:60,1')->name('briefe.download');
         });
 
@@ -887,6 +887,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/vorlagen/{key}/{variant}/vorschau', [MailCommunicationController::class, 'draftTemplate'])
                     ->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z0-9_-]+'])->middleware('throttle:240,1')->name('vorlage.entwurf');
                 Route::get('/dokumente', [DocumentTemplateController::class, 'index'])->name('dokumente');
+                // Briefpapier (#641) und frühere Fassungen (#642)
+                Route::get('/dokumente/briefpapier', [LetterheadController::class, 'edit'])->name('briefpapier');
+                Route::get('/dokumente/briefpapier/muster.pdf', [LetterheadController::class, 'sample'])->name('briefpapier.muster');
+                Route::get('/dokumente/{key}/fassungen/{version}', [DocumentTemplateController::class, 'version'])->where('key', '[a-z0-9-]+')->whereUuid('version')->name('dokument.fassung');
                 Route::get('/dokumente/{key}', [DocumentTemplateController::class, 'edit'])->where('key', '[a-z0-9-]+')->name('dokument');
                 Route::get('/dokumente/{key}/vorschau.pdf', [DocumentTemplateController::class, 'preview'])->where('key', '[a-z0-9-]+')->name('dokument.vorschau');
                 // ungespeicherter Text als Blöcke (#579): liest nur, darum ohne zweiten Faktor
@@ -895,6 +899,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::middleware(['two-factor.fresh', 'throttle:30,1,mail-change'])->group(function (): void {
                     Route::put('/absender', [MailCommunicationController::class, 'updateSender'])->name('absender.update');
                     Route::put('/versand', [MailCommunicationController::class, 'updateRoutes'])->name('versand.update');
+                    Route::put('/dokumente/briefpapier', [LetterheadController::class, 'update'])->name('briefpapier.update');
+                    Route::post('/dokumente', [DocumentTemplateController::class, 'store'])->name('dokument.store');
+                    Route::put('/dokumente/{key}/angaben', [DocumentTemplateController::class, 'describe'])->where('key', '[a-z0-9-]+')->name('dokument.angaben');
+                    Route::delete('/dokumente/{key}', [DocumentTemplateController::class, 'destroy'])->where('key', '[a-z0-9-]+')->name('dokument.destroy');
+                    Route::delete('/dokumente/{key}/fassungen/{version}', [DocumentTemplateController::class, 'destroyVersion'])->where('key', '[a-z0-9-]+')->whereUuid('version')->name('dokument.fassung.destroy');
                     Route::put('/dokumente/{key}', [DocumentTemplateController::class, 'update'])->where('key', '[a-z0-9-]+')->name('dokument.update');
                 });
                 // Texte ohne Wirkung auf Konten und Empfänger (#590)

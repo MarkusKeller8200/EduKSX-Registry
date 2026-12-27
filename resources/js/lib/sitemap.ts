@@ -315,6 +315,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Dokumente › Vorlage',
         },
+        {
+            path: '/admin/mail/dokumente/briefpapier',
+            label: 'Briefpapier',
+            reach: 'link',
+            via: 'Dokumente › Briefpapier',
+        },
     ],
     // Schulverwaltung Primar: feste Menüadressen /primar/aktuell/… leiten auf den Lieferauftrag mit der nächsten Frist
     'primar-kinder': [

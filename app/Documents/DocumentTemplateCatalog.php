@@ -3,6 +3,7 @@
 namespace App\Documents;
 
 use App\Mail\Templates\MailTemplateCatalog;
+use App\Models\LetterTemplate;
 
 /**
  * Katalog der Dokumentvorlagen (#585, AD46): Briefe und Vereinbarungen, die Registry als PDF erzeugt. Text als Vorgabe
@@ -10,7 +11,8 @@ use App\Mail\Templates\MailTemplateCatalog;
  * Bearbeiten lassen sie sich im Vorlagen-Designer (#579).
  *
  * Platzhalter wie in `MailTemplateCatalog`; die der Vereinbarung stehen in PLACEHOLDERS, die der Briefe (#579) in
- * `LetterPlaceholders`. Auszeichnung: siehe `DocumentMarkup`. Vorgabetexte liegen in `resources/documents/`.
+ * `LetterPlaceholders`. Eigene Vorlagen der Schule (#640) liegen in `LetterTemplate` und gelten wie Briefe; `all()` nennt
+ * nur die mitgelieferten. Auszeichnung: siehe `DocumentMarkup`. Vorgabetexte liegen in `resources/documents/`.
  *
  * @phpstan-type Template array{label: string, recipients: string, usage: string, file: string, signatures: bool, placeholders: list<string>, body: string}
  */
@@ -56,15 +58,7 @@ final class DocumentTemplateCatalog
         $text = fn (string $key): string => trim((string) file_get_contents(resource_path("documents/{$key}.txt")));
         $letters = [];
         foreach (self::LETTERS as $key => [$label, $recipients, $file]) {
-            $letters[$key] = [
-                'label' => $label,
-                'recipients' => $recipients,
-                'usage' => 'Übertritt › Korrespondenzvorlagen: je Einschulung als Word oder PDF herunterladen und selbst versenden.',
-                'file' => $file,
-                'signatures' => false,
-                'placeholders' => array_keys(LetterPlaceholders::catalog()),
-                'body' => $text($key),
-            ];
+            $letters[$key] = self::letter($label, $recipients, $file, $text($key));
         }
 
         return [
@@ -83,7 +77,29 @@ final class DocumentTemplateCatalog
     /** @return Template|null */
     public static function get(string $key): ?array
     {
-        return self::all()[$key] ?? null;
+        $own = LetterTemplate::findByKey($key);
+
+        return $own !== null ? self::letter($own->label, $own->recipients, $own->fileName(), $own->body) : (self::all()[$key] ?? null);
+    }
+
+    /** @return Template */
+    private static function letter(string $label, string $recipients, string $file, string $body): array
+    {
+        return [
+            'label' => $label,
+            'recipients' => $recipients,
+            'usage' => 'Übertritt › Korrespondenzvorlagen: je Einschulung als Word oder PDF herunterladen und selbst versenden.',
+            'file' => $file,
+            'signatures' => false,
+            'placeholders' => array_keys(LetterPlaceholders::catalog()),
+            'body' => $body,
+        ];
+    }
+
+    /** Gilt die Vorlage für eine Einschulung, mitgeliefert oder eigen (nicht die Vereinbarung)? */
+    public static function isLetter(string $key): bool
+    {
+        return (self::get($key)['signatures'] ?? true) === false;
     }
 
     /**

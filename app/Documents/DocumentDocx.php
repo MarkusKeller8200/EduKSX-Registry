@@ -24,9 +24,13 @@ final class DocumentDocx
 
     private const RED = 'B41E14';
 
-    /** Satzbreite in Twips (160 mm) und linke Spalte einer zweispaltigen Zeile (48 mm). */
-    private const WIDTH = 9071;
+    /** Twips je mm. */
+    private const MM = 56.693;
 
+    /** Satzbreite in Twips, aus den Rändern des Briefpapiers (#641). */
+    private int $width = 9071;
+
+    /** Linke Spalte einer zweispaltigen Zeile (48 mm). */
     private const COLUMN = 2721;
 
     /**
@@ -35,6 +39,8 @@ final class DocumentDocx
      */
     public function render(array $blocks, array $meta): string
     {
+        $paper = $meta['paper'] ?? Letterhead::plain();
+        $this->width = (int) round((210 - $paper['left'] - $paper['right']) * self::MM);
         $logo = $meta['logo'] ?? null;
         $image = $logo === null ? '' : ($logo['mime'] === 'image/png' ? 'logo.png' : 'logo.jpeg');
         $zip = new MemoryZip;
@@ -66,18 +72,20 @@ final class DocumentDocx
      */
     private function document(array $blocks, array $meta): string
     {
+        $paper = $meta['paper'] ?? Letterhead::plain();
+        $margins = implode(' ', array_map(fn (string $side): string => 'w:'.$side.'="'.(int) round($paper[$side] * self::MM).'"', ['top', 'right', 'bottom', 'left']));
         $body = '';
         $rows = '';
         foreach ($blocks as $block) {
             if ($block['type'] === DocumentMarkup::ROW) {
                 $rows .= '<w:tr><w:trPr><w:cantSplit/></w:trPr>'
                     .$this->cell(self::COLUMN, $this->paragraph($block['runs'], 'Tabellentext'))
-                    .$this->cell(self::WIDTH - self::COLUMN, $this->paragraph($block['right'] ?? [], 'Tabellentext')).'</w:tr>';
+                    .$this->cell($this->width - self::COLUMN, $this->paragraph($block['right'] ?? [], 'Tabellentext')).'</w:tr>';
 
                 continue;
             }
             if ($rows !== '') {
-                $body .= $this->table([self::COLUMN, self::WIDTH - self::COLUMN], $rows);
+                $body .= $this->table([self::COLUMN, $this->width - self::COLUMN], $rows);
                 $rows = '';
             }
             $body .= match ($block['type']) {
@@ -90,13 +98,13 @@ final class DocumentDocx
             };
         }
         if ($rows !== '') {
-            $body .= $this->table([self::COLUMN, self::WIDTH - self::COLUMN], $rows).'<w:p/>';
+            $body .= $this->table([self::COLUMN, $this->width - self::COLUMN], $rows).'<w:p/>';
         }
 
         return $this->xml('<w:document '.self::NAMESPACES.'><w:body>'.$body
             .'<w:sectPr><w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId4"/>'
             .'<w:pgSz w:w="11906" w:h="16838"/>'
-            .'<w:pgMar w:top="1814" w:right="1417" w:bottom="1417" w:left="1417" w:header="567" w:footer="567" w:gutter="0"/>'
+            .'<w:pgMar '.$margins.' w:header="567" w:footer="567" w:gutter="0"/>'
             .'</w:sectPr></w:body></w:document>');
     }
 
@@ -155,7 +163,7 @@ final class DocumentDocx
      */
     private function signatures(array $parties): string
     {
-        $width = intdiv(self::WIDTH, max(1, count($parties)));
+        $width = intdiv($this->width, max(1, count($parties)));
         $cells = '';
         foreach ($parties as $party) {
             $content = '<w:p><w:pPr><w:keepNext/></w:pPr>'.$this->run($party['name'], true).'</w:p>';
@@ -171,13 +179,15 @@ final class DocumentDocx
     /** @param  Meta  $meta */
     private function header(array $meta): string
     {
+        $sender = ($meta['paper'] ?? Letterhead::plain())['sender'];
         $logo = $meta['logo'] ?? null;
         $content = $logo === null ? $this->run($meta['sender']) : $this->image($logo);
         if ($meta['draft']) {
             $content .= '<w:r><w:tab/></w:r>'.$this->run('ENTWURF', true, self::RED);
         }
 
-        return $this->xml('<w:hdr '.self::NAMESPACES.'><w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr>'.$content.'</w:p></w:hdr>');
+        return $this->xml('<w:hdr '.self::NAMESPACES.'><w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr>'.$content.'</w:p>'
+            .($sender !== '' ? '<w:p><w:pPr><w:pStyle w:val="Absender"/></w:pPr>'.$this->run($sender).'</w:p>' : '').'</w:hdr>');
     }
 
     /** @param  array{bytes: string, mime: string, width: int, height: int}  $logo */
@@ -200,7 +210,9 @@ final class DocumentDocx
     {
         $field = fn (string $name): string => '<w:fldSimple w:instr=" '.$name.' "><w:r><w:t>1</w:t></w:r></w:fldSimple>';
 
-        return $this->xml('<w:ftr '.self::NAMESPACES.'><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
+        $lines = implode('', array_map(fn (string $line): string => '<w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'.$this->run($line).'</w:p>', ($meta['paper'] ?? Letterhead::plain())['footer']));
+
+        return $this->xml('<w:ftr '.self::NAMESPACES.'>'.$lines.'<w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
             .$this->run($meta['footer']).'<w:r><w:tab/></w:r>'.$this->run('Seite ').$field('PAGE').$this->run(' von ').$field('NUMPAGES')
             .'</w:p></w:ftr>');
     }
@@ -211,7 +223,7 @@ final class DocumentDocx
             .'<w:name w:val="'.$name.'"/><w:basedOn w:val="Normal"/>'.$extra.'<w:qFormat/>'
             .($paragraph !== '' ? '<w:pPr>'.$paragraph.'</w:pPr>' : '').($run !== '' ? '<w:rPr>'.$run.'</w:rPr>' : '').'</w:style>';
         $next = '<w:next w:val="Normal"/>';
-        $right = '<w:tabs><w:tab w:val="right" w:pos="'.self::WIDTH.'"/></w:tabs><w:spacing w:after="0"/>';
+        $right = '<w:tabs><w:tab w:val="right" w:pos="'.$this->width.'"/></w:tabs><w:spacing w:after="0"/>';
         $grey = '<w:color w:val="5A5A5A"/>';
 
         return $this->xml('<w:styles '.self::NAMESPACES.'><w:docDefaults><w:rPrDefault><w:rPr>'
@@ -224,6 +236,7 @@ final class DocumentDocx
             .$style('Tabellentext', 'Tabellentext', '<w:spacing w:after="80"/>')
             .$style('Unterschrift', 'Unterschriftenzeile', '<w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="000000"/><w:between w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr><w:spacing w:before="800" w:after="0"/><w:ind w:right="340"/>', '<w:sz w:val="17"/><w:szCs w:val="17"/>')
             .$style('Header', 'header', '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="B4B4B4"/></w:pBdr>'.$right, $grey)
+            .$style('Absender', 'Absenderzeile', '<w:spacing w:before="40" w:after="0"/>', $grey.'<w:sz w:val="16"/><w:szCs w:val="16"/>')
             .$style('Footer', 'footer', $right, $grey.'<w:sz w:val="16"/><w:szCs w:val="16"/>')
             .'</w:styles>');
     }

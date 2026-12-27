@@ -125,6 +125,7 @@ final class MunicipalityAgreement
             'draft' => $draft,
             'parties' => [['name' => $values['schule']], ['name' => $values['gemeinde']]],
             'logo' => $example ? null : DocumentLogo::current(),
+            'paper' => Letterhead::current($example ? $values : null),
         ];
 
         return $format === 'docx' ? $this->docx->render($blocks, $meta) : $this->pdf->render($blocks, $meta);

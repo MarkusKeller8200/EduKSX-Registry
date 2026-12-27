@@ -527,18 +527,19 @@ final class ParentAccessService
     }
 
     /**
-     * Gültigkeit des Links: bis Gesprächstermin + 7 Tage, höchstens 30 Tage, mindestens 1 Tag (F1).
+     * Gültigkeit des Links: bis Gesprächstermin + 7 Tage, mindestens bis zur Frist der Unterschriften laut Terminplan
+     * (Schlusstest: sonst endet der Zugang vor Gespräch und Unterschrift), höchstens 90 Tage, mindestens 1 Tag. Ohne Termin
+     * und ohne Frist 30 Tage (F1).
      */
     public static function linkExpiry(TransitionStudent $student): Carbon
     {
-        $max = now()->addDays((int) config('registry.parents.link_max_days', 30));
-        $appointment = $student->conversationAppointment?->scheduled_at;
-        if ($appointment === null) {
-            return $max;
-        }
-        $until = $appointment->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7));
+        $dates = array_filter([
+            $student->conversationAppointment?->scheduled_at->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7)),
+            $student->round->signatures_due_on?->copy()->endOfDay(),
+        ]);
+        $until = $dates === [] ? now()->addDays((int) config('registry.parents.link_days_without_date', 30)) : max($dates);
 
-        return Carbon::instance($until->min($max)->max(now()->addDay()));
+        return Carbon::instance($until)->min(now()->addDays((int) config('registry.parents.link_max_days', 90)))->max(now()->addDay());
     }
 
     /**

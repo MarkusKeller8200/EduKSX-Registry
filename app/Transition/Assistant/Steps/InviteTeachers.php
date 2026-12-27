@@ -40,7 +40,7 @@ final class InviteTeachers extends BaseStep
     {
         $classes = $snapshot->classes();
 
-        return $classes['invited'].' von '.$classes['total'].' Klassen mit gültigem Link';
+        return $classes['invited'].' von '.$classes['total'].' Klassen eingeladen';
     }
 
     public function link(RoundSnapshot $snapshot): ?array

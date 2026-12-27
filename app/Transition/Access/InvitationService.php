@@ -261,10 +261,10 @@ final class InvitationService
         SecurityLog::record('invitation.unlocked', Organization::id(), ['access_link_id' => $link->id]);
     }
 
-    /** Ablauf: Gültigkeit der Einschulung (Ende des Tages), höchstens 90 Tage ab heute. */
+    /** Ablauf: Gültigkeit der Einschulung (Ende des Tages), höchstens 150 Tage ab heute. */
     public function expiry(Carbon $validUntil): Carbon
     {
-        $max = now()->addDays((int) config('registry.access.link_max_days', 90));
+        $max = now()->addDays((int) config('registry.access.link_max_days', 150));
         $end = $validUntil->copy()->endOfDay();
 
         return $end->lessThan($max) ? $end : $max;

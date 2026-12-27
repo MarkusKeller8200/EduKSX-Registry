@@ -265,7 +265,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::get('/anmelden/ziel', fn (Request $request) => redirect(HomeRoute::for($request->user())))->name('login.target');
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
-    Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1,step-up')->name('step-up.verify');
     // Bestätigung im Fenster über der Seite (#584): Stand abfragen (204 frisch, sonst 423), mit EduKSX-Ident in neuem Tab
     Route::get('/bestaetigen/stand', fn () => response()->noContent())->middleware('two-factor.fresh')->name('step-up.status');
     Route::get('/bestaetigen/neuer-tab', [StepUpController::class, 'tab'])->name('step-up.tab');
@@ -849,7 +849,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 
         // Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85)
         Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
-        Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+        Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1,step-up')->name('step-up.verify');
 
         // Benutzer (#43, KONZEPT-ADMIN AD6–AD9): Regeln in App\Access\AccountAdministration und RoleRequests
         Route::middleware('can:users.manage')->prefix('benutzer')->name('benutzer.')->group(function (): void {

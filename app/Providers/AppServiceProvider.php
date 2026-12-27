@@ -208,12 +208,13 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(1000)->by('paper-scan-store-day:'.self::limiterKey($request)),
         ]);
 
-        // Elternzugang (#224, F1): Link übernehmen, Code prüfen und Adresse bestätigen je IP 10 je Minute und 100 je Tag,
-        // für die ganze Instanz 600 je Stunde (Obergrenze gegen verteiltes Raten)
+        // Elternzugang (#224, F1): Link übernehmen, Code prüfen und Adresse bestätigen je IP 60 je Minute und 1000 je Tag,
+        // für die ganze Instanz 1500 je Stunde. Am Elternabend melden sich viele Eltern aus demselben Schulnetz an
+        // (Schlusstest); gegen Raten schützen der geheime Link und die Sperre nach 10 Fehlversuchen je Zugang
         RateLimiter::for('parent-access', fn (Request $request): array => [
-            Limit::perMinute(10)->by('parent-access:'.$request->ip()),
-            Limit::perDay(100)->by('parent-access-day:'.$request->ip()),
-            Limit::perHour(600)->by('parent-access-all'),
+            Limit::perMinute(60)->by('parent-access:'.$request->ip()),
+            Limit::perDay(1000)->by('parent-access-day:'.$request->ip()),
+            Limit::perHour(1500)->by('parent-access-all'),
         ]);
 
         // Rechte (#322): heutige Rollen aus users.role oder Zuweisungen des Core, je nach REGISTRY_ACCESS_CORE

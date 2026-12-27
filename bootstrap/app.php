@@ -1,6 +1,7 @@
 <?php
 
 use App\Demo\DemoMode;
+use App\Http\Errors\DeniedPage;
 use App\Http\Errors\NotFoundPage;
 use App\Http\Middleware\EmergencyAccountOnly;
 use App\Http\Middleware\EnsureDemoMode;
@@ -14,6 +15,7 @@ use App\Http\Middleware\RenewCalendarSubscription;
 use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
+use App\Http\Middleware\ThrottleActions;
 use App\Http\Middleware\UseDemoSandbox;
 use App\Support\DatabaseErrors;
 use EduKSX\Core\Http\Middleware\ResolveIdentClaims;
@@ -26,6 +28,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -79,6 +82,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'test-mode' => EnsureTestMode::class,
             'demo' => EnsureDemoMode::class,
             'no-demo' => EnsureNotDemo::class,
+            // Grenze je Aktion statt für alle Aktionen einer Person zusammen
+            'throttle' => ThrottleActions::class,
         ]);
         // Demo-Modus (#162): ohne eigenes Konto führt der Weg über den Einstieg der Demo
         $middleware->redirectGuestsTo(fn (): string => DemoMode::enabled() ? '/demo' : '/anmelden');
@@ -97,5 +102,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->report(DatabaseErrors::report(...));   // nie die Werte aus der Abfrage (#441)
 
         // Falsche Adresse (#308): freundliche Seite mit Weiterleitung zur Startseite statt der nackten 404-Seite
-        $exceptions->respond(NotFoundPage::respond(...));
+        // dazu «Keine Berechtigung» und «Zu viele Anfragen» auf Deutsch
+        $exceptions->respond(fn (Response $response, Throwable $e, Request $request): Response => DeniedPage::respond(NotFoundPage::respond($response, $e, $request), $e, $request));
     })->create();

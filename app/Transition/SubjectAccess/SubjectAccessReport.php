@@ -594,6 +594,7 @@ final class SubjectAccessReport
                 'Grund des Wiederöffnens' => $f->reopen_reason_category !== null ? ReopenReason::tryFrom($f->reopen_reason_category)?->label() : null,
                 'Begründung des Wiederöffnens' => $this->free($f->reopen_reason),
                 'Geprüft durch die Verwaltung am' => self::date($f->reviewed_at),
+                'Anlass der erneuten Prüfung' => $f->review_cause?->label(),
                 'Formular auf Papier unterschrieben (bestätigt am)' => self::date($f->form_paper_confirmed_at),
             ])]);
         });

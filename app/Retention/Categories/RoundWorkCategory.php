@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * Arbeitsstände der Einschulung, C + 30 Tage (Story 22-6, Auflagen 247, 268): Planung des zweiten Gesprächs, Termine
- * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
+ * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by, review_cause) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
  * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Hinweise je Termin (transition_rounds.schedule_notes, Auflage
  * 1570) je Einschulung. Verantwortliche und bestätigende Personen samt Funktion und Telefon (#571, Auflage 1577) je
  * Einschulung, ebenso die vorgesehenen Klassenlehrpersonen der Sek-Klassen (#705, Auflage 1923). Gezählt: Kinder,
@@ -85,7 +85,7 @@ final class RoundWorkCategory extends StudentCategory
             ->orWhereIn('id', DB::table('second_talk_plans')->select('transition_student_id'))
             ->orWhereIn('id', DB::table('conversation_appointments')->select('transition_student_id'))
             ->orWhereIn('id', DB::table('transition_forms')->select('transition_student_id')
-                ->where(fn ($f) => $f->whereNotNull('reviewed_at')->orWhereNotNull('reviewed_by_id'))));
+                ->where(fn ($f) => $f->whereNotNull('reviewed_at')->orWhereNotNull('reviewed_by_id')->orWhereNotNull('review_cause'))));
     }
 
     protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string
@@ -98,6 +98,6 @@ final class RoundWorkCategory extends StudentCategory
         SecondTalkPlan::query()->where('transition_student_id', $student->id)->get()->each->delete();
         ConversationAppointment::query()->where('transition_student_id', $student->id)->get()->each->delete();
         TransitionForm::query()->where('transition_student_id', $student->id)->get()
-            ->each(fn (TransitionForm $form) => $form->forceFill(['reviewed_at' => null, 'reviewed_by_id' => null])->save());
+            ->each(fn (TransitionForm $form) => $form->forceFill(['reviewed_at' => null, 'reviewed_by_id' => null, 'review_cause' => null])->save());
     }
 }

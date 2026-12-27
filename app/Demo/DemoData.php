@@ -22,10 +22,12 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\ClassStatus;
+use App\Transition\Form\ReviewCause;
 use App\Transition\ParentConsent;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\ReopenReason;
 use App\Transition\RoundStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +114,8 @@ final class DemoData
 
     /** @var array<string, int> vergebene Namen, damit keine Doppel entstehen */
     private array $used = [];
+
+    private int $reviewed = 0;
 
     private function __construct(?int $seed)
     {
@@ -395,6 +399,8 @@ final class DemoData
             $final = $decided ? $division : null;
         }
 
+        $this->review($form, ! $assign && $stage === 'ze1');
+
         // Klasseneinteilung für Kinder mit feststehender Abteilung in abgeschlossenen Klassen
         if ($assign && $final !== null && $this->random->getInt(0, 4) > 0) {
             $candidates = array_values(array_filter($secondary, fn (SecondaryClass $c): bool => $c->division === $final));
@@ -409,6 +415,28 @@ final class DemoData
                 'assigned_at' => $this->dateTime(-1),
             ])->save();
         }
+    }
+
+    /**
+     * Prüfstand der Schulverwaltung (#691), der Reihe nach verteilt. Eine Rückfrage nur in einer Klasse in Arbeit, weil sie
+     * das Formular und mit ihm die Klasse wieder öffnet.
+     */
+    private function review(TransitionForm $form, bool $query): void
+    {
+        $turn = ++$this->reviewed % 7;
+        if ($query && $turn % 2 === 1) {
+            $form->forceFill(['submitted_at' => null, 'reopened_at' => $this->dateTime(-1), 'reopen_reason_category' => ReopenReason::Supplement->value, 'review_cause' => ReviewCause::Query])->save();
+            PlacementDecision::query()->where('transition_student_id', $form->transition_student_id)->get()
+                ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null])->save());
+
+            return;
+        }
+        $form->forceFill(match ($turn) {
+            1, 4 => ['reviewed_at' => $this->dateTime(-1)],
+            2 => ['reopened_at' => $this->dateTime(-1), 'reopen_reason_category' => ReopenReason::Supplement->value, 'review_cause' => ReviewCause::Query],
+            6 => ['review_cause' => ReviewCause::Change],
+            default => [],
+        })->save();
     }
 
     private function decision(TransitionStudent $student, int $stage, string $division, ?ParentConsent $consent, ?string $held, bool $submitted): void

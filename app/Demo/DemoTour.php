@@ -125,7 +125,8 @@ final class DemoTour
             'path' => '/verwaltung/zuteilung/ze1',
             'text' => 'Die Sekundarschule sieht, welche Formulare eingegangen und unterschrieben sind, prüft sie und stellt bei Bedarf eine Rückfrage an die Klassenlehrperson.',
             'try' => [
-                'Filtern Sie nach «nicht geprüft» und markieren Sie ein Formular als geprüft.',
+                'Klicken Sie auf «Ungeprüft» und öffnen Sie ein Kind mit «Prüfen».',
+                'Mit «Geprüft und nächstes Formular» folgt gleich das nächste Kind.',
             ],
             'examples' => 'submitted',
         ],

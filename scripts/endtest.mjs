@@ -542,8 +542,6 @@ const WIDE_VIEWPORT = { width: 1920, height: 1000 };
 const NORMAL_VIEWPORT = { width: 1280, height: 900 };
 /** Toleranz beim Vergleich von Lagen in Pixeln */
 const PX = 2;
-/** «Mobil» nach @eduksx/ui (24rem) */
-const MOBILE_PX = 384;
 let layoutChecks = 0;
 const VIEW_KEYS = [
     'eduksx:ansicht',
@@ -617,7 +615,7 @@ async function expectFooterAligned(main) {
     );
 }
 
-/** Info-Seite (#303): «Breit» breiter als «Darstellungsoptimiert», «Voll» wie «Breit», «Mobil» schmal */
+/** Info-Seite (#303): «Breit» breiter als «Darstellungsoptimiert», «Voll» wie «Breit»; ein älteres «Mobil» gilt als «Darstellungsoptimiert» (#550) */
 async function checkInfoWidths(path) {
     where = `Seitenbreite ${path}`;
     const optimized = await measure(path, 'optimized');
@@ -633,14 +631,15 @@ async function checkInfoWidths(path) {
         `«Voll» (${px(full.width)}) nicht gleich breit wie «Breit» (${px(wide.width)})`,
     );
     expectLayout(
-        mobile.width <= MOBILE_PX + PX,
-        `«Mobil» ${px(mobile.width)} statt höchstens ${MOBILE_PX} px`,
+        near(mobile.width, optimized.width),
+        `Gespeichertes «Mobil» (${px(mobile.width)}) nicht gleich breit wie «Darstellungsoptimiert» (${px(optimized.width)})`,
     );
 }
 
 /** Seite mit Eingaben oder Tabellen (#303): «Voll» nutzt die ganze Fläche und ist breiter als «Breit» */
 async function checkWorkWidths(path, label) {
     where = `Seitenbreite ${label}`;
+    const optimized = await measure(path, 'optimized');
     const wide = await measure(path, 'wide');
     const full = await measure(path, 'full');
     const mobile = await measure(path, 'mobile');
@@ -649,8 +648,8 @@ async function checkWorkWidths(path, label) {
         `«Voll» nutzt nicht die ganze Breite (${px(full.width)} von ${px(full.frameWidth)}, «Breit» ${px(wide.width)})`,
     );
     expectLayout(
-        mobile.width <= MOBILE_PX + PX,
-        `«Mobil» ${px(mobile.width)} statt höchstens ${MOBILE_PX} px`,
+        near(mobile.width, optimized.width),
+        `Gespeichertes «Mobil» (${px(mobile.width)}) nicht gleich breit wie «Darstellungsoptimiert» (${px(optimized.width)})`,
     );
 }
 

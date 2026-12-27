@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: `@eduksx/ui` 0.17.0 mit Gerätevorschau für Entwickler (#550, AD34, Auflage 860), Ansicht ohne «Mobil». Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-26: Statistik je Schuljahr bleibt nach der Löschung der Kinder; Zugänge der Primarschulen enden angekündigt, persönliche Konten werden gelöscht, der Zugang der Schulgemeinde lässt sich 12 Monate lang wieder öffnen (#615, U78, U79, Auflagen 1629, 1630). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-26: Schulhäuser mit Anschrift, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48, Auflagen 1592–1596). Eine Migration, Manifest unverändert. Status: Im Test.
@@ -282,7 +284,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.16.0, `eduksx/core` ^0.13.0-beta.1 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.17.0, `eduksx/core` ^0.13.0-beta.1 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

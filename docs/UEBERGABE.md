@@ -2,11 +2,18 @@
 
 Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.16.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.17.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-27: `@eduksx/ui` 0.17.0
+
+| Punkt | Status |
+| --- | --- |
+| `@eduksx/ui` 0.17.0: Ansicht ohne «Mobil», Modul-Icon in Kopfzeile und Seitenleiste, Kurzwörter der eingeklappten Seitenleiste. Mit axe in allen drei Stilen geprüft | Im Test |
+| Gerätevorschau für Entwickler (#550), Recht `system.develop`, nur local, staging und testing. In Layouts mit Seitenleiste steht sie in der Pfad-Leiste und überdeckt die Seitenleiste | Im Test |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0
 

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import type { Holiday } from '@/components/month-calendar';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
+import { closingDescription } from '@/lib/closing-text';
 import { PictureHero } from '@/components/picture-hero';
 import {
     type Planning,
@@ -614,17 +615,7 @@ export default function RoundShow({
                 open={closing}
                 onOpenChange={setClosing}
                 title="Einschulung abschliessen?"
-                description={`${
-                    round.open_students_count === 0
-                        ? 'Alle Formulare sind abgeschlossen.'
-                        : `${round.open_students_count} Kind(er) haben noch kein abgeschlossenes Formular.`
-                }${
-                    round.running_signatures_count === 0
-                        ? ''
-                        : round.running_signatures_count === 1
-                          ? ' Eine digitale Unterschrift zu Formular oder Zuteilungsentscheid läuft noch.'
-                          : ` ${round.running_signatures_count} digitale Unterschriften zu Formular oder Zuteilungsentscheid laufen noch.`
-                } Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Schulgemeinden und Eltern. Meldungen der Eltern, Gesprächstermine und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.`}
+                description={closingDescription(round)}
                 confirmLabel="Abschliessen"
                 tone="destructive"
                 onConfirm={() => {

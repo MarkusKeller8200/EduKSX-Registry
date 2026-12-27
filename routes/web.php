@@ -73,6 +73,7 @@ use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
+use App\Http\Controllers\Verwaltung\DataTransferController;
 use App\Http\Controllers\Verwaltung\EscolaImportFileController;
 use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
@@ -373,9 +374,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 ->middleware('throttle:60,1')->name('briefe.download');
         });
 
-        // Übertritt › Abschluss und Export (#572): Exporte einer Einschulung, ohne Angabe die aktuelle
+        // Übertritt › Abschluss und Datenübernahme (#572, #644, #645): Exporte einer Einschulung, ohne Angabe die aktuelle
         Route::get('/abschluss', RoundExportController::class)
             ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive'])->name('abschluss');
+        Route::controller(DataTransferController::class)->prefix('einschulungen/{round}/datenuebernahme')->whereUuid('round')->name('abschluss.transfer.')
+            ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive', 'throttle:30,1'])->group(function (): void {
+                Route::post('/', 'confirm')->name('confirm');
+                Route::delete('/', 'revoke')->name('revoke');
+            });
 
         // Kennung eines Kontos für den Halt im Sicherheitsprotokoll (#415); das Recht prüft der Controller
         Route::post('/halt/kennung', AccountReferenceController::class)->middleware(['two-factor.fresh', 'throttle:20,1'])->name('halt.kennung');

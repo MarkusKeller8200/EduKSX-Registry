@@ -272,12 +272,12 @@ const STEPS: Step[] = [
         title: 'Abschluss',
         roles: ['sek-sv'],
         tasks: [
-            'Einschulung abschliessen',
+            'Datenübernahme bestätigen und Einschulung abschliessen',
             'Daten in die Schullaufbahn übernehmen',
             'Nicht mehr benötigte Daten nach Löschvorschlag löschen',
         ],
         registry:
-            'Abschluss und Export; Schullaufbahn: Übernahme aus der Einschulung, Löschvorschlag',
+            'Abschluss und Datenübernahme; Schullaufbahn: Übernahme aus der Einschulung, Löschvorschlag',
     },
 ];
 

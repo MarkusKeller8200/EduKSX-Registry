@@ -253,7 +253,7 @@ async function checkCsvFiles() {
         return;
     }
 
-    where = 'CSV-Dateien, Abschluss und Export';
+    where = 'CSV-Dateien, Abschluss und Datenübernahme';
     await page.goto(`${BASE}/verwaltung/einschulung/ablauf`, {
         waitUntil: 'networkidle',
     });
@@ -267,7 +267,7 @@ async function checkCsvFiles() {
     }
     // In der Demo ist die Klasseneinteilung an (Entscheid 6 im Inventar): die Dateien gibt es erst nach ihrem Abschluss
     await completeClassAssignment(round);
-    where = 'CSV-Dateien, Abschluss und Export';
+    where = 'CSV-Dateien, Abschluss und Datenübernahme';
     await page.goto(`${BASE}/verwaltung/abschluss?einschulung=${round}`, {
         waitUntil: 'networkidle',
     });
@@ -280,7 +280,7 @@ async function checkCsvFiles() {
                 label: a.textContent?.trim() ?? '',
             })),
         );
-    for (const name of ['Für CMI', 'Für Escola']) {
+    for (const name of ['CMI-Datei', 'Escola-Datei']) {
         if (!files.some((f) => f.label.startsWith(name))) {
             problems.push(`${where}: Knopf «${name}» fehlt`);
         }
@@ -348,7 +348,7 @@ async function checkCsvFiles() {
         const width = (line) => parseCsvLine(line).length;
         const header = parseCsvLine(lines[0] ?? '');
         // Spaltenzahl fest (EscolaImportFile: CMI 102 + Registry-ID, Escola 64 + Registry-ID), nicht aus der Beschriftung
-        const expected = file.label.startsWith('Für CMI') ? 103 : 65;
+        const expected = file.label.startsWith('CMI') ? 103 : 65;
         if (header.length !== expected) {
             problems.push(
                 `${where}: ${header.length} Spalten statt ${expected}`,

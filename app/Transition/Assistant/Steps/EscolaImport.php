@@ -59,18 +59,18 @@ final class EscolaImport extends BaseStep
         }
 
         return $snapshot->can('transition_students.export') && $snapshot->can('placement_decisions.read_sensitive')
-            ? ['href' => '/verwaltung/abschluss?einschulung='.$snapshot->round->id, 'label' => 'Abschluss und Export (CSV)']
+            ? ['href' => '/verwaltung/abschluss?einschulung='.$snapshot->round->id, 'label' => 'Abschluss und Datenübernahme']
             : null;
     }
 
     public function note(RoundSnapshot $snapshot): string
     {
         if (! Features::escolaTransfer()) {
-            return 'Übergabe an CMI und Escola über die Importdateien (CSV) unter «Abschluss und Export». Die Registry führt nicht nach, ob die Dateien eingelesen sind; der Schritt bleibt deshalb «offen».';
+            return 'Übergabe an CMI und Escola über die Importdateien (CSV) unter «Abschluss und Datenübernahme». Die Registry prüft nicht, ob die Dateien eingelesen sind; der Schritt bleibt deshalb «offen». Die Übernahme lässt sich dort bestätigen.';
         }
 
         return $snapshot->can('escola_transfers.write')
-            ? 'Export der eingeteilten Lernenden (CSV) unter «Abschluss und Export»; CMI folgt, sobald das Format feststeht.'
+            ? 'Export der eingeteilten Lernenden (CSV) unter «Abschluss und Datenübernahme»; CMI folgt, sobald das Format feststeht.'
             : 'Durch die Administration.';
     }
 

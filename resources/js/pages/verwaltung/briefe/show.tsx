@@ -182,8 +182,11 @@ export default function LetterShow({
                         <Point icon={FileText} title="Vorlagentext">
                             {letter.open.length > 0 ? (
                                 <ul className="list-disc pl-5 text-sm wrap-anywhere">
-                                    {letter.open.map((point) => (
-                                        <li key={point}>{point}</li>
+                                    {letter.open.map((point, index) => (
+                                        <li key={index}>
+                                            {point ||
+                                                'Offene Textstelle ohne Beschreibung'}
+                                        </li>
                                     ))}
                                 </ul>
                             ) : (

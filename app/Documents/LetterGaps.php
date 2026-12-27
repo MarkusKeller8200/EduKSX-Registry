@@ -57,12 +57,14 @@ final class LetterGaps
                 'items' => array_keys($items[$source]),
                 'action' => $action,
                 'hint' => match (true) {
+                    $rubric === null && $round->isClosed() => 'Die Einschulung ist abgeschlossen; Angaben lassen sich erst nach dem Wiedereröffnen ergänzen.',
                     $rubric === null => '',
                     $settings => "Rubrik «{$rubric}»",
                     default => "Ergänzt die Administration in den Einstellungen, Rubrik «{$rubric}».",
                 },
                 'url' => match (true) {
                     $rubric !== null => $settings ? route('admin.einstellungen', [], false).'#'.RegistrySettings::groupAnchor($rubric) : null,
+                    $round->isClosed() => null,
                     default => route('verwaltung.runden.show', ['round' => $round, 'reiter' => $source === self::SCHEDULE ? 'terminplan' : 'uebersicht'], false),
                 },
             ];

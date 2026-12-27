@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
+use App\Transition\RoundStatus;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -178,6 +179,15 @@ final class LetterTest extends TestCase
         $this->assertStringContainsString('Petra Beispiel', $word);
         $this->assertStringContainsString('petra@schule.example, 044 000 00 00', $word);
 
+        // Übersicht ohne Werte, Vorschau mit den Angaben und ohne Zwischenspeicher (Auflagen 1750, 1751)
+        $this->signIn('editor');
+        $overview = $this->get('/verwaltung/briefe')->assertOk();
+        $preview = $this->get('/verwaltung/briefe/vorinformation-primar')->assertOk()->assertSee('petra@schule.example');
+        $this->assertStringContainsString('no-store', (string) $preview->headers->get('Cache-Control'));
+        foreach (['Petra Beispiel', 'petra@schule.example', '044 000 00 00', 'Toni Muster'] as $value) {
+            $overview->assertDontSee($value);
+        }
+
         // gesperrtes Konto: nichts von dieser Person, auch nicht Funktion und Telefon
         $admin->forceFill(['disabled_at' => now()])->save();
         $values = Letters::values($round);
@@ -245,6 +255,11 @@ final class LetterTest extends TestCase
         $all = DocumentTemplateCatalog::placeholders('terminplan');
         $this->assertNotContains('', array_merge(...array_column(LetterGaps::group($round, $all, true), 'items')));
         $this->assertNull(LetterGaps::group($round, ['telefon'], false)[0]['url']);
+        // abgeschlossen: Planung und Terminplan sind nur lesbar
+        $round->forceFill(['status' => RoundStatus::Closed])->save();
+        $closed = LetterGaps::group($round, ['empfehlung'], true)[0];
+        $this->assertNull($closed['url']);
+        $this->assertStringContainsString('abgeschlossen', $closed['hint']);
     }
 
     public function test_ohne_luecken_kein_entwurf(): void

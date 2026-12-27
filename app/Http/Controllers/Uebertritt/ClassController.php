@@ -38,6 +38,7 @@ class ClassController extends Controller
         $preinfo = ParentAccessService::enabled();
         $given = $preinfo ? ParentPreliminaryResponse::query()->whereIn('transition_student_id', $students->pluck('id'))
             ->distinct()->pluck('transition_student_id')->flip() : collect();
+        $second = $class->round->second_submission_due_on;
         $submitted = $class->status === ClassStatus::Submitted;
         // Geburtsdatum nur, wo zwei Kinder gleich heissen
         $names = $students->countBy(fn (TransitionStudent $s): string => self::name($s));
@@ -46,7 +47,8 @@ class ClassController extends Controller
             'class' => [
                 ...self::classProps($class),
                 'due_on' => $deadline->toDateString(),
-                'second_due_on' => $class->round->second_submission_due_on?->toDateString(),
+                // eine Verlängerung gilt auch für den ZE2, wenn sie später liegt (Deadline::forStudent)
+                'second_due_on' => $second === null ? null : max($second->toDateString(), $class->deadline_extended_until?->toDateString() ?? ''),
                 'extended' => $class->deadline_extended_until !== null && $class->deadline_extended_until->equalTo($deadline),
                 'locked' => Deadline::passed($deadline),
                 'contact' => RegistrySettings::contact(),
@@ -71,31 +73,33 @@ class ClassController extends Controller
                 if ($student->not_entering_at !== null) {
                     return [
                         ...$base,
-                        'status' => 'not_entering',
-                        'status_label' => 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig',
+                        'note' => 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig',
                         'locked' => false,
                         'checklist' => null,
                         'signature_needed' => false,
                         'data_checked' => null,
                         'preinfo_given' => null,
                         'ssn_missing' => false,
+                        'ssn_editable' => false,
                     ];
                 }
-                $status = TransitionFormService::status($student);
+
+                $ssnMissing = ! $submitted && trim((string) $student->social_security_number) === '';
 
                 return [
                     ...$base,
-                    'status' => $status,
-                    'status_label' => TransitionFormService::statusLabel($status),
-                    'locked' => in_array($status, ['open', 'draft'], true) && Deadline::studentLocked($student),
+                    'note' => null,
+                    'locked' => $student->form?->submitted_at === null && Deadline::studentLocked($student),
                     'checklist' => TeacherChecklist::of($student, $forms),
                     // «nicht einzuteilen» braucht keine Unterschrift (Auflage 1240); nie weshalb (Auflage 1233)
                     'signature_needed' => ! $student->isNotPlaced(),
                     // Vermerk «Mit den Eltern geprüft» (#193, Auflage 601)
                     'data_checked' => FormSteps::of($student)['data'],
                     'preinfo_given' => $preinfo ? $given->has($student->id) : null,
-                    // AHV-Nummer (Auflage 1423): nur ob sie fehlt, und nur solange sie sich nachtragen lässt
-                    'ssn_missing' => ! $submitted && trim((string) $student->social_security_number) === '',
+                    // AHV-Nummer (Auflage 1423): nur ob sie fehlt, und nur bis zum Abschluss der Klasse
+                    'ssn_missing' => $ssnMissing,
+                    // nur wo sie fehlt: die Frist je Kind lässt nach der Klassenfrist auf Uneinigkeit schliessen (Auflage 1820)
+                    'ssn_editable' => $ssnMissing && ! Deadline::studentLocked($student),
                 ];
             })->values()->all(),
         ]);

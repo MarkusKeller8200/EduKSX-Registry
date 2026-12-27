@@ -11,6 +11,10 @@
 >
 > 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-27: Mail-Erinnerung vor Fristablauf an die verantwortliche Person Administration (#668, AD69, Auflagen 1809, 1810). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-27: Kalenderabo des Terminplans mit persönlicher Adresse für die Verwaltung Sek (#667, AD69, Auflagen 1803–1808). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Terminplan als Monat, Liste und Jahr mit Terminprüfung und Bestätigung (#665, #666, AD69, Auflagen 1800–1802). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Stil «Klassisch» in der Ursprungsfassung auf den Seiten unter «Übertritt», mit denselben Funktionen wie «Campus» (#653). Nur Darstellung, keine Migration, Manifest unverändert. Status: Im Test.

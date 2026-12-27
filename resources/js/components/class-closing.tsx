@@ -96,16 +96,21 @@ export function ClassClosing({
                                 'Alle AHV-Nummern sind erfasst.'
                             ) : (
                                 <>
-                                    Nach dem Abschluss ergänzt sie nur noch die
-                                    Schulverwaltung. Es fehlen:
+                                    Nach dem Abschluss oder nach Ablauf der
+                                    Frist ergänzt sie die Schulverwaltung. Es
+                                    fehlen:
                                     <ul className="flex flex-wrap gap-x-4">
                                         {withoutSsn.map((s) => (
                                             <li key={s.id}>
-                                                <TextLink
-                                                    href={`/uebertritt/kinder/${s.id}#schritt=daten`}
-                                                >
-                                                    {s.name}
-                                                </TextLink>
+                                                {s.ssn_editable ? (
+                                                    <TextLink
+                                                        href={`/uebertritt/kinder/${s.id}#schritt=daten`}
+                                                    >
+                                                        {s.name}
+                                                    </TextLink>
+                                                ) : (
+                                                    s.name
+                                                )}
                                             </li>
                                         ))}
                                     </ul>

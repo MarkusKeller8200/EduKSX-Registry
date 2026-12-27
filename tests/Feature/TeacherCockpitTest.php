@@ -82,10 +82,24 @@ final class TeacherCockpitTest extends TestCase
         $this->signInTeacher();
 
         $child = fn (): array => collect($this->props('/uebertritt/uebersicht')['students'])->firstWhere('id', $this->student->id);
-        $this->assertEqualsCanonicalizing(['id', 'name', 'born_on', 'status', 'status_label', 'locked', 'checklist', 'signature_needed',
-            'data_checked', 'preinfo_given', 'ssn_missing'], array_keys($child()));
+        $this->assertEqualsCanonicalizing(['id', 'name', 'born_on', 'note', 'locked', 'checklist', 'signature_needed',
+            'data_checked', 'preinfo_given', 'ssn_missing', 'ssn_editable'], array_keys($child()));
         $this->assertNull($child()['born_on']);
         $this->assertTrue($child()['ssn_missing']);
+
+        // Nachtragen nur, wo die AHV-Nummer fehlt (Auflage 1820)
+        $this->student->forceFill(['social_security_number' => null])->save();
+        $this->assertSame([true, true], [$child()['ssn_missing'], $child()['ssn_editable']]);
+        $this->student->forceFill(['social_security_number' => '756.9217.0769.85'])->save();
+        $this->assertSame([false, false], [$child()['ssn_missing'], $child()['ssn_editable']]);
+
+        // keine Uneinigkeit je Kind in den Seitendaten (Auflagen 601, 1820)
+        TransitionForm::query()->updateOrCreate(['transition_student_id' => $this->student->id])->forceFill(['submitted_at' => now()])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'status' => 'submitted', 'division' => 'A', 'parent_consent' => 'disagreed']);
+        $json = (string) json_encode($child());
+        foreach (['disagreed', 'agreed', 'school_board', 'ze2'] as $never) {
+            $this->assertStringNotContainsString($never, $json);
+        }
 
         // gleicher Name: mit Geburtsdatum
         TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'family_name' => $this->student->family_name, 'given_name' => $this->student->given_name]);
@@ -227,6 +241,26 @@ final class TeacherCockpitTest extends TestCase
         TransitionForm::query()->where('transition_student_id', $this->student->id)->sole()->forceFill(['special_needs_required' => true])->save();
         // offene Rückseite ändert den Stand nicht (Auflage 248)
         $this->assertSame('paper', TeacherChecklist::channel($this->student->fresh()));
+
+        // ohne Formular der Sekundarschule ist der ZE2 ein eigenes Dokument: ZE1 auf Papier, ZE2 offen bzw. digital
+        $this->round->forceFill(['school_form' => false])->save();
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->sole()->forceFill(['parent_consent' => 'disagreed'])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 2, 'status' => 'submitted', 'division' => 'A', 'parent_consent' => 'agreed']);
+        $this->assertNull(TeacherChecklist::channel($this->student->fresh()));
+        (new SignatureRequest)->forceFill(['transition_student_id' => $this->student->id, 'document_kind' => SignatureRequest::KIND_SECOND_DECISION, 'includes_second_stage' => true, 'status' => 'completed', 'provider' => 'fake', 'initiated_by_type' => 'user', 'completed_at' => now()])->save();
+        $this->assertSame('digital', TeacherChecklist::channel($this->student->fresh()));
+    }
+
+    public function test_verlaengerung_gilt_auch_fuer_die_frist_ze2_wenn_sie_spaeter_liegt(): void
+    {
+        $this->createClassWithStudents();
+        $this->round->forceFill(['submission_due_on' => now()->addDays(10), 'second_submission_due_on' => now()->addDays(40)])->save();
+        $this->signInTeacher();
+        foreach ([20 => 40, 50 => 50] as $extended => $second) {
+            $this->class->refresh()->forceFill(['deadline_extended_until' => now()->addDays($extended)])->save();
+            $class = $this->props('/uebertritt/uebersicht')['class'];
+            $this->assertSame([now()->addDays($extended)->toDateString(), now()->addDays($second)->toDateString()], [$class['due_on'], $class['second_due_on']]);
+        }
     }
 
     public function test_fruehere_adresse_fuehrt_zur_uebersicht(): void

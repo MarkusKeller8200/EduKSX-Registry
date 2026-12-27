@@ -485,8 +485,8 @@ final class NotEnteringTest extends TestCase
 
         $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.name', fn (string $name): bool => str_ends_with($name, ' Bärtschi'))
-            ->where('students.0.status', 'not_entering')
-            ->where('students.0.status_label', 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig'));
+            ->where('students.0.checklist', null)
+            ->where('students.0.note', 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig'));
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->get($url)->assertNotFound();
         $this->get($url.'/formular.pdf')->assertNotFound();

@@ -76,7 +76,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
+                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666) und Fristen, an die erinnert ist (schedule_reminders, #668); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
                 'proposal' => true,
             ],
             'transition_planning_confirmations' => [
@@ -395,6 +395,12 @@ final class Purposes
                 'purpose' => 'Schulhäuser der Sekundarschule für die Klasseneinteilung (#31), befristet bis connect sie liefert (KONZEPT-REGISTRY R6)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange das Schulhaus zur Schule gehört; nicht mehr genutzte archivieren; ablösen, sobald connect Schulhäuser liefert',
+                'proposal' => true,
+            ],
+            'calendar_subscriptions' => [
+                'purpose' => 'Kalenderabo des Terminplans (#667): persönliche Adresse eines Kontos der Verwaltung Sek, nur als Prüfwert, mit Datum und letztem Tag mit Anmeldung',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'bis die Person das Abo beendet oder eine neue Adresse erstellt, spätestens mit dem Konto',
                 'proposal' => true,
             ],
             // Schulleitung je Schulhaus (#221, Auflagen 700–703)

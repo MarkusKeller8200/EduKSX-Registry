@@ -274,6 +274,8 @@ final class RegistryDataClasses
                 'schedule_notes' => self::P,
                 // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person
                 'schedule_confirmations' => self::I,
+                // Fristen, an die erinnert ist (#668): Termin und Datum, ohne Person
+                'schedule_reminders' => self::I,
                 // Verantwortliche Personen der Planung (#571): Konto, Funktion, Telefon; simulierte Testmail nur Zeitpunkt
                 'administration_contact_id' => self::I,
                 'administration_contact_function' => self::P,
@@ -941,6 +943,12 @@ final class RegistryDataClasses
                 'archived_at' => self::I,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
+            ],
+            // Kalenderabo des Terminplans (#667): nur der Prüfwert der Adresse
+            'calendar_subscriptions' => $standard + [
+                'user_id' => self::I,
+                'token_hash' => self::X,
+                'last_seen_on' => self::I,
             ],
             // Schulleitung je Sek-Schulhaus (#221, Auflage 700): Bezug Konto ↔ Schulhaus, dienstlich (I)
             'secondary_school_house_heads' => $standard + [

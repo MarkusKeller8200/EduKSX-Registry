@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Documents\DocumentDocx;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
+use App\Documents\LetterGaps;
 use App\Documents\LetterPlaceholders;
 use App\Documents\Letters;
 use App\Mail\Templates\MailTemplates;
@@ -12,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
+use App\Transition\RoundStatus;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -86,14 +88,18 @@ final class LetterTest extends TestCase
         foreach (['reader', 'school_head', 'special_needs'] as $role) {
             $this->signIn($role);
             $this->get('/verwaltung/briefe')->assertForbidden();
+            $this->get('/verwaltung/briefe/terminplan')->assertForbidden();
             $this->get($url.'terminplan.docx')->assertForbidden();
         }
         $this->signIn('editor');
         $this->get('/verwaltung/briefe')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('verwaltung/briefe')->has('letters', 3)->where('round.id', $round->id)->where('can_edit_template', false)
-            ->where('letters.0.missing', fn ($missing) => collect($missing)->contains('Datenlieferung der Primarschulen bis (ausgeschrieben)')
-                && collect($missing)->contains('Verantwortung Administration: Name'))
-            ->has('letters.0.open', 1));
+            ->component('verwaltung/briefe/index')->has('letters', 3)->where('round.id', $round->id)
+            ->where('letters.0.status', Letters::INCOMPLETE)->where('letters.0.open', 1)
+            // derselbe Termin in mehreren Formen zählt einmal, jeder Ort steht einmal da
+            ->where('gaps.0.title', 'Administration')->where('gaps.0.items', fn ($items) => collect($items)->sort()->values()->all() === ['E-Mail', 'Funktion', 'Name', 'Telefon'])
+            ->where('gaps.0.url', '/verwaltung/einschulungen/'.$round->id.'?reiter=uebersicht')
+            ->where('gaps', fn ($gaps) => collect($gaps)->pluck('source')->duplicates()->isEmpty()
+                && collect(collect($gaps)->firstWhere('source', 'schedule')['items'])->filter(fn ($item) => $item === 'Datenlieferung der Primarschulen bis')->count() === 1));
         foreach (array_keys(DocumentTemplateCatalog::LETTERS) as $key) {
             $word = $this->get($url.$key.'.docx')->assertOk()->assertHeader('Content-Type', DocumentDocx::MIME);
             $this->assertStringContainsString('-2027-28.docx', (string) $word->headers->get('Content-Disposition'));
@@ -173,6 +179,15 @@ final class LetterTest extends TestCase
         $this->assertStringContainsString('Petra Beispiel', $word);
         $this->assertStringContainsString('petra@schule.example, 044 000 00 00', $word);
 
+        // Übersicht ohne Werte, Vorschau mit den Angaben und ohne Zwischenspeicher (Auflagen 1750, 1751)
+        $this->signIn('editor');
+        $overview = $this->get('/verwaltung/briefe')->assertOk();
+        $preview = $this->get('/verwaltung/briefe/vorinformation-primar')->assertOk()->assertSee('petra@schule.example');
+        $this->assertStringContainsString('no-store', (string) $preview->headers->get('Cache-Control'));
+        foreach (['Petra Beispiel', 'petra@schule.example', '044 000 00 00', 'Toni Muster'] as $value) {
+            $overview->assertDontSee($value);
+        }
+
         // gesperrtes Konto: nichts von dieser Person, auch nicht Funktion und Telefon
         $admin->forceFill(['disabled_at' => now()])->save();
         $values = Letters::values($round);
@@ -184,11 +199,67 @@ final class LetterTest extends TestCase
         $this->assertStringContainsString('[fehlt: Verantwortung Administration: Name]', $word);
 
         $this->signIn('editor');
-        $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->where('letters.0.contacts_missing', true));
+        $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->where('letters.0.sources', fn ($sources) => collect($sources)->contains('administration')));
         // Rechte: Namen und Adressen nur mit transition_rounds.write
         $this->signIn('reader');
         $this->get('/verwaltung/einschulungen/'.$round->id.'/briefe/vorinformation-primar.docx')->assertForbidden();
         $this->get('/verwaltung/briefe')->assertForbidden();
+    }
+
+    public function test_vorlage_pruefen_mit_vorschau_und_offenen_punkten(): void
+    {
+        $round = $this->round();
+        $this->signIn('editor');
+        $this->get('/verwaltung/briefe/vorinformation-primar?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/briefe/show')->where('round.id', $round->id)->where('can_edit_template', false)
+            ->where('letter.status', Letters::INCOMPLETE)->has('letter.open', 1)
+            ->where('gaps', fn ($gaps) => collect($gaps)->contains('source', 'administration') && collect($gaps)->where('source', 'holidays')->every(fn ($gap) => $gap['url'] === null))
+            // die fehlende Angabe ist ein eigenes, hervorgehobenes Stück
+            ->where('blocks', fn ($blocks) => collect($blocks)->flatMap(fn ($block) => $block['runs'])
+                ->contains(fn ($run) => $run['open'] && $run['text'] === '[fehlt: Verantwortung Administration: Name]')));
+        $this->get('/verwaltung/briefe/vereinbarung-primar')->assertNotFound();
+        $this->signIn('admin');
+        $this->get('/verwaltung/briefe/vorinformation-primar')->assertInertia(fn (AssertableInertia $page) => $page->where('can_edit_template', true));
+    }
+
+    public function test_status_einer_vorlage(): void
+    {
+        $round = $this->round();
+        $key = DocumentTemplates::key('terminplan');
+        $status = fn (): string => Letters::review('terminplan', Letters::values($round))['status'];
+        $this->assertSame(Letters::INCOMPLETE, $status());
+        app(Settings::class)->set([$key => 'Brief {empfehlung} [OFFEN: Frist prüfen]'], null);
+        $this->assertSame(Letters::DRAFT, $status());
+        // fehlende Angaben gehen vor
+        app(Settings::class)->set([$key => 'Brief {datenlieferung} [OFFEN: Frist prüfen]'], null);
+        $this->assertSame(Letters::INCOMPLETE, $status());
+        app(Settings::class)->set([$key => 'Brief {empfehlung}'], null);
+        $this->assertSame(Letters::CUSTOMIZED, $status());
+        // mitgelieferter Text ohne Lücken: alle Platzhalter gefüllt, keine offene Stelle
+        $filled = array_fill_keys(DocumentTemplateCatalog::placeholders('vorinformation-lehrpersonen'), 'x');
+        $this->assertSame(Letters::READY, Letters::review('vorinformation-lehrpersonen', $filled)['status']);
+    }
+
+    public function test_fehlende_angaben_fuehren_zur_richtigen_seite(): void
+    {
+        $round = $this->round();
+        $gaps = LetterGaps::group($round, ['telefon', 'sportferien_lang', 'sportferien', 'empfehlung_tag', 'kontakt_technik_name'], true);
+        $this->assertSame(['technology', 'schedule', 'holidays', 'school'], array_column($gaps, 'source'));
+        $this->assertSame(['Sportferien'], $gaps[2]['items']);
+        $this->assertStringEndsWith('?reiter=terminplan', (string) $gaps[1]['url']);
+        // die Sprungmarke gibt es auf der Seite «Einstellungen»
+        $this->signIn('admin');
+        $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('groups', fn ($groups) => collect([$gaps[2]['url'], $gaps[3]['url']])->every(fn ($url) => collect($groups)->contains('id', explode('#', (string) $url)[1]))));
+        // jeder Platzhalter hat einen Ort
+        $all = DocumentTemplateCatalog::placeholders('terminplan');
+        $this->assertNotContains('', array_merge(...array_column(LetterGaps::group($round, $all, true), 'items')));
+        $this->assertNull(LetterGaps::group($round, ['telefon'], false)[0]['url']);
+        // abgeschlossen: Planung und Terminplan sind nur lesbar
+        $round->forceFill(['status' => RoundStatus::Closed])->save();
+        $closed = LetterGaps::group($round, ['empfehlung'], true)[0];
+        $this->assertNull($closed['url']);
+        $this->assertStringContainsString('abgeschlossen', $closed['hint']);
     }
 
     public function test_ohne_luecken_kein_entwurf(): void

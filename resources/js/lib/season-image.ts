@@ -7,12 +7,17 @@ import parentsSpring from '@/../images/eltern-fruehling.svg';
 import parentsSummer from '@/../images/eltern-sommer.svg';
 import parentsWinter from '@/../images/eltern-winter.svg';
 import autumn from '@/../images/sekundarschule-herbst.svg';
+import lettersAutumn from '@/../images/briefe-herbst.svg';
+import lettersSpring from '@/../images/briefe-fruehling.svg';
+import lettersSummer from '@/../images/briefe-sommer.svg';
+import lettersWinter from '@/../images/briefe-winter.svg';
 import spring from '@/../images/sekundarschule-fruehling.svg';
 import summer from '@/../images/sekundarschule-sommer.svg';
 import winter from '@/../images/sekundarschule-winter.svg';
 
 const SCHOOL = [winter, spring, summer, autumn];
 const BRIDGE = [bridgeWinter, bridgeSpring, bridgeSummer, bridgeAutumn];
+const LETTERS = [lettersWinter, lettersSpring, lettersSummer, lettersAutumn];
 const PARENTS = [parentsWinter, parentsSpring, parentsSummer, parentsAutumn];
 
 /** Monate: Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar */
@@ -27,6 +32,11 @@ export function seasonImage(today: string): string {
 /** Brücke zwischen Primar- und Sekundarschulhaus mit zwei Kindern auf dem Weg (#644), Bild für den Übertritt. */
 export function bridgeImage(today: string): string {
     return BRIDGE[seasonOf(today)];
+}
+
+/** Dieselbe Landschaft mit Briefkasten und Brief (#638). */
+export function lettersImage(today: string): string {
+    return LETTERS[seasonOf(today)];
 }
 
 /** Dieselbe Landschaft mit einem Elternteil und einem Kind auf dem Weg zur Schule (#635). */

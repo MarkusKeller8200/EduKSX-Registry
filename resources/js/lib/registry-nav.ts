@@ -177,7 +177,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
             // Vorinformationen und Terminplan als Word oder PDF (#579)
             has(can, 'transition_rounds.write') && {
                 id: 'briefe',
-                label: 'Briefe',
+                label: 'Korrespondenzvorlagen',
                 href: '/verwaltung/briefe',
                 icon: icon(Mail),
             },

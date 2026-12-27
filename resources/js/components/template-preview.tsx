@@ -4,7 +4,7 @@ import { postJson } from '@/lib/post-json';
 export type Run = {
     text: string;
     bold: boolean;
-    /** offener Punkt «[OFFEN: …]» */
+    /** offener Punkt «[OFFEN: …]» oder fehlende Angabe «[fehlt: …]» */
     open?: boolean;
     /** vom System gesetzter Link einer Mail */
     link?: string | null;
@@ -53,7 +53,10 @@ function Runs({ runs }: { runs: Run[] }) {
         ) : (
             run.text
         );
-        const className = run.open ? 'text-destructive' : undefined;
+        // die eckige Klammer kennzeichnet die Stelle auch ohne Farbe
+        const className = run.open
+            ? 'rounded-sm bg-value-amber-soft box-decoration-clone px-0.5 py-0.5 text-value-amber-foreground'
+            : undefined;
 
         return run.bold ? (
             <strong key={index} className={className}>

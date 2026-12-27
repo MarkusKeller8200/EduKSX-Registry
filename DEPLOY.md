@@ -239,7 +239,7 @@ bestehende Passwörter, zweiter Faktor und Zugangslinks bleiben.
 | 6 | Übrige Zugangsdaten nach der Liste unten ersetzen; Ausnahmen im Vorfall begründen | Projektverantwortliche:r |
 
 Der Befehl macht auch offene Links zum Setzen des Passworts und offene Einmalcodes der Klassenlehrpersonen ungültig und beendet
-alle Kalenderabos des Terminplans (#667); wer eines will, erstellt eine neue Adresse. Die
+alle Kalenderabos des Terminplans (#667, Klassenlehrpersonen #677); wer eines will, erstellt eine neue Adresse. Die
 Einladung lässt sich unter Administration › Benutzer neu senden, bei der Primar-Verwaltung über «Passwort zurücksetzen»
 bzw. eine neue Einladung. Geschützte Konten (Administration, Schulleitung und weitere sensible Rollen) erhalten ein
 neues Passwort mit `registry:konto-anlegen … --zuruecksetzen`. Meldet der Befehl einen Fehler, sofort wiederholen. In den ersten 72 Stunden nach dem

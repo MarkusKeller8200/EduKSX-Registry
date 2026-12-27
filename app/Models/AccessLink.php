@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Calendar\TeacherSubscriptions;
 use Database\Factories\AccessLinkFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -44,6 +45,16 @@ class AccessLink extends Model
 
     /** @var list<string> */
     protected $hidden = ['token_hash'];
+
+    /** Mit dem Widerruf endet auch das Kalenderabo (#677, Auflage 1812), auf jedem Weg: ersetzt, widerrufen, Abschluss. */
+    protected static function booted(): void
+    {
+        static::updated(function (AccessLink $link): void {
+            if ($link->wasChanged('revoked_at') && $link->revoked_at !== null) {
+                TeacherSubscriptions::end($link);
+            }
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

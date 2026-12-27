@@ -953,6 +953,11 @@ final class RegistryDataClasses
                 'token_hash' => self::X,
                 'last_seen_on' => self::I,
             ],
+            // Kalenderabo der Klassenlehrperson (#677): nur der Prüfwert der Adresse
+            'teacher_calendar_subscriptions' => $standard + [
+                'access_link_id' => self::I,
+                'token_hash' => self::X,
+            ],
             // Schulleitung je Sek-Schulhaus (#221, Auflage 700): Bezug Konto ↔ Schulhaus, dienstlich (I)
             'secondary_school_house_heads' => $standard + [
                 'secondary_school_house_id' => self::I,

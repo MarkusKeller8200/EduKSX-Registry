@@ -69,6 +69,7 @@ use App\Http\Controllers\Verwaltung\CareerDeletionController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\ClassAssignmentController;
+use App\Http\Controllers\Verwaltung\ClassPeopleController;
 use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
@@ -517,6 +518,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Klassen, Einladungen und Stand (Stories C1, C3, G1)
         Route::get('/einschulungen/{round}/klassen', [TransitionClassController::class, 'index'])->middleware('can:placement_decisions.read')->name('klassen.index');
         Route::get('/klassen/{class}', [TransitionClassController::class, 'show'])->middleware('can:placement_decisions.read')->name('klassen.show');
+        // Bereits erfasste Kinder ohne Klasse zuweisen (#634, Auflage 1722)
+        Route::middleware(['can:placement_decisions.read', 'can:imports.write'])->whereUuid('class')->group(function (): void {
+            Route::get('/klassen/{class}/kinder-ohne-klasse', [ClassPeopleController::class, 'unassigned'])->middleware('throttle:60,1')->name('klassen.unassigned');
+            Route::post('/klassen/{class}/kinder', [ClassPeopleController::class, 'assign'])->middleware('throttle:60,1')->name('klassen.students');
+        });
+        // Lehrperson zur Auswahl (#633, Auflage 1721): Rechte wie das Erfassen (1595, 1596)
+        Route::get('/klassen/{class}/lehrpersonen', [ClassPeopleController::class, 'teachers'])->whereUuid('class')->middleware(['can:organizations.write', 'can:invitations.write'])->name('klassen.teachers');
+        // Verlauf des Versands (#633, Auflage 1720)
+        Route::get('/klassen/{class}/lehrpersonen/{teacher}/versand', [ClassPeopleController::class, 'history'])->whereUuid(['class', 'teacher'])->middleware('can:invitations.write')->name('klassen.history');
         Route::middleware('can:invitations.write')->group(function (): void {
             Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');
             Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');

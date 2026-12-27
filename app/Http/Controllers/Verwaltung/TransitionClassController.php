@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
-use App\Models\EmailDispatch;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -19,6 +18,7 @@ use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Support\Features;
 use App\Support\Organization;
+use App\Transition\Access\ClassAccesses;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
@@ -26,6 +26,8 @@ use App\Transition\ExitOutcome;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\ReviewState;
+use App\Transition\Manual\ClassStudents;
+use App\Transition\NameKey;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
@@ -36,6 +38,7 @@ use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WorkState;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use App\Transition\ReopenReason;
@@ -72,59 +75,53 @@ class TransitionClassController extends Controller
 
     public function index(Request $request, TransitionRound $round): Response
     {
-        // Notiz der Primar zur Lehrperson (#180) nur mit Verwaltungsrecht, nicht mit placement_decisions.read allein (Auflage 506)
-        $withNote = AccountRights::granted($this->user($request), 'invitations.write');
+        // Adresse und Notiz der Primar (#180) nur mit dem Recht für die Zugänge, nicht mit placement_decisions.read allein (Auflagen 506, 1721)
+        $withAccess = AccountRights::granted($this->user($request), 'invitations.write');
         $classes = $round->classes()->with(['school.municipality', 'teachers', 'students.form', 'students.placementDecisions'])
             ->orderBy('name')->get();
-        $links = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))->orderByDesc('created_at')->get()
-            ->groupBy(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id);
-
-        $reminders = EmailDispatch::query()->where('transition_round_id', $round->id)->where('message_type', 'reminder')
-            ->whereNotNull('access_link_id')->orderByDesc('created_at')->get(['access_link_id', 'created_at'])
-            ->groupBy('access_link_id')->map(fn ($rows) => $rows->first()?->created_at);
+        $classes->each(fn (TransitionClass $class) => $class->setRelation('round', $round));
+        $teachers = ClassAccesses::rows($round, $classes, $withAccess);
 
         return Inertia::render('verwaltung/runden/klassen', [
-            'round' => [
-                'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'reopened' => $round->isReopened(),
-                'held' => $round->isHeld(),
-                'submission_due_on' => $round->submission_due_on->toDateString(),
-                'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
-            ],
+            'round' => self::roundProps($round),
+            'rounds' => self::rounds(),
             'classes' => $classes->map(fn (TransitionClass $class): array => [
                 'id' => $class->id,
                 'name' => $class->name,
                 // Frist der Klasse (H1): ZE1 oder Verlängerung
-                'due_on' => Deadline::forClass($class->setRelation('round', $round))->toDateString(),
+                'due_on' => Deadline::forClass($class)->toDateString(),
                 'deadline_extended_until' => $class->deadline_extended_until?->toDateString(),
+                'school_id' => $class->sending_school_id,
                 'school' => $class->school->name,
+                'municipality_id' => $class->sending_municipality_id,
                 'municipality' => $class->school->municipality->name,
                 // ohne Kinder «nicht eintretend» (#67), diese als eigene Zahl
                 'students' => $class->students->whereNull('not_entering_at')->count(),
                 'submitted' => $class->students->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && $s->form?->submitted_at !== null)->count(),
                 'not_entering' => $class->students->whereNotNull('not_entering_at')->count(),
-                'teachers' => $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $reminders, $withNote): array {
-                    /** @var AccessLink|null $link */
-                    $link = $links->get($class->id.'|'.$teacher->id)?->first();
-
-                    return [
-                        'id' => $teacher->id,
-                        'name' => trim($teacher->given_name.' '.$teacher->family_name),
-                        'email' => $teacher->email,
-                        'note' => $withNote ? $teacher->note : null,
-                        'link' => $link === null ? null : [
-                            'id' => $link->id,
-                            'sent_at' => $link->sent_at?->toIso8601String(),
-                            'expires_at' => $link->expires_at->toIso8601String(),
-                            'revoked' => $link->revoked_at !== null,
-                            'locked' => $link->locked_at !== null,
-                            'last_used_at' => $link->last_used_at?->toIso8601String(),
-                            'last_reminder_at' => $links->get($class->id.'|'.$teacher->id)
-                                ?->map(fn (AccessLink $l) => $reminders->get($l->id))->filter()->sortDesc()->first()?->toIso8601String(),
-                        ],
-                    ];
-                })->values()->all(),
+                'state' => WorkState::ofClass($class)->value,
+                'teachers' => $teachers[$class->id] ?? [],
             ])->values()->all(),
         ]);
+    }
+
+    /** @return array{id: string, name: string, status: string, accessible: bool, reopened: bool, held: bool, submission_due_on: string, links_valid_until_on: string} */
+    private static function roundProps(TransitionRound $round): array
+    {
+        return [
+            'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value,
+            // Links gehen nur bei zugänglicher Einschulung hinaus (InvitationService::issue)
+            'accessible' => $round->isAccessible(), 'reopened' => $round->isReopened(), 'held' => $round->isHeld(),
+            'submission_due_on' => $round->submission_due_on->toDateString(),
+            'links_valid_until_on' => $round->links_valid_until_on->toDateString(),
+        ];
+    }
+
+    /** @return list<array{id: string, school_year: string}> Wahl des Schuljahrs im Seitenkopf */
+    private static function rounds(): array
+    {
+        return array_values(TransitionRound::query()->orderByDesc('school_year_start')->get()
+            ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->all());
     }
 
     public function show(Request $request, TransitionClass $class): Response
@@ -140,14 +137,31 @@ class TransitionClassController extends Controller
             ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $class->transition_round_id);
         }
 
+        $round = $class->round;
+        $class->load(['teachers', 'school.municipality']);
+        $passed = Deadline::passed(Deadline::forClass($class));
+        // E-Mail-Adressen und Zugänge nur mit dem Recht für die Zugänge (Auflage 1721)
+        $withAccess = AccountRights::granted($this->user($request), 'invitations.write');
+
         return Inertia::render('verwaltung/klassen/show', [
-            'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id],
+            'class' => ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'round_id' => $class->transition_round_id,
+                'municipality' => $class->school->municipality->name, 'municipality_id' => $class->sending_municipality_id,
+                'due_on' => Deadline::forClass($class)->toDateString(), 'deadline_extended_until' => $class->deadline_extended_until?->toDateString(),
+                'assign_blocked' => ClassStudents::blocked($class)],
+            'round' => self::roundProps($round),
+            'rounds' => self::rounds(),
+            'teacher_names' => $class->teachers->map(fn (TransitionTeacher $t): string => ClassAccesses::name($t))->values()->all(),
+            'teachers' => $withAccess ? (ClassAccesses::rows($round, collect([$class]), true)[$class->id] ?? []) : null,
+            // «Klasse wechseln»: dieselben Angaben wie in der Übersicht, ohne Zahlen
+            'classes' => $round->classes()->with('school.municipality')->get()
+                ->sortBy(fn (TransitionClass $c): string => NameKey::normalize($c->school->municipality->name.' '.$c->school->name.' '.$c->name), SORT_NATURAL)
+                ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'name' => $c->name, 'school' => $c->school->name, 'municipality' => $c->school->municipality->name])->values()->all(),
             // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) keine Spalte «Rückseite auf Papier»; ohne Recht für
             // die Rückseite ebenso (Z7, #202, Auflage 632: die Spalte verriete, für wen sie erforderlich ist)
             'special_needs_page' => $class->round->special_needs_page && $withSpecialNeeds,
             // Spalte «Zuteilung» (massgebende Abteilung mit Quelle, #66) nur mit read_sensitive
             'with_placement' => $withResult,
-            'students' => $students->map(function (TransitionStudent $student) use ($withResult, $withSpecialNeeds, $class): array {
+            'students' => $students->map(function (TransitionStudent $student) use ($withResult, $withSpecialNeeds, $class, $passed): array {
                 $student->setRelation('transitionClass', $class);
                 // Stand nach U30 (#66): ohne read_sensitive neutral, auch kein «Rekurs hängig» (Auflage 196)
                 $stage = StudentStage::of($student, $withResult);
@@ -157,6 +171,9 @@ class TransitionClassController extends Controller
                     'name' => $student->family_name.', '.$student->given_name,
                     'status' => $stage->value,
                     'status_label' => $stage->label(),
+                    'state' => WorkState::ofStudent($student, $passed)->value,
+                    // ohne Ergebnis und erst nach dem Abschluss: Entwürfe der Lehrperson bleiben verborgen (Auflage 1723)
+                    'placement_recorded' => $student->form?->submitted_at !== null && $student->placementDecisions->contains('stage', 1),
                     'placement' => $withResult ? EffectivePlacement::of($student)?->label() : null,
                     'paper_confirmed' => $withSpecialNeeds && $student->form?->paper_signature_confirmed_at !== null,
                     // Stand der digitalen Unterschrift je Dokument (#16), ohne Inhalte; Rückseite nur mit Recht (Z7)

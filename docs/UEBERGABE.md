@@ -33,6 +33,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` fallen mit #575 weg (`triage`, 0.7.0); Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |
 | Menü «Ablauf» nach «Statistik» (#560), Terminplan 2027/28 als Standardwerte (#562), Aufnahmeprüfung und Einteilung im Terminplan (#563), «Neues Schuljahr anlegen» (#566): auf Entscheid Projektverantwortliche:r abgehakt | Erledigt (26.12.2026) |
 | Aktionen der Schulgemeinden einheitlich (#591), «Schulgemeinde» statt «Gemeinde» samt Menüpunkt (#592), Hinweis beim Importprofil (#587) | Im Test |
+| Klassen und LP-Zugänge neu gestaltet: Übersicht je Schulhaus, Zugang am rechten Rand mit Verlauf (#633), Klassenseite mit Stand in vier Farben und Kinder zuweisen (#634, AD58, Auflagen 1720–1723). Keine Migration | Im Test |
 | Korrespondenzvorlagen (vorher «Briefe»): Status je Vorlage, fehlende Angaben gesammelt (#638), Vorschau und offene Punkte nebeneinander (#639, AD60, Auflagen 1750, 1751). Keine Migration | Im Test |
 | Eigene Korrespondenzvorlagen (#640), Briefpapier zentral (#641), frühere Fassungen wiederherstellen (#642), alle `triage`, 0.7.0 | Offen |
 | Übersicht der Schulgemeinden: eine Karte je Schulgemeinde oder Kompaktansicht, Stand der Klassenliste, Konten am rechten Rand (#632, AD56). Keine Migration | Im Test |

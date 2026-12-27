@@ -1,223 +1,326 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
-    AlertDialog,
+    Avatar,
     Badge,
     Button,
-    Dialog,
-    Field,
-    Input,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
+    EmptyState,
+    NativeSelect,
+    SearchField,
+    cn,
+    todayIso,
 } from '@eduksx/ui';
-import { useState } from 'react';
-import { PageBand, TablePanel } from '@/components/page-layout';
+import {
+    CalendarDays,
+    Clock,
+    Pencil,
+    School as SchoolIcon,
+    Send,
+    UserRound,
+} from '@eduksx/ui/lucide';
+import { useId, useState } from 'react';
+import { AssignTeacherSheet } from '@/components/assign-teacher-sheet';
+import {
+    type AccessTab,
+    ClassAccessSheet,
+    LinkStatus,
+    sendBlocked,
+} from '@/components/class-access-sheet';
+import { ClassDeadlineSheet } from '@/components/class-deadline-sheet';
+import {
+    ClassProgress,
+    WORK_STATES,
+    type WorkState,
+    WorkStateBadge,
+} from '@/components/class-state';
+import { PictureHero } from '@/components/picture-hero';
+import { RoundPicker } from '@/components/round-picker';
+import { TextButton } from '@/components/text-button';
+import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
+import { FOCUS_RING } from '@/lib/focus';
+import { seasonImage } from '@/lib/season-image';
+import type {
+    AccessClass,
+    AccessRound,
+    AccessTeacher,
+} from '@/types/class-access';
 import { formatDate, type SharedProps } from '@/types/shared';
-import { SaveButton } from '@/components/save-button';
 
-type Teacher = {
-    id: string;
-    name: string;
-    email: string;
-    /** dienstliche Notiz der Primar (#180), nur mit Verwaltungsrecht */
-    note: string | null;
-    link: {
-        id: string;
-        sent_at: string | null;
-        expires_at: string;
-        revoked: boolean;
-        locked: boolean;
-        last_used_at: string | null;
-        last_reminder_at: string | null;
-    } | null;
-};
-
-type Klass = {
-    id: string;
-    name: string;
-    school: string;
+type Klass = AccessClass & {
+    school_id: string;
     municipality: string;
     /** ohne Kinder «nicht eintretend» (#67) */
     students: number;
     submitted: number;
     not_entering: number;
     due_on: string;
-    deadline_extended_until: string | null;
-    teachers: Teacher[];
+    state: WorkState;
+    teachers: AccessTeacher[];
 };
 
-function linkState(teacher: Teacher): string {
-    const link = teacher.link;
-    if (!link) {
-        return 'Nicht versendet';
-    }
-    if (link.revoked) {
-        return 'Widerrufen';
-    }
-    if (link.locked) {
-        return 'Gesperrt (zu viele falsche Codes)';
-    }
+const STATE_FILTERS: {
+    id: string;
+    label: string;
+    matches: (klass: Klass) => boolean;
+}[] = [
+    ...(['done', 'in_progress', 'open', 'overdue'] as const).map((state) => ({
+        id: state,
+        label: WORK_STATES[state].label,
+        matches: (klass: Klass) => klass.state === state,
+    })),
+    {
+        id: 'no_teacher',
+        label: 'Lehrperson fehlt',
+        matches: (klass) => klass.teachers.length === 0,
+    },
+    {
+        id: 'no_link',
+        label: 'Ohne gültigen Link',
+        matches: (klass) =>
+            klass.teachers.some(
+                (t) => !['sent', 'queued'].includes(t.link?.state ?? 'none'),
+            ),
+    },
+];
 
-    const reminded = link.last_reminder_at
-        ? `, zuletzt erinnert am ${formatDate(link.last_reminder_at)}`
-        : '';
+/** Klassen je Schulhaus, nach Schulgemeinde und Schulhaus sortiert. */
+function bySchool(classes: Klass[]): Klass[][] {
+    const groups = new Map<string, Klass[]>();
+    for (const klass of classes) {
+        groups.set(klass.school_id, [
+            ...(groups.get(klass.school_id) ?? []),
+            klass,
+        ]);
+    }
+    const compare = new Intl.Collator('de', { numeric: true }).compare;
 
-    return `Versendet am ${formatDate(link.sent_at)}, gültig bis ${formatDate(link.expires_at)}${reminded}`;
+    return [...groups.values()]
+        .map((group) => group.sort((a, b) => compare(a.name, b.name)))
+        .sort(
+            ([a], [b]) =>
+                compare(a.municipality, b.municipality) ||
+                compare(a.school, b.school),
+        );
 }
 
-/** Adresse ändern (C3, #18): alter Link ungültig, neuer Link an die neue Adresse. */
-function EmailDialog({
-    teacher,
-    roundOpen,
-    reopened,
-    held,
-    onClose,
-}: {
-    teacher: Teacher | null;
-    roundOpen: boolean;
-    reopened: boolean;
-    held: boolean;
-    onClose: () => void;
-}) {
-    const form = useForm({ email: teacher?.email ?? '' });
+type RowActions = {
+    canInvite: boolean;
+    canWrite: boolean;
+    canAssign: boolean;
+    remindable: boolean;
+    onAccess: (klass: Klass, teacher: AccessTeacher, tab: AccessTab) => void;
+    onDeadline: (klass: Klass) => void;
+    onAssign: (klass: Klass) => void;
+};
 
+function ClassRow({ klass, actions }: { klass: Klass; actions: RowActions }) {
     return (
-        <Dialog
-            open={teacher !== null}
-            onOpenChange={(open) => (open ? null : onClose())}
-            title="E-Mail-Adresse ändern"
-            description={
-                held
-                    ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die Einschulung ist gesperrt: Einen neuen Link bitte nach dem Bestätigen des Standes senden. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
-                    : roundOpen && reopened
-                      ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Nur für Klassen mit gerade gültigem Link geht ein neuer Link an die neue Adresse. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
-                      : roundOpen
-                        ? 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Ein neuer Link geht an die neue Adresse, die bisherige Adresse erhält eine Mitteilung ohne Link.'
-                        : 'Alle bisherigen Links dieser Lehrperson gelten danach nicht mehr. Die bisherige Adresse erhält eine Mitteilung ohne Link.'
-            }
-            footer={
-                <>
-                    <Button variant="outline" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <SaveButton
-                        changed={form.isDirty}
-                        loading={form.processing}
-                        onClick={() =>
-                            form.put(
-                                `/verwaltung/lehrpersonen/${teacher?.id}/email`,
-                                { onSuccess: onClose, preserveScroll: true },
-                            )
-                        }
-                    >
-                        {roundOpen && !reopened && !held
-                            ? 'Ändern und Link senden'
-                            : 'Ändern'}
-                    </SaveButton>
-                </>
-            }
-        >
-            <Field
-                label={`Neue Adresse für ${teacher?.name ?? ''}`}
-                error={form.errors.email}
-                required
-            >
-                <Input
-                    type="email"
-                    autoComplete="off"
-                    maxLength={254}
-                    value={form.data.email}
-                    onChange={(e) => form.setData('email', e.target.value)}
-                />
-            </Field>
-        </Dialog>
+        <li className="grid gap-x-8 gap-y-5 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+            <div className="flex min-w-0 items-start gap-4">
+                <Link
+                    href={`/verwaltung/klassen/${klass.id}`}
+                    className={cn(
+                        'inline-flex min-h-14 min-w-14 shrink-0 items-center justify-center rounded-lg bg-secondary px-3 text-xl font-semibold wrap-anywhere text-secondary-foreground hover:underline max-sm:max-w-24',
+                        FOCUS_RING,
+                    )}
+                >
+                    <span className="sr-only">Klasse </span>
+                    {klass.name}
+                    <span className="sr-only"> öffnen</span>
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <ClassProgress
+                        done={klass.submitted}
+                        total={klass.students}
+                        state={klass.state}
+                    />
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                        <WorkStateBadge state={klass.state} />
+                        {klass.not_entering > 0 ? (
+                            <span className="text-muted-foreground">
+                                {klass.not_entering} nicht eintretend
+                            </span>
+                        ) : null}
+                        <span className="inline-flex items-center gap-2">
+                            <CalendarDays className="size-4" aria-hidden />
+                            <span className="sr-only">Frist </span>
+                            {formatDate(klass.due_on)}
+                            {klass.deadline_extended_until
+                                ? ' (verlängert)'
+                                : ''}
+                        </span>
+                        {actions.canWrite ? (
+                            <TextButton
+                                icon={<Pencil aria-hidden />}
+                                aria-label={`Frist ändern, Klasse ${klass.name}`}
+                                onClick={() => actions.onDeadline(klass)}
+                            >
+                                Frist ändern
+                            </TextButton>
+                        ) : null}
+                        {actions.remindable &&
+                        klass.submitted < klass.students &&
+                        klass.teachers.some((t) => t.link?.state === 'sent') ? (
+                            <TextButton
+                                aria-label={`Lehrpersonen der Klasse ${klass.name} erinnern`}
+                                onClick={() =>
+                                    router.post(
+                                        `/verwaltung/klassen/${klass.id}/erinnerung`,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                Erinnern
+                            </TextButton>
+                        ) : null}
+                    </div>
+                </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-border lg:pl-8">
+                {klass.teachers.length === 0 ? (
+                    <div className="flex min-h-14 flex-wrap items-center gap-3">
+                        <UserRound
+                            className="size-7 text-value-orange-foreground"
+                            aria-hidden
+                        />
+                        <span className="flex-1 font-semibold">
+                            Lehrperson fehlt
+                        </span>
+                        {actions.canAssign ? (
+                            <Button
+                                variant="outline"
+                                aria-label={`Lehrperson zuweisen, Klasse ${klass.name}`}
+                                onClick={() => actions.onAssign(klass)}
+                            >
+                                Lehrperson zuweisen
+                            </Button>
+                        ) : null}
+                    </div>
+                ) : (
+                    klass.teachers.map((teacher) => (
+                        <div
+                            key={teacher.id}
+                            className="flex flex-wrap items-start gap-x-4 gap-y-3"
+                        >
+                            <span aria-hidden className="max-sm:hidden">
+                                <Avatar name={teacher.name} />
+                            </span>
+                            <div className="flex min-w-48 flex-1 flex-col gap-1">
+                                <p className="font-semibold wrap-anywhere">
+                                    {teacher.name}
+                                </p>
+                                {teacher.email ? (
+                                    <p className="text-sm wrap-anywhere text-muted-foreground">
+                                        {teacher.email}
+                                    </p>
+                                ) : null}
+                                <LinkStatus teacher={teacher} />
+                            </div>
+                            {actions.canInvite ? (
+                                <div className="flex flex-col items-start gap-1 sm:items-center">
+                                    {teacher.link === null ? (
+                                        <Button
+                                            aria-label={`Link senden an ${teacher.name}, Klasse ${klass.name}`}
+                                            onClick={() =>
+                                                actions.onAccess(
+                                                    klass,
+                                                    teacher,
+                                                    'link',
+                                                )
+                                            }
+                                        >
+                                            <Send aria-hidden />
+                                            Link senden
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            variant="outline"
+                                            aria-label={`Zugang verwalten, ${teacher.name}, Klasse ${klass.name}`}
+                                            onClick={() =>
+                                                actions.onAccess(
+                                                    klass,
+                                                    teacher,
+                                                    'link',
+                                                )
+                                            }
+                                        >
+                                            Zugang verwalten
+                                        </Button>
+                                    )}
+                                    <TextButton
+                                        aria-label={`Adresse ändern, ${teacher.name}`}
+                                        onClick={() =>
+                                            actions.onAccess(
+                                                klass,
+                                                teacher,
+                                                'adresse',
+                                            )
+                                        }
+                                    >
+                                        Adresse ändern
+                                    </TextButton>
+                                </div>
+                            ) : null}
+                        </div>
+                    ))
+                )}
+            </div>
+        </li>
     );
 }
 
-/** Frist der Klasse verlängern (H1, #21); leer = Frist der Einschulung. */
-function DeadlineDialog({
-    klass,
-    roundDueOn,
-    linksValidUntil,
-    onClose,
+function SchoolGroup({
+    classes,
+    actions,
 }: {
-    klass: Klass | null;
-    roundDueOn: string;
-    linksValidUntil: string;
-    onClose: () => void;
+    classes: Klass[];
+    actions: RowActions;
 }) {
-    const form = useForm({
-        deadline_extended_until: klass?.deadline_extended_until ?? '',
-    });
+    const id = useId();
+    const { school, municipality } = classes[0];
 
     return (
-        <Dialog
-            open={klass !== null}
-            onOpenChange={(open) => (open ? null : onClose())}
-            title={`Frist der Klasse ${klass?.name ?? ''}`}
-            description={`Frist ZE1 der Einschulung: ${formatDate(roundDueOn)}. Eine spätere Frist hebt die Sperre für diese Klasse auf. Leer lassen, um die Frist der Einschulung zu verwenden.`}
-            footer={
-                <>
-                    <Button variant="outline" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <SaveButton
-                        changed={form.isDirty}
-                        loading={form.processing}
-                        onClick={() =>
-                            form.post(
-                                `/verwaltung/klassen/${klass?.id}/frist`,
-                                { onSuccess: onClose, preserveScroll: true },
-                            )
-                        }
-                    >
-                        Speichern
-                    </SaveButton>
-                </>
-            }
+        <section
+            aria-labelledby={id}
+            className="rounded-xl border border-border bg-card px-4 text-card-foreground shadow-card sm:px-6"
         >
-            <Field
-                label="Verlängert bis"
-                hint={`Höchstens bis ${formatDate(linksValidUntil)} (Gültigkeit der Links)`}
-                error={form.errors.deadline_extended_until}
-            >
-                <Input
-                    type="date"
-                    max={linksValidUntil}
-                    value={form.data.deadline_extended_until}
-                    onChange={(e) =>
-                        form.setData('deadline_extended_until', e.target.value)
-                    }
+            <div className="flex items-center gap-4 border-b border-border py-4">
+                <SchoolIcon
+                    className="size-10 shrink-0 text-primary-mark"
+                    strokeWidth={1.25}
+                    aria-hidden
                 />
-            </Field>
-        </Dialog>
+                <div className="min-w-0">
+                    <h2 id={id} className="text-xl font-semibold wrap-anywhere">
+                        {school}
+                    </h2>
+                    <p className="text-sm wrap-anywhere text-muted-foreground">
+                        {municipality}
+                    </p>
+                </div>
+            </div>
+            <ul className="divide-y divide-border">
+                {classes.map((klass) => (
+                    <ClassRow key={klass.id} klass={klass} actions={actions} />
+                ))}
+            </ul>
+        </section>
     );
 }
 
 /**
- * V6 Klassen und Zugänge der Einschulung (Stories C1, C3, G1); Adresse ändern (C3), Erinnerung (G2), Frist der Klasse
- * (H1). Abgeschlossene Einschulung: nur lesen (H2).
+ * V6 Klassen und Zugänge der Einschulung (Stories C1, C3, G1) als Übersicht je Schulhaus (#633): Fortschritt, Frist (H1),
+ * Klassenlehrperson und Stand ihres Links. Bearbeitet wird am rechten Rand. Abgeschlossen: nur lesen (H2).
  */
 export default function RoundClasses({
     round,
+    rounds,
     classes,
 }: {
-    round: {
-        id: string;
-        name: string;
-        status: string;
-        reopened: boolean;
-        held: boolean;
-        submission_due_on: string;
-        links_valid_until_on: string;
-    };
+    round: AccessRound;
+    rounds: { id: string; school_year: string }[];
     classes: Klass[];
 }) {
     const { auth, errors } = usePage<
@@ -226,288 +329,204 @@ export default function RoundClasses({
     const closed = round.status === 'closed';
     const canInvite = auth?.can['invitations.write'] === true && !closed;
     const canWrite = auth?.can['transition_rounds.write'] === true && !closed;
-    // Adresse ändern nur mit transition_rounds.admin (#85, Auflage 137)
-    const canChangeEmail =
-        auth?.can['transition_rounds.admin'] === true && !closed;
-    const [editingEmail, setEditingEmail] = useState<Teacher | null>(null);
-    const [editingDeadline, setEditingDeadline] = useState<Klass | null>(null);
-    const [pending, setPending] = useState<{
-        classId: string;
-        teacher: Teacher;
-    } | null>(null);
-    const [revoking, setRevoking] = useState<string | null>(null);
+    const [search, setSearch] = useState('');
+    const [school, setSchool] = useState('');
+    const [state, setState] = useState('');
+    const access = useOpened<{
+        klass: Klass;
+        teacher: AccessTeacher;
+        tab: AccessTab;
+    }>();
+    const deadline = useOpened<Klass>();
+    const assign = useOpened<Klass>();
+
+    const query = search.trim().toLocaleLowerCase('de');
+    const filter = STATE_FILTERS.find((f) => f.id === state);
+    const shown = classes.filter(
+        (klass) =>
+            (school === '' || klass.school_id === school) &&
+            (filter === undefined || filter.matches(klass)) &&
+            [
+                klass.name,
+                klass.school,
+                klass.municipality,
+                ...klass.teachers.map((t) => t.name),
+            ].some((text) => text.toLocaleLowerCase('de').includes(query)),
+    );
+    const filtered = query !== '' || school !== '' || state !== '';
+    const blocked = sendBlocked(round);
+    const count = (n: number) => (n === 1 ? '1 Klasse' : `${n} Klassen`);
+
+    const actions: RowActions = {
+        canInvite,
+        canWrite,
+        canAssign: canInvite && auth?.can['organizations.write'] === true,
+        remindable: canInvite && round.accessible,
+        onAccess: (klass, teacher, tab) => access.show({ klass, teacher, tab }),
+        onDeadline: deadline.show,
+        onAssign: assign.show,
+    };
 
     return (
         <AdminLayout>
             <Head title="Klassen und Zugänge" />
-            <PageBand
-                title="Klassen und Zugänge"
-                back={{
-                    href: `/verwaltung/einschulungen/${round.id}`,
-                    label: round.name,
-                }}
+            <PictureHero
+                size="low"
+                eyebrow={round.name}
+                title="Klassen und LP-Zugänge"
+                image={seasonImage(todayIso())}
                 badges={
                     <>
+                        <Badge variant="outline">{count(classes.length)}</Badge>
                         <Badge variant="outline">
-                            {classes.length === 1
-                                ? '1 Klasse'
-                                : `${classes.length} Klassen`}
-                        </Badge>
-                        <Badge variant="outline">
+                            <CalendarDays className="size-3.5" aria-hidden />
                             Frist ZE1 {formatDate(round.submission_due_on)}
                         </Badge>
                     </>
                 }
+                tools={
+                    <RoundPicker
+                        rounds={rounds}
+                        current={round.id}
+                        href={(id) => `/verwaltung/einschulungen/${id}/klassen`}
+                    />
+                }
             />
-            {closed ? (
-                <p>
-                    Die Einschulung ist abgeschlossen. Die Angaben sind nur noch
-                    lesbar.
-                </p>
-            ) : round.held ? (
-                <Alert variant="warning">
-                    Nach dem Zurückspielen einer Sicherung ist die Einschulung
-                    gesperrt. Links lassen sich widerrufen und Adressen ändern;
-                    neue Links gehen erst nach dem Bestätigen des Standes
-                    hinaus.
+            {blocked ? (
+                <Alert variant={round.held ? 'warning' : 'info'}>
+                    {blocked}
                 </Alert>
-            ) : round.status !== 'open' ? (
-                <p>
-                    Zugänge können erst versendet werden, wenn die Einschulung
-                    offen ist.
-                </p>
             ) : null}
-            {errors.teacher_id || errors.reminder ? (
-                <p className="text-destructive" role="alert">
-                    {errors.teacher_id ?? errors.reminder}
-                </p>
+            {errors.reminder ? (
+                <Alert variant="destructive">{errors.reminder}</Alert>
             ) : null}
-            <TablePanel>
-                <Table scrollLabel="Klassen">
-                    <TableCaption>Klassen der Einschulung</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Klasse</TableHead>
-                            <TableHead>Schulhaus</TableHead>
-                            <TableHead numeric>Kinder</TableHead>
-                            <TableHead numeric>Abgeschlossen</TableHead>
-                            <TableHead>Frist</TableHead>
-                            <TableHead>Klassenlehrperson und Zugang</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {classes.length === 0 ? (
-                            <TableEmpty colSpan={6}>
-                                Noch keine Klassen. Lesen Sie zuerst eine Liste
-                                ein.
-                            </TableEmpty>
-                        ) : (
-                            classes.map((klass) => (
-                                <TableRow key={klass.id}>
-                                    <TableCell>
-                                        <Link
-                                            href={`/verwaltung/klassen/${klass.id}`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            {klass.name}
-                                        </Link>
-                                    </TableCell>
-                                    <TableCell>
-                                        {klass.school} ({klass.municipality})
-                                    </TableCell>
-                                    <TableCell numeric>
-                                        {klass.students}
-                                        {klass.not_entering > 0 ? (
-                                            <span className="block text-xs text-muted-foreground">
-                                                {klass.not_entering} nicht
-                                                eintretend
-                                            </span>
-                                        ) : null}
-                                    </TableCell>
-                                    <TableCell numeric>
-                                        {klass.submitted}
-                                    </TableCell>
-                                    <TableCell>
-                                        {formatDate(klass.due_on)}
-                                        {klass.deadline_extended_until
-                                            ? ' (verlängert)'
-                                            : ''}
-                                        <span className="mt-1 flex flex-wrap gap-2">
-                                            {canWrite ? (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    onClick={() =>
-                                                        setEditingDeadline(
-                                                            klass,
-                                                        )
-                                                    }
-                                                >
-                                                    Frist ändern
-                                                </Button>
-                                            ) : null}
-                                            {canInvite &&
-                                            round.status === 'open' &&
-                                            !round.held &&
-                                            klass.submitted < klass.students ? (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    onClick={() =>
-                                                        router.post(
-                                                            `/verwaltung/klassen/${klass.id}/erinnerung`,
-                                                            {},
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        )
-                                                    }
-                                                >
-                                                    Erinnern
-                                                </Button>
-                                            ) : null}
-                                        </span>
-                                    </TableCell>
-                                    <TableCell>
-                                        <ul className="flex flex-col gap-2">
-                                            {klass.teachers.map((teacher) => (
-                                                <li key={teacher.id}>
-                                                    {teacher.name} (
-                                                    {teacher.email}
-                                                    ): {linkState(teacher)}
-                                                    {teacher.note !== null ? (
-                                                        <span className="block text-sm text-muted-foreground">
-                                                            Notiz der Primar:{' '}
-                                                            {teacher.note}
-                                                        </span>
-                                                    ) : null}
-                                                    {canInvite ? (
-                                                        <span className="ml-2 inline-flex flex-wrap gap-2">
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                disabled={
-                                                                    round.status !==
-                                                                        'open' ||
-                                                                    round.held
-                                                                }
-                                                                onClick={() =>
-                                                                    setPending({
-                                                                        classId:
-                                                                            klass.id,
-                                                                        teacher,
-                                                                    })
-                                                                }
-                                                            >
-                                                                {teacher.link
-                                                                    ? 'Neu senden'
-                                                                    : 'Link senden'}
-                                                            </Button>
-                                                            {teacher.link &&
-                                                            !teacher.link
-                                                                .revoked ? (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="ghost"
-                                                                    onClick={() =>
-                                                                        setRevoking(
-                                                                            teacher
-                                                                                .link
-                                                                                ?.id ??
-                                                                                null,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Widerrufen
-                                                                </Button>
-                                                            ) : null}
-                                                            {canChangeEmail ? (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="ghost"
-                                                                    onClick={() =>
-                                                                        setEditingEmail(
-                                                                            teacher,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Adresse
-                                                                    ändern
-                                                                </Button>
-                                                            ) : null}
-                                                            {teacher.link
-                                                                ?.locked ? (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="ghost"
-                                                                    onClick={() =>
-                                                                        router.post(
-                                                                            `/verwaltung/zugaenge/${teacher.link?.id}/entsperren`,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Entsperren
-                                                                </Button>
-                                                            ) : null}
-                                                        </span>
-                                                    ) : null}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
-            <EmailDialog
-                key={editingEmail?.id ?? 'none'}
-                teacher={editingEmail}
-                roundOpen={round.status === 'open'}
-                reopened={round.reopened}
-                held={round.held}
-                onClose={() => setEditingEmail(null)}
-            />
-            <DeadlineDialog
-                key={editingDeadline?.id ?? 'none'}
-                klass={editingDeadline}
-                roundDueOn={round.submission_due_on}
-                linksValidUntil={round.links_valid_until_on}
-                onClose={() => setEditingDeadline(null)}
-            />
-            <AlertDialog
-                open={pending !== null}
-                onOpenChange={(open) => (open ? null : setPending(null))}
-                title="Link senden?"
-                description={`Eine E-Mail geht an ${pending?.teacher.email ?? ''}. Ein früherer Link gilt danach nicht mehr.`}
-                confirmLabel="Senden"
-                onConfirm={() => {
-                    if (pending) {
-                        router.post(
-                            `/verwaltung/klassen/${pending.classId}/einladungen`,
-                            { teacher_id: pending.teacher.id },
-                        );
+            {classes.length === 0 ? (
+                <EmptyState
+                    title="Noch keine Klassen"
+                    description="Klassen entstehen mit einer Klassenliste oder von Hand auf der Seite der Schulgemeinde."
+                />
+            ) : (
+                <>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="min-w-56 flex-1 sm:max-w-sm">
+                            <SearchField
+                                aria-label="Klasse oder Lehrperson suchen"
+                                placeholder="Klasse oder Lehrperson suchen"
+                                value={search}
+                                onValueChange={setSearch}
+                            />
+                        </div>
+                        <NativeSelect
+                            aria-label="Schulhaus"
+                            className="w-auto max-w-full"
+                            value={school}
+                            onChange={(e) => setSchool(e.target.value)}
+                        >
+                            <option value="">Alle Schulhäuser</option>
+                            {bySchool(classes).map(([first]) => (
+                                <option
+                                    key={first.school_id}
+                                    value={first.school_id}
+                                >
+                                    {first.school} ({first.municipality})
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <NativeSelect
+                            aria-label="Stand"
+                            className="w-auto max-w-full"
+                            value={state}
+                            onChange={(e) => setState(e.target.value)}
+                        >
+                            <option value="">Jeder Stand</option>
+                            {STATE_FILTERS.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                    {f.label} (
+                                    {classes.filter(f.matches).length})
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                        >
+                            {filtered
+                                ? `${shown.length} von ${count(classes.length)}`
+                                : ''}
+                        </p>
+                    </div>
+                    {shown.length === 0 ? (
+                        <EmptyState
+                            title="Keine Klasse gefunden"
+                            description="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
+                            action={
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setSearch('');
+                                        setSchool('');
+                                        setState('');
+                                    }}
+                                >
+                                    Suche und Filter zurücksetzen
+                                </Button>
+                            }
+                        />
+                    ) : (
+                        bySchool(shown).map((group) => (
+                            <SchoolGroup
+                                key={group[0].school_id}
+                                classes={group}
+                                actions={actions}
+                            />
+                        ))
+                    )}
+                    {canWrite ? (
+                        <p className="flex items-start gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-sm">
+                            <Clock
+                                className="mt-0.5 size-4 shrink-0"
+                                aria-hidden
+                            />
+                            Die Frist kann je Klasse bis{' '}
+                            {formatDate(round.links_valid_until_on)} verlängert
+                            werden.
+                        </p>
+                    ) : null}
+                </>
+            )}
+            {access.value ? (
+                <ClassAccessSheet
+                    key={`zugang-${access.key}`}
+                    round={round}
+                    klass={access.value.klass}
+                    teacher={access.value.teacher}
+                    initialTab={access.value.tab}
+                    // Adresse ändern nur mit transition_rounds.admin (#85, Auflage 137)
+                    canChangeEmail={
+                        auth?.can['transition_rounds.admin'] === true
                     }
-                    setPending(null);
-                }}
-            />
-            <AlertDialog
-                open={revoking !== null}
-                onOpenChange={(open) => (open ? null : setRevoking(null))}
-                title="Link widerrufen?"
-                description="Der Link gilt sofort nicht mehr. Bereits erfasste Angaben bleiben erhalten."
-                confirmLabel="Widerrufen"
-                tone="destructive"
-                onConfirm={() => {
-                    if (revoking) {
-                        router.post(
-                            `/verwaltung/zugaenge/${revoking}/widerrufen`,
-                        );
-                    }
-                    setRevoking(null);
-                }}
-            />
+                    open={access.open}
+                    onClose={access.close}
+                />
+            ) : null}
+            {deadline.value ? (
+                <ClassDeadlineSheet
+                    key={`frist-${deadline.key}`}
+                    round={round}
+                    klass={deadline.value}
+                    open={deadline.open}
+                    onClose={deadline.close}
+                />
+            ) : null}
+            {assign.value ? (
+                <AssignTeacherSheet
+                    key={`lehrperson-${assign.key}`}
+                    round={round}
+                    klass={assign.value}
+                    open={assign.open}
+                    onClose={assign.close}
+                />
+            ) : null}
         </AdminLayout>
     );
 }

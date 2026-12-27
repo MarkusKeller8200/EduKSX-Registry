@@ -15,6 +15,8 @@
 >
 > 2026-12-27: Beim Importieren wird nochmals mit den erfassten Kindern abgeglichen, damit zwei offene Importe derselben Liste kein Kind doppelt erfassen (#630). Keine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-27: Klassen und LP-Zugänge neu gestaltet, bereits erfasste Kinder einer Klasse zuweisen (#633, #634, AD58, Auflagen 1720–1723). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Klassenlisten-Import als Assistent mit direkter Korrektur, Vergleich von Dubletten und Importprotokoll (#626, #627, AD55, Auflagen 1680–1684). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Vorbereitung und Planung als Planungscockpit mit drei Reitern, einzelne Termine direkt bearbeiten (#619, Auflagen 1665, 1666). Keine Migration, Manifest unverändert. Status: Im Test.

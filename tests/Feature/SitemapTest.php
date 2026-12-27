@@ -50,6 +50,8 @@ final class SitemapTest extends TestCase
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
         '/schullogo',   // Bilddatei, keine Seite (#578)
+        // JSON beim Öffnen einer Detailansicht, keine Seiten (#633, #634)
+        '/verwaltung/klassen/{class}/kinder-ohne-klasse', '/verwaltung/klassen/{class}/lehrpersonen', '/verwaltung/klassen/{class}/lehrpersonen/{teacher}/versand',
         '/verwaltung/schulen/{municipality}/bild',   // Bilddatei, keine Seite (#621)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',

@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Klassen und LP-Zugänge neu gestaltet (#633, #634):** Die Klassen stehen je Schulhaus auf Karten, mit Suche, Filter, Fortschritt
+  («18 von 24 abgeschlossen – 75 %»), Frist und Stand des Zugangslinks. Fehlt eine Klassenlehrperson, lässt sie sich dort zuweisen. «Zugang
+  verwalten» öffnet am rechten Rand: Link senden oder erneuern, Adresse ändern, Verlauf des Versands, jeweils mit den Folgen. Die Klassenseite
+  zeigt den Stand je Kind in vier Farben und wechselt direkt zur nächsten Klasse; eine leere Klasse führt zum Import. Neu weist die Schulverwaltung
+  bereits erfasste Kinder ohne Klasse zu. E-Mail-Adressen der Lehrpersonen sieht nur noch, wer Zugänge verwalten darf. Keine Migration.
 - **Korrespondenzvorlagen (#638, #639):** «Briefe» heisst jetzt «Korrespondenzvorlagen» und zeigt je Vorlage Symbol, Empfänger und Status:
   Unvollständig (Angaben fehlen), Entwurf (Text prüfen), Bereit oder Angepasst (bereit, mit eigenem Text). «Prüfen» öffnet den Brief mit den
   Angaben der Einschulung, daneben die offenen Punkte mit dem Link zur zuständigen Seite. Fehlende Angaben stehen gesammelt unter der Liste und

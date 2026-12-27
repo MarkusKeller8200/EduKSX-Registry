@@ -948,17 +948,15 @@ export default function ClassAssignment({
                                                     <ul className="flex min-w-52 flex-col gap-1.5">
                                                         {rowWishes.map((w) => (
                                                             <li key={w.id}>
+                                                                {/* gespeicherter Stand wie in den Zeilen der anderen Kinder; die Folgen der Wahl stehen beim Feld */}
                                                                 <WishChip
                                                                     wish={w}
                                                                     state={wishState(
                                                                         w,
                                                                         (id) =>
-                                                                            id ===
-                                                                            s.id
-                                                                                ? chosen
-                                                                                : places.get(
-                                                                                      id,
-                                                                                  ),
+                                                                            places.get(
+                                                                                id,
+                                                                            ),
                                                                     )}
                                                                 />
                                                                 <WishRelations

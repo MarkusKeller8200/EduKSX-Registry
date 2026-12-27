@@ -17,7 +17,9 @@ class DocumentIntakeController extends Controller
 {
     public function __invoke(Request $request, PaperCodeController $paper, PaperScanController $scan): Response
     {
-        if ($request->boolean('kamera')) {
+        // nur über den Knopf der Seite, nicht über einen Link oder ein Lesezeichen (Auflage 1944); ältere Browser melden nichts
+        $camera = $request->boolean('kamera') && in_array($request->header('Sec-Fetch-Site'), [null, 'same-origin'], true);
+        if ($camera) {
             CameraPermission::allow($request);
         }
 
@@ -25,6 +27,7 @@ class DocumentIntakeController extends Controller
             // je Register einzeln nachladbar, sonst zählte jede Papierprüfung als Zugriff auf den Stapel (Auflage 1354)
             'result' => fn () => $paper->result($request),
             'stack' => fn () => $scan->stack($request),
+            'camera' => $camera,
             'limits' => ['pages' => PaperScanController::MAX_PAGES, 'file_mb' => 50, 'pages_per_document' => ScanPdf::MAX_PAGES],
         ]);
     }

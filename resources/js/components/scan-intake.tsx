@@ -56,6 +56,9 @@ export function ScanIntake({
     const [confirming, setConfirming] = useState(false);
     const { rows, exceptions } = stack;
 
+    // auch wenn alle Seiten als leer gelten: Sonst sähe die Person nichts von ihrem Scan
+    const hasList = rows.length > 0 || stack.blank.length > 0;
+
     const messages = <Messages stack={stack} />;
     const drop = <Drop stack={stack} limits={limits} />;
     const list = (
@@ -77,7 +80,7 @@ export function ScanIntake({
                     <PageSection number={1} title="Scan wählen" columns={1}>
                         {drop}
                     </PageSection>
-                    {rows.length > 0 ? (
+                    {hasList ? (
                         <PageSection
                             number={2}
                             title="Stapel prüfen"
@@ -95,7 +98,7 @@ export function ScanIntake({
                     >
                         {drop}
                     </section>
-                    {rows.length > 0 ? list : null}
+                    {hasList ? list : null}
                 </>
             )}
             <ScanReviewDialog
@@ -122,6 +125,7 @@ function Messages({ stack }: { stack: ScanStack }) {
     const done = summary ? summary.stored + summary.paper : 0;
     const finished =
         done > 0 && exceptions.length === 0 && stack.selected.length === 0;
+    const left = stack.rows.filter((row) => row.dropped).length;
 
     return (
         <>
@@ -149,6 +153,12 @@ function Messages({ stack }: { stack: ScanStack }) {
                     </p>
                 </Alert>
             ) : null}
+            {summary && summary.failed > 0 ? (
+                <Alert variant="destructive" announce>
+                    {sheets(summary.failed)} nicht verarbeitet. Der Grund steht
+                    in der Liste unter «Prüfen».
+                </Alert>
+            ) : null}
             {finished ? (
                 <Alert variant="warning" title="Lokale Scandatei löschen">
                     <p>
@@ -159,6 +169,9 @@ function Messages({ stack }: { stack: ScanStack }) {
                         </strong>
                         . Leeren Sie auch den Papierkorb.
                     </p>
+                    {left > 0 ? (
+                        <p>{sheets(left)} weggelassen und nicht abgelegt.</p>
+                    ) : null}
                     {stack.blank.length > 0 ? (
                         <p>
                             {pagesText(stack.blank.length)} galten als leer.
@@ -241,6 +254,7 @@ function StackList({
     onProcess: () => void;
     classic: boolean;
 }) {
+    const [clearing, setClearing] = useState(false);
     const { rows, selected, exceptions } = stack;
     const shown = rows.filter((row) => matches(row, filter));
     const count = (state: IntakeState) =>
@@ -265,7 +279,11 @@ function StackList({
                 variant="outline"
                 icon={<Trash2 className="size-4" />}
                 disabled={stack.busy}
-                onClick={stack.clear}
+                onClick={() =>
+                    selected.length > 0 || exceptions.length > 0
+                        ? setClearing(true)
+                        : stack.clear()
+                }
             >
                 Stapel leeren
             </Button>
@@ -383,6 +401,20 @@ function StackList({
                 </p>
                 {process}
             </div>
+            <AlertDialog
+                open={clearing}
+                onOpenChange={setClearing}
+                title="Stapel leeren?"
+                confirmLabel="Stapel leeren"
+                onConfirm={() => {
+                    stack.clear();
+                    setClearing(false);
+                }}
+            >
+                {sheets(selected.length + exceptions.length)} noch nicht
+                verarbeitet. Die Scandatei auf Ihrem Computer bleibt, bereits
+                abgelegte Scans auch.
+            </AlertDialog>
         </>
     );
 }
@@ -549,13 +581,7 @@ function ProcessDialog({
         <AlertDialog
             open={open}
             onOpenChange={(next) => {
-                if (next) {
-                    return;
-                }
-                // während der Verarbeitung heisst «Abbrechen»: nach dem laufenden Blatt anhalten
-                if (storing !== null) {
-                    stack.cancel();
-                } else {
+                if (!next && storing === null) {
                     close();
                 }
             }}
@@ -573,12 +599,21 @@ function ProcessDialog({
             }}
         >
             {storing !== null ? (
-                <Progress
-                    label="Blätter verarbeiten"
-                    value={storing.done}
-                    max={storing.total}
-                    hint={`Blatt ${storing.done + 1} von ${storing.total}`}
-                />
+                <div className="flex flex-col gap-4">
+                    <Progress
+                        label="Blätter verarbeiten"
+                        value={storing.done}
+                        max={storing.total}
+                        hint={`Blatt ${storing.done + 1} von ${storing.total}`}
+                    />
+                    <Button
+                        variant="outline"
+                        className="w-fit"
+                        onClick={stack.cancel}
+                    >
+                        Nach diesem Blatt anhalten
+                    </Button>
+                </div>
             ) : (
                 <div className="flex flex-col gap-4">
                     <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">

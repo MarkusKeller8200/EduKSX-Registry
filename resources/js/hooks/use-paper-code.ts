@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { useCamera } from '@/components/paper-camera';
+import { inTurn } from '@/lib/in-turn';
 import type { PaperResult } from '@/types/document-intake';
 
 const URL = '/verwaltung/zuteilung/dokumenteneingang/papier';
@@ -33,23 +34,29 @@ export function usePaperCode(result: PaperResult | null) {
         if (busy !== null) {
             return;
         }
-        router.post(url, data, {
-            only: ['result', 'errors', 'flash'],
-            preserveScroll: true,
-            preserveState: true,
-            onStart: () => setBusy(kind),
-            onSuccess,
-            onFinish: () => {
-                setBusy(null);
-                setHidden(false);
-                // Der Code bleibt stehen und ist markiert: Die nächste Eingabe ersetzt ihn
-                // (mit offener Kamera ohne Fokus, sonst deckt die Bildschirmtastatur sie zu)
-                if (!camera.open) {
-                    input.current?.focus({ preventScroll: true });
-                    input.current?.select();
-                }
-            },
-        });
+        setBusy(kind);
+        void inTurn(
+            () =>
+                new Promise<void>((resolve) => {
+                    router.post(url, data, {
+                        only: ['result', 'errors', 'flash'],
+                        preserveScroll: true,
+                        preserveState: true,
+                        onSuccess,
+                        onFinish: () => {
+                            setBusy(null);
+                            setHidden(false);
+                            // Der Code bleibt stehen und ist markiert: Die nächste Eingabe ersetzt ihn
+                            // (mit offener Kamera ohne Fokus, sonst deckt die Bildschirmtastatur sie zu)
+                            if (!camera.open) {
+                                input.current?.focus({ preventScroll: true });
+                                input.current?.select();
+                            }
+                            resolve();
+                        },
+                    });
+                }),
+        );
     };
 
     const check = (value: string = code) => {

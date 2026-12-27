@@ -185,6 +185,12 @@ function Result({ paper }: { paper: PaperCode }) {
                         Mit «Papier bestätigen» wird sie zurückgezogen.
                     </Alert>
                 ) : null}
+                {result.signature_hidden ? (
+                    <p className="text-sm text-muted-foreground">
+                        Eine allfällige digitale Unterschrift dieses Dokuments
+                        wird mit dem Bestätigen zurückgezogen.
+                    </p>
+                ) : null}
             </div>
             <ButtonRow>
                 {result.state === 'recognized' ? (

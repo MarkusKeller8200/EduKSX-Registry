@@ -304,6 +304,7 @@ final class PaperCodeTest extends TestCase
         $this->signIn('editor');
         $this->withSession(['zuteilung_papier_bestaetigen' => ['row' => DocumentCodeModel::query()->where('document', 'ze2')->sole()->id, 'check' => 'erfunden']])
             ->post(self::URL.'/bestaetigen', ['confirm' => true, 'check' => 'erfunden'])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
         $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
     }
 
@@ -381,20 +382,40 @@ final class PaperCodeTest extends TestCase
     public function test_laufende_unterschrift_nur_bewusst_zurueckziehen(): void
     {
         $student = $this->prepared();
-        app(FormPdf::class)->specialNeedsBytes($student);
+        app(FormPdf::class)->formBytes($student);
+        $kind = PaperConfirmation::kindFor($student, 'formular');
+        $this->assertNotNull($kind);
         $this->signIn('editor');
         $this->post(self::URL, ['code' => DocumentCodeModel::query()->sole()->code])->assertSessionHasNoErrors();
         $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.signature_running', false));
 
         $running = new SignatureRequest;
         $running->forceFill([
-            'transition_student_id' => $student->id, 'document_kind' => SignatureRequest::KIND_SPECIAL_NEEDS,
+            'transition_student_id' => $student->id, 'document_kind' => $kind,
             'status' => 'prepared', 'initiated_by_type' => 'user', 'provider' => 'fake',
         ])->save();
         $this->confirm()->assertSessionHasErrors(['code' => PaperCodeController::SIGNATURE_STARTED]);
         $this->assertSame('prepared', $running->refresh()->status);
         $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.signature_running', true));
         $this->confirm(withdraw: true)->assertSessionHasNoErrors();
+        $this->assertSame('withdrawn', $running->refresh()->status);
+    }
+
+    /** Auflagen 632, 1948: Ohne Recht für die Rückseite bleibt offen, ob dort eine digitale Unterschrift läuft. */
+    public function test_laufende_unterschrift_der_rueckseite_ohne_recht_nicht_verraten(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->specialNeedsBytes($student);
+        $running = new SignatureRequest;
+        $running->forceFill([
+            'transition_student_id' => $student->id, 'document_kind' => SignatureRequest::KIND_SPECIAL_NEEDS,
+            'status' => 'prepared', 'initiated_by_type' => 'user', 'provider' => 'fake',
+        ])->save();
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => DocumentCodeModel::query()->sole()->code])->assertSessionHasNoErrors();
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('result.signature_running', false)->where('result.signature_hidden', true));
+        $this->confirm()->assertSessionHasNoErrors();
         $this->assertSame('withdrawn', $running->refresh()->status);
     }
 
@@ -406,6 +427,10 @@ final class PaperCodeTest extends TestCase
         $open = (string) $this->get(self::PAGE.'&kamera=1')->assertOk()->headers->get('Permissions-Policy');
         $this->assertStringContainsString('camera=(self)', $open);
         $this->assertStringContainsString('microphone=()', $open);
+        // Link oder Lesezeichen von ausserhalb: gesperrt
+        foreach (['none', 'cross-site'] as $site) {
+            $this->assertStringContainsString('camera=()', (string) $this->get(self::PAGE.'&kamera=1', ['Sec-Fetch-Site' => $site])->assertOk()->headers->get('Permissions-Policy'));
+        }
         $this->assertStringContainsString('camera=()', (string) $this->get('/verwaltung/zuteilung?kamera=1')->headers->get('Permissions-Policy'));
         $this->signIn('reader');
         $this->assertStringContainsString('camera=()', (string) $this->get(self::PAGE.'&kamera=1')->assertForbidden()->headers->get('Permissions-Policy'));

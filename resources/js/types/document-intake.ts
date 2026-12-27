@@ -23,6 +23,8 @@ export type PaperResult = {
     state: IntakeState;
     /** eine digitale Unterschrift läuft und wird mit dem Bestätigen zurückgezogen */
     signature_running: boolean;
+    /** ohne Recht für die Rückseite bleibt offen, ob eine digitale Unterschrift läuft (Auflage 1948) */
+    signature_hidden: boolean;
     /** Kennung dieser Prüfung; bestätigt wird nur das angezeigte Blatt */
     check: string | null;
     note: string | null;

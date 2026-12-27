@@ -214,8 +214,11 @@ class PaperScanController extends Controller
         }
         // Bestätigung und Ablage sind getrennt: scheitert die Ablage, bleibt der Eintrag «Papier bestätigt, Scan fehlt»
         try {
-            $scans->store($student->refresh(), $row, $jpegs, $user);
+            $stored = $scans->store($student->refresh(), $row, $jpegs, $user);
         } catch (UniqueConstraintViolationException) {
+            $stored = null;
+        }
+        if ($stored === null) {
             // gleichzeitig in einem zweiten Fenster abgelegt
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }

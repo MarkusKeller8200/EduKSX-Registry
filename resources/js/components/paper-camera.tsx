@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Alert, Button } from '@eduksx/ui';
 import { Camera, CameraOff } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
@@ -10,11 +10,6 @@ const INTERVAL_MS = 200;
 const MAX_SIDE = 1280;
 /** so viele Bilder ohne Code, dann zählt dasselbe Blatt wieder als neu */
 const FORGET_AFTER = 5;
-
-/** Der Browser gibt die Kamera nur frei, wenn die Seite mit diesem Zusatz geladen wurde (Auflage 1944). */
-const allowed = (): boolean =>
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).has('kamera');
 
 /** Öffnet die Seite mit freigegebener Kamera. Bewusst neu geladen: Die Freigabe gilt für das ganze Dokument. */
 export function CameraButton() {
@@ -38,15 +33,16 @@ export function CameraButton() {
 
 /** Ist die Kamera für diese Seite freigegeben? Dazu der Weg, sie wieder zu schliessen. */
 export function useCamera(): { open: boolean; close: () => void } {
-    // einmal beim Laden: Nach dem Prüfen steht der Zusatz nicht mehr in der Adresse
-    const [open] = useState(allowed);
+    // einmal beim Laden: Der Server gibt die Kamera nur mit dem ganzen Dokument frei (Auflage 1944)
+    const { camera } = usePage<{ camera: boolean }>().props;
+    const [open] = useState(camera);
     // Verlassen lädt die nächste Seite neu, damit die Freigabe nicht für andere Seiten weitergilt
     useEffect(() => {
         if (!open) {
             return;
         }
 
-        return router.on('before', (event) => {
+        const before = router.on('before', (event) => {
             const { url, method } = event.detail.visit;
             if (method === 'get' && url.pathname !== PAGE) {
                 window.location.assign(url.href);
@@ -54,6 +50,17 @@ export function useCamera(): { open: boolean; close: () => void } {
                 return false;
             }
         });
+        // nach einem Formular, z. B. dem Abmelden, steht schon die nächste Seite da
+        const after = router.on('navigate', () => {
+            if (window.location.pathname !== PAGE) {
+                window.location.reload();
+            }
+        });
+
+        return () => {
+            before();
+            after();
+        };
     }, [open]);
 
     return {

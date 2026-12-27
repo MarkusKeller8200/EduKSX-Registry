@@ -205,6 +205,20 @@ final class PaperScanTest extends TestCase
         $this->assertNotNull(PaperConfirmation::confirmedOn($student->refresh()->load('form'), 'formular'));
     }
 
+    /** Auflage 1942: Zwei Fenster legen gleichzeitig ab; der erste Scan zum selben Code bleibt. */
+    public function test_abgelegter_scan_wird_nicht_ersetzt(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->specialNeedsBytes($student);
+        $code = DocumentCodeModel::query()->sole();
+        $user = $this->signIn('editor');
+        $first = app(PaperScans::class)->store($student, $code, [self::jpeg()], $user);
+        $this->assertNotNull($first);
+        $this->assertNull(app(PaperScans::class)->store($student, $code, [self::jpeg(), self::jpeg()], $user));
+        $this->assertSame([$first->id], PaperScan::query()->pluck('id')->all());
+        $this->assertSame(1, PaperScan::query()->sole()->pages);
+    }
+
     public function test_stapel_leeren_entfernt_das_ergebnis_aus_der_sitzung(): void
     {
         $student = $this->prepared();

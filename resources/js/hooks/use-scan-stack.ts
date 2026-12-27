@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { inTurn } from '@/lib/in-turn';
 import { postJson } from '@/lib/post-json';
 import {
     MAX_FILE_BYTES,
@@ -61,6 +62,9 @@ export type StackSummary = { stored: number; paper: number; failed: number };
 export const isException = (row: StackRow): boolean =>
     !row.dropped && ['unknown', 'existing', 'invalid'].includes(row.state);
 
+/** Entscheide gelten genau für diese Seiten: Kommt eine Seite mit demselben Code dazu, wird neu gefragt (Auflage 1942) */
+const pagesKey = (pages: number[]): string => pages.join(',');
+
 const without = <T>(all: ReadonlySet<T>, values: T[]): Set<T> =>
     new Set([...all].filter((value) => !values.includes(value)));
 
@@ -87,9 +91,9 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
     /** verarbeitete Blätter; eine erneute Prüfung enthält sie nicht mehr */
     const [processed, setProcessed] = useState<StackEntry[]>([]);
     const [failures, setFailures] = useState<Record<number, string>>({});
-    const [dropped, setDropped] = useState<ReadonlySet<number>>(new Set());
+    const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
     /** mehrere Seiten mit demselben Code bewusst als ein Dokument */
-    const [combined, setCombined] = useState<ReadonlySet<number>>(new Set());
+    const [combined, setCombined] = useState<ReadonlySet<string>>(new Set());
     const [storing, setStoring] = useState<{
         done: number;
         total: number;
@@ -97,6 +101,7 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
     const [summary, setSummary] = useState<StackSummary | null>(null);
     const loaded = useRef<ScanPage[]>([]);
     const abort = useRef<AbortController | null>(null);
+    const leaving = useRef(false);
 
     useEffect(
         () => () => {
@@ -107,18 +112,6 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
     );
 
     const busy = reading !== null || checking || storing !== null;
-
-    // Neuladen oder Schliessen verwirft die gelesenen Seiten bzw. bricht die Verarbeitung ab
-    const guard = reading !== null || storing !== null;
-    useEffect(() => {
-        if (!guard) {
-            return;
-        }
-        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-        window.addEventListener('beforeunload', warn);
-
-        return () => window.removeEventListener('beforeunload', warn);
-    }, [guard]);
 
     const byNumber = new Map(pages.map((page) => [page.page, page]));
     const donePages = new Set(processed.flatMap((entry) => entry.pages));
@@ -135,7 +128,9 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
         const key = entry.pages[0];
         const storable = ['recognized', 'paper_only'].includes(entry.state);
         const duplicatePages =
-            storable && entry.pages.length > 1 && !combined.has(key);
+            storable &&
+            entry.pages.length > 1 &&
+            !combined.has(pagesKey(entry.pages));
 
         return {
             key,
@@ -152,13 +147,15 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
                 failures[key] ??
                 (duplicatePages
                     ? 'Mehrere Seiten tragen denselben Code. Bitte wählen, welche gelten.'
-                    : (REASONS[entry.status] ?? null)),
+                    : entry.state === 'processed'
+                      ? null
+                      : (REASONS[entry.status] ?? null)),
             ready:
                 storable &&
                 !duplicatePages &&
                 failures[key] === undefined &&
                 entry.pages.every((page) => byNumber.has(page)),
-            dropped: dropped.has(key),
+            dropped: dropped.has(pagesKey(entry.pages)),
             editable: entry.state === 'unknown',
             duplicatePages,
         };
@@ -167,16 +164,19 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
     const pageRow = (page: ScanPage): StackRow => ({
         key: page.page,
         pages: [page.page],
-        state: 'unknown',
+        // Code gelesen, aber noch ohne Antwort, z. B. ohne Netz oder an der Grenze für Anfragen
+        state: page.code === null ? 'unknown' : 'invalid',
         entry: null,
         reason:
             page.scan === null
                 ? 'Diese Seite liess sich nicht lesen. Bitte erneut scannen oder unter «Papier zuordnen» erfassen.'
-                : 'Kein Dokumentcode erkannt.',
+                : page.code === null
+                  ? 'Kein Dokumentcode erkannt.'
+                  : 'Der Code ist noch nicht geprüft.',
         ready: false,
-        dropped: dropped.has(page.page),
-        failed: false,
-        editable: page.scan !== null,
+        dropped: dropped.has(pagesKey([page.page])),
+        failed: page.code !== null && !checking,
+        editable: page.scan !== null && page.code === null,
         duplicatePages: false,
     });
 
@@ -189,10 +189,48 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
     const selected = rows.filter((row) => row.ready && !row.dropped);
     const exceptions = rows.filter(isException);
 
+    // Neuladen, Schliessen oder Öffnen der Kamera verwirft die gelesenen Seiten bzw. bricht die Verarbeitung ab
+    const guard =
+        reading !== null ||
+        storing !== null ||
+        (pages.length > 0 && (selected.length > 0 || exceptions.length > 0));
+    useEffect(() => {
+        if (!guard) {
+            return;
+        }
+        const warn = (event: BeforeUnloadEvent) => {
+            if (!leaving.current) {
+                event.preventDefault();
+            }
+        };
+        window.addEventListener('beforeunload', warn);
+
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [guard]);
+
     const keep = (list: ScanPage[]) => {
         loaded.current = list;
         setPages(list);
     };
+
+    /** Codes prüfen; ohne Codes das Ergebnis in der Sitzung löschen */
+    const visit = (codes: { page: number; code: string }[]): Promise<void> =>
+        inTurn(
+            () =>
+                new Promise((resolve) => {
+                    const options = {
+                        only: ['stack', 'errors'],
+                        preserveState: true,
+                        preserveScroll: true,
+                        onFinish: () => resolve(),
+                    };
+                    if (codes.length === 0) {
+                        router.delete(URL_SCAN, options);
+                    } else {
+                        router.post(URL_SCAN, { pages: codes }, options);
+                    }
+                }),
+        );
 
     /** Codes aller noch nicht verarbeiteten Seiten prüfen */
     const check = (list: ScanPage[]): Promise<void> => {
@@ -200,24 +238,9 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
             code !== null && !donePages.has(page) ? [{ page, code }] : [],
         );
         setFailures({});
+        setChecking(true);
 
-        return new Promise((resolve) => {
-            const options = {
-                only: ['stack', 'errors'],
-                preserveState: true,
-                preserveScroll: true,
-                onStart: () => setChecking(true),
-                onFinish: () => {
-                    setChecking(false);
-                    resolve();
-                },
-            };
-            if (codes.length === 0) {
-                router.delete(URL_SCAN, options);
-            } else {
-                router.post(URL_SCAN, { pages: codes }, options);
-            }
-        });
+        return visit(codes).finally(() => setChecking(false));
     };
 
     const add = async (files: File[]): Promise<void> => {
@@ -301,9 +324,12 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
             }
         }
         while (!signal.aborted) {
-            const result = await postJson<
-                StackEntry & { errors?: Record<string, string[]> }
-            >(`${URL_SCAN}/${entry.index}/ablegen`, form).catch(() => null);
+            const result = await inTurn(() =>
+                postJson<StackEntry & { errors?: Record<string, string[]> }>(
+                    `${URL_SCAN}/${entry.index}/ablegen`,
+                    form,
+                ),
+            ).catch(() => null);
             if (result?.status === 429) {
                 const wait = result.retryAfter ?? MAX_WAIT_SECONDS;
                 if (wait > MAX_WAIT_SECONDS) {
@@ -318,6 +344,7 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
             }
             if (result?.status === 401 || result?.status === 419) {
                 // Sitzung beendet: Namen nicht stehen lassen
+                leaving.current = true;
                 window.location.reload();
 
                 return null;
@@ -405,21 +432,30 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
             if (code === null) {
                 return false;
             }
+            setDropped((all) => without(all, [pagesKey(row.pages)]));
             await change(row.pages, { code });
 
             return true;
         },
         drop: (row: StackRow, value: boolean) =>
             setDropped((all) =>
-                value ? new Set([...all, row.key]) : without(all, [row.key]),
+                value
+                    ? new Set([...all, pagesKey(row.pages)])
+                    : without(all, [pagesKey(row.pages)]),
             ),
         /** Alle Seiten mit diesem Code gehören zusammen */
         combine: (row: StackRow) =>
-            setCombined((all) => new Set([...all, row.key])),
+            setCombined((all) => new Set([...all, pagesKey(row.pages)])),
         /** Nur diese Seite gilt; die übrigen zählen nicht mehr zum Stapel */
         keepOnly: (row: StackRow, number: number) => {
             const others = row.pages.filter((page) => page !== number);
-            setDropped((all) => new Set([...all, ...others]));
+            setDropped(
+                (all) =>
+                    new Set([
+                        ...all,
+                        ...others.map((page) => pagesKey([page])),
+                    ]),
+            );
 
             return change(others, { code: null });
         },
@@ -438,11 +474,7 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
             setCombined(new Set());
             setSummary(null);
             setReadErrors([]);
-            router.delete(URL_SCAN, {
-                only: ['stack', 'errors'],
-                preserveState: true,
-                preserveScroll: true,
-            });
+            void visit([]);
         },
     };
 }

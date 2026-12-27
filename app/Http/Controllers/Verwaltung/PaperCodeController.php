@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
 use App\Models\SignatureRequest;
@@ -102,7 +103,8 @@ class PaperCodeController extends Controller
         }
         $student = $row->student;
         if ($row->document === DocumentCodes::SECOND_DECISION && ! ($request->user()?->can('placement_decisions.read_sensitive') ?? false)) {
-            $request->session()->forget(self::SESSION_CONFIRM);
+            // auch die Vorschau: Das Recht kann seit der Prüfung weggefallen sein (Auflage 1948)
+            $request->session()->forget([self::SESSION, self::SESSION_CONFIRM]);
             throw ValidationException::withMessages(['code' => self::NO_RIGHT]);
         }
         if (! $this->confirmable($row)) {
@@ -114,7 +116,7 @@ class PaperCodeController extends Controller
             abort(401);
         }
         // erst nach der Anzeige begonnene digitale Unterschrift nicht still zurückziehen (Auflage 1941)
-        if ($this->signatureRunning($row) && ! $request->boolean('withdraw')) {
+        if ($this->maySeeSignature($request, $row) && $this->signatureRunning($row) && ! $request->boolean('withdraw')) {
             throw ValidationException::withMessages(['code' => self::SIGNATURE_STARTED]);
         }
         $status = $row->document === DocumentCodes::SPECIAL_NEEDS
@@ -177,6 +179,15 @@ class PaperCodeController extends Controller
         return PaperCodeState::confirmable($row);
     }
 
+    /** Stand der digitalen Unterschrift der Rückseite nur mit dem Recht für die Rückseite (Auflagen 632, 1948) */
+    private function maySeeSignature(Request $request, DocumentCode $row): bool
+    {
+        $user = $request->user();
+
+        return $row->document !== DocumentCodes::SPECIAL_NEEDS
+            || ($user instanceof User && AccountRights::has($user, 'transition_students.read_special_needs'));
+    }
+
     private function signatureRunning(DocumentCode $row): bool
     {
         $kind = PaperConfirmation::kindFor($row->student, $row->document);
@@ -197,6 +208,7 @@ class PaperCodeController extends Controller
         $current = $this->isCurrent($row);
         $confirmable = $current && $this->confirmable($row);
         $confirmed = PaperConfirmation::confirmedOn($student, $row->document) !== null;
+        $visible = $this->maySeeSignature($request, $row);
 
         return [
             'student' => [
@@ -216,7 +228,8 @@ class PaperCodeController extends Controller
                 default => IntakeState::Recognized,
             },
             // «Papier liegt vor» zieht eine laufende digitale Unterschrift zurück
-            'signature_running' => $confirmable && ! $confirmed && $this->signatureRunning($row),
+            'signature_running' => $confirmable && ! $confirmed && $visible && $this->signatureRunning($row),
+            'signature_hidden' => $confirmable && ! $confirmed && ! $visible,
             'check' => $request->session()->get(self::SESSION_CONFIRM.'.row') === $row->id ? $request->session()->get(self::SESSION_CONFIRM.'.check') : null,
             'note' => $current && ! $confirmable ? self::NOT_CONFIRMABLE : null,
         ];

@@ -50,14 +50,16 @@ final class MunicipalityAgreement
     /**
      * Was vor dem Versand fehlt: leere Angaben und offene Punkte der Vorlage.
      *
-     * @return array{missing: list<string>, open: list<string>}
+     * @return array{missing: list<string>, missing_keys: list<string>, open: list<string>} missing_keys: Platzhalter zu missing, gleiche Reihenfolge
      */
     public static function problems(SendingMunicipality $municipality): array
     {
         $text = DocumentTemplates::text(DocumentTemplateCatalog::AGREEMENT);
+        $missing = DocumentTemplates::missing($text, self::values($municipality));
 
         return [
-            'missing' => array_map(fn (string $name): string => DocumentTemplateCatalog::describe($name)[0], DocumentTemplates::missing($text, self::values($municipality))),
+            'missing' => array_map(fn (string $name): string => DocumentTemplateCatalog::describe($name)[0], $missing),
+            'missing_keys' => $missing,
             'open' => DocumentTemplates::openPoints($text),
         ];
     }

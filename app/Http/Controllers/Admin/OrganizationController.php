@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
+use App\Models\SendingMunicipalityImage;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -81,6 +82,8 @@ class OrganizationController extends Controller
                 'lock_version' => $municipality->lock_version,
                 'can_delete' => ! $this->inUse($municipality),
             ],
+            // Eigenes Bild im Seitenkopf (#621); null = gezeichnete Schullandschaft
+            'image_url' => SendingMunicipalityImage::url($municipality),
             'show_details' => RegistrySettings::municipalityDetails(),
             // Vereinbarung aus der Vorlage (#585): was fehlt, und wann sie zuletzt versendet wurde
             'agreement' => MunicipalityAgreement::problems($municipality) + [

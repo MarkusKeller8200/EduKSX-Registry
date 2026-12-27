@@ -8,8 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
-- **Briefe ohne digitale Unterschrift (#579):** Der Terminplan und die zwei Vorinformationen erwähnen die digitale Unterschrift nicht mehr. Wie die
-  Eltern unterschreiben, teilt ihnen die Klassenlehrperson mit. Bereits angepasste Vorlagen bleiben unverändert. Keine Migration.
+- **Seite der Schulgemeinde als Dossier (#620):** Kopf mit Bild, darunter die Reiter «Schulhäuser & Klassen», «Kontakte» und «Vereinbarung».
+  Jedes Schulhaus ist eine Karte mit seinen 6. Klassen und Klassenlehrpersonen; mehrere lassen sich einzeln aufklappen. Daneben steht der
+  Stand der Vereinbarung. Was fehlt, steht dort, wo es ergänzt wird, und ein Punkt am Reiter weist darauf hin. Bearbeitet wird in einem
+  Fenster am rechten Rand; Importprofil, Archivieren und Löschen stehen im Menü «…». Rechte und Adressen bleiben gleich.
 - **`@eduksx/ui` 0.17.0 (#550):** Die Ansicht kennt noch Darstellungsoptimiert, Breit und Voll; ein gespeichertes «Mobil» gilt als
   Darstellungsoptimiert. Die eingeklappte Seitenleiste zeigt je Hauptmenü ein Symbol mit Kurzwort. Kopfzeile und Seitenleiste zeigen das
   Modul-Icon in der Fassung, die unter «Erscheinungsbild» gewählt ist. Keine Migration.
@@ -35,12 +37,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Eigenes Bild je Schulgemeinde (#621):** Im Kopf der Seite «Schulgemeinde» lässt sich ein eigenes Bild hinterlegen (PNG oder JPEG, höchstens
+  2 MB); ohne eigenes Bild erscheint eine gezeichnete Landschaft. Der Server schreibt das Bild neu und entfernt dabei Metadaten wie den
+  Aufnahmeort. Bitte keine Bilder mit erkennbaren Personen. Eine Migration (Tabelle `sending_municipality_images`). Auflagen 1660, 1661.
 - **Gerätevorschau für Entwickler (#550):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
   anzeigen, hoch und quer. Nicht in Produktion.
 - **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,
   Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
   sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration
   (Tabelle `transition_statistics`, zwei Felder an `users`). Auflage 1629.
+- **Briefe ohne digitale Unterschrift (#579):** Der Terminplan und die zwei Vorinformationen erwähnen die digitale Unterschrift nicht mehr. Wie die
+  Eltern unterschreiben, teilt ihnen die Klassenlehrperson mit. Bereits angepasste Vorlagen bleiben unverändert. Keine Migration.
 - **HTML-Mails (#579):** Alle Mails aus Vorlagen gehen neu als Text und HTML mit dem Logo der Schule (eingebettet) oder ihrem Namen. In den
   Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
   die HTML-Fassung. Auflagen 1586–1588.

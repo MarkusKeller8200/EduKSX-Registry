@@ -1,33 +1,9 @@
-import { router, useForm, usePage } from '@inertiajs/react';
-import {
-    Alert,
-    AlertDialog,
-    Button,
-    Dialog,
-    Field,
-    FieldRow,
-    Input,
-    NativeSelect,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@eduksx/ui';
+import { useForm } from '@inertiajs/react';
+import { Field, FieldRow, Input, NativeSelect } from '@eduksx/ui';
 import { useState } from 'react';
-import {
-    DialogError,
-    MunicipalityPeople,
-    type People,
-} from '@/components/municipality-people';
-import { PageSection, TablePanel } from '@/components/page-layout';
-import { RowActions } from '@/components/row-actions';
-import { SaveButton } from '@/components/save-button';
+import type { ReactNode } from 'react';
+import { EditSheet, SheetError } from '@/components/edit-sheet';
 import { hasChanges } from '@/lib/form-changes';
-import type { SharedProps } from '@/types/shared';
 
 export type School = {
     id: string;
@@ -38,7 +14,7 @@ export type School = {
     delete_blocked: string | null;
 };
 
-type Klass = {
+export type Klass = {
     id: string;
     name: string;
     school_id: string;
@@ -53,46 +29,18 @@ export type Round = { id: string; name: string; classes: Klass[] };
 
 export type SchoolClasses = { schools: School[]; rounds: Round[] };
 
-type Confirm = { title: string; description: string; url: string };
-
-/**
- * Schulhäuser und 6. Klassen der Schulgemeinde (#596): von Hand erfassen und ändern, unabhängig vom Import. Klassen je
- * Einschulung, die nicht abgeschlossen ist, dazu Klassenlehrpersonen und Schulleitungen. Ohne Kinder.
- */
-export function MunicipalityClasses({
-    base,
-    data: { schools, rounds },
-    people,
-    archived,
-}: {
-    base: string;
-    data: SchoolClasses;
-    /** je Einschulung; null ohne das Recht, Einladungen zu versenden */
-    people: Record<string, People> | null;
-    archived: boolean;
-}) {
-    const { errors } = usePage<
-        SharedProps & { errors: Record<string, string | undefined> }
-    >().props;
+/** Detailansicht eines Schulhauses (#596): Name und Anschrift, unabhängig vom Import. */
+export function useSchoolSheet(base: string): {
+    open: (target: School | 'new') => void;
+    sheet: ReactNode;
+} {
     const [school, setSchool] = useState<School | 'new' | null>(null);
-    const [klass, setKlass] = useState<{
-        round: Round;
-        klass: Klass | null;
-    } | null>(null);
-    const [confirm, setConfirm] = useState<Confirm | null>(null);
     const schoolForm = useForm({
         name: '',
         postal_street: '',
         postal_locality: '',
         lock_version: 0 as number,
     });
-    const classForm = useForm({
-        name: '',
-        school_id: '',
-        lock_version: 0 as number,
-    });
-    const pageError = errors.school ?? errors.class ?? errors.person;
-
     const schoolValues = (target: School | 'new') =>
         target === 'new'
             ? {
@@ -107,12 +55,7 @@ export function MunicipalityClasses({
                   postal_locality: target.postal_locality,
                   lock_version: target.lock_version,
               };
-    const openSchool = (target: School | 'new') => {
-        schoolForm.clearErrors();
-        schoolForm.setData(schoolValues(target));
-        setSchool(target);
-    };
-    const saveSchool = () => {
+    const save = () => {
         const options = {
             preserveScroll: true,
             onSuccess: () => setSchool(null),
@@ -123,204 +66,17 @@ export function MunicipalityClasses({
             schoolForm.put(`${base}/schulhaeuser/${school.id}`, options);
         }
     };
-    const openClass = (round: Round, target: Klass | null) => {
-        classForm.clearErrors();
-        classForm.setData({
-            name: target?.name ?? '',
-            school_id:
-                target?.school_id ??
-                (schools.length === 1 ? schools[0].id : ''),
-            lock_version: target?.lock_version ?? 0,
-        });
-        setKlass({ round, klass: target });
-    };
-    const saveClass = () => {
-        const options = {
-            preserveScroll: true,
-            onSuccess: () => setKlass(null),
-        };
-        if (klass?.klass === null) {
-            classForm.post(
-                `${base}/einschulungen/${klass.round.id}/klassen`,
-                options,
-            );
-        } else if (klass !== null) {
-            classForm.put(`${base}/klassen/${klass.klass.id}`, options);
-        }
-    };
 
-    return (
-        <PageSection
-            id="schulhaeuser"
-            title="Schulhäuser und 6. Klassen"
-            panel={false}
-            description={
-                <p>
-                    Von Hand erfassen oder mit der Liste importieren. Der Import
-                    legt fehlende Schulhäuser und Klassen selbst an. Er erkennt
-                    sie am Namen, darum hier gleich schreiben wie in der Liste.
-                    {archived
-                        ? ' Die Schulgemeinde ist archiviert, die Angaben sind nur lesbar.'
-                        : ''}
-                </p>
-            }
-        >
-            {pageError !== undefined ? (
-                <Alert variant="destructive">{pageError}</Alert>
-            ) : null}
-
-            <div>
-                <Button
-                    variant="outline"
-                    disabled={archived}
-                    onClick={() => openSchool('new')}
-                >
-                    Neues Schulhaus …
-                </Button>
-            </div>
-            <TablePanel>
-                <Table scrollLabel="Schulhäuser">
-                    <TableCaption>Schulhäuser</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Schulhaus</TableHead>
-                            <TableHead>Anschrift</TableHead>
-                            <TableHead>Aktionen</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {schools.length === 0 ? (
-                            <TableEmpty colSpan={3}>
-                                Noch kein Schulhaus erfasst.
-                            </TableEmpty>
-                        ) : (
-                            schools.map((s) => (
-                                <TableRow key={s.id}>
-                                    <TableCell>{s.name}</TableCell>
-                                    <TableCell>
-                                        {[s.postal_street, s.postal_locality]
-                                            .filter(Boolean)
-                                            .join(', ') || '–'}
-                                    </TableCell>
-                                    <TableCell>
-                                        <RowActions
-                                            id={s.id}
-                                            name={s.name}
-                                            disabled={archived}
-                                            deleteBlocked={s.delete_blocked}
-                                            onEdit={() => openSchool(s)}
-                                            onDelete={() =>
-                                                setConfirm({
-                                                    title: 'Schulhaus löschen?',
-                                                    description: `${s.name} wird gelöscht.`,
-                                                    url: `${base}/schulhaeuser/${s.id}`,
-                                                })
-                                            }
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
-
-            {rounds.length === 0 ? (
-                <p>
-                    Klassen gehören zu einer Einschulung. Sie lassen sich
-                    erfassen, sobald eine angelegt ist.
-                </p>
-            ) : null}
-            {rounds.map((round) => (
-                <div key={round.id} className="flex min-w-0 flex-col gap-4">
-                    <h3 className="mt-2 text-base font-semibold">
-                        {round.name}
-                    </h3>
-                    <div>
-                        <Button
-                            variant="outline"
-                            disabled={archived || schools.length === 0}
-                            aria-label={`Neue 6. Klasse, ${round.name}`}
-                            aria-describedby={
-                                schools.length === 0
-                                    ? `klasse-grund-${round.id}`
-                                    : undefined
-                            }
-                            onClick={() => openClass(round, null)}
-                        >
-                            Neue 6. Klasse …
-                        </Button>
-                        {schools.length === 0 ? (
-                            <p
-                                id={`klasse-grund-${round.id}`}
-                                className="mt-1 text-sm text-muted-foreground"
-                            >
-                                Zuerst ein Schulhaus erfassen.
-                            </p>
-                        ) : null}
-                    </div>
-                    <TablePanel>
-                        <Table scrollLabel={`6. Klassen, ${round.name}`}>
-                            <TableCaption>6. Klassen</TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Klasse</TableHead>
-                                    <TableHead>Schulhaus</TableHead>
-                                    <TableHead>Aktionen</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {round.classes.length === 0 ? (
-                                    <TableEmpty colSpan={3}>
-                                        Noch keine 6. Klasse erfasst.
-                                    </TableEmpty>
-                                ) : (
-                                    round.classes.map((c) => (
-                                        <TableRow key={c.id}>
-                                            <TableCell>{c.name}</TableCell>
-                                            <TableCell>{c.school}</TableCell>
-                                            <TableCell>
-                                                <RowActions
-                                                    id={c.id}
-                                                    name={`Klasse ${c.name}, ${c.school}`}
-                                                    disabled={archived}
-                                                    editBlocked={c.edit_blocked}
-                                                    deleteBlocked={
-                                                        c.delete_blocked
-                                                    }
-                                                    onEdit={() =>
-                                                        openClass(round, c)
-                                                    }
-                                                    onDelete={() =>
-                                                        setConfirm({
-                                                            title: 'Klasse löschen?',
-                                                            description: `Die Klasse ${c.name} (${c.school}) wird gelöscht.`,
-                                                            url: `${base}/klassen/${c.id}`,
-                                                        })
-                                                    }
-                                                />
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </TablePanel>
-                    {people?.[round.id] ? (
-                        <MunicipalityPeople
-                            base={base}
-                            round={round}
-                            schools={schools}
-                            people={people[round.id]}
-                            archived={archived}
-                        />
-                    ) : null}
-                </div>
-            ))}
-
-            <Dialog
+    return {
+        open: (target) => {
+            schoolForm.clearErrors();
+            schoolForm.setData(schoolValues(target));
+            setSchool(target);
+        },
+        sheet: (
+            <EditSheet
                 open={school !== null}
-                onOpenChange={(o) => (o ? null : setSchool(null))}
+                onClose={() => setSchool(null)}
                 title={
                     school === 'new'
                         ? 'Neues Schulhaus'
@@ -328,29 +84,15 @@ export function MunicipalityClasses({
                 }
                 description={
                     school === 'new'
-                        ? undefined
+                        ? 'Der Import erkennt Schulhäuser am Namen, darum gleich schreiben wie in der Liste.'
                         : 'Der neue Name gilt in allen Einschulungen.'
                 }
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setSchool(null)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(
-                                schoolForm.data,
-                                school === null || school === 'new'
-                                    ? {}
-                                    : schoolValues(school),
-                            )}
-                            loading={schoolForm.processing}
-                            onClick={saveSchool}
-                        />
-                    </>
-                }
+                changed={hasChanges(
+                    schoolForm.data,
+                    schoolValues(school ?? 'new'),
+                )}
+                loading={schoolForm.processing}
+                onSave={save}
             >
                 <Field
                     label="Name des Schulhauses"
@@ -399,41 +141,80 @@ export function MunicipalityClasses({
                         />
                     </Field>
                 </FieldRow>
-                <DialogError errors={schoolForm.errors} />
-            </Dialog>
+                <SheetError
+                    errors={schoolForm.errors}
+                    fields={['name', 'postal_street', 'postal_locality']}
+                />
+            </EditSheet>
+        ),
+    };
+}
 
-            <Dialog
-                open={klass !== null}
-                onOpenChange={(o) => (o ? null : setKlass(null))}
+/** Detailansicht einer 6. Klasse in einer Einschulung (#596), ohne Kinder. */
+export function useClassSheet({
+    base,
+    round,
+    schools,
+}: {
+    base: string;
+    round: Round | null;
+    schools: School[];
+}): {
+    open: (target: Klass | null, schoolId?: string) => void;
+    sheet: ReactNode;
+} {
+    const [open, setOpen] = useState(false);
+    const [klass, setKlass] = useState<Klass | null>(null);
+    /** Schulhaus, unter dem «Klasse hinzufügen» gewählt wurde */
+    const [presetSchool, setPresetSchool] = useState('');
+    const classForm = useForm({
+        name: '',
+        school_id: '',
+        lock_version: 0 as number,
+    });
+    const save = () => {
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => setOpen(false),
+        };
+        if (klass !== null) {
+            classForm.put(`${base}/klassen/${klass.id}`, options);
+        } else if (round !== null) {
+            classForm.post(
+                `${base}/einschulungen/${round.id}/klassen`,
+                options,
+            );
+        }
+    };
+
+    return {
+        open: (target, schoolId = '') => {
+            classForm.clearErrors();
+            classForm.setData({
+                name: target?.name ?? '',
+                school_id: target?.school_id ?? schoolId,
+                lock_version: target?.lock_version ?? 0,
+            });
+            setPresetSchool(schoolId);
+            setKlass(target);
+            setOpen(true);
+        },
+        sheet: (
+            <EditSheet
+                open={open}
+                onClose={() => setOpen(false)}
                 title={
-                    klass?.klass === null
-                        ? 'Neue 6. Klasse'
-                        : '6. Klasse bearbeiten'
+                    klass === null ? 'Neue 6. Klasse' : '6. Klasse bearbeiten'
                 }
-                description={klass?.round.name}
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setKlass(null)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(
-                                classForm.data,
-                                klass?.klass
-                                    ? {
-                                          name: klass.klass.name,
-                                          school_id: klass.klass.school_id,
-                                      }
-                                    : {},
-                            )}
-                            loading={classForm.processing}
-                            onClick={saveClass}
-                        />
-                    </>
-                }
+                description={round?.name}
+                changed={hasChanges(
+                    classForm.data,
+                    klass === null
+                        ? { name: '', school_id: presetSchool }
+                        : { name: klass.name, school_id: klass.school_id },
+                )}
+                loading={classForm.processing}
+                onSave={save}
             >
                 <Field
                     label="Bezeichnung"
@@ -452,12 +233,12 @@ export function MunicipalityClasses({
                 <Field
                     label="Schulhaus"
                     error={classForm.errors.school_id}
-                    hint={klass?.klass?.school_blocked ?? undefined}
+                    hint={klass?.school_blocked ?? undefined}
                     required
                 >
                     <NativeSelect
                         value={classForm.data.school_id}
-                        disabled={Boolean(klass?.klass?.school_blocked)}
+                        disabled={Boolean(klass?.school_blocked)}
                         onChange={(e) =>
                             classForm.setData('school_id', e.target.value)
                         }
@@ -470,23 +251,11 @@ export function MunicipalityClasses({
                         ))}
                     </NativeSelect>
                 </Field>
-                <DialogError errors={classForm.errors} />
-            </Dialog>
-
-            <AlertDialog
-                open={confirm !== null}
-                onOpenChange={(o) => (o ? null : setConfirm(null))}
-                title={confirm?.title ?? ''}
-                description={confirm?.description ?? ''}
-                confirmLabel="Löschen"
-                tone="destructive"
-                onConfirm={() => {
-                    if (confirm !== null) {
-                        router.delete(confirm.url, { preserveScroll: true });
-                    }
-                    setConfirm(null);
-                }}
-            />
-        </PageSection>
-    );
+                <SheetError
+                    errors={classForm.errors}
+                    fields={['name', 'school_id']}
+                />
+            </EditSheet>
+        ),
+    };
 }

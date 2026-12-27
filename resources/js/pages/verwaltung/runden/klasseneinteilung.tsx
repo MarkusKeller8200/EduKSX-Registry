@@ -17,22 +17,26 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { Gavel, Scale } from '@eduksx/ui/lucide';
 import { useMemo, useRef, useState } from 'react';
 import { PageBand, TablePanel } from '@/components/page-layout';
+import { StateBadge } from '@/components/state-badge';
+import { AssignmentEffects, WishChip } from '@/components/wish-effects';
+import type { AssignmentWish } from '@/components/wish-effects';
+import { WishFulfilment, WishRelations } from '@/components/wish-parts';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
+import { counts as countsWish, wishEffects, wishState } from '@/lib/wish-check';
+import type { Place } from '@/lib/wish-check';
+import type { WishRelation } from '@/types/wishes';
 import { formatDate } from '@/types/shared';
 
 /**
  * Zuteilungswunsch als Hinweis (#204, ohne Automatik): Art, Auswahl (Schulhaus, Kind, Lehrperson) und Ergebnis;
  * bisheriger Freitext nie (detail null), «nicht mit Kind» nur mit «Zuteilung lesen».
  */
-type WishMark = {
-    kind: string;
-    kind_label: string;
-    detail: string | null;
-    outcome: string;
-    outcome_label: string;
+type WishMark = Omit<AssignmentWish, 'student' | 'student_id'> & {
+    relations: WishRelation[];
 };
 
 type Row = {
@@ -51,6 +55,8 @@ type Row = {
     division_mismatch: boolean;
     changed_after_completion: boolean;
     eligible: boolean;
+    /** Schulpflege und Rekurs, getrennt von den Wünschen (#705); null = nichts offen bzw. Einigung */
+    proceeding: { open: string | null; decision: string | null };
     wishes: WishMark[] | null;
 };
 
@@ -81,6 +87,8 @@ type Props = {
     };
     students: Row[];
     counts: Counts;
+    /** offene Verfahren von Kindern, die hier noch nicht erscheinen */
+    waiting_proceedings: number;
     /** Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat */
     not_placed?: {
         id: string;
@@ -115,7 +123,8 @@ function TargetOptions({ houses }: { houses: HouseOption[] }) {
                     )}
                     {h.classes.map((c) => (
                         <option key={c.id} value={`c:${c.id}`}>
-                            {`${h.name} – ${c.name}${c.division ? ` (Abteilung ${c.division})` : ''}`}
+                            {/* Klasse zuerst: Das Auswahlfeld ist schmal */}
+                            {`${c.name} – ${h.name}${c.division ? ` (Abteilung ${c.division})` : ''}`}
                         </option>
                     ))}
                 </optgroup>
@@ -140,9 +149,19 @@ type Filters = {
     state: string;
     school: string;
     open_wishes: boolean;
+    missed_wishes: boolean;
+    proceedings: boolean;
 };
 
-function matches(s: Row, f: Filters): boolean {
+/** Filter zum Ankreuzen; stehen als «1» in der Adresse */
+const FLAGS = [
+    { key: 'open_wishes', label: 'Nur mit offenen Wünschen' },
+    { key: 'missed_wishes', label: 'Nur mit nicht erfüllten Wünschen' },
+    { key: 'proceedings', label: 'Nur mit offenem Verfahren' },
+] as const;
+
+/** `missed`: Kinder mit einem Wunsch, den die gespeicherte Einteilung nicht erfüllt */
+function matches(s: Row, f: Filters, missed: ReadonlySet<string>): boolean {
     if (f.division && s.division !== f.division) {
         return false;
     }
@@ -179,6 +198,13 @@ function matches(s: Row, f: Filters): boolean {
         return false;
     }
 
+    if (f.missed_wishes && !missed.has(s.id)) {
+        return false;
+    }
+    if (f.proceedings && s.proceeding.open === null) {
+        return false;
+    }
+
     return !(
         f.open_wishes && !(s.wishes ?? []).some((w) => w.outcome === 'open')
     );
@@ -194,8 +220,10 @@ function filterUrl(path: string, f: Filters): string {
             }
         },
     );
-    if (f.open_wishes) {
-        params.set('open_wishes', '1');
+    for (const { key } of FLAGS) {
+        if (f[key]) {
+            params.set(key, '1');
+        }
     }
     const query = params.toString();
 
@@ -207,14 +235,15 @@ const selectId = (id: string) => `einteilung-${id}`;
 /**
  * Klasseneinteilung einer Einschulung (#31, K2, K3, K7): nur mit «Einteilen» und «Zuteilung lesen» (Auflage 522).
  * Einzeln je Zeile wählen und speichern oder mehrere Kinder markieren und über die Sammelleiste zuteilen; kein
- * automatisches Speichern. Merkmale immer als Text. Wunsch-Merkmal nur Art und Ergebnis, der Text steht beim Kind
- * (Auflage 523). Kinder ohne massgebende Zuteilung erscheinen nur als Zahl. Filter stehen in der Adresse und bleiben
+ * automatisches Speichern. Merkmale immer als Text. Wünsche als Hinweis ohne bisherigen Freitext (Auflage 523); vor dem
+ * Speichern zeigt die Seite, welche Wünsche die Wahl erfüllt oder verletzt und ob ein Verfahren offen ist (#705). Kinder ohne massgebende Zuteilung erscheinen nur als Zahl. Filter stehen in der Adresse und bleiben
  * nach dem Speichern erhalten; die Auswahl umfasst nur angezeigte Kinder.
  */
 export default function ClassAssignment({
     round,
     students,
     counts,
+    waiting_proceedings,
     not_placed = [],
     houses,
     divisions,
@@ -237,6 +266,50 @@ export default function ClassAssignment({
         [students],
     );
 
+    const places = useMemo(
+        () => new Map<string, Place>(students.map((s) => [s.id, s])),
+        [students],
+    );
+    const wishes = useMemo(
+        () =>
+            students.flatMap((s) =>
+                (s.wishes ?? []).map((w): AssignmentWish => ({
+                    ...w,
+                    student_id: s.id,
+                    student: `${s.given_name} ${s.family_name}`,
+                })),
+            ),
+        [students],
+    );
+    const missed = useMemo(
+        () =>
+            new Set(
+                wishes
+                    .filter(
+                        (w) =>
+                            countsWish(w) &&
+                            wishState(w, (id) => places.get(id)) === 'missed',
+                    )
+                    .map((w) => w.student_id),
+            ),
+        [wishes, places],
+    );
+    const placeOfTarget = (target: string): Place => {
+        const [kind, id] = target.split(':');
+
+        return {
+            house_id: (kind === 'c' ? classHouse[id] : id) ?? null,
+            class_id: kind === 'c' ? id : null,
+        };
+    };
+    /** Folgen, wenn diese Kinder an das Ziel kommen */
+    const effectsOf = (ids: string[], target: string) =>
+        wishEffects(
+            wishes,
+            (id) => places.get(id),
+            new Map(ids.map((id) => [id, placeOfTarget(target)])),
+        );
+
     const [filters, setFilters] = useState<Filters>(initialFilters);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkTarget, setBulkTarget] = useState('');
@@ -248,7 +321,7 @@ export default function ClassAssignment({
     const [savingRow, setSavingRow] = useState<string | null>(null);
     const statusRef = useRef<HTMLParagraphElement>(null);
 
-    const shown = students.filter((s) => matches(s, filters));
+    const shown = students.filter((s) => matches(s, filters, missed));
     const houseName = (id: string) =>
         houses.find((h) => h.id === id)?.name ?? '';
     // Vorschläge der angezeigten Kinder je Sek-Schulhaus (#223)
@@ -273,7 +346,9 @@ export default function ClassAssignment({
             (prev) =>
                 new Set(
                     students
-                        .filter((s) => prev.has(s.id) && matches(s, next))
+                        .filter(
+                            (s) => prev.has(s.id) && matches(s, next, missed),
+                        )
                         .map((s) => s.id),
                 ),
         );
@@ -367,7 +442,7 @@ export default function ClassAssignment({
                 h.id === filters.house,
         )
         .flatMap((h) => h.classes.map((c) => ({ ...c, house: h.name })));
-    const columns = 8 + (show_wishes ? 1 : 0);
+    const columns = 7 + (show_wishes ? 1 : 0);
     const pageError =
         errors.versions ??
         errors.student_ids ??
@@ -417,6 +492,9 @@ export default function ClassAssignment({
                     {`${counts.with_class} von ${kindern(counts.eligible)} mit Klasse eingeteilt, ${counts.house_only} nur mit Schulhaus (Klasse noch offen), ${counts.unassigned} noch nicht eingeteilt.`}
                     {counts.placement_open > 0
                         ? ` Zuteilung noch offen: ${kinder(counts.placement_open)} (erscheinen hier, sobald die Zuteilung massgebend ist).`
+                        : ''}
+                    {waiting_proceedings > 0
+                        ? ` Davon ${waiting_proceedings} mit offenem Verfahren bei der Schulpflege oder im Rekurs.`
                         : ''}
                 </p>
                 {not_placed.length > 0 ? (
@@ -563,21 +641,29 @@ export default function ClassAssignment({
                             ))}
                         </NativeSelect>
                     </Field>
-                    {show_wishes ? (
-                        <div className="flex items-end">
-                            <Checkbox
-                                label="Nur mit offenen Wünschen"
-                                checked={filters.open_wishes}
-                                onChange={(e) =>
-                                    setFilter({
-                                        open_wishes: e.target.checked,
-                                    })
-                                }
-                            />
-                        </div>
-                    ) : null}
+                </div>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    {FLAGS.filter(
+                        ({ key }) => show_wishes || key === 'proceedings',
+                    ).map(({ key, label }) => (
+                        <Checkbox
+                            key={key}
+                            label={label}
+                            checked={filters[key]}
+                            onChange={(e) =>
+                                setFilter({ [key]: e.target.checked })
+                            }
+                        />
+                    ))}
                 </div>
             </fieldset>
+            {show_wishes ? (
+                <WishFulfilment
+                    wishes={wishes}
+                    placeOf={(id) => places.get(id)}
+                    className="rounded-lg border border-border bg-card p-4"
+                />
+            ) : null}
             <p
                 ref={statusRef}
                 tabIndex={-1}
@@ -638,6 +724,31 @@ export default function ClassAssignment({
                     >
                         Auswahl aufheben
                     </Button>
+                    <AssignmentEffects
+                        className="w-full"
+                        effects={
+                            bulkTarget === ''
+                                ? []
+                                : effectsOf(
+                                      selectedRows.map((s) => s.id),
+                                      bulkTarget,
+                                  )
+                        }
+                        proceedings={
+                            bulkTarget === ''
+                                ? []
+                                : selectedRows.flatMap((s) =>
+                                      s.proceeding.open !== null
+                                          ? [
+                                                {
+                                                    id: s.id,
+                                                    text: `${s.given_name} ${s.family_name}, ${s.proceeding.open}`,
+                                                },
+                                            ]
+                                          : [],
+                                  )
+                        }
+                    />
                 </section>
             ) : null}
 
@@ -714,7 +825,6 @@ export default function ClassAssignment({
                             <TableHead scope="col">Name</TableHead>
                             <TableHead scope="col">Vorname</TableHead>
                             <TableHead scope="col">Primarschule</TableHead>
-                            <TableHead scope="col">Klasse Primar</TableHead>
                             <TableHead scope="col">Abteilung</TableHead>
                             {show_wishes ? (
                                 <TableHead scope="col">Wünsche</TableHead>
@@ -735,6 +845,19 @@ export default function ClassAssignment({
                                 const name = `${s.given_name} ${s.family_name}`;
                                 const current = targetOf(s);
                                 const target = rowTargets[s.id] ?? current;
+                                const rowWishes = wishes.filter(
+                                    (w) => w.student_id === s.id,
+                                );
+                                const { open, decision } = s.proceeding;
+                                // Schulhauswunsch und Regel zeigen auf verschiedene Schulhäuser
+                                const againstWish = rowWishes.some(
+                                    (w) =>
+                                        w.kind === 'school_house' &&
+                                        countsWish(w) &&
+                                        w.secondary_school_house_id !== null &&
+                                        w.secondary_school_house_id !==
+                                            s.suggested_house_id,
+                                );
                                 const notes = [
                                     !s.eligible
                                         ? 'keine massgebende Zuteilung'
@@ -777,29 +900,89 @@ export default function ClassAssignment({
                                         <TableCell>{s.given_name}</TableCell>
                                         <TableCell>
                                             {s.primary_school}
+                                            <span className="block text-sm text-muted-foreground">
+                                                {`Klasse ${s.primary_class}`}
+                                            </span>
                                         </TableCell>
-                                        <TableCell>{s.primary_class}</TableCell>
-                                        <TableCell className="whitespace-nowrap">
-                                            {s.division
-                                                ? `Abteilung ${s.division}`
-                                                : '–'}
+                                        <TableCell className="max-w-48">
+                                            <span className="whitespace-nowrap">
+                                                {s.division
+                                                    ? `Abteilung ${s.division}`
+                                                    : '–'}
+                                            </span>
+                                            {open !== null ||
+                                            decision !== null ? (
+                                                <span className="mt-1 flex flex-col items-start gap-1">
+                                                    {open !== null ? (
+                                                        <>
+                                                            <StateBadge
+                                                                tone="orange"
+                                                                icon={<Gavel />}
+                                                            >
+                                                                Verfahren offen
+                                                            </StateBadge>
+                                                            <span>{open}</span>
+                                                        </>
+                                                    ) : null}
+                                                    {decision !== null ? (
+                                                        <>
+                                                            <StateBadge
+                                                                tone="blue"
+                                                                icon={<Scale />}
+                                                            >
+                                                                Massgebender
+                                                                Entscheid
+                                                            </StateBadge>
+                                                            <span>
+                                                                {decision}
+                                                            </span>
+                                                        </>
+                                                    ) : null}
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                         {show_wishes ? (
                                             <TableCell>
-                                                {s.wishes && s.wishes.length > 0
-                                                    ? s.wishes
-                                                          .map(
-                                                              (w) =>
-                                                                  `${w.kind_label}${w.detail ? ` ${w.detail}` : ''} (${w.outcome_label})`,
-                                                          )
-                                                          .join('; ')
-                                                    : '–'}
+                                                {rowWishes.length > 0 ? (
+                                                    <ul className="flex min-w-52 flex-col gap-1.5">
+                                                        {rowWishes.map((w) => (
+                                                            <li key={w.id}>
+                                                                {/* gespeicherter Stand wie in den Zeilen der anderen Kinder; die Folgen der Wahl stehen beim Feld */}
+                                                                <WishChip
+                                                                    wish={w}
+                                                                    state={wishState(
+                                                                        w,
+                                                                        (id) =>
+                                                                            places.get(
+                                                                                id,
+                                                                            ),
+                                                                    )}
+                                                                />
+                                                                <WishRelations
+                                                                    relations={
+                                                                        s.wishes?.find(
+                                                                            (
+                                                                                own,
+                                                                            ) =>
+                                                                                own.id ===
+                                                                                w.id,
+                                                                        )
+                                                                            ?.relations ??
+                                                                        []
+                                                                    }
+                                                                />
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                ) : (
+                                                    '–'
+                                                )}
                                             </TableCell>
                                         ) : null}
                                         <TableCell>
                                             <div className="flex items-center gap-2">
                                                 <NativeSelect
-                                                    className="min-w-64"
+                                                    className="min-w-56"
                                                     id={selectId(s.id)}
                                                     aria-label={`Einteilung für ${name}`}
                                                     value={target}
@@ -848,6 +1031,29 @@ export default function ClassAssignment({
                                                     Speichern
                                                 </Button>
                                             </div>
+                                            <AssignmentEffects
+                                                className="mt-2 max-w-md"
+                                                ownerId={s.id}
+                                                effects={
+                                                    target === current
+                                                        ? []
+                                                        : effectsOf(
+                                                              [s.id],
+                                                              target,
+                                                          )
+                                                }
+                                                proceedings={
+                                                    target !== current &&
+                                                    open !== null
+                                                        ? [
+                                                              {
+                                                                  id: s.id,
+                                                                  text: open,
+                                                              },
+                                                          ]
+                                                        : []
+                                                }
+                                            />
                                         </TableCell>
                                         <TableCell>
                                             {notes.length > 0
@@ -859,7 +1065,7 @@ export default function ClassAssignment({
                                             {s.suggested_house_id &&
                                             current === '' ? (
                                                 <span className="flex flex-wrap items-center gap-2">
-                                                    {`Vorschlag: ${houseName(s.suggested_house_id)}`}
+                                                    {`Vorschlag: ${houseName(s.suggested_house_id)}${againstWish ? ', weicht vom Schulhauswunsch ab' : ''}`}
                                                     {target === '' ? (
                                                         <Button
                                                             variant="ghost"

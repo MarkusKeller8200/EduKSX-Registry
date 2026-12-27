@@ -54,7 +54,7 @@ final class PlacementWishSelectionTest extends TestCase
 
     private function pageUrl(): string
     {
-        return '/verwaltung/einschulungen/'.$this->round->id.'/rekurse-wuensche';
+        return '/verwaltung/einschulungen/'.$this->round->id.'/zuteilungswuensche';
     }
 
     /** @param  array<string, mixed>  $values */
@@ -100,8 +100,8 @@ final class PlacementWishSelectionTest extends TestCase
             ->has('wishes', 4)
             ->where('houses', [['value' => $this->house->id, 'label' => 'Schulhaus Erfunden Nord']])
             ->where('wishes', fn ($wishes): bool => collect($wishes)->pluck('detail')->contains('Schulhaus Erfunden Nord')
-                && collect($wishes)->pluck('detail')->contains('Fremdklasse, Tim (6b)')
-                && collect($wishes)->pluck('detail')->contains('Testerin, Léa (6a)')
+                && collect($wishes)->pluck('detail')->contains('Tim Fremdklasse · 6b')
+                && collect($wishes)->pluck('detail')->contains('Léa Testerin · 6a')
                 && collect($wishes)->pluck('detail')->contains(self::TEACHER)));
         // Kinderseite: Auswahl ohne das Kind selbst und ohne fremde Einschulung
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
@@ -119,7 +119,7 @@ final class PlacementWishSelectionTest extends TestCase
         $this->post($this->storeUrl($this->student), ['kind' => 'not_with_student', 'target_student_id' => $this->classmate->id])
             ->assertSessionHasErrors('kind');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('wishes', 1)->where('wishes.0.kind', 'with_student')->where('open_count', 1)
+            ->has('wishes', 1)->where('wishes.0.kind', 'with_student')->where('navCounts.zuteilung-wuensche', 1)
             ->where('kinds', fn ($kinds): bool => ! collect($kinds)->pluck('value')->contains('not_with_student')));
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('wishes', 1)

@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 final class PlacementWishes
 {
     /** Hinweis an der Auswahl (Auflage 640) */
-    public const HINT = 'Nur den Wunsch auswählen, ohne Begründung. Wünsche sind ein Hinweis für die Klasseneinteilung, nicht verbindlich.';
+    public const HINT = 'Wünsche sind unverbindlich. Bitte keine Begründung erfassen.';
 
     /**
      * Angaben eines Wunsches prüfen und als Spaltenwerte liefern (Freitext immer leer).
@@ -89,10 +89,10 @@ final class PlacementWishes
             ->whereKeyNot($owner->id);
     }
 
-    /** @return list<array{value: string, label: string}> aktive Sek-Schulhäuser */
-    public static function houseOptions(): array
+    /** @return list<array{value: string, label: string}> aktive Sek-Schulhäuser, mit $archived alle */
+    public static function houseOptions(bool $archived = false): array
     {
-        return array_values(SecondarySchoolHouse::query()->active()->ordered()->get()
+        return array_values(SecondarySchoolHouse::query()->when(! $archived, fn (Builder $q) => $q->active())->ordered()->get()
             ->map(fn (SecondarySchoolHouse $h): array => ['value' => $h->id, 'label' => $h->name])->all());
     }
 

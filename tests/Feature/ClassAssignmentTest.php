@@ -177,7 +177,7 @@ final class ClassAssignmentTest extends TestCase
     public function test_wunsch_hinweis_mit_auswahl_ohne_freitext(): void
     {
         // bisheriger Freitext: nur Art und Ergebnis (Auflage 523)
-        PlacementWish::factory()->create(['transition_student_id' => $this->kids['Dario']->id, 'kind' => 'school_house', 'content' => 'ERFUNDENER-WUNSCHTEXT']);
+        $legacy = PlacementWish::factory()->create(['transition_student_id' => $this->kids['Dario']->id, 'kind' => 'school_house', 'content' => 'ERFUNDENER-WUNSCHTEXT']);
         // Auswahl (#204): Schulhaus und Kind als Hinweis
         $wish = new PlacementWish;
         $wish->forceFill(['transition_student_id' => $this->kids['Anna']->id, 'kind' => 'school_house', 'secondary_school_house_id' => $this->houseB->id])->save();
@@ -187,7 +187,8 @@ final class ClassAssignmentTest extends TestCase
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('show_wishes', true)
             ->where('students.3.given_name', 'Dario')
-            ->where('students.3.wishes', [['kind' => 'school_house', 'kind_label' => 'Schulhaus', 'detail' => null, 'outcome' => 'open', 'outcome_label' => 'Offen']])
+            ->where('students.3.wishes', [['id' => $legacy->id, 'kind' => 'school_house', 'kind_label' => 'Schulhaus', 'detail' => null, 'secondary_school_house_id' => null,
+                'target_student_id' => null, 'teacher_classes' => [], 'relations' => [], 'outcome' => 'open', 'outcome_label' => 'Offen']])
             ->where('students.0.given_name', 'Anna')
             ->where('students.0.wishes.0.detail', $this->houseB->name)
             ->where('students.0.wishes.1.kind', 'not_with_student')
@@ -424,9 +425,9 @@ final class ClassAssignmentTest extends TestCase
     public function test_filter_aus_der_adresse(): void
     {
         $this->signIn('admin');
-        $this->get($this->assignmentUrl().'?division=A&house='.$this->houseA->id.'&state=unassigned&open_wishes=1&unbekannt=x')
+        $this->get($this->assignmentUrl().'?division=A&house='.$this->houseA->id.'&state=unassigned&open_wishes=1&proceedings=1&missed_wishes=x&unbekannt=x')
             ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('filters', ['division' => 'A', 'house' => $this->houseA->id, 'class' => '', 'state' => 'unassigned', 'school' => '', 'open_wishes' => true]));
+            ->where('filters', ['division' => 'A', 'house' => $this->houseA->id, 'class' => '', 'state' => 'unassigned', 'school' => '', 'open_wishes' => true, 'missed_wishes' => false, 'proceedings' => true]));
         // Speichern kehrt mit den Filtern in der Adresse zurück (back() über die Herkunft)
         $url = $this->assignmentUrl().'?state=unassigned';
         $this->from($url)->post($this->assignmentUrl(), ['versions' => $this->versionsOf([$this->kids['Anna']]), 'house_id' => $this->houseA->id, 'class_id' => null])

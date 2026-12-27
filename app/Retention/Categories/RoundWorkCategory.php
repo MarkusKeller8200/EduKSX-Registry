@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Retention\Holds;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use Carbon\CarbonImmutable;
@@ -23,7 +24,8 @@ use Throwable;
  * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by, review_cause) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
  * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Hinweise je Termin (transition_rounds.schedule_notes, Auflage
  * 1570) je Einschulung. Verantwortliche und bestätigende Personen samt Funktion und Telefon (#571, Auflage 1577) je
- * Einschulung. Gezählt: Kinder, Quittungen bzw. Einschulungen mit Hinweisen oder Personenangaben.
+ * Einschulung, ebenso die vorgesehenen Klassenlehrpersonen der Sek-Klassen (#705, Auflage 1923). Gezählt: Kinder,
+ * Quittungen bzw. Einschulungen mit Hinweisen, Personenangaben oder Klassenlehrpersonen.
  */
 final class RoundWorkCategory extends StudentCategory
 {
@@ -45,7 +47,8 @@ final class RoundWorkCategory extends StudentCategory
         }
         $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
         if (! $apply) {
-            $count->deleted += $reviews->count() + ($round->schedule_notes === null ? 0 : 1) + (PlanningChecklist::hasPersons($round) ? 1 : 0);
+            $count->deleted += $reviews->count() + ($round->schedule_notes === null ? 0 : 1) + (PlanningChecklist::hasPersons($round) ? 1 : 0)
+                + (ClassTeachers::of($round)->names() === [] ? 0 : 1);
 
             return $count;
         }
@@ -56,6 +59,10 @@ final class RoundWorkCategory extends StudentCategory
             }
             if (PlanningChecklist::hasPersons($round)) {
                 DB::transaction(fn () => PlanningChecklist::clearPersons($round));
+                $count->deleted++;
+            }
+            if (ClassTeachers::of($round)->names() !== []) {
+                DB::transaction(fn () => ClassTeachers::clear($round));
                 $count->deleted++;
             }
             DB::transaction(function () use ($reviews, $count): void {

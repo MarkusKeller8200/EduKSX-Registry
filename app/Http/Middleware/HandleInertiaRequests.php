@@ -11,8 +11,10 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
+use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Models\AccessLink;
 use App\Models\TransitionClass;
+use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\AppVersion;
@@ -169,7 +171,7 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Anzahl offener Einträge im Menü (#658, #706): je Eintrag nur mit dem Recht der Seite, sonst fehlt die Angabe. Nur
+     * Anzahl offener Einträge im Menü (#658, #704, #706): je Eintrag nur mit dem Recht der Seite, sonst fehlt die Angabe. Nur
      * Zahlen zur laufenden Einschulung.
      *
      * @return array<string, mixed>
@@ -182,6 +184,9 @@ class HandleInertiaRequests extends Middleware
         }
         if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_decisions.read_sensitive')) {
             $counts['zuteilung-schulpflege'] = BoardCases::openCount(...);
+        }
+        if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_wishes.write')) {
+            $counts['zuteilung-wuensche'] = fn (TransitionRound $round): int => PlacementWishController::openCount($round, $user);
         }
 
         return $counts === [] ? [] : ['navCounts' => function () use ($request, $counts): array {

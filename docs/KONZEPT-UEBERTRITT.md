@@ -110,6 +110,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U86 | Gespräche planen der Klassenlehrperson (#684, ergänzt U82) | Klasse als Liste, daneben ein Bearbeitungsbereich für ein Kind (schmal als Fenster), Wechsel zur Woche. Ein Termin lässt sich in ein eigenes freies Fenster legen, auch in ein nicht freigegebenes; das ist eine Buchung mit `by_teacher`, die die Eltern nicht online ändern. Überschneidungen warnen, sperren nie. Vier Seiten, eine Datenbasis: «Terminfenster» legt Zeiten an, «Elterninfo» lädt ein, «Gespräche planen» verwaltet die Buchungen, «Terminplan» zeigt alles. Auflagen 1870–1872, 1874–1878 | BESCHLOSSEN 2026-12-27 (Auftrag Projektverantwortliche:r); Im Test |
 | U87 | Leitfaden der Klassenlehrperson als Nachschlagewerk (#685, ergänzt U54) | Alle Texte stehen einmal in `lib/guide-content.ts` (zwölf Kapitel, je Kapitel eine Darstellungsart); daraus entstehen `/uebertritt/leitfaden`, der Ausdruck, das Hilfefenster im Formular und `/info/lehrpersonen/details`. Suche nur im Browser. Termine aus `ScheduleView::teacher()`, dieselben wie im Terminplan. Hilfefenster (`GuideHelp`) bei Gespräch, ZE1 und ZE2 im Formular des Kindes und auf der Seite «Zuteilung», ohne die Seite zu verlassen. Haken der Gesprächsvorbereitung gelten allgemein, nicht je Kind. «Klassisch»: Kapitel untereinander, gleiche Funktionen. Auflagen 1880–1881 | BESCHLOSSEN 2026-12-27 (Entwurf Projektverantwortliche:r); Haken ohne Bezug zum Kind und Ort der Hilfesymbole: Vorschlag, umgesetzt; Im Test |
 | U84 | «Elterninfo» der Klassenlehrperson in drei Registern (#682, ergänzt U55) | Register Elternzugänge, Einladungstext, Einladungen (`?reiter=`). Jede Person zählt einmal: nicht bestätigt, angefragt, bestätigt, ohne E-Mail, keine Zustellung, kein Elternzugang. Höchstens ein nächster Schritt je Person (`lib/parent-contacts.ts`); gesperrte und widerrufene Zugänge haben keinen. «Alle anfragen» sendet die Bestätigung nur an Personen ohne offene Anfrage und ohne gesperrten oder widerrufenen Zugang, nach einer Vorschau. Anzahl Briefe und Sammeldruck folgen derselben Regel (`ParentInvitations::classLetter`): ohne Personen mit «kein Elternzugang», «keine Zustellung» oder widerrufenem Zugang. Die Mail-Vorschau entsteht aus der versendeten Vorlage. «Klassisch» zeigt nummerierte Abschnitte. Auflagen 1860–1863 | BESCHLOSSEN 2026-12-27 (Text und drei Entwürfe Projektverantwortliche:r); Zählweise, Sammeldruck ohne widerrufene Zugänge und zehn Familien je Seite: Vorschlag, umgesetzt; Im Test |
+| U91 | Zuteilungswünsche und Prüfung beim Einteilen (#704, #705, ergänzt U41, U46) | Eigene Seite für die Wünsche der Eltern, getrennt von «Schulpflege und Rekurse». Vier Arten: Schulhaus, Mit Kind, Nicht mit Kind, Bei Lehrperson; beim Erfassen keine Begründung. Registry erkennt gegenseitige, widersprüchliche und doppelte Wünsche; «Nicht berücksichtigt» zählt nicht mehr mit. In der Klasseneinteilung zeigt jede Wahl vor dem Speichern, welche Wünsche sie erfüllt oder verletzt, auch Wünsche anderer Kinder. Wünsche bleiben Hinweise und sperren nichts. «Verfahren offen» und «Massgebender Entscheid» stehen getrennt davon. Damit «Bei Lehrperson» prüfbar ist, gibt es je Sek-Klasse freiwillig eine vorgesehene Klassenlehrperson; passt der Name nicht eindeutig, heisst der Stand «Nicht prüfbar» | BESCHLOSSEN 2026-12-27 (Projektverantwortliche:r, Chat); Feld Klassenlehrperson: Vorschlag, umgesetzt; Im Test |
 | U88 | Klassenlisten prüfen (#690, ergänzt #112) | Eigene Seite unter «Übertritt» nach dem Import, Adresse unverändert. Vier Prüfstatus je Schulgemeinde: nicht geprüft, Fehler, erneut prüfen, geprüft. Fehler sperren die Bestätigung und damit den Sammelversand der Schulgemeinde: Kinder ohne Klasse, Klasse ohne Lehrperson, fehlende oder ungültige Adresse. Hinweise sperren nicht: Domain nicht freigegeben, mögliche Doppelte, Elternadressen; dieselbe Ursache zählt einmal. Einzelne Einladungen unter «Klassen und Zugänge» bleiben möglich. Nach einer Änderung nennt die Seite, was sich seit der Bestätigung geändert hat. Auflagen 1890–1893 | Auftrag Projektverantwortliche:r 27.12.2026; Trennung in Fehler und Hinweise: Vorschlag, umgesetzt; Im Test |
 | U92 | «Schulpflege und Rekurse» als Verfahrensverlauf (#706, ändert U29 und U45) | Eigene Seite je Einschulung, getrennt von den Zuteilungswünschen. Je Kind ein Verlauf in fester Folge: Überweisung, Anhörung, Entscheid der Schulpflege, Eröffnung, Rekurseingang, Rekursentscheid; darunter die massgebende Abteilung aus `EffectivePlacement`. Der Stand wird berechnet und nicht gespeichert. Ein Rekurs ist freiwillig und nie ein offener Schritt, solange keiner eingegangen ist. «Dokumentieren» der Anhörung heisst: nur das Datum (`placement_decisions.hearing_held_on`), kein Inhalt, keine Begründung, keine Akten. Eine Anhörung ist keine Voraussetzung für den Entscheid; ohne Datum steht «Nicht erfasst». Die Anzahl offener Verfahren steht im Menü. Auflagen 1930–1936 | Auftrag 2026-12-27 (Projektverantwortliche:r); nur Datum der Anhörung: Vorschlag, umgesetzt; Im Test |
 
@@ -433,16 +434,28 @@ Freigabe #114 und #115 durch Markus am 2026-12-08 (Paket P3); Datenschutz-Auflag
   Zeitpunkt des Auslösens.
 - **KLP-Formular:** Hinweis «Geplant durch die Sekundarschule» (Termin, Ort, Lehrperson); Name und Adresse der Sek-LP
   im ZE2 nur vorausgefüllt, wenn das Feld leer ist.
-- **Rekurse und Wünsche:** `/verwaltung/einschulungen/{round}/rekurse-wuensche` und Abschnitt «Einteilungswünsche» auf
+- **Zuteilungswünsche** (eigene Seite seit #704, U91; Schulpflege und Rekurse seit #706, U92):
+  `/verwaltung/einschulungen/{round}/zuteilungswuensche` und Abschnitt «Einteilungswünsche» auf
   der Seite des Kindes; erfassen, ändern, löschen mit `placement_wishes.write`, Ergebnis und Grund nur mit
   `read_sensitive` (Auflage 266). Auch nach Abschluss der Einschulung (bis zur Klasseneinteilung #31).
 - API: neun weitere geplante Operationen (`listSecondTalks`, `planSecondTalk`, `notifySecondTalk`,
-  `notifyPendingSecondTalks`, `listAppealsAndWishes`, `createPlacementWish`, `updatePlacementWish`,
+  `notifyPendingSecondTalks`, `listPlacementWishes` (seit #704 statt `listAppealsAndWishes`), `createPlacementWish`, `updatePlacementWish`,
   `setPlacementWishOutcome`, `deletePlacementWish`).
 - Wünsche: geänderter Wunschtext setzt ein gesetztes Ergebnis auf «offen» zurück (Grund geleert); Löschen mit
   `lock_version`, nicht für Kinder «nicht eintretend».
 - Offen: Schritt im Assistenten (nach Merge P1), Liste der Sek-LP aus connect (ZU PRÜFEN), Bereinigung
   `failed_jobs` (Auflage 263, #45), Löschfristen und Auskunft (Auflage 268), DSFA (Auflage 269).
+
+## Umsetzungsnotizen Zuteilungswünsche und Prüfung beim Einteilen (#704, #705)
+
+- **Seite:** `/verwaltung/einschulungen/{round}/zuteilungswuensche` (`PlacementWishController::wishes`), Menü «Zuteilung». «Campus»
+  zeigt Karten mit Bearbeitungsbereich (`wish-cards.tsx`, `wish-panel.tsx`), «Klassisch» eine Tabelle mit Fenstern (`wishes-classic.tsx`).
+- **Beziehungen:** `WishRelations::of()` rechnet nur mit den übergebenen, also sichtbaren Wünschen (Auflage 642). Nichts wird gespeichert.
+- **Erfüllung:** Die Regel steht nur in `resources/js/lib/wish-check.ts`, weil die Klasseneinteilung sie vor dem Speichern braucht. Der
+  Server liefert dazu Schulhaus, Klasse und die Klassen der gewünschten Lehrperson (`ClassTeachers`).
+- **Verfahren:** `ProceedingMark` fasst `StudentStage`, `EffectivePlacement` und `Holds` zusammen. Kinder ohne massgebende Zuteilung
+  erscheinen weiter nur als Zahl (F4).
+- Die Klasseneinteilung ruht als Vorgabe (`REGISTRY_CLASS_ASSIGNMENT`, #344). Ohne sie fehlt auf der Seite der Stand nach der Einteilung.
 
 ## Umsetzungsnotizen Sammellauf Escola und Export (#116)
 
@@ -565,6 +578,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-27: U92 «Schulpflege und Rekurse» als Verfahrensverlauf (#706, ändert U29 und U45); Datenschutz-Auflagen 1930–1936.
 - 2026-12-27: U87 Leitfaden der Klassenlehrperson als Nachschlagewerk (#685); Datenschutz-Auflagen 1880–1881.
 - 2026-12-27: U84 «Elterninfo» in drei Registern (#682); Datenschutz-Auflagen 1860–1863.
+- 2026-12-27: U91 Zuteilungswünsche und Prüfung beim Einteilen (#704, #705); Datenschutz-Auflagen 1920–1926, 523 ergänzt.
 
 ## Datenschutz-Erweiterung
 
@@ -806,7 +820,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht ·
   Zuteilungsentscheid 1 · Zuteilungsentscheid 2 · Schulpflege und Rekurs · Zuteilungswünsche. Feste Adressen
   `/verwaltung/zuteilung/{klassen|ze1|ze2|schulpflege|wuensche}` leiten auf die Seiten der laufenden Einschulung
-  (Klassen, Prüfstand, ZE2-Planung, Rekurse und Wünsche) weiter (`AllocationController`); die Seitenleiste markiert
+  (Klassen, Prüfstand, ZE2-Planung, Schulpflege und Rekurse, Zuteilungswünsche) weiter (`AllocationController`); die Seitenleiste markiert
   dort den Eintrag unter «Zuteilung» (Muster in `PATTERN_ALIASES`).
 - Laufende Einschulung: die offenen, ohne offene die vorbereiteten; Auswahl auf der Übersicht (Knopf «Wechseln»),
   in der Sitzung gespeichert (nur die ID). Übersicht = Zuteilungsschritte des Ablaufs (Schritte 5–11), nur Zahlen.
@@ -892,7 +906,7 @@ Entscheid D5 (U46) von Markus am 11.12.2026 («A und B»); Datenschutz-Auflagen 
   sich nicht sicher einem Schulhaus oder Kind zuordnen).
 - **Lehrpersonen der Sek:** Es gibt keine Liste (Planung ZE2 und Unterschrift führen Namen von Hand); deshalb Name als
   Text, höchstens 100 Zeichen. Eine Auswahl folgt, sobald connect Lehrpersonen liefert.
-- **Verwaltung Sek** (`PlacementWishController`, Seite «Rekurse und Wünsche» und Seite des Kindes): Auswahl der Kinder
+- **Verwaltung Sek** (`PlacementWishController`, Seite «Zuteilungswünsche» und Seite des Kindes): Auswahl der Kinder
   der Einschulung (ohne das Kind selbst) und der aktiven Sek-Schulhäuser; «nicht mit Kind» ohne
   `placement_decisions.read_sensitive` weder in der Liste noch in den Arten, Zugriff über die Adresse 404; Zähler des
   Ablaufs (Schritt 10) ohne negative Wünsche. Spalte «Erfasst von» (Verwaltung / Klassenlehrperson).
@@ -934,7 +948,7 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
   Teilnehmende der Sek; kein Link, kein «Schulpflege»/«Rekurs», keine Abteilung; keine Mail an die Eltern. Mailart
   `hearing_invitation` im Versandprotokoll (Migration `2026_12_13_080200`, Systemseite «Gesprächstermin Übertritt»),
   Mailgruppe «Mitteilungen». Erneute Einladung nach Änderungen mit «Die Angaben … haben sich geändert».
-- **Oberfläche:** Seite «Rekurse und Wünsche» (Menü Zuteilung › Schulpflege und Rekurs), Abschnitt «Schulpflege und
+- **Oberfläche** (ersetzt durch die Seite «Schulpflege und Rekurse», #706, U92): bisher Seite «Rekurse und Wünsche», Abschnitt «Schulpflege und
   Rekurs»: Spalte «Anhörung» mit Termin, Stand («Noch nicht eingeladen», «Eingeladen am …, Termin seither geändert»)
   und «Termin erfassen»/«Ändern», «Einladung senden»/«Erneut einladen» (mit Rückfrage), «Löschen» (mit Rückfrage).
   Ohne Termin schlägt der Dialog Schulleitung und Lehrperson aus dem ZE2 bzw. der ZE2-Planung vor. Prop

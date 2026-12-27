@@ -92,7 +92,7 @@ final class BoardHearingTest extends TestCase
 
     private function pageUrl(): string
     {
-        return '/verwaltung/einschulungen/'.$this->round->id.'/rekurse-wuensche';
+        return '/verwaltung/einschulungen/'.$this->round->id.'/schulpflege';
     }
 
     /** @return array<string, mixed> */
@@ -126,28 +126,26 @@ final class BoardHearingTest extends TestCase
             $this->post($this->url(suffix: '/einladung'))->assertForbidden();
             $this->delete($this->url().'?lock_version=1')->assertForbidden();
         }
-        // admin ohne read_sensitive: Schreiben verboten, auf der Seite kein Abschnitt und keine Termine
+        // admin ohne read_sensitive: Schreiben und Seite verboten
         $roles = (array) config('eduksx.access.roles.admin');
         config(['eduksx.access.roles.admin' => array_values(array_diff($roles, ['placement_decisions.read_sensitive']))]);
         $this->signIn('admin');
         $this->put($this->url(), $this->data())->assertForbidden();
-        $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_cases', null)->where('hearings_enabled', false));
+        $this->get($this->pageUrl())->assertForbidden();
         config(['eduksx.access.roles.admin' => $roles]);
         $this->assertSame(0, BoardHearing::query()->count());
 
-        // Sekretariat sieht die Seite (Wünsche), aber weder Schulpflege noch Anhörung
+        // Sekretariat sieht weder Schulpflege noch Anhörung
         $this->signIn('secretariat');
-        $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_cases', null)->where('hearings_enabled', false));
+        $this->get($this->pageUrl())->assertForbidden();
 
         foreach (['admin', 'school_head'] as $role) {
             $this->signIn($role);
             $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('hearings_enabled', true)
-                ->where('board_cases.0.id', $this->student->id)
-                ->where('board_cases.0.hearing', null)
-                ->where('board_cases.0.hearing_open', true));
+                ->where('can_write', true)
+                ->where('cases.0.id', $this->student->id)
+                ->where('cases.0.hearing', null)
+                ->where('cases.0.hearing_open', true));
         }
     }
 
@@ -211,10 +209,10 @@ final class BoardHearingTest extends TestCase
 
         // Seite zeigt Termin und Stand
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_cases.0.hearing.place', 'Anderer Ort')
-            ->where('board_cases.0.hearing.time', '17:15')
-            ->where('board_cases.0.hearing.notified_at', null)
-            ->where('board_cases.0.hearing_defaults', null));
+            ->where('cases.0.hearing.place', 'Anderer Ort')
+            ->where('cases.0.hearing.time', '17:15')
+            ->where('cases.0.hearing.notified_at', null)
+            ->where('cases.0.hearing_defaults', null));
     }
 
     public function test_nur_ueberwiesen_und_nicht_entschieden(): void
@@ -241,7 +239,7 @@ final class BoardHearingTest extends TestCase
         $this->post($this->url(suffix: '/einladung'))->assertSessionHasErrors('hearing');
         Mail::assertNothingSent();
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_cases', fn ($cases): bool => collect($cases)->contains(fn ($c): bool => $c['id'] === $this->student->id
+            ->where('cases', fn ($cases): bool => collect($cases)->contains(fn ($c): bool => $c['id'] === $this->student->id
                 && $c['hearing'] !== null && $c['hearing_open'] === false)));
         $this->delete($this->url().'?lock_version=1')->assertSessionHasNoErrors();
         $this->assertSame(0, BoardHearing::query()->count());
@@ -254,8 +252,8 @@ final class BoardHearingTest extends TestCase
             ->forceFill(['school_head_name' => 'Erfundene SL aus ZE2', 'school_head_email' => self::HEAD_EMAIL])->save();
         $this->signIn('admin');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_cases.0.hearing_defaults.school_head_name', 'Erfundene SL aus ZE2')
-            ->where('board_cases.0.hearing_defaults.school_head_email', self::HEAD_EMAIL));
+            ->where('cases.0.hearing_defaults.school_head_name', 'Erfundene SL aus ZE2')
+            ->where('cases.0.hearing_defaults.school_head_email', self::HEAD_EMAIL));
     }
 
     // ── Einladung (Auflage 638) ──────────────────────────────────────────────────────────────────────────────────
@@ -329,8 +327,8 @@ final class BoardHearingTest extends TestCase
         $this->put($this->url(), $this->data($version, ['time' => '18:00', 'secondary_teacher_name' => '', 'secondary_teacher_email' => '']))->assertSessionHasNoErrors();
         $this->assertTrue($this->hearing()->changedSinceNotice());
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_cases.0.hearing.changed_since_notice', true)
-            ->whereNot('board_cases.0.hearing.notified_at', null));
+            ->where('cases.0.hearing.changed_since_notice', true)
+            ->whereNot('cases.0.hearing.notified_at', null));
 
         // ein Auftrag mit älterem Stand sendet nicht
         $hearing = $this->hearing();

@@ -200,7 +200,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     'zuteilung-wuensche': [
         {
-            path: `${ROUND}/rekurse-wuensche`,
+            path: `${ROUND}/zuteilungswuensche`,
             label: 'Zuteilungswünsche',
             reach: 'menu',
         },

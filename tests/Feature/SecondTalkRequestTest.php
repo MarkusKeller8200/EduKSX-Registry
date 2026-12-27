@@ -109,7 +109,6 @@ final class SecondTalkRequestTest extends TestCase
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('second_talk_request', null));
 
         $this->disagreed($this->student);
-        $this->post($this->url(), ['lock_version' => 0, 'message' => '  '])->assertSessionHasErrors('message');
         $this->post($this->url(), ['lock_version' => 0, 'message' => str_repeat('x', 1001)])->assertSessionHasErrors('message');
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('second_talk_request.status', 'none')

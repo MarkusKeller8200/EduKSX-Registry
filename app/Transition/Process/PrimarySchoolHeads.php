@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Transition\Process;
+
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchool;
+use App\Models\SendingSchoolHead;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
+use App\Transition\Access\TeacherEmailDomains;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Schulleitungen der Primarschulhäuser (#596) als Empfänger:innen der Mitteilung zum Zweitgespräch (#703, Auflage 1918):
+ * nur zum Schulhaus und zur Einschulung des Kindes, nur mit einer Adresse aus den Domains der Schulgemeinde (nie
+ * Freemail), nie bei archivierter Schulgemeinde.
+ */
+final class PrimarySchoolHeads
+{
+    /** @return Collection<int, SendingSchoolHead> anschreibbare Schulleitungen des Kindes */
+    public static function reachable(TransitionStudent $student): Collection
+    {
+        $school = $student->transitionClass?->sending_school_id;
+        if ($school === null) {
+            /** @var Collection<int, SendingSchoolHead> $none */
+            $none = new Collection;
+
+            return $none;
+        }
+        $municipality = SendingSchool::query()->inOrganization($student->organization_id)->with('municipality')->find($school)?->municipality;
+
+        return SendingSchoolHead::query()->inOrganization($student->organization_id)
+            ->where('transition_round_id', $student->transition_round_id)->where('sending_school_id', $school)
+            ->orderBy('family_name')->orderBy('given_name')->get()
+            ->filter(fn (SendingSchoolHead $head): bool => self::allows($head, $municipality))->values();
+    }
+
+    /**
+     * Anzeige in Planung und Anfragen: nur Name und ob eine Mitteilung möglich ist, nie die Adresse (Auflage 1913).
+     *
+     * @return array<string, list<array{name: string, reachable: bool}>> Primarschulhaus → Schulleitungen
+     */
+    public static function ofRound(TransitionRound $round): array
+    {
+        $heads = SendingSchoolHead::query()->where('transition_round_id', $round->id)
+            ->orderBy('family_name')->orderBy('given_name')->get();
+        $schools = SendingSchool::query()->with('municipality')->whereIn('id', $heads->pluck('sending_school_id')->unique())->get()->keyBy('id');
+        $rows = [];
+        foreach ($heads as $head) {
+            $rows[$head->sending_school_id][] = [
+                'name' => $head->given_name.' '.$head->family_name,
+                'reachable' => self::allows($head, $schools->get($head->sending_school_id)?->municipality),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private static function allows(SendingSchoolHead $head, ?SendingMunicipality $municipality): bool
+    {
+        return $municipality !== null && $municipality->archived_at === null
+            && TeacherEmailDomains::matches($head->email, TeacherEmailDomains::own($municipality));
+    }
+}

@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Automatische Anfrage für das Zweitgespräch bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: «Zweitgespräche & ZE2» als eine Seite mit fünf Registern, neun Bearbeitungsständen, Angaben zu den Lehrpersonen der Sek und Prüfliste für den ZE2 (#702, U90, Auflagen 1910–1914). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Klassenlisten prüfen neu gestaltet: Prüfstatus je Schulgemeinde, Änderungen seit der Bestätigung, direkte Korrektur, Versandvorschau (#690, U88, Auflagen 1890–1893). Eine Migration, Manifest unverändert. Status: Im Test.

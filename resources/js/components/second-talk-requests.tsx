@@ -41,6 +41,8 @@ type Filter = RequestStatus | 'all';
 const NO_REQUESTS =
     'Keine Anfragen. Sie sehen hier die Anfragen Ihres Schulhauses und jene ohne zuständige Schulleitung.';
 
+const NO_MESSAGE = 'Automatisch angefragt, ohne Nachricht';
+
 const coordination = (r: TalkRequest) =>
     [
         r.responsible.length > 0
@@ -187,7 +189,7 @@ export function RequestsPanel({
                                         Nachricht der Klassenlehrperson
                                     </h3>
                                     <p className="mt-2 rounded-lg bg-muted px-4 py-3 wrap-anywhere whitespace-pre-line">
-                                        {request.message}
+                                        {request.message ?? NO_MESSAGE}
                                     </p>
                                     <p className="mt-2 text-sm text-muted-foreground">
                                         {[
@@ -345,7 +347,7 @@ export function RequestsTable({
                             </span>
                         </TableCell>
                         <TableCell className="whitespace-pre-line">
-                            {request.message}
+                            {request.message ?? NO_MESSAGE}
                         </TableCell>
                         <TableCell>{coordination(request)}</TableCell>
                         <TableCell>

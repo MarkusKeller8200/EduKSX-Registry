@@ -9,6 +9,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Support\MailRouting;
 use App\Transition\Access\TeacherEmailDomains;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,8 +32,11 @@ final class SendSecondTalkNotice implements ShouldQueue
 {
     use Queueable;
 
-    /** Empfänger:in Sek-Lehrperson der Planung; sonst die ID einer Primar-Klassenlehrperson der Klasse */
+    /** Empfänger:in Sek-Lehrperson der Planung; ohne Vorsatz die ID einer Primar-Klassenlehrperson der Klasse */
     public const SECONDARY = 'secondary';
+
+    /** Vorangestellt der ID einer Schulleitung des Primarschulhauses (#703) */
+    public const PRIMARY_HEAD = 'primary_head:';
 
     public int $tries = 5;
 
@@ -90,11 +94,15 @@ final class SendSecondTalkNotice implements ShouldQueue
             $plan->secondary_teacher_name,
             // Mitteilung der KLP: «geändert» nur, wenn die Sek-LP schon eine Mitteilung erhalten hat (zusammengefasst, Auflage 679)
             $this->byTeacher ? $plan->secondary_notified_at !== null : $this->changed,
-            $this->recipient === self::SECONDARY ? SecondTalkNoticeMail::FOR_SECONDARY : SecondTalkNoticeMail::FOR_CLASS_TEACHER,
+            match (true) {
+                $this->recipient === self::SECONDARY => SecondTalkNoticeMail::FOR_SECONDARY,
+                $this->toPrimaryHead() => SecondTalkNoticeMail::FOR_PRIMARY_HEAD,
+                default => SecondTalkNoticeMail::FOR_CLASS_TEACHER,
+            },
             $this->contacts($plan, $student),
             $this->byTeacher,
         );
-        // Signatur der Gemeinde nur in der Mitteilung an die Klassenlehrperson (#315); an die Sek-LP die der Sek
+        // Signatur der Gemeinde nur in den Mitteilungen an die Primarschule (#315); an die Sek-LP die der Sek
         if ($this->recipient !== self::SECONDARY) {
             $mail->signedBy($student->sending_municipality_id);
         }
@@ -150,6 +158,10 @@ final class SendSecondTalkNotice implements ShouldQueue
         if ($this->recipient === self::SECONDARY) {
             return SecondTalkPlanning::allowsSecondaryEmail($plan->secondary_teacher_email) ? $plan->secondary_teacher_email : null;
         }
+        if ($this->toPrimaryHead()) {
+            // nur Schulleitungen des Schulhauses und der Einschulung, Domain der Schulgemeinde (Auflage 1918)
+            return PrimarySchoolHeads::reachable($student)->firstWhere('id', substr($this->recipient, strlen(self::PRIMARY_HEAD)))?->email;
+        }
         /** @var TransitionTeacher|null $teacher nur Klassenlehrpersonen der Klasse des Kindes */
         $teacher = $student->transitionClass?->teachers->firstWhere('id', $this->recipient);
 
@@ -160,10 +172,13 @@ final class SendSecondTalkNotice implements ShouldQueue
      * Kontakt für das Vorgespräch (#215, Auflage 678): an die Sek-Lehrperson die Klassenlehrpersonen der Klasse, an
      * eine Klassenlehrperson die Sek-Lehrperson; je Name und dienstliche Adresse, Adresse nur aus erlaubter Domain.
      *
-     * @return list<string>
+     * @return list<string> leer für die Schulleitung Primar (Auflage 1917)
      */
     private function contacts(SecondTalkPlan $plan, TransitionStudent $student): array
     {
+        if ($this->toPrimaryHead()) {
+            return [];
+        }
         if ($this->recipient !== self::SECONDARY) {
             $email = SecondTalkPlanning::allowsSecondaryEmail($plan->secondary_teacher_email) ? $plan->secondary_teacher_email : null;
 
@@ -178,6 +193,11 @@ final class SendSecondTalkNotice implements ShouldQueue
         }
 
         return $contacts;
+    }
+
+    private function toPrimaryHead(): bool
+    {
+        return str_starts_with($this->recipient, self::PRIMARY_HEAD);
     }
 
     private function skip(string $reason): void

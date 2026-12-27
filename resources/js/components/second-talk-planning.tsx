@@ -29,7 +29,12 @@ import {
 import { StateBadge } from '@/components/state-badge';
 import { TextLink } from '@/components/text-link';
 import type { TalkList } from '@/hooks/use-talk-list';
-import { appointmentText, divisionText, noticeText } from '@/lib/second-talk';
+import {
+    appointmentText,
+    divisionText,
+    noticeText,
+    primaryHeadText,
+} from '@/lib/second-talk';
 import type { TalkActions, TalkCase, TalkTeacher } from '@/types/second-talk';
 
 type Props = TalkActions & {
@@ -241,6 +246,7 @@ function CaseFacts({ row }: { row: TalkCase }) {
                         </StateBadge>
                     ),
                 },
+                { label: 'Schulleitung Primar', value: primaryHeadText(row) },
                 { label: 'Termin und Ort', value: appointmentText(row.plan) },
                 { label: 'Mitteilung', value: noticeText(row) },
                 {
@@ -421,7 +427,7 @@ function PlanDialog({
             open
             onOpenChange={(open) => (open ? null : onClose())}
             title={`Zweitgespräch planen: ${row.name}`}
-            description="Die Mitteilung an die Lehrpersonen senden Sie danach im Register «Mitteilungen»."
+            description="Die Mitteilung an die Lehrpersonen und die Schulleitung Primar senden Sie danach im Register «Mitteilungen»."
             footer={
                 <>
                     <Button variant="outline" onClick={onClose}>

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Http\Controllers\Controller;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkRequest;
-use App\Models\SendingSchoolHead;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
@@ -34,17 +33,12 @@ class SecondTalkRequestController extends Controller
      *
      * @param  Collection<int, SecondTalkRequest>  $requests
      * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, EloquentCollection<int, User>>}  $context
+     * @param  array<string, list<array{name: string, reachable: bool}>>  $primaryHeads  Primarschulhaus → Schulleitungen (Auflage 1913)
      * @return list<array<string, mixed>>
      */
-    public static function rows(Collection $requests, TransitionRound $round, array $context): array
+    public static function rows(Collection $requests, array $context, array $primaryHeads): array
     {
-        // Schulleitungen der Primarschulhäuser (#596): hier nur der Name (Auflage 1913)
-        $heads = SendingSchoolHead::query()->where('transition_round_id', $round->id)
-            ->orderBy('family_name')->orderBy('given_name')->get(['id', 'sending_school_id', 'given_name', 'family_name'])
-            ->groupBy('sending_school_id')
-            ->map(fn (EloquentCollection $rows): array => array_values($rows->map(fn (SendingSchoolHead $h): string => $h->given_name.' '.$h->family_name)->all()))->all();
-
-        return array_values($requests->map(fn (SecondTalkRequest $r): array => self::row($r, $context, $heads))->all());
+        return array_values($requests->map(fn (SecondTalkRequest $r): array => self::row($r, $context, $primaryHeads))->all());
     }
 
     public function done(Request $request, SecondTalkRequest $secondTalkRequest, SecondTalkRequests $requests): RedirectResponse
@@ -66,7 +60,7 @@ class SecondTalkRequestController extends Controller
 
     /**
      * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, EloquentCollection<int, User>>}  $context
-     * @param  array<array-key, list<string>>  $primaryHeads  Primarschulhaus → Namen
+     * @param  array<string, list<array{name: string, reachable: bool}>>  $primaryHeads
      * @return array<string, mixed>
      */
     private static function row(SecondTalkRequest $request, array $context, array $primaryHeads): array
@@ -91,7 +85,7 @@ class SecondTalkRequestController extends Controller
             'status' => SecondTalkRequests::status($request),
             'house' => $house?->name,
             'responsible' => $heads->isNotEmpty() ? $heads->pluck('name')->values()->all() : [],
-            'primary_heads' => $primaryHeads[(string) $student->transitionClass?->sending_school_id] ?? [],
+            'primary_heads' => array_column($primaryHeads[(string) $student->transitionClass?->sending_school_id] ?? [], 'name'),
             'plan' => $plan === null ? null : [
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
                 'date' => $plan->scheduled_at?->format('Y-m-d'),

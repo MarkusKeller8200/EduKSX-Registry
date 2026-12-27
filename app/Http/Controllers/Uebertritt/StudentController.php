@@ -56,6 +56,7 @@ class StudentController extends Controller
     public function __construct(
         private readonly TransitionFormService $forms,
         private readonly SignatureWorkflow $signatures,
+        private readonly SecondTalkRequests $talkRequests,
     ) {}
 
     public function show(Request $request, TransitionStudent $student): Response
@@ -250,7 +251,20 @@ class StudentController extends Controller
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
 
-        return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.');
+        return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.'.$this->talkRequestHint($student));
+    }
+
+    /** Anfrage für das Zweitgespräch dem ZE1 nachführen und die Klassenlehrperson darauf hinweisen (#703, Auflage 1915) */
+    private function talkRequestHint(TransitionStudent $student): string
+    {
+        $result = $this->talkRequests->automatic($student);
+
+        return match (true) {
+            $result['change'] === 'withdrawn' => ' Die Anfrage für das Zweitgespräch entfällt.',
+            $result['change'] !== 'created' => '',
+            $result['recipients'] > 0 => ' Die Sekundarschule erhält eine Anfrage für das Zweitgespräch.',
+            default => ' '.SecondTalkRequestController::NO_RECIPIENTS,
+        };
     }
 
     /**

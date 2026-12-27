@@ -33,6 +33,19 @@ export function noticeText(row: TalkCase): string {
     return row.plan.changed_since_notice ? `${sent}, seither geändert` : sent;
 }
 
+/** Schulleitung Primar als Empfängerin der Mitteilung; sagt, warum allenfalls nichts dorthin geht (#703) */
+export function primaryHeadText({ primary_heads }: TalkCase): string {
+    return (
+        primary_heads
+            .map(({ name, reachable }) =>
+                reachable
+                    ? name
+                    : `${name} (keine Mitteilung: Adresse nicht aus einer Domain der Schulgemeinde)`,
+            )
+            .join(', ') || 'Beim Schulhaus nicht erfasst, keine Mitteilung'
+    );
+}
+
 export function appointmentText(plan: TalkPlan | null): string {
     if (!plan) {
         return 'Noch offen';

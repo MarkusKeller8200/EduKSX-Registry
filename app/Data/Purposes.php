@@ -129,7 +129,7 @@ final class Purposes
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             'sending_school_heads' => [
-                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang, heute kein Versand); Name bei den Teilnehmenden des Zweitgesprächs (#702)',
+                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang); Name bei den Teilnehmenden des Zweitgesprächs (#702) und knappe Mitteilung über Termin, Ort und Lehrperson Sek (#703)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN)',
                 'retention' => 'Stichtag + 3 Monate wie die Klassenlehrpersonen, spätestens mit der Einschulung; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
@@ -289,7 +289,7 @@ final class Purposes
             ],
             // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
             'second_talk_plans' => [
-                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215; Anzeige im Terminplan der eigenen Klasse, #676) und Mitteilung ohne Link an die Lehrpersonen (#114)',
+                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215; Anzeige im Terminplan der eigenen Klasse, #676) und Mitteilung ohne Link an die Lehrpersonen (#114) und zur Information an die Schulleitung des Primarschulhauses (#703)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -303,7 +303,7 @@ final class Purposes
             ],
             // Anfrage Zweitgespräch der Klassenlehrperson (#229, Auflagen 715–722); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'second_talk_requests' => [
-                'purpose' => 'Anfrage der Klassenlehrperson für ein Zweitgespräch mit kurzer Nachricht und Weiterleitung an die zuständige Schulleitung bzw. die Verwaltung Sek (#229); Stand offen, geplant, erledigt',
+                'purpose' => 'Anfrage für ein Zweitgespräch, automatisch beim Speichern der Uneinigkeit im ZE1 (#703), mit freiwilliger kurzer Nachricht der Klassenlehrperson und Weiterleitung an die zuständige Schulleitung bzw. die Verwaltung Sek (#229); Stand offen, geplant, erledigt',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,

@@ -15,6 +15,7 @@ use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Process\ParentDecisionMail;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkInvitation;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
@@ -121,12 +122,16 @@ class SecondTalkController extends Controller
             'talks' => $counts[mb_strtolower($p->secondary_teacher_email)] ?? 0,
         ])->reject(fn (array $t): bool => in_array(mb_strtolower($t['email']), $known, true))
             ->unique(fn (array $t): string => mb_strtolower($t['name'].'|'.$t['email']))->sortBy('name');
+        $heads = PrimarySchoolHeads::ofRound($round);
         $requested = $requests->pluck('transition_student_id')->flip();
 
         return [
-            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail)
-                + ['state' => SecondTalkState::of($student, $requested->has($student->id))->value])->values()->all(),
-            'requests' => SecondTalkRequestController::rows($requests, $round, $context),
+            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail) + [
+                // Schulleitung des Primarschulhauses (#703): Name und ob eine Mitteilung möglich ist (Auflage 1913)
+                'primary_heads' => $heads[(string) $student->transitionClass?->sending_school_id] ?? [],
+                'state' => SecondTalkState::of($student, $requested->has($student->id))->value,
+            ])->values()->all(),
+            'requests' => SecondTalkRequestController::rows($requests, $context, $heads),
             'pending' => SecondTalkPlanning::pendingCount($students),
             'teachers' => $listed->concat($used)->values()->all(),
             // Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail (Auflage 725)
@@ -181,7 +186,7 @@ class SecondTalkController extends Controller
     public function notify(TransitionStudent $student, SecondTalkPlanning $planning): RedirectResponse
     {
         $result = $planning->notify($student);
-        $message = 'Mitteilung an '.$result['recipients'].' Lehrperson(en) versendet.';
+        $message = 'Mitteilung an '.$result['recipients'].' Lehrperson(en)'.self::headsText($result['heads']).' versendet.';
         if ($result['skipped'] > 0) {
             $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
@@ -195,7 +200,7 @@ class SecondTalkController extends Controller
         if ($result['plans'] === 0) {
             return back()->with('status', 'Keine Mitteilung versendet: Es gibt keine Planung ohne Mitteilung.');
         }
-        $message = 'Mitteilungen für '.$result['plans'].' Gespräch(e) an '.$result['recipients'].' Lehrperson(en) versendet.';
+        $message = 'Mitteilungen für '.$result['plans'].' Gespräch(e) an '.$result['recipients'].' Lehrperson(en)'.self::headsText($result['heads']).' versendet.';
         if ($result['skipped'] > 0) {
             $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
@@ -204,6 +209,11 @@ class SecondTalkController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    private static function headsText(int $heads): string
+    {
+        return $heads > 0 ? ' und '.$heads.' Schulleitung(en) Primar' : '';
     }
 
     /**

@@ -102,7 +102,7 @@ final class SubjectAccessTexts
             'hearing' => ['Termin der Anhörung der Eltern vor der Schulpflege', $law, false, "Sobald der Entscheid der Schulpflege erfasst ist, spätestens mit den Stammdaten des Kindes.{$notEntering}", false],
             'appointment' => ['Planung des Zuteilungsgesprächs mit Eltern und Kind', $law, false, $work, false],
             'second_talk' => ['Planung des zweiten Übertrittsgesprächs', $law, false, $work, false],
-            'second_talk_request' => ['Anfrage der Klassenlehrperson für ein zweites Übertrittsgespräch', $law, false,
+            'second_talk_request' => ['Anfrage für ein zweites Übertrittsgespräch, wenn die Eltern mit dem Zuteilungsentscheid nicht einverstanden sind', $law, false,
                 "{$requestDays} Tage nach der Erledigung, spätestens {$days} Tage {$start}.{$hold}{$notEntering}", false],
             'parent_mail' => ['Zustellung des Zuteilungsentscheids per E-Mail, wenn die Eltern das wünschen', $law, false, $withMaster, false],
             'signatures' => ['Dokumente digital unterschreiben lassen und die Unterschrift nachweisen', $law, true,

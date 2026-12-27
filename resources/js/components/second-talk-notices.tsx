@@ -14,13 +14,13 @@ import { useStil } from '@eduksx/ui/experimental';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { TalkCard } from '@/components/second-talk-parts';
 import { StateBadge } from '@/components/state-badge';
-import { appointmentText } from '@/lib/second-talk';
+import { appointmentText, primaryHeadText } from '@/lib/second-talk';
 import type { TalkActions, TalkCase } from '@/types/second-talk';
 import { formatDate } from '@/types/shared';
 
-const TITLE = 'Mitteilungen an die Lehrpersonen';
+const TITLE = 'Mitteilungen zum Zweitgespräch';
 const EMPTY =
-    'Noch keine Lehrperson zugewiesen. Nach der Zuweisung können Sie beide Lehrpersonen informieren.';
+    'Noch keine Lehrperson zugewiesen. Nach der Zuweisung können Sie die Beteiligten informieren.';
 
 function NoticeBadge({ row }: { row: TalkCase }) {
     if (!row.plan?.notified_at) {
@@ -96,6 +96,7 @@ export function Notices({
         { label: 'Kind' },
         { label: 'Lehrperson Sek' },
         { label: 'Klassenlehrperson' },
+        { label: 'Schulleitung Primar' },
         { label: 'Termin und Ort' },
         { label: 'Versand', width: 'w-44' },
         { label: 'Gesendet am', width: 'w-32' },
@@ -113,6 +114,7 @@ export function Notices({
             </TableCell>
             <TableCell>{row.plan?.secondary_teacher_name}</TableCell>
             <TableCell>{row.class_teachers.join(', ') || '–'}</TableCell>
+            <TableCell>{primaryHeadText(row)}</TableCell>
             <TableCell>{appointmentText(row.plan)}</TableCell>
             <TableCell>
                 <NoticeBadge row={row} />
@@ -149,7 +151,7 @@ export function Notices({
             id="mitteilungen-titel"
             note={
                 edited === null
-                    ? 'Die E-Mail hat keinen Link. Beide Lehrpersonen erhalten die Adresse der anderen für das Vorgespräch.'
+                    ? 'Die E-Mail hat keinen Link. Beide Lehrpersonen erhalten die Adresse der anderen für das Vorgespräch, die Schulleitung Primar nur die Angaben zum Gespräch.'
                     : 'In der Gesprächsplanung ist eine Eingabe noch nicht gespeichert. Speichern Sie sie, bevor Sie senden.'
             }
             actions={sendAll}

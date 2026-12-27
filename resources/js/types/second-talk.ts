@@ -41,6 +41,8 @@ export type TalkCase = {
     can_invite: boolean;
     /** Empfänger:innen der Elternmail zur Auswahl (Auflage 729), Adresse gekürzt */
     guardians: { id: string; name: string; email: string }[];
+    /** Schulleitung des Primarschulhauses; reachable = Adresse aus einer Domain der Schulgemeinde (#703) */
+    primary_heads: { name: string; reachable: boolean }[];
     plan: TalkPlan | null;
 };
 
@@ -82,7 +84,8 @@ export type TalkRequest = {
     class: string;
     school: string;
     class_teachers: string[];
-    message: string;
+    /** null = automatische Anfrage ohne Nachricht (#703) */
+    message: string | null;
     requested_at: string;
     status: RequestStatus;
     /** Schulhaus der Sek und zuständige Schulleitung; leer = Verwaltung Sek */

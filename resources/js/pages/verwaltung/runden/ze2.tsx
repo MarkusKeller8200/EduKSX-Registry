@@ -283,7 +283,7 @@ export default function SecondTalks(props: Props) {
                 open={notifying !== null}
                 onOpenChange={(open) => (open ? null : setNotifying(null))}
                 title="Mitteilung senden?"
-                description={`Eine E-Mail ohne Link geht an ${notifying?.plan?.secondary_teacher_name ?? ''} und die Klassenlehrpersonen der Klasse ${notifying?.class ?? ''}, mit der Adresse der jeweils anderen für das Vorgespräch.`}
+                description={`Eine E-Mail ohne Link geht an ${notifying?.plan?.secondary_teacher_name ?? ''} und die Klassenlehrpersonen der Klasse ${notifying?.class ?? ''}, mit der Adresse der jeweils anderen für das Vorgespräch.${notifying?.primary_heads.some((h) => h.reachable) ? ' Die Schulleitung Primar erhält die Angaben zum Gespräch.' : ' An die Schulleitung Primar geht nichts.'}`}
                 confirmLabel="Senden"
                 onConfirm={() => {
                     if (notifying) {
@@ -305,7 +305,7 @@ export default function SecondTalks(props: Props) {
                 open={notifyingAll}
                 onOpenChange={setNotifyingAll}
                 title="Mitteilungen senden?"
-                description={`Für ${props.pending} Planungen ohne bisherige Mitteilung geht je eine E-Mail ohne Link an die Lehrperson der Sekundarschule und die Klassenlehrpersonen.`}
+                description={`Für ${props.pending} Planungen ohne bisherige Mitteilung geht je eine E-Mail ohne Link an die Lehrperson der Sekundarschule, die Klassenlehrpersonen und, soweit erfasst, die Schulleitung Primar.`}
                 confirmLabel="Senden"
                 onConfirm={() => {
                     router.post(

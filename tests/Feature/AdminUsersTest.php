@@ -404,6 +404,9 @@ final class AdminUsersTest extends TestCase
         // Administration erst vor zwei Tagen erhalten
         $recent = $this->signIn('admin');
         $recent->forceFill(['role_changed_at' => now()->subDays(2)])->save();
+        $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('openRequests.0.can_approve', false)
+            ->where('openRequests.0.approve_blocked', 'Wer die eigene Rolle in den letzten 7 Tagen erhalten hat, bestätigt keine Anträge.'));
         $this->post('/admin/rollenantraege/'.$request->id.'/bestaetigen')->assertSessionHasErrors('request');
 
         // von der antragstellenden Person angelegt

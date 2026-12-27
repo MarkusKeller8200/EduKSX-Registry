@@ -146,9 +146,9 @@ export default function RoundsIndex({
                         <TableBody>
                             {rounds.length === 0 ? (
                                 <TableEmpty colSpan={8}>
-                                    Noch keine Einschulung. Legen Sie das
-                                    kommende Schuljahr mit «Neues Schuljahr
-                                    anlegen» an.
+                                    {canWrite
+                                        ? 'Noch keine Einschulung. Legen Sie das kommende Schuljahr mit «Neues Schuljahr anlegen» an.'
+                                        : 'Noch keine Einschulung. Das kommende Schuljahr legt die Schulverwaltung Sek oder die Administration an.'}
                                 </TableEmpty>
                             ) : (
                                 rounds.map((round) => (

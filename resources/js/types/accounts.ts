@@ -75,6 +75,8 @@ export type RoleRequestRow = {
     status: 'pending' | 'approved' | 'rejected' | 'expired';
     expires_at: string | null;
     can_approve: boolean;
+    /** Grund, warum die Person noch nicht bestätigen darf */
+    approve_blocked: string | null;
     can_reject: boolean;
 };
 

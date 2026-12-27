@@ -54,8 +54,8 @@ class ClassController extends Controller
                 'contact' => RegistrySettings::contact(),
                 'contact_email' => RegistrySettings::schoolContact()['email'],
                 'submitted' => $submitted,
-                // unterschriebene Blätter, die noch fehlen (nur die Anzahl)
-                'paper_missing' => $cockpit->signatures()['total'] - $cockpit->signatures()['channels']['paper'],
+                // Kinder ohne vollständige Unterschrift, gleich auf welchem Weg (nur die Anzahl)
+                'unsigned' => $cockpit->signatures()['missing'],
             ],
             ...$cockpit->overview(),
             // Checkliste der eigenen Klasse (#110, Auflage 248): nur Ja/Nein je Kind

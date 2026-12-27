@@ -14,6 +14,7 @@ import {
 } from '@eduksx/ui';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import PrimaryLayout from '@/layouts/primary-layout';
+import { kinder } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
 
 type Delivery = {
@@ -39,7 +40,7 @@ function status(d: Delivery): string {
     if (d.delivered_on === null) {
         return d.expired ? 'Nicht geliefert, Frist abgelaufen' : 'Offen';
     }
-    const counts = `${d.classes ?? 0} Klassen, ${d.students ?? 0} Kinder`;
+    const counts = `${d.classes === 1 ? '1 Klasse' : `${d.classes ?? 0} Klassen`}, ${kinder(d.students ?? 0)}`;
     if (d.completed_automatically || (d.completed_on === null && d.expired)) {
         return `Geschlossen nach Ablauf der Frist, ${counts}`;
     }

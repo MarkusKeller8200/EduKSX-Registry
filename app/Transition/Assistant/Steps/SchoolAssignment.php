@@ -47,7 +47,28 @@ final class SchoolAssignment extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
+        // Abteilung nachträglich geändert: wieder in Bearbeitung, sichtbar nur mit read_sensitive (Auflage 527)
+        if ($snapshot->round->placement_completed_at !== null && $this->divisionChanged($snapshot) > 0) {
+            return StepState::Running;
+        }
+
         return $snapshot->round->placement_completed_at !== null ? StepState::Done : ($this->started($snapshot) ? StepState::Running : StepState::Open);
+    }
+
+    private function divisionChanged(RoundSnapshot $snapshot): int
+    {
+        return $snapshot->sensitive() ? $this->sensitiveCounts($snapshot)['division_changed'] : 0;
+    }
+
+    /** @return array{eligible: int, with_class: int, division_changed: int} */
+    private function sensitiveCounts(RoundSnapshot $snapshot): array
+    {
+        return $snapshot->remember('class_assignment_counts', function () use ($snapshot): array {
+            $students = ClassAssignmentOverview::students($snapshot->round);
+            $counts = ClassAssignmentOverview::counts($snapshot->round, $students);
+
+            return ['eligible' => $counts['eligible'], 'with_class' => $counts['with_class'], 'division_changed' => ClassAssignmentOverview::divisionChanged($students)];
+        });
     }
 
     /** Erst mit dem ersten eingeteilten Kind «in Bearbeitung». */
@@ -66,7 +87,7 @@ final class SchoolAssignment extends BaseStep
     public function progress(RoundSnapshot $snapshot): string
     {
         if ($snapshot->sensitive()) {
-            $counts = $snapshot->remember('class_assignment_counts', fn (): array => ClassAssignmentOverview::counts($snapshot->round));
+            $counts = $this->sensitiveCounts($snapshot);
             $open = $counts['eligible'] - $counts['with_class'];
             $progress = $counts['with_class'].' von '.self::children($counts['eligible']).' eingeteilt';
             if ($snapshot->round->placement_completed_at === null) {
@@ -74,7 +95,10 @@ final class SchoolAssignment extends BaseStep
             }
 
             // nach dem Abschluss nur noch Kinder nennen, die seither ohne Klasse dazugekommen sind (F8)
-            return $open > 0 ? $progress.', '.($open === 1 ? '1 Kind' : $open.' Kinder').' seit Abschluss ohne Klasse' : $progress;
+            $progress .= $open > 0 ? ', '.self::nominative($open).' seit Abschluss ohne Klasse' : '';
+            $changed = $counts['division_changed'];
+
+            return $changed > 0 ? $progress.', '.self::nominative($changed).' wegen geänderter Abteilung neu einteilen' : $progress;
         }
         // ohne Gesamtzahl der eintretenden Kinder (Auflage 527)
         $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round));

@@ -85,7 +85,7 @@ final class TransitionFormService
             'submitted' => 'Abgeschlossen',
             'agreed_ze1' => 'Abgeschlossen – einverstanden (ZE1)',
             'agreed_ze2' => 'Abgeschlossen – einverstanden (ZE2)',
-            'school_board' => 'Abgeschlossen – Entscheid Schulpflege verlangt',
+            'school_board' => 'Nicht einverstanden – Entscheid der Schulpflege verlangt',
             default => $status,
         };
     }

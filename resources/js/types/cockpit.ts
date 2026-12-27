@@ -45,7 +45,7 @@ export type CockpitPage = {
         contact: string;
         contact_email: string;
         submitted: boolean;
-        paper_missing: number;
+        unsigned: number;
     };
     figures: {
         students: number;

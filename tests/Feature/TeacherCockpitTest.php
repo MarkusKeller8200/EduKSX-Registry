@@ -145,7 +145,7 @@ final class TeacherCockpitTest extends TestCase
         $this->post('/uebertritt/klasse/abschliessen')->assertSessionHasErrors('confirmed');
         $this->assertNotSame('submitted', $this->class->refresh()->status->value);
         // fehlende Blätter und AHV-Nummern warnen, sperren aber nicht
-        $this->assertSame(2, $this->props('/uebertritt/uebersicht')['class']['paper_missing']);
+        $this->assertSame(2, $this->props('/uebertritt/uebersicht')['class']['unsigned']);
         $this->post('/uebertritt/klasse/abschliessen', ['confirmed' => true])->assertRedirect('/uebertritt/uebersicht')->assertSessionHasNoErrors();
         $this->assertSame('submitted', $this->class->refresh()->status->value);
     }

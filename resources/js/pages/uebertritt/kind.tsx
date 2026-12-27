@@ -1850,6 +1850,14 @@ export default function TransitionStudentForm(props: Props) {
                                     </a>
                                 ) : null}
                             </div>
+                            {specialNeedsRequired ? (
+                                <p className="text-sm text-muted-foreground">
+                                    Die Rückseite ist ein eigenes PDF. Für die
+                                    Unterschrift auf Papier drucken Sie sie vor
+                                    dem Abschluss unter «Rückseite öffnen» und
+                                    geben sie zusammen mit dem Formular ab.
+                                </p>
+                            ) : null}
                         </StepPart>
 
                         {props.parent_mail ? (

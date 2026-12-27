@@ -429,7 +429,8 @@ class TransitionClassController extends Controller
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)
             'due_on' => $deadline->toDateString(),
-            'deadline_passed' => Deadline::passed($deadline),
+            // abgeschlossene Formulare sind nicht mehr fällig
+            'deadline_passed' => $student->form?->submitted_at === null && Deadline::passed($deadline),
             'round_id' => $student->transition_round_id,
             'class_id' => $student->transition_class_id,
             // «nicht eintretend» (#67, U31): Stand, und für Berechtigte die Zahlen für den Dialog bzw. was noch offen ist

@@ -76,7 +76,7 @@ enum StudentStage: string
             self::Submitted => 'Abgeschlossen',
             self::AgreedFirst => 'Abgeschlossen – einverstanden (ZE1)',
             self::AgreedSecond => 'Abgeschlossen – einverstanden (ZE2)',
-            self::BoardRequested => 'Abgeschlossen – Entscheid Schulpflege verlangt',
+            self::BoardRequested => 'Nicht einverstanden – Entscheid der Schulpflege verlangt',
             self::BoardReferred => 'An die Schulpflege überwiesen',
             self::BoardDecided => 'Von der Schulpflege entschieden',
             self::BoardNotified => 'Entscheid der Schulpflege eröffnet',

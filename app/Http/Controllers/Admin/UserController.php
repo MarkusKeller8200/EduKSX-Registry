@@ -501,7 +501,7 @@ class UserController extends Controller
     {
         $actorId = $actor instanceof User ? $actor->id : null;
         $open = $roleRequest->isOpen();
-        $blocked = $actor instanceof User && RoleRequests::approverBlockReason($actor, $roleRequest) !== null;
+        $blockReason = $actor instanceof User ? RoleRequests::approverBlockReason($actor, $roleRequest) : null;
         $confirms = $actor instanceof User && AccountRights::has($actor, 'roles.confirm');
         $isRequester = $actorId !== null && $actorId === $roleRequest->requested_by_id;
         $status = $roleRequest->status === 'pending' && ! $open ? 'expired' : $roleRequest->status;
@@ -519,7 +519,9 @@ class UserController extends Controller
             'requester_name' => $roleRequest->requester !== null ? $roleRequest->requester->name : '–',
             'status' => $status,
             'expires_at' => $this->date($roleRequest->expires_at),
-            'can_approve' => $open && $confirms && ! $blocked && ! $isRequester && $actorId !== $roleRequest->target_user_id,
+            'can_approve' => $open && $confirms && $blockReason === null && ! $isRequester && $actorId !== $roleRequest->target_user_id,
+            // Warum der Knopf fehlt: nur, wer sonst bestätigen dürfte
+            'approve_blocked' => $open && $confirms && ! $isRequester && $actorId !== $roleRequest->target_user_id ? $blockReason : null,
             'can_reject' => $open && ($confirms || $isRequester) && $actorId !== $roleRequest->target_user_id,
         ];
     }

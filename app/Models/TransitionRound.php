@@ -59,6 +59,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $placement_to_on Terminplan (#563): Einteilung durch die Sekundarschule bis
  * @property Carbon|null $pre_information_on Terminplan (#577): Vorinformation an Primarschulen und Lehrpersonen
  * @property array<string, string>|null $schedule_notes interner Hinweis je Termin (#573), nur mit transition_rounds.write
+ * @property array<string, int>|null $planned_class_sizes geplante Klassengrösse (#709): Abteilung bzw. «mixed» → Plätze
  * @property array<string, string>|null $schedule_confirmations bestätigte Überschneidungen mit Ferien (#666): Termin → Prüfwert
  * @property array<string, string>|null $schedule_reminders Erinnerung vor Fristablauf (#668): Termin → Datum der Frist, an die erinnert ist
  * @property Carbon|null $transfer_talks_from_on Terminplan (#580): Übertrittsgespräche von
@@ -167,6 +168,7 @@ class TransitionRound extends Model
             'first_regrading_on' => 'date',
             'schedule_notes' => 'array',
             'schedule_confirmations' => 'array',
+            'planned_class_sizes' => 'array',
             'schedule_reminders' => 'array',
             'mail_test_simulated_at' => 'datetime',
             'lock_version' => 'integer',

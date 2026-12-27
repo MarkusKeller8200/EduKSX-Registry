@@ -22,6 +22,7 @@ import { Ban, Check, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { HouseLabel } from '@/components/house-label';
 import { SaveButton } from '@/components/save-button';
 import { TalkCard } from '@/components/second-talk-parts';
 import { StateBadge } from '@/components/state-badge';
@@ -253,7 +254,9 @@ export function TalkTeachers({
     const lines = teachers.map((teacher) => (
         <TableRow key={teacher.id}>
             <TableCell>{teacher.name}</TableCell>
-            <TableCell>{teacher.house ?? '–'}</TableCell>
+            <TableCell>
+                {teacher.house ? <HouseLabel name={teacher.house} /> : '–'}
+            </TableCell>
             <TableCell>{teacher.divisions.join(', ') || '–'}</TableCell>
             <TableCell>{teacher.availability ?? '–'}</TableCell>
             <TableCell>

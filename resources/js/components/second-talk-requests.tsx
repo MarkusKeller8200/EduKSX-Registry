@@ -22,6 +22,7 @@ import { EmptyResult } from '@/components/empty-result';
 import { ICON_TONES, type IconTone } from '@/components/icon-card';
 import { TalkCard, TalkEntry } from '@/components/second-talk-parts';
 import { REQUEST_STATUS, RequestBadge } from '@/components/second-talk-state';
+import { HouseLabel } from '@/components/house-label';
 import { StateBadge } from '@/components/state-badge';
 import { matchesName } from '@/lib/second-talk';
 import type { RequestStatus, TalkRequest } from '@/types/second-talk';
@@ -43,15 +44,20 @@ const NO_REQUESTS =
 
 const NO_MESSAGE = 'Automatisch angefragt, ohne Nachricht';
 
-const coordination = (r: TalkRequest) =>
-    [
-        r.responsible.length > 0
-            ? `Schulleitung Sek ${r.responsible.join(', ')}`
-            : 'Verwaltung Sek',
-        r.house,
-    ]
-        .filter(Boolean)
-        .join(' · ');
+function Coordination({ request }: { request: TalkRequest }) {
+    return (
+        <>
+            {request.responsible.length > 0
+                ? `Schulleitung Sek ${request.responsible.join(', ')}`
+                : 'Verwaltung Sek'}
+            {request.house ? (
+                <span className="block">
+                    <HouseLabel name={request.house} />
+                </span>
+            ) : null}
+        </>
+    );
+}
 
 const primaryHead = (r: TalkRequest) =>
     r.primary_heads.join(', ') || 'Beim Schulhaus nicht erfasst';
@@ -203,7 +209,7 @@ export function RequestsPanel({
                                         Koordination
                                     </h3>
                                     <p className="wrap-anywhere">
-                                        {coordination(request)}
+                                        <Coordination request={request} />
                                     </p>
                                 </div>
                             </TalkEntry>
@@ -349,7 +355,9 @@ export function RequestsTable({
                         <TableCell className="whitespace-pre-line">
                             {request.message ?? NO_MESSAGE}
                         </TableCell>
-                        <TableCell>{coordination(request)}</TableCell>
+                        <TableCell>
+                            <Coordination request={request} />
+                        </TableCell>
                         <TableCell>
                             <dl className="flex flex-col gap-1">
                                 {[

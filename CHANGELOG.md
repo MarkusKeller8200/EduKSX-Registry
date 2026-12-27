@@ -13,6 +13,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit
   den Lehrpersonen eine knappe Mitteilung ohne Link: Vorname mit Initiale, Klasse, Termin, Ort und Lehrperson der Sekundarschule. Ist sie
   beim Schulhaus nicht erfasst, geht nichts, und die Planung zeigt es an. **Vor dem Update:** eine Migration.
+- **Schulhausregeln mit Prognose und Plätzen (#709):** Der Menüpunkt heisst neu «Schulhausregeln» und erscheint ab zwei aktiven Schulhäusern der
+  Sekundarschule. Die Seite zeigt je Standort, wie viele Kinder voraussichtlich kommen, ob die geplanten Klassen reichen und wie sich die
+  Primarschulhäuser verteilen; jede Änderung wirkt sofort, gespeichert wird erst mit «Regeln speichern». Regeln der letzten Einschulung lassen sich
+  übernehmen und prüfen. Offene Schulhauswünsche der Eltern, die vom Vorschlag abweichen, stehen als Anzahl da. Jedes Schulhaus hat eine
+  wählbare Farbe, die in der ganzen Verwaltung neben seinem Namen steht. Mit nur einem Schulhaus schlägt «Kinder einteilen» dieses immer vor.
+  Regeln bleiben Vorschläge, bestehende Einteilungen ändern sich nie. **Vor dem Update:** zwei Migrationen.
+- **Zuteilungswünsche (#704):** Die Wünsche der Eltern haben eine eigene Seite unter «Zuteilung», mit der Anzahl offener Wünsche im Menü.
+  Neben der Liste lassen sich Wünsche gleich erfassen: Schulhaus, Mit Kind, Nicht mit Kind oder Bei Lehrperson, ohne Begründung. Registry
+  zeigt gegenseitige, widersprüchliche und doppelte Wünsche und nach der Klasseneinteilung, wie viele Wünsche erfüllt sind.
+  Die bisherige Seite «Rekurse und Wünsche» entfällt, ihre Adresse leitet weiter.
+- **Wünsche und Verfahren beim Einteilen prüfen (#705):** Wer in der Klasseneinteilung ein Schulhaus oder eine Klasse wählt, sieht vor dem
+  Speichern, welche Wünsche das erfüllt oder verletzt, auch die Wünsche anderer Kinder. Offene Verfahren und massgebende Entscheide der
+  Schulpflege oder aus einem Rekurs sind eigens gekennzeichnet. Wünsche bleiben Hinweise und sperren nichts. Je Sek-Klasse lässt sich
+  freiwillig die Klassenlehrperson eintragen. **Vor dem Update:** eine Migration.
 - **Gespräche planen neu gestaltet (#684):** Die Klasse steht als Liste mit Fortschritt und Filter (alle, offen, geplant), daneben der
   Bearbeitungsbereich für ein Kind, auf dem Handy als eigenes Fenster. Die Klassenlehrperson wählt ein freies Terminfenster direkt beim
   Termin; es ist damit für andere vergeben. Überschneidungen mit Gesprächen, Fenstern und Ferien zeigt die Seite vor dem Speichern, ohne
@@ -100,6 +114,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
   Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
   Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
+- **Dokumenteneingang (#707):** «Papier zuordnen» und «Scan einlesen» sind neu zwei Register einer Seite unter «Zuteilung». Papier: Code eintippen,
+  mit dem Handscanner oder der Kamera von iPad und Smartphone lesen, bestätigen und gleich das nächste Blatt erfassen. Scan: Dateien
+  hineinziehen, alle erkannten Blätter in einem Schritt verarbeiten und danach nur die Ausnahmen klären, mit Vorschau der Seite. Eine
+  beschädigte Seite hält den Stapel nicht mehr auf. Beide Register zeigen dieselben Status: Erkannt, Nur Papier, Code unbekannt, Bereits
+  vorhanden, Ungültig. Die bisherigen Adressen leiten weiter. Keine Migration.
 - **Elterninfo in drei Registern (#682):** «Elternzugänge» zeigt, welche Eltern der Klasse schon erreichbar sind: bestätigt, angefragt oder noch nicht
   bestätigt, je Kind gruppiert und nach Stand filterbar. Je Person steht der nächste Schritt als Knopf, alles Weitere im Menü. Neu lässt sich die
   Bestätigung der E-Mail-Adresse bei der ganzen Klasse auf einmal anfordern. «Einladungstext» zeigt neben der Eingabe die E-Mail, wie sie die Schule

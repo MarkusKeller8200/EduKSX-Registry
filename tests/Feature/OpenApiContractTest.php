@@ -78,6 +78,7 @@ final class OpenApiContractTest extends TestCase
         // Assistent P1 (#110: 1, #112: 4, #113: 2)
         // P3 (#114: 4, #115: 5)
         // Klasseneinteilung (#31: 15)
+        // Zuteilungswünsche (#704: 1)
         $this->assertCount(62, self::plannedOperations());
     }
 

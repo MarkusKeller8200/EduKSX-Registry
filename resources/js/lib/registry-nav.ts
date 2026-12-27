@@ -28,7 +28,6 @@ import {
     MessagesSquare,
     Network,
     Plug,
-    QrCode,
     ScanLine,
     ScrollText,
     Route,
@@ -84,11 +83,18 @@ type Can = Record<string, boolean> | undefined;
 /** Ruhende Bereiche (App\Support\Features): fehlt die Angabe, gilt der Bereich als aus. */
 type Features = Record<string, boolean> | null | undefined;
 
+/** Schulhäuser der Sek: Regeln braucht es erst ab zwei aktiven (#709). */
+type Houses = { active: boolean }[] | undefined;
+
 const has = (can: Can, ...rechte: string[]): boolean =>
     rechte.every((recht) => can?.[recht] === true);
 
 /** Seitenleiste der Verwaltung Sek und der Administration: ein Modul, ein Menü. */
-export function sekNav(can: Can, features?: Features): NavGroup[] {
+export function sekNav(
+    can: Can,
+    features?: Features,
+    houses?: Houses,
+): NavGroup[] {
     // Klasseneinteilung ruht in der Januar-Fassung (#344): Schulhäuser, Klassen und Regel bleiben
     const classAssignment = features?.class_assignment === true;
     const groups: NavGroup[] = [];
@@ -265,18 +271,11 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/zuteilung/wuensche',
                 icon: icon(MessageSquareHeart),
             },
-            // Papier zuordnen (#199, Z5): Dokumentcode des Blatts prüfen, «Papier liegt vor» bestätigen
+            // Papier zuordnen (#199) und Scan einlesen (#231) als Register einer Seite (#707)
             has(can, 'transition_rounds.read', 'signature_requests.write') && {
-                id: 'zuteilung-papier',
-                label: 'Papier zuordnen',
-                href: '/verwaltung/zuteilung/papier',
-                icon: icon(QrCode),
-            },
-            // Scan einlesen (#231): Stapel-Scan, Codes im Browser erkennen, Papier bestätigen und Scan ablegen
-            has(can, 'transition_rounds.read', 'signature_requests.write') && {
-                id: 'zuteilung-scan',
-                label: 'Scan einlesen',
-                href: '/verwaltung/zuteilung/scan',
+                id: 'dokumenteneingang',
+                label: 'Dokumenteneingang',
+                href: '/verwaltung/zuteilung/dokumenteneingang',
                 icon: icon(ScanLine),
             },
         ] as (NavLink | false)[]
@@ -305,18 +304,19 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/einschulung/sek-klassen',
                 icon: icon(School),
             },
-            // Regel Primarschulhaus → Sek-Schulhaus (#223), optional
-            has(
-                can,
-                'transition_rounds.read',
-                'class_assignments.write',
-                'placement_decisions.read_sensitive',
-            ) && {
-                id: 'schulhaus-regeln',
-                label: 'Regel Schulhäuser',
-                href: '/verwaltung/einschulung/schulhaus-regeln',
-                icon: icon(ArrowRightLeft),
-            },
+            // Schulhausregeln (#223, #709), optional; ab zwei aktiven Schulhäusern
+            (houses ?? []).filter((h) => h.active).length > 1 &&
+                has(
+                    can,
+                    'transition_rounds.read',
+                    'class_assignments.write',
+                    'placement_decisions.read_sensitive',
+                ) && {
+                    id: 'schulhaus-regeln',
+                    label: 'Schulhausregeln',
+                    href: '/verwaltung/einschulung/schulhaus-regeln',
+                    icon: icon(ArrowRightLeft),
+                },
             classAssignment &&
                 has(
                     can,
@@ -679,7 +679,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
     'zuteilung-schulpflege': [new RegExp(`${ROUND_PAGE}schulpflege(/|$)`)],
-    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
+    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}zuteilungswuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
     'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
     // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt

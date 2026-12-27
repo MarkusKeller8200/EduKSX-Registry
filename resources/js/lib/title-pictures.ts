@@ -78,8 +78,10 @@ export const TITLE_PICTURES = {
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',
             'Statistik',
+            'Schulhausregeln',
             'Zuteilungsentscheid 1',
             'Zweitgespräche & ZE2',
+            'Dokumenteneingang',
             'Leitfaden (Klassenlehrperson)',
         ],
         layers: layers('sekundarschule'),
@@ -99,7 +101,7 @@ export const TITLE_PICTURES = {
     parents: {
         ...LANDSCAPE,
         title: 'Elternteil und Kind',
-        usedOn: ['Elternzugänge'],
+        usedOn: ['Elternzugänge', 'Zuteilungswünsche'],
         layers: layers('sekundarschule', (season) => `eltern-${season}`),
     },
     talk: {

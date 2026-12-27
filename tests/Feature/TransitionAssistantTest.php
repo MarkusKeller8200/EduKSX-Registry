@@ -270,7 +270,7 @@ final class TransitionAssistantTest extends TestCase
         $wishes = $this->step('appeals_and_requests', 'secretariat');
         $this->assertSame('running', $wishes['state']);
         $this->assertSame('2 Wünsche, davon 1 offen', $wishes['progress']);
-        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/rekurse-wuensche', $wishes['link']['href']);
+        $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/zuteilungswuensche', $wishes['link']['href']);
         $this->assertNull($this->step('appeals_and_requests', 'reader')['link']);
     }
 

@@ -294,6 +294,9 @@ final class ClassAssignmentSchemaTest extends TestCase
         $heads->up();
         $rules->up();
         $talkTeachers->up();
+        /** @var Migration $color Farbe der Schulhäuser (#709), mit der Tabelle weggefallen */
+        $color = require base_path('database/migrations/2026_12_27_014000_add_color_to_secondary_school_houses.php');
+        $color->up();
 
         // nach dem Aufbau wieder nutzbar, Fremdschlüssel greifen
         $round = TransitionRound::factory()->create();

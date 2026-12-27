@@ -274,6 +274,7 @@ final class RegistryDataClasses
                 'schedule_notes' => self::P,
                 // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person
                 'schedule_confirmations' => self::I,
+                'planned_class_sizes' => self::I,
                 // Fristen, an die erinnert ist (#668): Termin und Datum, ohne Person
                 'schedule_reminders' => self::I,
                 // Verantwortliche Personen der Planung (#571): Konto, Funktion, Telefon; simulierte Testmail nur Zeitpunkt
@@ -953,6 +954,7 @@ final class RegistryDataClasses
             'secondary_school_houses' => $standard + [
                 'name' => self::I,
                 'name_key' => self::I,
+                'color' => self::I,
                 'sort_order' => self::I,
                 'archived_at' => self::I,
                 'platform_id' => self::I,
@@ -986,6 +988,7 @@ final class RegistryDataClasses
                 'name' => self::I,
                 'name_key' => self::I,
                 'division' => self::P,
+                'teacher_name' => self::P,
                 'sort_order' => self::I,
                 'platform_id' => self::I,
                 'lock_version' => self::I,

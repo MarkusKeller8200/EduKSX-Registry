@@ -186,7 +186,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     'zuteilung-wuensche': [
         {
-            path: `${ROUND}/rekurse-wuensche`,
+            path: `${ROUND}/zuteilungswuensche`,
             label: 'Zuteilungswünsche',
             reach: 'menu',
         },
@@ -202,7 +202,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     'schulhaus-regeln': [
         {
             path: `${ROUND}/schulhaus-regeln`,
-            label: 'Regel Schulhäuser',
+            label: 'Schulhausregeln',
             reach: 'menu',
         },
     ],

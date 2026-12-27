@@ -21,6 +21,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 import { SaveButton } from '@/components/save-button';
@@ -30,6 +31,8 @@ type SekClass = {
     id: string;
     name: string;
     division: string | null;
+    /** vorgesehene Klassenlehrperson (#705), freiwillig */
+    teacher_name: string | null;
     lock_version: number;
     assigned: number;
 };
@@ -236,6 +239,7 @@ function ClassDialog({
         house_id: house.id,
         name: sekClass?.name ?? '',
         division: sekClass?.division ?? '',
+        teacher_name: sekClass?.teacher_name ?? '',
         lock_version: sekClass?.lock_version ?? 0,
     });
     const errors = form.errors as Record<string, string | undefined>;
@@ -243,6 +247,7 @@ function ClassDialog({
         form.transform((data) => ({
             ...data,
             division: data.division === '' ? null : data.division,
+            teacher_name: data.teacher_name.trim() || null,
         }));
         if (sekClass) {
             form.put(`/verwaltung/sek-klassen/${sekClass.id}`, {
@@ -317,6 +322,20 @@ function ClassDialog({
                             </option>
                         ))}
                     </NativeSelect>
+                </Field>
+                <Field
+                    label="Klassenlehrperson (optional)"
+                    hint="Vorname und Name der vorgesehenen Lehrperson. Damit lässt sich der Wunsch «Bei Lehrperson» beim Einteilen prüfen."
+                    error={form.errors.teacher_name}
+                >
+                    <Input
+                        maxLength={100}
+                        autoComplete="off"
+                        value={form.data.teacher_name}
+                        onChange={(e) =>
+                            form.setData('teacher_name', e.target.value)
+                        }
+                    />
                 </Field>
             </div>
         </Dialog>
@@ -418,7 +437,7 @@ export default function SecondaryClasses({
                     panel={false}
                     title={
                         <span>
-                            {house.name}{' '}
+                            <HouseLabel name={house.name} />{' '}
                             {house.archived ? (
                                 <Badge variant="outline">archiviert</Badge>
                             ) : null}
@@ -516,6 +535,9 @@ export default function SecondaryClasses({
                                 <TableRow>
                                     <TableHead scope="col">Klasse</TableHead>
                                     <TableHead scope="col">Abteilung</TableHead>
+                                    <TableHead scope="col">
+                                        Klassenlehrperson
+                                    </TableHead>
                                     <TableHead scope="col" numeric>
                                         Zugeteilte Kinder
                                     </TableHead>
@@ -524,7 +546,7 @@ export default function SecondaryClasses({
                             </TableHeader>
                             <TableBody>
                                 {house.classes.length === 0 ? (
-                                    <TableEmpty colSpan={4}>
+                                    <TableEmpty colSpan={5}>
                                         Noch keine Klasse in dieser Einschulung.
                                     </TableEmpty>
                                 ) : (
@@ -537,6 +559,9 @@ export default function SecondaryClasses({
                                                 {c.division
                                                     ? `Abteilung ${c.division}`
                                                     : 'gemischt'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {c.teacher_name ?? '–'}
                                             </TableCell>
                                             <TableCell numeric>
                                                 {c.assigned}

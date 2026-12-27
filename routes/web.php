@@ -75,6 +75,7 @@ use App\Http\Controllers\Verwaltung\ClassPeopleController;
 use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\DataTransferController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
+use App\Http\Controllers\Verwaltung\DocumentIntakeController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\EscolaImportFileController;
@@ -414,17 +415,20 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Bereich «Zuteilung» (#192, Z1 aus #189): Übersicht und feste Menüadressen auf die laufende Einschulung
         Route::middleware('can:transition_rounds.read')->prefix('zuteilung')->name('zuteilung.')->group(function (): void {
             Route::get('/', [AllocationController::class, 'index'])->name('index');
-            // Papier zuordnen (#199, Z5): Dokumentcode prüfen und «Papier liegt vor» bestätigen (Auflage 615)
-            Route::middleware('can:signature_requests.write')->prefix('papier')->group(function (): void {
-                Route::get('/', [PaperCodeController::class, 'show'])->name('papier');
-                Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
-                Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
-            });
-            // Scan einlesen (#231, Paket P): Codes im Browser erkennen, prüfen, «Papier liegt vor» und Scan ablegen (Auflage 772)
-            Route::middleware('can:signature_requests.write')->prefix('scan')->group(function (): void {
-                Route::get('/', [PaperScanController::class, 'show'])->name('scan');
-                Route::post('/', [PaperScanController::class, 'check'])->middleware('throttle:paper-scan')->name('scan.check');
-                Route::post('/{index}/ablegen', [PaperScanController::class, 'store'])->whereNumber('index')->middleware('throttle:paper-scan-store')->name('scan.store');
+            // Dokumenteneingang (#707): Papier zuordnen (#199, Auflage 615) und Scan einlesen (#231, Auflage 772)
+            Route::middleware('can:signature_requests.write')->group(function (): void {
+                Route::prefix('dokumenteneingang')->group(function (): void {
+                    Route::get('/', DocumentIntakeController::class)->name('eingang');
+                    Route::post('/papier', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
+                    Route::post('/papier/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code-confirm')->name('papier.confirm');
+                    Route::post('/scan', [PaperScanController::class, 'check'])->middleware('throttle:paper-scan')->name('scan.check');
+                    Route::delete('/scan', [PaperScanController::class, 'clear'])->name('scan.clear');
+                    Route::post('/scan/{index}/ablegen', [PaperScanController::class, 'store'])->whereNumber('index')->middleware('throttle:paper-scan-store')->name('scan.store');
+                });
+                // frühere Adressen der beiden Seiten
+                foreach (['papier', 'scan'] as $tab) {
+                    Route::redirect('/'.$tab, '/verwaltung/zuteilung/dokumenteneingang?reiter='.$tab, 301);
+                }
             });
             Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'ze2-anfragen', 'schulpflege', 'wuensche'])->name('go');
         });
@@ -780,13 +784,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/schulpflege', [BoardCaseController::class, 'index'])->whereUuid('round')
             ->middleware('can:placement_decisions.read_sensitive')->name('runden.board_cases');
         /*
-        | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
-        | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
-        | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
-        | (mit Leseprotokoll). Ergebnis setzen und Grund nur mit read_sensitive (Auflagen 196, 266).
+        | Zuteilungswünsche der Eltern (#115, #704, Schritt 10). Für die Seite genügt placement_wishes.write (auch
+        | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund. Ergebnis setzen
+        | und Grund nur mit read_sensitive (Auflagen 196, 266). Die Adresse rekurse-wuensche leitet nur noch weiter.
         */
         Route::middleware('can:placement_wishes.write')->group(function (): void {
             Route::get('/einschulungen/{round}/rekurse-wuensche', [PlacementWishController::class, 'index'])->whereUuid('round')->name('runden.appeals_wishes');
+            Route::get('/einschulungen/{round}/zuteilungswuensche', [PlacementWishController::class, 'wishes'])->whereUuid('round')->name('runden.wishes');
             Route::post('/kinder/{student}/wuensche', [PlacementWishController::class, 'store'])->whereUuid('student')->name('kinder.wishes.store');
             Route::put('/wuensche/{wish}', [PlacementWishController::class, 'update'])->whereUuid('wish')->name('wuensche.update');
             Route::put('/wuensche/{wish}/ergebnis', [PlacementWishController::class, 'outcome'])->whereUuid('wish')->middleware('can:placement_decisions.read_sensitive')->name('wuensche.outcome');
@@ -808,6 +812,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 // Schulleitung je Schulhaus (#221) und Regel Primarschulhaus → Sek-Schulhaus (#223)
                 Route::put('/sek-schulhaeuser/{house}/schulleitung', [SecondarySchoolController::class, 'heads'])->whereUuid('house')->name('sek-klassen.houses.heads');
                 Route::put('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'update'])->whereUuid('round')->name('schulhaus-regeln.update');
+                Route::put('/einschulungen/{round}/klassengroessen', [SecondaryHouseRuleController::class, 'classSizes'])->whereUuid('round')->name('schulhaus-regeln.class_sizes');
+                Route::put('/sek-schulhaeuser/{house}/farbe', [SecondaryHouseRuleController::class, 'color'])->whereUuid('house')->name('schulhaus-regeln.color');
                 Route::post('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'storeClass'])->whereUuid('round')->name('sek-klassen.store');
                 Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->name('sek-klassen.copy');
                 Route::put('/sek-klassen/{class}', [SecondarySchoolController::class, 'updateClass'])->whereUuid('class')->name('sek-klassen.update');

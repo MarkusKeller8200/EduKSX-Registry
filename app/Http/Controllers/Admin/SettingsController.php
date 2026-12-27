@@ -72,7 +72,7 @@ class SettingsController extends Controller
         $result = [];
         foreach (self::groups() as $label) {
             if (isset($groups[$label])) {
-                $result[] = ['label' => $label, 'settings' => $groups[$label]];
+                $result[] = ['id' => RegistrySettings::groupAnchor($label), 'label' => $label, 'settings' => $groups[$label]];
             }
         }
 

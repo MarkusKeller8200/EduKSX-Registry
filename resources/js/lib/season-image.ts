@@ -1,15 +1,25 @@
 import autumn from '@/../images/sekundarschule-herbst.svg';
+import lettersAutumn from '@/../images/briefe-herbst.svg';
+import lettersSpring from '@/../images/briefe-fruehling.svg';
+import lettersSummer from '@/../images/briefe-sommer.svg';
+import lettersWinter from '@/../images/briefe-winter.svg';
 import spring from '@/../images/sekundarschule-fruehling.svg';
 import summer from '@/../images/sekundarschule-sommer.svg';
 import winter from '@/../images/sekundarschule-winter.svg';
 
-/**
- * Bild der Sekundarschule zur Jahreszeit (#619), nach Monaten: Frühling März bis Mai, Sommer Juni bis August, Herbst
- * September bis November, Winter Dezember bis Februar. `today` als JJJJ-MM-TT.
- */
-export function seasonImage(today: string): string {
-    const month = Number(today.slice(5, 7));
-    const images = [winter, spring, summer, autumn];
+const SCHOOL = [winter, spring, summer, autumn];
+const LETTERS = [lettersWinter, lettersSpring, lettersSummer, lettersAutumn];
 
-    return images[Math.floor((month % 12) / 3)];
+/** Monate: Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar */
+const seasonOf = (today: string) =>
+    Math.floor((Number(today.slice(5, 7)) % 12) / 3);
+
+/** Bild der Sekundarschule zur Jahreszeit (#619). `today` als JJJJ-MM-TT. */
+export function seasonImage(today: string): string {
+    return SCHOOL[seasonOf(today)];
+}
+
+/** Dieselbe Landschaft mit Briefkasten und Brief (#638). */
+export function lettersImage(today: string): string {
+    return LETTERS[seasonOf(today)];
 }

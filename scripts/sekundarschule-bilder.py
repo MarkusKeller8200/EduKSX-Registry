@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Erzeugt die Bilder der Sekundarschule für den Seitenkopf von «Vorbereitung und Planung» (#619), eines je Jahreszeit.
+"""Erzeugt die Bilder der Sekundarschule für den Seitenkopf von «Vorbereitung und Planung» (#619), eines je Jahreszeit,
+und dieselbe Landschaft mit Briefkasten und fliegendem Brief für «Korrespondenzvorlagen» (#638).
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
-Ergebnis: resources/images/sekundarschule-{fruehling,sommer,herbst,winter}.svg
+Ergebnis: resources/images/{sekundarschule,briefe}-{fruehling,sommer,herbst,winter}.svg
 """
 import math
 import random
@@ -70,7 +71,20 @@ def haus(x, y, b, h, dach):
             + ''.join(f'<rect x="{r(x + b * k)}" y="{r(y + h * .35)}" width="2.6" height="3.2" fill="#5b7688"/>' for k in (.18, .46, .72)))
 
 
-def bild(name, f):
+def briefkasten(winter):
+    """Gelber Briefkasten am Weg und ein Brief, der zu ihm fliegt; ohne Zeichen einer Post."""
+    s = ['<path d="M196 92C236 62 262 104 298 84C330 66 318 36 296 46C274 58 306 92 356 66C376 56 388 50 402 46" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round" opacity=".95"/>']
+    s.append('<g transform="translate(410 22) rotate(-12)" stroke="#8fa3b5" stroke-width=".9" stroke-linejoin="round"><rect width="48" height="31" rx="2" fill="#fff"/><path d="M0 30L18 14M48 30L30 14" fill="none"/><path d="M1 1L24 19L47 1z" fill="#eef3f8"/></g>')
+    s.append('<ellipse cx="494" cy="216" rx="34" ry="4.500" fill="#2b4a35" opacity=".22"/><rect x="488" y="172" width="12" height="44" fill="#5e6b76"/><rect x="488" y="172" width="4" height="44" fill="#7a8792"/>')
+    s.append('<path d="M462 180V120C462 108 471 101 482 101H506C517 101 526 108 526 120V180z" fill="#f7c52b"/><path d="M514 103C521 106 526 112 526 120V180H514z" fill="#dba511"/><path d="M458 176h72v7h-72z" fill="#c8940c"/>')
+    s.append('<rect x="470" y="116" width="40" height="8" rx="1.500" fill="#4a3a10"/><path d="M468 113h44v3.500h-44z" fill="#e3ae17"/><path d="M477 112l2-8h22l2 14h-25z" fill="#fff" stroke="#c4ced8" stroke-width=".7"/><path d="M481 108h15" stroke="#9fb0bf"/>')
+    s.append('<g stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"><rect x="477" y="137" width="26" height="18" rx="2"/><path d="M478 139l12 9l12-9"/></g><path d="M472 164h36M472 169h24" stroke="#c8940c" stroke-width="1.600" stroke-linecap="round"/>')
+    if winter:
+        s.append('<path d="M460 116c0-12 10-19 22-19h24c12 0 22 7 22 19c-6 4-10-2-16 0s-12 3-18 0s-12 3-18 1s-10 3-16-1z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def bild(name, f, briefe=False):
     z = random.Random(619)
     winter = name == 'winter'
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
@@ -153,6 +167,8 @@ def bild(name, f):
         s.append('<path d="M492 180l-14-16M492 174l13-15M492 170V146M484 171l-9-2M499 166l9-2" stroke="#7a5638" stroke-width="2.2" stroke-linecap="round"/><path d="M478 162l6 7M505 157l-6 7M490 145h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>')
     else:
         s.append(kreise(z, 492, 154, 21, 19, 46, f['baeume'], (6, 10)))
+    if briefe:
+        s.append(briefkasten(winter))
     # Grosser Baum rechts im Vordergrund
     s.append('<path d="M938 230c9-34 7-80 4-116c-1-22-14-38-30-52l6-4c12 8 22 18 27 30c2-26 3-52-1-88h15c-1 34 0 60 2 84c6-14 16-24 30-34l5 5c-20 18-31 34-31 62c0 40 2 78 14 113z" fill="#6d4b31"/><path d="M951 230c4-40 3-90 1-140" stroke="#543823" stroke-width="3" fill="none" opacity=".5"/>')
     if winter:
@@ -177,3 +193,4 @@ if __name__ == '__main__':
     ZIEL.mkdir(parents=True, exist_ok=True)
     for name, farben in JAHRESZEITEN.items():
         (ZIEL / f'sekundarschule-{name}.svg').write_text(bild(name, farben), encoding='utf-8')
+        (ZIEL / f'briefe-{name}.svg').write_text(bild(name, farben, briefe=True), encoding='utf-8')

@@ -229,24 +229,48 @@ async function readPdfPage(
     }
 }
 
+/** Dokument öffnen, ohne eine Seite zu lesen */
+async function openPdf(file: File) {
+    const pdfjs = await import('pdfjs-dist');
+    const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+
+    return {
+        pdfjs,
+        task: pdfjs.getDocument({
+            data: new Uint8Array(await file.arrayBuffer()),
+            // Decoder von der eigenen Adresse (Auflage 770); keine Skripte und Formulare aus dem PDF
+            wasmUrl: '/vendor/pdfjs/wasm/',
+            standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
+            enableXfa: false,
+            useSystemFonts: false,
+            stopAtErrors: false,
+        }),
+    };
+}
+
+/** Seiten zählen, bevor das Lesen beginnt; eine unlesbare Datei zählt nicht (sie meldet sich beim Lesen). */
+async function countPages(file: File): Promise<number> {
+    if (file.type !== 'application/pdf') {
+        return 1;
+    }
+    const { task } = await openPdf(file);
+    try {
+        return (await task.promise).numPages;
+    } catch {
+        return 0;
+    } finally {
+        await task.destroy();
+    }
+}
+
 async function readPdf(
     file: File,
     maxPages: number,
     signal: AbortSignal,
     onPage: (done: number, total: number) => void,
 ): Promise<Found[]> {
-    const pdfjs = await import('pdfjs-dist');
-    const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    const task = pdfjs.getDocument({
-        data: new Uint8Array(await file.arrayBuffer()),
-        // Decoder von der eigenen Adresse (Auflage 770); keine Skripte und Formulare aus dem PDF
-        wasmUrl: '/vendor/pdfjs/wasm/',
-        standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
-        enableXfa: false,
-        useSystemFonts: false,
-        stopAtErrors: false,
-    });
+    const { pdfjs, task } = await openPdf(file);
     try {
         const doc = await task.promise;
         if (doc.numPages > maxPages) {
@@ -290,6 +314,15 @@ export async function readScans(
     const pages: ScanPage[] = [];
     const failed: string[] = [];
     try {
+        // zu grosser Stapel: gleich melden, nicht erst nach dem Lesen der ersten Dateien
+        let expected = offset;
+        for (const file of files.length > 1 ? files : []) {
+            signal.throwIfAborted();
+            expected += await countPages(file);
+            if (expected > maxPages) {
+                throw new TooManyPages();
+            }
+        }
         for (const file of files) {
             signal.throwIfAborted();
             onProgress({ file: file.name, done: 0, total: 1 });

@@ -55,7 +55,7 @@ final class ParentLetter
         $pdf->Ln(4);
         foreach ($rows as $label => $value) {
             $pdf->SetFont('dejavusans', 'B', 10);
-            $pdf->Cell(55, 6, $label, 0, 0, 'L');
+            $pdf->MultiCell(62, 6, $label, 0, 'L', false, 0);
             $pdf->SetFont('dejavusans', '', 10);
             $pdf->MultiCell(0, 6, $value, 0, 'L');
         }

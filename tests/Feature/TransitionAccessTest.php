@@ -118,6 +118,20 @@ final class TransitionAccessTest extends TestCase
         $this->assertTrue(DB::table('security_events')->where('action', 'login.succeeded')->where('actor_type', 'access_link')->exists());
     }
 
+    /** Im Netz einer Schule melden sich viele Lehrpersonen über dieselbe Adresse an: Erfolgreiche Codes zählen nicht. */
+    public function test_nur_fehlversuche_zaehlen_gegen_die_grenze_je_netz(): void
+    {
+        $token = $this->inviteTeacher();
+        $this->post('/uebertritt/einladung', ['token' => $token]);
+        for ($i = 0; $i < 9; $i++) {
+            $this->post('/uebertritt/code', ['code' => '999999']);
+        }
+        // zehnter Versuch richtig: zählt nicht, der nächste Fehlversuch ist noch der zehnte
+        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect('/uebertritt/uebersicht');
+        $this->post('/uebertritt/code', ['code' => '999999'])->assertSessionHasErrors(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Ziffern oder fordern Sie einen neuen Code an.']);
+        $this->post('/uebertritt/code', ['code' => '999999'])->assertSessionHasErrors(['code' => 'Zu viele Versuche. Bitte warten Sie eine Minute.']);
+    }
+
     public function test_nur_die_eigene_klasse(): void
     {
         $this->signInTeacher();

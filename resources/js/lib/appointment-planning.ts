@@ -189,9 +189,13 @@ export function hintsFor(
             hints.push('Gleichzeitig mit einem freien Terminfenster');
         }
         const now = today();
+        // nur beim Ändern: gespeicherte, bereits geführte Gespräche brauchen keinen Hinweis
+        const saved =
+            draft.date === student.date && draft.time === student.time;
         if (
-            draft.date < now ||
-            (draft.date === now && minutesOf(draft.time) < nowMinutes())
+            !saved &&
+            (draft.date < now ||
+                (draft.date === now && minutesOf(draft.time) < nowMinutes()))
         ) {
             hints.push('Der Termin liegt in der Vergangenheit');
         }

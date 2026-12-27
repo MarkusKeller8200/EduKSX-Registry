@@ -5,7 +5,6 @@ import {
     BrandWordmark,
     Breadcrumbs,
     cn,
-    EduksxIcon,
     SidebarLayout,
     SideNav,
     SideNavHeader,
@@ -19,7 +18,10 @@ import {
 import type { AlertProps, NavGroup } from '@eduksx/ui';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import HeaderTools, { pagesFromNav } from '@/components/header-tools';
+import HeaderTools, {
+    DeveloperPreview,
+    pagesFromNav,
+} from '@/components/header-tools';
 import InertiaLinks from '@/components/inertia-links';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -90,7 +92,7 @@ export default function SidebarShell({
                                     suffix="Registry"
                                 />
                             }
-                            mark={<EduksxIcon name="registry" size={28} />}
+                            module="registry"
                             organization={shell?.organization || undefined}
                             homeHref={homeHref}
                         />
@@ -180,6 +182,7 @@ export default function SidebarShell({
                             />
                         </InertiaLinks>
                         <div className="flex shrink-0 items-center gap-2">
+                            <DeveloperPreview className="hidden desk:inline-flex" />
                             <HeaderTools
                                 pages={searchPages}
                                 view={view}

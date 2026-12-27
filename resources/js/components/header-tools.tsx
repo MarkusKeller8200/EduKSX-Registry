@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-// EDX-UI:suche EDX-UI:erscheinungsbild EDX-UI:ansicht EDX-UI:entwicklermodus
+// EDX-UI:suche EDX-UI:erscheinungsbild EDX-UI:ansicht EDX-UI:entwicklermodus EDX-UI:geraetevorschau
 import {
     APPEARANCE_COMMAND,
     APPEARANCE_DEFAULTS,
@@ -13,7 +13,11 @@ import {
     useContrast,
     ViewAlignToggle,
 } from '@eduksx/ui';
-import { DeveloperMode, developerModeCommands } from '@eduksx/ui/experimental';
+import {
+    DeveloperMode,
+    developerModeCommands,
+    DevicePreview,
+} from '@eduksx/ui/experimental';
 import type {
     Appearance,
     CommandItem,
@@ -62,9 +66,7 @@ export default function HeaderTools({
     const [scheme, setScheme] = useColorScheme();
     const [kontrast, setKontrast] = useContrast();
     const { defaults, themes } = useSchoolAppearance();
-    // Entwicklermodus (#537, DS39): Der Server gibt das Recht nur auf dev und test, nie in Produktion
-    const developer =
-        usePage<SharedProps>().props.auth?.can['system.develop'] === true;
+    const developer = useDeveloper();
 
     const items = useMemo<CommandItem[]>(
         () => [
@@ -140,6 +142,20 @@ export default function HeaderTools({
             <DeveloperMode allowed={developer} />
         </>
     );
+}
+
+/** Entwicklermodus und Gerätevorschau (#537, #550): Der Server gibt das Recht nur auf dev und test, nie in Produktion. */
+function useDeveloper(): boolean {
+    return usePage<SharedProps>().props.auth?.can['system.develop'] === true;
+}
+
+/**
+ * Gerätevorschau für Entwickler (#550): zeigt die aktuelle Seite als Handy oder Tablet, mit derselben Freigabe wie der
+ * Entwicklermodus. Steht neben dem Modulnamen (`brandActions` von `AppHeader`) bzw. in der Pfad-Leiste. Die Wahl liegt in
+ * `sessionStorage` (`eduksx:geraetevorschau`), nur feste Werte.
+ */
+export function DeveloperPreview({ className }: { className?: string }) {
+    return <DevicePreview allowed={useDeveloper()} className={className} />;
 }
 
 /**

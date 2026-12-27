@@ -9,7 +9,10 @@ import {
     viewAlignClass,
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
-import HeaderTools, { type SearchPage } from '@/components/header-tools';
+import HeaderTools, {
+    DeveloperPreview,
+    type SearchPage,
+} from '@/components/header-tools';
 import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -43,7 +46,12 @@ export default function TransitionLayout({
 
     return (
         <div className="flex min-h-screen flex-col">
-            <AppHeader product="Übertritt" homeUrl="/uebertritt">
+            <AppHeader
+                product="Übertritt"
+                currentModule="registry"
+                homeUrl="/uebertritt"
+                brandActions={<DeveloperPreview />}
+            >
                 <HeaderTools
                     pages={transitionPages(
                         signedIn,

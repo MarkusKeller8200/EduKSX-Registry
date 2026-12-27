@@ -19,7 +19,10 @@ import {
     viewAlignClass,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import HeaderTools, { PUBLIC_PAGES } from '@/components/header-tools';
+import HeaderTools, {
+    DeveloperPreview,
+    PUBLIC_PAGES,
+} from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import TransitionTimeline from '@/components/transition-timeline';
@@ -101,7 +104,11 @@ export default function Start({
     return (
         <div className="flex min-h-screen flex-col">
             <Head title="Start" />
-            <AppHeader product="Registry" homeUrl="/">
+            <AppHeader
+                product="Registry"
+                homeUrl="/"
+                brandActions={<DeveloperPreview />}
+            >
                 <HeaderTools
                     pages={PUBLIC_PAGES}
                     view={view}

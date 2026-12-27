@@ -74,7 +74,8 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
 
 /**
  * Menüs der Seitenleiste (#165, EDX-UI:menue, KONZEPT-BAUSTEINE §2.17a). Ein Eintrag erscheint nur mit dem Recht, das
- * auch die Route verlangt (routes/web.php); geprüft wird das Recht, nie der Rollenname. Farben nur aus Tokens.
+ * auch die Route verlangt (routes/web.php); geprüft wird das Recht, nie der Rollenname. Farben nur aus Tokens. `short` ist
+ * das Kurzwort der eingeklappten Leiste, nötig bei Namen über 11 Zeichen.
  */
 type Can = Record<string, boolean> | undefined;
 /** Ruhende Bereiche (App\Support\Features): fehlt die Angabe, gilt der Bereich als aus. */
@@ -356,6 +357,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
             label: classAssignment
                 ? 'Klasseneinteilung'
                 : 'Schulhäuser und Klassen',
+            short: 'Klassen',
             icon: icon(Grid3x3),
             color: 'var(--chart-5)',
             items: assignment,
@@ -390,6 +392,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
         groups.push({
             id: 'schullaufbahn-gruppe',
             label: 'Schullaufbahn',
+            short: 'Laufbahn',
             icon: icon(Route),
             color: 'var(--chart-2)',
             items: career,
@@ -465,6 +468,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
         groups.push({
             id: 'sicherheitsprotokoll',
             label: 'Sicherheitsprotokoll',
+            short: 'Sicherheit',
             icon: icon(ScrollText),
             color: 'var(--muted-foreground)',
             items: audit,
@@ -475,6 +479,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
         groups.push({
             id: 'administration',
             label: 'Administration',
+            short: 'Admin',
             icon: icon(Settings),
             // Neutrale Gruppe. Abweichung von §2.17a (`--sidebar-border`): damit erreichen die Symbole in der
             // eingeklappten Leiste keine 3:1 (WCAG 1.4.11); Meldung an EduKSX-UI (#165)
@@ -542,6 +547,7 @@ export function primaryNav(): NavGroup[] {
         {
             id: 'primar',
             label: 'Schulverwaltung',
+            short: 'Schule',
             icon: icon(School),
             color: 'var(--chart-1)',
             items: [

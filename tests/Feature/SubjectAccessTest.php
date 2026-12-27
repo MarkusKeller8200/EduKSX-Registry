@@ -7,6 +7,7 @@ use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Mail\RoleRequestMail;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
+use App\Models\ConversationSlot;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentPreliminaryResponse;
@@ -24,6 +25,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Process\ConversationAppointments;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use Carbon\CarbonImmutable;
@@ -330,6 +332,18 @@ final class SubjectAccessTest extends TestCase
         $this->assertStringNotContainsString('erika@schule.example', $text);
         $this->assertNotEmpty($json['recipients']);
         $this->assertNotEmpty($json['not_included']);
+    }
+
+    public function test_termin_nennt_dauer_und_wer_das_fenster_belegt_hat(): void
+    {
+        $slot = new ConversationSlot;
+        $slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays(9), 'duration_minutes' => 25])->save();
+        app(ConversationAppointments::class)->planInSlot($this->student, $slot, null, 0);
+        $this->signInWithSubjectAccess('school_head');
+        $category = collect($this->decode($this->post($this->url(), $this->valid()))['categories'])->firstWhere('key', 'appointment');
+        $text = json_encode($category, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('25 Minuten', $text);
+        $this->assertStringContainsString('von der Klassenlehrperson belegt', $text);
     }
 
     public function test_freitexte_nur_mit_bestaetigung_im_klartext(): void

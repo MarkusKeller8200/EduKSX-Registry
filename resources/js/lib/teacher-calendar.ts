@@ -15,6 +15,8 @@ export type Conversation = {
     place: string | null;
     /** null ohne Elternzugang */
     status: 'booked' | 'sent' | 'open' | 'changed' | 'letter' | null;
+    /** belegt ein Terminfenster, gebucht oder von der Lehrperson gewählt (#684) */
+    in_slot: boolean;
     locked: boolean;
     lock_version: number;
     /** Hinweise auf Überschneidungen, nie sperrend */

@@ -57,7 +57,7 @@ export function WishesClassic({
             </div>
             {assignment !== null ? (
                 <WishFulfilment
-                    wishes={list.wishes}
+                    wishes={list.wishes.filter((w) => w.placeable)}
                     placeOf={(id) => assignment[id]}
                 />
             ) : null}

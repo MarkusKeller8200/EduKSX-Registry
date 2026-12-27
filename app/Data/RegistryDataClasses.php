@@ -871,6 +871,7 @@ final class RegistryDataClasses
             'conversation_slot_bookings' => $standard + [
                 'conversation_slot_id' => self::I,
                 'conversation_appointment_id' => self::I,
+                'by_teacher' => self::I,
             ],
             // Vorinformation der Eltern (#228, Paket E5): Antwort verschlüsselt (S, Historie nur «changed»); Zeitpunkte P
             'parent_preliminary_responses' => $standard + [
@@ -950,6 +951,11 @@ final class RegistryDataClasses
                 'user_id' => self::I,
                 'token_hash' => self::X,
                 'last_seen_on' => self::I,
+            ],
+            // Kalenderabo der Klassenlehrperson (#677): nur der Prüfwert der Adresse
+            'teacher_calendar_subscriptions' => $standard + [
+                'access_link_id' => self::I,
+                'token_hash' => self::X,
             ],
             // Schulleitung je Sek-Schulhaus (#221, Auflage 700): Bezug Konto ↔ Schulhaus, dienstlich (I)
             'secondary_school_house_heads' => $standard + [

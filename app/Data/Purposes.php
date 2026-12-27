@@ -344,7 +344,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'conversation_slot_bookings' => [
-                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern: Verbindung Fenster ↔ Termin des Kindes (#227)',
+                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern oder die Klassenlehrperson: Verbindung Fenster ↔ Termin des Kindes und wer gebucht hat (#227, #684)',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
                 'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
                 'proposal' => true,
@@ -403,6 +403,12 @@ final class Purposes
                 'retention' => 'bis die Person das Abo beendet oder eine neue Adresse erstellt, spätestens mit dem Konto',
                 'proposal' => true,
             ],
+            'teacher_calendar_subscriptions' => [
+                'purpose' => 'Kalenderabo der Klassenlehrperson (#677): persönliche Adresse eines Zugangs zur Klasse, nur als Prüfwert, mit Datum',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'bis die Person das Abo beendet oder eine neue Adresse erstellt, sofort beim Widerruf des Zugangs; nach dessen Ablauf liefert die Adresse nichts mehr und wird mit dem Zugangslink gelöscht (Löschjob registry:loeschfristen, 30 Tage)',
+                'proposal' => true,
+            ],
             // Schulleitung je Schulhaus (#221, Auflagen 700–703)
             'secondary_school_house_heads' => [
                 'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229)',
@@ -420,7 +426,7 @@ final class Purposes
             'secondary_classes' => [
                 'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert; freiwillig die vorgesehene Klassenlehrperson, um den Wunsch «Bei Lehrperson» zu prüfen (#705)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Einschulung (Übertrittsdaten); die Schullaufbahn behält eine Abschrift des Namens',
+                'retention' => 'mit der Einschulung (Übertrittsdaten); die Klassenlehrperson Stichtag + 30 Tage (registry:loeschfristen), früher mit «Übertrittsdaten löschen» (Auflage 1923); die Schullaufbahn behält eine Abschrift des Klassennamens',
                 'proposal' => true,
             ],
             'secondary_class_assignments' => [

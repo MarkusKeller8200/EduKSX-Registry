@@ -112,7 +112,7 @@ export function WishCards({
             </div>
             {assignment !== null ? (
                 <WishFulfilment
-                    wishes={wishes}
+                    wishes={wishes.filter((w) => w.placeable)}
                     placeOf={(id) => assignment[id]}
                     className="rounded-lg border border-border bg-muted/60 p-4"
                 />

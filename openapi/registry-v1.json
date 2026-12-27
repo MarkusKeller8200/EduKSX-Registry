@@ -5962,11 +5962,15 @@
                                 },
                                 "teacher_classes": {
                                     "type": "array",
-                                    "description": "Klassen der gewünschten Lehrperson; leer, wenn der Name zu keiner oder zu mehreren passt.",
+                                    "description": "Klassen der gewünschten Lehrperson; leer, wenn der Name zu keiner oder zu mehreren passt oder die Rechte der Einteilung fehlen (Auflage 1926).",
                                     "items": {
                                         "type": "string",
                                         "format": "uuid"
                                     }
+                                },
+                                "placeable": {
+                                    "type": "boolean",
+                                    "description": "false: Das Kind wird nicht eingeteilt, der Wunsch zählt nicht zum Erfüllungsgrad. Ohne die Rechte der Einteilung immer true."
                                 },
                                 "relations": {
                                     "type": "array",

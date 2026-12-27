@@ -81,7 +81,11 @@ export default function PlacementWishesPage({
         setOpen(target);
         setTurn((n) => n + 1);
         if (target === null) {
-            document.getElementById(WISHES_HEADING)?.focus();
+            // nach dem Schliessen der Rückfrage, die den Fokus sonst zurückholt
+            window.setTimeout(
+                () => document.getElementById(WISHES_HEADING)?.focus(),
+                50,
+            );
         }
     };
     /** Offene Eingaben gehen nur nach Rückfrage verloren */
@@ -131,6 +135,14 @@ export default function PlacementWishesPage({
         onSaved: () =>
             show(open?.mode === 'create' ? { mode: 'create' } : null),
     };
+    // Der Wunsch in der offenen Karte wurde gelöscht
+    if (
+        open !== null &&
+        open.mode !== 'create' &&
+        !wishes.some((w) => w.id === open.wish.id)
+    ) {
+        setOpen(null);
+    }
     const message =
         deleteError ??
         (open === null ? (errors.wish ?? errors.lock_version) : null);

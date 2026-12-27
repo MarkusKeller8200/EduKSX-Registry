@@ -55,11 +55,11 @@ final class RetentionCatalog
                 'source' => 'U14 (2026-12-04), A2',
             ],
             'round_work' => [
-                'label' => 'Planung Zweitgespräch, Termine, Prüfstand, Quittungen, Hinweise je Termin und verantwortliche Personen',
-                'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations'],
+                'label' => 'Planung Zweitgespräch, Termine, Prüfstand, Quittungen, Hinweise je Termin, verantwortliche Personen und vorgesehene Klassenlehrpersonen',
+                'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations', 'secondary_classes'],
                 'retention' => 'Stichtag + 30 Tage',
                 'status' => 'vorschlag',
-                'source' => 'Auflagen 247, 268, 1570, 1577',
+                'source' => 'Auflagen 247, 268, 1570, 1577, 1923',
             ],
             'wishes' => [
                 'label' => 'Zuteilungswünsche',
@@ -90,8 +90,8 @@ final class RetentionCatalog
                 'source' => 'A8, Auflagen 155, 198, Entscheid 26.12.2026',
             ],
             'access_links' => [
-                'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes',
-                'tables' => ['access_links', 'one_time_codes'],
+                'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes und Kalenderabo',
+                'tables' => ['access_links', 'one_time_codes', 'teacher_calendar_subscriptions'],
                 'retention' => '30 Tage nach Ablauf bzw. Widerruf',
                 'status' => 'vorschlag',
                 'source' => 'Story 22-9, Auflagen 962, 963',

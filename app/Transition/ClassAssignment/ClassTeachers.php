@@ -9,7 +9,7 @@ use App\Transition\NameKey;
 /**
  * Vorgesehene Klassenlehrpersonen der Sek-Klassen einer Einschulung (#705) und Abgleich mit dem Namen aus dem Wunsch «Bei
  * Lehrperson». Der Wunsch ist ein getippter Name: Reihenfolge, Anrede und Schreibweise zählen nicht, ein Nachname allein genügt,
- * wenn er zu genau einer Lehrperson passt. Sonst bleibt der Wunsch «nicht prüfbar», es wird nie geraten.
+ * wenn er zu genau einer Lehrperson passt. Steht bei der Klasse weniger als im Wunsch oder passen mehrere, bleibt der Wunsch «nicht prüfbar», es wird nie geraten.
  */
 final class ClassTeachers
 {
@@ -30,6 +30,13 @@ final class ClassTeachers
         return new self($names);
     }
 
+    /** Löschfrist und «Übertrittsdaten löschen» (Auflage 1923); über das Modell, damit die Historie den Vorgang kennt. */
+    public static function clear(TransitionRound $round): void
+    {
+        SecondaryClass::query()->where('transition_round_id', $round->id)->whereNotNull('teacher_name')->get()
+            ->each(fn (SecondaryClass $class) => $class->update(['teacher_name' => null]));
+    }
+
     /** @return list<string> Namen zur Auswahl, ohne Wiederholung */
     public function names(): array
     {
@@ -46,19 +53,20 @@ final class ClassTeachers
         if ($wanted === []) {
             return [];
         }
-        $exact = [];
-        $partial = [];
+        $matches = [];
         foreach ($this->names as $classId => $name) {
             $words = self::words($name);
-            $key = implode(' ', $words);
-            if ($words === $wanted) {
-                $exact[] = $classId;
-            } elseif (array_diff($wanted, $words) === [] || array_diff($words, $wanted) === []) {
-                $partial[$key][] = $classId;
+            if (array_diff($wanted, $words) === []) {
+                $matches[implode(' ', $words)][] = $classId;
             }
         }
+        $full = implode(' ', $wanted);
+        // Vor- und Nachname genau gleich: ein weiterer Vorname bei einer anderen Klasse macht den Wunsch nicht mehrdeutig
+        if (count($wanted) > 1 && isset($matches[$full])) {
+            return $matches[$full];
+        }
 
-        return $exact !== [] ? $exact : (count($partial) === 1 ? array_values($partial)[0] : []);
+        return count($matches) === 1 ? array_values($matches)[0] : [];
     }
 
     /** Gleiche Person, soweit die zwei Namen es zeigen. */

@@ -5,9 +5,11 @@ namespace App\Transition\Parents\Access;
 use App\Jobs\SendParentMail;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
 use App\Support\Organization;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,13 +24,55 @@ final class EmailConfirmations
 {
     public function __construct(private readonly ParentAccessService $accesses) {}
 
+    /** Fehlt bei dieser Person noch die Anfrage (gültige Adresse, nicht bestätigt, kein offener Bestätigungslink, kein Vermerk, Zugang weder gesperrt noch widerrufen)? */
+    public static function requestable(?ParentAccess $access, TransitionGuardian $guardian): bool
+    {
+        if (! ParentAccessService::validEmail($guardian->email) || $guardian->no_delivery_at !== null) {
+            return false;
+        }
+
+        return $access === null || ($access->no_access_at === null && $access->locked_at === null && $access->revoked_at === null && ! ParentAccessService::confirmed($access, $guardian)
+            && ! ($access->confirm_token_hash !== null && $access->confirm_expires_at !== null && $access->confirm_expires_at->isFuture()));
+    }
+
+    /**
+     * Bestätigung bei allen Personen dieser Kinder anfordern, bei denen die Anfrage noch fehlt (#682). Offene Anfragen
+     * bleiben gültig und werden nicht ersetzt; Personen an der Mailgrenze werden übersprungen.
+     *
+     * @param  iterable<TransitionStudent>  $students  mit `guardians` und `round`
+     * @param  Collection<string, ParentAccess>  $accesses  Zugänge nach Person
+     * @return array{mails: int, skipped: int}
+     */
+    public function requestMany(iterable $students, Collection $accesses, ?Actor $actor = null): array
+    {
+        $mails = 0;
+        $skipped = 0;
+        foreach ($students as $student) {
+            foreach ($student->guardians as $guardian) {
+                $access = $accesses->get($guardian->id);
+                if (! self::requestable($access, $guardian)) {
+                    continue;
+                }
+                $guardian->setRelation('student', $student);
+                try {
+                    $this->request($guardian, $actor, $access);
+                    $mails++;
+                } catch (ValidationException) {
+                    $skipped++;
+                }
+            }
+        }
+
+        return ['mails' => $mails, 'skipped' => $skipped];
+    }
+
     /**
      * Bestätigungsmail an die heutige Adresse der Person senden. Eine frühere Bestätigung einer anderen Adresse
      * verfällt; ein offener Bestätigungslink wird ersetzt.
      *
      * @throws ValidationException
      */
-    public function request(TransitionGuardian $guardian, ?Actor $actor = null): ParentAccess
+    public function request(TransitionGuardian $guardian, ?Actor $actor = null, ?ParentAccess $known = null): ParentAccess
     {
         $student = $guardian->student;
         if (! ParentAccessService::enabled()) {
@@ -44,9 +88,13 @@ final class EmailConfirmations
         if ($guardian->no_delivery_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
         }
-        $access = $this->accesses->accessFor($guardian);
+        $access = $this->accesses->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
+        }
+        // Widerrufen: `SendParentMail` sendet nichts, die Anfrage gälte sonst fälschlich als unterwegs
+        if ($access->revoked_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Der Zugang dieser Person ist widerrufen. Es geht keine E-Mail an sie.']);
         }
         if (ParentAccessService::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Die E-Mail-Adresse ist bereits bestätigt.']);

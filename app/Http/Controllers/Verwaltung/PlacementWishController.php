@@ -98,7 +98,9 @@ class PlacementWishController extends Controller
             ->with(['transitionClass', 'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'student', 'target.transitionClass'])])
             ->orderBy('family_name')->orderBy('given_name')->get();
         $relations = WishRelations::of($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes));
-        $teachers = ClassTeachers::of($round);
+        $placing = $sensitive && Features::classAssignment() && AccountRights::granted($user, 'class_assignments.write');
+        // Namen der Klassenlehrpersonen nur mit den Rechten der Klasseneinteilung (Auflage 1926)
+        $teachers = $placing ? ClassTeachers::of($round) : null;
 
         $wishes = [];
         foreach ($students as $student) {
@@ -110,7 +112,9 @@ class PlacementWishController extends Controller
                     // das gewünschte Kind wie im Kopf der Karte, sonst die Anzeige aus wishProps
                     ...($wish->target !== null ? ['detail' => $wish->target->given_name.' '.$wish->target->family_name.' · '.$wish->target->className()] : []),
                     'relations' => $relations[$wish->id] ?? [],
-                    'teacher_classes' => $wish->kind === WishKind::WithTeacher->value ? $teachers->classesFor($wish->teacher_name) : [],
+                    'teacher_classes' => $wish->kind === WishKind::WithTeacher->value ? ($teachers?->classesFor($wish->teacher_name) ?? []) : [],
+                    // Kinder mit Eintritt an eine andere Schule werden nicht eingeteilt und zählen nicht zum Erfüllungsgrad
+                    'placeable' => ! $placing || ! $student->isNotPlaced(),
                 ] + self::wishProps($wish, $sensitive);
             }
         }
@@ -123,11 +127,10 @@ class PlacementWishController extends Controller
             'students' => PlacementWishes::studentOptions($students),
             'kinds' => WishKind::options($sensitive),
             'houses' => PlacementWishes::houseOptions(),
-            'teachers' => $teachers->names(),
+            'teachers' => $teachers?->names() ?? [],
             'outcomes' => WishOutcome::options(),
             'content_hint' => self::CONTENT_HINT,
-            'assignment' => $sensitive && $wishes !== [] && Features::classAssignment() && AccountRights::granted($user, 'class_assignments.write')
-                ? $this->assignment($round, $wishes) : null,
+            'assignment' => $placing && $wishes !== [] ? $this->assignment($round, $wishes) : null,
         ]);
     }
 

@@ -105,14 +105,9 @@ export function AssignmentEffects({
 
     return (
         // steht immer im DOM, damit Bildschirmleser die Folgen beim Erscheinen ansagen
-        <div role="status" className="text-sm">
+        <div role="status" className={cn('text-sm', className)}>
             {groups.length > 0 || proceedings.length > 0 ? (
-                <div
-                    className={cn(
-                        'flex flex-col gap-2 rounded-md border border-border bg-muted/60 px-3 py-2',
-                        className,
-                    )}
-                >
+                <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/60 px-3 py-2">
                     <p className="font-semibold">Mit dieser Einteilung</p>
                     <ul className="flex flex-col gap-1">
                         {groups.flatMap(

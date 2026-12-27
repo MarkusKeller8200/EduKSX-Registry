@@ -15,6 +15,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Speichern, welche Wünsche das erfüllt oder verletzt, auch die Wünsche anderer Kinder. Offene Verfahren und massgebende Entscheide der
   Schulpflege oder aus einem Rekurs sind eigens gekennzeichnet. Wünsche bleiben Hinweise und sperren nichts. Je Sek-Klasse lässt sich
   freiwillig die Klassenlehrperson eintragen. **Vor dem Update:** eine Migration.
+- **Gespräche planen neu gestaltet (#684):** Die Klasse steht als Liste mit Fortschritt und Filter (alle, offen, geplant), daneben der
+  Bearbeitungsbereich für ein Kind, auf dem Handy als eigenes Fenster. Die Klassenlehrperson wählt ein freies Terminfenster direkt beim
+  Termin; es ist damit für andere vergeben. Überschneidungen mit Gesprächen, Fenstern und Ferien zeigt die Seite vor dem Speichern, ohne
+  zu sperren. Ort und Dauer gelten auf Wunsch für die weiteren Gespräche, und nach dem Speichern folgt das nächste offene Kind. Je Kind
+  steht, ob die Bestätigung offen, gesendet oder überholt ist und wie viele Briefe es braucht. Die Woche zeigt Gespräche, freie Fenster und
+  Lücken. Haben die Eltern inzwischen gebucht, überschreibt die Seite das nicht. **Vor dem Update:** eine Migration.
+- **Terminplan abonnieren für Klassenlehrpersonen (#677):** «Abonnieren» im Terminplan erstellt eine persönliche Adresse für Outlook oder Apple
+  Kalender. Gespräche stehen dort nur als «Übertrittsgespräch» mit der Uhrzeit, ohne Namen, Ort und Klasse; Änderungen erscheinen von
+  selbst. Das Abo endet mit dem Zugang zur Klasse. In der Demo nicht verfügbar. **Vor dem Update:** eine Migration.
 - **Übertrittskalender für Klassenlehrpersonen (#676):** Der Terminplan zeigt neben Terminen, Fristen und Ferien auch die Gespräche der
   eigenen Klasse und, mit Elternzugang, die freien Gesprächsfenster, als Monat, Woche mit Uhrzeiten, Liste oder Jahr. Stehen Gespräche
   bevor, öffnet die Woche. Ein Klick auf ein Gespräch zeigt Kind, Erziehungsberechtigte, Zeit, Dauer, Ort und Bestätigung; dort lässt es
@@ -45,6 +54,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
   neun Schritte mit Zuständigkeit (Ich, Eltern, Sekundarschule) und zum gewählten Schritt Termine, Stand der Klasse und den direkten Einstieg.
   «Klassisch» zeigt beides untereinander. Rechte bleiben gleich, keine Migration.
+- **Leitfaden für Klassenlehrpersonen als Nachschlagewerk (#685):** Zwölf Kapitel stehen in einer Navigation, die beim Scrollen sichtbar bleibt. Die
+  Suche geht über alle Kapitel und springt zur Fundstelle. Je Kapitel passt die Darstellung: Themenkarten mit den vollständigen Kriterien,
+  Vergleichstabelle der Abteilungen, Checkliste zum Abhaken vor, während und nach dem Gespräch, Entscheidungsweg bei Uneinigkeit, Schritte
+  der Übergabe, Zeitleiste mit den Terminen der eigenen Einschulung, Formulare und Rechtsgrundlagen mit Links. Einzelne Kapitel oder der
+  ganze Leitfaden lassen sich drucken. Im Formular öffnet ein Hilfesymbol bei Gespräch, ZE1 und ZE2 das passende Kapitel in einem seitlichen
+  Fenster, ebenso auf der Seite «Zuteilung»; die Eingaben bleiben stehen. Die Haken bleiben nur im Browser. Der Stil «Klassisch» zeigt die Kapitel weiterhin untereinander, mit
+  denselben Funktionen. Die fachlichen Texte sind unverändert; der Entscheidungsweg fasst
+  bestehende Angaben zusammen. Rechte bleiben gleich, keine Migration.
 - **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier
   Zahlen zum Fortschritt und der Checkliste: je Kind Gespräch, Formular, Unterschrift und Abschluss. Jedes Symbol führt zum passenden
   Schritt, neue Rückmeldungen der Eltern sind hervorgehoben, ein Filter zeigt nur die offenen Kinder. «Klassenabschluss prüfen» nennt
@@ -52,6 +69,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
   Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
   Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
+- **Elterninfo in drei Registern (#682):** «Elternzugänge» zeigt, welche Eltern der Klasse schon erreichbar sind: bestätigt, angefragt oder noch nicht
+  bestätigt, je Kind gruppiert und nach Stand filterbar. Je Person steht der nächste Schritt als Knopf, alles Weitere im Menü. Neu lässt sich die
+  Bestätigung der E-Mail-Adresse bei der ganzen Klasse auf einmal anfordern. «Einladungstext» zeigt neben der Eingabe die E-Mail, wie sie die Schule
+  versendet. «Einladungen» nennt vor dem Versand die Anzahl E-Mails und Briefe; die Zahl der Briefe entspricht dem PDF. Der Stil «Klassisch» behält
+  seinen Aufbau, mit denselben Funktionen. Rechte bleiben gleich, keine Migration.
 - **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
   Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
   die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder

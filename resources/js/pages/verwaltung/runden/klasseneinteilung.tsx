@@ -724,25 +724,31 @@ export default function ClassAssignment({
                     >
                         Auswahl aufheben
                     </Button>
-                    {bulkTarget !== '' ? (
-                        <AssignmentEffects
-                            className="max-h-48 w-full overflow-y-auto"
-                            effects={effectsOf(
-                                selectedRows.map((s) => s.id),
-                                bulkTarget,
-                            )}
-                            proceedings={selectedRows.flatMap((s) =>
-                                s.proceeding.open !== null
-                                    ? [
-                                          {
-                                              id: s.id,
-                                              text: `${s.given_name} ${s.family_name}, ${s.proceeding.open}`,
-                                          },
-                                      ]
-                                    : [],
-                            )}
-                        />
-                    ) : null}
+                    <AssignmentEffects
+                        className="w-full"
+                        effects={
+                            bulkTarget === ''
+                                ? []
+                                : effectsOf(
+                                      selectedRows.map((s) => s.id),
+                                      bulkTarget,
+                                  )
+                        }
+                        proceedings={
+                            bulkTarget === ''
+                                ? []
+                                : selectedRows.flatMap((s) =>
+                                      s.proceeding.open !== null
+                                          ? [
+                                                {
+                                                    id: s.id,
+                                                    text: `${s.given_name} ${s.family_name}, ${s.proceeding.open}`,
+                                                },
+                                            ]
+                                          : [],
+                                  )
+                        }
+                    />
                 </section>
             ) : null}
 

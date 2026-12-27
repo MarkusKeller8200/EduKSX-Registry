@@ -13,6 +13,8 @@ export type WishEntry = Wish &
         student: string;
         class: string;
         relations: WishRelation[];
+        /** false: wird nicht eingeteilt und zählt nicht zum Erfüllungsgrad */
+        placeable: boolean;
     };
 
 /** Einteilung eines Kindes in der Sekundarschule */

@@ -92,9 +92,9 @@ export function ClassesTable({
             note={note}
             empty="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
             columns={[
-                { label: 'Klasse', width: 'w-20' },
-                { label: 'Schulhaus', width: 'w-44' },
-                { label: 'Abgeschlossen', width: 'w-40' },
+                { label: 'Klasse', width: 'w-16' },
+                { label: 'Schulhaus', width: 'w-40' },
+                { label: 'Abgeschlossen', width: 'w-36' },
                 { label: 'Frist', width: 'w-28' },
                 { label: 'Klassenlehrperson und Zugang' },
                 { label: 'Aktionen', width: ACTIONS_WIDTH[2] },

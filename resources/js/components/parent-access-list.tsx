@@ -223,11 +223,11 @@ export function ParentAccessList({
                             : 'Kein Zugang passt zu Suche und Filter.'
                     }
                     columns={[
-                        { label: 'Klasse', width: 'w-20' },
+                        { label: 'Klasse', width: 'w-16' },
                         { label: 'Kind' },
                         { label: 'Person' },
-                        { label: 'Status', width: 'w-52' },
-                        { label: 'Letzte Anmeldung', width: 'w-40' },
+                        { label: 'Status', width: 'w-48' },
+                        { label: 'Letzte Anmeldung', width: 'w-36' },
                         { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
                     ]}
                 >

@@ -28,7 +28,7 @@ export function ClassicTable({
     actions,
     columns,
     empty,
-    minWidth = 'min-w-[56rem]',
+    minWidth = 'min-w-[61rem]',
     children,
 }: {
     title: string;

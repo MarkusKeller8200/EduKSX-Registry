@@ -338,7 +338,7 @@ final class Purposes
             ],
             // Gesprächsfenster für Eltern (#227, Paket E4, Auflage 748)
             'conversation_slots' => [
-                'purpose' => 'Zeitfenster der Klassenlehrperson für das Zuteilungsgespräch (Beginn, Dauer, Ort), die Eltern im Elternzugang buchen (#227); ohne Bezug zu einem Kind',
+                'purpose' => 'Zeitfenster der Klassenlehrperson für das Zuteilungsgespräch (Beginn, Dauer, Ort, Nummer der Serie zum gemeinsamen Verschieben oder Löschen, #680), die Eltern im Elternzugang buchen (#227); ohne Bezug zu einem Kind',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
                 'retention' => 'mit der Klasse (Einschulung); beim Abschluss der Einschulung',
                 'proposal' => true,

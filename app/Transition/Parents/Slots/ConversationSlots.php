@@ -18,16 +18,19 @@ use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Gesprächsfenster der Klassenlehrperson für die Eltern (#227, Paket E4, Auflage 748):
  *
- * - Serie anlegen (Datum, erste Zeit, Dauer, Anzahl, Ort ≤ 200 Zeichen), freigeben, einzeln ändern oder löschen –
- *   gebuchte Fenster nur über den Termin (die KLP löscht bzw. ändert den Termin auf derselben Seite).
+ * - Fenster anlegen (Zeitpunkte, Dauer, Ort ≤ 200 Zeichen), freigeben, einzeln oder als ganze Serie (#680) ändern oder
+ *   löschen – gebuchte Fenster nur über den Termin (die KLP löscht bzw. ändert den Termin unter «Gespräche planen»).
+ * - Jedes Schreiben prüft zuerst unter Sperre, ob die Einschulung noch offen ist (Auflagen 1506, 1842).
  * - Eltern sehen nur freie, freigegebene Fenster ihrer Klasse, die mehr als 48 Stunden in der Zukunft liegen; nie,
  *   welches Kind ein anderes Fenster gebucht hat. Gebucht wird über ConversationAppointments::book.
  * - Bestätigung der Buchung bzw. Absage per Mail (`parent_booking`) an die bestätigten Personen des Kindes, ohne Kind,
@@ -42,55 +45,196 @@ final class ConversationSlots
 
     public const OVERLAP = 'Das Fenster überschneidet sich mit einem anderen Fenster der Klasse.';
 
-    /** Höchstzahl Fenster je Serie */
-    public const MAX_SERIES = 30;
+    public const STALE = 'Das Fenster wurde inzwischen geändert. Bitte die Seite neu laden.';
+
+    public const SERIES_STALE = 'Die Serie wurde inzwischen geändert oder gebucht. Bitte die Seite neu laden.';
+
+    /** Höchstzahl Fenster in einem Schritt */
+    public const MAX_STARTS = 60;
+
+    /** Längstes Fenster in Minuten (CHECK in der Datenbank) */
+    private const MAX_MINUTES = 240;
 
     /**
-     * Serie anlegen; Anzahl angelegter Fenster.
+     * Fenster anlegen, alle oder keines; mehrere am selben Tag bilden eine Serie (#680). Freigegeben wird nur auf Wunsch und
+     * nur, was hier entsteht (Auflage 1841).
      *
-     * @throws ValidationException
+     * @param  non-empty-list<Carbon>  $starts
+     *
+     * @throws ValidationException Vergangenheit, Überschneidung oder Frist abgelaufen
      */
-    public function createSeries(TransitionClass $class, Carbon $first, int $duration, int $count, ?string $place): int
+    public function create(TransitionClass $class, array $starts, int $duration, ?string $place, bool $release = false): int
     {
         self::assertWritable($class);
-        if ($first->isPast()) {
-            throw ValidationException::withMessages(['date' => self::PAST]);
-        }
+        usort($starts, fn (Carbon $a, Carbon $b): int => $a <=> $b);
+        self::assertFuture($starts[0]);
+        $perDay = array_count_values(array_map(self::day(...), $starts));
+        $series = array_map(fn (int $count): ?string => $count > 1 ? (string) Str::uuid() : null, $perDay);
         try {
-            DB::transaction(function () use ($class, $first, $duration, $count, $place): void {
+            DB::transaction(function () use ($class, $starts, $duration, $place, $release, $series): void {
                 RoundLock::assertAccessible($class->transition_round_id, 'slot');
-                // Kalender mit Drag & Drop (#289): keine Überschneidung mit bestehenden Fenstern der Klasse
-                self::assertNoOverlap($class->id, $first, $first->copy()->addMinutes($duration * $count), null);
-                for ($i = 0; $i < $count; $i++) {
+                self::lockClass($class->id);
+                self::assertNoOverlap($class->id, array_map(fn (Carbon $at): array => [$at, $duration], $starts), []);
+                foreach ($starts as $at) {
                     $slot = new ConversationSlot;
                     $slot->forceFill([
                         'transition_class_id' => $class->id,
-                        'starts_at' => $first->copy()->addMinutes($i * $duration),
+                        'starts_at' => $at,
                         'duration_minutes' => $duration,
                         'place' => $place,
+                        'released_at' => $release ? now() : null,
+                        'series_id' => $series[self::day($at)],
                     ])->save();
                 }
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['date' => self::DUPLICATE]);
         }
+        $count = count($starts);
         SecurityLog::record('conversation_slot.created', Organization::id(), ['class_id' => $class->id, 'count' => $count]);
+        if ($release) {
+            SecurityLog::record('conversation_slot.released', Organization::id(), ['class_id' => $class->id, 'count' => $count]);
+        }
 
         return $count;
     }
 
-    /** Alle noch nicht freigegebenen Fenster der Klasse freigeben; Anzahl. */
-    public function release(TransitionClass $class): int
+    /**
+     * Genannte freie Fenster der Klasse freigeben; Anzahl der neu freigegebenen. Ein unbekanntes oder fremdes Fenster: 404, nichts
+     * wird freigegeben (Auflage 1841).
+     *
+     * @param  non-empty-list<string>  $ids
+     *
+     * @throws ValidationException Frist abgelaufen
+     */
+    public function release(TransitionClass $class, array $ids): int
     {
         self::assertWritable($class);
-        $count = 0;
-        foreach (ConversationSlot::query()->where('transition_class_id', $class->id)->whereNull('released_at')->get() as $slot) {
-            $slot->forceFill(['released_at' => now()])->save();
-            $count++;
-        }
+        $count = DB::transaction(function () use ($class, $ids): int {
+            RoundLock::assertAccessible($class->transition_round_id, 'slot');
+            $slots = ConversationSlot::query()->where('transition_class_id', $class->id)->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+            abort_if($slots->count() !== count(array_unique($ids)), 404);
+            // Ein belegtes Fenster bleibt verborgen: Sonst wäre es nach dem Löschen des Termins sofort buchbar (Auflage 1846)
+            $booked = ConversationSlotBooking::query()->whereIn('conversation_slot_id', $slots->modelKeys())->pluck('conversation_slot_id');
+            $hidden = $slots->whereNull('released_at')->whereNotIn('id', $booked);
+            foreach ($hidden as $slot) {
+                $slot->forceFill(['released_at' => now()])->save();
+            }
+
+            return $hidden->count();
+        });
         SecurityLog::record('conversation_slot.released', Organization::id(), ['class_id' => $class->id, 'count' => $count]);
 
         return $count;
+    }
+
+    /**
+     * Freie Fenster einer Serie gemeinsam verschieben: Das erste beginnt neu zu $first, die übrigen behalten ihren Abstand in
+     * Ortszeit. Gebuchte Fenster bleiben, wo sie sind (#680).
+     *
+     * @param  non-empty-array<string, int>  $versions  angezeigte freie Fenster der Serie: ID => lock_version
+     *
+     * @throws ValidationException veraltet, Überschneidung, Vergangenheit oder Frist abgelaufen
+     */
+    public function moveSeries(TransitionClass $class, string $series, Carbon $first, array $versions): int
+    {
+        self::assertWritable($class);
+        self::assertFuture($first);
+        try {
+            return DB::transaction(function () use ($class, $series, $first, $versions): int {
+                RoundLock::assertAccessible($class->transition_round_id, 'slot');
+                self::lockClass($class->id);
+                $slots = self::freeOfSeries($class, $series, $versions);
+                $old = $slots->firstOrFail()->starts_at->copy();
+                // in Ortszeit gerechnet: über die Zeitumstellung hinweg bleibt es bei derselben Uhrzeit
+                $minutes = self::wallClock($first) - self::wallClock($old);
+                $moves = $slots->map(fn (ConversationSlot $slot): array => [
+                    Carbon::createFromFormat('!Y-m-d H:i', $slot->starts_at->copy()->setTimezone('Europe/Zurich')->format('Y-m-d H:i'), 'UTC')
+                        ->addMinutes($minutes)->shiftTimezone('Europe/Zurich'),
+                    $slot->duration_minutes,
+                ]);
+                self::assertNoOverlap($class->id, array_values($moves->all()), $slots->modelKeys());
+                // nach hinten verschoben zuerst das letzte: So trifft kein Zwischenstand auf ein Fenster derselben Serie
+                foreach ($minutes > 0 ? $slots->reverse() : $slots as $i => $slot) {
+                    $slot->forceFill(['starts_at' => $moves[$i][0]])->save();
+                }
+
+                return $slots->count();
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['slot' => self::DUPLICATE]);
+        }
+    }
+
+    /**
+     * Freie Fenster einer Serie löschen; gebuchte bleiben (#680).
+     *
+     * @param  non-empty-array<string, int>  $versions  angezeigte freie Fenster der Serie: ID => lock_version
+     *
+     * @throws ValidationException veraltet oder Frist abgelaufen
+     */
+    public function deleteSeries(TransitionClass $class, string $series, array $versions): int
+    {
+        self::assertWritable($class);
+        $count = DB::transaction(function () use ($class, $series, $versions): int {
+            RoundLock::assertAccessible($class->transition_round_id, 'slot');
+
+            return self::freeOfSeries($class, $series, $versions)->each(fn (ConversationSlot $slot) => $slot->delete())->count();
+        });
+        SecurityLog::record('conversation_slot.deleted', Organization::id(), ['series_id' => $series, 'class_id' => $class->id, 'count' => $count]);
+
+        return $count;
+    }
+
+    /**
+     * Freie Fenster einer Serie unter Sperre, nach Beginn; fremde oder unbekannte Serie: 404. Weichen sie von den angezeigten ab
+     * (gebucht, geändert, gelöscht), geschieht nichts.
+     *
+     * @param  non-empty-array<string, int>  $versions
+     * @return Collection<int, ConversationSlot>
+     *
+     * @throws ValidationException
+     */
+    private static function freeOfSeries(TransitionClass $class, string $series, array $versions): Collection
+    {
+        $all = ConversationSlot::query()->where('transition_class_id', $class->id)->where('series_id', $series)
+            ->orderBy('starts_at')->lockForUpdate()->get();
+        abort_if($all->isEmpty(), 404);
+        $booked = ConversationSlotBooking::query()->whereIn('conversation_slot_id', $all->modelKeys())->pluck('conversation_slot_id');
+        $free = $all->whereNotIn('id', $booked)->values();
+        $current = $free->pluck('lock_version', 'id')->all();
+        ksort($current);
+        ksort($versions);
+        if ($current !== $versions) {
+            throw ValidationException::withMessages(['slot' => self::SERIES_STALE]);
+        }
+
+        return $free;
+    }
+
+    /** Gleichzeitiges Anlegen und Verschieben in einer Klasse nacheinander, sonst sähe keines die Überschneidung mit dem anderen. */
+    private static function lockClass(string $classId): void
+    {
+        TransitionClass::query()->whereKey($classId)->lockForUpdate()->firstOrFail();
+    }
+
+    /** Minuten seit 1970 in Ortszeit der Schule, ohne Sommerzeit */
+    private static function wallClock(Carbon $at): int
+    {
+        return intdiv($at->copy()->setTimezone('Europe/Zurich')->shiftTimezone('UTC')->getTimestamp(), 60);
+    }
+
+    private static function day(Carbon $at): string
+    {
+        return $at->copy()->setTimezone('Europe/Zurich')->toDateString();
+    }
+
+    /** @throws ValidationException */
+    private static function assertFuture(Carbon $at): void
+    {
+        if ($at->isPast()) {
+            throw ValidationException::withMessages(['date' => self::PAST]);
+        }
     }
 
     /**
@@ -101,19 +245,21 @@ final class ConversationSlots
     public function update(ConversationSlot $slot, Carbon $startsAt, int $duration, ?string $place, int $version): void
     {
         self::assertWritable($slot->transitionClass);
-        if ($startsAt->isPast()) {
-            throw ValidationException::withMessages(['date' => self::PAST]);
-        }
+        self::assertFuture($startsAt);
         try {
             DB::transaction(function () use ($slot, $startsAt, $duration, $place, $version): void {
+                RoundLock::assertAccessible($slot->transitionClass->transition_round_id, 'slot');
+                self::lockClass($slot->transition_class_id);
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($version);
                 self::assertFree($fresh);
-                self::assertNoOverlap($fresh->transition_class_id, $startsAt, $startsAt->copy()->addMinutes($duration), $fresh->id);
-                $fresh->forceFill(['starts_at' => $startsAt, 'duration_minutes' => $duration, 'place' => $place])->save();
+                self::assertNoOverlap($fresh->transition_class_id, [[$startsAt, $duration]], [$fresh->id]);
+                // eine Serie liegt an einem Tag: An einem anderen Tag steht das Fenster für sich
+                $series = self::day($startsAt) === self::day($fresh->starts_at) ? $fresh->series_id : null;
+                $fresh->forceFill(['starts_at' => $startsAt, 'duration_minutes' => $duration, 'place' => $place, 'series_id' => $series])->save();
             });
         } catch (StaleModel) {
-            throw ValidationException::withMessages(['slot' => 'Das Fenster wurde inzwischen geändert. Bitte die Seite neu laden.']);
+            throw ValidationException::withMessages(['slot' => self::STALE]);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['slot' => self::DUPLICATE]);
         }
@@ -128,6 +274,7 @@ final class ConversationSlots
     {
         self::assertWritable($slot->transitionClass);
         DB::transaction(function () use ($slot): void {
+            RoundLock::assertAccessible($slot->transitionClass->transition_round_id, 'slot');
             $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->firstOrFail();
             self::assertFree($fresh);
             $fresh->delete();
@@ -136,28 +283,36 @@ final class ConversationSlots
     }
 
     /**
-     * Keine Überschneidung mit anderen Fenstern der Klasse (#289); Fenster grenzen aneinander, ohne sich zu überschneiden.
+     * Keine Überschneidung untereinander und mit anderen Fenstern der Klasse (#289); Fenster dürfen aneinander grenzen.
+     *
+     * @param  non-empty-list<array{Carbon, int}>  $spans  Beginn und Dauer in Minuten, nach Beginn geordnet
+     * @param  array<int, string>  $except  Fenster, die gerade verschoben werden
      *
      * @throws ValidationException
      */
-    private static function assertNoOverlap(string $classId, Carbon $from, Carbon $until, ?string $except): void
+    private static function assertNoOverlap(string $classId, array $spans, array $except): void
     {
-        $candidates = ConversationSlot::query()->where('transition_class_id', $classId)
-            ->when($except !== null, fn (Builder $q) => $q->whereKeyNot($except))
-            ->where('starts_at', '<', $until)
-            ->where('starts_at', '>', $from->copy()->subMinutes(240))
-            ->lockForUpdate()->get();
-        foreach ($candidates as $slot) {
-            if ($slot->starts_at->copy()->addMinutes($slot->duration_minutes)->greaterThan($from)) {
+        $last = $spans[array_key_last($spans)];
+        $others = ConversationSlot::query()->where('transition_class_id', $classId)->whereKeyNot($except)
+            ->where('starts_at', '<', $last[0]->copy()->addMinutes($last[1]))
+            ->where('starts_at', '>', $spans[0][0]->copy()->subMinutes(self::MAX_MINUTES))
+            ->lockForUpdate()->get()
+            ->map(fn (ConversationSlot $slot): array => [$slot->starts_at, $slot->duration_minutes])->all();
+        $until = null;
+        $all = [...$spans, ...$others];
+        usort($all, fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        foreach ($all as [$at, $minutes]) {
+            if ($until !== null && $until->greaterThan($at)) {
                 throw ValidationException::withMessages(['date' => self::OVERLAP]);
             }
+            $until = $at->copy()->addMinutes($minutes);
         }
     }
 
     /**
      * Fenster der Klasse für die KLP: mit Name des Kindes bei gebuchten (nur eigene Klasse).
      *
-     * @return list<array{id: string, date: string, time: string, duration: int, place: string|null, released: bool, booked_by: string|null, lock_version: int}>
+     * @return list<array{id: string, date: string, time: string, duration: int, place: string|null, released: bool, booked_by: string|null, series: string|null, lock_version: int}>
      */
     public static function forClass(TransitionClass $class): array
     {
@@ -175,6 +330,7 @@ final class ConversationSlots
                     'place' => $slot->place,
                     'released' => $slot->released_at !== null,
                     'booked_by' => $student !== null ? trim($student->given_name.' '.$student->family_name) : null,
+                    'series' => $slot->series_id,
                     'lock_version' => $slot->lock_version,
                 ];
             })->all());

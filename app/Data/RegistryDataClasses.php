@@ -866,6 +866,8 @@ final class RegistryDataClasses
                 'duration_minutes' => self::I,
                 'place' => self::I,
                 'released_at' => self::I,
+                // zufällige UUID der Serie, ohne Personenbezug (#680, Auflage 1844)
+                'series_id' => self::I,
                 'lock_version' => self::I,
             ],
             'conversation_slot_bookings' => $standard + [

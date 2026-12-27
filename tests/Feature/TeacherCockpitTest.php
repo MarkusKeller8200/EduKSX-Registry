@@ -87,6 +87,12 @@ final class TeacherCockpitTest extends TestCase
         $this->assertNull($child()['born_on']);
         $this->assertTrue($child()['ssn_missing']);
 
+        // Nachtragen nur, wo die AHV-Nummer fehlt (Auflage 1820)
+        $this->student->forceFill(['social_security_number' => null])->save();
+        $this->assertSame([true, true], [$child()['ssn_missing'], $child()['ssn_editable']]);
+        $this->student->forceFill(['social_security_number' => '756.9217.0769.85'])->save();
+        $this->assertSame([false, false], [$child()['ssn_missing'], $child()['ssn_editable']]);
+
         // keine Uneinigkeit je Kind in den Seitendaten (Auflagen 601, 1820)
         TransitionForm::query()->updateOrCreate(['transition_student_id' => $this->student->id])->forceFill(['submitted_at' => now()])->save();
         PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'status' => 'submitted', 'division' => 'A', 'parent_consent' => 'disagreed']);

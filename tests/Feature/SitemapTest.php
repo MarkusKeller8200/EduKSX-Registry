@@ -62,6 +62,7 @@ final class SitemapTest extends TestCase
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung
         '/admin/statistik',   // seit #564 /verwaltung/statistik
+        '/verwaltung/zuteilung/papier', '/verwaltung/zuteilung/scan',   // seit #707 /verwaltung/zuteilung/dokumenteneingang
         '/uebertritt/klasse',   // seit #673 /uebertritt/uebersicht
         '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
         '/verwaltung/einschulungen/{round}/rekurse-wuensche',   // seit #704/#706 zwei Seiten

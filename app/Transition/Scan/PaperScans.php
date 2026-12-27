@@ -29,19 +29,22 @@ final class PaperScans
     public const SOCIAL_SECURITY_NUMBER = 'transition_students.read_ahv_sensitive';
 
     /**
-     * Scan ablegen (ersetzt einen bestehenden).
+     * Scan ablegen. Ein Scan zum selben Dokumentcode bleibt (null, Auflage 1942), einer von einem früheren Stand wird ersetzt.
      *
      * @param  list<string>  $jpegs  Seiten als JPEG
      *
      * @throws \InvalidArgumentException ungültige Seiten
      */
-    public function store(TransitionStudent $student, DocumentCode $code, array $jpegs, User $user): PaperScan
+    public function store(TransitionStudent $student, DocumentCode $code, array $jpegs, User $user): ?PaperScan
     {
         $pdf = ScanPdf::fromJpegs($jpegs);
 
-        return DB::transaction(function () use ($student, $code, $jpegs, $user, $pdf): PaperScan {
+        return DB::transaction(function () use ($student, $code, $jpegs, $user, $pdf): ?PaperScan {
             // gleichzeitiges Ablegen für dasselbe Kind nacheinander (sonst verletzt das zweite UNIQUE)
             TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
+            if (PaperScan::query()->where('transition_student_id', $student->id)->where('document_code_id', $code->id)->exists()) {
+                return null;
+            }
             $replaced = self::forget($student, $code->document, log: false) > 0;
             $scan = new PaperScan([
                 'transition_student_id' => $student->id,

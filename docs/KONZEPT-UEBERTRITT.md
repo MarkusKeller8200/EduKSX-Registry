@@ -114,6 +114,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U91 | Zuteilungswünsche und Prüfung beim Einteilen (#704, #705, ergänzt U41, U46) | Eigene Seite für die Wünsche der Eltern, getrennt von «Schulpflege und Rekurse». Vier Arten: Schulhaus, Mit Kind, Nicht mit Kind, Bei Lehrperson; beim Erfassen keine Begründung. Registry erkennt gegenseitige, widersprüchliche und doppelte Wünsche; «Nicht berücksichtigt» zählt nicht mehr mit. In der Klasseneinteilung zeigt jede Wahl vor dem Speichern, welche Wünsche sie erfüllt oder verletzt, auch Wünsche anderer Kinder. Wünsche bleiben Hinweise und sperren nichts. «Verfahren offen» und «Massgebender Entscheid» stehen getrennt davon. Damit «Bei Lehrperson» prüfbar ist, gibt es je Sek-Klasse freiwillig eine vorgesehene Klassenlehrperson; passt der Name nicht eindeutig, heisst der Stand «Nicht prüfbar» | BESCHLOSSEN 2026-12-27 (Projektverantwortliche:r, Chat); Feld Klassenlehrperson: Vorschlag, umgesetzt; Im Test |
 | U88 | Klassenlisten prüfen (#690, ergänzt #112) | Eigene Seite unter «Übertritt» nach dem Import, Adresse unverändert. Vier Prüfstatus je Schulgemeinde: nicht geprüft, Fehler, erneut prüfen, geprüft. Fehler sperren die Bestätigung und damit den Sammelversand der Schulgemeinde: Kinder ohne Klasse, Klasse ohne Lehrperson, fehlende oder ungültige Adresse. Hinweise sperren nicht: Domain nicht freigegeben, mögliche Doppelte, Elternadressen; dieselbe Ursache zählt einmal. Einzelne Einladungen unter «Klassen und Zugänge» bleiben möglich. Nach einer Änderung nennt die Seite, was sich seit der Bestätigung geändert hat. Auflagen 1890–1893 | Auftrag Projektverantwortliche:r 27.12.2026; Trennung in Fehler und Hinweise: Vorschlag, umgesetzt; Im Test |
 | U92 | «Schulpflege und Rekurse» als Verfahrensverlauf (#706, ändert U29 und U45) | Eigene Seite je Einschulung, getrennt von den Zuteilungswünschen. Je Kind ein Verlauf in fester Folge: Überweisung, Anhörung, Entscheid der Schulpflege, Eröffnung, Rekurseingang, Rekursentscheid; darunter die massgebende Abteilung aus `EffectivePlacement`. Der Stand wird berechnet und nicht gespeichert. Ein Rekurs ist freiwillig und nie ein offener Schritt, solange keiner eingegangen ist. «Dokumentieren» der Anhörung heisst: nur das Datum (`placement_decisions.hearing_held_on`), kein Inhalt, keine Begründung, keine Akten. Eine Anhörung ist keine Voraussetzung für den Entscheid; ohne Datum steht «Nicht erfasst». Die Anzahl offener Verfahren steht im Menü. Auflagen 1930–1936 | Auftrag 2026-12-27 (Projektverantwortliche:r); nur Datum der Anhörung: Vorschlag, umgesetzt; Im Test |
+| U93 | Dokumenteneingang (#707, ergänzt D3 und #231) | «Papier zuordnen» und «Scan einlesen» sind Register einer Seite `/verwaltung/zuteilung/dokumenteneingang`; ein geladener Stapel bleibt beim Wechsel erhalten. Fünf Status in beiden Registern: Erkannt, Nur Papier, Code unbekannt, Bereits vorhanden, Ungültig, dazu «Verarbeitet». Stapelbetrieb: zuerst alle erkannten Blätter verarbeiten, danach nur die Ausnahmen klären. Eine beschädigte Seite oder Datei hält den Stapel nicht auf. Gleicher Code auf mehreren Seiten: Die Person wählt die gültige. Kamera auf Knopfdruck. «Klassisch»: nummerierte Abschnitte und Tabelle, gleiche Funktionen. Auflagen 1940–1949 | BESCHLOSSEN 2026-12-27 (zwei Entwürfe Projektverantwortliche:r); Umgang mit leeren und doppelten Seiten: Vorschlag, umgesetzt; Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -581,6 +582,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-27: U87 Leitfaden der Klassenlehrperson als Nachschlagewerk (#685); Datenschutz-Auflagen 1880–1881.
 - 2026-12-27: U84 «Elterninfo» in drei Registern (#682); Datenschutz-Auflagen 1860–1863.
 - 2026-12-27: U91 Zuteilungswünsche und Prüfung beim Einteilen (#704, #705); Datenschutz-Auflagen 1920–1926, 523 ergänzt.
+- 2026-12-27: U93 Dokumenteneingang (#707); Datenschutz-Auflagen 615 (geändert), 1940–1949.
 
 ## Datenschutz-Erweiterung
 
@@ -855,7 +857,7 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   (ZU PRÜFEN mit ui-designer, Lesbarkeit mit dem Scanner der Verwaltung). Der Test `PaperCodeTest` prüft, dass Code
   und QR (mit 3 mm Ruhezone) keine Felder und Unterschriftsfelder überdecken. Die leere Vorlage trägt keinen Code.
   Auch die PDFs für Deepsign tragen den Code (gleicher Stand, gleicher Code).
-- **Papier zuordnen** (`PaperCodeController`, `/verwaltung/zuteilung/papier`, Menü «Zuteilung», nur mit
+- **Papier zuordnen** (`PaperCodeController`, seit #707 Register «Papier zuordnen» im Dokumenteneingang, nur mit
   `transition_rounds.read` und `signature_requests.write`): Eingabe tolerant, Rate-Limit `paper-code` (20/min,
   200/Tag je Konto), unbekannt und Tippfehler mit derselben Meldung, älterer Stand mit eigenem Hinweis (Auflage 615).
   Der Code geht nur per POST; das Ergebnis steht als ID der Code-Zeile in der Sitzung, bestätigt wird der zuletzt
@@ -872,7 +874,7 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   `kind` ist bei der Rückseite `special_needs`, sonst die Dokumentart des Codes (`formular`, `ze1`, `ze2`), dazu
   `via: code`. Auflagen 619–622.
 - **Scan einlesen** (#231, Paket P, **ENTSCHIEDEN** Markus 11.12.2026: «verschlüsselt speichern mit Löschfrist»;
-  Auflagen 770–779): Seite `/verwaltung/zuteilung/scan` (`PaperScanController`, Menü «Zuteilung», gleiche Rechte wie
+  Auflagen 770–779): seit #707 Register im Dokumenteneingang (`PaperScanController`, gleiche Rechte wie
   «Papier zuordnen»). Der Browser rendert den Stapel (pdf.js) und liest je Seite den QR-Code (jsQR), beides gebündelt,
   kein externer Dienst. An den Server gehen erst nur Seitennummer und Code; der Server gruppiert gleiche Codes
   (mehrseitige Dokumente), prüft sie wie «Papier zuordnen» (`App\Signature\PaperCodeState`) und hält das Ergebnis als

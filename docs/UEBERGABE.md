@@ -39,6 +39,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Buchung prüft nicht, ob ein Fenster seit der Anzeige verschoben wurde (#688, `triage`) | Offen |
 | Keine automatischen Tests für die Rechenlogik im Browser (#689, `triage`) | Offen |
 | Gespräche planen (#684, U86, AD76, Auflagen 1870–1872, 1874–1878, eine Migration). Von der Klassenlehrperson belegte Fenster tragen `by_teacher`; ob Eltern gebucht haben, sagt nur `ConversationAppointment::bookedOnline()`. Neue Funktionen im gemeinsamen `appointment-form.tsx` ergänzen, dann gelten sie in beiden Stilen | Im Test |
+| Dokumenteneingang mit Registern «Papier zuordnen» und «Scan einlesen» (#707, U93, Auflagen 1940–1949). Stapel und Papier leben in `use-scan-stack.ts` und `use-paper-code.ts`, die Status in `IntakeState`. Kamera nur auf `?kamera=1` (`CameraPermission`). Noch zu prüfen: echter Handscanner und Kamera auf iPad und Smartphone; Einscannen durch das Sekretariat mit rund 100 Blättern | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

@@ -204,7 +204,7 @@ const STEPS: Step[] = [
             'Rückfragen bearbeiten',
             'Definitive Schülerzahlen ermitteln',
         ],
-        registry: 'Übersicht Zuteilung, Papier zuordnen, Scan einlesen',
+        registry: 'Übersicht Zuteilung, Dokumenteneingang',
     },
     {
         id: 'import',

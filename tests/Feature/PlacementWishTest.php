@@ -44,7 +44,7 @@ final class PlacementWishTest extends TestCase
 
     private function pageUrl(): string
     {
-        return '/verwaltung/einschulungen/'.$this->round->id.'/rekurse-wuensche';
+        return '/verwaltung/einschulungen/'.$this->round->id.'/zuteilungswuensche';
     }
 
     private function wish(array $values = []): PlacementWish
@@ -121,33 +121,33 @@ final class PlacementWishTest extends TestCase
         $this->signIn('secretariat');
         $before = DB::table('security_events')->where('action', ReadLog::ACTION)->count();
         $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('verwaltung/runden/rekurse-wuensche')
-            ->where('board_cases', null)
+            ->component('verwaltung/runden/zuteilungswuensche')
+            ->missing('board_cases')
             ->has('wishes', 1)
             // bisheriger Freitext nur mit read_sensitive (Auflage 642)
             ->where('wishes.0.detail', null)
             ->where('wishes.0.editable', false)
             ->where('wishes.0.outcome', 'considered')
             ->where('wishes.0.outcome_reason', null)
-            ->where('open_count', 0));
+            ->where('navCounts.zuteilung-wuensche', 0));
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('wishes', 1)->where('wishes.0.outcome_reason', null)->where('board', null));
         // Partial Reload verrät nichts mehr
-        $this->get($this->pageUrl(), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'verwaltung/runden/rekurse-wuensche', 'X-Inertia-Partial-Data' => 'board_cases,wishes'])
-            ->assertJsonPath('props.board_cases', null)
+        $this->get($this->pageUrl(), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'verwaltung/runden/zuteilungswuensche', 'X-Inertia-Partial-Data' => 'wishes'])
             ->assertJsonPath('props.wishes.0.outcome_reason', null);
         $this->assertSame($before, DB::table('security_events')->where('action', ReadLog::ACTION)->count());
 
         $this->signIn('school_head');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('board_cases', 1)
-            ->where('board_cases.0.id', $this->student->id)
-            ->where('board_cases.0.status', 'board_decided')
-            ->where('board_cases.0.status_label', 'Von der Schulpflege entschieden')
-            ->where('board_cases.0.placement', 'Abteilung C – Entscheid der Schulpflege')
             ->where('wishes.0.detail', self::WISH)
             ->where('wishes.0.editable', true)
             ->where('wishes.0.outcome_reason', self::REASON));
+        // Fälle der Schulpflege auf der eigenen Seite, mit Leseprotokoll (#706)
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/schulpflege')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('cases', 1)
+            ->where('cases.0.id', $this->student->id)
+            ->where('cases.0.status', 'board_decided')
+            ->where('cases.0.placement', 'Abteilung C – Entscheid der Schulpflege'));
         $event = DB::table('security_events')->where('action', ReadLog::ACTION)->orderByDesc('occurred_at')->first();
         $this->assertNotNull($event);
         $this->assertStringContainsString('"context":"list"', (string) $event->details);
@@ -325,7 +325,7 @@ final class PlacementWishTest extends TestCase
         PlacementWish::factory()->create(['transition_student_id' => $this->foreignStudent->id]);
         $this->signIn('admin');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('wishes', 3)->where('open_count', 2)
+            ->has('wishes', 3)->where('navCounts.zuteilung-wuensche', 2)
             ->where('kinds', fn ($kinds): bool => collect($kinds)->pluck('value')->all() === ['school_house', 'with_student', 'not_with_student', 'with_teacher']));
     }
 }

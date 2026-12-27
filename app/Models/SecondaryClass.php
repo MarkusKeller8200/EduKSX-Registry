@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $name_key
  * @property string|null $division A, B oder C
+ * @property string|null $teacher_name vorgesehene Klassenlehrperson (#705), verschlüsselt
  * @property int $sort_order
  * @property string|null $platform_id
  * @property int $lock_version
@@ -41,8 +42,10 @@ class SecondaryClass extends Model
 
     public const MAX_NAME = 40;
 
+    public const MAX_TEACHER_NAME = 100;
+
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'secondary_school_house_id', 'name', 'division', 'sort_order'];
+    protected $fillable = ['transition_round_id', 'secondary_school_house_id', 'name', 'division', 'teacher_name', 'sort_order'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['sort_order' => 0, 'lock_version' => 0];
@@ -59,6 +62,7 @@ class SecondaryClass extends Model
     protected function casts(): array
     {
         return [
+            'teacher_name' => 'encrypted',
             'sort_order' => 'integer',
             'lock_version' => 'integer',
         ];

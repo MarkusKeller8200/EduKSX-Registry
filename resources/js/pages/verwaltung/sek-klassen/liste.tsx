@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 
@@ -49,6 +50,9 @@ export default function ClassList({ round, class: sekClass, students }: Props) {
                     badges={
                         <>
                             <Badge variant="outline">{round.name}</Badge>
+                            <Badge variant="outline">
+                                <HouseLabel name={sekClass.house} />
+                            </Badge>
                             <Badge variant="outline">
                                 {kinder(students.length)}
                             </Badge>

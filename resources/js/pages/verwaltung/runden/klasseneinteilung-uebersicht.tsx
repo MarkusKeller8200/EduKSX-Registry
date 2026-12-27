@@ -14,6 +14,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { PageBand } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
@@ -177,7 +178,7 @@ export default function ClassAssignmentOverview({
                         id={`overview-${house.id}`}
                         className="text-lg font-semibold"
                     >
-                        {house.name}{' '}
+                        <HouseLabel name={house.name} />{' '}
                         {house.archived ? (
                             <Badge variant="outline">archiviert</Badge>
                         ) : null}

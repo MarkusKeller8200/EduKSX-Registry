@@ -9,9 +9,10 @@ import {
     NativeSelect,
     Textarea,
 } from '@eduksx/ui';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { HouseLabel } from '@/components/house-label';
 import { SaveButton } from '@/components/save-button';
 
 export type Option = { value: string; label: string };
@@ -50,6 +51,15 @@ export function wishDetail(wish: Pick<Wish, 'detail'>): string {
     return wish.detail ?? 'Bisheriger Freitext (nur mit «Zuteilung lesen»)';
 }
 
+/** Inhalt eines Wunsches; ein Schulhaus steht mit seiner Farbe (#709). */
+export function WishDetail({ wish }: { wish: Pick<Wish, 'kind' | 'detail'> }) {
+    return wish.kind === 'school_house' && wish.detail !== null ? (
+        <HouseLabel name={wish.detail} />
+    ) : (
+        <>{wishDetail(wish)}</>
+    );
+}
+
 /** Höchstlänge des Grundes (Auflage 265) */
 const MAX_LENGTH = 500;
 
@@ -75,6 +85,7 @@ export function WishChoiceFields({
     kinds,
     houses,
     students,
+    teachers = [],
     idPrefix,
 }: {
     data: WishChoice;
@@ -83,6 +94,8 @@ export function WishChoiceFields({
     kinds: Option[];
     houses: Option[];
     students: Option[];
+    /** bekannte Klassenlehrpersonen als Vorschlag beim Tippen */
+    teachers?: string[];
     idPrefix: string;
 }) {
     return (
@@ -96,30 +109,12 @@ export function WishChoiceFields({
                 onChange={(v) => setData('kind', v)}
             />
             {data.kind === 'school_house' ? (
-                <Field
-                    label="Schulhaus"
-                    required
+                <WishHouseField
+                    value={data.secondary_school_house_id}
+                    houses={houses}
                     error={errors.secondary_school_house_id}
-                    hint={
-                        houses.length === 0
-                            ? 'Noch keine Schulhäuser der Sekundarschule erfasst.'
-                            : undefined
-                    }
-                >
-                    <NativeSelect
-                        placeholder="Bitte wählen"
-                        value={data.secondary_school_house_id}
-                        onChange={(e) =>
-                            setData('secondary_school_house_id', e.target.value)
-                        }
-                    >
-                        {houses.map((h) => (
-                            <option key={h.value} value={h.value}>
-                                {h.label}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Field>
+                    onChange={(v) => setData('secondary_school_house_id', v)}
+                />
             ) : null}
             {data.kind === 'with_student' ||
             data.kind === 'not_with_student' ? (
@@ -148,27 +143,93 @@ export function WishChoiceFields({
                 </Field>
             ) : null}
             {data.kind === 'with_teacher' ? (
-                <Field
-                    label="Name der Lehrperson der Sekundarschule"
-                    hint={`Höchstens ${MAX_TEACHER_NAME} Zeichen.`}
-                    required
+                <WishTeacherField
+                    value={data.teacher_name}
+                    teachers={teachers}
                     error={errors.teacher_name}
-                >
-                    <Input
-                        maxLength={MAX_TEACHER_NAME}
-                        autoComplete="off"
-                        value={data.teacher_name}
-                        onChange={(e) =>
-                            setData('teacher_name', e.target.value)
-                        }
-                    />
-                </Field>
+                    onChange={(v) => setData('teacher_name', v)}
+                />
             ) : null}
         </>
     );
 }
 
-function ConflictAlert({
+export function WishHouseField({
+    value,
+    houses,
+    error,
+    onChange,
+}: {
+    value: string;
+    houses: Option[];
+    error?: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <Field
+            label="Schulhaus"
+            required
+            error={error}
+            hint={
+                houses.length === 0
+                    ? 'Noch keine Schulhäuser der Sekundarschule erfasst.'
+                    : undefined
+            }
+        >
+            <NativeSelect
+                placeholder="Bitte wählen"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+            >
+                {houses.map((h) => (
+                    <option key={h.value} value={h.value}>
+                        {h.label}
+                    </option>
+                ))}
+            </NativeSelect>
+        </Field>
+    );
+}
+
+export function WishTeacherField({
+    value,
+    teachers,
+    error,
+    onChange,
+}: {
+    value: string;
+    teachers: string[];
+    error?: string;
+    onChange: (value: string) => void;
+}) {
+    const listId = useId();
+
+    return (
+        <Field
+            label="Name der Lehrperson der Sekundarschule"
+            hint={`Höchstens ${MAX_TEACHER_NAME} Zeichen.`}
+            required
+            error={error}
+        >
+            <Input
+                maxLength={MAX_TEACHER_NAME}
+                autoComplete="off"
+                list={teachers.length > 0 ? listId : undefined}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+            />
+            {teachers.length > 0 ? (
+                <datalist id={listId}>
+                    {teachers.map((name) => (
+                        <option key={name} value={name} />
+                    ))}
+                </datalist>
+            ) : null}
+        </Field>
+    );
+}
+
+export function ConflictAlert({
     errors,
 }: {
     errors: Record<string, string | undefined>;
@@ -191,6 +252,7 @@ export function WishDialog({
     kinds,
     houses,
     students,
+    teachers,
     hint,
     onClose,
     onMissingTarget,
@@ -205,6 +267,7 @@ export function WishDialog({
     houses: Option[];
     /** Kinder der Einschulung zur Auswahl (ohne das Kind selbst) */
     students: Option[];
+    teachers?: string[];
     hint: string;
     onClose: () => void;
     /** Speichern ohne gewähltes Kind (url null): Hinweis am Feld zeigen */
@@ -274,6 +337,7 @@ export function WishDialog({
                     kinds={kinds}
                     houses={houses}
                     students={students}
+                    teachers={teachers}
                     idPrefix="wish"
                 />
                 <Field label="Eingegangen am" error={form.errors.received_on}>
@@ -338,39 +402,63 @@ export function WishOutcomeDialog({
         >
             <div className="flex flex-col gap-4">
                 <ConflictAlert errors={errors} />
-                <ChoiceGroup
-                    legend="Ergebnis"
-                    name="wish-outcome"
-                    value={form.data.outcome}
-                    options={outcomes}
-                    error={form.errors.outcome}
-                    onChange={(v) =>
+                <WishOutcomeFields
+                    outcome={form.data.outcome}
+                    reason={form.data.outcome_reason}
+                    outcomes={outcomes}
+                    errors={errors}
+                    onChange={(outcome, outcome_reason) =>
                         form.setData((data) => ({
                             ...data,
-                            outcome: v,
-                            outcome_reason:
-                                v === 'open' ? '' : data.outcome_reason,
+                            outcome,
+                            outcome_reason,
                         }))
                     }
                 />
-                {form.data.outcome !== 'open' ? (
-                    <Field
-                        label="Grund"
-                        hint={`Kurz, ohne Gesundheitsangaben. Höchstens ${MAX_LENGTH} Zeichen.`}
-                        error={form.errors.outcome_reason}
-                    >
-                        <Textarea
-                            maxLength={MAX_LENGTH}
-                            rows={3}
-                            value={form.data.outcome_reason}
-                            onChange={(e) =>
-                                form.setData('outcome_reason', e.target.value)
-                            }
-                        />
-                    </Field>
-                ) : null}
             </div>
         </Dialog>
+    );
+}
+
+/** Ergebnis und Grund; «Offen» leert den Grund. */
+export function WishOutcomeFields({
+    outcome,
+    reason,
+    outcomes,
+    errors,
+    onChange,
+}: {
+    outcome: string;
+    reason: string;
+    outcomes: Option[];
+    errors: Record<string, string | undefined>;
+    onChange: (outcome: string, reason: string) => void;
+}) {
+    return (
+        <>
+            <ChoiceGroup
+                legend="Ergebnis"
+                name="wish-outcome"
+                value={outcome}
+                options={outcomes}
+                error={errors.outcome}
+                onChange={(v) => onChange(v, v === 'open' ? '' : reason)}
+            />
+            {outcome !== 'open' ? (
+                <Field
+                    label="Grund"
+                    hint={`Kurz, ohne Gesundheitsangaben. Höchstens ${MAX_LENGTH} Zeichen.`}
+                    error={errors.outcome_reason}
+                >
+                    <Textarea
+                        maxLength={MAX_LENGTH}
+                        rows={3}
+                        value={reason}
+                        onChange={(e) => onChange(outcome, e.target.value)}
+                    />
+                </Field>
+            ) : null}
+        </>
     );
 }
 
@@ -474,7 +562,7 @@ export function WishesSection({
                                 <dd>{w.kind_label}</dd>
                                 <dt className="font-medium">Wunsch</dt>
                                 <dd className="whitespace-pre-wrap">
-                                    {wishDetail(w)}
+                                    <WishDetail wish={w} />
                                 </dd>
                                 <dt className="font-medium">Erfasst von</dt>
                                 <dd>{w.source_label}</dd>

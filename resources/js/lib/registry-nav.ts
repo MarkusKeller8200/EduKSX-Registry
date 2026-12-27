@@ -84,11 +84,18 @@ type Can = Record<string, boolean> | undefined;
 /** Ruhende Bereiche (App\Support\Features): fehlt die Angabe, gilt der Bereich als aus. */
 type Features = Record<string, boolean> | null | undefined;
 
+/** Schulhäuser der Sek: Regeln braucht es erst ab zwei aktiven (#709). */
+type Houses = { active: boolean }[] | undefined;
+
 const has = (can: Can, ...rechte: string[]): boolean =>
     rechte.every((recht) => can?.[recht] === true);
 
 /** Seitenleiste der Verwaltung Sek und der Administration: ein Modul, ein Menü. */
-export function sekNav(can: Can, features?: Features): NavGroup[] {
+export function sekNav(
+    can: Can,
+    features?: Features,
+    houses?: Houses,
+): NavGroup[] {
     // Klasseneinteilung ruht in der Januar-Fassung (#344): Schulhäuser, Klassen und Regel bleiben
     const classAssignment = features?.class_assignment === true;
     const groups: NavGroup[] = [];
@@ -315,18 +322,19 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/einschulung/sek-klassen',
                 icon: icon(School),
             },
-            // Regel Primarschulhaus → Sek-Schulhaus (#223), optional
-            has(
-                can,
-                'transition_rounds.read',
-                'class_assignments.write',
-                'placement_decisions.read_sensitive',
-            ) && {
-                id: 'schulhaus-regeln',
-                label: 'Regel Schulhäuser',
-                href: '/verwaltung/einschulung/schulhaus-regeln',
-                icon: icon(ArrowRightLeft),
-            },
+            // Schulhausregeln (#223, #709), optional; ab zwei aktiven Schulhäusern
+            (houses ?? []).filter((h) => h.active).length > 1 &&
+                has(
+                    can,
+                    'transition_rounds.read',
+                    'class_assignments.write',
+                    'placement_decisions.read_sensitive',
+                ) && {
+                    id: 'schulhaus-regeln',
+                    label: 'Schulhausregeln',
+                    href: '/verwaltung/einschulung/schulhaus-regeln',
+                    icon: icon(ArrowRightLeft),
+                },
             classAssignment &&
                 has(
                     can,
@@ -697,7 +705,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
         new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
     ],
     'zuteilung-schulpflege': [new RegExp(`${ROUND_PAGE}schulpflege(/|$)`)],
-    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
+    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}zuteilungswuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
     'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
     // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt

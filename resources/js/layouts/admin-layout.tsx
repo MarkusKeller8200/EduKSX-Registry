@@ -11,11 +11,11 @@ import type { SharedProps } from '@/types/shared';
  * optimiert (AD19).
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-    const { auth, features } = usePage<SharedProps>().props;
+    const { auth, features, secondaryHouses } = usePage<SharedProps>().props;
 
     return (
         <SidebarShell
-            groups={sekNav(auth?.can, features)}
+            groups={sekNav(auth?.can, features, secondaryHouses)}
             homeHref="/verwaltung/einschulungen"
             storageKey="registry"
         >

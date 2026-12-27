@@ -13,11 +13,14 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\PlacementWishes;
+use App\Transition\Process\ProceedingMark;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WishRelations;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +42,8 @@ use Inertia\Response;
  * - Zuteilungswünsche als Hinweis je Kind (#204, Z9, U46), ohne Automatik: Art, Auswahl (Schulhaus, Kind, Lehrperson)
  *   und Ergebnis für alle mit Zugang zur Einteilungsseite; «nicht mit Kind» nur zusätzlich mit
  *   placement_decisions.read_sensitive (Auflage 642). Bisheriger Freitext nie hier, nur auf der Seite des Kindes
- *   (Auflage 523).
+ *   (Auflage 523). Ob ein Wunsch erfüllt ist, prüft die Seite schon beim Wählen (resources/js/lib/wish-check.ts, #705).
+ * - Verfahren der Schulpflege als eigenes Kennzeichen, getrennt von den Wünschen (ProceedingMark, #705).
  */
 class ClassAssignmentController extends Controller
 {
@@ -51,7 +55,7 @@ class ClassAssignmentController extends Controller
         $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
         $students = ClassAssignmentOverview::students($round, [
             'transitionClass.school', 'municipality',
-            'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass']),
+            'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass', 'student']),
         ]);
         $counts = ClassAssignmentOverview::counts($round, $students);
         $houses = ClassAssignmentOverview::houses($round);
@@ -62,15 +66,23 @@ class ClassAssignmentController extends Controller
             }
         }
 
-        // Vorschlag aus der Regel Primarschulhaus → Sek-Schulhaus (#223): nur für Kinder ohne Einteilung, nie gespeichert
-        $rules = SecondaryHouseRules::activeMap($round);
+        // Vorschlag aus der Schulhausregel bzw. der einzige Standort (#223, #709): nur für Kinder ohne Einteilung, nie gespeichert
+        $suggest = SecondaryHouseRules::suggester($round);
 
+        $teachers = ClassTeachers::of($round);
+        $proceedings = ProceedingMark::for($round);
+        $relations = WishRelations::of($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes));
+
+        $waiting = 0;
         $rows = [];
         foreach ($students as $student) {
+            $proceeding = $proceedings->of($student);
             $placement = EffectivePlacement::of($student);
             if ($placement === null) {
                 // ohne massgebende Zuteilung nur als Zahl «Zuteilung noch offen» (F4), es sei denn schon eingeteilt
                 if ($student->classAssignment === null) {
+                    $waiting += $proceeding['open'] !== null ? 1 : 0;
+
                     continue;
                 }
             }
@@ -86,7 +98,7 @@ class ClassAssignmentController extends Controller
                 'house_id' => $assignment?->secondary_school_house_id,
                 'class_id' => $assignment?->secondary_class_id,
                 'suggested_house_id' => $assignment === null && $placement !== null
-                    ? ($rules[(string) $student->transitionClass?->sending_school_id] ?? null) : null,
+                    ? $suggest($student->transitionClass?->sending_school_id) : null,
                 'lock_version' => $assignment?->lock_version,
                 // Abteilung geändert seit Einteilung (K2.9)
                 'division_changed' => $assignment !== null && $assignment->division_at_assignment !== null
@@ -94,11 +106,17 @@ class ClassAssignmentController extends Controller
                 'division_mismatch' => $class?->division !== null && $placement !== null && $class->division !== $placement->division->value,
                 'changed_after_completion' => $assignment?->changed_after_completion_at !== null,
                 'eligible' => $placement !== null,
+                'proceeding' => $proceeding,
                 'wishes' => array_values($student->placementWishes->map(fn (PlacementWish $w): array => [
+                    'id' => $w->id,
                     'kind' => $w->kind,
                     'kind_label' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
                     // Auswahl als Hinweis; bisheriger Freitext nicht (Auflage 523)
                     'detail' => $w->content !== null ? null : PlacementWishes::detail($w),
+                    'secondary_school_house_id' => $w->secondary_school_house_id,
+                    'target_student_id' => $w->target_student_id,
+                    'teacher_classes' => $w->kind === WishKind::WithTeacher->value ? $teachers->classesFor($w->teacher_name) : [],
+                    'relations' => $relations[$w->id] ?? [],
                     'outcome' => $w->outcome,
                     'outcome_label' => WishOutcome::tryFrom($w->outcome)?->label() ?? $w->outcome,
                 ])->all()),
@@ -114,6 +132,8 @@ class ClassAssignmentController extends Controller
             'round' => $this->roundProps($round),
             'students' => $rows,
             'counts' => $counts,
+            // offene Verfahren von Kindern ohne massgebende Zuteilung: nur als Zahl (F4)
+            'waiting_proceedings' => $waiting,
             // Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat (Auflage 1233)
             'not_placed' => ClassAssignmentOverview::notPlaced($round),
             'houses' => $this->houseOptions($houses),
@@ -127,7 +147,7 @@ class ClassAssignmentController extends Controller
      * Filter der Einteilungsseite aus der Adresse (Neuladen, Zurück, Speichern mit back()). Nur Werte zur Auswahl,
      * keine Personendaten; die Seite filtert selbst.
      *
-     * @return array{division: string, house: string, class: string, state: string, school: string, open_wishes: bool}
+     * @return array{division: string, house: string, class: string, state: string, school: string, open_wishes: bool, missed_wishes: bool, proceedings: bool}
      */
     private function filters(Request $request): array
     {
@@ -144,6 +164,8 @@ class ClassAssignmentController extends Controller
             'state' => $text('state'),
             'school' => $text('school'),
             'open_wishes' => $request->query('open_wishes') === '1',
+            'missed_wishes' => $request->query('missed_wishes') === '1',
+            'proceedings' => $request->query('proceedings') === '1',
         ];
     }
 

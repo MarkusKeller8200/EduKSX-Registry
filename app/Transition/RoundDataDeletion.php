@@ -9,6 +9,7 @@ use App\Retention\Holds;
 use App\Statistics\StatisticsArchive;
 use App\Support\Features;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use Carbon\CarbonImmutable;
@@ -51,7 +52,8 @@ final class RoundDataDeletion
 
     /**
      * Kaskade wie beim Löschvorschlag nach der Übernahme: Formular, Eltern, Rückseite, Entscheide, Unterschriften mit
-     * signierten Dokumenten. Dazu die Hinweise je Termin und die Personenangaben der Planung (#571) der Einschulung.
+     * signierten Dokumenten. Dazu die Hinweise je Termin und die Personenangaben der Planung (#571) und die
+     * vorgesehenen Klassenlehrpersonen (Auflage 1923) der Einschulung.
      *
      * @return array{deleted: int, appeal: int, remote: int, failed: int}
      */
@@ -95,6 +97,7 @@ final class RoundDataDeletion
             // Hinweise je Termin (Auflage 1570) sind Arbeitsdaten: sofort leeren, auch wenn Kinder zurückgestellt bleiben
             RoundSchedule::clearNotes($round);
             PlanningChecklist::clearPersons($round);
+            ClassTeachers::clear($round);
         } finally {
             // nur Zahlen, keine Namen; auch bei einem Abbruch
             SecurityLog::record('transition_students.round_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);

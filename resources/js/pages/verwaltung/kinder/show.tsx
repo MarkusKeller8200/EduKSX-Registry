@@ -24,6 +24,7 @@ import {
     SigneeList,
 } from '@/components/signature-status';
 import { PageBand, PageSection } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import {
     REVIEW_SCOPE,
     REVIEW_STATUS,
@@ -1154,9 +1155,18 @@ function StudentPage(props: Props) {
                     columns={1}
                 >
                     <p>
-                        {props.class_assignment.house
-                            ? `${props.class_assignment.house}, ${props.class_assignment.class ? `Klasse ${props.class_assignment.class}` : 'Klasse noch offen'}`
-                            : 'Noch nicht eingeteilt.'}
+                        {props.class_assignment.house ? (
+                            <>
+                                <HouseLabel
+                                    name={props.class_assignment.house}
+                                />
+                                {props.class_assignment.class
+                                    ? `, Klasse ${props.class_assignment.class}`
+                                    : ', Klasse noch offen'}
+                            </>
+                        ) : (
+                            'Noch nicht eingeteilt.'
+                        )}
                     </p>
                     {props.class_assignment.division_changed ? (
                         <Alert variant="warning">

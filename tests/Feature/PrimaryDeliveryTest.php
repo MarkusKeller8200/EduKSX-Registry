@@ -230,6 +230,7 @@ final class PrimaryDeliveryTest extends TestCase
         $this->assertNotNull($this->delivery->completed_at);
         $this->assertSame($this->office->id, $this->delivery->completed_by_id);
         $this->get('/primar')->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('secondaryHouses')
             ->where('deliveries.0.completed_on', today()->toDateString())
             ->where('deliveries.0.bista_incomplete', 0));
     }

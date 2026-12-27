@@ -60,7 +60,7 @@ final class AppealsAndRequests extends BaseStep
     public function link(RoundSnapshot $snapshot): ?array
     {
         return $snapshot->can('placement_wishes.write')
-            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/rekurse-wuensche', 'label' => 'Rekurse und Wünsche']
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/zuteilungswuensche', 'label' => 'Zuteilungswünsche']
             : null;
     }
 
@@ -95,6 +95,6 @@ final class AppealsAndRequests extends BaseStep
 
     public function note(RoundSnapshot $snapshot): string
     {
-        return 'Schulpflege und Rekurs erfassen Sie beim Kind, Wünsche beim Kind oder in der Übersicht.';
+        return 'Schulpflege und Rekurse sowie Zuteilungswünsche haben je eine Seite unter «Zuteilung»; erfassen lässt sich beides auch beim Kind.';
     }
 }

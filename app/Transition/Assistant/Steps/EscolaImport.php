@@ -27,7 +27,7 @@ final class EscolaImport extends BaseStep
 
     public function label(): string
     {
-        return 'Import in Escola inkl. Formulare';
+        return 'Escola-Import mit Formularen';
     }
 
     public function office(): string

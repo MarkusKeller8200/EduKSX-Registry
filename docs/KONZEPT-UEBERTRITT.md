@@ -500,7 +500,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
   «Schulhaus Sek» und «Klasse Sek» (Auflage 533); die Übernahme in die Schullaufbahn legt je eingeteiltem Kind eine
   Klassenzuteilung ab Beginn des Schuljahres an und zählt «übernommen ohne Klasse» (Auflage 534).
 - **Abweichungen zum Plan:** Nach dem Abschlussvermerk gibt es kein Wiedereröffnen (Umteilungen bleiben erlaubt und
-  werden markiert). Schritt 11 zeigt schon vor der ersten Einteilung «läuft». Das Wunsch-Merkmal steht als Text in der
+  werden markiert). Schritt 11 zeigt schon vor der ersten Einteilung «in Bearbeitung». Das Wunsch-Merkmal steht als Text in der
   Tabelle; Wunschtext und Ergebnis nur auf der Seite des Kindes. Der Verweis von `career_class_assignments` auf das
   Schulhaus ist ein einfacher Fremdschlüssel mit SET NULL (zusammengesetzt würde auch `organization_id` geleert).
   Die beiden Klassen-Fremdschlüssel der Einteilung sind unter PostgreSQL `DEFERRABLE INITIALLY DEFERRED`, damit die
@@ -579,14 +579,14 @@ Freigabe Paket P1 durch Markus am 2026-12-08; Plan P1 mit Entscheiden der Teamle
 - **Ablauf (#110, E1, E2):** `GET /verwaltung/einschulungen/{round}/ablauf` (`transition_rounds.read`). Zwölf Schritte
   als einzelne Klassen in `app/Transition/Assistant/Steps/` (Interface `AssistantStep`, Basis `BaseStep`), gefunden per
   Verzeichnis-Scan (`StepRegistry`; Schlüssel und Reihenfolge 10–120 eindeutig). Spätere Pakete legen nur Dateien an
-  bzw. ersetzen sie (z. B. Schritt 2 mit #111). Stand nur berechnet: offen, läuft, erledigt, folgt; Zusatz «überfällig»
+  bzw. ersetzen sie (z. B. Schritt 2 mit #111). Stand nur berechnet: offen, in Bearbeitung, abgeschlossen, folgt (bis #664 «läuft», «erledigt»); Zusatz «nähert sich» (14 Tage) und «überfällig»
   bei Frist vorbei und nicht erledigt (nie bei «folgt»). Zahlen aus `RoundSnapshot` (feste Zahl gruppierter Abfragen,
   `remember()`), keine Kindernamen (E8), «nicht eintretend» zählt nicht (E9). Schritt 9 (P3, #114): Stand aus ZE2-Fällen
   (ZE1 «nicht einverstanden») und mitgeteilten Planungen, Zahlen, Frist und Link nur mit `placement_decisions.read_sensitive`,
   sonst neutral «offen» (Auflagen 242, 261). Schritt 10 (P3, #115): Stand aus den Wünschen (Ergebnis gesetzt), Zahl der
   Wünsche mit `placement_wishes.write`, Schulpflege und Rekurs nur mit `placement_decisions.read_sensitive` (Auflagen 242, 266). Links nur mit dem Recht der Zielseite. Die Einschulung zeigt «Ablauf» als erste Schaltfläche und
   «Nächster Schritt: …». Fristen: Schritt 6 Gespräch voraussichtliche Zuteilung, 7 Frist ZE1, 9 Frist ZE2, 10 Frist
-  Einteilungsgesuche. Schritt 11 (#31): «Schulhaus- und Klasseneinteilung», «läuft» mit «n von m Kindern eingeteilt» (mit
+  Einteilungsgesuche. Schritt 11 (#31): «Schulhäuser und Klassen einteilen», «in Bearbeitung» mit «n von m Kindern eingeteilt» (mit
   `placement_decisions.read_sensitive` bezogen auf die einteilbaren Kinder und mit «noch ohne Klasse», sonst bezogen
   auf alle eintretenden Kinder, ohne «Zuteilung offen», Auflage 527), «erledigt» ab dem Abschlussvermerk; Link nur mit
   `class_assignments.write` und `read_sensitive`.

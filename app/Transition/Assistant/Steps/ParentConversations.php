@@ -22,7 +22,7 @@ final class ParentConversations extends BaseStep
 
     public function label(): string
     {
-        return 'Übertrittsgespräche mit den Eltern';
+        return 'Übertrittsgespräche führen';
     }
 
     public function office(): string

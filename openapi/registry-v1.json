@@ -5995,7 +5995,7 @@
                     },
                     "label": {
                         "type": "string",
-                        "example": "Klassen und Klassenlehrpersonen prüfen"
+                        "example": "Klassen und Lehrpersonen prüfen"
                     },
                     "office": {
                         "type": "string",
@@ -6013,7 +6013,7 @@
                     },
                     "state_label": {
                         "type": "string",
-                        "example": "läuft"
+                        "example": "In Bearbeitung"
                     },
                     "overdue": {
                         "type": "boolean",

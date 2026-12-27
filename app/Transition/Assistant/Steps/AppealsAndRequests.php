@@ -27,7 +27,7 @@ final class AppealsAndRequests extends BaseStep
 
     public function label(): string
     {
-        return 'Rekurse und Ein-/Umteilungswünsche auswerten';
+        return 'Rekurse und Wünsche prüfen';
     }
 
     public function office(): string

@@ -19,6 +19,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
+  Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
+  die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder
+  Schritt auswählen; Farbe, Symbol und Text zeigen den Stand, neu auch «Frist nähert sich» ab 14 Tagen vorher, und die Fristen stehen daneben
+  nach Datum. Das Schuljahr ist auf allen drei Seiten wählbar. Archivierte Schulgemeinden zählen nur, wenn sie in dieser Einschulung Kinder haben. Die Schritte haben kürzere Namen. Fehlen nur noch 1 bis 4 Kinder oder liesse sich eine kleine Schulgemeinde eingrenzen, steht
+  bei «Formular abgeschlossen» und «Zuteilungsentscheid eingereicht» ein Strich, damit sich die kleine Zahl nicht zurückrechnen lässt. Der Stil
+  «Klassisch» behält seinen Aufbau, mit denselben Funktionen. Rechte bleiben gleich, kein Export, keine Migration.
 - **Terminplan neu gestaltet (#665, #666):** «Überblick › Terminplan» zeigt die Termine als Monat, Liste oder ganzes Jahr. Zeiträume laufen als
   durchgehende Balken, Wochenenden sind hinterlegt, «Heute» führt zurück. Das Bild im Kopf folgt der Jahreszeit des angezeigten Monats. Farben
   und Beschriftung unterscheiden Termine, Fristen, Zeiträume, Ferien und Überfälliges, mit Filter dazu. Ein Klick auf einen Termin zeigt

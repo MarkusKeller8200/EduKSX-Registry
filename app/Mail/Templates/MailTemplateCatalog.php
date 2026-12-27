@@ -77,7 +77,7 @@ final class MailTemplateCatalog
         'kind' => ['Kind als «Vorname N.»', 'Lea M.'],
         'termin' => ['Termin', 'Dienstag, 16.03.2027, 14:00 Uhr'],
         'ort' => ['Ort', 'Schulhaus Lindenhof, Zimmer 12'],
-        'teilnehmende' => ['Teilnehmende der Sekundarschule', 'Schulleitung, Lehrperson Sek'],
+        'teilnehmende' => ['Teilnehmende der Schulen', 'Schulleitung, Lehrperson Sek'],
         'lehrperson_sek' => ['Lehrperson der Sekundarschule', 'Marc Muster'],
         'einleitung' => ['Einleitender Satz (Textbaustein)', 'Für das zweite Übertrittsgespräch ist folgender Termin geplant:'],
         'termin_zeilen' => ['Termin und Ort bzw. «wird festgelegt» (Textbaustein)', "Termin: Dienstag, 16.03.2027, 14:00 Uhr\nOrt: Schulhaus Lindenhof, Zimmer 12"],
@@ -329,7 +329,7 @@ final class MailTemplateCatalog
             )),
             'gespraechstermin' => self::entry(MailGroup::Notices, 'Gesprächstermin Übertritt', 'Schulleitung und Lehrperson Sek', 'Wenn ein Gespräch mit den Eltern und der Sekundarschule geplant oder geändert wird.', 'secondary', ['einleitung', 'kind', 'klasse', 'schulhaus', 'termin', 'ort', 'teilnehmende'], $one(
                 'Gesprächstermin Übertritt',
-                "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\nTermin: {termin}\nOrt: {ort}\nTeilnehmende Sekundarschule: {teilnehmende}\n\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}",
+                "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\nTermin: {termin}\nOrt: {ort}\nTeilnehmende: {teilnehmende}\n\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}",
             )),
 
             // Dokumente an Eltern

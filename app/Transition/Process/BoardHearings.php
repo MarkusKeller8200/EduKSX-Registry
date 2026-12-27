@@ -171,7 +171,7 @@ final class BoardHearings
                 $recipients = [];
                 $skipped = 0;
                 foreach (self::addresses($hearing) as $role => $email) {
-                    if (SecondTalkPlanning::allowsSecondaryEmail($email)) {
+                    if (self::allows($role, $fresh, $email)) {
                         $recipients[] = $role;
                     } else {
                         $skipped++;
@@ -205,6 +205,13 @@ final class BoardHearings
         ]);
 
         return ['recipients' => $result['recipients'], 'skipped' => $result['skipped']];
+    }
+
+    /** Erlaubte Adresse: Schulleitung der Primarschule des Kindes oder der Sek, Lehrperson nur der Sek (Auflage 638) */
+    public static function allows(string $role, TransitionStudent $student, string $email): bool
+    {
+        return $role === SendBoardHearingInvitation::SCHOOL_HEAD
+            ? PrimarySchoolHeads::allowsHearing($student, $email) : SecondTalkPlanning::allowsSecondaryEmail($email);
     }
 
     /**

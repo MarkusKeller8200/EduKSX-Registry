@@ -56,6 +56,20 @@ final class PrimarySchoolHeads
         return $rows;
     }
 
+    /** @return list<string> Domains der Schulgemeinde des Kindes; leer, wenn sie archiviert ist */
+    public static function domains(TransitionStudent $student): array
+    {
+        $municipality = SendingMunicipality::query()->inOrganization($student->organization_id)->find($student->sending_municipality_id);
+
+        return $municipality !== null && $municipality->archived_at === null ? TeacherEmailDomains::own($municipality) : [];
+    }
+
+    /** Adresse der Schulleitung zur Anhörung: Primarschule des Kindes oder Sek (Schlusstest, Auflage 638) */
+    public static function allowsHearing(TransitionStudent $student, string $email): bool
+    {
+        return SecondTalkPlanning::allowsSecondaryEmail($email) || TeacherEmailDomains::matches($email, self::domains($student));
+    }
+
     private static function allows(SendingSchoolHead $head, ?SendingMunicipality $municipality): bool
     {
         return $municipality !== null && $municipality->archived_at === null

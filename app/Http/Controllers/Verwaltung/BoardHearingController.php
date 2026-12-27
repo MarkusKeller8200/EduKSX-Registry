@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -34,13 +35,22 @@ class BoardHearingController extends Controller
                     : 'Nur Adressen der Schule. Erlaubt: '.implode(', ', $allowed).'.');
             }
         };
+        // die Schulleitung ist jene der Primarschule des Kindes oder der Sek
+        $headDomain = function (string $attribute, mixed $value, Closure $fail) use ($student): void {
+            if ((string) $value !== '' && ! PrimarySchoolHeads::allowsHearing($student, (string) $value)) {
+                $allowed = array_values(array_unique([...PrimarySchoolHeads::domains($student), ...SecondTalkPlanning::allowedDomains()]));
+                $fail($allowed === []
+                    ? 'Für die Schulleitung ist noch keine Domain freigegeben. Bitte die Administration informieren.'
+                    : 'Nur Adressen der Schulen. Erlaubt: '.implode(', ', $allowed).'.');
+            }
+        };
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'date' => ['required', 'date_format:Y-m-d'],
             'time' => ['required', 'date_format:H:i'],
             'place' => ['nullable', 'string', 'max:200'],
             'school_head_name' => ['required', 'string', 'max:200'],
-            'school_head_email' => ['required', 'string', 'email', 'max:254', $domain],
+            'school_head_email' => ['required', 'string', 'email', 'max:254', $headDomain],
             'secondary_teacher_name' => ['nullable', 'required_with:secondary_teacher_email', 'string', 'max:200'],
             'secondary_teacher_email' => ['nullable', 'required_with:secondary_teacher_name', 'string', 'email', 'max:254', $domain],
         ], [

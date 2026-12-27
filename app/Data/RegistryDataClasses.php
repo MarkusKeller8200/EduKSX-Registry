@@ -274,6 +274,8 @@ final class RegistryDataClasses
                 'schedule_notes' => self::P,
                 // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person
                 'schedule_confirmations' => self::I,
+                // Fristen, an die erinnert ist (#668): Termin und Datum, ohne Person
+                'schedule_reminders' => self::I,
                 // Verantwortliche Personen der Planung (#571): Konto, Funktion, Telefon; simulierte Testmail nur Zeitpunkt
                 'administration_contact_id' => self::I,
                 'administration_contact_function' => self::P,

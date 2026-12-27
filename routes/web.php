@@ -38,6 +38,7 @@ use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
+use App\Http\Controllers\Primar\SchoolHeadsController as PrimarySchoolHeadsController;
 use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\TemplateController;
@@ -341,6 +342,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::delete('/klassen/{class}/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'detachTeacher'])->whereUuid(['class', 'teacher'])->name('klassen.lehrpersonen.destroy');
             Route::put('/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'updateTeacher'])->whereUuid('teacher')->name('lehrpersonen.update');
             Route::delete('/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'destroyTeacher'])->whereUuid('teacher')->name('lehrpersonen.destroy');
+            Route::post('/schulleitungen', [PrimarySchoolHeadsController::class, 'store'])->name('schulleitungen.store');
+            Route::put('/schulleitungen/{head}', [PrimarySchoolHeadsController::class, 'update'])->whereUuid('head')->name('schulleitungen.update');
+            Route::delete('/schulleitungen/{head}', [PrimarySchoolHeadsController::class, 'destroy'])->whereUuid('head')->name('schulleitungen.destroy');
             Route::post('/kinder', [PrimaryStudentsController::class, 'store'])->name('kinder.store');
             Route::put('/kinder/{student}', [PrimaryStudentsController::class, 'update'])->whereUuid('student')->name('kinder.update');
             Route::delete('/kinder/{student}', [PrimaryStudentsController::class, 'destroy'])->whereUuid('student')->name('kinder.destroy');

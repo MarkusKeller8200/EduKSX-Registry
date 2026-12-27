@@ -11,6 +11,7 @@ use App\Models\MunicipalityDelivery;
 use App\Models\ParentAccess;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
+use App\Models\SendingSchoolHead;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionForm;
@@ -690,5 +691,38 @@ final class PrimaryManualEntryTest extends TestCase
         $this->post($this->url('/klassen/'.$this->class->id.'/lehrpersonen'), ['teacher_id' => $teacher->id])->assertSessionHasNoErrors();
         $this->post($this->url('/klassen/'.$this->class->id.'/lehrpersonen'), ['teacher_id' => $teacher->id])->assertSessionHasNoErrors();
         $this->assertSame(1, TransitionClassTeacher::query()->count());
+    }
+
+    public function test_schulleitung_je_schulhaus_erfassen_aendern_und_loeschen(): void
+    {
+        $this->municipality->forceFill(['domain' => 'beispielhausen.example'])->save();
+        $data = ['school_id' => $this->school->id, 'given_name' => 'Rita', 'family_name' => 'Muster', 'email' => 'r.muster@beispielhausen.example'];
+        $this->post($this->url('/schulleitungen'), $data)->assertSessionHasNoErrors()->assertSessionHas('status', 'Schulleitung erfasst.');
+        $head = SendingSchoolHead::query()->sole();
+        $this->assertSame([$this->round->id, $this->school->id], [$head->transition_round_id, $head->sending_school_id]);
+        $this->get($this->url('/klassen'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('heads', [['id' => $head->id] + $data + ['lock_version' => 0]]));
+
+        // keine privaten oder fremden Adressen, kein Schulhaus einer anderen Schulgemeinde
+        $this->post($this->url('/schulleitungen'), ['email' => 'rita@musterdorf.example'] + $data)->assertSessionHasErrors('email');
+        $foreign = SendingSchool::factory()->create(['sending_municipality_id' => $this->other->id]);
+        $this->post($this->url('/schulleitungen'), ['school_id' => $foreign->id, 'email' => 'x.muster@beispielhausen.example'] + $data)->assertSessionHasErrors('school_id');
+        $this->assertSame(1, SendingSchoolHead::query()->count());
+
+        $this->put($this->url('/schulleitungen/'.$head->id), ['given_name' => 'Rosa', 'lock_version' => 0] + $data)->assertSessionHasNoErrors();
+        $this->assertSame('Rosa', $head->refresh()->given_name);
+
+        // Schulleitung einer anderen Schulgemeinde gibt es hier nicht (404)
+        $other = SendingSchoolHead::query()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $foreign->id,
+            'given_name' => 'Otto', 'family_name' => 'Muster', 'email' => 'o.muster@musterdorf.example']);
+        $this->put($this->url('/schulleitungen/'.$other->id), ['lock_version' => 0] + $data)->assertNotFound();
+        $this->delete($this->url('/schulleitungen/'.$other->id))->assertNotFound();
+
+        // nach dem Abschluss der Lieferung nur lesen
+        $this->delivery->forceFill(['delivered_at' => now(), 'completed_at' => now()])->save();
+        $this->delete($this->url('/schulleitungen/'.$head->id))->assertSessionHasErrors('delivery');
+        $this->delivery->forceFill(['completed_at' => null])->save();
+        $this->delete($this->url('/schulleitungen/'.$head->id))->assertSessionHasNoErrors();
+        $this->assertSame([$other->id], SendingSchoolHead::query()->pluck('id')->all());
     }
 }

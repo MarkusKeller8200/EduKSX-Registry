@@ -189,6 +189,22 @@ final class MunicipalityPeople
         $this->classes->log('school_head_updated', $user, $municipality, ['school_head_id' => $id, 'fields' => $fields]);
     }
 
+    /** Schulleitung dieser Schulgemeinde in dieser Einschulung, sonst 404. */
+    public function assertHeadOfRound(SendingMunicipality $municipality, string $id, string $roundId): void
+    {
+        $this->heads($municipality)->where('transition_round_id', $roundId)->whereKey($id)->firstOrFail();
+    }
+
+    /** @return list<array{id: string, school_id: string, given_name: string, family_name: string, email: string, lock_version: int}> */
+    public function headRows(SendingMunicipality $municipality, string $roundId): array
+    {
+        return array_values($this->heads($municipality)->where('transition_round_id', $roundId)->orderBy('family_name')->orderBy('given_name')->get()
+            ->map(fn (SendingSchoolHead $h): array => [
+                'id' => $h->id, 'school_id' => $h->sending_school_id, 'given_name' => $h->given_name, 'family_name' => $h->family_name,
+                'email' => $h->email, 'lock_version' => $h->lock_version,
+            ])->all());
+    }
+
     public function deleteHead(User $user, SendingMunicipality $municipality, string $id): void
     {
         $this->classes->write($municipality, $this->heads($municipality)->whereKey($id)->firstOrFail()->transition_round_id, function () use ($municipality, $id): void {

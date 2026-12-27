@@ -146,7 +146,7 @@ else
     DB="${DB_DATABASE:-storage/app/database/registry.sqlite}"
     if [ -s "$DB" ]; then
         sqlite3 "$DB" ".backup 'storage/app/backups/vor-update-$(date -u +%Y%m%dT%H%M%SZ).sqlite'" || echo "[registry] Sicherung fehlgeschlagen"
-        # nur die letzten 10 Sicherungen behalten
+        # nur die letzten 10 Sicherungen behalten; nach 30 Tagen löscht sie registry:sicherungen-aufraeumen (täglich)
         ls -1t storage/app/backups/vor-update-*.sqlite 2>/dev/null | tail -n +11 | xargs -r rm -f
     else
         touch "$DB"

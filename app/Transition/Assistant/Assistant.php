@@ -30,8 +30,8 @@ final class Assistant
     public function steps(RoundSnapshot $snapshot): array
     {
         return array_map(fn (array $item): array => $item['base'] + [
-            'progress' => $item['step']->progress($snapshot),
-            'note' => $item['step']->note($snapshot),
+            'progress' => $item['ended'] ? null : $item['step']->progress($snapshot),
+            'note' => $item['ended'] ? 'Mit dem Abschluss der Einschulung beendet.' : $item['step']->note($snapshot),
         ], $this->evaluate($snapshot));
     }
 
@@ -47,7 +47,7 @@ final class Assistant
     }
 
     /**
-     * @return list<array{step: AssistantStep, base: array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, due_soon: bool, deadline: string|null, link: array{href: string, label: string}|null, current: bool}}>
+     * @return list<array{step: AssistantStep, ended: bool, base: array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, due_soon: bool, deadline: string|null, link: array{href: string, label: string}|null, current: bool}}>
      */
     private function evaluate(RoundSnapshot $snapshot): array
     {
@@ -56,22 +56,23 @@ final class Assistant
         $currentFound = false;
         $result = [];
         foreach ($visible as $index => $step) {
-            $state = $step->state($snapshot);
+            // Mit dem Abschluss endet jeder Schritt; danach löschen Fristen die Angaben, aus denen sich der Stand berechnet
+            $ended = $snapshot->round->isClosed() && in_array($step->state($snapshot), [StepState::Open, StepState::Running], true);
+            $state = $ended ? StepState::Done : $step->state($snapshot);
             $deadline = $step->deadline($snapshot);
             $actionable = $state === StepState::Open || $state === StepState::Running;
-            // nach dem Abschluss der Einschulung mahnt keine Frist mehr
-            $pressing = $actionable && $deadline !== null && ! $snapshot->round->isClosed();
-            // und kein Schritt ist mehr der nächste
-            $current = ! $currentFound && $actionable && ! $snapshot->round->isClosed();
+            // nach dem Abschluss mahnt keine Frist mehr, und kein Schritt ist mehr der nächste
+            $pressing = $actionable && $deadline !== null;
+            $current = ! $currentFound && $actionable;
             $currentFound = $currentFound || $current;
-            $result[] = ['step' => $step, 'base' => [
+            $result[] = ['step' => $step, 'ended' => $ended, 'base' => [
                 'number' => $index + 1,
                 'total' => $total,
                 'key' => $step->key(),
                 'label' => $step->label(),
                 'office' => $step->office(),
                 'state' => $state->value,
-                'state_label' => $state->label(),
+                'state_label' => $ended ? 'Beendet' : $state->label(),
                 // «überfällig» nur bei Schritten mit eigener Funktion (nicht «folgt», Auflage 242)
                 'overdue' => $pressing && Deadline::passed($deadline),
                 'due_soon' => $pressing && Deadline::soon($deadline),

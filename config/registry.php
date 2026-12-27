@@ -375,6 +375,8 @@ return [
         // Rekursfrist nach Eröffnung der Stufe 3 bzw. nach dem Rekursentscheid (Weiterzug), Auflage 915
         'appeal_period_days' => 30,
         'failed_jobs_days' => 30,
+        // Sicherungen vor einem Update (SQLite, docker/entrypoint.sh): höchstens so alt (Vereinbarung mit den Primarschulen)
+        'backup_days' => 30,
         // #257 (Story 22-9, A7): Zugangslinks nach Ablauf bzw. Widerruf, Klassenlehrpersonen und Import-Läufe nach dem
         // Stichtag, Nutzlast nicht ausgeführter Aufträge der Warteschlange nach Fälligkeit (Auflagen 960–966)
         'access_link_days_after_end' => 30,

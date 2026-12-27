@@ -50,6 +50,7 @@ use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
@@ -980,6 +981,25 @@ final class RetentionTest extends TestCase
         $commands = collect(app(Schedule::class)->events())->map(fn (Event $e): string => (string) $e->command.' '.(string) $e->description);
         $this->assertTrue($commands->contains(fn (string $c): bool => str_contains($c, 'registry:loeschfristen') || str_contains($c, 'registry-retention')));
         $this->assertTrue($commands->contains(fn (string $c): bool => str_contains($c, 'queue:prune-failed --hours=720')));
+        $this->assertTrue($commands->contains(fn (string $c): bool => str_contains($c, 'registry:sicherungen-aufraeumen')));
+    }
+
+    /** Sicherungen vor einem Update enthalten den ganzen Bestand: höchstens 30 Tage alt. */
+    public function test_sicherungen_vor_einem_update_nach_30_tagen_geloescht(): void
+    {
+        $folder = storage_path('app/backups');
+        File::ensureDirectoryExists($folder);
+        $old = $folder.'/vor-update-'.now()->utc()->subDays(31)->format('Ymd\THis').'Z.sqlite';
+        $new = $folder.'/vor-update-'.now()->utc()->subDays(29)->format('Ymd\THis').'Z.sqlite';
+        File::put($old, 'alt');
+        File::put($new, 'neu');
+        try {
+            $this->artisan('registry:sicherungen-aufraeumen')->expectsOutput('Sicherungen gelöscht: 1.')->assertSuccessful();
+            $this->assertFileDoesNotExist($old);
+            $this->assertFileExists($new);
+        } finally {
+            File::delete([$old, $new]);
+        }
     }
 
     /** Schulleitungen der Primar (#596, Auflage 1595): Stichtag + 3 Monate, Historie 30 Tage nach der Löschung. */

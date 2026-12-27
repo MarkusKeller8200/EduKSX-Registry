@@ -21,6 +21,8 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import PrimarySchoolHeads from '@/components/primary-school-heads';
+import type { SchoolHead } from '@/components/primary-school-heads';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
@@ -73,6 +75,7 @@ type Props = {
     expired: boolean;
     schools: School[];
     teachers: Teacher[];
+    heads: SchoolHead[];
     domains: string[];
 };
 
@@ -129,6 +132,7 @@ export default function PrimaryClasses({
     expired,
     schools,
     teachers,
+    heads,
     domains,
 }: Props) {
     const { errors } = usePage<
@@ -597,6 +601,15 @@ export default function PrimaryClasses({
                     </Table>
                 </TablePanel>
             </PageSection>
+
+            <PrimarySchoolHeads
+                number={schools.length + 2}
+                base={base}
+                schools={schools}
+                heads={heads}
+                domains={domains}
+                editable={editable}
+            />
 
             <Dialog
                 open={schoolEditing !== null}

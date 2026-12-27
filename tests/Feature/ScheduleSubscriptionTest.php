@@ -93,7 +93,7 @@ class ScheduleSubscriptionTest extends TestCase
         $this->delete('/verwaltung/terminplan/abo')->assertRedirect();
         $this->get($new)->assertNotFound();
         $this->assertSame(['calendar_subscription.created', 'calendar_subscription.created', 'calendar_subscription.ended'],
-            DB::table('security_events')->where('action', 'like', 'calendar_subscription.%')->orderBy('sequence')->pluck('action')->all());
+            DB::table('security_events')->where('action', 'like', 'calendar_subscription.%')->orderBy('id')->pluck('action')->all());
     }
 
     public function test_abruf_folgt_dem_stand_des_kontos(): void

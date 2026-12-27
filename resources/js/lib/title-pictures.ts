@@ -1,0 +1,115 @@
+/**
+ * Titelbilder der Seitenköpfe (#654). Jedes Bild besteht aus Ebenen: Motiv und Jahreszeit sind getrennt und werden in
+ * `components/season-picture.tsx` überlagert. Erzeugt mit scripts/*-bilder.py.
+ */
+
+/** Reihenfolge ab Dezember, passend zu `seasonOf` */
+export const SEASONS = ['winter', 'fruehling', 'sommer', 'herbst'] as const;
+export type Season = (typeof SEASONS)[number];
+
+export const SEASON_LABELS: Record<Season, string> = {
+    winter: 'Winter',
+    fruehling: 'Frühling',
+    sommer: 'Sommer',
+    herbst: 'Herbst',
+};
+
+/** Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar. `today` als JJJJ-MM-TT. */
+export const seasonOf = (today: string): Season =>
+    SEASONS[Math.floor((Number(today.slice(5, 7)) % 12) / 3)];
+
+export type TitlePicture = {
+    title: string;
+    /** Seiten, die das Bild im Kopf zeigen */
+    usedOn: string[];
+    /** Breite und Höhe der Zeichnung */
+    size: [number, number];
+    /** Mitte der Sonne in der Zeichnung */
+    sun: [number, number];
+    /** Fuss des grossen Baums in Prozent der Breite; darum wiegt er sich */
+    treeAt: number;
+    layers: (season: Season) => {
+        clouds: string;
+        still: string[];
+        tree: string;
+    };
+};
+
+// no-inline: kleine Ebenen nicht als data:-Adresse einbetten, sondern wie die übrigen als Datei ausliefern
+const FILES = import.meta.glob<string>('../../images/titelbilder/*.svg', {
+    eager: true,
+    query: '?url&no-inline',
+    import: 'default',
+});
+
+const file = (name: string) => FILES[`../../images/titelbilder/${name}.svg`];
+
+/** `extra`: Ebene zwischen Vordergrund und grossem Baum, z. B. die Personen */
+const layers =
+    (base: string, extra?: (season: Season) => string) => (season: Season) => ({
+        clouds: file(`${base}-wolken`),
+        still: [
+            file(`${base}-hinten-${season}`),
+            file(`${base}-motiv`),
+            file(`${base}-vorn-${season}`),
+            ...(extra ? [file(`${base}-${extra(season)}`)] : []),
+        ],
+        tree: file(`${base}-baum-${season}`),
+    });
+
+const winterly = (name: string) => (season: Season) =>
+    season === 'winter' ? `${name}-winter` : name;
+
+const LANDSCAPE: Pick<TitlePicture, 'size' | 'sun' | 'treeAt'> = {
+    size: [1000, 230],
+    sun: [330, 38],
+    treeAt: 95,
+};
+
+export const TITLE_PICTURES = {
+    school: {
+        ...LANDSCAPE,
+        title: 'Sekundarschule',
+        usedOn: [
+            'Vorbereitung und Planung',
+            'Klassen und Zugänge',
+            'Klasse (Detailseite)',
+            'Klassenlisten importieren (Schulverwaltung Sek)',
+        ],
+        layers: layers('sekundarschule'),
+    },
+    parents: {
+        ...LANDSCAPE,
+        title: 'Elternteil und Kind',
+        usedOn: ['Elternzugänge'],
+        layers: layers('sekundarschule', (season) => `eltern-${season}`),
+    },
+    letters: {
+        ...LANDSCAPE,
+        title: 'Briefkasten',
+        usedOn: ['Korrespondenzvorlagen'],
+        layers: layers('sekundarschule', winterly('briefkasten')),
+    },
+    bridge: {
+        ...LANDSCAPE,
+        title: 'Brücke zwischen den Schulhäusern',
+        usedOn: ['Abschluss und Datenübernahme'],
+        sun: [350, 36],
+        treeAt: 97.5,
+        layers: layers('bruecke', winterly('kinder')),
+    },
+    municipality: {
+        title: 'Schulgemeinde',
+        usedOn: [
+            'Schulgemeinden',
+            'Schulgemeinde ohne eigenes Bild',
+            'Klassenlisten importieren (Primarschulgemeinde)',
+        ],
+        size: [1200, 420],
+        sun: [410, 52],
+        treeAt: 96,
+        layers: layers('schulgemeinde'),
+    },
+} satisfies Record<string, TitlePicture>;
+
+export type TitlePictureKey = keyof typeof TITLE_PICTURES;

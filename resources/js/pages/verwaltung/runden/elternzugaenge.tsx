@@ -11,7 +11,6 @@ import {
     TableHeader,
     TableRow,
     buttonClasses,
-    todayIso,
 } from '@eduksx/ui';
 import { ArrowRight } from '@eduksx/ui/lucide';
 import { useState } from 'react';
@@ -28,7 +27,6 @@ import {
 import { ParentsKeyPicture } from '@/components/parents-key-picture';
 import { PictureHero } from '@/components/picture-hero';
 import AdminLayout from '@/layouts/admin-layout';
-import { parentsImage } from '@/lib/season-image';
 
 type Person = {
     guardian_id: string;
@@ -113,7 +111,7 @@ export default function ParentAccesses({
             <PictureHero
                 eyebrow={round.name}
                 title="Elternzugänge"
-                image={parentsImage(todayIso())}
+                picture="parents"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',

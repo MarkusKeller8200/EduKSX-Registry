@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Titelbilder mit bewegter Jahreszeit (#654, #655):** Die Bilder in den Titelkacheln folgen der Jahreszeit und bewegen sich: Schnee im Winter,
+  Blüten im Frühling, Schmetterlinge im Sommer, Blätter im Herbst. Neu gilt das auch für das Bild der Schulgemeinde. Das kleine Symbol unten
+  rechts zeigt eine andere Jahreszeit, bis die Seite neu geladen wird, und hält die Bewegung an. Mit «Animationen reduzieren» steht das Bild
+  still. Eigene Bilder der Schulgemeinden bleiben unverändert. Administration › Titelbilder zeigt alle Bilder. Keine Migration.
+
 ### Geändert
 
 - **Titelkacheln gleich hoch (#656):** Der Seitenkopf mit Bild ist auf jeder Seite gleich hoch und der Titel steht immer an derselben Stelle. Beim

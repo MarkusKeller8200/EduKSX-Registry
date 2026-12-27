@@ -1,35 +1,40 @@
 #!/usr/bin/env python3
-"""Erzeugt die Bilder der Sekundarschule für den Seitenkopf von «Vorbereitung und Planung» (#619), eines je Jahreszeit,
-dieselbe Landschaft mit Briefkasten und fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und
-einem Kind für «Elternzugänge» (#635).
+"""Erzeugt die Titelbilder der Sekundarschule in Ebenen: für «Vorbereitung und Planung» (#619), mit Briefkasten und
+fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635).
+
+Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
+resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
+vorn-<jahreszeit>, Zusatz (briefkasten bzw. eltern), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
-Ergebnis: resources/images/{sekundarschule,briefe,eltern}-{fruehling,sommer,herbst,winter}.svg
+Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
 """
 import math
 import random
 from pathlib import Path
 
 W, H = 1000, 230
-ZIEL = Path(__file__).resolve().parent.parent / 'resources' / 'images'
+# Dach ohne Schnee: gehört zum Motiv, den Schnee legt die Ebene «vorn-winter» darüber
+DACH = '#59697a'
+ZIEL = Path(__file__).resolve().parent.parent / 'resources' / 'images' / 'titelbilder'
 
 JAHRESZEITEN = {
     'fruehling': dict(
-        himmel=('#cfeaf3', '#f1f9ee'), berg='#a9c4d6', berg2='#8fb0c6', huegel=('#a8d3a0', '#8cc588', '#74b673'),
+        berg='#a9c4d6', berg2='#8fb0c6', huegel=('#a8d3a0', '#8cc588', '#74b673'),
         wiese=('#9fd48a', '#7fc173'), weg='#f3e6cd', laub=('#f6c1d3', '#f09cba', '#fbdfe8'), busch=('#6fb268', '#58a058', '#8cc97f'),
-        blueten=('#ffd447', '#ffffff', '#f08fb0'), dach='#59697a', wolke='#ffffff', baeume=('#8ccf7c', '#6fbb67', '#a9dd94')),
+        blueten=('#ffd447', '#ffffff', '#f08fb0'), baeume=('#8ccf7c', '#6fbb67', '#a9dd94')),
     'sommer': dict(
-        himmel=('#a9dcf2', '#eaf7ee'), berg='#9bbbd0', berg2='#7fa5bf', huegel=('#8cc58a', '#6db272', '#549f60'),
+        berg='#9bbbd0', berg2='#7fa5bf', huegel=('#8cc58a', '#6db272', '#549f60'),
         wiese=('#86c56c', '#66ae58'), weg='#f1e2c2', laub=('#4f9f4b', '#3c873f', '#72b95e'), busch=('#4d9a50', '#3a8443', '#69b062'),
-        blueten=('#ff6b5e', '#ffd447', '#ffffff'), dach='#59697a', wolke='#ffffff', baeume=('#5eab55', '#489447', '#7cc068')),
+        blueten=('#ff6b5e', '#ffd447', '#ffffff'), baeume=('#5eab55', '#489447', '#7cc068')),
     'herbst': dict(
-        himmel=('#cfe0ea', '#fbf0dc'), berg='#a4b6c6', berg2='#8a9fb3', huegel=('#c9b872', '#b7a05a', '#98904f'),
+        berg='#a4b6c6', berg2='#8a9fb3', huegel=('#c9b872', '#b7a05a', '#98904f'),
         wiese=('#b9b768', '#a09f55'), weg='#ecdcbc', laub=('#e58a2b', '#cc6420', '#f3b544'), busch=('#b5622c', '#97502a', '#d58a3a'),
-        blueten=('#e9a13a', '#c9542a', '#f4c96a'), dach='#59697a', wolke='#fffaf2', baeume=('#e0952f', '#c8702a', '#eeb64c')),
+        blueten=('#e9a13a', '#c9542a', '#f4c96a'), baeume=('#e0952f', '#c8702a', '#eeb64c')),
     'winter': dict(
-        himmel=('#c3d7e8', '#eef4f9'), berg='#b3c6d8', berg2='#9ab2c8', huegel=('#e3edf5', '#d5e3ee', '#c7d8e6'),
+        berg='#b3c6d8', berg2='#9ab2c8', huegel=('#e3edf5', '#d5e3ee', '#c7d8e6'),
         wiese=('#f7fafd', '#dfeaf3'), weg='#d3dde6', laub=('#ffffff', '#e6eef5', '#f5f9fc'), busch=('#dbe7f0', '#c5d6e3', '#f4f8fb'),
-        blueten=('#c9313b', '#c9313b', '#ffffff'), dach='#f7fafd', wolke='#f5f8fb', baeume=('#5f8f7c', '#4c7a69', '#e9f1f6')),
+        blueten=('#c9313b', '#c9313b', '#ffffff'), baeume=('#5f8f7c', '#4c7a69', '#e9f1f6')),
 }
 
 
@@ -118,19 +123,37 @@ def eltern_und_kind(name):
     return f'<g transform="translate(508 113)">{"".join(s)}</g>'
 
 
-def bild(name, f, briefe=False, eltern=False):
+def wolke(x, y, k):
+    return (f'<g fill="#fff" opacity=".92" transform="translate({x} {y}) scale({k})"><circle r="11"/><circle cx="14" cy="-6" r="14"/>'
+            '<circle cx="31" cy="-1" r="11"/><rect x="-11" y="0" width="53" height="11" rx="5.5"/></g>')
+
+
+def verlaeufe(f):
+    """Farbverläufe nach Kennung; jede Ebene erhält nur, was sie braucht."""
+    return {
+        'w': f'<linearGradient id="w" x2="0" y2="1"><stop stop-color="{f["wiese"][0]}"/><stop offset="1" stop-color="{f["wiese"][1]}"/></linearGradient>',
+        'g': '<linearGradient id="g" x2="1" y2="1"><stop stop-color="#bfe3ee"/><stop offset="1" stop-color="#6fa9c4"/></linearGradient>',
+    }
+
+
+def schreibe(datei, breite, hoehe, teile, defs=None):
+    """Eine Ebene mit durchsichtigem Grund als eigene SVG-Datei."""
+    inhalt = ''.join(teile)
+    noetig = ''.join(v for k, v in (defs or {}).items() if f'url(#{k})' in inhalt)
+    ZIEL.mkdir(parents=True, exist_ok=True)
+    (ZIEL / f'{datei}.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {breite} {hoehe}" width="{breite}" height="{hoehe}">'
+        '<!-- erzeugt mit scripts/*-bilder.py, nicht von Hand ändern -->'
+        f'{f"<defs>{noetig}</defs>" if noetig else ""}{inhalt}</svg>\n', encoding='utf-8')
+
+
+def ebenen(name, f):
+    """Ebenen einer Jahreszeit; Motiv und Wolken sind in jeder Jahreszeit gleich."""
     z = random.Random(619)
     winter = name == 'winter'
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
-         '<!-- erzeugt mit scripts/sekundarschule-bilder.py, nicht von Hand ändern -->',
-         f'<defs><linearGradient id="h" x2="0" y2="1"><stop stop-color="{f["himmel"][0]}"/><stop offset=".8" stop-color="{f["himmel"][1]}"/></linearGradient>'
-         f'<linearGradient id="w" x2="0" y2="1"><stop stop-color="{f["wiese"][0]}"/><stop offset="1" stop-color="{f["wiese"][1]}"/></linearGradient>'
-         f'<linearGradient id="g" x2="1" y2="1"><stop stop-color="#bfe3ee"/><stop offset="1" stop-color="#6fa9c4"/></linearGradient></defs>',
-         f'<rect width="{W}" height="{H}" fill="url(#h)"/>']
-    # Sonne und Wolken
-    s.append(f'<circle cx="330" cy="38" r="15" fill="{"#fff6d8" if winter else "#ffe08a"}" opacity=".9"/>')
-    for x, y, k in ((455, 28, 1), (560, 44, .7), (250, 58, .6)):
-        s.append(f'<g fill="{f["wolke"]}" opacity=".92" transform="translate({x} {y}) scale({k})"><circle r="11"/><circle cx="14" cy="-6" r="14"/><circle cx="31" cy="-1" r="11"/><rect x="-11" y="0" width="53" height="11" rx="5.5"/></g>')
+    s = []
+    # Wolken: eigene Ebene, damit sie ziehen können
+    wolken = [wolke(x, y, k) for x, y, k in ((455, 28, 1), (560, 44, .7), (250, 58, .6))]
     # Alpen: hintere und vordere Kette mit Schnee
     kette = [(120, 118), (185, 78), (225, 98), (290, 56), (335, 88), (385, 50), (430, 84), (492, 44), (545, 80), (600, 54), (660, 92), (730, 62), (800, 96), (880, 70), (1000, 110)]
     s.append(f'<path fill="{f["berg"]}" d="M0 150L60 104L{" ".join(f"{x} {y}" for x, y in kette)}V170H0z"/>')
@@ -158,16 +181,15 @@ def bild(name, f, briefe=False, eltern=False):
     # Schulgelände
     s.append('<path fill="url(#w)" d="M0 186C160 158 330 166 480 172S760 170 1000 176V230H0z"/>')
     s.append(f'<path fill="{f["weg"]}" d="M250 230C400 214 470 206 545 199S690 194 712 190H806C800 204 730 212 640 230z"/>')
+    hinten, s = s, []
     # Sporthalle links am Schulhaus
     s.append('<path d="M508 190V140h96v50z" fill="#e9e1d1"/><path d="M508 140h96v7h-96z" fill="#d8cdb8"/>')
-    s.append(f'<path d="M503 140V{134}h104v6z" fill="{f["dach"]}"/>')
+    s.append(f'<path d="M503 140V{134}h104v6z" fill="{DACH}"/>')
     s.append(fenster(514, 151, 84, 14, 9))
     s.append('<rect x="514" y="171" width="84" height="19" fill="#c98a57"/>' + ''.join(f'<path d="M{x} 171v19" stroke="#ad7142" stroke-width=".8"/>' for x in range(520, 598, 6)))
     # Hauptgebäude: drei Geschosse, Flachdach, verglastes Treppenhaus
     s.append('<rect x="604" y="78" width="288" height="112" fill="#f8f2e6"/><rect x="604" y="78" width="288" height="4" fill="#e4dac6"/>')
-    s.append(f'<rect x="598" y="70" width="300" height="8" rx="1" fill="{f["dach"]}"/>')
-    if winter:
-        s.append('<path d="M598 78c14 4 22-1 34 1s24 3 40 0s40 3 66 0s60 3 84 0s52 2 76-1v-8H598z" fill="#fff"/>')
+    s.append(f'<rect x="598" y="70" width="300" height="8" rx="1" fill="{DACH}"/>')
     s.append('<rect x="640" y="62" width="40" height="8" fill="#8895a1"/>' + ''.join(f'<path d="M{x} 70l7-9h13l-7 9z" fill="#35536b" stroke="#a9bccb" stroke-width=".6"/>' for x in range(796, 880, 16)))
     for y in (90, 122, 154):
         s.append(fenster(614, y, 98, 19, 7) + fenster(796, y, 88, 19, 6))
@@ -175,19 +197,22 @@ def bild(name, f, briefe=False, eltern=False):
         s.append(f'<rect x="604" y="{y}" width="288" height="3" fill="#0d9488" opacity=".8"/>')
     s.append('<rect x="722" y="58" width="64" height="132" fill="#e7ddca"/><rect x="728" y="94" width="52" height="70" fill="url(#g)"/>')
     s.append(''.join(f'<path d="M{x} 94v70" stroke="#3f6379" stroke-width="1.2"/>' for x in (728, 741, 754, 767, 780)) + ''.join(f'<path d="M728 {y}h52" stroke="#3f6379" stroke-width="1.2"/>' for y in (94, 112, 130, 148)))
-    s.append(f'<rect x="718" y="52" width="72" height="7" rx="1" fill="{f["dach"]}"/>')
+    s.append(f'<rect x="718" y="52" width="72" height="7" rx="1" fill="{DACH}"/>')
     s.append('<circle cx="754" cy="76" r="10.5" fill="#fff" stroke="#3c4c59" stroke-width="1.8"/><path d="M754 76v-6.500M754 76l4.5 2.5" stroke="#3c4c59" stroke-width="1.5" stroke-linecap="round"/>')
     # Vordach mit Schriftzug und Eingang
     s.append('<rect x="730" y="170" width="48" height="20" fill="#2f4f63"/><path d="M742 170v20M754 170v20M766 170v20" stroke="#9cc6d8" stroke-width="1.2"/>')
     s.append('<rect x="696" y="160" width="116" height="11" rx="1.5" fill="#0f766e"/><text x="754" y="168.6" text-anchor="middle" font-family="Inter,Arial,Helvetica,sans-serif" font-size="8.6" font-weight="700" letter-spacing="1.5" textLength="104" fill="#fff">SEKUNDARSCHULE</text>')
     s.append('<path d="M701 171v19M807 171v19" stroke="#6d7a85" stroke-width="2.2"/>')
-    if winter:
-        s.append('<path d="M694 160c10-5 20-2 30-4s22 2 34 0s36-1 56 4z" fill="#fff"/><path d="M503 134c20-5 40-2 58-4s34 0 46 4z" fill="#fff"/>')
     s.append('<path d="M690 190h128v3H690z" fill="#c9bfae"/>')
     # Pausenplatz: Velos, Basketballkorb, Bank
     s.append('<path d="M622 200h58" stroke="#8a97a2" stroke-width="1.5"/>' + velo(626, 196, '#c8463a') + velo(643, 196, '#0272ad') + velo(660, 196, '#e08a1e'))
     s.append('<path d="M556 208V166h9" stroke="#5e6b76" stroke-width="2.2" fill="none"/><rect x="565" y="154" width="2.6" height="17" fill="#fff" stroke="#c8463a"/><path d="M568 167h8l-1.5 7h-5z" fill="none" stroke="#e0701e" stroke-width="1.2"/>')
     s.append('<path d="M835 201h34M835 197h34M839 201v6M865 201v6" stroke="#a5683a" stroke-width="2.2"/>')
+    motiv, s = s, []
+    if winter:  # Schnee auf Dächern, Treppenhaus ausgespart
+        s.append('<path d="M598 78c14 4 22-1 34 1s24 3 40 0s30 3 50 0V69H598zM786 78c14 2 24 2 36 0s52 2 76-1v-8H786z" fill="#fff"/>')
+        s.append('<path d="M716 57c8 3 16-1 26 1s22 1 30 0s14 1 20-1v-5c-20-4-50-4-76 0z" fill="#fff"/>')
+        s.append('<path d="M694 160c10-5 20-2 30-4s22 2 34 0s36-1 56 4z" fill="#fff"/><path d="M502 139c10 3 20-1 34 1s40 2 72-1v-5c-12-4-26-2-46-4s-40-1-60 4z" fill="#fff"/>')
     # Büsche und Blumen
     for x, rx, n in ((588, 12, 9), (826, 13, 10), (884, 20, 14)):
         s.append(kreise(z, x, 190, rx, 4, n, f['busch'], (4, 7)))
@@ -201,33 +226,25 @@ def bild(name, f, briefe=False, eltern=False):
         s.append('<path d="M492 180l-14-16M492 174l13-15M492 170V146M484 171l-9-2M499 166l9-2" stroke="#7a5638" stroke-width="2.2" stroke-linecap="round"/><path d="M478 162l6 7M505 157l-6 7M490 145h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>')
     else:
         s.append(kreise(z, 492, 154, 21, 19, 46, f['baeume'], (6, 10)))
-    if briefe:
-        s.append(briefkasten(winter))
-    if eltern:
-        s.append(eltern_und_kind(name))
+    if winter:
+        # Schneemann auf dem Pausenplatz
+        s.append('<g stroke="#b9cad8" stroke-width=".7" fill="#fff"><circle cx="604" cy="207" r="8.5"/><circle cx="604" cy="195" r="6"/><circle cx="604" cy="186.5" r="4.3"/></g><path d="M600 183h8M601.5 183v-5h5v5" stroke="#36424c" fill="#36424c"/><path d="M604 187l5 1l-5 .8z" fill="#e0701e"/><path d="M599.5 190.500c3 1.5 6 1.5 9 0" stroke="#c9313b" stroke-width="2" fill="none"/>')
+    vorn, s = s, []
     # Grosser Baum rechts im Vordergrund
     s.append('<path d="M938 230c9-34 7-80 4-116c-1-22-14-38-30-52l6-4c12 8 22 18 27 30c2-26 3-52-1-88h15c-1 34 0 60 2 84c6-14 16-24 30-34l5 5c-20 18-31 34-31 62c0 40 2 78 14 113z" fill="#6d4b31"/><path d="M951 230c4-40 3-90 1-140" stroke="#543823" stroke-width="3" fill="none" opacity=".5"/>')
     if winter:
         aeste = 'M914 60l-34-18M900 52l-4-22M944 40l-26-30M956 34l22-30M990 58l10-6M880 42l-18 2M930 24l-14 2'
         s.append(f'<path d="{aeste}" stroke="#6d4b31" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="{aeste}" transform="translate(-.5 -2.6)" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>')
-        for _ in range(130):
-            s.append(f'<circle cx="{r(z.uniform(200, 1000))}" cy="{r(z.uniform(0, 225))}" r="{r(z.uniform(.8, 2.1))}" fill="#fff" opacity=".9"/>')
-        # Schneemann auf dem Pausenplatz
-        s.append('<g stroke="#b9cad8" stroke-width=".7" fill="#fff"><circle cx="604" cy="207" r="8.5"/><circle cx="604" cy="195" r="6"/><circle cx="604" cy="186.5" r="4.3"/></g><path d="M600 183h8M601.5 183v-5h5v5" stroke="#36424c" fill="#36424c"/><path d="M604 187l5 1l-5 .8z" fill="#e0701e"/><path d="M599.5 190.500c3 1.5 6 1.5 9 0" stroke="#c9313b" stroke-width="2" fill="none"/>')
     else:
         s.append(kreise(z, 950, 14, 92, 26, 150, f['laub'], (8, 15)))
         s.append(kreise(z, 905, 36, 34, 13, 34, f['laub'], (7, 11)) + kreise(z, 986, 44, 24, 16, 30, f['laub'], (7, 11)))
-        if name in ('herbst', 'fruehling'):  # fallende Blätter bzw. Blüten
-            for _ in range(46):
-                x, y = z.uniform(790, 1000), z.uniform(60, 226)
-                s.append(f'<ellipse cx="{r(x)}" cy="{r(y)}" rx="2.6" ry="1.4" transform="rotate({z.randint(0, 180)} {r(x)} {r(y)})" fill="{z.choice(f["laub"])}"/>')
-    s.append('</svg>\n')
-    return ''.join(s)
+    return {'wolken': wolken, f'hinten-{name}': hinten, 'motiv': motiv, f'vorn-{name}': vorn, f'baum-{name}': s}
 
 
 if __name__ == '__main__':
-    ZIEL.mkdir(parents=True, exist_ok=True)
     for name, farben in JAHRESZEITEN.items():
-        (ZIEL / f'sekundarschule-{name}.svg').write_text(bild(name, farben), encoding='utf-8')
-        (ZIEL / f'briefe-{name}.svg').write_text(bild(name, farben, briefe=True), encoding='utf-8')
-        (ZIEL / f'eltern-{name}.svg').write_text(bild(name, farben, eltern=True), encoding='utf-8')
+        for ebene, teile in ebenen(name, farben).items():
+            schreibe(f'sekundarschule-{ebene}', W, H, teile, verlaeufe(farben))
+        schreibe(f'sekundarschule-eltern-{name}', W, H, [eltern_und_kind(name)])
+    schreibe('sekundarschule-briefkasten', W, H, [briefkasten(False)])
+    schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])

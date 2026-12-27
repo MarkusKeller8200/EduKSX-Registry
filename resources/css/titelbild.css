@@ -1,0 +1,256 @@
+/*
+ * Titelbild aus Ebenen mit bewegter Jahreszeit (#654), Aufbau in resources/js/components/season-picture.tsx.
+ * Bewegt werden nur `transform` und `opacity`, damit die Seite daneben ruhig und schnell bleibt.
+ */
+.titelbild {
+    display: block;
+    position: relative;
+    container-type: size;
+    overflow: hidden;
+}
+
+/* füllt den Rahmen wie object-fit: cover mit object-position: 85% 100% */
+.titelbild-buehne {
+    position: absolute;
+    bottom: 0;
+    left: 85%;
+    height: max(100cqh, calc(100cqw / var(--format)));
+    aspect-ratio: var(--format);
+    transform: translateX(-85%);
+    container-type: size;
+    overflow: hidden;
+}
+
+.titelbild-buehne > * {
+    position: absolute;
+    pointer-events: none;
+}
+
+.titelbild-buehne > img {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+}
+
+.titelbild-sonne {
+    width: 13cqh;
+    height: 13cqh;
+    margin: -6.5cqh 0 0 -6.5cqh;
+    border-radius: 50%;
+    background: #ffe08a;
+}
+
+.titelbild-sonne::before {
+    content: '';
+    position: absolute;
+    inset: -70%;
+    border-radius: 50%;
+    background: radial-gradient(#ffe9a8cc 35%, #ffe9a800 70%);
+    animation: titelbild-leuchten 6s ease-in-out infinite alternate;
+}
+
+[data-season='winter'] .titelbild-sonne {
+    background: #fff6d8;
+}
+
+.titelbild-wolken {
+    animation: titelbild-ziehen 50s ease-in-out infinite alternate;
+}
+
+.titelbild-baum {
+    transform-origin: var(--baum) 100%;
+    animation: titelbild-baum 7s ease-in-out infinite alternate;
+}
+
+/*
+ * Flocke, Blüte, Blatt, Samen: Die Lage ohne Bewegung entspricht der Lage zu Beginn (--phase), darum bleibt auch das
+ * stehende Bild voll.
+ */
+.titelbild-teil {
+    top: 0;
+    width: var(--gross);
+    height: var(--gross);
+    transform: translate(
+            calc(var(--weit) * var(--phase)),
+            calc(112cqh * var(--phase) - 6cqh)
+        )
+        rotate(calc(var(--dreh) * var(--phase)));
+    animation: titelbild-fallen var(--dauer) linear
+        calc(var(--dauer) * var(--phase) * -1) infinite;
+}
+
+.titelbild-teil::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--farbe);
+    opacity: 0.92;
+}
+
+.titelbild-bluete::before {
+    inset: 20% 0;
+    border-radius: 70% 30% 70% 30%;
+}
+
+.titelbild-blatt::before {
+    inset: 18% 0;
+    border-radius: 0 90% 0 90%;
+}
+
+/* Samen steigen statt zu fallen */
+.titelbild-samen {
+    animation-direction: reverse;
+    transform: translate(
+        calc(var(--weit) * (1 - var(--phase))),
+        calc(112cqh * (1 - var(--phase)) - 6cqh)
+    );
+}
+
+.titelbild-falter {
+    width: 7cqh;
+    height: 6cqh;
+    /* Körper */
+    background: linear-gradient(#36424c, #36424c) center / 7% 70% no-repeat;
+    animation: titelbild-flattern var(--dauer) ease-in-out infinite;
+}
+
+.titelbild-falter::before,
+.titelbild-falter::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    background: var(--farbe);
+    animation: titelbild-fluegel 0.45s ease-in-out infinite alternate;
+}
+
+.titelbild-falter::before {
+    left: 0;
+    clip-path: polygon(
+        100% 48%,
+        78% 14%,
+        30% 0,
+        0 12%,
+        8% 44%,
+        48% 56%,
+        18% 70%,
+        30% 98%,
+        68% 94%,
+        100% 58%
+    );
+    transform-origin: 100% 50%;
+}
+
+.titelbild-falter::after {
+    right: 0;
+    clip-path: polygon(
+        0 48%,
+        22% 14%,
+        70% 0,
+        100% 12%,
+        92% 44%,
+        52% 56%,
+        82% 70%,
+        70% 98%,
+        32% 94%,
+        0 58%
+    );
+    transform-origin: 0 50%;
+}
+
+.titelbild[data-ruhig] *,
+.titelbild[data-ruhig] *::before,
+.titelbild[data-ruhig] *::after {
+    animation-play-state: paused;
+}
+
+/* Übersicht: viele stehende Bilder, ohne eigene Ebenen im Browser */
+.titelbild[data-ruhig='fest'] *,
+.titelbild[data-ruhig='fest'] *::before,
+.titelbild[data-ruhig='fest'] *::after,
+:root[data-bewegung='aus'] .titelbild *,
+:root[data-bewegung='aus'] .titelbild *::before,
+:root[data-bewegung='aus'] .titelbild *::after {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .titelbild *,
+    .titelbild *::before,
+    .titelbild *::after {
+        animation: none !important;
+    }
+}
+
+@keyframes titelbild-fallen {
+    from {
+        transform: translate3d(0, -6cqh, 0) rotate(0deg);
+    }
+    50% {
+        transform: translate3d(calc(var(--weit) * 0.7), 50cqh, 0)
+            rotate(calc(var(--dreh) * 0.5));
+    }
+    to {
+        transform: translate3d(var(--weit), 106cqh, 0) rotate(var(--dreh));
+    }
+}
+
+@keyframes titelbild-ziehen {
+    from {
+        transform: translate3d(-3cqw, 0, 0);
+    }
+    to {
+        transform: translate3d(5cqw, 0, 0);
+    }
+}
+
+@keyframes titelbild-baum {
+    from {
+        transform: rotate(-0.35deg);
+    }
+    to {
+        transform: rotate(0.45deg);
+    }
+}
+
+@keyframes titelbild-leuchten {
+    from {
+        transform: scale(0.85);
+        opacity: 0.6;
+    }
+    to {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+}
+
+@keyframes titelbild-flattern {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) rotate(-8deg);
+    }
+    20% {
+        transform: translate3d(5cqw, -16cqh, 0) rotate(14deg);
+    }
+    45% {
+        transform: translate3d(11cqw, -4cqh, 0) rotate(-6deg);
+    }
+    65% {
+        transform: translate3d(6cqw, -22cqh, 0) rotate(-20deg);
+    }
+    85% {
+        transform: translate3d(-3cqw, -9cqh, 0) rotate(8deg);
+    }
+}
+
+@keyframes titelbild-fluegel {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0.35);
+    }
+}

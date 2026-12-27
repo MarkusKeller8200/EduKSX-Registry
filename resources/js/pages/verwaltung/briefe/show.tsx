@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Card, ValueBadge, buttonClasses, todayIso } from '@eduksx/ui';
+import { Card, ValueBadge, buttonClasses } from '@eduksx/ui';
 import {
     ArrowLeft,
     CalendarDays,
@@ -27,7 +27,6 @@ import TemplateBlocks from '@/components/template-preview';
 import type { Block } from '@/components/template-preview';
 import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
-import { lettersImage } from '@/lib/season-image';
 
 const GAP_ICONS: Record<string, ComponentType<{ className?: string }>> = {
     administration: UserRound,
@@ -82,7 +81,7 @@ export default function LetterShow({
             <PictureHero
                 eyebrow={round.name}
                 title="Korrespondenzvorlagen"
-                image={lettersImage(todayIso())}
+                picture="letters"
                 tools={
                     <LetterYearMenu
                         url={`/verwaltung/briefe/${letter.key}`}

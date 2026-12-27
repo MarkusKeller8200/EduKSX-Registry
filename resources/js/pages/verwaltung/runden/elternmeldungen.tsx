@@ -68,7 +68,6 @@ export default function ParentReports({
                         }
                     />
                 }
-                size="low"
             />
             {errors.report ? (
                 <Alert variant="destructive" announce>

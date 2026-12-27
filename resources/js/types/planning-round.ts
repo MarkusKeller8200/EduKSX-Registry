@@ -1,3 +1,4 @@
+import type { ScheduleCheck, ScheduleStep } from '@/lib/schedule-items';
 import type { ScheduleFormData, ScheduleNotes } from '@/components/round-form';
 
 /** Einschulung auf der Seite «Vorbereitung und Planung» (TransitionRoundController::show). */
@@ -32,12 +33,8 @@ export type PlanningRound = {
     schedule_hints: string[];
     /** interne Hinweise (#573): nur mit `transition_rounds.write` */
     schedule_notes?: ScheduleNotes;
-    /** alle Termine chronologisch mit Warnung Ferien/Wochenende (#329) */
-    schedule_list?: {
-        key: string;
-        label: string;
-        date: string;
-        warning: string | null;
-        note?: string | null;
-    }[];
+    /** Termine in den Ferien oder am Wochenende, mit Bestätigung (#666) */
+    schedule_checks: ScheduleCheck[];
+    /** Schritt im Ablauf je Termin (#665) */
+    schedule_steps: Record<string, ScheduleStep>;
 };

@@ -153,6 +153,7 @@ final class OverviewTest extends TestCase
 
         $this->get('/primar/terminplan')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('edit_url', null)
+            ->missing('steps')->missing('checks')->missing('editing')
             ->where('entries', fn ($entries): bool => collect($entries)->pluck('key')
                 ->reject(fn (string $key): bool => $key === 'gymnasium_results_on')->sort()->values()->all()
                 === collect(self::PUBLIC)->sort()->values()->all()));
@@ -194,6 +195,7 @@ final class OverviewTest extends TestCase
         $this->setAllDates($this->round);
         $this->signInTeacher();
 
+        $this->get('/uebertritt/terminplan')->assertInertia(fn (AssertableInertia $page) => $page->missing('steps')->missing('checks')->missing('editing'));
         foreach (['/uebertritt/terminplan', '/uebertritt/ablauf'] as $url) {
             $json = (string) json_encode($this->get($url)->assertOk()->viewData('page')['props']);
             foreach (self::INTERNAL as $key) {
@@ -446,7 +448,7 @@ final class OverviewTest extends TestCase
             $this->assertStringNotContainsString('schedule_notes', $json, "{$who} {$url}");
             $this->assertStringNotContainsString('default_notes', $json, "{$who} {$url}");
             $this->assertStringNotContainsString(RoundSchedule::DEFAULT_NOTES['info_event_on'], $json, "{$who} {$url}");
-            $dates = (string) json_encode([$props['entries'] ?? [], $props['print_sheet'] ?? [], $props['round']['schedule_list'] ?? []]);
+            $dates = (string) json_encode([$props['entries'] ?? [], $props['print_sheet'] ?? [], $props['round']['schedule_checks'] ?? []]);
             $this->assertStringNotContainsString('"note":', $dates, "{$who} {$url}");
         }
         $this->get('/verwaltung/terminplan')->assertInertia(fn (AssertableInertia $page) => $page->where('notes', false));

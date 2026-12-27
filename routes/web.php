@@ -636,6 +636,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         */
         Route::put('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.schedule');
         Route::patch('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'updateEntry'])->middleware('can:transition_rounds.write')->name('runden.schedule.entry');
+        Route::patch('/einschulungen/{round}/terminplan/pruefung', [RoundScheduleController::class, 'confirmCheck'])->middleware('can:transition_rounds.write')->name('runden.schedule.check');
         Route::middleware(['can:placement_decisions.board_write', 'two-factor.fresh:extended'])->group(function (): void {
             Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
             Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');

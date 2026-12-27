@@ -81,8 +81,7 @@ final class TransitionFeedbackTest extends TestCase
         // Termine und Fristen (Eingabe, Links) zusammen nach Datum
         $list = array_values(array_filter(RoundSchedule::chronological($round), fn (array $e): bool => array_key_exists($e['key'], RoundSchedule::FIELDS)));
         $this->assertSame(['data_delivery_due_on', 'assessment_due_on', 'signatures_due_on', 'decision_letters_on'], array_column($list, 'key'));
-        $this->assertNotNull($list[1]['warning']);
-        $this->assertNull($list[2]['warning']);
+        $this->assertSame(['assessment_due_on'], array_column(array_filter(RoundSchedule::checks($round), fn (array $c): bool => array_key_exists($c['key'], RoundSchedule::FIELDS)), 'key'));
         $all = RoundSchedule::chronological($round);
         $dates = array_column($all, 'date');
         $sorted = $dates;
@@ -90,7 +89,7 @@ final class TransitionFeedbackTest extends TestCase
         $this->assertSame($sorted, $dates);
 
         $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('round.schedule_list', count($all)));
+            ->has('round.schedule_checks', count(RoundSchedule::checks($round))));
     }
 
     // ── #326 Frist und Erinnerung Unterschriften ────────────────────────────────────────────────────────────────

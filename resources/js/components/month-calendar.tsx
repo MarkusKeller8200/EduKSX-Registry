@@ -1,21 +1,21 @@
-import { Button, cn } from '@eduksx/ui';
-import { useState } from 'react';
-import { DeadlineBadge } from '@/components/deadline-badge';
+import { Button, IconButton, VALUE_COLOR_CLASSES, cn } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
+import { ChevronLeft, ChevronRight } from '@eduksx/ui/lucide';
+import { CategoryIcon } from '@/components/category-badge';
 import { FOCUS_RING } from '@/lib/focus';
-import { hyphenate } from '@/lib/schedule-format';
-import type { ScheduleEntry } from '@/lib/schedule-format';
+import { formatRange, hyphenate } from '@/lib/schedule-format';
+import {
+    CATEGORIES,
+    shiftMonth,
+    weekBars,
+    weeksOf,
+} from '@/lib/schedule-items';
+import type { ScheduleItem } from '@/lib/schedule-items';
+import { formatDate } from '@/types/shared';
 
 export type Holiday = { name: string; from: string; until: string };
 
-const WEEKDAYS = [
-    ['Mo', 'Montag'],
-    ['Di', 'Dienstag'],
-    ['Mi', 'Mittwoch'],
-    ['Do', 'Donnerstag'],
-    ['Fr', 'Freitag'],
-    ['Sa', 'Samstag'],
-    ['So', 'Sonntag'],
-];
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 const MONTH_NAME = new Intl.DateTimeFormat('de-CH', {
     month: 'long',
@@ -23,173 +23,212 @@ const MONTH_NAME = new Intl.DateTimeFormat('de-CH', {
     timeZone: 'UTC',
 });
 
-const EVENT = 'mt-1 block border-l-4 border-primary-mark pl-1 font-medium';
+export const monthTitle = (month: string): string =>
+    MONTH_NAME.format(new Date(`${month}-01T00:00:00Z`));
 
-const iso = (date: Date): string => date.toISOString().slice(0, 10);
-
-/**
- * Monatskalender als Tabelle (#564): je Tag Termine und Ferien als Text, Blättern mit Schaltflächen. Nur lesend; auf
- * schmalen Bildschirmen genügt die Liste darunter.
- */
-export default function MonthCalendar({
-    entries,
-    holidays,
-    onSelect,
-    isDeadline,
+/** Blättern und «Heute»; `year` blättert um ganze Jahre. */
+export function MonthNav({
+    month,
+    today,
+    onChange,
+    year = false,
 }: {
-    entries: ScheduleEntry[];
-    holidays: Holiday[];
-    /** Termin antippen, z. B. zum Bearbeiten (#619); ohne Angabe nur lesen */
-    onSelect?: (key: string) => void;
-    /** Fristen als «Frist» kennzeichnen (#619) */
-    isDeadline?: (key: string) => boolean;
+    month: string;
+    /** heute als JJJJ-MM-TT */
+    today: string;
+    onChange: (month: string) => void;
+    year?: boolean;
 }) {
-    const [month, setMonth] = useState(() => {
-        const today = iso(new Date());
-        const next = entries.find((e) => (e.until ?? e.date) >= today);
-
-        return (next?.date ?? entries[0]?.date ?? today).slice(0, 7);
-    });
-    const [year, number] = month.split('-').map(Number);
-    const first = new Date(Date.UTC(year, number - 1, 1));
-    const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
-    const cells: (string | null)[] = [
-        ...Array<null>((first.getUTCDay() + 6) % 7).fill(null),
-        ...Array.from({ length: days }, (_, i) =>
-            iso(new Date(Date.UTC(year, number - 1, i + 1))),
-        ),
-    ];
-    while (cells.length % 7 !== 0) {
-        cells.push(null);
-    }
-    const shift = (by: number) =>
-        setMonth(iso(new Date(Date.UTC(year, number - 1 + by, 1))).slice(0, 7));
-    const title = MONTH_NAME.format(first);
+    const step = year ? 12 : 1;
 
     return (
-        <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-                <Button variant="outline" onClick={() => shift(-1)}>
-                    Voriger Monat
-                </Button>
-                <p className="font-semibold" aria-live="polite">
-                    {title}
-                </p>
-                <Button variant="outline" onClick={() => shift(1)}>
-                    Nächster Monat
-                </Button>
-            </div>
-            <table className="w-full table-fixed border-collapse text-sm">
-                <caption className="sr-only">
-                    Termine und Ferien im {title}
-                </caption>
-                <thead>
-                    <tr>
-                        {WEEKDAYS.map(([short, long]) => (
-                            <th
-                                key={short}
-                                scope="col"
-                                abbr={long}
-                                className="border border-border p-1 text-left"
-                            >
-                                {short}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {Array.from({ length: cells.length / 7 }, (_, week) => (
-                        <tr key={week}>
-                            {cells
-                                .slice(week * 7, week * 7 + 7)
-                                .map((day, i) => {
-                                    const holiday = holidays.find(
-                                        (h) =>
-                                            day !== null &&
-                                            day >= h.from &&
-                                            day <= h.until,
-                                    );
-                                    const events = entries.filter(
-                                        (e) =>
-                                            day !== null &&
-                                            day >= e.date &&
-                                            day <= (e.until ?? e.date),
-                                    );
+        <div className="flex flex-wrap items-center gap-2">
+            <IconButton
+                label={year ? 'Voriges Jahr' : 'Voriger Monat'}
+                variant="outline"
+                size="icon"
+                icon={<ChevronLeft />}
+                onClick={() => onChange(shiftMonth(month, -step))}
+            />
+            <h2
+                aria-live="polite"
+                className={cn(
+                    'text-center font-title text-xl font-bold sm:text-2xl',
+                    year ? 'min-w-20' : 'min-w-44 sm:min-w-60',
+                )}
+            >
+                {year ? month.slice(0, 4) : monthTitle(month)}
+            </h2>
+            <IconButton
+                label={year ? 'Nächstes Jahr' : 'Nächster Monat'}
+                variant="outline"
+                size="icon"
+                icon={<ChevronRight />}
+                onClick={() => onChange(shiftMonth(month, step))}
+            />
+            <Button
+                variant="outline"
+                aria-label={
+                    year
+                        ? 'Heute, aktuelles Jahr zeigen'
+                        : 'Heute, aktuellen Monat zeigen'
+                }
+                onClick={() => onChange(today.slice(0, 7))}
+            >
+                Heute
+            </Button>
+        </div>
+    );
+}
 
-                                    return (
-                                        <td
-                                            key={day ?? `leer-${i}`}
-                                            className={`h-20 border border-border p-1 align-top break-words hyphens-auto ${holiday ? 'bg-muted' : ''}`}
-                                        >
-                                            {day !== null ? (
-                                                <>
-                                                    <span className="tabular-nums">
-                                                        {Number(day.slice(8))}
-                                                    </span>
-                                                    {holiday ? (
-                                                        <span className="block text-muted-foreground">
-                                                            {hyphenate(
-                                                                holiday.name,
-                                                            )}
-                                                        </span>
-                                                    ) : null}
-                                                    {events.map((e) =>
-                                                        onSelect ? (
-                                                            <button
-                                                                key={e.key}
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    onSelect(
-                                                                        e.key,
-                                                                    )
-                                                                }
-                                                                className={cn(
-                                                                    EVENT,
-                                                                    'w-full cursor-pointer text-left hyphens-auto hover:bg-muted',
-                                                                    FOCUS_RING,
-                                                                    'rounded-none',
-                                                                )}
-                                                            >
-                                                                {isDeadline?.(
-                                                                    e.key,
-                                                                ) ? (
-                                                                    <DeadlineBadge />
-                                                                ) : null}
-                                                                {hyphenate(
-                                                                    e.label,
-                                                                )}
-                                                                <span className="sr-only">
-                                                                    {' '}
-                                                                    bearbeiten
-                                                                </span>
-                                                            </button>
-                                                        ) : (
-                                                            <span
-                                                                key={e.key}
-                                                                className={
-                                                                    EVENT
-                                                                }
-                                                            >
-                                                                {isDeadline?.(
-                                                                    e.key,
-                                                                ) ? (
-                                                                    <DeadlineBadge />
-                                                                ) : null}
-                                                                {hyphenate(
-                                                                    e.label,
-                                                                )}
-                                                            </span>
-                                                        ),
-                                                    )}
-                                                </>
-                                            ) : null}
-                                        </td>
-                                    );
-                                })}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+/**
+ * Monatskalender (#564, #665): je Woche ein Raster, mehrtägige Ereignisse als durchgehende Balken, Wochenenden hinterlegt.
+ * Braucht Platz, darum erst ab «md»; auf schmalen Bildschirmen zeigt die Seite die Liste. Für Bildschirmleser hat jeder
+ * Balken Bezeichnung, Datum und Kategorie; seine Fortsetzung in der nächsten Woche ist nur gezeichnet.
+ */
+export function MonthGrid({
+    month,
+    today,
+    items,
+    onSelect,
+    selectable = () => true,
+}: {
+    month: string;
+    today: string;
+    items: ScheduleItem[];
+    onSelect?: (item: ScheduleItem) => void;
+    selectable?: (item: ScheduleItem) => boolean;
+}) {
+    const classic = useStil() === 'klassisch';
+    const weeks = weeksOf(month);
+
+    return (
+        <div
+            role="group"
+            aria-label={`Kalender ${monthTitle(month)}`}
+            data-slot="month-grid"
+            className={cn(
+                'overflow-hidden border border-border',
+                classic ? 'rounded-md' : 'rounded-lg',
+            )}
+        >
+            <div aria-hidden className="grid grid-cols-7">
+                {WEEKDAYS.map((day, i) => (
+                    <span
+                        key={day}
+                        className={cn(
+                            'px-2 py-1.5 text-sm font-semibold not-last:border-r not-last:border-border',
+                            i > 4 && 'bg-muted/70',
+                        )}
+                    >
+                        {day}
+                    </span>
+                ))}
+            </div>
+            {weeks.map((week, index) => {
+                const bars = weekBars(items, week);
+                const lanes = Math.max(0, ...bars.map((b) => b.lane + 1));
+
+                return (
+                    <div
+                        key={week[0]}
+                        role="group"
+                        aria-label={`Woche vom ${formatDate(week[0])}`}
+                        className="grid min-h-24 grid-cols-7 border-t border-border"
+                        style={{
+                            gridTemplateRows: `2rem ${lanes > 0 ? `repeat(${lanes}, auto) ` : ''}minmax(0.375rem, 1fr)`,
+                        }}
+                    >
+                        {week.map((day, i) => (
+                            <span
+                                key={day}
+                                aria-hidden
+                                className={cn(
+                                    'p-1.5 text-sm font-semibold tabular-nums',
+                                    i < 6 && 'border-r border-border',
+                                    i > 4 && 'bg-muted/70',
+                                    !day.startsWith(month) &&
+                                        'font-normal text-muted-foreground',
+                                )}
+                                style={{ gridColumn: i + 1, gridRow: '1 / -1' }}
+                            >
+                                <span
+                                    className={cn(
+                                        day === today &&
+                                            'inline-flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground',
+                                    )}
+                                >
+                                    {Number(day.slice(8))}
+                                </span>
+                            </span>
+                        ))}
+                        {bars.map((bar) => {
+                            const { item } = bar;
+                            const drawnOnly = bar.before && index > 0;
+                            const look = cn(
+                                'z-1 mb-1 flex min-w-0 items-start gap-1.5 border border-l-4 px-1.5 py-1 text-left text-sm leading-snug font-semibold',
+                                classic ? 'rounded-sm' : 'rounded-md',
+                                VALUE_COLOR_CLASSES[
+                                    CATEGORIES[item.category].color
+                                ].badge,
+                                bar.before
+                                    ? 'rounded-l-none border-l-0'
+                                    : 'ml-1',
+                                bar.after
+                                    ? 'rounded-r-none border-r-0'
+                                    : 'mr-1',
+                            );
+                            const style = {
+                                gridColumn: `${bar.column + 1} / span ${bar.span}`,
+                                gridRow: bar.lane + 2,
+                            };
+                            const content = (
+                                <>
+                                    <CategoryIcon
+                                        category={item.category}
+                                        className="mt-0.5"
+                                    />
+                                    <span className="min-w-0 wrap-anywhere hyphens-manual">
+                                        {bar.span > 2
+                                            ? item.label
+                                            : hyphenate(item.label)}
+                                    </span>
+                                    <span className="sr-only">
+                                        {`, ${formatRange(item.date, item.until)}, ${CATEGORIES[item.category].label}`}
+                                    </span>
+                                </>
+                            );
+
+                            return onSelect && selectable(item) ? (
+                                <button
+                                    key={item.key}
+                                    type="button"
+                                    aria-hidden={drawnOnly || undefined}
+                                    tabIndex={drawnOnly ? -1 : undefined}
+                                    onClick={() => onSelect(item)}
+                                    className={cn(
+                                        FOCUS_RING,
+                                        look,
+                                        'cursor-pointer hover:brightness-95 dark:hover:brightness-125',
+                                    )}
+                                    style={style}
+                                >
+                                    {content}
+                                </button>
+                            ) : (
+                                <span
+                                    key={item.key}
+                                    aria-hidden={drawnOnly || undefined}
+                                    className={look}
+                                    style={style}
+                                >
+                                    {content}
+                                </span>
+                            );
+                        })}
+                    </div>
+                );
+            })}
         </div>
     );
 }

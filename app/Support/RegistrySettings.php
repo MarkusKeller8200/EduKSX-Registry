@@ -299,7 +299,7 @@ final class RegistrySettings
         $settings->define(SchoolHolidays::SETTING, [
             'type' => 'text', 'label' => 'Ferien der Schule', 'max' => 2000, 'default' => self::DEFAULT_HOLIDAYS, 'group' => self::GROUP_ROUND,
             'pattern' => SchoolHolidays::PATTERN, 'pattern_hint' => 'Je Zeile «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027».',
-            'hint' => 'Je Zeile ein Ferienabschnitt, z. B. «Sportferien 15.02.2027–26.02.2027». Fällt ein Termin des Terminplans in die Ferien oder auf ein Wochenende, zeigt die Einschulung eine Warnung (gespeichert wird trotzdem). Leer = nur Wochenenden.',
+            'hint' => 'Je Zeile ein Ferienabschnitt, z. B. «Sportferien 15.02.2027–26.02.2027». Fällt ein Termin des Terminplans in die Ferien oder auf ein Wochenende, zeigt der Terminplan einen Hinweis, der sich bestätigen lässt (gespeichert wird trotzdem). Leer = nur Wochenenden.',
         ]);
         $settings->define('reminders.default_days_before', [
             'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,

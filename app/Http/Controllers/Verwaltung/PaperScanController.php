@@ -8,6 +8,7 @@ use App\Models\DocumentCode;
 use App\Models\PaperScan;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Signature\IntakeState;
 use App\Signature\PaperCodeState;
 use App\Signature\PaperConfirmation;
 use App\Support\Organization;
@@ -19,20 +20,19 @@ use App\Transition\Scan\PaperScans;
 use App\Transition\Scan\ScanPdf;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Zuteilung › Scan einlesen (#231, Paket P, Entscheid Markus 11.12.2026 «verschlüsselt speichern mit Löschfrist»,
+ * Dokumenteneingang › Scan einlesen (#707, #231, Paket P, Entscheid Markus 11.12.2026 «verschlüsselt speichern mit Löschfrist»,
  * Auflagen 770–779). Der Browser liest die Dokumentcodes (#199) aus dem Stapel-Scan (pdf.js und jsQR, gebündelt, kein
  * externer Dienst) und schickt nur Seitennummer und Code. Der Server prüft jeden Code wie «Papier zuordnen»
  * (PaperCodeController) und legt das Ergebnis in die Sitzung (nur IDs der Code-Zeilen und Seiten, nie der Code). Für
@@ -70,21 +70,16 @@ class PaperScanController extends Controller
     /** HMAC der in dieser Sitzung bereits gezählten Codes (Tagesgrenze, Auflage 772), nie der Code selbst */
     private const SESSION_COUNTED = 'zuteilung_scan_gezaehlt';
 
-    /** @var array<string, string> */
-    public const STATUS_LABELS = [
-        'ready' => 'bereit',
-        'confirmed' => 'abgelegt',
-        'scan_missing' => 'Papier bestätigt, Scan fehlt',
-        'paper_only' => 'Papier bestätigt, Scan nicht gespeichert (AHV-Nummer möglich)',
-        'stale' => 'älterer Stand',
-        'not_confirmable' => 'noch nicht abgeschlossen',
-        'no_right' => 'kein Recht',
-        'unknown' => 'Code unbekannt',
-    ];
+    private const STATUSES = ['ready', 'confirmed', 'scan_missing', 'paper_only', 'stale', 'not_confirmable', 'no_right', 'unknown'];
 
     public function __construct(private readonly PaperCodeState $state) {}
 
-    public function show(Request $request): Response
+    /**
+     * Ergebnis des letzten Stapels für den Dokumenteneingang.
+     *
+     * @return array{entries: list<array<string, mixed>>, batch: string|null}
+     */
+    public function stack(Request $request): array
     {
         $list = $this->entries($request);
         // alle Code-Zeilen mit einer Abfrage (kein N+1 bei bis zu 300 Einträgen)
@@ -101,11 +96,7 @@ class PaperScanController extends Controller
 
         $batch = $request->session()->get(self::SESSION.'.batch');
 
-        return Inertia::render('verwaltung/zuteilung/scan', [
-            'entries' => $entries,
-            'batch' => is_string($batch) ? $batch : null,
-            'limits' => ['pages' => self::MAX_PAGES, 'file_mb' => 50, 'pages_per_document' => ScanPdf::MAX_PAGES],
-        ]);
+        return ['entries' => $entries, 'batch' => is_string($batch) ? $batch : null];
     }
 
     /** Erkannte Codes des Stapels prüfen (ohne etwas zu ändern). */
@@ -130,7 +121,7 @@ class PaperScanController extends Controller
 
         $entries = [];
         $unknown = 0;
-        $counts = array_fill_keys(array_keys(self::STATUS_LABELS), 0);
+        $counts = array_fill_keys(self::STATUSES, 0);
         foreach ($groups as $key => $pages) {
             sort($pages);
             $row = str_starts_with($key, '?') ? null : DocumentCodes::find($key);
@@ -158,11 +149,24 @@ class PaperScanController extends Controller
         SecurityLog::record('paper_codes.batch', Organization::id(), ['result' => 'checked', 'pages' => count((array) $request->input('pages'))] + array_filter($counts));
         $request->session()->put(self::SESSION, ['batch' => Str::random(32), 'entries' => $entries]);
 
-        return redirect()->route('verwaltung.zuteilung.scan');
+        return $this->back();
     }
 
-    /** «Papier liegt vor» für einen Eintrag und den Scan dazu ablegen. */
-    public function store(Request $request, int $index, PaperConfirmation $paper, PaperScans $scans): RedirectResponse
+    /** «Neuer Stapel»: Ergebnis aus der Sitzung entfernen. */
+    public function clear(Request $request): RedirectResponse
+    {
+        $request->session()->forget(self::SESSION);
+
+        return $this->back();
+    }
+
+    private function back(): RedirectResponse
+    {
+        return redirect()->route('verwaltung.zuteilung.eingang', ['reiter' => 'scan']);
+    }
+
+    /** «Papier liegt vor» für einen Eintrag und den Scan dazu ablegen; antwortet nur mit diesem Eintrag. */
+    public function store(Request $request, int $index, PaperConfirmation $paper, PaperScans $scans): JsonResponse
     {
         $entries = $this->entries($request);
         $entry = $entries[$index] ?? null;
@@ -205,9 +209,8 @@ class PaperScanController extends Controller
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
         if ($jpegs === null) {
-            $this->update($request, $index, 'paper_only');
 
-            return redirect()->route('verwaltung.zuteilung.scan');
+            return $this->processed($request, $index, $row, 'paper_only');
         }
         // Bestätigung und Ablage sind getrennt: scheitert die Ablage, bleibt der Eintrag «Papier bestätigt, Scan fehlt»
         try {
@@ -216,10 +219,16 @@ class PaperScanController extends Controller
             // gleichzeitig in einem zweiten Fenster abgelegt
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
-        $this->update($request, $index, 'confirmed');
 
-        // Rückmeldung zeigt die Seite (Zusammenfassung aller Einträge), keine eigene Meldung je Eintrag
-        return redirect()->route('verwaltung.zuteilung.scan');
+        return $this->processed($request, $index, $row, 'confirmed');
+    }
+
+    private function processed(Request $request, int $index, DocumentCode $row, string $status): JsonResponse
+    {
+        $this->update($request, $index, $status, processed: true);
+        $row->load('student.transitionClass.school');
+
+        return response()->json($this->describe($index, $this->entries($request)[$index], $row))->header('Cache-Control', 'no-store, private');
     }
 
     /** Gespeicherten Scan ansehen (Seite des Kindes), mit Recht je Dokument und Leseprotokoll. */
@@ -343,7 +352,7 @@ class PaperScanController extends Controller
         $request->session()->put(self::SESSION_COUNTED, array_slice(array_values(array_unique([...$counted, ...array_filter($new)])), -self::MAX_CODES_PER_DAY));
     }
 
-    /** @return list<array{row: string|null, pages: list<int>, status: string}> */
+    /** @return list<array{row: string|null, pages: list<int>, status: string, processed?: bool}> */
     private function entries(Request $request): array
     {
         $entries = $request->session()->get(self::SESSION.'.entries');
@@ -351,11 +360,11 @@ class PaperScanController extends Controller
         return is_array($entries) ? array_values($entries) : [];
     }
 
-    private function update(Request $request, int $index, string $status): void
+    private function update(Request $request, int $index, string $status, bool $processed = false): void
     {
         $entries = $this->entries($request);
         if (isset($entries[$index])) {
-            $entries[$index]['status'] = $status;
+            $entries[$index] = ['status' => $status, 'processed' => $processed] + $entries[$index];
             $request->session()->put(self::SESSION.'.entries', $entries);
         }
     }
@@ -364,7 +373,7 @@ class PaperScanController extends Controller
      * Eintrag für die Oberfläche: Seiten, Stand, Kind und Dokument (ohne Kind und Dokument bei «unbekannt» und «kein
      * Recht», Auflage 773). Der Stand wird beim Anzeigen nicht neu berechnet; Ablegen prüft erneut.
      *
-     * @param  array{row: string|null, pages: list<int>, status: string}  $entry
+     * @param  array{row: string|null, pages: list<int>, status: string, processed?: bool}  $entry
      * @return array<string, mixed>
      */
     private function describe(int $index, array $entry, ?DocumentCode $row): array
@@ -374,14 +383,20 @@ class PaperScanController extends Controller
             $status = 'unknown';
         }
         $student = $row?->student;
+        $storesScan = $row?->may_show_social_security_number !== true;
 
         return [
             'index' => $index,
             'pages' => $entry['pages'],
             'status' => $status,
-            'status_label' => self::STATUS_LABELS[$status] ?? $status,
-            'selectable' => in_array($status, ['ready', 'scan_missing'], true),
-            'stores_scan' => $row?->may_show_social_security_number !== true,
+            'state' => match (true) {
+                $entry['processed'] ?? false => IntakeState::Processed,
+                in_array($status, ['ready', 'scan_missing'], true) => $storesScan ? IntakeState::Recognized : IntakeState::PaperOnly,
+                in_array($status, ['confirmed', 'paper_only'], true) => IntakeState::Existing,
+                $status === 'unknown' => IntakeState::Unknown,
+                default => IntakeState::Invalid,
+            },
+            'stores_scan' => $storesScan,
             'student' => $student === null ? null : [
                 'id' => $student->id,
                 'name' => trim($student->given_name.' '.$student->family_name),

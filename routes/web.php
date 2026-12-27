@@ -85,6 +85,7 @@ use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityImageController;
 use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
+use App\Http\Controllers\Verwaltung\DocumentIntakeController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
 use App\Http\Controllers\Verwaltung\ParentAccessController;
@@ -412,17 +413,20 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Bereich «Zuteilung» (#192, Z1 aus #189): Übersicht und feste Menüadressen auf die laufende Einschulung
         Route::middleware('can:transition_rounds.read')->prefix('zuteilung')->name('zuteilung.')->group(function (): void {
             Route::get('/', [AllocationController::class, 'index'])->name('index');
-            // Papier zuordnen (#199, Z5): Dokumentcode prüfen und «Papier liegt vor» bestätigen (Auflage 615)
-            Route::middleware('can:signature_requests.write')->prefix('papier')->group(function (): void {
-                Route::get('/', [PaperCodeController::class, 'show'])->name('papier');
-                Route::post('/', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
-                Route::post('/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code')->name('papier.confirm');
-            });
-            // Scan einlesen (#231, Paket P): Codes im Browser erkennen, prüfen, «Papier liegt vor» und Scan ablegen (Auflage 772)
-            Route::middleware('can:signature_requests.write')->prefix('scan')->group(function (): void {
-                Route::get('/', [PaperScanController::class, 'show'])->name('scan');
-                Route::post('/', [PaperScanController::class, 'check'])->middleware('throttle:paper-scan')->name('scan.check');
-                Route::post('/{index}/ablegen', [PaperScanController::class, 'store'])->whereNumber('index')->middleware('throttle:paper-scan-store')->name('scan.store');
+            // Dokumenteneingang (#707): Papier zuordnen (#199, Auflage 615) und Scan einlesen (#231, Auflage 772)
+            Route::middleware('can:signature_requests.write')->group(function (): void {
+                Route::prefix('dokumenteneingang')->group(function (): void {
+                    Route::get('/', DocumentIntakeController::class)->name('eingang');
+                    Route::post('/papier', [PaperCodeController::class, 'check'])->middleware('throttle:paper-code')->name('papier.check');
+                    Route::post('/papier/bestaetigen', [PaperCodeController::class, 'confirm'])->middleware('throttle:paper-code-confirm')->name('papier.confirm');
+                    Route::post('/scan', [PaperScanController::class, 'check'])->middleware('throttle:paper-scan')->name('scan.check');
+                    Route::delete('/scan', [PaperScanController::class, 'clear'])->name('scan.clear');
+                    Route::post('/scan/{index}/ablegen', [PaperScanController::class, 'store'])->whereNumber('index')->middleware('throttle:paper-scan-store')->name('scan.store');
+                });
+                // frühere Adressen der beiden Seiten
+                foreach (['papier', 'scan'] as $tab) {
+                    Route::redirect('/'.$tab, '/verwaltung/zuteilung/dokumenteneingang?reiter='.$tab, 301);
+                }
             });
             Route::get('/{part}', [AllocationController::class, 'go'])->whereIn('part', ['klassen', 'pruefliste', 'ze1', 'ze2', 'ze2-lehrpersonen', 'ze2-anfragen', 'schulpflege', 'wuensche'])->name('go');
         });

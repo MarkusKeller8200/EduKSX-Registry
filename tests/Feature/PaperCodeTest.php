@@ -20,6 +20,7 @@ use App\Transition\ReopenReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -31,7 +32,9 @@ final class PaperCodeTest extends TestCase
 {
     use RefreshDatabase, TransitionFixtures;
 
-    private const URL = '/verwaltung/zuteilung/papier';
+    private const URL = '/verwaltung/zuteilung/dokumenteneingang/papier';
+
+    private const PAGE = '/verwaltung/zuteilung/dokumenteneingang?reiter=papier';
 
     private const LAYOUTS = ['sek-formular', 'sek-rueckseite', 'ze1', 'ze2'];
 
@@ -42,6 +45,12 @@ final class PaperCodeTest extends TestCase
         $this->createClassWithStudents();
         // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
         $this->requireSpecialNeeds($this->student);
+    }
+
+    /** Bestätigen wie die Seite: mit der Kennung der angezeigten Prüfung */
+    private function confirm(bool $withdraw = false): TestResponse
+    {
+        return $this->post(self::URL.'/bestaetigen', ['confirm' => true, 'withdraw' => $withdraw, 'check' => session('zuteilung_papier_bestaetigen.check')]);
     }
 
     private function prepared(): TransitionStudent
@@ -177,22 +186,22 @@ final class PaperCodeTest extends TestCase
         $code = DocumentCodeModel::query()->where('document', 'rueckseite')->sole()->code;
 
         $this->signIn('editor');
-        $this->get(self::URL)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/zuteilung/papier')->where('result', null));
+        $this->get(self::PAGE)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/zuteilung/dokumenteneingang')->where('result', null));
         // tolerant: klein, Leerzeichen statt Bindestriche
-        $this->post(self::URL, ['code' => strtolower(implode(' ', str_split($code, 4)))])->assertSessionHasNoErrors()->assertRedirect(self::URL);
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->post(self::URL, ['code' => strtolower(implode(' ', str_split($code, 4)))])->assertSessionHasNoErrors()->assertRedirect(self::PAGE);
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('result.student.name', 'Zoë Bärtschi')
             ->where('result.student.class', '6a')
             ->where('result.document', 'rueckseite')
             ->where('result.current', true)
-            ->where('result.confirmable', true));
+            ->where('result.state', 'recognized'));
 
-        $this->post(self::URL.'/bestaetigen')->assertSessionHasErrors('confirm');
-        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors()->assertRedirect(self::URL);
+        $this->post(self::URL.'/bestaetigen', ['check' => session('zuteilung_papier_bestaetigen.check')])->assertSessionHasErrors('confirm');
+        $this->confirm()->assertSessionHasNoErrors()->assertRedirect(self::PAGE);
         $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
         $this->assertDatabaseHas('security_events', ['action' => 'signatures.paper_confirmed']);
         // bestätigt wird nur der zuletzt geprüfte Code; danach erneut prüfen
-        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors('code');
+        $this->confirm()->assertSessionHasErrors('code');
 
         // Sicherheitsprotokoll ohne Code (Auflage 616)
         foreach (DB::table('security_events')->pluck('details') as $details) {
@@ -210,27 +219,27 @@ final class PaperCodeTest extends TestCase
 
         $this->signIn('editor');
         $this->post(self::URL, ['code' => DocumentCode::format($code)])->assertSessionHasNoErrors();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('result.document', 'ze1')
             ->where('result.current', true)
-            ->where('result.confirmable', false)
+            ->where('result.state', 'invalid')
             ->where('result.note', PaperCodeController::NOT_CONFIRMABLE));
-        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors(['code' => PaperCodeController::NOT_CONFIRMABLE]);
+        $this->confirm()->assertSessionHasErrors(['code' => PaperCodeController::NOT_CONFIRMABLE]);
 
         // Entscheid abgeschlossen: «Papier liegt vor» setzt signed_form_received_on (Entscheid 11.12.2026)
         PlacementDecision::query()->where('transition_student_id', $student->id)->update(['submitted_at' => now(), 'status' => 'submitted']);
         $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('result.confirmable', true)
-            ->where('result.paper_confirmed', false));
-        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors()->assertSessionHas('status', PaperConfirmation::DONE);
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('result.state', 'recognized')
+            ->where('result.signature_running', false));
+        $this->confirm()->assertSessionHasNoErrors()->assertSessionHas('status', PaperConfirmation::DONE);
         $first = PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->sole();
         $this->assertSame(now()->toDateString(), $first->signed_form_received_on?->toDateString());
         $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
         $this->assertNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->paper_signature_confirmed_at);
         $this->assertDatabaseHas('security_events', ['action' => 'signatures.paper_confirmed']);
         $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.paper_confirmed', true));
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.state', 'existing'));
     }
 
     public function test_formular_und_ze2_bestaetigen_und_wiederoeffnen_leert(): void
@@ -245,10 +254,10 @@ final class PaperCodeTest extends TestCase
 
         $this->signIn('admin');
         $this->post(self::URL, ['code' => $form])->assertSessionHasNoErrors();
-        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->confirm()->assertSessionHasNoErrors();
         $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail()->form_paper_confirmed_at);
         $this->post(self::URL, ['code' => $second])->assertSessionHasNoErrors();
-        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->confirm()->assertSessionHasNoErrors();
         $this->assertNotNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
         // Protokoll nur mit IDs, Dokumentart und Weg, nie mit dem Code (Auflagen 616, 621)
         $events = DB::table('security_events')->where('action', 'signatures.paper_confirmed')->pluck('details');
@@ -292,8 +301,8 @@ final class PaperCodeTest extends TestCase
         $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
         // Sitzung bleibt, Recht fällt weg (z. B. Rollenwechsel): Bestätigen prüft erneut
         $this->signIn('editor');
-        $this->withSession(['zuteilung_papier_bestaetigen' => DocumentCodeModel::query()->where('document', 'ze2')->sole()->id])
-            ->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
+        $this->withSession(['zuteilung_papier_bestaetigen' => ['row' => DocumentCodeModel::query()->where('document', 'ze2')->sole()->id, 'check' => 'erfunden']])
+            ->post(self::URL.'/bestaetigen', ['confirm' => true, 'check' => 'erfunden'])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
         $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
     }
 
@@ -308,11 +317,11 @@ final class PaperCodeTest extends TestCase
         $this->post(self::URL, ['code' => $code])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
         // Auflage 616: der Code liegt nie als «old input» in der Sitzung
         $this->assertNull(session()->getOldInput('code'));
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
 
         $this->signIn('admin');
         $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.document', 'ze2'));
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.document', 'ze2'));
     }
 
     public function test_aelterer_stand_und_unbekannter_code(): void
@@ -324,7 +333,7 @@ final class PaperCodeTest extends TestCase
 
         $this->signIn('editor');
         $this->post(self::URL, ['code' => $old])->assertSessionHasErrors(['code' => PaperCodeController::STALE]);
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('result.current', false)->where('result.confirmable', false));
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.current', false)->where('result.state', 'invalid'));
 
         // unbekannt und Tippfehler: dieselbe Meldung (kein Hinweis auf die Existenz)
         $unknown = DocumentCode::generate();
@@ -336,7 +345,7 @@ final class PaperCodeTest extends TestCase
     public function test_einloesen_nur_mit_recht_und_rate_limit(): void
     {
         $this->signIn('reader');
-        $this->get(self::URL)->assertForbidden();
+        $this->get(self::PAGE)->assertForbidden();
         $this->post(self::URL, ['code' => 'ABCD'])->assertForbidden();
 
         $this->signIn('editor');
@@ -391,7 +400,7 @@ final class PaperCodeTest extends TestCase
         $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/formular/erneut-senden')->assertNotFound();
         foreach (DocumentCodeModel::query()->whereIn('document', ['formular', 'ze2'])->pluck('code') as $code) {
             $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
-            $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasNoErrors();
+            $this->confirm()->assertSessionHasNoErrors();
         }
         $this->assertTrue(TeacherChecklist::signed($student->refresh()->load('signatureRequests')));
         $this->assertSame(0, DB::table('signature_requests')->count());

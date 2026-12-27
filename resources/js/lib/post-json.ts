@@ -6,6 +6,8 @@ export type JsonResult<T> = {
     status: number;
     ok: boolean;
     data: T | null;
+    /** Wartezeit nach zu vielen Anfragen (429), in Sekunden */
+    retryAfter: number | null;
 };
 
 function xsrfToken(): string {
@@ -19,19 +21,21 @@ function xsrfToken(): string {
 async function sendJson<T>(
     method: 'POST' | 'PUT',
     url: string,
-    body: Record<string, unknown>,
+    body: Record<string, unknown> | FormData,
 ): Promise<JsonResult<T>> {
+    const form = body instanceof FormData;
     const response = await fetch(url, {
         method,
         credentials: 'same-origin',
         cache: 'no-store',
         headers: {
             Accept: 'application/json',
-            'Content-Type': 'application/json',
+            // bei Dateien setzt der Browser den Typ mit der Trennmarke
+            ...(form ? {} : { 'Content-Type': 'application/json' }),
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
-        body: JSON.stringify(body),
+        body: form ? body : JSON.stringify(body),
     });
     let data: T | null = null;
     try {
@@ -40,12 +44,19 @@ async function sendJson<T>(
         data = null;
     }
 
-    return { status: response.status, ok: response.ok, data };
+    const wait = Number(response.headers.get('Retry-After'));
+
+    return {
+        status: response.status,
+        ok: response.ok,
+        data,
+        retryAfter: wait > 0 ? wait : null,
+    };
 }
 
 export const postJson = <T>(
     url: string,
-    body: Record<string, unknown> = {},
+    body: Record<string, unknown> | FormData = {},
 ): Promise<JsonResult<T>> => sendJson<T>('POST', url, body);
 
 export const putJson = <T>(

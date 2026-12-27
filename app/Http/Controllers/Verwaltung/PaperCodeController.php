@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
+use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Signature\IntakeState;
 use App\Signature\PaperCodeState;
 use App\Signature\PaperConfirmation;
 use App\Support\Organization;
@@ -13,12 +15,11 @@ use App\Transition\Form\DocumentCodes;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Zuteilung › Papier zuordnen (#199, Paket Z5 aus #189, Entscheid D3, Auflagen 614–618): Ein von Hand unterschriebenes
+ * Dokumenteneingang › Papier zuordnen (#707, #199, Paket Z5 aus #189, Entscheid D3, Auflagen 614–618): Ein von Hand unterschriebenes
  * Blatt wird über den Dokumentcode unten auf dem Blatt (Eingabe oder Scanner) dem richtigen Kind und Stand zugeordnet.
  *
  * - Recht signature_requests.write, Rate-Limit «paper-code» (Auflage 615); der Code ist kein Zugang, nur ein Verweis.
@@ -44,25 +45,30 @@ class PaperCodeController extends Controller
 
     public const NOT_CONFIRMABLE = 'Dieses Dokument lässt sich noch nicht als unterschrieben bestätigen, weil es noch nicht abgeschlossen ist. Bitte das Blatt zu den Unterlagen des Kindes legen.';
 
+    public const CHECK_FIRST = 'Bitte zuerst den Dokumentcode prüfen.';
+
+    public const SIGNATURE_STARTED = 'Für dieses Dokument läuft inzwischen eine digitale Unterschrift. Bitte den Hinweis beachten und erneut bestätigen.';
+
     private const SESSION = 'zuteilung_papier_ergebnis';
 
-    /** zuletzt geprüfter aktueller Code der Sitzung (ID der Code-Zeile) für «Papier liegt vor» */
+    /** zuletzt geprüfter aktueller Code der Sitzung (ID der Code-Zeile) mit Kennung der Anzeige für «Papier liegt vor» */
     private const SESSION_CONFIRM = 'zuteilung_papier_bestaetigen';
 
     public function __construct(private readonly PaperCodeState $state) {}
 
-    public function show(Request $request): Response
+    /**
+     * Ergebnis der letzten Prüfung für den Dokumenteneingang; einmalig (flash).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function result(Request $request): ?array
     {
-        $result = null;
         $id = $request->session()->get(self::SESSION);
-        if (is_string($id)) {
-            $row = DocumentCode::query()->with('student.transitionClass.school', 'student.round', 'student.form')->find($id);
-            if ($row !== null) {
-                $result = $this->describe($row);
-            }
-        }
+        $row = is_string($id)
+            ? DocumentCode::query()->with('student.transitionClass.school', 'student.round', 'student.form')->find($id)
+            : null;
 
-        return Inertia::render('verwaltung/zuteilung/papier', ['result' => $result]);
+        return $row !== null ? $this->describe($request, $row) : null;
     }
 
     /** Code prüfen und die Zuordnung zeigen (ohne etwas zu ändern). */
@@ -71,18 +77,20 @@ class PaperCodeController extends Controller
         $request->session()->forget(self::SESSION_CONFIRM);
         $row = $this->lookup($request);
         $request->session()->flash(self::SESSION, $row->id);
-        $request->session()->put(self::SESSION_CONFIRM, $row->id);
+        $request->session()->put(self::SESSION_CONFIRM, ['row' => $row->id, 'check' => Str::random(32)]);
 
-        return redirect()->route('verwaltung.zuteilung.papier');
+        return redirect()->route('verwaltung.zuteilung.eingang', ['reiter' => 'papier']);
     }
 
     /** «Papier liegt vor» über den Code bestätigen (nur aktueller Stand). */
     public function confirm(Request $request, PaperConfirmation $paper): RedirectResponse
     {
-        $id = $request->session()->get(self::SESSION_CONFIRM);
+        $id = $request->session()->get(self::SESSION_CONFIRM.'.row');
+        $check = $request->session()->get(self::SESSION_CONFIRM.'.check');
         $row = is_string($id) ? DocumentCode::query()->find($id) : null;
-        if ($row === null) {
-            throw ValidationException::withMessages(['code' => 'Bitte zuerst den Dokumentcode prüfen.']);
+        // nur das angezeigte Blatt: ein zweites Fenster kann inzwischen ein anderes geprüft haben (Auflage 1940)
+        if ($row === null || ! is_string($check) || ! hash_equals($check, $request->string('check')->toString())) {
+            throw ValidationException::withMessages(['code' => self::CHECK_FIRST]);
         }
         $request->session()->flash(self::SESSION, $row->id);
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass das unterschriebene Blatt auf Papier vorliegt.']);
@@ -105,12 +113,17 @@ class PaperCodeController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
+        // erst nach der Anzeige begonnene digitale Unterschrift nicht still zurückziehen (Auflage 1941)
+        if ($this->signatureRunning($row) && ! $request->boolean('withdraw')) {
+            throw ValidationException::withMessages(['code' => self::SIGNATURE_STARTED]);
+        }
         $status = $row->document === DocumentCodes::SPECIAL_NEEDS
             ? $paper->confirm($student, $user, 'code')
             : $paper->confirmDocument($student, $user, $row->document);
-        $request->session()->forget(self::SESSION_CONFIRM);
+        // erledigt: Die Seite ist bereit für das nächste Blatt
+        $request->session()->forget([self::SESSION, self::SESSION_CONFIRM]);
 
-        return redirect()->route('verwaltung.zuteilung.papier')->with('status', $status);
+        return redirect()->route('verwaltung.zuteilung.eingang', ['reiter' => 'papier'])->with('status', $status);
     }
 
     /**
@@ -164,17 +177,26 @@ class PaperCodeController extends Controller
         return PaperCodeState::confirmable($row);
     }
 
+    private function signatureRunning(DocumentCode $row): bool
+    {
+        $kind = PaperConfirmation::kindFor($row->student, $row->document);
+
+        return $kind !== null && SignatureRequest::query()->where('transition_student_id', $row->transition_student_id)
+            ->where('document_kind', $kind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->exists();
+    }
+
     /**
      * Vorschau ohne Inhalte des Dokuments: Kind (Name, Klasse, Schule), Dokument, Stand.
      *
      * @return array<string, mixed>
      */
-    private function describe(DocumentCode $row): array
+    private function describe(Request $request, DocumentCode $row): array
     {
         /** @var TransitionStudent $student */
         $student = $row->student;
         $current = $this->isCurrent($row);
         $confirmable = $current && $this->confirmable($row);
+        $confirmed = PaperConfirmation::confirmedOn($student, $row->document) !== null;
 
         return [
             'student' => [
@@ -188,8 +210,14 @@ class PaperCodeController extends Controller
             'document_label' => DocumentCodes::LABELS[$row->document] ?? $row->document,
             'printed_on' => $row->created_at?->toDateString(),
             'current' => $current,
-            'confirmable' => $confirmable,
-            'paper_confirmed' => PaperConfirmation::confirmedOn($student, $row->document) !== null,
+            'state' => match (true) {
+                ! $confirmable => IntakeState::Invalid,
+                $confirmed => IntakeState::Existing,
+                default => IntakeState::Recognized,
+            },
+            // «Papier liegt vor» zieht eine laufende digitale Unterschrift zurück
+            'signature_running' => $confirmable && ! $confirmed && $this->signatureRunning($row),
+            'check' => $request->session()->get(self::SESSION_CONFIRM.'.row') === $row->id ? $request->session()->get(self::SESSION_CONFIRM.'.check') : null,
             'note' => $current && ! $confirmable ? self::NOT_CONFIRMABLE : null,
         ];
     }

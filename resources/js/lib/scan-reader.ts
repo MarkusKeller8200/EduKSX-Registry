@@ -14,6 +14,11 @@ const LENGTH = 11;
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const ACCEPT = 'application/pdf,image/png,image/jpeg';
 
+/** Leere Seite: weniger dunkle Bildpunkte als dieser Anteil, ohne Rand (Schatten des Scanners) */
+const BLANK_SHARE = 0.0003;
+const BLANK_DARKNESS = 180;
+const BLANK_MARGIN = 0.03;
+
 /** Abgelegte Seite: lange Seite in Pixeln (A4 bei 150 dpi) und JPEG-Qualität */
 const STORE_LONG_SIDE = 1754;
 const STORE_QUALITY = 0.8;
@@ -24,12 +29,13 @@ export type ScanPage = {
     file: string;
     /** Code kompakt (12 Zeichen) oder null, wenn keiner erkannt */
     code: string | null;
-    /** Code von Hand eingetragen (Prüfliste) */
-    manual: boolean;
-    /** Seite als JPEG für die Ablage und die Vorschau */
-    image: Blob;
-    url: string;
+    /** ohne Code und fast ohne dunkle Bildpunkte, z. B. eine leere Rückseite */
+    blank: boolean;
+    /** Seite als JPEG für die Ablage und die Vorschau; null: Seite liess sich nicht lesen */
+    scan: { image: Blob; url: string } | null;
 };
+
+export type ReadProgress = { file: string; done: number; total: number };
 
 /**
  * Eingabe tolerant vereinheitlichen wie DocumentCode::normalize (Gross/klein, Trennzeichen, O → 0, I/L → 1) und das
@@ -82,15 +88,43 @@ function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
     return ctx;
 }
 
+const imageData = (canvas: HTMLCanvasElement): ImageData =>
+    context2d(canvas).getImageData(0, 0, canvas.width, canvas.height);
+
 /** QR-Code im Bild suchen; gibt den vereinheitlichten Code oder null zurück */
-function decode(canvas: HTMLCanvasElement): string | null {
-    const ctx = context2d(canvas);
-    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+export function findCode(data: ImageData): string | null {
     const found = jsQR(data.data, data.width, data.height, {
         inversionAttempts: 'dontInvert',
     });
 
     return found ? normalizeCode(found.data) : null;
+}
+
+const decode = (canvas: HTMLCanvasElement) => findCode(imageData(canvas));
+
+function isBlank(canvas: HTMLCanvasElement): boolean {
+    const { data, width, height } = imageData(canvas);
+    const [left, top] = [width * BLANK_MARGIN, height * BLANK_MARGIN].map(
+        Math.ceil,
+    );
+    const limit = width * height * BLANK_SHARE;
+    let dark = 0;
+    for (let y = top; y < height - top; y++) {
+        for (let x = left; x < width - left; x++) {
+            const i = (y * width + x) * 4;
+            if (
+                0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] <
+                BLANK_DARKNESS
+            ) {
+                dark++;
+            }
+        }
+        if (dark > limit) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -126,7 +160,16 @@ function storeCanvas(
     return canvas;
 }
 
-type Found = { code: string | null; image: Blob };
+type Found = Pick<ScanPage, 'code' | 'blank'> & { image: Blob | null };
+
+const found = async (
+    canvas: HTMLCanvasElement,
+    code: string | null,
+): Promise<Found> => ({
+    code,
+    blank: code === null && isBlank(canvas),
+    image: await toJpeg(canvas),
+});
 
 async function readImage(file: File): Promise<Found[]> {
     const bitmap = await createImageBitmap(file);
@@ -143,15 +186,53 @@ async function readImage(file: File): Promise<Found[]> {
             code = decode(full);
         }
 
-        return [{ code, image: await toJpeg(stored) }];
+        return [await found(stored, code)];
     } finally {
         bitmap.close();
+    }
+}
+
+type PdfDocument = Awaited<
+    ReturnType<(typeof import('pdfjs-dist'))['getDocument']>['promise']
+>;
+
+async function readPdfPage(
+    doc: PdfDocument,
+    number: number,
+    annotationMode: number,
+): Promise<Found> {
+    const page = await doc.getPage(number);
+    const render = async (scale: number): Promise<HTMLCanvasElement> => {
+        const viewport = page.getViewport({ scale });
+        const canvas = canvasOf(viewport.width, viewport.height);
+        context(canvas);
+        await page.render({ canvas, viewport, annotationMode }).promise;
+
+        return canvas;
+    };
+    try {
+        const base = page.getViewport({ scale: 1 });
+        const scale = STORE_LONG_SIDE / Math.max(base.width, base.height);
+        const canvas = await render(scale);
+        const result = await found(canvas, decode(canvas));
+        if (result.code !== null || result.blank) {
+            return result;
+        }
+        // zweiter Versuch doppelt so fein (kleiner oder unscharfer QR-Code)
+        const large = await render(scale * 2);
+        const code = decode(large);
+        large.width = 0;
+
+        return { ...result, code };
+    } finally {
+        page.cleanup();
     }
 }
 
 async function readPdf(
     file: File,
     maxPages: number,
+    signal: AbortSignal,
     onPage: (done: number, total: number) => void,
 ): Promise<Found[]> {
     const pdfjs = await import('pdfjs-dist');
@@ -166,44 +247,25 @@ async function readPdf(
         useSystemFonts: false,
         stopAtErrors: false,
     });
-    const doc = await task.promise;
     try {
+        const doc = await task.promise;
         if (doc.numPages > maxPages) {
             throw new TooManyPages();
         }
-        const found: Found[] = [];
+        const pages: Found[] = [];
         for (let n = 1; n <= doc.numPages; n++) {
-            const page = await doc.getPage(n);
-            const base = page.getViewport({ scale: 1 });
-            const scale = STORE_LONG_SIDE / Math.max(base.width, base.height);
-            const viewport = page.getViewport({ scale });
-            const canvas = canvasOf(viewport.width, viewport.height);
-            context(canvas);
-            await page.render({
-                canvas,
-                viewport,
-                annotationMode: pdfjs.AnnotationMode.DISABLE,
-            }).promise;
-            let code = decode(canvas);
-            if (code === null) {
-                // zweiter Versuch doppelt so fein (kleiner oder unscharfer QR-Code)
-                const fine = page.getViewport({ scale: scale * 2 });
-                const large = canvasOf(fine.width, fine.height);
-                context(large);
-                await page.render({
-                    canvas: large,
-                    viewport: fine,
-                    annotationMode: pdfjs.AnnotationMode.DISABLE,
-                }).promise;
-                code = decode(large);
-                large.width = 0;
-            }
-            found.push({ code, image: await toJpeg(canvas) });
-            page.cleanup();
+            signal.throwIfAborted();
+            onPage(n - 1, doc.numPages);
+            // eine beschädigte Seite hält die übrigen nicht auf
+            pages.push(
+                await readPdfPage(doc, n, pdfjs.AnnotationMode.DISABLE).catch(
+                    () => ({ code: null, blank: false, image: null }),
+                ),
+            );
             onPage(n, doc.numPages);
         }
 
-        return found;
+        return pages;
     } finally {
         await task.destroy();
     }
@@ -211,57 +273,70 @@ async function readPdf(
 
 export class TooManyPages extends Error {}
 
-export class UnsupportedFile extends Error {}
-
 /**
- * Dateien lesen (PDF, PNG, JPEG; höchstens 50 MB je Datei und maxPages Seiten). Die Seiten werden über alle Dateien
- * fortlaufend nummeriert.
+ * Dateien lesen (PDF, PNG, JPEG), Seiten fortlaufend ab `offset + 1` und zusammen höchstens `maxPages`. Eine unlesbare
+ * Datei steht mit Namen in `failed`, die übrigen werden trotzdem gelesen. Abbrechen verwirft alles.
  */
 export async function readScans(
     files: File[],
-    maxPages: number,
-    onProgress: (text: string) => void,
-): Promise<ScanPage[]> {
+    options: {
+        offset: number;
+        maxPages: number;
+        signal: AbortSignal;
+        onProgress: (progress: ReadProgress) => void;
+    },
+): Promise<{ pages: ScanPage[]; failed: string[] }> {
+    const { offset, maxPages, signal, onProgress } = options;
     const pages: ScanPage[] = [];
-    for (const file of files) {
-        if (file.size > MAX_FILE_BYTES) {
-            throw new UnsupportedFile(file.name);
-        }
-        let found: Found[];
-        if (file.type === 'application/pdf') {
-            found = await readPdf(
-                file,
-                maxPages - pages.length,
-                (done, total) =>
-                    onProgress(`${file.name}: Seite ${done} von ${total}`),
-            );
-        } else if (file.type === 'image/png' || file.type === 'image/jpeg') {
-            onProgress(file.name);
-            found = await readImage(file);
-        } else {
-            throw new UnsupportedFile(file.name);
-        }
-        for (const item of found) {
-            if (pages.length >= maxPages) {
+    const failed: string[] = [];
+    try {
+        for (const file of files) {
+            signal.throwIfAborted();
+            onProgress({ file: file.name, done: 0, total: 1 });
+            const free = maxPages - offset - pages.length;
+            if (free < 1) {
                 throw new TooManyPages();
             }
-            pages.push({
-                page: pages.length + 1,
-                file: file.name,
-                code: item.code,
-                manual: false,
-                image: item.image,
-                url: URL.createObjectURL(item.image),
+            const read =
+                file.type === 'application/pdf'
+                    ? readPdf(file, free, signal, (done, total) =>
+                          onProgress({ file: file.name, done, total }),
+                      )
+                    : readImage(file);
+            const list = await read.catch((error: unknown) => {
+                if (error instanceof TooManyPages || signal.aborted) {
+                    throw error;
+                }
+                failed.push(file.name);
+
+                return [];
             });
+            for (const { code, blank, image } of list) {
+                pages.push({
+                    page: offset + pages.length + 1,
+                    file: file.name,
+                    code,
+                    blank,
+                    scan:
+                        image === null
+                            ? null
+                            : { image, url: URL.createObjectURL(image) },
+                });
+            }
         }
+    } catch (error) {
+        releasePages(pages);
+        throw error;
     }
 
-    return pages;
+    return { pages, failed };
 }
 
 /** Vorschaubilder freigeben (Auflage 771) */
 export function releasePages(pages: ScanPage[]): void {
-    for (const page of pages) {
-        URL.revokeObjectURL(page.url);
+    for (const { scan } of pages) {
+        if (scan !== null) {
+            URL.revokeObjectURL(scan.url);
+        }
     }
 }

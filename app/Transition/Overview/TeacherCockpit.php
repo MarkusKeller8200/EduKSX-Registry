@@ -112,7 +112,7 @@ final class TeacherCockpit
 
         return [
             self::task('list', 'Klassenliste prüfen', '#filter=daten', $numbers['steps']['data'], $total, null),
-            self::task('talks', 'Übertrittsgespräche führen', '#filter=gespraech', $numbers['checklist']['conversation'], $total, $round->transfer_talks_to_on ?? $round->preliminary_talk_due_on),
+            self::task('talks', 'Übertrittsgespräche führen', '#filter=gespraech', $numbers['checklist']['conversation'], $total, $round->transfer_talks_to_on),
             self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '#filter=abschluss', $numbers['decisions']['first'], $total, Deadline::forClass($this->class)),
             // nur, wenn es Kinder mit Uneinigkeit gibt; nur die Summe (Auflage 1830)
             ...($numbers['decisions']['disagreed'] > 0 ? [self::task('second_decision', 'Zuteilungsentscheid 2 übermitteln', '#filter=abschluss', $numbers['decisions']['second'],

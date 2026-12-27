@@ -72,13 +72,15 @@ const PLACEMENTS: WorkflowLink = {
     label: 'Voraussichtliche Zuteilung',
 };
 
+const FORMS: WorkflowLink = {
+    href: '/uebertritt/uebersicht#filter=formular',
+    label: 'Formulare ausfüllen',
+};
+
 /** Seite, auf der die Klassenlehrperson die Aufgabe erledigt */
 export const TASK_LINKS: Record<string, WorkflowLink> = {
     preliminary_talk: PLACEMENTS,
-    recommendation: {
-        href: '/uebertritt/uebersicht#filter=formular',
-        label: 'Formulare ausfüllen',
-    },
+    recommendation: FORMS,
     conversation: {
         href: '/uebertritt/uebersicht#filter=gespraech',
         label: 'Gespräche erfassen',
@@ -90,7 +92,7 @@ export const TASK_LINKS: Record<string, WorkflowLink> = {
 
 /** Aktionen eines Schritts, die wichtigste zuerst; Schritte der anderen Stellen haben keine. */
 export const STEP_LINKS: Record<string, WorkflowLink[]> = {
-    talks: [TALKS, PLACEMENTS],
+    talks: [TALKS, PLACEMENTS, FORMS],
     decision: [DECISIONS],
     signatures: [SIGNATURES],
 };

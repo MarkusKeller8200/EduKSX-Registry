@@ -184,6 +184,16 @@ final class TeacherCockpitTest extends TestCase
         $this->assertSame(['done', false], [$tasks()['signatures']['state'], $tasks()['signatures']['due_soon']]);
     }
 
+    public function test_gespraeche_ohne_enddatum_haben_keine_frist(): void
+    {
+        $this->createClassWithStudents();
+        $this->round->forceFill(['preliminary_talk_due_on' => now()->subDay(), 'transfer_talks_to_on' => null])->save();
+        $this->signInTeacher();
+
+        $task = collect($this->props('/uebertritt/uebersicht')['tasks'])->firstWhere('key', 'talks');
+        $this->assertSame([null, false, false], [$task['deadline'], $task['overdue'], $task['due_soon']]);
+    }
+
     public function test_uneinigkeit_zaehlt_beim_zuteilungsentscheid_2(): void
     {
         $this->createClassWithStudents();

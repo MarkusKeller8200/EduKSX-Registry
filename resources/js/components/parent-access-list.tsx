@@ -1,0 +1,434 @@
+import {
+    Button,
+    NativeSelect,
+    SearchField,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+    ValueBadge,
+    cn,
+    normalizeSearch,
+} from '@eduksx/ui';
+import type { ValueColor } from '@eduksx/ui';
+import {
+    Ban,
+    Check,
+    CircleSlash,
+    Clock,
+    KeyRound,
+    Lock,
+    LockOpen,
+    UserRound,
+} from '@eduksx/ui/lucide';
+import { useState } from 'react';
+import type { ComponentType } from 'react';
+import { ActionMenu, menuItem } from '@/components/school-card';
+import { FOCUS_RING } from '@/lib/focus';
+import type { ParentAccessStatus } from '@/types/parent-access';
+import { formatDate } from '@/types/shared';
+
+type Status =
+    | 'active'
+    | 'never'
+    | 'locked'
+    | 'revoked'
+    | 'no_access'
+    | 'unusable';
+
+export type ParentAccessRow = Pick<
+    ParentAccessStatus,
+    | 'state'
+    | 'label'
+    | 'link_active'
+    | 'has_code'
+    | 'locked'
+    | 'no_access'
+    | 'last_used_on'
+> & {
+    id: string;
+    guardian_id: string;
+    class_name: string;
+    student: string;
+    person: string;
+    status: Status;
+    /** Anmeldung jetzt möglich, auch nach dem Zustand der Einschulung */
+    usable: boolean;
+};
+
+export type ParentAccessAction = 'unlock' | 'revoke' | 'allow' | 'deny';
+
+const STATUS: Record<
+    Status,
+    {
+        label: string;
+        color: ValueColor;
+        icon: ComponentType<{ className?: string }>;
+    }
+> = {
+    active: { label: 'Aktiv', color: 'emerald', icon: Check },
+    never: { label: 'Noch nie angemeldet', color: 'sky', icon: UserRound },
+    locked: { label: 'Gesperrt', color: 'rose', icon: Lock },
+    revoked: { label: 'Widerrufen', color: 'slate', icon: Ban },
+    no_access: {
+        label: 'Kein Elternzugang',
+        color: 'slate',
+        icon: CircleSlash,
+    },
+    unusable: { label: 'Nicht nutzbar', color: 'slate', icon: Clock },
+};
+
+/** Immer als Filter sichtbar; die übrigen Status erst, wenn sie vorkommen */
+const ALWAYS: Status[] = ['active', 'never', 'locked', 'revoked'];
+
+/** Was zur Anmeldung noch fehlt, unter «Noch nie angemeldet» und «Nicht nutzbar» */
+function detailOf(row: ParentAccessRow): string | null {
+    if (row.status === 'unusable' && row.state === 'code_issued') {
+        return 'Kein gültiger Link';
+    }
+
+    if (row.state === 'ready' && !row.usable) {
+        return 'Einschulung gesperrt oder beendet';
+    }
+    if (row.state === 'unconfirmed') {
+        return 'E-Mail-Adresse nicht bestätigt';
+    }
+
+    return row.status === 'never' || row.status === 'unusable'
+        ? row.label.charAt(0).toUpperCase() + row.label.slice(1)
+        : null;
+}
+
+/** Liste der Elternzugänge mit Suche und Filtern (#635). Suchtext und Filter bleiben im Browser, nicht in der Adresse. */
+export function ParentAccessList({
+    title,
+    rows,
+    held,
+    canDeny,
+    onAction,
+}: {
+    /** Name der Einschulung, für die Beschriftung der Tabelle */
+    title: string;
+    rows: ParentAccessRow[];
+    /** gesperrt nach dem Zurückspielen einer Sicherung */
+    held: boolean;
+    /** Vermerk «kein Elternzugang» lässt sich setzen */
+    canDeny: boolean;
+    onAction: (kind: ParentAccessAction, row: ParentAccessRow) => void;
+}) {
+    const [search, setSearch] = useState('');
+    const [className, setClassName] = useState('');
+    const [status, setStatus] = useState<Status | ''>('');
+
+    const classes = [...new Set(rows.map((r) => r.class_name))];
+    const words = normalizeSearch(search).split(' ').filter(Boolean);
+    // Anzahl je Status passend zu Suche und Klasse, damit sie zur Liste darunter passt
+    const matching = rows.filter((r) => {
+        const text = normalizeSearch(`${r.student} ${r.person}`);
+
+        return (
+            (className === '' || r.class_name === className) &&
+            words.every((word) => text.includes(word))
+        );
+    });
+    const shown = matching.filter((r) => status === '' || r.status === status);
+    const count = (key: Status) =>
+        matching.filter((r) => r.status === key).length;
+    const filtered = words.length > 0 || className !== '' || status !== '';
+    const chips = (Object.keys(STATUS) as Status[]).filter(
+        (key) =>
+            // der gewählte Filter bleibt sichtbar, auch wenn der letzte Zugang wechselt
+            key === status ||
+            ALWAYS.includes(key) ||
+            rows.some((r) => r.status === key),
+    );
+
+    return (
+        <section
+            aria-labelledby="zugaenge-titel"
+            className="flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6"
+        >
+            <div className="flex items-center gap-4">
+                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary-mark">
+                    <KeyRound className="size-6" aria-hidden />
+                </span>
+                <h2
+                    id="zugaenge-titel"
+                    className="font-title text-2xl font-bold"
+                >
+                    Zugänge
+                </h2>
+            </div>
+            <div className="flex flex-wrap gap-3">
+                <div className="w-full sm:w-80">
+                    <SearchField
+                        value={search}
+                        onValueChange={setSearch}
+                        placeholder="Kind oder Person suchen"
+                        aria-label="Kind oder erziehungsberechtigte Person suchen"
+                    />
+                </div>
+                <NativeSelect
+                    aria-label="Klasse"
+                    className="w-full sm:w-56"
+                    value={className}
+                    onChange={(e) => setClassName(e.target.value)}
+                >
+                    <option value="">Alle Klassen</option>
+                    {classes.map((name) => (
+                        <option key={name} value={name}>
+                            {name}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </div>
+            <div
+                role="group"
+                aria-label="Nach Status filtern"
+                className="flex flex-wrap gap-2"
+            >
+                <StatusChip
+                    label="Alle"
+                    count={matching.length}
+                    pressed={status === ''}
+                    onClick={() => setStatus('')}
+                />
+                {chips.map((key) => (
+                    <StatusChip
+                        key={key}
+                        label={STATUS[key].label}
+                        count={count(key)}
+                        pressed={status === key}
+                        onClick={() => setStatus(key)}
+                    />
+                ))}
+            </div>
+            <p role="status" className="sr-only">
+                {filtered
+                    ? shown.length === 1
+                        ? '1 Zugang gefunden'
+                        : `${shown.length} Zugänge gefunden`
+                    : ''}
+            </p>
+            <div className="rounded-lg border border-border">
+                <Table scrollLabel="Elternzugänge">
+                    <TableCaption className="sr-only">
+                        {`Elternzugänge – ${title}`}
+                    </TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead scope="col" className="max-sm:hidden">
+                                Klasse
+                            </TableHead>
+                            <TableHead scope="col">Kind</TableHead>
+                            <TableHead scope="col" className="max-sm:hidden">
+                                Erziehungsberechtigte Person
+                            </TableHead>
+                            <TableHead scope="col">Status</TableHead>
+                            <TableHead scope="col" className="max-sm:hidden">
+                                Letzte Anmeldung
+                            </TableHead>
+                            <TableHead scope="col" className="text-right">
+                                <span className="max-sm:sr-only">Aktionen</span>
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {shown.length === 0 ? (
+                            <TableEmpty colSpan={6}>
+                                <span className="flex flex-col items-center gap-3">
+                                    Kein Zugang passt zu Suche und Filter.
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                            setSearch('');
+                                            setClassName('');
+                                            setStatus('');
+                                        }}
+                                    >
+                                        Alle Zugänge zeigen
+                                    </Button>
+                                </span>
+                            </TableEmpty>
+                        ) : (
+                            shown.map((row) => (
+                                <Row
+                                    key={row.id}
+                                    row={row}
+                                    held={held}
+                                    canDeny={canDeny}
+                                    onAction={(kind) => onAction(kind, row)}
+                                />
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+        </section>
+    );
+}
+
+function StatusChip({
+    label,
+    count,
+    pressed,
+    onClick,
+}: {
+    label: string;
+    count: number;
+    pressed: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={pressed}
+            onClick={onClick}
+            className={cn(
+                FOCUS_RING,
+                'inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium',
+                pressed
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-card hover:bg-muted',
+            )}
+        >
+            {label}
+            <span
+                className={cn(
+                    'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums',
+                    pressed
+                        ? 'bg-card text-card-foreground'
+                        : 'bg-secondary text-secondary-foreground',
+                )}
+            >
+                {count}
+            </span>
+        </button>
+    );
+}
+
+function Row({
+    row,
+    held,
+    canDeny,
+    onAction,
+}: {
+    row: ParentAccessRow;
+    held: boolean;
+    canDeny: boolean;
+    onAction: (kind: ParentAccessAction) => void;
+}) {
+    const { label, color, icon: Icon } = STATUS[row.status];
+    const detail = detailOf(row);
+
+    return (
+        <TableRow>
+            <TableCell className="max-sm:hidden">{row.class_name}</TableCell>
+            <TableCell>
+                {row.student}
+                {/* Handy: Klasse und Person unter dem Kind, damit Status und Aktionen ohne Schieben sichtbar sind */}
+                <span className="block text-xs text-muted-foreground sm:hidden">
+                    {row.class_name}, {row.person}
+                </span>
+            </TableCell>
+            <TableCell className="max-sm:hidden">{row.person}</TableCell>
+            <TableCell>
+                <ValueBadge color={color} className="gap-1.5 whitespace-nowrap">
+                    <Icon className="size-3.5" aria-hidden />
+                    {label}
+                </ValueBadge>
+                {detail ? (
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                        {detail}
+                    </span>
+                ) : null}
+                {row.last_used_on ? (
+                    <span className="mt-1 block text-xs text-muted-foreground sm:hidden">
+                        Zuletzt {formatDate(row.last_used_on)}
+                    </span>
+                ) : null}
+                {row.locked ? (
+                    <UnlockButton
+                        person={row.person}
+                        className="mt-2 sm:hidden"
+                        onClick={() => onAction('unlock')}
+                    />
+                ) : null}
+            </TableCell>
+            <TableCell className="whitespace-nowrap max-sm:hidden">
+                {formatDate(row.last_used_on)}
+            </TableCell>
+            <TableCell>
+                <div className="flex items-center justify-end gap-2">
+                    {row.locked ? (
+                        <UnlockButton
+                            person={row.person}
+                            className="max-sm:hidden"
+                            onClick={() => onAction('unlock')}
+                        />
+                    ) : null}
+                    <ActionMenu
+                        label={`Weitere Aktionen für ${row.person}`}
+                        items={[
+                            row.no_access
+                                ? menuItem(
+                                      'allow',
+                                      'Vermerk «kein Elternzugang» entfernen …',
+                                      held
+                                          ? 'Zuerst den Stand nach dem Zurückspielen der Sicherung bestätigen.'
+                                          : null,
+                                      () => onAction('allow'),
+                                  )
+                                : menuItem(
+                                      'deny',
+                                      '«Kein Elternzugang» vermerken …',
+                                      canDeny
+                                          ? null
+                                          : 'Die Einschulung ist nicht offen.',
+                                      () => onAction('deny'),
+                                      true,
+                                  ),
+                            menuItem(
+                                'revoke',
+                                'Zugang widerrufen …',
+                                row.link_active || row.has_code
+                                    ? null
+                                    : 'Es gibt weder Link noch Code.',
+                                () => onAction('revoke'),
+                                true,
+                            ),
+                        ]}
+                    />
+                </div>
+            </TableCell>
+        </TableRow>
+    );
+}
+
+/** Auf dem Handy unter dem Status, sonst in der Spalte «Aktionen» */
+function UnlockButton({
+    person,
+    className,
+    onClick,
+}: {
+    person: string;
+    className: string;
+    onClick: () => void;
+}) {
+    return (
+        <Button
+            variant="outline"
+            size="sm"
+            className={className}
+            aria-label={`Zugang von ${person} entsperren`}
+            onClick={onClick}
+        >
+            <LockOpen aria-hidden />
+            Entsperren
+        </Button>
+    );
+}

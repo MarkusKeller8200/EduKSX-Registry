@@ -14,6 +14,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | `@eduksx/ui` 0.17.0: Ansicht ohne «Mobil», Modul-Icon in Kopfzeile und Seitenleiste, Kurzwörter der eingeklappten Seitenleiste. Mit axe in allen drei Stilen geprüft | Im Test |
 | Gerätevorschau für Entwickler (#550), Recht `system.develop`, nur local, staging und testing. In Layouts mit Seitenleiste steht sie in der Pfad-Leiste und überdeckt die Seitenleiste | Im Test |
+| Elternzugänge neu gestaltet (#635, AD59): Leerzustand, Suche, Filter, Status vom Server. Bilder der Seitenköpfe erzeugt `scripts/sekundarschule-bilder.py` | Im Test |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0
 

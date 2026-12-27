@@ -7,6 +7,7 @@ import {
     isPending,
 } from '@/components/review-badge';
 import { TextLink } from '@/components/text-link';
+import { useFooterHeight } from '@/hooks/use-footer-height';
 import type { ReviewQueue, ReviewStatus } from '@/types/form-review';
 
 /**
@@ -36,11 +37,13 @@ export function ReviewBar({
 }) {
     const review = editable && isPending(state);
     const next = queue.next_url;
+    const bottom = useFooterHeight();
 
     return (
         <section
             aria-label="Prüfmodus"
-            className="sticky bottom-0 z-(--layer-raised) -mx-4 flex flex-col gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6"
+            style={{ bottom }}
+            className="sticky z-(--layer-raised) -mx-4 flex flex-col gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6"
         >
             {error ? (
                 <Alert variant="destructive" announce>
@@ -57,7 +60,7 @@ export function ReviewBar({
                     </span>
                     <TextLink href={queue.list_url}>Zur Liste</TextLink>
                 </div>
-                <ButtonRow className="ml-auto max-sm:w-full">
+                <ButtonRow className="ml-auto max-sm:w-full max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
                     {next !== null ? (
                         <Link
                             href={next}

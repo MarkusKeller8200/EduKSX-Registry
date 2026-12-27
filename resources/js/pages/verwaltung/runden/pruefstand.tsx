@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert } from '@eduksx/ui';
+import { Alert, Badge } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
@@ -54,7 +54,15 @@ export default function FormReviewList({
                 picture="school"
                 back={{ href: '/verwaltung/zuteilung', label: 'Zuteilung' }}
                 badges={
-                    classic ? null : <p>Prüfstand der Übertrittsformulare</p>
+                    classic ? (
+                        REVIEW_STATUSES.map((state) => (
+                            <Badge key={state} variant="outline">
+                                {list.count(state)} {REVIEW_STATUS[state].label}
+                            </Badge>
+                        ))
+                    ) : (
+                        <p>Prüfstand der Übertrittsformulare</p>
+                    )
                 }
                 tools={
                     <RoundPicker

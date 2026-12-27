@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
+use App\Support\HomeRoute;
 use App\Transition\Bista;
 use App\Transition\Form\ReviewState;
 use App\Transition\Import\ImportFields;
@@ -87,6 +88,12 @@ final class PrimaryDeliveryTest extends TestCase
     private function url(string $path = ''): string
     {
         return '/primar/einschulungen/'.$this->round->id.$path;
+    }
+
+    public function test_angemeldete_personen_landen_von_der_anmeldeseite_auf_ihrer_startseite(): void
+    {
+        $this->withSession(['two_factor_passed' => true])->actingAs($this->office)->get('/anmelden')->assertRedirect('/anmelden/ziel');
+        $this->assertSame(route('primar.index'), HomeRoute::for($this->office));
     }
 
     public function test_liste_zeigt_nur_kinder_der_eigenen_gemeinde_ohne_werte(): void

@@ -28,7 +28,7 @@ Guten Tag {name}
 
 Die Schulverwaltung der {schule} bereitet den Übertritt in die Sekundarschule vor. Wir bitten Sie, für «{einschulung}» die Liste der 6. Klassen der Primarschulgemeinde {gemeinde} bis {frist} hochzuladen (Schülerinnen und Schüler, Erziehungsberechtigte, Klassenlehrpersonen mit E-Mail-Adresse und Klassenbezeichnung).
 
-Sie arbeiten dafür mit einem persönlichen Konto. Es bleibt bestehen, so liefern Sie die Liste auch in den kommenden Jahren.
+Sie arbeiten dafür mit einem persönlichen Konto. Es gilt für diesen Übertritt; bevor es endet, erhalten Sie eine E-Mail.
 
 {zugang}
 

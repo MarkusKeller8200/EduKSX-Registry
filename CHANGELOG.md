@@ -16,7 +16,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     Fehlen Schulhäuser oder Schulleitungen, steht bei den Zweitgesprächen, wo sie erfasst werden. Zur Anhörung gibt es einen Einladungsbrief.
   - Schulverwaltung Primar: Suche und Filter beim Prüfen der Kinder; Schulleitungen der eigenen Schulhäuser lassen sich selbst erfassen. Ein
     erneuter Import ergänzt fehlende Angaben schon erfasster Kinder, überschreibt aber nie etwas. Vor dem Abschluss der Lieferung steht, bei
-    welchen Schulhäusern die Schulleitung noch fehlt.
+    welchen Schulhäusern die Schulleitung noch fehlt. Die Einladung sagt neu, dass das persönliche Konto nur
+    für diesen Übertritt gilt, und wer schon angemeldet ist, landet von der Anmeldeseite auf der eigenen Startseite statt auf «Kein Zugriff».
   - Klassenlehrpersonen: Erinnerungen vor den Terminen, Hinweis per E-Mail auf Rückfragen, Einladungsbrief zum Zweitgespräch als PDF. Zugänge
     gelten bis zum Ende laut Terminplan.
   - Eltern: Die Übersicht nennt die wichtigen Daten, die Zugangsseiten nennen die Schule, und ein Einmalcode geht beim erneuten Öffnen des Links

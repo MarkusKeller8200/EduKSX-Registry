@@ -581,7 +581,7 @@ class ImportController extends Controller
         $left = ($counts['skipped'] ?? 0) - ($counts['completed'] ?? 0);
 
         return redirect()->route($this->route('result'), $run)->with('status', sprintf(
-            'Import übernommen: %d Kinder (davon %d ohne Klasse, %d mit BISTA-Lücken), %d Erziehungsberechtigte, %d Schulhäuser, %d Klassen und %d Lehrpersonen neu; %s%s nicht übernommen.',
+            'Import übernommen: %d Kinder (davon %d ohne Klasse, %d mit BISTA-Lücken), %d Erziehungsberechtigte; neu erfasst: Schulhäuser %d, Klassen %d, Lehrpersonen %d; %s%s nicht übernommen.',
             $counts['students'] ?? 0, $counts['unassigned'] ?? 0, $counts['bista_incomplete'] ?? 0, $counts['guardians'] ?? 0,
             $counts['schools'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0,
             ($counts['completed'] ?? 0) > 0 ? 'bei '.($counts['completed'] === 1 ? '1 schon erfassten Kind' : $counts['completed'].' schon erfassten Kindern').' fehlende Angaben ergänzt; ' : '',

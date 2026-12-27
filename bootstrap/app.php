@@ -87,7 +87,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         // Demo-Modus (#162): ohne eigenes Konto führt der Weg über den Einstieg der Demo
         $middleware->redirectGuestsTo(fn (): string => DemoMode::enabled() ? '/demo' : '/anmelden');
-        $middleware->redirectUsersTo('/verwaltung/runden');
+        // schon angemeldet: eigene Startseite je Rolle, sonst sähe die Schulverwaltung Primar «Kein Zugriff»
+        $middleware->redirectUsersTo('/anmelden/ziel');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Dokumentcode (#199) nie als «old input» in der Sitzung (Auflage 616); ebenso Bild und Name der Unterschrift

@@ -306,7 +306,7 @@ final class MailTemplateCatalog
             // Mitteilungen
             'liste-geliefert' => self::entry(MailGroup::Notices, 'Liste geliefert', 'Schulverwaltung Sek', 'Wenn eine Primarschulgemeinde ihre Liste hochgeladen hat.', 'secondary', ['gemeinde', 'einschulung', 'geliefert_am', 'klassen', 'kinder', 'link'], $one(
                 'Liste geliefert: {gemeinde}',
-                "Guten Tag\n\nDie Primarschulgemeinde {gemeinde} hat für «{einschulung}» am {geliefert_am} eine Liste geliefert ({klassen} Klassen, {kinder} Kinder).\n\nBitte prüfen Sie Klassen und Klassenlehrpersonen: {link}\n\nFreundliche Grüsse\n{signatur}",
+                "Guten Tag\n\nDie Primarschulgemeinde {gemeinde} hat für «{einschulung}» am {geliefert_am} eine Liste geliefert (Klassen: {klassen}, Kinder: {kinder}).\n\nBitte prüfen Sie Klassen und Klassenlehrpersonen: {link}\n\nFreundliche Grüsse\n{signatur}",
             )),
             // Vereinbarung als PDF im Anhang (#585)
             // Auflage 240: ohne Kind, Klasse und Grund

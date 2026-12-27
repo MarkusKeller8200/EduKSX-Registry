@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Abschluss und Datenübernahme (#644, #645):** «Abschluss und Export» heisst neu «Abschluss und Datenübernahme». Der Kopf zeigt die Brücke
+  zwischen Primar- und Sekundarschulhaus. Lernendenliste und Importdateien für CMI und Escola stehen untereinander; was noch fehlt, führt zum
+  zuständigen Bereich, und der Zeitpunkt des letzten Exports steht dabei. «Dateien vergleichen» zeigt alle Felder und kennzeichnet sensible
+  Angaben. «Einschulung abschliessen» lässt sich hier aufklappen: fünf Kontrollpunkte, darunter neu «Datenübernahme bestätigen», und die
+  Auswirkungen auf Zugänge und Löschungen mit Datum. Offene Punkte warnen, sperren aber nicht. Ist der zweite Faktor abgelaufen, fragt ein
+  Fenster den Code vor dem Download ab. Inhalt der Dateien und Rechte bleiben gleich. **Vor dem Update:** eine Migration.
 - **Elternzugänge neu gestaltet (#635):** Kopf mit der Landschaft der Sekundarschule und einem Elternteil mit Kind. Ohne Zugänge erklärt die
   Seite, wer sie erstellt, und führt zu den Klassen. Bestehende Zugänge lassen sich nach Kind oder erziehungsberechtigter Person suchen und nach
   Klasse und Status filtern: Aktiv, Noch nie angemeldet, Gesperrt, Widerrufen, dazu bei Bedarf «Kein Elternzugang» und «Nicht nutzbar».

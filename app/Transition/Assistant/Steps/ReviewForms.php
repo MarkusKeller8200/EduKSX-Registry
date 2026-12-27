@@ -50,7 +50,7 @@ final class ReviewForms extends BaseStep
     public function link(RoundSnapshot $snapshot): ?array
     {
         return $snapshot->can('placement_decisions.read')
-            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/pruefstand', 'label' => 'Prüfstand der Formulare']
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/pruefstand', 'label' => 'Zuteilungsentscheid 1']
             : null;
     }
 }

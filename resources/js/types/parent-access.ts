@@ -12,5 +12,6 @@ export type ParentAccessStatus = {
     code_issued_on: string | null;
     locked: boolean;
     no_access: boolean;
+    no_delivery: boolean;
     last_used_on: string | null;
 };

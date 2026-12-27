@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Form\FormReviewService;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
@@ -332,6 +333,7 @@ final class ParentReports
     {
         $fresh = self::lockOpen($item);
         $this->apply($fresh);
+        FormReviewService::outdated($fresh->transition_student_id);
         $this->decide($fresh, ParentReportItem::ACCEPTED, $user, $at);
         $item->setRawAttributes($fresh->getAttributes(), true);
     }

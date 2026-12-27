@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\ConversationAppointment;
+use App\Models\ConversationSlot;
 use App\Models\ConversationWaiver;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Overview\ScheduleView;
+use App\Transition\Overview\TeacherCalendar;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
@@ -18,7 +21,9 @@ use App\Transition\ReadLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,6 +45,9 @@ class AppointmentController extends Controller
         // Elternzugang (#292, #294): Stand der Bestätigung und Verzicht je Kind, nur Zahlen bzw. ja/nein
         $accesses = $parents ? ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id') : collect();
         $waived = $parents ? ConversationWaiver::query()->whereIn('transition_student_id', $students->pluck('id'))->pluck('transition_student_id')->flip() : collect();
+        $calendar = TeacherCalendar::for($class);
+        [$second, $first] = collect($calendar['conversations'])->partition(fn (array $c): bool => $c['second']);
+        $conflicts = $first->pluck('conflicts', 'student_id');
 
         return Inertia::render('uebertritt/gespraeche', [
             'class' => [
@@ -47,7 +55,12 @@ class AppointmentController extends Controller
                 'school' => $class->school->name,
             ],
             'parents' => $parents,
-            'students' => $students->map(function (TransitionStudent $student) use ($parents, $accesses, $waived): array {
+            // Woche und Überschneidungen (#684) aus denselben Daten wie der Terminplan (#676). Ein zweites Gespräch verrät die
+            // Uneinigkeit der Eltern: hier nur als belegte Zeit, ohne Kind, Ort und Art (Auflagen 604, 1870)
+            'slots' => array_map(fn (array $s): array => ['id' => Str::after($s['key'], 'fenster-')] + Arr::except($s, ['key', 'conflicts']), $calendar['slots']),
+            'busy' => array_map(fn (array $c): array => Arr::only($c, ['date', 'time', 'duration']), $second->values()->all()),
+            'holidays' => ScheduleView::holidays(),
+            'students' => $students->map(function (TransitionStudent $student) use ($parents, $accesses, $waived, $conflicts): array {
                 $appointment = $student->conversationAppointment;
 
                 return [
@@ -56,12 +69,18 @@ class AppointmentController extends Controller
                     'given_name' => $student->given_name,
                     'locked' => ! ConversationAppointments::writable($student),
                     // von den Eltern online gebucht (#227 E4)
-                    'booked_online' => $appointment?->booking !== null,
+                    'booked_online' => $appointment?->bookedOnline() ?? false,
+                    // Hinweise auf Überschneidungen, ohne das andere Kind zu nennen (Auflage 1876)
+                    'conflicts' => $conflicts->get($student->id, []),
+                    // Termin liegt in einem Gesprächsfenster (#684)
+                    'in_slot' => $appointment?->booking !== null,
                     // Eltern verzichten auf einen Termin (#294 L8)
                     'waived' => $waived->has($student->id),
                     // Terminbestätigung mit ICS (#292 L6): none, open, sent, changed; Personen mit bestätigter Adresse
                     'confirmation' => $parents ? AppointmentConfirmations::state($student, $accesses) : null,
                     'mailable' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($accesses->get($g->id), $g))->count() : 0,
+                    // Personen, die nur ein Brief erreicht (#684), nur die Anzahl; nie bei «keine Zustellung» (#327)
+                    'letters' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::needsLetter($accesses->get($g->id), $g))->count() : 0,
                 ] + self::appointmentProps($appointment);
             })->values()->all(),
         ]);
@@ -74,25 +93,37 @@ class AppointmentController extends Controller
         $request->merge(['place' => is_string($place) ? trim($place) : $place]);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(2)->toDateString()],
-            'time' => ['required', 'date_format:H:i'],
+            // eigenes Gesprächsfenster (#684): Datum, Zeit und Dauer kommen dann vom Fenster
+            'slot' => ['nullable', 'uuid'],
+            'date' => ['required_without:slot', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(2)->toDateString()],
+            'time' => ['required_without:slot', 'nullable', 'date_format:H:i'],
             'duration' => ['nullable', 'integer', 'between:5,240'],
             'place' => ['nullable', 'string', 'max:200'],
         ], [
-            'date.required' => 'Bitte das Datum eintragen.',
+            'date.required_without' => 'Bitte das Datum eintragen.',
             'date.after_or_equal' => 'Bitte ein Datum im laufenden Schuljahr eintragen.',
             'date.before_or_equal' => 'Bitte ein Datum im laufenden Schuljahr eintragen.',
-            'time.required' => 'Bitte die Zeit eintragen.',
+            'time.required_without' => 'Bitte die Zeit eintragen.',
             'duration.between' => 'Die Dauer liegt zwischen 5 und 240 Minuten.',
             'place.max' => 'Der Ort darf höchstens 200 Zeichen lang sein.',
         ]);
         $place = (string) ($data['place'] ?? '');
+        $place = $place !== '' ? $place : null;
+        if (isset($data['slot'])) {
+            abort_unless(ParentAccessService::enabled(), 404);
+            // gelöschte und fremde Fenster gleich melden, das verrät nichts über andere Klassen (Auflage 1871)
+            $slot = ConversationSlot::query()->whereKey($data['slot'])->where('transition_class_id', $student->transition_class_id)->first()
+                ?? throw ValidationException::withMessages(['slot' => ConversationAppointments::SLOT_GONE]);
+            $appointments->planInSlot($student, $slot, $place, (int) $data['lock_version']);
+
+            return back()->with('status', 'Termin gespeichert. Das Terminfenster ist vergeben.');
+        }
         // Datum und Zeit in Europe/Zurich (Zeitzone der Anwendung), wie bei der ZE2-Planung
         $scheduledAt = Carbon::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time'], 'Europe/Zurich');
         if (! $scheduledAt instanceof Carbon) {
             throw ValidationException::withMessages(['date' => 'Bitte ein gültiges Datum und eine gültige Zeit eintragen.']);
         }
-        $appointments->save($student, $scheduledAt, $place !== '' ? $place : null, (int) $data['lock_version'],
+        $appointments->save($student, $scheduledAt, $place, (int) $data['lock_version'],
             isset($data['duration']) ? (int) $data['duration'] : null);
 
         return back()->with('status', 'Termin gespeichert.');

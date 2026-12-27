@@ -25,6 +25,8 @@ use App\Transition\Deadline;
 use App\Transition\ExitOutcome;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
+use App\Transition\Form\FormReviewQueue;
+use App\Transition\Form\FormReviewService;
 use App\Transition\Form\ReviewState;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
@@ -418,7 +420,11 @@ class TransitionClassController extends Controller
                 'state' => ReviewState::of($student->form)->value,
                 'state_label' => ReviewState::of($student->form)->label(),
                 'reviewed_at' => ReviewState::of($student->form) === ReviewState::Reviewed ? $student->form?->reviewed_at?->toIso8601String() : null,
+                'version' => FormReviewService::version($student),
+                // Zuteilung und Elternerklärung sichtbar? Sonst bestätigt «geprüft» nur Personalien und Vollständigkeit (Auflage 1907)
+                'decisions_visible' => $sensitive,
             ],
+            'review_queue' => self::reviewQueue($request, $student),
             'round_closed' => $student->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)
@@ -443,6 +449,29 @@ class TransitionClassController extends Controller
             // Auskunft nach § 20 IDG (#23): Abschnitt nur mit der Zusatzrolle «Auskunft» (Auflage 949)
             'subject_access' => AccountRights::has($user, 'subject_access.export'),
         ]);
+    }
+
+    /**
+     * Prüfmodus (#691): Anzahl noch zu prüfender Formulare der Auswahl und Adresse des nächsten, ohne Namen; null ausserhalb
+     * des Prüfmodus.
+     *
+     * @return array{selection: array<string, string|null>, pending: int, next_url: string|null, list_url: string}|null
+     */
+    private static function reviewQueue(Request $request, TransitionStudent $student): ?array
+    {
+        if (! $request->boolean('pruefen')) {
+            return null;
+        }
+        $queue = new FormReviewQueue($student->round);
+        $selection = $queue->selection($request->query());
+        $next = $queue->next($student, $selection);
+
+        return [
+            'selection' => $selection,
+            'pending' => $queue->pending($selection)->count(),
+            'next_url' => $next === null ? null : FormReviewQueue::studentUrl($next, $selection),
+            'list_url' => $queue->listUrl($selection),
+        ];
     }
 
     /**

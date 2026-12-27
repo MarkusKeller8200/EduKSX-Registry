@@ -13,7 +13,7 @@ Mit dieser Vorinformation erhalten Sie die wichtigsten Eckdaten zum Übertritt i
 
 - Übertrittsformulare, Gesprächstermine und Zuteilungsentscheide erfassen Sie auf der Plattform. Die Formulare sind mit den Daten Ihrer Primarschulverwaltung bereits vorausgefüllt.
 - Bis {linkversand_lang} erhalten Sie per E-Mail einen persönlichen Link für Ihre Klasse. Ein Konto oder Passwort brauchen Sie nicht, die Anmeldung erfolgt mit einem Bestätigungscode per E-Mail.
-- Die Eltern können digital unterschreiben. Solange die rechtliche Situation der digitalen Unterschrift nicht geklärt ist, lassen Sie zusätzlich einen Papierausdruck unterschreiben.
+- Sie teilen den Eltern mit, wie sie unterschreiben. Lassen Sie immer einen Papierausdruck unterschreiben.
 - Wer möchte, kann die Plattform schon jetzt mit erfundenen Daten ausprobieren: {demo_adresse} (geführter Rundgang).
 
 ## Das Verfahren

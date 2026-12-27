@@ -67,6 +67,7 @@ export function accessSteps(guardians: Guardian[]) {
 }
 
 const SHORT: Record<string, string> = {
+    'Neuen Link senden …': 'Neuer Link …',
     'Bestätigung anfordern': 'Anfrage senden',
     'Zugang widerrufen …': 'Widerrufen …',
 };

@@ -587,12 +587,12 @@ function Person({ guardian: g }: { guardian: Guardian }) {
     return (
         <span className="flex flex-col">
             <span className="font-semibold">{g.name}</span>
-            <span className="text-sm wrap-anywhere text-muted-foreground">
-                {g.masked_email ??
-                    (g.no_delivery
-                        ? 'keine Zustellung'
-                        : 'keine E-Mail-Adresse')}
-            </span>
+            {/* «keine Zustellung» steht schon beim Stand */}
+            {g.no_delivery ? null : (
+                <span className="text-sm wrap-anywhere text-muted-foreground">
+                    {g.masked_email ?? 'keine E-Mail-Adresse'}
+                </span>
+            )}
         </span>
     );
 }

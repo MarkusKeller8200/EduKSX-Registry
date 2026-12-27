@@ -276,7 +276,21 @@ final class TransitionAssistantTest extends TestCase
         // Sekretariat: nur Wünsche, nichts zu Schulpflege und Rekurs (Auflage 266)
         $this->assertSame('0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'secretariat')['progress']);
         $this->assertSame('1 ZE2-Fall (Eltern im ZE1 nicht einverstanden), 0 mit Lehrperson, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
-        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurs; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+    }
+
+    public function test_klassenabschluss_wartet_auf_den_zweiten_entscheid(): void
+    {
+        $this->round->forceFill(['submission_due_on' => now()->subDays(5)->toDateString(), 'second_submission_due_on' => now()->addDays(10)->toDateString()])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'parent_consent' => ParentConsent::Disagreed->value]);
+        // Alle übrigen Kinder treten nicht ein; dieses geht ins Zweitgespräch
+        TransitionStudent::query()->where('transition_round_id', $this->round->id)->whereKeyNot($this->student->id)->update(['not_entering_at' => now()]);
+
+        $step = $this->step('submit_classes', 'admin');
+        $this->assertSame([now()->addDays(10)->toDateString(), false], [$step['deadline'], $step['overdue']]);
+        // ohne Zuteilung lesen verrät die Frist nichts über die Eltern (Auflage 14)
+        $step = $this->step('submit_classes', 'reader');
+        $this->assertSame([now()->subDays(5)->toDateString(), true], [$step['deadline'], $step['overdue']]);
     }
 
     public function test_schritte_9_und_10_mit_planung_und_wuenschen(): void

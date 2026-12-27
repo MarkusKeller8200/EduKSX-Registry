@@ -2,9 +2,13 @@
 
 namespace App\Transition\Assistant\Steps;
 
+use App\Models\TransitionStudent;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
+use App\Transition\Deadline;
+use App\Transition\ParentConsent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /** Schritt 7: ZE1 klassenweise übermitteln – abgeschlossene Klassen (Fortschritt der KLP). */
@@ -48,7 +52,28 @@ final class SubmitClasses extends BaseStep
 
     public function deadline(RoundSnapshot $snapshot): Carbon
     {
-        return $snapshot->round->submission_due_on;
+        $round = $snapshot->round;
+        $second = $round->second_submission_due_on;
+
+        return $second !== null && $second->greaterThan($round->submission_due_on) && $this->onlySecondDecisionsOpen($snapshot) ? $second : $round->submission_due_on;
+    }
+
+    /**
+     * Fehlen nur noch Kinder mit Zuteilungsentscheid 2, gilt dessen Frist: Ihre Klassen lassen sich vorher nicht abschliessen. Nur mit
+     * read_sensitive, sonst verriete die Frist, dass Eltern nicht einverstanden sind (Auflagen 14, 242).
+     */
+    private function onlySecondDecisionsOpen(RoundSnapshot $snapshot): bool
+    {
+        if (! $snapshot->sensitive() || ! Deadline::passed($snapshot->round->submission_due_on)) {
+            return false;
+        }
+
+        return $snapshot->remember('only_second_decisions_open', function () use ($snapshot): bool {
+            $open = TransitionStudent::query()->where('transition_round_id', $snapshot->round->id)->entering()
+                ->whereDoesntHave('form', fn (Builder $q) => $q->whereNotNull('submitted_at'))->with('placementDecisions')->get();
+
+            return $open->isNotEmpty() && $open->every(fn (TransitionStudent $s): bool => $s->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value);
+        });
     }
 
     public function link(RoundSnapshot $snapshot): ?array

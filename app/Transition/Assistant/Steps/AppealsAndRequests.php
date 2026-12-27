@@ -52,7 +52,7 @@ final class AppealsAndRequests extends BaseStep
         $parts = [];
         $counts = $snapshot->sensitiveCounts();
         if ($counts !== null) {
-            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.$counts['appeals'].' Rekurse';
+            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.($counts['appeals'] === 1 ? '1 Rekurs' : $counts['appeals'].' Rekurse');
         }
         if ($snapshot->granted('placement_wishes.write')) {
             $wishes = self::wishes($snapshot);

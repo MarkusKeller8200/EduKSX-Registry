@@ -13,6 +13,7 @@ use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Support\Features;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
@@ -97,6 +98,7 @@ class StudentController extends Controller
                 'query_reason' => ReviewState::of($form) === ReviewState::Query
                     ? (ReopenReason::tryFrom((string) $form?->reopen_reason_category)?->label() ?? 'Rückfrage der Verwaltung')
                     : null,
+                'query_contact' => ReviewState::of($form) === ReviewState::Query ? RegistrySettings::contact() : null,
             ],
             'lock_version' => TransitionFormService::version($student),
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl

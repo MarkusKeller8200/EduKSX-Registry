@@ -164,6 +164,8 @@ type Props = Omit<FormData, 'remarks'> & {
         second_talk_report_due_on: string | null;
         /** Rückfrage der Verwaltung (#113): Grund aus fester Auswahl, sonst null */
         query_reason: string | null;
+        /** Kontakt der Sekundarschule für Fragen zur Rückfrage (sie nennt bewusst nur einen festen Grund) */
+        query_contact: string | null;
     };
     /** Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; Datum und Zeit in Europe/Zurich */
     conversation_appointment: {
@@ -879,6 +881,9 @@ export default function TransitionStudentForm(props: Props) {
                     Die Verwaltung hat das Formular wieder geöffnet. Grund:{' '}
                     {student.query_reason}. Bitte ergänzen oder korrigieren Sie
                     die Angaben und schliessen Sie das Formular erneut ab.
+                    {student.query_contact
+                        ? ` Ist nicht klar, welche Angabe gemeint ist, fragen Sie nach: ${student.query_contact}.`
+                        : null}
                 </Alert>
             ) : null}
             {student.submitted ? (

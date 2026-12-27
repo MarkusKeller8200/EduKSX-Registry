@@ -59,6 +59,8 @@ class AllocationController extends Controller
      * Ziel mit «/» am Anfang ist eine ganze Adresse, darin steht {round} für die Einschulung.
      */
     public const ROUND_TARGETS = [
+        // «Vorbereitung und Planung» (#619): die Einschulung selbst
+        'planung' => '/verwaltung/einschulungen/{round}',
         'ablauf' => 'ablauf',
         'import' => 'import',
         'sek-klassen' => 'sek-klassen',

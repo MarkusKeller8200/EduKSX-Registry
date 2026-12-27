@@ -57,116 +57,133 @@ export function RoundFields({
     errors,
     setData,
     yearFixed = false,
+    part,
 }: {
     data: RoundFormData;
     errors: Partial<Record<keyof RoundFormData, string>>;
     setData: (key: keyof RoundFormData, value: string) => void;
     /** Schuljahr nach dem Eröffnen fest (#510) */
     yearFixed?: boolean;
+    /** nur ein Teil der Felder (#619); ohne Angabe alle */
+    part?: 'year' | 'deadlines';
 }) {
     return (
         <div className="flex flex-col gap-4">
-            <Field
-                label="Schuljahr (Beginn)"
-                hint={
-                    yearFixed
-                        ? 'Nach dem Eröffnen nicht mehr änderbar'
-                        : 'Eintritt in die Sekundarstufe, z. B. 2027 für 2027/28'
-                }
-                error={errors.school_year_start}
-                required
-            >
-                <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={2000}
-                    max={2100}
-                    value={data.school_year_start}
-                    readOnly={yearFixed}
-                    onChange={(e) =>
-                        setData('school_year_start', e.target.value)
-                    }
-                />
-            </Field>
-            <Field
-                label="Bezeichnung"
-                hint="Leer: «Einschulung SJ JJ/JJ»"
-                error={errors.name}
-            >
-                <Input
-                    maxLength={120}
-                    value={data.name}
-                    onChange={(e) => setData('name', e.target.value)}
-                />
-            </Field>
-            <Field
-                label="Frist Zuteilungsentscheid 1"
-                error={errors.submission_due_on}
-                required
-            >
-                <Input
-                    type="date"
-                    value={data.submission_due_on}
-                    onChange={(e) =>
-                        setData('submission_due_on', e.target.value)
-                    }
-                />
-            </Field>
-            <Field
-                label="Frist Zuteilungsentscheid 2"
-                error={errors.second_submission_due_on}
-            >
-                <Input
-                    type="date"
-                    value={data.second_submission_due_on}
-                    onChange={(e) =>
-                        setData('second_submission_due_on', e.target.value)
-                    }
-                />
-            </Field>
-            <Field
-                label="Links gültig bis"
-                hint="Persönliche Links der Klassenlehrpersonen, höchstens 90 Tage"
-                error={errors.links_valid_until_on}
-                required
-            >
-                <Input
-                    type="date"
-                    value={data.links_valid_until_on}
-                    onChange={(e) =>
-                        setData('links_valid_until_on', e.target.value)
-                    }
-                />
-            </Field>
-            <Field
-                label="Frist Einteilungsgesuche"
-                hint="Begründete Wünsche der Eltern an die Sekundarschule"
-                error={errors.placement_requests_due_on}
-            >
-                <Input
-                    type="date"
-                    value={data.placement_requests_due_on}
-                    onChange={(e) =>
-                        setData('placement_requests_due_on', e.target.value)
-                    }
-                />
-            </Field>
-            <Field
-                label="Erinnerung (Tage vor der Frist)"
-                hint="Klassenlehrpersonen mit offenen Formularen erhalten so viele Tage vor ihrer Frist eine E-Mail, einmal je Frist. Leer: keine automatische Erinnerung."
-                error={errors.reminder_days_before}
-            >
-                <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={30}
-                    value={data.reminder_days_before}
-                    onChange={(e) =>
-                        setData('reminder_days_before', e.target.value)
-                    }
-                />
-            </Field>
+            {part !== 'deadlines' ? (
+                <>
+                    <Field
+                        label="Schuljahr (Beginn)"
+                        hint={
+                            yearFixed
+                                ? 'Nach dem Eröffnen nicht mehr änderbar'
+                                : 'Eintritt in die Sekundarstufe, z. B. 2027 für 2027/28'
+                        }
+                        error={errors.school_year_start}
+                        required
+                    >
+                        <Input
+                            type="number"
+                            inputMode="numeric"
+                            min={2000}
+                            max={2100}
+                            value={data.school_year_start}
+                            readOnly={yearFixed}
+                            onChange={(e) =>
+                                setData('school_year_start', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Bezeichnung"
+                        hint="Leer: «Einschulung SJ JJ/JJ»"
+                        error={errors.name}
+                    >
+                        <Input
+                            maxLength={120}
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                        />
+                    </Field>
+                </>
+            ) : null}
+            {part !== 'year' ? (
+                <>
+                    <Field
+                        label="Frist Zuteilungsentscheid 1"
+                        error={errors.submission_due_on}
+                        required
+                    >
+                        <Input
+                            type="date"
+                            value={data.submission_due_on}
+                            onChange={(e) =>
+                                setData('submission_due_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Frist Zuteilungsentscheid 2"
+                        error={errors.second_submission_due_on}
+                    >
+                        <Input
+                            type="date"
+                            value={data.second_submission_due_on}
+                            onChange={(e) =>
+                                setData(
+                                    'second_submission_due_on',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Zugänge gültig bis"
+                        hint="Persönliche Links der Klassenlehrpersonen, höchstens 90 Tage"
+                        error={errors.links_valid_until_on}
+                        required
+                    >
+                        <Input
+                            type="date"
+                            value={data.links_valid_until_on}
+                            onChange={(e) =>
+                                setData('links_valid_until_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Frist Einteilungsgesuche"
+                        hint="Begründete Wünsche der Eltern an die Sekundarschule"
+                        error={errors.placement_requests_due_on}
+                    >
+                        <Input
+                            type="date"
+                            value={data.placement_requests_due_on}
+                            onChange={(e) =>
+                                setData(
+                                    'placement_requests_due_on',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Erinnerung (Tage vor der Frist)"
+                        hint="Klassenlehrpersonen mit offenen Formularen erhalten so viele Tage vor ihrer Frist eine E-Mail, einmal je Frist. Leer: keine automatische Erinnerung."
+                        error={errors.reminder_days_before}
+                    >
+                        <Input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={30}
+                            value={data.reminder_days_before}
+                            onChange={(e) =>
+                                setData('reminder_days_before', e.target.value)
+                            }
+                        />
+                    </Field>
+                </>
+            ) : null}
         </div>
     );
 }
@@ -201,7 +218,7 @@ export type ScheduleFormData = {
 export type ScheduleNotes = Record<string, string>;
 
 /** Fristen der Einschulung mit Hinweis; ihr Datum steht unter «Einschulung bearbeiten». */
-const DEADLINE_NOTE_FIELDS = [
+export const DEADLINE_NOTE_FIELDS = [
     { key: 'placement_requests_due_on', label: 'Einteilungsgesuche bis' },
     { key: 'submission_due_on', label: 'Frist Zuteilungsentscheid 1' },
     { key: 'second_submission_due_on', label: 'Frist Zuteilungsentscheid 2' },
@@ -411,7 +428,8 @@ export function ScheduleFields({
                 </div>
             ))}
             <p className="text-sm font-medium">
-                Hinweise zu den Fristen (Datum unter «Einschulung bearbeiten»)
+                Hinweise zu den Fristen (Datum unter Einstellungen › Fristen und
+                Erinnerungen)
             </p>
             {DEADLINE_NOTE_FIELDS.map((field) => (
                 <div key={field.key}>{note(field.key, field.label)}</div>

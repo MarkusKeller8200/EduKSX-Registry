@@ -9,6 +9,7 @@ use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -43,13 +44,98 @@ class RoundScheduleController extends Controller
             'schedule_notes.*.max' => 'Ein Hinweis darf höchstens '.RoundSchedule::NOTE_MAX.' Zeichen haben.',
             'schedule_notes.*.not_regex' => 'Ein Hinweis darf keine Zeilenumbrüche oder Steuerzeichen enthalten.',
         ]);
-        try {
-            $round->assertLockVersion($data['lock_version']);
-            foreach (array_keys(RoundSchedule::FIELDS) as $field) {
-                $round->setAttribute($field, $data[$field] ?? null);
+        $dates = [];
+        foreach (array_keys(RoundSchedule::FIELDS) as $field) {
+            $dates[$field] = $data[$field] ?? null;
+        }
+
+        return $this->save($round, $data['lock_version'], $dates, $data['schedule_notes'] ?? null, 'Terminplan gespeichert.');
+    }
+
+    /**
+     * Einzelner Termin aus der Zeitachse (#619): nur die mitgesendeten Termine und Hinweise ändern sich, auch Fristen der
+     * Einschulung. Es gelten dieselben Regeln wie in den Formularen «Terminplan» und «Einschulung bearbeiten».
+     */
+    public function updateEntry(Request $request, TransitionRound $round): RedirectResponse
+    {
+        RoundLock::assertWritable($round, 'schedule');
+        $keys = implode(',', RoundSchedule::noteKeys());
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer'],
+            'dates' => ['required', 'array:'.$keys],
+            'dates.*' => ['nullable', 'date_format:Y-m-d'],
+            'notes' => ['sometimes', 'array:'.$keys],
+            'notes.*' => ['nullable', 'string', 'max:'.RoundSchedule::NOTE_MAX, 'not_regex:/[\x00-\x1F\x7F]/'],
+        ], [
+            'dates.required' => 'Bitte einen Termin wählen.',
+            'dates.array' => 'Unbekannter Termin.',
+            'dates.*.date_format' => 'Bitte ein Datum wählen.',
+            'notes.array' => 'Unbekannter Termin beim Hinweis.',
+            'notes.*.string' => 'Der Hinweis ist kein Text.',
+            'notes.*.max' => 'Ein Hinweis darf höchstens '.RoundSchedule::NOTE_MAX.' Zeichen haben.',
+            'notes.*.not_regex' => 'Ein Hinweis darf keine Zeilenumbrüche oder Steuerzeichen enthalten.',
+        ]);
+        $this->assertDates($round, $data['dates']);
+        // Hinweise der übrigen Termine bleiben
+        $notes = isset($data['notes']) ? [...RoundSchedule::notes($round), ...$data['notes']] : null;
+
+        return $this->save($round, $data['lock_version'], $data['dates'], $notes, 'Termin gespeichert.', short: true);
+    }
+
+    /**
+     * Zusammen mit den übrigen, gespeicherten Terminen prüfen: Zeiträume, Pflichtfristen und ihre Reihenfolge.
+     *
+     * @param  array<string, string|null>  $changed
+     */
+    private function assertDates(TransitionRound $round, array $changed): void
+    {
+        $value = function (string $field) use ($round, $changed): ?string {
+            if (array_key_exists($field, $changed)) {
+                return $changed[$field];
             }
-            if (array_key_exists('schedule_notes', $data)) {
-                $notes = array_filter($data['schedule_notes'], fn (?string $note): bool => $note !== null && $note !== '');
+            $stored = $round->getAttribute($field);
+
+            return $stored instanceof Carbon ? $stored->toDateString() : null;
+        };
+        $errors = [];
+        foreach (['submission_due_on', 'links_valid_until_on'] as $field) {
+            if ($value($field) === null) {
+                $errors[$field] = 'Diese Frist braucht ein Datum.';
+            }
+        }
+        // «später» darf nicht vor «früher» liegen; nur prüfen, was diese Änderung berührt
+        $pairs = [
+            ['submission_due_on', 'second_submission_due_on', 'Die Frist ZE2 liegt nach der Frist ZE1.'],
+            ['submission_due_on', 'links_valid_until_on', 'Die Links gelten mindestens bis zur Frist ZE1.'],
+        ];
+        foreach (RoundSchedule::RANGES as $from => [$to, $label]) {
+            $pairs[] = [$from, $to, '«'.$label.' bis» liegt nicht vor «von».'];
+        }
+        foreach ($pairs as [$early, $late, $message]) {
+            $touched = array_key_exists($early, $changed) || array_key_exists($late, $changed);
+            if ($touched && $value($early) !== null && $value($late) !== null && $value($late) < $value($early)) {
+                $errors[array_key_exists($late, $changed) ? $late : $early] ??= $message;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages(array_combine(array_map(fn (string $field): string => 'dates.'.$field, array_keys($errors)), array_values($errors)));
+        }
+    }
+
+    /**
+     * @param  array<string, string|null>  $dates
+     * @param  array<string, string|null>|null  $notes  null = Hinweise unverändert
+     * @param  bool  $short  Hinweise nur ankündigen, die Seite zeigt sie im Terminplan bereits einzeln
+     */
+    private function save(TransitionRound $round, int|string $lockVersion, array $dates, ?array $notes, string $message, bool $short = false): RedirectResponse
+    {
+        try {
+            $round->assertLockVersion($lockVersion);
+            foreach ($dates as $field => $date) {
+                $round->setAttribute($field, $date);
+            }
+            if ($notes !== null) {
+                $notes = array_filter($notes, fn (?string $note): bool => $note !== null && $note !== '');
                 $round->schedule_notes = $notes === [] ? null : $notes;
             }
             $round->save();
@@ -59,8 +145,11 @@ class RoundScheduleController extends Controller
         $hints = RoundSchedule::hints($round);
         // Ferien oder Wochenende (#329, U73): nur Hinweis, gespeichert wird trotzdem
         $warnings = RoundSchedule::warnings($round);
+        if ($short) {
+            return back()->with('status', $message.($hints === [] && $warnings === [] ? '' : ' Bitte die Hinweise über dem Terminplan beachten.'));
+        }
 
-        return back()->with('status', trim('Terminplan gespeichert.'
+        return back()->with('status', trim($message
             .($hints === [] ? '' : ' Bitte Reihenfolge prüfen: '.implode(' ', $hints))
             .($warnings === [] ? '' : ' Bitte prüfen: '.implode(' ', $warnings))));
     }

@@ -59,12 +59,16 @@ final class Assistant
         return $result;
     }
 
-    /** Bezeichnung des nächsten Schritts für die Einschulung («Nächster Schritt: …»); null = keiner offen. */
-    public function next(RoundSnapshot $snapshot): ?string
+    /**
+     * Nächster Schritt der Einschulung («Nächster Schritt: …») mit der Seite dazu; null = keiner offen.
+     *
+     * @return array{label: string, link: array{href: string, label: string}|null}|null
+     */
+    public function next(RoundSnapshot $snapshot): ?array
     {
         foreach ($this->steps($snapshot) as $step) {
             if ($step['current']) {
-                return $step['label'];
+                return ['label' => $step['label'], 'link' => $step['link']];
             }
         }
 

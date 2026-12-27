@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Briefe ohne digitale Unterschrift (#579):** Der Terminplan und die zwei Vorinformationen erwähnen die digitale Unterschrift nicht mehr. Wie die
+  Eltern unterschreiben, teilt ihnen die Klassenlehrperson mit. Bereits angepasste Vorlagen bleiben unverändert. Keine Migration.
 - **Übertrittsdaten nach 3 Monaten gelöscht (#255, #611):** Der tägliche Lösch-Job löscht 3 Monate nach Beginn des Sek-Schuljahrs jedes Kind mit
   allen Übertrittsdaten, auch übernommene Kinder, Zuteilungsentscheide, Unterschriften und Scans (bisher 6 bzw. 18 Monate, Entscheide nie). Die
   Rückseite bleibt beim 31. Oktober. Ein laufender Rekurs hält alles zurück ausser der Rückseite. **Vor dem Update:** Einschulungen, deren

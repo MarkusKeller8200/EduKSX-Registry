@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Übersicht der Schulgemeinden mit Karten, Kompaktansicht und Stand der Klassenliste (#632, AD56). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Beim Importieren wird nochmals mit den erfassten Kindern abgeglichen, damit zwei offene Importe derselben Liste kein Kind doppelt erfassen (#630). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Klassenlisten-Import als Assistent mit direkter Korrektur, Vergleich von Dubletten und Importprotokoll (#626, #627, AD55, Auflagen 1680–1684). Eine Migration, Manifest unverändert. Status: Im Test.

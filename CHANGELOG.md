@@ -109,6 +109,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
   Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
   Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
+- **Dokumenteneingang (#707):** «Papier zuordnen» und «Scan einlesen» sind neu zwei Register einer Seite unter «Zuteilung». Papier: Code eintippen,
+  mit dem Handscanner oder der Kamera von iPad und Smartphone lesen, bestätigen und gleich das nächste Blatt erfassen. Scan: Dateien
+  hineinziehen, alle erkannten Blätter in einem Schritt verarbeiten und danach nur die Ausnahmen klären, mit Vorschau der Seite. Eine
+  beschädigte Seite hält den Stapel nicht mehr auf. Beide Register zeigen dieselben Status: Erkannt, Nur Papier, Code unbekannt, Bereits
+  vorhanden, Ungültig. Die bisherigen Adressen leiten weiter. Keine Migration.
 - **Elterninfo in drei Registern (#682):** «Elternzugänge» zeigt, welche Eltern der Klasse schon erreichbar sind: bestätigt, angefragt oder noch nicht
   bestätigt, je Kind gruppiert und nach Stand filterbar. Je Person steht der nächste Schritt als Knopf, alles Weitere im Menü. Neu lässt sich die
   Bestätigung der E-Mail-Adresse bei der ganzen Klasse auf einmal anfordern. «Einladungstext» zeigt neben der Eingabe die E-Mail, wie sie die Schule

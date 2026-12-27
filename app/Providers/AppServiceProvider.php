@@ -17,6 +17,7 @@ use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
 use App\Escola\FakeEscolaClient;
+use App\Http\Middleware\CameraPermission;
 use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Models\User;
 use App\Signature\ConnectorsSignatureService;
@@ -151,6 +152,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Strenge CSP der Elternseiten (Auflage 734): nach eduksx/core SecurityHeaders anhängen
         Event::listen(RequestHandled::class, fn (RequestHandled $event) => ParentContentSecurityPolicy::apply($event->request, $event->response));
+        Event::listen(RequestHandled::class, fn (RequestHandled $event) => CameraPermission::apply($event->request, $event->response));
         // Mandant je Job (KONZEPT-MANDANTEN, #123, Auflage 304): beim Einreihen in den Payload, vor der Ausführung
         // setzen – vor dem Laden der Modelle (SerializesModels), damit der globale Scope den richtigen Mandanten filtert
         if (Organization::multiTenant()) {
@@ -185,10 +187,15 @@ class AppServiceProvider extends ServiceProvider
         // Escola-Sammellauf (#116): je Kind eine Anfrage, eigene Grenze je Konto
         RateLimiter::for('escola-batch', fn (Request $request): Limit => Limit::perMinute(120)->by('escola-batch:'.self::limiterKey($request)));
 
-        // Papier zuordnen (#199, Auflage 615): Dokumentcode prüfen und bestätigen, je Konto 20 je Minute und 200 je Tag
+        // Papier zuordnen (#199, Auflage 615): Dokumentcode prüfen, je Konto 20 je Minute und 200 je Tag. Bestätigen zählt
+        // für sich (#707, Auflage 615), sonst wäre nach 100 Blättern Schluss
         RateLimiter::for('paper-code', fn (Request $request): array => [
             Limit::perMinute(20)->by('paper-code:'.self::limiterKey($request)),
             Limit::perDay(200)->by('paper-code-day:'.self::limiterKey($request)),
+        ]);
+        RateLimiter::for('paper-code-confirm', fn (Request $request): array => [
+            Limit::perMinute(30)->by('paper-code-confirm:'.self::limiterKey($request)),
+            Limit::perDay(200)->by('paper-code-confirm-day:'.self::limiterKey($request)),
         ]);
         // Scan einlesen (#231, Auflage 772): Stapel prüfen (auch nach Korrekturen in der Prüfliste) 20 je Minute und 200
         // je Tag (dazu höchstens 1000 neue Codes je Tag im Controller), Ablegen je Eintrag 120 je Minute und 1000 je Tag

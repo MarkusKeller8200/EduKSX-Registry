@@ -2,6 +2,7 @@
 
 namespace App\Signature;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Models\PlacementDecision;
@@ -32,6 +33,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class PaperConfirmation
 {
+    public const FAILED = 'Die Bestätigung liess sich nicht speichern. Bitte später erneut versuchen.';
+
     public const DONE = 'Unterschrift der Eltern auf Papier bestätigt.';
 
     public const ALREADY = 'Die Unterschrift auf Papier ist bereits bestätigt.';
@@ -172,10 +175,15 @@ final class PaperConfirmation
         }
         try {
             $this->workflow->withdraw($running, $user, 'paper');
-        } catch (SignatureException|InvalidArgumentException) {
+        } catch (SignatureException|InvalidArgumentException|StaleModel $e) {
+            // ohne Recht für die Rückseite verrät die Meldung nicht, dass eine Unterschrift läuft (Auflagen 632, 1948)
+            if ($kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! AccountRights::has($user, 'transition_students.read_special_needs')) {
+                throw ValidationException::withMessages(['form' => self::FAILED]);
+            }
+            if ($e instanceof StaleModel) {
+                throw ValidationException::withMessages(['form' => SignatureController::STALE]);
+            }
             throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
-        } catch (StaleModel) {
-            throw ValidationException::withMessages(['form' => SignatureController::STALE]);
         }
     }
 

@@ -81,6 +81,7 @@ export const TITLE_PICTURES = {
             'Schulhausregeln',
             'Zuteilungsentscheid 1',
             'Schulhäuser und Sek-Klassen',
+            'Dokumenteneingang',
             'Leitfaden (Klassenlehrperson)',
         ],
         layers: layers('sekundarschule'),

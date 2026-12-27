@@ -29,7 +29,6 @@ import {
     MessagesSquare,
     Network,
     Plug,
-    QrCode,
     ScanLine,
     ScrollText,
     Route,
@@ -290,18 +289,11 @@ export function sekNav(
                 href: '/verwaltung/zuteilung/wuensche',
                 icon: icon(MessageSquareHeart),
             },
-            // Papier zuordnen (#199, Z5): Dokumentcode des Blatts prüfen, «Papier liegt vor» bestätigen
+            // Papier zuordnen (#199) und Scan einlesen (#231) als Register einer Seite (#707)
             has(can, 'transition_rounds.read', 'signature_requests.write') && {
-                id: 'zuteilung-papier',
-                label: 'Papier zuordnen',
-                href: '/verwaltung/zuteilung/papier',
-                icon: icon(QrCode),
-            },
-            // Scan einlesen (#231): Stapel-Scan, Codes im Browser erkennen, Papier bestätigen und Scan ablegen
-            has(can, 'transition_rounds.read', 'signature_requests.write') && {
-                id: 'zuteilung-scan',
-                label: 'Scan einlesen',
-                href: '/verwaltung/zuteilung/scan',
+                id: 'dokumenteneingang',
+                label: 'Dokumenteneingang',
+                href: '/verwaltung/zuteilung/dokumenteneingang',
                 icon: icon(ScanLine),
             },
         ] as (NavLink | false)[]

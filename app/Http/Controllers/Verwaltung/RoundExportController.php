@@ -65,7 +65,7 @@ class RoundExportController extends Controller
                 DataTransfers::CMI => EscolaImportFile::fields('cmi'),
                 DataTransfers::ESCOLA => EscolaImportFile::fields('escola'),
             ] : null,
-            'checklist' => $round !== null && $export !== null && $transfer !== null
+            'checklist' => $round !== null && $export !== null
                 ? ClosingChecklist::points($round, $export, $transfer['state'], $user)
                 : null,
             'closing' => $round !== null ? $this->closing($round) : null,

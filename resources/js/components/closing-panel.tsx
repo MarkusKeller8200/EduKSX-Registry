@@ -126,8 +126,8 @@ function detail(
             return point.open > 0
                 ? `Bei ${point.open === 1 ? '1 Kind' : `${point.open} Kindern`} fehlt eine Unterschrift auf dem Formular (digital, vor Ort oder auf Papier).`
                 : point.state === 'open'
-                  ? 'Noch keinem Kind ist eine Abteilung zugeteilt.'
-                  : 'Auf allen Formularen liegen die Unterschriften vor.';
+                  ? 'Es gibt noch keine Kinder, die eingeteilt werden.'
+                  : 'Auf allen Formularen liegen die Unterschriften vor (ohne Rückseite).';
         case 'proceedings':
             return point.open === 0
                 ? 'Kein Verfahren hängig, keine Rekursfrist läuft.'
@@ -166,7 +166,7 @@ function target(
             };
         case 'signatures':
             return {
-                href: '/verwaltung/zuteilung',
+                href: `/verwaltung/zuteilung?einschulung=${roundId}`,
                 label: 'Zur Übersicht der Unterschriften',
             };
         case 'proceedings':

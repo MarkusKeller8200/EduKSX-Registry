@@ -254,13 +254,15 @@ async function countPages(file: File): Promise<number> {
     if (file.type !== 'application/pdf') {
         return 1;
     }
-    const { task } = await openPdf(file);
+    let task: Awaited<ReturnType<typeof openPdf>>['task'] | null = null;
     try {
+        ({ task } = await openPdf(file));
+
         return (await task.promise).numPages;
     } catch {
         return 0;
     } finally {
-        await task.destroy();
+        await task?.destroy();
     }
 }
 

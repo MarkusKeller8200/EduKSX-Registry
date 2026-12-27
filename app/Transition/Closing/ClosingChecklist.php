@@ -4,9 +4,11 @@ namespace App\Transition\Closing;
 
 use App\Access\AccountRights;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Retention\Holds;
 use App\Support\Features;
+use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Reminders;
@@ -43,15 +45,20 @@ final class ClosingChecklist
 
     /**
      * Fehlende Unterschriften der Eltern, nur als Anzahl; die Klassen dazu stehen in der Übersicht «Zuteilung» (#326).
+     * Kinder ohne Klasse kommen dort nicht vor und zählen hier dazu. Die Rückseite zählt nicht (Auflage 1977).
      *
      * @return array{key: string, state: 'done'|'open'|'none'|'hidden', open: int}
      */
     private static function signatures(TransitionRound $round): array
     {
         $counts = app(Reminders::class)->missingSignatures($round);
-        $open = array_sum(array_column($counts, 'missing'));
+        $unassigned = $round->students()->placeable()->whereNull('transition_class_id')
+            ->with(['form', 'placementDecisions', 'signatureRequests', 'onsiteSignatures', 'round'])->get();
+        $open = array_sum(array_column($counts, 'missing'))
+            + $unassigned->reject(fn (TransitionStudent $s): bool => TeacherChecklist::signed($s))->count();
+        $total = array_sum(array_column($counts, 'total')) + $unassigned->count();
 
-        return self::point('signatures', $open === 0 && array_sum(array_column($counts, 'total')) > 0, $open);
+        return self::point('signatures', $open === 0 && $total > 0, $open);
     }
 
     /**

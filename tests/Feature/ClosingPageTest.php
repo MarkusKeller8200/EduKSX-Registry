@@ -6,6 +6,7 @@ use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClass;
 use App\Models\SecondarySchoolHouse;
+use App\Models\SignatureRequest;
 use App\Models\TransitionDataTransfer;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
@@ -115,6 +116,17 @@ final class ClosingPageTest extends TestCase
     {
         $this->place();
         $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['signatures']);
+
+        // ein Kind ohne Klasse fehlt in der Übersicht je Klasse, zählt hier aber dazu
+        $class = $this->student->transition_class_id;
+        $this->student->forceFill(['transition_class_id' => null])->save();
+        $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['signatures']);
+        $this->student->forceFill(['transition_class_id' => $class])->save();
+
+        $request = new SignatureRequest;
+        $request->forceFill(['transition_student_id' => $this->student->id, 'document_kind' => SignatureRequest::KIND_FORM, 'status' => 'completed',
+            'provider' => 'fake', 'initiated_by_type' => 'user', 'completed_at' => now()])->save();
+        $this->assertSame(['state' => 'done', 'open' => 0], $this->checklist()['signatures']);
 
         // nicht einzuteilen: keine Unterschrift nötig
         $this->student->forceFill(['exit_outcome' => 'gymnasium_passed', 'exit_outcome_at' => now()])->save();

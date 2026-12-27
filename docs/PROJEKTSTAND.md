@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Zuteilung der Klassenlehrperson als direkt bearbeitbare Tabelle (#678, U83, Auflagen 1840, 1841). Keine Migration. Status: Im Test.
+>
 > 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Terminplan als Monat, Liste und Jahr mit Terminprüfung und Bestätigung (#665, #666, AD69, Auflagen 1800–1802). Eine Migration, Manifest unverändert. Status: Im Test.

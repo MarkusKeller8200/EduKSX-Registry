@@ -15,6 +15,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
+  einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
+  Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu
+  kommen Filter, Fortschritt, die Verteilung der Klasse zum Einklappen und eine Überschrift, die beim Scrollen stehen bleibt. Massgebend bleibt
+  der Zuteilungsentscheid nach dem Gespräch. Rechte bleiben gleich, keine Migration.
 - **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier
   Zahlen zum Fortschritt und der Checkliste: je Kind Gespräch, Formular, Unterschrift und Abschluss. Jedes Symbol führt zum passenden
   Schritt, neue Rückmeldungen der Eltern sind hervorgehoben, ein Filter zeigt nur die offenen Kinder. «Klassenabschluss prüfen» nennt

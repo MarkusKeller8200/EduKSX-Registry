@@ -23,6 +23,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Dashboard, Statistik und Ablauf neu gestaltet (#662–#664, AD68, Auflagen 1569, 1790, 1791). Je Seite zwei Fassungen: `*-overview.tsx` bzw. `workflow-board.tsx` und `*-classic.tsx`. Farben der Schritte an einer Stelle: `step-status.tsx`. Ablauf und Statistik für Primar und Klassenlehrpersonen (`ueberblick/ablauf.tsx`, `statistik.tsx`) unverändert | Im Test |
 | Terminplan als Monat, Liste und Jahr (#665) und Terminprüfung mit Bestätigung (#666), AD69, Auflagen 1800–1802, eine Migration. Die Prüfung steht in `RoundSchedule::checks()`, die Farben in `lib/schedule-items.ts` | Im Test |
 | Übersicht für Klassenlehrpersonen mit Checkliste (#673, U80, Auflagen 1820–1824): Start nach der Anmeldung ist `/uebertritt/uebersicht`, `/uebertritt/klasse` leitet dorthin. Zahlen aus `TeacherStatistics` und `TeacherCockpit`, Seitenleiste aus `teacherNav()`; neue Seiten der Klassenlehrperson dort eintragen. Weg der Unterschrift nur über `TeacherChecklist::channel()` | Im Test |
+| Zuteilung der Klassenlehrperson als Tabelle mit Stand, Filter, Tasten und Rückgängig (#678, U83, Auflagen 1840, 1841). Speichern je Zeile über `use-placements.ts` (JSON, der Reihe nach), Zeile und Liste in `placement-table.tsx` für beide Fassungen | Im Test |
 | Kalenderabonnement (#667, `triage`) und Erinnerungen vor Fristablauf (#668, `triage`): warten auf Entscheid Projektverantwortliche:r | Offen |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 

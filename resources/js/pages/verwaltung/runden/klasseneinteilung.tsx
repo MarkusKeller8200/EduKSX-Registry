@@ -845,7 +845,6 @@ export default function ClassAssignment({
                                 const name = `${s.given_name} ${s.family_name}`;
                                 const current = targetOf(s);
                                 const target = rowTargets[s.id] ?? current;
-                                const chosen = placeOfTarget(target);
                                 const rowWishes = wishes.filter(
                                     (w) => w.student_id === s.id,
                                 );

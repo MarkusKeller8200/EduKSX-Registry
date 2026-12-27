@@ -62,6 +62,20 @@ final class MunicipalityPeople
     }
 
     /**
+     * Schon erfasste Lehrpersonen der Schulgemeinde, die der Klasse noch nicht zugeordnet sind (#633). Nur was die Auswahl
+     * braucht: Zuordnen läuft über createTeacher, das eine bekannte Adresse nur zuordnet (Auflage 1721).
+     *
+     * @return list<array{id: string, given_name: string, family_name: string, email: string}>
+     */
+    public function choices(TransitionClass $class): array
+    {
+        return array_values($this->teachers($class->school->municipality)->where('transition_round_id', $class->transition_round_id)
+            ->whereNotIn('id', TransitionClassTeacher::query()->where('transition_class_id', $class->id)->select('transition_teacher_id'))
+            ->orderBy('family_name')->orderBy('given_name')->get(['id', 'given_name', 'family_name', 'email'])
+            ->map(fn (TransitionTeacher $t): array => ['id' => $t->id, 'given_name' => $t->given_name, 'family_name' => $t->family_name, 'email' => $t->email])->all());
+    }
+
+    /**
      * Gibt es die Adresse in der Einschulung schon, wird nur zugeordnet; die Angaben bleiben unverändert (Auflage 502).
      *
      * @param  array{given_name: string, family_name: string, email: string, phone: string|null, note: string|null}  $data

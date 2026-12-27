@@ -335,9 +335,26 @@ function signatureIntro(
 /** Termin des Zuteilungsgesprächs (#198) in den Schritten «Gespräch» und «Zuteilungsentscheid 1». */
 function AppointmentHint({
     appointment,
+    until = null,
 }: {
     appointment: Props['conversation_appointment'];
+    /** Frist des Gesprächs dieses Schritts: Ein späterer Termin gehört zum Übertrittsgespräch */
+    until?: string | null;
 }) {
+    if (until !== null && appointment?.date && appointment.date > until) {
+        return (
+            <Alert variant="info" title="Kein eigener Termin geplant">
+                <p>
+                    {`Der geplante Termin vom ${formatDate(appointment.date)} ist das Übertrittsgespräch zum Zuteilungsentscheid 1.`}
+                </p>
+                <p>
+                    Für das Gespräch über die voraussichtliche Zuteilung
+                    erfassen Sie nur, wann es stattgefunden hat.
+                </p>
+            </Alert>
+        );
+    }
+
     return (
         <Alert variant="info" title="Geplantes Zuteilungsgespräch">
             {appointment?.date ? (
@@ -1175,6 +1192,7 @@ export default function TransitionStudentForm(props: Props) {
                             </p>
                             <AppointmentHint
                                 appointment={props.conversation_appointment}
+                                until={student.preliminary_talk_due_on}
                             />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Field

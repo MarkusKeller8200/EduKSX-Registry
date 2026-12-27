@@ -164,6 +164,13 @@ export function sekNav(
                 href: '/verwaltung/einschulung/import',
                 icon: icon(Upload),
             },
+            // Prüfung vor den Einladungen (#690, vorher unter «Zuteilung»); Adresse und Kennung unverändert
+            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
+                id: 'zuteilung-pruefliste',
+                label: 'Klassenlisten prüfen',
+                href: '/verwaltung/zuteilung/pruefliste',
+                icon: icon(ListChecks),
+            },
             // Klassen der Primarschule mit Lehrpersonen, Zugängen und Stand (#572; vorher «Zuteilung › Klassen und Kinder»)
             has(can, 'transition_rounds.read', 'placement_decisions.read') && {
                 id: 'zuteilung-klassen',
@@ -226,12 +233,6 @@ export function sekNav(
                 label: 'Übersicht',
                 href: '/verwaltung/zuteilung',
                 icon: icon(LayoutDashboard),
-            },
-            has(can, 'transition_rounds.read', 'placement_decisions.read') && {
-                id: 'zuteilung-pruefliste',
-                label: 'Klassenlisten prüfen',
-                href: '/verwaltung/zuteilung/pruefliste',
-                icon: icon(ListChecks),
             },
             has(can, 'transition_rounds.read', 'placement_decisions.read') && {
                 id: 'zuteilung-ze1',

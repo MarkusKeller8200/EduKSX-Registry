@@ -68,16 +68,18 @@ final class ConversationSlotsTest extends TestCase
     {
         $this->signInTeacher();
         $date = now()->addDays(10)->toDateString();
-        $this->post('/uebertritt/gespraeche/fenster', ['date' => $date, 'time' => '14:00', 'duration' => 20, 'count' => 4, 'place' => 'Schulzimmer 12'])->assertSessionHasNoErrors();
+        $starts = array_map(fn (string $time): array => ['date' => $date, 'time' => $time], ['14:00', '14:20', '14:40', '15:00']);
+        $this->post('/uebertritt/gespraeche/fenster', ['starts' => $starts, 'duration' => 20, 'place' => 'Schulzimmer 12', 'release' => false])->assertSessionHasNoErrors();
         $this->assertSame(4, ConversationSlot::query()->count());
         $this->assertSame('14:40', ConversationSlot::query()->orderBy('starts_at')->get()[2]->starts_at->setTimezone('Europe/Zurich')->format('H:i'));
         $this->assertSame(0, ConversationSlot::query()->whereNotNull('released_at')->count());
         // doppelt und zu langer Ort
-        $this->post('/uebertritt/gespraeche/fenster', ['date' => $date, 'time' => '14:20', 'duration' => 20, 'count' => 1])->assertSessionHasErrors('date');
-        $this->post('/uebertritt/gespraeche/fenster', ['date' => $date, 'time' => '17:00', 'duration' => 20, 'count' => 1, 'place' => str_repeat('x', 201)])->assertSessionHasErrors('place');
-        $this->post('/uebertritt/gespraeche/fenster', ['date' => $date, 'time' => '17:00', 'duration' => 20, 'count' => 31])->assertSessionHasErrors('count');
+        $this->post('/uebertritt/gespraeche/fenster', ['starts' => [$starts[1]], 'duration' => 20, 'release' => false])->assertSessionHasErrors('date');
+        $later = [['date' => $date, 'time' => '17:00']];
+        $this->post('/uebertritt/gespraeche/fenster', ['starts' => $later, 'duration' => 20, 'place' => str_repeat('x', 201), 'release' => false])->assertSessionHasErrors('place');
+        $this->post('/uebertritt/gespraeche/fenster', ['starts' => array_fill(0, 61, $later[0]), 'duration' => 20, 'release' => false])->assertSessionHasErrors('starts');
 
-        $this->post('/uebertritt/gespraeche/fenster/freigeben')->assertSessionHasNoErrors();
+        $this->post('/uebertritt/gespraeche/fenster/freigeben', ['ids' => ConversationSlot::query()->pluck('id')->all()])->assertSessionHasNoErrors();
         $this->assertSame(4, ConversationSlot::query()->whereNotNull('released_at')->count());
 
         $slot = ConversationSlot::query()->orderBy('starts_at')->firstOrFail();
@@ -93,7 +95,7 @@ final class ConversationSlotsTest extends TestCase
         // Seite «Terminfenster» (#289): Kalender und Liste, Anzahl Kinder der Klasse für den Zähler
         $this->get('/uebertritt/terminfenster')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('uebertritt/terminfenster')
-            ->where('children', $this->student->transitionClass->students()->entering()->count())
+            ->where('needed', $this->student->transitionClass->students()->entering()->count())
             ->has('slots.items', 3)
             ->where('slots.items.0.released', true)
             ->where('slots.items.0.booked_by', null));
@@ -269,7 +271,7 @@ final class ConversationSlotsTest extends TestCase
         $slot = $this->slot(now()->addDays(5)->toDateTimeString());
         $this->signInTeacher();
         config(['registry.parents.enabled' => false]);
-        $this->post('/uebertritt/gespraeche/fenster', ['date' => now()->addDays(5)->toDateString(), 'time' => '14:00', 'duration' => 20, 'count' => 1])->assertNotFound();
+        $this->post('/uebertritt/gespraeche/fenster', ['starts' => [['date' => now()->addDays(5)->toDateString(), 'time' => '14:00']], 'duration' => 20, 'release' => false])->assertNotFound();
         $this->post('/uebertritt/gespraeche/fenster/freigeben')->assertNotFound();
         $this->delete('/uebertritt/gespraeche/fenster/'.$slot->id)->assertNotFound();
         $this->get('/uebertritt/terminfenster')->assertNotFound();

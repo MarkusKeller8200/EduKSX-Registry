@@ -1,168 +1,236 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     Alert,
-    Badge,
     AlertDialog,
-    Button,
-    Dialog,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
+    Badge,
+    EmptyState,
+    NativeSelect,
+    SearchField,
+    cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { AssignStudentsSheet } from '@/components/assign-students-sheet';
+import { AssignTeacherSheet } from '@/components/assign-teacher-sheet';
+import { BulkInvitationsPanel } from '@/components/bulk-invitations';
+import { ClassAccessSheet, sendBlocked } from '@/components/class-access-sheet';
+import { EmptyResult } from '@/components/empty-result';
+import { PageSection } from '@/components/page-layout';
+import { PictureHero } from '@/components/picture-hero';
+import { ReviewClassic } from '@/components/review-classic';
+import {
+    REVIEW_COLUMNS,
+    ReviewMunicipalityRow,
+} from '@/components/review-municipality';
+import { REVIEW_STATES } from '@/components/review-status';
+import { RoundPicker } from '@/components/round-picker';
+import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
-import { formatDate } from '@/types/shared';
+import { plural } from '@/lib/class-review';
+import { ensureStepUp } from '@/lib/step-up';
+import type { AccessRound, AccessTeacher } from '@/types/class-access';
+import type {
+    BulkInvitations,
+    ReviewActions,
+    ReviewClass,
+    ReviewMunicipality,
+    ReviewStatus,
+} from '@/types/class-review';
+import type { SharedProps } from '@/types/shared';
 
-type Municipality = {
-    id: string;
-    name: string;
-    classes_count: number;
-    teachers_count: number;
-    /** eintretende Kinder ohne Klasse; «geprüft» erst bei 0 */
-    unassigned_count: number;
-    review: {
-        reviewed_at: string | null;
-        reviewer: string | null;
-        stale: boolean;
-        valid: boolean;
-    };
-    classes_without_teacher: { id: string; name: string; school: string }[];
-    /** Name und Adresse nur mit invitations.write, sonst null (nur Klassen) */
-    address_issues: {
-        id: string;
-        name: string | null;
-        email: string | null;
-        classes: string;
-        issue: string;
-    }[];
-    duplicates: { key: string; subject: string; hint: string }[];
-    /** Elternadressen (#327): Zahl der Kinder; Namen nur mit read_personal, nie Adressen */
-    parent_address_count?: number;
-    parent_address_issues?: {
-        id: string;
-        name: string;
-        class: string;
-        issues: string[];
-    }[];
-};
-
-type Bulk = {
-    count: number;
-    skipped: {
-        active_link: number;
-        invalid_email: number;
-        not_reviewed: number;
-        no_teacher: number;
-    };
-    recipients: {
-        key: string;
-        name: string;
-        email: string;
-        class: string;
-        school: string;
-    }[];
-};
-
-/** Zahl mit Einzahl oder Mehrzahl ausgeschrieben, z. B. «1 Einladung», «3 Einladungen». */
-function plural(count: number, one: string, many: string): string {
-    return `${count} ${count === 1 ? one : many}`;
-}
-
-function reviewText(review: Municipality['review']): string {
-    if (review.reviewed_at === null) {
-        return 'Nicht geprüft';
-    }
-    const by = `geprüft am ${formatDate(review.reviewed_at)}${review.reviewer ? ` von ${review.reviewer}` : ''}`;
-
-    return review.stale
-        ? `Veraltet, bitte erneut prüfen (${by}, danach geändert)`
-        : `Geprüft (${by})`;
-}
+const STATUSES: ReviewStatus[] = ['open', 'error', 'changed', 'checked'];
 
 /**
- * Prüfliste Klassen und Klassenlehrpersonen je Gemeinde (#112): Lücken und mögliche Doppelte, Quittung «geprüft»
- * je Gemeinde (zurücknehmbar) und Sammelversand der Einladungen an geprüfte Klassen ohne aktiven Link. Keine Kinder.
+ * «Klassenlisten prüfen» (#112, #690): je Schulgemeinde Klassen, Lehrpersonen, Prüfstatus und Hinweise. Fehler werden direkt
+ * hier korrigiert, danach bestätigt die Schulverwaltung «geprüft» und versendet die Einladungen gesammelt.
  */
 export default function ClassReviewList({
     round,
+    rounds,
     can_review: canReview,
-    with_addresses: withAddresses,
+    with_addresses: withNames,
     municipalities,
     bulk,
 }: {
-    round: { id: string; name: string; status: string; closed: boolean };
+    round: AccessRound & { closed: boolean };
+    rounds: { id: string; school_year: string }[];
     can_review: boolean;
     with_addresses: boolean;
-    municipalities: Municipality[];
-    bulk: Bulk | null;
+    municipalities: ReviewMunicipality[];
+    bulk: BulkInvitations | null;
 }) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const [confirming, setConfirming] = useState<Municipality | null>(null);
-    const [withdrawing, setWithdrawing] = useState<Municipality | null>(null);
-    const [sending, setSending] = useState(false);
-    const [busy, setBusy] = useState(false);
+    const { auth, errors } = usePage<
+        SharedProps & { errors: Record<string, string> }
+    >().props;
+    const classic = useStil() === 'klassisch';
+    const can = (right: string) => auth?.can[right] === true;
     const base = `/verwaltung/einschulungen/${round.id}`;
-    const request = (
+    const [search, setSearch] = useState('');
+    const [status, setStatus] = useState('');
+    // zu Beginn ist die erste Schulgemeinde offen, die noch zu prüfen ist
+    const [opened, setOpened] = useState<string[]>(() =>
+        municipalities
+            .filter((m) => m.status !== 'checked')
+            .slice(0, 1)
+            .map((m) => m.id),
+    );
+    const confirm = useOpened<ReviewMunicipality>();
+    const withdraw = useOpened<ReviewMunicipality>();
+    const domain = useOpened<{ domain: string; m: ReviewMunicipality }>();
+    const address = useOpened<{ klass: ReviewClass; teacher: AccessTeacher }>();
+    const teacher = useOpened<ReviewClass>();
+    const students = useOpened<{ klass: ReviewClass; m: ReviewMunicipality }>();
+
+    const query = search.trim().toLocaleLowerCase('de');
+    const shown = municipalities.filter(
+        (m) =>
+            (status === '' || m.status === status) &&
+            m.name.toLocaleLowerCase('de').includes(query),
+    );
+    const reset = () => {
+        setSearch('');
+        setStatus('');
+    };
+    const writable = !round.closed;
+    const actions: ReviewActions = {
+        canReview,
+        onConfirm: confirm.show,
+        onWithdraw: withdraw.show,
+        // Adresse ändern nur mit transition_rounds.admin (#85, Auflage 137)
+        ...(writable && withNames && can('transition_rounds.admin')
+            ? {
+                  onAddress: (klass, t) => address.show({ klass, teacher: t }),
+              }
+            : {}),
+        ...(writable && withNames && can('organizations.write')
+            ? {
+                  onAssign: teacher.show,
+                  onDomain: (name, m) => domain.show({ domain: name, m }),
+              }
+            : {}),
+        ...(writable && can('imports.write')
+            ? { onStudents: (klass, m) => students.show({ klass, m }) }
+            : {}),
+    };
+    /** Erfüllt nach dem Speichern; eine Absage steht oben auf der Seite und kommt ins Bild */
+    const send = (
         method: 'post' | 'delete',
         url: string,
-        data: Record<string, string | number | boolean> = {},
+        data: Record<string, string | boolean> = {},
     ) =>
-        new Promise<void>((resolve, reject) => {
-            const options = {
+        new Promise<void>((resolve) => {
+            router.visit(url, {
+                method,
+                data,
                 preserveScroll: true,
-                onSuccess: () => resolve(),
-                onError: () => reject(new Error('fehlgeschlagen')),
-            };
-            if (method === 'delete') {
-                router.delete(url, options);
-            } else {
-                router.post(url, data, options);
-            }
+                preserveState: true,
+                onError: () => window.scrollTo({ top: 0 }),
+                onFinish: () => resolve(),
+            });
         });
+    const count = plural(
+        municipalities.length,
+        'Schulgemeinde',
+        'Schulgemeinden',
+    );
+    const failure = errors.review ?? errors.bulk ?? errors.domain;
+
+    const filters = (
+        <div
+            className={cn(
+                classic
+                    ? 'grid gap-3 sm:grid-cols-3'
+                    : 'flex flex-wrap items-center gap-3',
+            )}
+        >
+            <div className={cn(!classic && 'min-w-56 flex-1 sm:w-72')}>
+                <SearchField
+                    aria-label="Schulgemeinde suchen"
+                    placeholder="Schulgemeinde suchen"
+                    value={search}
+                    onValueChange={setSearch}
+                />
+            </div>
+            <NativeSelect
+                aria-label="Prüfstatus"
+                className={classic ? undefined : 'w-auto max-w-full'}
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+            >
+                <option value="">Jeder Prüfstatus</option>
+                {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                        {REVIEW_STATES[s].label} (
+                        {municipalities.filter((m) => m.status === s).length})
+                    </option>
+                ))}
+            </NativeSelect>
+        </div>
+    );
+    const shownCount = (
+        <span role="status">
+            {shown.length} von {municipalities.length} angezeigt
+        </span>
+    );
+    const nothing = (
+        <EmptyResult
+            text="Zu dieser Suche und diesem Prüfstatus gibt es keine Schulgemeinde."
+            onReset={reset}
+        />
+    );
 
     return (
         <AdminLayout>
-            <Head title={`Prüfliste – ${round.name}`} />
-            <PageBand
-                title="Klassen und Klassenlehrpersonen prüfen"
-                back={{ href: `${base}/ablauf`, label: `Ablauf ${round.name}` }}
+            <Head title="Klassenlisten prüfen" />
+            <PictureHero
+                eyebrow={round.name}
+                title="Klassen und Lehrpersonen prüfen"
+                picture="school"
                 badges={
-                    <Badge variant="outline">
-                        {municipalities.length === 1
-                            ? '1 Schulgemeinde'
-                            : `${municipalities.length} Schulgemeinden`}
-                    </Badge>
+                    <>
+                        <Badge variant="outline">{count}</Badge>
+                        <Badge variant="outline">
+                            {
+                                municipalities.filter(
+                                    (m) => m.status === 'checked',
+                                ).length
+                            }{' '}
+                            geprüft
+                        </Badge>
+                    </>
+                }
+                tools={
+                    <RoundPicker
+                        rounds={rounds}
+                        current={round.id}
+                        href={(id) =>
+                            `/verwaltung/einschulungen/${id}/pruefliste`
+                        }
+                    />
                 }
             />
             {round.closed ? (
                 <Alert variant="info">
-                    Die Einschulung ist abgeschlossen. Die Prüfliste ist nur
-                    noch lesbar.
+                    Die Einschulung ist abgeschlossen. Die Prüfung ist nur noch
+                    lesbar.
                 </Alert>
-            ) : !withAddresses ? (
+            ) : !withNames ? (
                 <Alert variant="info">
                     Bestätigen und versenden können nur Personen mit dem Recht
                     für Einladungen.
                 </Alert>
             ) : null}
-            {errors.review || errors.bulk ? (
+            {failure ? (
                 <Alert variant="destructive" announce>
-                    {errors.review ?? errors.bulk}
+                    {failure}
                 </Alert>
             ) : null}
             {municipalities.length === 0 ? (
-                <Alert variant="info">
-                    In dieser Einschulung gibt es noch keine Klassen. Lesen Sie
-                    zuerst eine Liste ein.
-                </Alert>
-            ) : null}
-            {municipalities.length > 0 ? (
+                <EmptyState
+                    title="Noch keine Klassen"
+                    description="In dieser Einschulung gibt es noch keine Klassen. Importieren Sie zuerst eine Klassenliste."
+                />
+            ) : classic ? (
                 <PageSection
                     number={1}
                     title="Schulgemeinden prüfen"
@@ -173,362 +241,192 @@ export default function ClassReviewList({
                             der Klassenlehrpersonen und bestätigen Sie danach
                             «geprüft». Einladungen gehen gesammelt nur an
                             geprüfte Schulgemeinden. Ändert sich danach etwas
-                            (Import, Adresse, neue Klasse), ist die Bestätigung
-                            veraltet.
+                            (Import, Adresse, neue Klasse), ist die
+                            Schulgemeinde erneut zu prüfen.
                         </p>
                     }
                 >
-                    {municipalities.map((m) => (
-                        <section
-                            key={m.id}
-                            aria-labelledby={`municipality-${m.id}`}
-                            className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
-                        >
+                    {filters}
+                    <p className="text-sm text-muted-foreground">
+                        {shownCount}
+                    </p>
+                    {shown.length === 0
+                        ? nothing
+                        : shown.map((m) => (
+                              <ReviewClassic
+                                  key={m.id}
+                                  m={m}
+                                  withNames={withNames}
+                                  actions={actions}
+                              />
+                          ))}
+                </PageSection>
+            ) : (
+                <section
+                    aria-labelledby="schulgemeinden-titel"
+                    className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <h2
-                                id={`municipality-${m.id}`}
-                                className="text-lg font-semibold"
+                                id="schulgemeinden-titel"
+                                className="text-2xl font-semibold"
                             >
-                                {m.name}
+                                Schulgemeinden
                             </h2>
-                            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                                <dt className="font-medium">Klassen</dt>
-                                <dd>{m.classes_count}</dd>
-                                <dt className="font-medium">
-                                    Klassenlehrpersonen
-                                </dt>
-                                <dd>{m.teachers_count}</dd>
-                                {m.unassigned_count > 0 ? (
-                                    <>
-                                        <dt className="font-medium">
-                                            Kinder ohne Klasse
-                                        </dt>
-                                        <dd>
-                                            {m.unassigned_count} – «geprüft» ist
-                                            erst möglich, wenn alle Kinder einer
-                                            Klasse zugeteilt sind.
-                                        </dd>
-                                    </>
-                                ) : null}
-                                <dt className="font-medium">Stand</dt>
-                                <dd>{reviewText(m.review)}</dd>
-                            </dl>
-                            <Table
-                                scrollLabel={`Klassen ohne Lehrperson, ${m.name}`}
-                            >
-                                <TableCaption>
-                                    Klassen ohne Lehrperson
-                                </TableCaption>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Klasse</TableHead>
-                                        <TableHead>Schulhaus</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {m.classes_without_teacher.length === 0 ? (
-                                        <TableEmpty colSpan={2}>
-                                            Keine.
-                                        </TableEmpty>
-                                    ) : (
-                                        m.classes_without_teacher.map((c) => (
-                                            <TableRow key={c.id}>
-                                                <TableCell>{c.name}</TableCell>
-                                                <TableCell>
-                                                    {c.school}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    )}
-                                </TableBody>
-                            </Table>
-                            <Table scrollLabel={`Adressen, ${m.name}`}>
-                                <TableCaption>
-                                    Ungültige oder fehlende E-Mail-Adressen
-                                </TableCaption>
-                                <TableHeader>
-                                    <TableRow>
-                                        {withAddresses ? (
-                                            <>
-                                                <TableHead>
-                                                    Lehrperson
-                                                </TableHead>
-                                                <TableHead>Adresse</TableHead>
-                                            </>
-                                        ) : null}
-                                        <TableHead>Klasse</TableHead>
-                                        <TableHead>Hinweis</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {m.address_issues.length === 0 ? (
-                                        <TableEmpty
-                                            colSpan={withAddresses ? 4 : 2}
-                                        >
-                                            Keine.
-                                        </TableEmpty>
-                                    ) : (
-                                        m.address_issues.map((t) => (
-                                            <TableRow key={t.id}>
-                                                {withAddresses ? (
-                                                    <>
-                                                        <TableCell>
-                                                            {t.name}
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            {t.email}
-                                                        </TableCell>
-                                                    </>
-                                                ) : null}
-                                                <TableCell>
-                                                    {t.classes}
-                                                </TableCell>
-                                                <TableCell>{t.issue}</TableCell>
-                                            </TableRow>
-                                        ))
-                                    )}
-                                </TableBody>
-                            </Table>
-                            <Table scrollLabel={`Mögliche Doppelte, ${m.name}`}>
-                                <TableCaption>Mögliche Doppelte</TableCaption>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Betrifft</TableHead>
-                                        <TableHead>Hinweis</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {m.duplicates.length === 0 ? (
-                                        <TableEmpty colSpan={2}>
-                                            Keine.
-                                        </TableEmpty>
-                                    ) : (
-                                        m.duplicates.map((d) => (
-                                            <TableRow key={d.key}>
-                                                <TableCell>
-                                                    {d.subject}
-                                                </TableCell>
-                                                <TableCell>{d.hint}</TableCell>
-                                            </TableRow>
-                                        ))
-                                    )}
-                                </TableBody>
-                            </Table>
-                            <Table
-                                scrollLabel={`E-Mail-Adressen der Eltern, ${m.name}`}
-                            >
-                                <TableCaption>
-                                    E-Mail-Adressen der Eltern (Mitteilungen an
-                                    beide Elternteile)
-                                </TableCaption>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Kind</TableHead>
-                                        <TableHead>Klasse</TableHead>
-                                        <TableHead>Hinweis</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {(m.parent_address_count ?? 0) === 0 ? (
-                                        <TableEmpty colSpan={3}>
-                                            Keine.
-                                        </TableEmpty>
-                                    ) : (m.parent_address_issues ?? [])
-                                          .length === 0 ? (
-                                        <TableEmpty colSpan={3}>
-                                            {`Anzahl Kinder mit fehlender, ungültiger oder gleicher Adresse: ${m.parent_address_count} (Namen nur mit Recht «Erweiterte Personalien lesen»).`}
-                                        </TableEmpty>
-                                    ) : (
-                                        (m.parent_address_issues ?? []).map(
-                                            (p) => (
-                                                <TableRow key={p.id}>
-                                                    <TableCell>
-                                                        <Link
-                                                            href={`/verwaltung/kinder/${p.id}`}
-                                                            className="underline underline-offset-4"
-                                                        >
-                                                            {p.name}
-                                                        </Link>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {p.class}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {p.issues.join('; ')}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ),
-                                        )
-                                    )}
-                                </TableBody>
-                            </Table>
-                            {canReview ? (
-                                <div className="flex flex-wrap gap-2">
-                                    <Button onClick={() => setConfirming(m)}>
-                                        {m.review.reviewed_at === null
-                                            ? 'Als geprüft bestätigen'
-                                            : 'Erneut als geprüft bestätigen'}
-                                        <span className="sr-only">
-                                            , {m.name}
-                                        </span>
-                                    </Button>
-                                    {m.review.reviewed_at !== null ? (
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => setWithdrawing(m)}
-                                        >
-                                            Bestätigung zurücknehmen
-                                            <span className="sr-only">
-                                                , {m.name}
-                                            </span>
-                                        </Button>
-                                    ) : null}
-                                </div>
-                            ) : null}
-                        </section>
-                    ))}
-                </PageSection>
-            ) : null}
-
-            {bulk !== null ? (
-                <PageSection
-                    id="sammelversand"
-                    number={2}
-                    title="Einladungen gesammelt versenden"
-                    panel={false}
-                    description={
-                        <p>
-                            {bulk.count === 0
-                                ? 'Keine Einladung offen.'
-                                : `${plural(bulk.count, 'Einladung', 'Einladungen')} an Klassenlehrpersonen geprüfter Schulgemeinden ohne gültigen Link.`}{' '}
-                            Übersprungen: {bulk.skipped.active_link} mit
-                            gültigem Link, {bulk.skipped.invalid_email} mit
-                            ungültiger Adresse,{' '}
-                            {plural(
-                                bulk.skipped.not_reviewed,
-                                'Klasse',
-                                'Klassen',
-                            )}{' '}
-                            nicht geprüfter Schulgemeinden,{' '}
-                            {plural(
-                                bulk.skipped.no_teacher,
-                                'Klasse',
-                                'Klassen',
-                            )}{' '}
-                            ohne Lehrperson. Bestehende Links bleiben gültig.
-                        </p>
-                    }
-                >
-                    <div>
-                        <Button
-                            disabled={bulk.count === 0}
-                            onClick={() => setSending(true)}
-                        >
-                            Vorschau und Versand …
-                        </Button>
+                            <Badge variant="outline">{shownCount}</Badge>
+                        </div>
+                        {filters}
                     </div>
-                    <Dialog
-                        open={sending}
-                        onOpenChange={setSending}
-                        size="lg"
-                        title="Einladungen versenden?"
-                        description="Jede Lehrperson erhält eine E-Mail mit ihrem persönlichen Link, ohne Kindernamen."
-                        footer={
-                            <>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setSending(false)}
-                                >
-                                    Abbrechen
-                                </Button>
-                                <Button
-                                    loading={busy}
-                                    onClick={() => {
-                                        setBusy(true);
-                                        request('post', `${base}/einladungen`, {
-                                            expected: bulk.count,
-                                        })
-                                            .then(() => setSending(false))
-                                            .catch(() => setSending(false))
-                                            .finally(() => setBusy(false));
-                                    }}
-                                >
-                                    {plural(
-                                        bulk.count,
-                                        'Einladung',
-                                        'Einladungen',
-                                    )}{' '}
-                                    versenden
-                                </Button>
-                            </>
-                        }
-                    >
-                        <Table scrollLabel="Empfängerinnen und Empfänger">
-                            <TableCaption>
-                                Empfängerinnen und Empfänger ({bulk.count})
-                            </TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Lehrperson</TableHead>
-                                    <TableHead>Adresse</TableHead>
-                                    <TableHead>Klasse</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {bulk.recipients.map((r) => (
-                                    <TableRow key={r.key}>
-                                        <TableCell>{r.name}</TableCell>
-                                        <TableCell>{r.email}</TableCell>
-                                        <TableCell>
-                                            {r.class}, {r.school}
-                                        </TableCell>
-                                    </TableRow>
+                    {shown.length === 0 ? (
+                        <div className="py-8 text-center">{nothing}</div>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            <div
+                                aria-hidden
+                                className={cn(
+                                    'hidden px-4 text-sm font-semibold lg:grid',
+                                    REVIEW_COLUMNS,
+                                )}
+                            >
+                                <span className="pl-8">Schulgemeinde</span>
+                                <span>Klassen</span>
+                                <span>Lehrpersonen</span>
+                                <span>Prüfstatus</span>
+                                <span>Hinweise</span>
+                            </div>
+                            <ul className="flex flex-col gap-3">
+                                {shown.map((m) => (
+                                    <ReviewMunicipalityRow
+                                        key={m.id}
+                                        m={m}
+                                        open={opened.includes(m.id)}
+                                        onToggle={() =>
+                                            setOpened((ids) =>
+                                                ids.includes(m.id)
+                                                    ? ids.filter(
+                                                          (id) => id !== m.id,
+                                                      )
+                                                    : [...ids, m.id],
+                                            )
+                                        }
+                                        withNames={withNames}
+                                        actions={actions}
+                                    />
                                 ))}
-                            </TableBody>
-                        </Table>
-                    </Dialog>
-                </PageSection>
+                            </ul>
+                        </div>
+                    )}
+                </section>
+            )}
+            {canReview && round.reopened ? (
+                <Alert variant="info">
+                    Nach dem Wiederöffnen gibt es keinen Sammelversand. Links
+                    gehen einzeln unter «Klassen und Zugänge» hinaus.
+                </Alert>
+            ) : null}
+            {bulk !== null ? (
+                <BulkInvitationsPanel
+                    base={base}
+                    bulk={bulk}
+                    blocked={sendBlocked(round)}
+                />
             ) : null}
 
             <AlertDialog
-                open={confirming !== null}
-                onOpenChange={(open) => (open ? null : setConfirming(null))}
+                open={confirm.open}
+                onOpenChange={(open) => (open ? undefined : confirm.close())}
                 title="Als geprüft bestätigen?"
-                description={
-                    confirming
-                        ? `Sie bestätigen, dass Klassen und Klassenlehrpersonen von ${confirming.name} geprüft sind. Danach können die Einladungen gesammelt versendet werden.`
-                        : ''
-                }
+                description={`Sie bestätigen, dass Klassen und Lehrpersonen von ${confirm.value?.name ?? ''} geprüft sind. Danach können die Einladungen gesammelt versendet werden.`}
                 confirmLabel="Als geprüft bestätigen"
                 onConfirm={() =>
-                    confirming === null
-                        ? undefined
-                        : request(
-                              'post',
-                              `${base}/gemeinden/${confirming.id}/pruefung`,
-                              { confirm: true },
-                          ).finally(() => setConfirming(null))
+                    send(
+                        'post',
+                        `${base}/gemeinden/${confirm.value?.id}/pruefung`,
+                        {
+                            confirm: true,
+                            seen: confirm.value?.seen ?? '',
+                        },
+                    ).then(confirm.close)
                 }
             />
             <AlertDialog
-                open={withdrawing !== null}
-                onOpenChange={(open) => (open ? null : setWithdrawing(null))}
+                open={withdraw.open}
+                onOpenChange={(open) => (open ? undefined : withdraw.close())}
                 title="Bestätigung zurücknehmen?"
-                description={
-                    withdrawing
-                        ? `${withdrawing.name} gilt danach wieder als nicht geprüft. Bereits versendete Einladungen bleiben gültig.`
-                        : ''
-                }
+                description={`${withdraw.value?.name ?? ''} gilt danach wieder als nicht geprüft. Bereits versendete Einladungen bleiben gültig.`}
                 confirmLabel="Zurücknehmen"
                 tone="destructive"
                 onConfirm={() =>
-                    withdrawing === null
-                        ? undefined
-                        : request(
-                              'delete',
-                              `${base}/gemeinden/${withdrawing.id}/pruefung`,
-                          ).finally(() => setWithdrawing(null))
+                    send(
+                        'delete',
+                        `${base}/gemeinden/${withdraw.value?.id}/pruefung`,
+                    ).then(withdraw.close)
                 }
             />
+            <AlertDialog
+                open={domain.open}
+                onOpenChange={(open) => (open ? undefined : domain.close())}
+                title={`Domain ${domain.value?.domain ?? ''} freigeben?`}
+                description={`Nach der Freigabe gelten Adressen mit dieser Domain für alle Klassenlehrpersonen von ${domain.value?.m.name ?? ''}. Bitte nur freigeben, wenn die Domain zur Schule gehört.`}
+                confirmLabel="Domain freigeben"
+                onConfirm={async () => {
+                    // Bestimmt, wohin Einladungen gehen: frischer zweiter Faktor. Nach der Abfrage bleibt dieses Fenster
+                    // offen, die Person löst die Freigabe selbst nochmals aus (AD8)
+                    const stepUp = await ensureStepUp();
+                    if (stepUp === 'confirmed' || stepUp === 'cancelled') {
+                        throw new Error('noch nicht freigegeben');
+                    }
+                    await send(
+                        'post',
+                        `${base}/gemeinden/${domain.value?.m.id}/domain`,
+                        { domain: domain.value?.domain ?? '' },
+                    );
+                    domain.close();
+                }}
+            >
+                <p className="text-sm">
+                    Bisher freigegeben:{' '}
+                    {domain.value?.m.allowed_domains.join(', ')}
+                </p>
+            </AlertDialog>
+            {address.value ? (
+                <ClassAccessSheet
+                    key={`adresse-${address.key}`}
+                    round={round}
+                    klass={address.value.klass}
+                    teacher={address.value.teacher}
+                    initialTab="adresse"
+                    canChangeEmail
+                    open={address.open}
+                    onClose={address.close}
+                />
+            ) : null}
+            {teacher.value ? (
+                <AssignTeacherSheet
+                    key={`lehrperson-${teacher.key}`}
+                    round={round}
+                    klass={teacher.value}
+                    open={teacher.open}
+                    onClose={teacher.close}
+                />
+            ) : null}
+            {students.value ? (
+                <AssignStudentsSheet
+                    key={`kinder-${students.key}`}
+                    klass={students.value.klass}
+                    municipality={students.value.m.name}
+                    activeLink={
+                        withNames
+                            ? students.value.klass.teachers.some(
+                                  (t) => t.link?.state === 'sent',
+                              )
+                            : null
+                    }
+                    open={students.open}
+                    onClose={students.close}
+                />
+            ) : null}
         </AdminLayout>
     );
 }

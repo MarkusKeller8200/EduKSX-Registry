@@ -756,6 +756,8 @@ final class RegistryDataClasses
                 'reviewed_by_id' => self::I,
                 // Prüfsumme über Klassen-IDs, Klassennamen und Lehrpersonen-IDs (keine Personendaten im Klartext)
                 'classes_signature' => self::I,
+                // Prüfstand (#690, Auflage 1890): Klassennamen, IDs und Prüfwerte zu Name und Adresse, nie in der Historie
+                'classes_snapshot' => self::X,
                 'lock_version' => self::I,
             ],
             // Planung zweites Übertrittsgespräch (#114): Termin verrät die Uneinigkeit der Eltern (S)
@@ -869,6 +871,8 @@ final class RegistryDataClasses
                 'duration_minutes' => self::I,
                 'place' => self::I,
                 'released_at' => self::I,
+                // zufällige UUID der Serie, ohne Personenbezug (#680, Auflage 1854)
+                'series_id' => self::I,
                 'lock_version' => self::I,
             ],
             'conversation_slot_bookings' => $standard + [

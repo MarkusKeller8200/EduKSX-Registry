@@ -3,11 +3,11 @@
 namespace App\Transition\Closing;
 
 use App\Access\AccountRights;
-use App\Models\ParentReportItem;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Features;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Reports\ParentReports;
 
 /**
  * Abschlusskontrolle vor «Einschulung abschliessen» (#645): fünf Punkte mit Stand und Anzahl offener Kinder bzw. Meldungen,
@@ -45,7 +45,7 @@ final class ClosingChecklist
         if (! AccountRights::has($user, 'parent_reports.write')) {
             return ['key' => 'parent_reports', 'state' => 'hidden', 'open' => 0];
         }
-        $open = ParentReportItem::query()->where('transition_round_id', $round->id)->where('status', ParentReportItem::OPEN)->count();
+        $open = ParentReports::openCount($round);
 
         return self::point('parent_reports', $open === 0, $open);
     }

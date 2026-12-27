@@ -10,6 +10,7 @@ use App\Access\MailSettingsNotice;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
+use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Models\TransitionClass;
 use App\Models\User;
 use App\Support\Appearance;
@@ -18,6 +19,7 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Reports\ParentReports;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -80,6 +82,9 @@ class HandleInertiaRequests extends Middleware
             'appearance' => fn (): array => Appearance::current(),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
+            // Anzahl offener Rückmeldungen der Eltern im Menü (#658): nur mit dem Recht der Seite, sonst fehlt die Angabe
+            ...($user instanceof User && ParentAccessService::enabled() && AccountRights::has($user, 'parent_reports.write')
+                ? ['navCounts' => fn (): array => ['elternmeldungen' => self::openParentReports($request)]] : []),
             // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen. Nur angemeldet
             // und unter `/uebertritt` (Zugang der Klassenlehrperson samt Anmeldeseite); im Elternzugang fehlt die Angabe
             // ganz. Keine Personendaten.
@@ -144,6 +149,13 @@ class HandleInertiaRequests extends Middleware
             'build' => preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? substr($build, 0, 7) : null,
             'roleLabel' => AccountRights::label($user),
         ];
+    }
+
+    private static function openParentReports(Request $request): int
+    {
+        $round = $request->hasSession() ? AllocationController::menuRound($request) : null;
+
+        return $round !== null ? ParentReports::openCount($round) : 0;
     }
 
     /** @return array<string, bool> */

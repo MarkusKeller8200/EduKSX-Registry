@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Erzeugt die Bilder der Sekundarschule für den Seitenkopf von «Vorbereitung und Planung» (#619), eines je Jahreszeit,
 dieselbe Landschaft mit Briefkasten und fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und
-einem Kind für «Elternzugänge» (#635).
+einem Kind für «Elternzugänge» (#635), dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658).
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
-Ergebnis: resources/images/{sekundarschule,briefe,eltern}-{fruehling,sommer,herbst,winter}.svg
+Ergebnis: resources/images/{sekundarschule,briefe,eltern,flieger}-{fruehling,sommer,herbst,winter}.svg
 """
 import math
 import random
@@ -85,6 +85,12 @@ def briefkasten(winter):
     return ''.join(s)
 
 
+def papierflieger():
+    """Papierflieger mit gestrichelter Flugspur am Himmel (#658)."""
+    return ('<path d="M214 78C262 88 300 84 330 66C362 46 352 20 332 24C310 29 318 62 352 62C384 62 402 48 424 38" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="7 5" stroke-linecap="round" opacity=".95"/>'
+            '<g transform="translate(428 38) rotate(-8)" stroke="#8fa3b5" stroke-width=".8" stroke-linejoin="round"><path d="M0 0L64-26L20 9z" fill="#fff"/><path d="M20 9L64-26L36 17z" fill="#e6edf4"/><path d="M20 9L23 23L29 13z" fill="#b9c8d6"/><path d="M0 0L64-26L14 5z" fill="#f6f9fc"/></g>')
+
+
 def eltern_und_kind(name):
     """Elternteil und Kind von hinten, Hand in Hand auf dem Weg zur Schule; Kleidung zur Jahreszeit."""
     winter = name == 'winter'
@@ -118,7 +124,7 @@ def eltern_und_kind(name):
     return f'<g transform="translate(508 113)">{"".join(s)}</g>'
 
 
-def bild(name, f, briefe=False, eltern=False):
+def bild(name, f, briefe=False, eltern=False, flieger=False):
     z = random.Random(619)
     winter = name == 'winter'
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
@@ -203,7 +209,9 @@ def bild(name, f, briefe=False, eltern=False):
         s.append(kreise(z, 492, 154, 21, 19, 46, f['baeume'], (6, 10)))
     if briefe:
         s.append(briefkasten(winter))
-    if eltern:
+    if flieger:
+        s.append(papierflieger())
+    if eltern or flieger:
         s.append(eltern_und_kind(name))
     # Grosser Baum rechts im Vordergrund
     s.append('<path d="M938 230c9-34 7-80 4-116c-1-22-14-38-30-52l6-4c12 8 22 18 27 30c2-26 3-52-1-88h15c-1 34 0 60 2 84c6-14 16-24 30-34l5 5c-20 18-31 34-31 62c0 40 2 78 14 113z" fill="#6d4b31"/><path d="M951 230c4-40 3-90 1-140" stroke="#543823" stroke-width="3" fill="none" opacity=".5"/>')
@@ -231,3 +239,4 @@ if __name__ == '__main__':
         (ZIEL / f'sekundarschule-{name}.svg').write_text(bild(name, farben), encoding='utf-8')
         (ZIEL / f'briefe-{name}.svg').write_text(bild(name, farben, briefe=True), encoding='utf-8')
         (ZIEL / f'eltern-{name}.svg').write_text(bild(name, farben, eltern=True), encoding='utf-8')
+        (ZIEL / f'flieger-{name}.svg').write_text(bild(name, farben, flieger=True), encoding='utf-8')

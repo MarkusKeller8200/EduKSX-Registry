@@ -2,6 +2,10 @@ import bridgeAutumn from '@/../images/bruecke-herbst.svg';
 import bridgeSpring from '@/../images/bruecke-fruehling.svg';
 import bridgeSummer from '@/../images/bruecke-sommer.svg';
 import bridgeWinter from '@/../images/bruecke-winter.svg';
+import feedbackAutumn from '@/../images/flieger-herbst.svg';
+import feedbackSpring from '@/../images/flieger-fruehling.svg';
+import feedbackSummer from '@/../images/flieger-sommer.svg';
+import feedbackWinter from '@/../images/flieger-winter.svg';
 import parentsAutumn from '@/../images/eltern-herbst.svg';
 import parentsSpring from '@/../images/eltern-fruehling.svg';
 import parentsSummer from '@/../images/eltern-sommer.svg';
@@ -17,6 +21,12 @@ import winter from '@/../images/sekundarschule-winter.svg';
 
 const SCHOOL = [winter, spring, summer, autumn];
 const BRIDGE = [bridgeWinter, bridgeSpring, bridgeSummer, bridgeAutumn];
+const FEEDBACK = [
+    feedbackWinter,
+    feedbackSpring,
+    feedbackSummer,
+    feedbackAutumn,
+];
 const LETTERS = [lettersWinter, lettersSpring, lettersSummer, lettersAutumn];
 const PARENTS = [parentsWinter, parentsSpring, parentsSummer, parentsAutumn];
 
@@ -42,4 +52,9 @@ export function lettersImage(today: string): string {
 /** Dieselbe Landschaft mit einem Elternteil und einem Kind auf dem Weg zur Schule (#635). */
 export function parentsImage(today: string): string {
     return PARENTS[seasonOf(today)];
+}
+
+/** Wie `parentsImage`, dazu ein Papierflieger am Himmel für die Rückmeldungen der Eltern (#658). */
+export function feedbackImage(today: string): string {
+    return FEEDBACK[seasonOf(today)];
 }

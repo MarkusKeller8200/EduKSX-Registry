@@ -756,6 +756,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternmeldungen/{item}/uebernehmen', [ParentReportController::class, 'accept'])->whereUuid('item')->name('parent_reports.accept');
                 Route::post('/elternmeldungen/{item}/verwerfen', [ParentReportController::class, 'reject'])->whereUuid('item')->name('parent_reports.reject');
                 Route::post('/kinder/{student}/elternmeldungen/uebernehmen', [ParentReportController::class, 'acceptAll'])->whereUuid('student')->name('parent_reports.accept_all');
+                // Gemeldete zweite Person als Ganzes (#658)
+                Route::post('/kinder/{student}/elternmeldungen/zweite-person/uebernehmen', [ParentReportController::class, 'acceptSecond'])->whereUuid('student')->name('parent_reports.accept_second');
+                Route::post('/kinder/{student}/elternmeldungen/zweite-person/verwerfen', [ParentReportController::class, 'rejectSecond'])->whereUuid('student')->name('parent_reports.reject_second');
             });
         });
         /*

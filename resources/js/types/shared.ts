@@ -22,6 +22,8 @@ export type SharedProps = {
     } | null;
     /** Änderung am E-Mail-Versand (#322): nur für die zweite Stelle, sonst null */
     mailNotice?: string | null;
+    /** Anzahl im Menü je Eintrag (#658); fehlt ohne das Recht der Seite */
+    navCounts?: Record<string, number>;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */
     testMode?: {
         tester: string;

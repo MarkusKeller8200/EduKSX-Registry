@@ -80,7 +80,7 @@ class AllocationController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
-        $rounds = $this->runningRounds();
+        $rounds = self::runningRounds();
 
         $chosen = $request->query('einschulung');
         if (is_string($chosen) && $chosen !== '') {
@@ -93,7 +93,7 @@ class AllocationController extends Controller
             return redirect()->route('verwaltung.zuteilung.index');
         }
 
-        $round = $this->current($request, $rounds);
+        $round = self::current($request, $rounds);
         $steps = [];
         if ($round !== null) {
             $steps = array_values(array_filter(
@@ -152,7 +152,7 @@ class AllocationController extends Controller
     public function go(Request $request, string $part): RedirectResponse
     {
         $target = self::TARGETS[$part] ?? null;
-        $round = $this->current($request, $this->runningRounds());
+        $round = self::current($request, self::runningRounds());
         if ($target === null || $round === null) {
             return redirect()->route('verwaltung.zuteilung.index');
         }
@@ -168,7 +168,7 @@ class AllocationController extends Controller
         // ruhender Bereich (#344): keine Weiterleitung auf eine Adresse, die es nicht gibt
         abort_if(in_array($part, ['klasseneinteilung', 'einteilung-stand'], true) && ! Features::classAssignment(), 404);
         abort_if($part === 'escola-sammellauf' && ! Features::escolaTransfer(), 404);
-        $round = $this->current($request, $this->runningRounds());
+        $round = self::current($request, self::runningRounds());
         if ($target === null || $round === null) {
             return redirect('/verwaltung/einschulungen');
         }
@@ -179,8 +179,14 @@ class AllocationController extends Controller
         return redirect('/verwaltung/einschulungen/'.$round->id.'/'.$target);
     }
 
+    /** Einschulung, zu der die festen Menüadressen führen (z. B. für die Anzahl offener Meldungen im Menü, #658). */
+    public static function menuRound(Request $request): ?TransitionRound
+    {
+        return self::current($request, self::runningRounds());
+    }
+
     /** @return Collection<int, TransitionRound> offene Einschulungen, ohne offene die vorbereiteten; neueste zuerst */
-    private function runningRounds(): Collection
+    private static function runningRounds(): Collection
     {
         $rounds = TransitionRound::query()
             ->where('status', '!=', RoundStatus::Closed->value)
@@ -197,7 +203,7 @@ class AllocationController extends Controller
      *
      * @param  Collection<int, TransitionRound>  $rounds
      */
-    private function current(Request $request, Collection $rounds): ?TransitionRound
+    private static function current(Request $request, Collection $rounds): ?TransitionRound
     {
         $chosen = $request->session()->get(self::SESSION);
         if (is_string($chosen)) {

@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
  * - «Korrektur melden» und «zweite erziehungsberechtigte Person» legen je Feld eine Meldung an (Wert verschlüsselt),
  *   ändern aber nie die Personalien. Erlaubt sind nur die Felder aus FIELDS (nie AHV, K4, K5, Abteilung); die zweite
  *   Person nur mit den bestehenden Spalten von transition_guardians.
- * - Das Sekretariat (Recht `parent_reports.write`) übernimmt oder verwirft je Feld bzw. alle eines Kindes. Erst
+ * - Das Sekretariat (Recht `parent_reports.write`) übernimmt oder lehnt ab, je Meldung bzw. alle eines Kindes. Erst
  *   «übernehmen» ändert die Personalien. Beim Entscheid wird der Wert geleert. Eine übernommene neue E-Mail-Adresse gilt
  *   erst nach erneuter Bestätigung (E1a, HMAC passt nicht mehr) als Zustelladresse.
  * - Die KLP sieht nur «Korrektur offen» bzw. «bestätigt am» (O8), nie den Inhalt.
@@ -207,22 +207,14 @@ final class ParentReports
      */
     public function accept(ParentReportItem $item, ?User $user): void
     {
-        DB::transaction(fn () => $this->acceptLocked($item, $user));
+        DB::transaction(fn () => $this->acceptLocked($item, $user, now()));
         SecurityLog::record('parent_report.accepted', Organization::id(), self::ids($item));
     }
 
-    /** Meldung verwerfen: Personalien unverändert, Wert geleert. */
+    /** Meldung ablehnen: Personalien unverändert, Wert geleert. */
     public function reject(ParentReportItem $item, ?User $user): void
     {
-        DB::transaction(function () use ($item, $user): void {
-            /** @var ParentReportItem|null $fresh */
-            $fresh = ParentReportItem::query()->whereKey($item->id)->lockForUpdate()->first();
-            if ($fresh === null || $fresh->status !== ParentReportItem::OPEN) {
-                throw ValidationException::withMessages(['report' => 'Diese Meldung ist bereits entschieden.']);
-            }
-            $this->decide($fresh, ParentReportItem::REJECTED, $user);
-            $item->setRawAttributes($fresh->getAttributes(), true);
-        });
+        DB::transaction(fn () => $this->rejectLocked($item, $user, now()));
         SecurityLog::record('parent_report.rejected', Organization::id(), self::ids($item));
     }
 
@@ -233,10 +225,60 @@ final class ParentReports
      */
     public function acceptAll(TransitionStudent $student, ?User $user): int
     {
-        $items = self::open($student)->sortBy(fn (ParentReportItem $i): int => $i->target === self::SECOND_GUARDIAN && $i->field === 'last_name' ? 0 : 1)->values();
-        DB::transaction(function () use ($items, $user): void {
+        return $this->acceptTogether(self::open($student), $user);
+    }
+
+    /**
+     * Gemeldete zweite Person als Ganzes entscheiden (#658): alle offenen Felder übernehmen oder keines.
+     *
+     * @throws ValidationException
+     */
+    public function decideSecondGuardian(TransitionStudent $student, bool $accept, ?User $user): void
+    {
+        $items = self::open($student)->where('target', self::SECOND_GUARDIAN)->values();
+        if ($items->isEmpty()) {
+            throw ValidationException::withMessages(['report' => 'Diese Meldung ist bereits entschieden.']);
+        }
+        if ($accept) {
+            $this->acceptTogether($items, $user);
+
+            return;
+        }
+        $at = now();
+        DB::transaction(function () use ($items, $user, $at): void {
             foreach ($items as $item) {
-                $this->acceptLocked($item, $user);
+                $this->rejectLocked($item, $user, $at);
+            }
+        });
+        foreach ($items as $item) {
+            SecurityLog::record('parent_report.rejected', Organization::id(), self::ids($item));
+        }
+    }
+
+    /**
+     * Anzahl offener Meldungen einer Einschulung, wie im Posteingang gezählt: die Felder einer gemeldeten zweiten Person
+     * sind zusammen eine Meldung.
+     */
+    public static function openCount(TransitionRound $round): int
+    {
+        $open = fn () => ParentReportItem::query()->where('transition_round_id', $round->id)->where('status', ParentReportItem::OPEN);
+
+        return $open()->where('target', '<>', self::SECOND_GUARDIAN)->count()
+            + $open()->where('target', self::SECOND_GUARDIAN)->distinct()->count('transition_student_id');
+    }
+
+    /**
+     * @param  Collection<int, ParentReportItem>  $items
+     *
+     * @throws ValidationException
+     */
+    private function acceptTogether(Collection $items, ?User $user): int
+    {
+        $items = $items->sortBy(fn (ParentReportItem $i): int => $i->target === self::SECOND_GUARDIAN && $i->field === 'last_name' ? 0 : 1)->values();
+        $at = now();
+        DB::transaction(function () use ($items, $user, $at): void {
+            foreach ($items as $item) {
+                $this->acceptLocked($item, $user, $at);
             }
         });
         // Protokoll erst nach dem Commit (alles oder nichts)
@@ -252,16 +294,36 @@ final class ParentReports
      *
      * @throws ValidationException
      */
-    private function acceptLocked(ParentReportItem $item, ?User $user): void
+    private function acceptLocked(ParentReportItem $item, ?User $user, Carbon $at): void
+    {
+        $fresh = self::lockOpen($item);
+        $this->apply($fresh);
+        $this->decide($fresh, ParentReportItem::ACCEPTED, $user, $at);
+        $item->setRawAttributes($fresh->getAttributes(), true);
+    }
+
+    /**
+     * Ablehnen innerhalb einer Transaktion des Aufrufers: Zeile sperren, Wert leeren.
+     *
+     * @throws ValidationException
+     */
+    private function rejectLocked(ParentReportItem $item, ?User $user, Carbon $at): void
+    {
+        $fresh = self::lockOpen($item);
+        $this->decide($fresh, ParentReportItem::REJECTED, $user, $at);
+        $item->setRawAttributes($fresh->getAttributes(), true);
+    }
+
+    /** @throws ValidationException */
+    private static function lockOpen(ParentReportItem $item): ParentReportItem
     {
         /** @var ParentReportItem|null $fresh */
         $fresh = ParentReportItem::query()->whereKey($item->id)->lockForUpdate()->first();
         if ($fresh === null || $fresh->status !== ParentReportItem::OPEN) {
             throw ValidationException::withMessages(['report' => 'Diese Meldung ist bereits entschieden.']);
         }
-        $this->apply($fresh);
-        $this->decide($fresh, ParentReportItem::ACCEPTED, $user);
-        $item->setRawAttributes($fresh->getAttributes(), true);
+
+        return $fresh;
     }
 
     /** @return Collection<int, ParentReportItem> */
@@ -438,7 +500,7 @@ final class ParentReports
         }
         $used = TransitionGuardian::query()->where('transition_student_id', $item->transition_student_id)->pluck('position')->all();
         if (count($used) >= TransitionGuardian::MAX) {
-            throw ValidationException::withMessages(['report' => 'Für dieses Kind sind inzwischen zwei Personen erfasst. Bitte die Meldung prüfen und verwerfen.']);
+            throw ValidationException::withMessages(['report' => 'Für dieses Kind sind inzwischen zwei Personen erfasst. Bitte die Meldung prüfen und ablehnen.']);
         }
         $guardian = TransitionGuardian::query()->create([
             'transition_student_id' => $item->transition_student_id,
@@ -454,12 +516,12 @@ final class ParentReports
         $item->transition_guardian_id = $guardian->id;
     }
 
-    private function decide(ParentReportItem $item, string $status, ?User $user): void
+    private function decide(ParentReportItem $item, string $status, ?User $user, Carbon $at): void
     {
         $item->forceFill([
             'status' => $status,
             'new_value' => null,
-            'decided_at' => now(),
+            'decided_at' => $at,
             'decided_by_id' => $user?->id,
         ])->save();
     }

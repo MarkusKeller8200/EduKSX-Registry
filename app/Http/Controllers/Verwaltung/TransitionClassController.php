@@ -28,7 +28,7 @@ use App\Transition\Form\FormReopener;
 use App\Transition\Form\ReviewState;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
-use App\Transition\Process\AppealOutcome;
+use App\Transition\Process\BoardCases;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
@@ -541,26 +541,7 @@ class TransitionClassController extends Controller
      */
     private function boardProps(TransitionStudent $student): array
     {
-        $board = BoardDecisionService::decision($student);
-
-        return [
-            'lock_version' => $board->lock_version ?? 0,
-            'referred_on' => $board?->referred_on?->toDateString(),
-            'decided_on' => $board?->decided_on?->toDateString(),
-            'division' => $board?->division,
-            // Anforderungsstufen je Niveaufach (#124): Werte für das Formular und Kurztext für die Anzeige
-            'levels' => (object) ($board->levels ?? []),
-            'levels_label' => SchoolModel::describe($board?->levels),
-            'decision_reference' => $board?->decision_reference,
-            'notified_on' => $board?->notified_on?->toDateString(),
-            'appeal_filed_on' => $board?->appeal_filed_on?->toDateString(),
-            'appeal_decided_on' => $board?->appeal_decided_on?->toDateString(),
-            'appeal_outcome' => $board?->appeal_outcome,
-            'appeal_outcome_label' => AppealOutcome::tryFrom((string) $board?->appeal_outcome)?->label(),
-            'appeal_division' => $board?->appeal_division,
-            'appeal_levels' => (object) ($board->appeal_levels ?? []),
-            'appeal_levels_label' => SchoolModel::describe($board?->appeal_levels),
-            'appeal_reference' => $board?->appeal_reference,
+        return BoardCases::values(BoardDecisionService::decision($student)) + [
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
             'school_model' => SchoolModel::fromRound($student->round)->props(),
         ];

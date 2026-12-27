@@ -583,6 +583,8 @@ final class RegistryDataClasses
                 'conversation_mode' => self::S,
                 // Stufe 3 Schulpflege und Rekurs (#66, U29, U38); Geschäftsnummern, Ergebnis und Abteilung verschlüsselt
                 'referred_on' => self::S,
+                // Datum der durchgeführten Anhörung (#706, U92)
+                'hearing_held_on' => self::S,
                 'notified_on' => self::S,
                 'decision_reference' => self::S,
                 'appeal_filed_on' => self::S,

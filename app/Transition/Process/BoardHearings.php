@@ -30,15 +30,15 @@ use Illuminate\Validation\ValidationException;
  */
 final class BoardHearings
 {
-    public const NOT_ELIGIBLE = 'Ein Anhörungstermin lässt sich nur planen, solange das Kind an die Schulpflege überwiesen und noch nicht entschieden ist.';
+    public const NOT_ELIGIBLE = 'Ein Anhörungstermin lässt sich nur planen, solange das Kind an die Schulpflege überwiesen ist und weder die Anhörung noch der Entscheid erfasst sind.';
 
     public const STALE = 'Der Anhörungstermin wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
 
     public const MISSING = 'Für dieses Kind ist kein Anhörungstermin erfasst.';
 
     /**
-     * Darf der Termin geplant und die Einladung gesendet werden? Stufe 3 mit Überweisung, ohne Entscheid; Kind tritt
-     * ein. Die Relation placementDecisions sollte geladen sein.
+     * Darf der Termin geplant und die Einladung gesendet werden? Stufe 3 mit Überweisung, Anhörung noch nicht
+     * durchgeführt (#706), ohne Entscheid; Kind tritt ein. Die Relation placementDecisions sollte geladen sein.
      */
     public static function applies(TransitionStudent $student): bool
     {
@@ -48,7 +48,7 @@ final class BoardHearings
         /** @var PlacementDecision|null $board */
         $board = $student->placementDecisions->firstWhere('stage', 3);
 
-        return $board !== null && $board->referred_on !== null && $board->decided_on === null;
+        return $board !== null && $board->referred_on !== null && $board->hearing_held_on === null && $board->decided_on === null;
     }
 
     /**

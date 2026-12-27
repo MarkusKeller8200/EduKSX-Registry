@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * Checkliste ({@see TeacherStatistics}). Nur Summen; einzige Ausnahme ist die Liste der Kinder ohne Unterschrift.
  *
  * @phpstan-import-type ScheduleEntry from ScheduleView
+ * @phpstan-import-type TeacherNumbers from TeacherStatistics
  *
  * @phpstan-type CockpitTask array{key: string, label: string, href: string, done: int, total: int, deadline: string|null, state: string, state_label: string, overdue: bool, due_soon: bool}
  * @phpstan-type SignatureCounts array{due_on: string|null, total: int, signed: int, missing: int, channels: array{paper: int, digital: int, onsite: int}}
@@ -54,7 +55,7 @@ final class TeacherCockpit
                 'checklist' => $numbers['checklist'],
             ],
             'tasks' => $this->tasks($numbers, $signatures),
-            'next' => $this->next($numbers),
+            'next' => $this->next(),
         ];
     }
 
@@ -100,7 +101,7 @@ final class TeacherCockpit
     }
 
     /**
-     * @param  array{students: int, not_entering: int, to_sign: int, checklist: array<string, int>, steps: array<string, int>}  $numbers
+     * @param  TeacherNumbers  $numbers
      * @param  SignatureCounts  $signatures
      * @return list<CockpitTask>
      */
@@ -111,8 +112,11 @@ final class TeacherCockpit
 
         return [
             self::task('list', 'Klassenliste prüfen', '#filter=daten', $numbers['steps']['data'], $total, null),
-            self::task('talks', 'Übertrittsgespräche führen', '#filter=gespraech', $numbers['checklist']['conversation'], $total, $round->transfer_talks_to_on ?? $round->preliminary_talk_due_on),
-            self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '#filter=abschluss', $numbers['checklist']['submitted'], $total, $this->submissionDeadline()),
+            self::task('talks', 'Übertrittsgespräche führen', '#filter=gespraech', $numbers['checklist']['conversation'], $total, $round->transfer_talks_to_on),
+            self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '#filter=abschluss', $numbers['decisions']['first'], $total, Deadline::forClass($this->class)),
+            // nur, wenn es Kinder mit Uneinigkeit gibt; nur die Summe (Auflage 1830)
+            ...($numbers['decisions']['disagreed'] > 0 ? [self::task('second_decision', 'Zuteilungsentscheid 2 übermitteln', '#filter=abschluss', $numbers['decisions']['second'],
+                $numbers['decisions']['disagreed'], TeacherWorkflow::secondDeadline($this->class))] : []),
             self::task('signatures', 'Unterschriften prüfen', '/uebertritt/unterschriften', $signatures['signed'], $signatures['total'], $round->signatures_due_on),
         ];
     }
@@ -142,31 +146,23 @@ final class TeacherCockpit
         ];
     }
 
-    /** Früheste Frist der noch offenen Kinder (bei Uneinigkeit gilt die spätere), sonst die Frist der Klasse. */
-    private function submissionDeadline(): Carbon
-    {
-        return $this->entering()->filter(fn (TransitionStudent $s): bool => $s->form?->submitted_at === null)
-            ->map(fn (TransitionStudent $s): Carbon => Deadline::forStudent($s))
-            ->sortBy(fn (Carbon $d): int => $d->getTimestamp())->first() ?? Deadline::forClass($this->class);
-    }
-
     /**
      * Nächster Termin aus dem Terminplan der Klassenlehrperson mit dem Schritt des Ablaufs, zu dem er gehört.
      *
-     * @param  array{students: int, not_entering: int, to_sign: int, checklist: array<string, int>}  $numbers
      * @return array{office: string, step: string, entry: ScheduleEntry}|null
      */
-    private function next(array $numbers): ?array
+    private function next(): ?array
     {
         $today = now()->toDateString();
         $entries = ScheduleView::teacher($this->class);
+        $steps = TeacherWorkflow::steps($this->class);
         foreach ($entries as $entry) {
             if (($entry['until'] ?? $entry['date']) < $today) {
                 continue;
             }
-            foreach (OwnWorkflow::teacher($entries, $numbers) as $step) {
+            foreach ($steps as $step) {
                 if (in_array($entry['key'], array_column($step['dates'], 'key'), true)) {
-                    return ['office' => $step['office'], 'step' => $step['label'], 'entry' => $entry];
+                    return ['office' => TeacherWorkflow::OFFICES[$step['owner']], 'step' => $step['label'], 'entry' => $entry];
                 }
             }
         }

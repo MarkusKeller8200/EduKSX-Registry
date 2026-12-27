@@ -10,7 +10,6 @@ use App\Support\Organization;
 use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\RoundLock;
-use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +56,7 @@ class SecondaryHouseRuleController extends Controller
                 'lock_version' => $house->lock_version,
                 'classes' => self::classCounts($classes[$house->id] ?? HouseForecast::NO_CLASSES),
             ])->values()->all(),
-            'divisions' => self::divisions($round, $classes),
+            'divisions' => HouseForecast::divisions($round, $classes),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
             'previous' => $previous === null ? null : ['name' => $previous->name, 'rules' => (object) SecondaryHouseRules::map($previous)],
         ]);
@@ -74,28 +73,11 @@ class SecondaryHouseRuleController extends Controller
         return ['open' => $counts['open'], 'assigned' => (object) $counts['assigned'], 'wishes' => (object) $counts['wishes']];
     }
 
-    /**
-     * Abteilungen der Einschulung und dazu solche, die nur noch eine übernommene Klasse trägt; sonst liesse sich deren
-     * Grösse nicht erfassen.
-     *
-     * @param  array<string, array<string, int>>  $classes
-     * @return list<string>
-     */
-    private static function divisions(TransitionRound $round, array $classes): array
-    {
-        $planned = array_map('strval', array_merge(...array_map('array_keys', array_values($classes))));
-
-        return array_values(array_unique([
-            ...SchoolModel::fromRound($round)->divisionValues(),
-            ...array_diff($planned, [HouseForecast::MIXED]),
-        ]));
-    }
-
     /** Geplante Klassengrösse je Abteilung (#709); leere Felder entfernen die Angabe. */
     public function classSizes(Request $request, TransitionRound $round): RedirectResponse
     {
         RoundLock::assertWritable($round, 'sizes');
-        $keys = [...self::divisions($round, HouseForecast::classes($round)), HouseForecast::MIXED];
+        $keys = [...HouseForecast::divisions($round, HouseForecast::classes($round)), HouseForecast::MIXED];
         $data = $request->validate([
             'sizes' => ['present', 'array:'.implode(',', $keys)],
             'lock_version' => ['required', 'integer', 'min:0'],

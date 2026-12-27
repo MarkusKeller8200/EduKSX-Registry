@@ -10,6 +10,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\SchoolModel;
 
 /**
  * Grundlagen der Verteilungsprognose je Einschulung (#709): nur Anzahlen je Primarschulhaus, keine Namen, keine Abteilung
@@ -93,5 +94,22 @@ final class HouseForecast
         }
 
         return $result;
+    }
+
+    /**
+     * Abteilungen, für die eine geplante Klassengrösse gilt: jene der Einschulung und dazu solche, die nur noch eine
+     * übernommene Klasse ohne eigene Kapazität trägt; sonst liesse sich deren Grösse nicht erfassen.
+     *
+     * @param  array<string, array{count: int, own_seats: int, by_size: array<string, int>}>  $classes  aus classes()
+     * @return list<string>
+     */
+    public static function divisions(TransitionRound $round, array $classes): array
+    {
+        $planned = array_map('strval', array_merge(...array_map(array_keys(...), array_column($classes, 'by_size'))));
+
+        return array_values(array_unique([
+            ...SchoolModel::fromRound($round)->divisionValues(),
+            ...array_diff($planned, [self::MIXED]),
+        ]));
     }
 }

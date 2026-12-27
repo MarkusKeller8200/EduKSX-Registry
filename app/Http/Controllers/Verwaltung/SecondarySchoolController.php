@@ -11,6 +11,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\NameKey;
 use App\Transition\SchoolModel;
@@ -70,7 +71,7 @@ class SecondarySchoolController extends Controller
         $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->ordered()->get()->groupBy('secondary_school_house_id');
 
         return Inertia::render('verwaltung/runden/sek-klassen', [
-            'round' => ['id' => $round->id, 'name' => $round->name],
+            'round' => ['id' => $round->id, 'name' => $round->name, 'lock_version' => $round->lock_version],
             'houses' => $houses->map(fn (SecondarySchoolHouse $house): array => [
                 'id' => $house->id,
                 'name' => $house->name,
@@ -101,6 +102,8 @@ class SecondarySchoolController extends Controller
                 ])->values()->all(),
             ])->values()->all(),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+            // auch Abteilungen übernommener Klassen, gleich wie bei den Schulhausregeln (#709)
+            'size_divisions' => HouseForecast::divisions($round, HouseForecast::classes($round)),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
             'previous_round' => $this->previousRound($round)?->only(['id', 'name']),
             'class_name_hint' => self::CLASS_NAME_HINT,

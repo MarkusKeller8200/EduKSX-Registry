@@ -41,9 +41,10 @@ import { kinder } from '@/lib/kinder';
 import type { SharedProps } from '@/types/shared';
 
 type Props = {
-    round: { id: string; name: string };
+    round: { id: string; name: string; lock_version: number };
     houses: House[];
     divisions: string[];
+    size_divisions: string[];
     class_sizes: Record<string, number>;
     previous_round: { id: string; name: string } | null;
     class_name_hint: string;
@@ -81,6 +82,7 @@ export default function SecondaryClasses({
     round,
     houses,
     divisions,
+    size_divisions: sizeDivisions,
     class_sizes: sizes,
     previous_round: previous,
     class_name_hint: hint,
@@ -161,7 +163,7 @@ export default function SecondaryClasses({
     useEffect(() => {
         if (wentBack) {
             wentBack = false;
-            router.reload({ only: ['houses', 'class_sizes'] });
+            router.reload({ only: ['round', 'houses', 'class_sizes'] });
         }
     }, []);
 
@@ -446,7 +448,8 @@ export default function SecondaryClasses({
             {sizing ? (
                 <ClassSizesDialog
                     roundId={round.id}
-                    divisions={divisions}
+                    lockVersion={round.lock_version}
+                    divisions={sizeDivisions}
                     sizes={sizes}
                     onClose={() => setSizing(false)}
                 />

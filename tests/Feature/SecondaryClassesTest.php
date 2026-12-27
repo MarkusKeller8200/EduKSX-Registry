@@ -192,6 +192,17 @@ final class SecondaryClassesTest extends TestCase
         $this->assertNull($this->class1a->fresh()?->capacity);
     }
 
+    public function test_klassengroesse_auch_fuer_abteilung_einer_uebernommenen_klasse(): void
+    {
+        $this->signIn('admin');
+        $this->round->forceFill(['divisions' => 'A,B'])->save();
+        $this->class1a->forceFill(['division' => 'C'])->save();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('divisions', ['A', 'B'])->where('size_divisions', ['A', 'B', 'C']));
+        // mit eigener Kapazität braucht die Klasse keine geplante Grösse
+        $this->class1a->forceFill(['capacity' => 12])->save();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('size_divisions', ['A', 'B']));
+    }
+
     public function test_ueberbelegung_sperrt_nichts(): void
     {
         $this->signIn('admin');

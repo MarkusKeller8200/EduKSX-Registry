@@ -28,6 +28,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
+  einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
+  Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu
+  kommen Filter, Fortschritt, die Verteilung der Klasse zum Einklappen und eine Überschrift, die beim Scrollen stehen bleibt. Massgebend bleibt
+  der Zuteilungsentscheid nach dem Gespräch. Rechte bleiben gleich, keine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die

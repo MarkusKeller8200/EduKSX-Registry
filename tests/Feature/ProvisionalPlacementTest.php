@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\PlacementDecision;
 use App\Models\ProvisionalPlacement;
+use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\ReadLog;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -45,11 +47,11 @@ class ProvisionalPlacementTest extends TestCase
             ->has('students', 2)
             ->has('school_model.divisions', 3)
             ->has('school_model.subjects', 2)
-            ->where('students.0.source', 'none')
+            ->where('students.0.state', 'open')
             ->where('students.0.editable', true));
 
-        $this->put($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'II', 'english' => ''], 'lock_version' => 0])
-            ->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'II', 'english' => ''], 'lock_version' => 0])
+            ->assertOk();
         $row = ProvisionalPlacement::query()->sole();
         $this->assertSame('B', $row->division);
         $this->assertSame(['mathematics' => 'II'], $row->levels);
@@ -59,41 +61,106 @@ class ProvisionalPlacementTest extends TestCase
         $this->assertNotSame('B', $raw->division);
 
         $this->get('/uebertritt/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.source', 'proposal')
+            ->where('students.0.state', 'provisional')
             ->where('students.0.division', 'B')
             ->where('students.0.levels.mathematics', 'II')
             ->where('students.0.lock_version', 0));
-        $this->put($this->url(), ['division' => 'C', 'levels' => ['mathematics' => 'II'], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'C', 'levels' => ['mathematics' => 'II'], 'lock_version' => 0])->assertOk();
         $this->assertSame(1, ProvisionalPlacement::query()->sole()->lock_version);
 
         // veralteter Stand: Konflikt
-        $this->put($this->url(), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertSessionHasErrors('lock_version');
+        $this->putJson($this->url(), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertJsonValidationErrorFor('lock_version');
         // alles leer: Vorschlag gelöscht
-        $this->put($this->url(), ['division' => null, 'levels' => [], 'lock_version' => 1])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => null, 'levels' => [], 'lock_version' => 1])->assertOk();
         $this->assertSame(0, ProvisionalPlacement::query()->count());
+    }
+
+    /** Antwort des automatischen Speicherns: nur der Stand der Zeile, ohne Namen (#678, Auflage 1841). */
+    public function test_antwort_nennt_nur_den_stand_der_zeile(): void
+    {
+        $this->signInTeacher();
+        $this->putJson($this->url(), ['division' => null, 'levels' => ['mathematics' => 'I'], 'lock_version' => 0])
+            ->assertOk()->assertExactJson(['state' => 'open', 'editable' => true, 'division' => '', 'levels' => ['mathematics' => 'I'], 'lock_version' => 0]);
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'I'], 'lock_version' => 0])
+            ->assertOk()->assertExactJson(['state' => 'provisional', 'editable' => true, 'division' => 'B', 'levels' => ['mathematics' => 'I'], 'lock_version' => 1]);
+        $this->putJson($this->url(), ['division' => null, 'levels' => [], 'lock_version' => 1])
+            ->assertOk()->assertJson(['state' => 'open', 'division' => '', 'lock_version' => 0]);
+    }
+
+    /** Zeile nur mit den nötigen Angaben, Leseprotokoll, nichts im Zwischenspeicher (#678, Auflagen 14, 1840, 1841). */
+    public function test_seite_nennt_nur_das_noetige(): void
+    {
+        $this->signInTeacher();
+        $reads = fn (): int => DB::table('security_events')->where('action', ReadLog::ACTION)->count();
+        $before = $reads();
+        $response = $this->get('/uebertritt/zuteilung')->assertOk();
+        $this->assertSame($before + 1, $reads());
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $rows = $response->viewData('page')['props']['students'];
+        $this->assertSame(['id', 'name', 'born_on', 'state', 'editable', 'division', 'levels', 'lock_version'], array_keys($rows[0]));
+        $this->assertNull($rows[0]['born_on']);
+
+        // Geburtsdatum nur bei gleichem Namen
+        TransitionStudent::query()->where('transition_class_id', $this->class->id)->get()
+            ->each(fn (TransitionStudent $s) => $s->forceFill(['given_name' => 'Zoë', 'family_name' => 'Bärtschi'])->save());
+        $rows = $this->get('/uebertritt/zuteilung')->viewData('page')['props']['students'];
+        $this->assertNotNull($rows[0]['born_on']);
+
+        $saved = $this->putJson($this->url(), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertOk();
+        $this->assertStringContainsString('no-store', (string) $saved->headers->get('Cache-Control'));
+        // Zugang nach Leerlauf beendet: 401, die Seite verlässt die Ansicht
+        $this->travel(31)->minutes();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertUnauthorized();
+    }
+
+    /** Stand ab dem ZE1 (#678, Auflage 1840): bei Uneinigkeit zuerst «ZE2 erforderlich», dann gilt der ZE2. */
+    public function test_stand_von_ze1_bis_abschluss(): void
+    {
+        $this->signInTeacher();
+        $expect = fn (string $state, string $division) => $this->get('/uebertritt/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.state', $state)
+            ->where('students.0.division', $division)
+            ->where('students.0.editable', false)
+            ->missing('students.0.parent_consent')
+            ->missing('students.0.parent_division'));
+
+        $first = PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'division' => 'B', 'parent_consent' => null]);
+        $expect('decided', 'B');
+        $first->forceFill(['parent_consent' => 'disagreed'])->save();
+        $expect('second_required', 'B');
+        // ZE2 ohne Erklärung der Eltern ist noch nicht erfasst
+        $second = PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 2, 'division' => 'A', 'parent_consent' => null]);
+        $expect('second_required', 'B');
+        $second->forceFill(['parent_consent' => 'agreed'])->save();
+        $expect('second_decided', 'A');
+        TransitionForm::query()->updateOrCreate(['transition_student_id' => $this->student->id])->forceFill(['submitted_at' => now()])->save();
+        $expect('completed', 'A');
+        // sind sich die Eltern beim ZE1 einig, zählt ein alter ZE2 nicht
+        $first->forceFill(['parent_consent' => 'agreed'])->save();
+        $expect('completed', 'B');
     }
 
     public function test_nur_werte_des_sek_modells(): void
     {
         $this->round->forceFill(['divisions' => 'A,B', 'levels' => 'I,II'])->save();
         $this->signInTeacher();
-        $this->put($this->url(), ['division' => 'C', 'levels' => [], 'lock_version' => 0])->assertSessionHasErrors('division');
-        $this->put($this->url(), ['division' => 'A', 'levels' => ['mathematics' => 'III'], 'lock_version' => 0])->assertSessionHasErrors('levels');
-        $this->put($this->url(), ['division' => 'A', 'levels' => ['german' => 'I'], 'lock_version' => 0])->assertSessionHasErrors('levels');
+        $this->putJson($this->url(), ['division' => 'C', 'levels' => [], 'lock_version' => 0])->assertJsonValidationErrorFor('division');
+        $this->putJson($this->url(), ['division' => 'A', 'levels' => ['mathematics' => 'III'], 'lock_version' => 0])->assertJsonValidationErrorFor('levels');
+        $this->putJson($this->url(), ['division' => 'A', 'levels' => ['german' => 'I'], 'lock_version' => 0])->assertJsonValidationErrorFor('levels');
         $this->assertSame(0, ProvisionalPlacement::query()->count());
     }
 
     public function test_fremde_klasse_404(): void
     {
         $this->signInTeacher();
-        $this->put($this->url($this->foreignStudent), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertNotFound();
+        $this->putJson($this->url($this->foreignStudent), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertNotFound();
         $this->assertSame(0, ProvisionalPlacement::query()->count());
     }
 
     public function test_ze1_bietet_uebernahme_an_und_loescht_den_vorschlag(): void
     {
         $this->signInTeacher();
-        $this->put($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'II'], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'II'], 'lock_version' => 0])->assertOk();
         $url = '/uebertritt/kinder/'.$this->student->id;
         // nur Angebot: der ZE1 selbst bleibt leer (Auflage 1104)
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
@@ -110,19 +177,19 @@ class ProvisionalPlacementTest extends TestCase
         $this->put($url, $this->payload(['ze1' => ['division' => 'A']]))->assertSessionHasNoErrors();
         $this->assertSame(0, ProvisionalPlacement::query()->count());
         $this->get('/uebertritt/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.source', 'ze1')
+            ->where('students.0.state', 'decided')
             ->where('students.0.division', 'A')
             ->where('students.0.editable', false));
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('ze1_proposal', null));
-        $this->put($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertSessionHasErrors('division');
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertJsonValidationErrorFor('division');
     }
 
     public function test_nicht_eintretend_und_abschluss_loeschen(): void
     {
         $this->signInTeacher();
-        $this->put($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertOk();
         $lea = TransitionStudent::query()->where('transition_class_id', $this->class->id)->where('given_name', 'Léa')->sole();
-        $this->put($this->url($lea), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url($lea), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertOk();
         $this->assertSame(2, ProvisionalPlacement::query()->count());
 
         app(NotEnteringService::class)->mark($this->student->fresh());
@@ -139,17 +206,17 @@ class ProvisionalPlacementTest extends TestCase
     public function test_frist_abgelaufen_nur_lesen(): void
     {
         $this->signInTeacher();
-        $this->put($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertOk();
         $this->round->forceFill(['submission_due_on' => now()->subDay()->toDateString()])->save();
         $this->get('/uebertritt/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.editable', false));
-        $this->put($this->url(), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertSessionHasErrors('division');
+        $this->putJson($this->url(), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertJsonValidationErrorFor('division');
         $this->assertSame('B', ProvisionalPlacement::query()->sole()->division);
     }
 
     public function test_klassenwechsel_loescht_den_vorschlag(): void
     {
         $this->signInTeacher();
-        $this->put($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertOk();
         $student = $this->student->fresh();
         $student->forceFill(['transition_class_id' => $this->foreignStudent->transition_class_id])->save();
         $this->assertSame(0, ProvisionalPlacement::query()->count());
@@ -158,7 +225,7 @@ class ProvisionalPlacementTest extends TestCase
     public function test_auskunft_zeigt_den_vorschlag_solange_er_besteht(): void
     {
         $this->signInTeacher();
-        $this->put($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'II'], 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => ['mathematics' => 'II'], 'lock_version' => 0])->assertOk();
         $this->flushSession();
         $admin = $this->signIn('admin');
         $report = SubjectAccessReport::forStudent($admin, $this->student->fresh(), SubjectAccessReport::REQUESTER_STUDENT, 'AK-2027-1', false);

@@ -105,6 +105,7 @@ export const TITLE_PICTURES = {
             'Meine Klasse',
             'Terminfenster (Klassenlehrperson)',
             'Unterschriften (Klassenlehrperson)',
+            'Zuteilung (Klassenlehrperson)',
         ],
         layers: layers('sekundarschule', (season) => `gespraech-${season}`),
     },

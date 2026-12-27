@@ -3,12 +3,18 @@ import { Lock } from '@eduksx/ui/lucide';
 import { PictureHero } from '@/components/picture-hero';
 import type { CockpitClass } from '@/types/cockpit';
 
-/** Kopf von «Übersicht» und «Unterschriften» der Klassenlehrperson (#673). */
-export function ClassHeader({ class: klass }: { class: CockpitClass }) {
+/** Kopf der Seiten zur eigenen Klasse (#673); ohne `title` steht «Meine Klasse» im Titel. */
+export function ClassHeader({
+    class: klass,
+    title = `Meine Klasse ${klass.name}`,
+}: {
+    class: CockpitClass;
+    title?: string;
+}) {
     return (
         <PictureHero
             eyebrow={klass.school}
-            title={`Meine Klasse ${klass.name}`}
+            title={title}
             picture="talk"
             badges={
                 <>

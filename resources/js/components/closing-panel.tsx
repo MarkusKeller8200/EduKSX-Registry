@@ -41,6 +41,7 @@ const LABELS: Record<ChecklistPoint['key'], string> = {
     placement: 'Abteilungszuteilungen abgeschlossen',
     house: 'Schulhauszuteilungen abgeschlossen',
     class: 'Klasseneinteilungen abgeschlossen',
+    signatures: 'Unterschriften der Eltern vorhanden',
     proceedings: 'Verfahren der Schulpflege und Rekurse beendet',
     parent_reports: 'Elternrückmeldungen bearbeitet',
     transfer: 'Datenübernahme bestätigt',
@@ -121,6 +122,12 @@ function detail(
                   : point.state === 'open'
                     ? 'Alle Kinder haben eine Klasse. Die Einteilung ist noch nicht abgeschlossen.'
                     : 'Die Klasseneinteilung ist abgeschlossen.';
+        case 'signatures':
+            return point.open > 0
+                ? `Bei ${point.open === 1 ? '1 Kind' : `${point.open} Kindern`} fehlt eine Unterschrift auf dem Formular (digital, vor Ort oder auf Papier).`
+                : point.state === 'open'
+                  ? 'Noch keinem Kind ist eine Abteilung zugeteilt.'
+                  : 'Auf allen Formularen liegen die Unterschriften vor.';
         case 'proceedings':
             return point.open === 0
                 ? 'Kein Verfahren hängig, keine Rekursfrist läuft.'
@@ -156,6 +163,11 @@ function target(
             return {
                 href: `${base}/klasseneinteilung`,
                 label: 'Zur Klasseneinteilung',
+            };
+        case 'signatures':
+            return {
+                href: '/verwaltung/zuteilung',
+                label: 'Zur Übersicht der Unterschriften',
             };
         case 'proceedings':
             return {

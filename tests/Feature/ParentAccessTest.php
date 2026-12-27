@@ -45,7 +45,7 @@ final class ParentAccessTest extends TestCase
 {
     use ParentOneTimeCodes, RefreshDatabase, TransitionFixtures;
 
-    private const FAILED = 'Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson.';
+    private const FAILED = 'Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.';
 
     private TransitionGuardian $mother;
 

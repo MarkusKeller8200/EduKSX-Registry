@@ -9,10 +9,11 @@ use App\Retention\Holds;
 use App\Support\Features;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Reminders;
 use Carbon\CarbonImmutable;
 
 /**
- * Abschlusskontrolle vor «Einschulung abschliessen» (#645): sechs Punkte mit Stand und Anzahl offener Kinder bzw. Meldungen,
+ * Abschlusskontrolle vor «Einschulung abschliessen» (#645): sieben Punkte mit Stand und Anzahl offener Kinder bzw. Meldungen,
  * ohne Namen. Offene Punkte warnen nur; was den Abschluss sperrt, prüft TransitionRoundController::close.
  *
  * Stand: done, open, none (Bereich ist ausgeschaltet), hidden (kein Recht auf die Angabe).
@@ -33,10 +34,24 @@ final class ClosingChecklist
             self::point('placement', $any && $counts['without_placement'] === 0, $counts['without_placement']),
             $assigned ? self::point('house', $any && $counts['without_house'] === 0, $counts['without_house']) : self::none('house'),
             $assigned ? self::point('class', $round->placement_completed_at !== null && $counts['without_class'] === 0, $counts['without_class']) : self::none('class'),
+            self::signatures($round),
             self::proceedings($round, $user),
             self::parentReports($round, $user),
             self::point('transfer', $transfer === 'confirmed', 0),
         ];
+    }
+
+    /**
+     * Fehlende Unterschriften der Eltern, nur als Anzahl; die Klassen dazu stehen in der Übersicht «Zuteilung» (#326).
+     *
+     * @return array{key: string, state: 'done'|'open'|'none'|'hidden', open: int}
+     */
+    private static function signatures(TransitionRound $round): array
+    {
+        $counts = app(Reminders::class)->missingSignatures($round);
+        $open = array_sum(array_column($counts, 'missing'));
+
+        return self::point('signatures', $open === 0 && array_sum(array_column($counts, 'total')) > 0, $open);
     }
 
     /**

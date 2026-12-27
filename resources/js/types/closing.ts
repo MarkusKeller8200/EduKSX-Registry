@@ -38,6 +38,7 @@ export type ChecklistPoint = {
         | 'placement'
         | 'house'
         | 'class'
+        | 'signatures'
         | 'proceedings'
         | 'parent_reports'
         | 'transfer';

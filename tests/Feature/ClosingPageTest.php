@@ -86,6 +86,7 @@ final class ClosingPageTest extends TestCase
             'placement' => ['state' => 'open', 'open' => 1],
             'house' => ['state' => 'open', 'open' => 0],
             'class' => ['state' => 'open', 'open' => 0],
+            'signatures' => ['state' => 'open', 'open' => 1],
             'proceedings' => ['state' => 'done', 'open' => 0],
             'parent_reports' => ['state' => 'done', 'open' => 0],
             'transfer' => ['state' => 'open', 'open' => 0],
@@ -108,6 +109,16 @@ final class ClosingPageTest extends TestCase
         (new ParentReportItem)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id,
             'target' => 'student', 'field' => 'street_address', 'new_value' => 'Musterweg 1', 'status' => ParentReportItem::OPEN])->save();
         $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['parent_reports']);
+    }
+
+    public function test_fehlende_unterschriften_stehen_in_der_abschlusskontrolle(): void
+    {
+        $this->place();
+        $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['signatures']);
+
+        // nicht einzuteilen: keine Unterschrift nötig
+        $this->student->forceFill(['exit_outcome' => 'gymnasium_passed', 'exit_outcome_at' => now()])->save();
+        $this->assertSame(0, $this->checklist()['signatures']['open']);
     }
 
     public function test_haengiges_verfahren_und_rekursfrist_stehen_in_der_abschlusskontrolle(): void

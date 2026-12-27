@@ -94,11 +94,14 @@ export function StatisticsClassic({
                                         mit dem Recht «Statistik mit Verteilung
                                         der Abteilungen lesen».
                                     </p>
-                                ) : null}
-                                <p>
-                                    Der Stand «Schulpflege» folgt mit dem
-                                    Prozess nach VSA.
-                                </p>
+                                ) : (
+                                    <p>
+                                        Gezählt wird je Kind der jüngste
+                                        eingereichte Entscheid, auch jener der
+                                        Schulpflege. Ein Rekurs verschiebt die
+                                        Verteilung der Abteilungen nicht.
+                                    </p>
+                                )}
                             </>
                         }
                         panel={false}

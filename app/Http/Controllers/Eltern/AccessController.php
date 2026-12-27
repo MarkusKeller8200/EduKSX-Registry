@@ -25,7 +25,7 @@ use Inertia\Response;
 class AccessController extends Controller
 {
     /** Eine Meldung für alle Fehlerfälle (ui-designer, Auflage 735) */
-    public const FAILED = 'Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson.';
+    public const FAILED = 'Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.';
 
     /** Eine Meldung für alle Fehlerfälle in Schritt 2 (#322) */
     public const ONE_TIME_FAILED = 'Das hat nicht geklappt. Der Code passt nicht oder gilt nicht mehr. Bitte prüfen Sie den Code aus der E-Mail. Sie können auch einen neuen Code anfordern.';

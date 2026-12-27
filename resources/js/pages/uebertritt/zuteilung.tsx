@@ -17,7 +17,7 @@ import {
     Lock,
     Undo2,
 } from '@eduksx/ui/lucide';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ClassHeader } from '@/components/class-header';
 import { EmptyResult } from '@/components/empty-result';
 import { PageSection, TablePanel } from '@/components/page-layout';
@@ -275,7 +275,9 @@ function PlacementEditor({
                     </div>
                     <Button
                         variant="outline"
-                        disabled={undoName === null}
+                        // nicht «disabled», sonst geht der Tastaturfokus verloren
+                        aria-disabled={undoName === null}
+                        className="aria-disabled:cursor-default aria-disabled:opacity-50"
                         title={
                             undoName === null
                                 ? undefined
@@ -324,6 +326,7 @@ function PlacementEditor({
 /** Stand des automatischen Speicherns, für Bildschirmleser mit dem Kind der letzten Änderung */
 function SaveState({ placements }: { placements: Placements }) {
     const { errors, saving, saved, reload } = placements;
+    const state = useRef<HTMLSpanElement>(null);
     const failed = Object.keys(errors).length > 0;
     const [Icon, text] = saving
         ? [CloudUpload, 'Wird gespeichert …']
@@ -335,7 +338,11 @@ function SaveState({ placements }: { placements: Placements }) {
 
     return (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="flex items-center gap-2 font-semibold">
+            <span
+                ref={state}
+                tabIndex={-1}
+                className="flex items-center gap-2 font-semibold outline-none"
+            >
                 <Icon
                     className={
                         failed && !saving
@@ -349,8 +356,14 @@ function SaveState({ placements }: { placements: Placements }) {
             <span role="status" className="sr-only">
                 {saving ? '' : saved}
             </span>
-            {failed ? (
-                <Button variant="outline" onClick={reload}>
+            {failed && !saving ? (
+                <Button
+                    variant="outline"
+                    onClick={() => {
+                        state.current?.focus();
+                        reload();
+                    }}
+                >
                     Neu laden
                 </Button>
             ) : null}

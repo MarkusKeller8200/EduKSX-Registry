@@ -94,7 +94,7 @@ class ProvisionalPlacementController extends Controller
         ];
     }
 
-    /** Geltender Entscheid: ZE2, sobald er mit der Erklärung der Eltern erfasst ist, sonst ZE1 mit Abteilung. */
+    /** ZE2, sobald er mit der Erklärung der Eltern erfasst ist, sonst ZE1 mit Abteilung; nie der Entscheid der Schulpflege. */
     private static function decision(?PlacementDecision $first, ?PlacementDecision $second): ?PlacementDecision
     {
         if ($first?->division === null) {

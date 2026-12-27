@@ -8,6 +8,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\ReadLog;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,32 @@ class ProvisionalPlacementTest extends TestCase
             ->assertOk()->assertExactJson(['state' => 'provisional', 'editable' => true, 'division' => 'B', 'levels' => ['mathematics' => 'I'], 'lock_version' => 1]);
         $this->putJson($this->url(), ['division' => null, 'levels' => [], 'lock_version' => 1])
             ->assertOk()->assertJson(['state' => 'open', 'division' => '', 'lock_version' => 0]);
+    }
+
+    /** Zeile nur mit den nötigen Angaben, Leseprotokoll, nichts im Zwischenspeicher (#678, Auflagen 14, 1840, 1841). */
+    public function test_seite_nennt_nur_das_noetige(): void
+    {
+        $this->signInTeacher();
+        $reads = fn (): int => DB::table('security_events')->where('action', ReadLog::ACTION)->count();
+        $before = $reads();
+        $response = $this->get('/uebertritt/zuteilung')->assertOk();
+        $this->assertSame($before + 1, $reads());
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $rows = $response->viewData('page')['props']['students'];
+        $this->assertSame(['id', 'name', 'born_on', 'state', 'editable', 'division', 'levels', 'lock_version'], array_keys($rows[0]));
+        $this->assertNull($rows[0]['born_on']);
+
+        // Geburtsdatum nur bei gleichem Namen
+        TransitionStudent::query()->where('transition_class_id', $this->class->id)->get()
+            ->each(fn (TransitionStudent $s) => $s->forceFill(['given_name' => 'Zoë', 'family_name' => 'Bärtschi'])->save());
+        $rows = $this->get('/uebertritt/zuteilung')->viewData('page')['props']['students'];
+        $this->assertNotNull($rows[0]['born_on']);
+
+        $saved = $this->putJson($this->url(), ['division' => 'A', 'levels' => [], 'lock_version' => 0])->assertOk();
+        $this->assertStringContainsString('no-store', (string) $saved->headers->get('Cache-Control'));
+        // Zugang nach Leerlauf beendet: 401, die Seite verlässt die Ansicht
+        $this->travel(31)->minutes();
+        $this->putJson($this->url(), ['division' => 'B', 'levels' => [], 'lock_version' => 0])->assertUnauthorized();
     }
 
     /** Stand ab dem ZE1 (#678, Auflage 1840): bei Uneinigkeit zuerst «ZE2 erforderlich», dann gilt der ZE2. */

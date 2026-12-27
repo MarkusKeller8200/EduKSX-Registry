@@ -18,6 +18,7 @@ import {
     LevelSelect,
     PlacementBadge,
     ROWS_ATTRIBUTE,
+    ROWS_CLASS,
     TalkLink,
     placementKeys,
 } from '@/components/placement-parts';
@@ -57,6 +58,7 @@ export function PlacementTable(props: Props) {
                     // ohne eigenen Scrollbereich, sonst bliebe der Kopf nicht stehen
                     'hidden [&_[data-slot=table-container]]:overflow-visible',
                     layout.table,
+                    ROWS_CLASS,
                 )}
                 {...ROWS_ATTRIBUTE}
             >
@@ -163,7 +165,7 @@ export function PlacementTable(props: Props) {
                     </TableBody>
                 </Table>
             </div>
-            <div className={layout.list} {...ROWS_ATTRIBUTE}>
+            <div className={cn(layout.list, ROWS_CLASS)} {...ROWS_ATTRIBUTE}>
                 {students.length === 0 ? (
                     <p className="p-4 text-center text-sm">{empty}</p>
                 ) : null}

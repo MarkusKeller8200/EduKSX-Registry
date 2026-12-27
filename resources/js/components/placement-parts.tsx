@@ -47,6 +47,9 @@ type RowProps = {
 
 /** Behälter der Zeilen und Gruppe der Abteilungen je Kind; die Pfeiltasten springen von Gruppe zu Gruppe. */
 export const ROWS_ATTRIBUTE = { 'data-placement-rows': '' };
+/** Fokus nie unter dem stehenden Tabellenkopf oder der Fusszeile (WCAG 2.4.7) */
+export const ROWS_CLASS =
+    '[&_:is(a,button,input,select)]:scroll-mt-28 [&_:is(a,button,input,select)]:scroll-mb-16';
 export const GROUP_ATTRIBUTE = { 'data-placement-group': '' };
 
 /**
@@ -229,7 +232,14 @@ export function ClearButton({ student, onChange }: Omit<RowProps, 'model'>) {
             type="button"
             title="Auswahl leeren"
             aria-label={`Auswahl leeren, ${student.name}`}
-            onClick={() => onChange({ division: '', levels: {} })}
+            onClick={(event) => {
+                onChange({ division: '', levels: {} });
+                // der Knopf verschwindet: Fokus zur Auswahl desselben Kindes
+                event.currentTarget
+                    .closest('tr, li')
+                    ?.querySelector<HTMLElement>('[data-division]')
+                    ?.focus();
+            }}
             className={cn(
                 'inline-flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground md:size-9',
                 FOCUS_RING,

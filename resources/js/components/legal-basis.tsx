@@ -23,7 +23,11 @@ export const IDG_URL =
 export const IDV_URL =
     'https://www.zh.ch/de/politik-staat/gesetze-beschluesse/gesetzessammlung/zhlex-ls/erlass-170_41-2008_05_28-2008_10_01-108.html';
 
-const ROWS: { paragraph: string; law: 'VSG' | 'VSV'; content: string }[] = [
+export const LEGAL_PARAGRAPHS: {
+    paragraph: string;
+    law: 'VSG' | 'VSV';
+    content: string;
+}[] = [
     { paragraph: '§ 7', law: 'VSG', content: 'Organisation der Sekundarstufe' },
     {
         paragraph: '§ 31',
@@ -108,7 +112,7 @@ export default function LegalBasis({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {ROWS.map((row) => (
+                    {LEGAL_PARAGRAPHS.map((row) => (
                         <TableRow key={`${row.paragraph}-${row.law}`}>
                             <TableCell className="whitespace-nowrap">
                                 <a

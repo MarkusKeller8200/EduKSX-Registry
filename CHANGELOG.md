@@ -46,6 +46,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Tagen; eine ganze Serie lässt sich verschieben oder löschen, gebuchte Fenster bleiben. Der eigene Kalender wird mit «Kalender verbinden»
   einmal verbunden; Registry zeigt daraus nur belegte Zeiten. Für die Eltern bleiben die Regeln gleich. «Klassisch» hat dieselben Funktionen.
   **Vor dem Update:** eine Migration.
+- **Leitfaden für Klassenlehrpersonen als Nachschlagewerk (#685):** Zwölf Kapitel stehen in einer Navigation, die beim Scrollen sichtbar bleibt. Die
+  Suche geht über alle Kapitel und springt zur Fundstelle. Je Kapitel passt die Darstellung: Themenkarten mit den vollständigen Kriterien,
+  Vergleichstabelle der Abteilungen, Checkliste zum Abhaken vor, während und nach dem Gespräch, Entscheidungsweg bei Uneinigkeit, Schritte
+  der Übergabe, Zeitleiste mit den Terminen der eigenen Einschulung, Formulare und Rechtsgrundlagen mit Links. Einzelne Kapitel oder der
+  ganze Leitfaden lassen sich drucken. Im Formular öffnet ein Hilfesymbol bei Gespräch, ZE1 und ZE2 das passende Kapitel in einem seitlichen
+  Fenster, ebenso auf der Seite «Zuteilung»; die Eingaben bleiben stehen. Die Haken bleiben nur im Browser. Der Stil «Klassisch» zeigt die Kapitel weiterhin untereinander, mit
+  denselben Funktionen. Die fachlichen Texte sind unverändert; der Entscheidungsweg fasst
+  bestehende Angaben zusammen. Rechte bleiben gleich, keine Migration.
 - **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier
   Zahlen zum Fortschritt und der Checkliste: je Kind Gespräch, Formular, Unterschrift und Abschluss. Jedes Symbol führt zum passenden
   Schritt, neue Rückmeldungen der Eltern sind hervorgehoben, ein Filter zeigt nur die offenen Kinder. «Klassenabschluss prüfen» nennt

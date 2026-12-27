@@ -453,7 +453,7 @@ Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
   `escola_transfers.batch_id` (Migration `2026_12_09_040100`), Ereignisse `escola.batch_started`, `_confirmed`,
   `_ended` nur mit IDs, Phase, Zählern und Grund. UI-Beschreibung: `docs/ui/escola-sammellauf.md`.
 - **Export (`App\Transition\Export\PlacementExport`, `PlacementExportController`):** Abschnitt «Export der eingeteilten
-  Lernenden (CSV)» unter «Übertritt › Abschluss und Export» (`/verwaltung/abschluss`, #572); Route `GET /verwaltung/einschulungen/{round}/export/einteilung.csv`
+  Lernenden (CSV)» unter «Übertritt › Abschluss und Datenübernahme» (`/verwaltung/abschluss`, #572); Route `GET /verwaltung/einschulungen/{round}/export/einteilung.csv`
   mit `transition_students.export`, `placement_decisions.read_sensitive` und frischem zweitem Faktor. Spalten
   `Escola-ID;Nachname;Vorname;Geburtsdatum;Abteilung;Primarschule;Klasse Primar;Schulhaus Sek;Klasse Sek`; Schulhaus
   und Klasse der Sek kommen seit #31 aus der Klasseneinteilung (leer, solange ein Kind nicht eingeteilt ist). Nur eintretende Kinder mit massgebender Abteilung,
@@ -724,10 +724,11 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   öffnen), «Offene Klassen erinnern» und «Übertrittsdaten löschen».
 - Menü «Übertritt»: Vorbereitung und Planung · Schulgemeinde (mit Stand der Klassenliste je
   Gemeinde) · Klassenlisten importieren (bis #626 «Kinder importieren», mit den eingelesenen Listen) · Klassen und Zugänge (vorher «Zuteilung › Klassen und
-  Kinder») · Elternzugänge · Meldungen der Eltern · Abschluss und Export (CSV-Export, Importdateien CMI und Escola).
-- «Abschluss und Export» (`/verwaltung/abschluss`, `RoundExportController`) zeigt die aktuelle Einschulung, mit Auswahl
+  Kinder») · Elternzugänge · Meldungen der Eltern · Abschluss und Datenübernahme (bis #644 «Abschluss und
+  Export»: Lernendenliste, Importdateien CMI und Escola, Abschlusskontrolle).
+- «Abschluss und Datenübernahme» (`/verwaltung/abschluss`, `RoundExportController`) zeigt die aktuelle Einschulung, mit Auswahl
   wie unter «Überblick»; Route mit `transition_rounds.read`, `transition_students.export` und
-  `placement_decisions.read_sensitive`.
+  `placement_decisions.read_sensitive`. Aufbau und Abschlusskontrolle: KONZEPT-ADMIN AD61.
 - Liste der Importe und Stand je Gemeinde verlangen zum Recht der neuen Seite (`imports.write` bzw.
   `organizations.write`) weiterhin `transition_rounds.read`. Rollen ohne diese Rechte (z. B. `reader`, `school_head`)
   sehen beides nicht mehr; der Ablauf zeigt ihnen den Stand als Zahlen.

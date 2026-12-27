@@ -211,7 +211,7 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   Zeile: wird angekündigt, ausgesetzt oder gesperrt, nicht gelöscht.
 - **Alle Übertrittsdaten (Auflage 1628):** 3 Monate nach dem Stichtag (Vorgabe: 1. November) löscht der Job jedes Kind mit Formular,
   Zuteilungsentscheiden und Klasse. Er prüft nicht, ob die Daten in der Schulverwaltung sind. Bis Ende Oktober deshalb Export
-  (Übertritt › Abschluss und Export) und Ablage der Entscheide im Schülerdossier abschliessen, Überweisungen und Rekurse erfassen (nur sie halten die Löschung
+  (Übertritt › Abschluss und Datenübernahme) und Ablage der Entscheide im Schülerdossier abschliessen, Überweisungen und Rekurse erfassen (nur sie halten die Löschung
   auf) und die Vorschau ansehen.
 - **Zugänge der Primarschulen (Auflage 1630):** 30 Tage vor dem Ende (Vorgabe: Anfang Oktober) kündigt der Job per E-Mail an,
   dass der Zugang endet. Am 1. November löscht er die persönlichen Konten und setzt den Zugang der Schulgemeinde aus; das ist das

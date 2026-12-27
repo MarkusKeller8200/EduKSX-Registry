@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Abschluss und Datenübernahme (#644, #645):** «Abschluss und Export» heisst neu «Abschluss und Datenübernahme». Der Kopf zeigt die Brücke
+  zwischen Primar- und Sekundarschulhaus. Lernendenliste und Importdateien für CMI und Escola stehen untereinander; was noch fehlt, führt zum
+  zuständigen Bereich, und der Zeitpunkt des letzten Exports steht dabei. «Dateien vergleichen» zeigt alle Felder und kennzeichnet sensible
+  Angaben. «Einschulung abschliessen» lässt sich hier aufklappen: fünf Kontrollpunkte, darunter neu «Datenübernahme bestätigen», und die
+  Auswirkungen auf Zugänge und Löschungen mit Datum. Offene Punkte warnen, sperren aber nicht. Ist der zweite Faktor abgelaufen, fragt ein
+  Fenster den Code vor dem Download ab. Inhalt der Dateien und Rechte bleiben gleich. **Vor dem Update:** eine Migration.
 - **Klassen und LP-Zugänge neu gestaltet (#633, #634):** Die Klassen stehen je Schulhaus auf Karten, mit Suche, Filter, Fortschritt
   («18 von 24 abgeschlossen – 75 %»), Frist und Stand des Zugangslinks. Fehlt eine Klassenlehrperson, lässt sie sich dort zuweisen. «Zugang
   verwalten» öffnet am rechten Rand: Link senden oder erneuern, Adresse ändern, Verlauf des Versands, jeweils mit den Folgen. Die Klassenseite

@@ -85,6 +85,12 @@ final class Purposes
                 'retention' => 'mit der Einschulung; die bestätigende Person wird 30 Tage nach dem Stichtag (Löschjob registry:loeschfristen), mit «Übertrittsdaten löschen» oder mit ihrem Konto entfernt',
                 'proposal' => true,
             ],
+            'transition_data_transfers' => [
+                'purpose' => 'Datenübernahme in die Schulverwaltung (#645): letzter Download je Datei mit Anzahl Kinder und Bestätigung der Übernahme, ohne Person',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'mit der Einschulung; Einschulungen werden derzeit nicht gelöscht, es bleiben nur Zeit und Anzahl',
+                'proposal' => true,
+            ],
             'transition_scopes' => [
                 'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand, Nummer, bestätigter Stand und Versand; Meldung ab Werk aus, nur ohne echte Daten einschaltbar',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',

@@ -1,3 +1,7 @@
+import bridgeAutumn from '@/../images/bruecke-herbst.svg';
+import bridgeSpring from '@/../images/bruecke-fruehling.svg';
+import bridgeSummer from '@/../images/bruecke-sommer.svg';
+import bridgeWinter from '@/../images/bruecke-winter.svg';
 import parentsAutumn from '@/../images/eltern-herbst.svg';
 import parentsSpring from '@/../images/eltern-fruehling.svg';
 import parentsSummer from '@/../images/eltern-sommer.svg';
@@ -12,6 +16,7 @@ import summer from '@/../images/sekundarschule-sommer.svg';
 import winter from '@/../images/sekundarschule-winter.svg';
 
 const SCHOOL = [winter, spring, summer, autumn];
+const BRIDGE = [bridgeWinter, bridgeSpring, bridgeSummer, bridgeAutumn];
 const LETTERS = [lettersWinter, lettersSpring, lettersSummer, lettersAutumn];
 const PARENTS = [parentsWinter, parentsSpring, parentsSummer, parentsAutumn];
 
@@ -22,6 +27,11 @@ const seasonOf = (today: string) =>
 /** Bild der Sekundarschule zur Jahreszeit (#619). `today` als JJJJ-MM-TT. */
 export function seasonImage(today: string): string {
     return SCHOOL[seasonOf(today)];
+}
+
+/** Brücke zwischen Primar- und Sekundarschulhaus mit zwei Kindern auf dem Weg (#644), Bild für den Übertritt. */
+export function bridgeImage(today: string): string {
+    return BRIDGE[seasonOf(today)];
 }
 
 /** Dieselbe Landschaft mit Briefkasten und Brief (#638). */

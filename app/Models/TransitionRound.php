@@ -291,6 +291,12 @@ class TransitionRound extends Model
         return $this->hasMany(TransitionStudent::class);
     }
 
+    /** Kinder ohne abgeschlossenes Formular; «nicht eintretend» (#67) zählt nicht als offen. */
+    public function openStudentsCount(): int
+    {
+        return $this->students()->entering()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
+    }
+
     /** @return HasMany<SecondaryClass, $this> geplante Sek-Klassen (#31) */
     public function secondaryClasses(): HasMany
     {

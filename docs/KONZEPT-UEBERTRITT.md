@@ -724,7 +724,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   öffnen), «Offene Klassen erinnern» und «Übertrittsdaten löschen».
 - Menü «Übertritt»: Vorbereitung und Planung · Schulgemeinde (mit Stand der Klassenliste je
   Gemeinde) · Klassenlisten importieren (bis #626 «Kinder importieren», mit den eingelesenen Listen) · Klassen und Zugänge (vorher «Zuteilung › Klassen und
-  Kinder») · Elternzugänge · Meldungen der Eltern · Abschluss und Datenübernahme (bis #644 «Abschluss und
+  Kinder») · Elternzugänge · Rückmeldungen der Eltern (bis #658 «Meldungen der Eltern») · Abschluss und Datenübernahme (bis #644 «Abschluss und
   Export»: Lernendenliste, Importdateien CMI und Escola, Abschlusskontrolle).
 - «Abschluss und Datenübernahme» (`/verwaltung/abschluss`, `RoundExportController`) zeigt die aktuelle Einschulung, mit Auswahl
   wie unter «Überblick»; Route mit `transition_rounds.read`, `transition_students.export` und
@@ -1126,9 +1126,9 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
   `decided_by_id`). **Abweichung vom Plan § 3:** zusätzlich `transition_guardian_id` (FK «cascade» auf die Person):
   Die Meldung hängt an der betroffenen Person, nicht am Zugang; eine neue zweite Person entsteht beim Übernehmen des
   Namens, die übrigen Felder gehen danach auf diese Person. Dienst `Parents/Reports/ParentReports`, Elternseite
-  `/eltern/angaben` (`Eltern\DetailsController`), Verwaltung «Meldungen der Eltern»
+  `/eltern/angaben` (`Eltern\DetailsController`), Verwaltung «Rückmeldungen der Eltern» (bis #658 «Meldungen der Eltern»)
   (`/verwaltung/einschulung/elternmeldungen` → `/verwaltung/einschulungen/{round}/elternmeldungen`, Übernehmen und
-  Verwerfen je Feld, «Alle übernehmen» je Kind), Recht `parent_reports.write` (Sekretariat, Administration). Felder
+  Ablehnen je Feld, die zweite Person als Ganzes, «Alle übernehmen» je Kind, Aufbau: KONZEPT-ADMIN AD67), Recht `parent_reports.write` (Sekretariat, Administration). Felder
   des Kindes: Name, Vorname, Geburtsdatum, Adresse, Telefon – **nicht** Nationalität und Erstsprache (als Code
   gespeichert, eine freie Meldung liesse sich nicht übernehmen; offen für eine spätere Auswahl). Eigene Angaben und
   zweite Person: Name, Vorname, Beziehung, E-Mail, Telefon mobil. Eine übernommene neue Adresse passt nicht mehr zum

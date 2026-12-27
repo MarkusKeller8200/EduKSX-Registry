@@ -49,6 +49,16 @@ final class BoardDecisionService
             if ($data['decided_on'] === null && $decision->appeal_filed_on !== null) {
                 throw ValidationException::withMessages(['decided_on' => 'Es ist ein Rekurs erfasst. Bitte zuerst den Rekurs entfernen.']);
             }
+            if ($data['decided_on'] !== null && $decision->appeal_filed_on !== null && $data['decided_on'] > $decision->appeal_filed_on->toDateString()) {
+                throw ValidationException::withMessages(['decided_on' => 'Der Entscheid liegt vor dem Rekurseingang.']);
+            }
+            $held = $decision->hearing_held_on?->toDateString();
+            if ($held !== null && $data['referred_on'] > $held) {
+                throw ValidationException::withMessages(['referred_on' => 'Die Überweisung liegt vor der Anhörung.']);
+            }
+            if ($held !== null && $data['decided_on'] !== null && $data['decided_on'] < $held) {
+                throw ValidationException::withMessages(['decided_on' => 'Der Entscheid liegt nach der Anhörung.']);
+            }
             $decision->forceFill([
                 'referred_on' => $data['referred_on'],
                 'decided_on' => $data['decided_on'],
@@ -75,6 +85,35 @@ final class BoardDecisionService
     }
 
     /**
+     * Durchgeführte Anhörung mit dem Datum festhalten oder zurücknehmen (#706, U92), ohne Inhalt. Auch nach dem Entscheid
+     * möglich; der geplante Termin bleibt bis zum Entscheid bestehen (Auflage 637).
+     *
+     * @throws ValidationException nicht zulässig oder veralteter Stand
+     */
+    public function recordHearing(TransitionStudent $student, ?string $heldOn, int $version): PlacementDecision
+    {
+        $decision = $this->write($student, $version, function (PlacementDecision $decision) use ($heldOn): void {
+            if ($decision->referred_on === null) {
+                throw ValidationException::withMessages(['held_on' => 'Bitte zuerst die Überweisung an die Schulpflege erfassen.']);
+            }
+            if ($heldOn !== null && $heldOn < $decision->referred_on->toDateString()) {
+                throw ValidationException::withMessages(['held_on' => 'Die Anhörung liegt nach der Überweisung.']);
+            }
+            if ($heldOn !== null && $decision->decided_on !== null && $heldOn > $decision->decided_on->toDateString()) {
+                throw ValidationException::withMessages(['held_on' => 'Die Anhörung liegt vor dem Entscheid.']);
+            }
+            $decision->forceFill(['hearing_held_on' => $heldOn]);
+        });
+        SecurityLog::record('placement.hearing_recorded', Organization::id(), [
+            'student_id' => $student->id,
+            'round_id' => $student->transition_round_id,
+            'decision_id' => $decision->id,
+        ]);
+
+        return $decision;
+    }
+
+    /**
      * Rekurs (validierte Angaben: appeal_filed_on, appeal_decided_on, appeal_outcome, appeal_division, appeal_levels,
      * appeal_reference). Verlangt einen erfassten Entscheid der Schulpflege; neue Abteilung und Stufen nur bei
      * «geändert», dann mit einer anderen Abteilung oder mindestens einer anderen Stufe als die Schulpflege (#124).
@@ -89,6 +128,9 @@ final class BoardDecisionService
             $filed = $data['appeal_filed_on'] !== null;
             if ($filed && $decision->decided_on === null) {
                 throw ValidationException::withMessages(['appeal_filed_on' => 'Ein Rekurs lässt sich erst nach dem Entscheid der Schulpflege erfassen.']);
+            }
+            if ($filed && $data['appeal_filed_on'] < $decision->decided_on->toDateString()) {
+                throw ValidationException::withMessages(['appeal_filed_on' => 'Der Rekurseingang liegt nach dem Entscheid der Schulpflege.']);
             }
             $outcome = $data['appeal_outcome'] !== null ? AppealOutcome::from((string) $data['appeal_outcome']) : null;
             $levels = ($data['appeal_levels'] ?? []) !== [] ? $data['appeal_levels'] : null;

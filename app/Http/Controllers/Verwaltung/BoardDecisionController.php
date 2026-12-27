@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 /**
  * Schulpflege der Sekundarstufe und Rekurs (#66, U29, U38): Überweisung, Entscheid, Eröffnung bzw. Rekurs erfassen.
  * Recht placement_decisions.board_write (admin, school_head), frischer zweiter Faktor; nur wenn die Eltern dem ZE2
- * nicht zugestimmt haben, auch nach Abschluss der Einschulung. Keine Felder für Begründung, Akten oder Anhörung.
+ * nicht zugestimmt haben, auch nach Abschluss der Einschulung. Keine Felder für Begründung und Akten; Anhörung: BoardHearingController.
  * Geschäftsnummern verschlüsselt und ohne Namen (Auflage 195). Führt die Einschulung Niveaufächer (Sek-Modell, #124),
  * verlangen Entscheid und Rekurs «geändert» eine Anforderungsstufe je Fach; ohne Niveaufächer sind Stufen verboten.
  */

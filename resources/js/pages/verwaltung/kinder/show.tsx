@@ -1061,7 +1061,7 @@ function StudentPage(props: Props) {
                     id="board-heading"
                     number={sectionNumber(1)}
                     title="Schulpflege der Sekundarstufe"
-                    description="Die Eltern haben dem Zuteilungsentscheid 2 nicht zugestimmt. Begründung, Akten und Anhörung werden hier nicht erfasst; sie bleiben bei der Schulpflege."
+                    description="Die Eltern haben dem Zuteilungsentscheid 2 nicht zugestimmt. Begründung und Akten werden nicht erfasst; sie bleiben bei der Schulpflege. Die Anhörung steht unter «Schulpflege und Rekurse», nur mit dem Datum."
                     columns={1}
                 >
                     {errors.board ? (
@@ -1624,7 +1624,7 @@ function StudentPage(props: Props) {
                 open={editingBoard}
                 onOpenChange={setEditingBoard}
                 title="Angaben der Schulpflege erfassen"
-                description="Begründung, Akten und Anhörung werden hier nicht erfasst. Sie bleiben bei der Schulpflege."
+                description="Begründung und Akten werden nicht erfasst. Sie bleiben bei der Schulpflege."
                 footer={
                     <>
                         <Button

@@ -154,7 +154,6 @@ export default function ParentAccesses({
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',
                 }}
-                size="low"
             />
             {errors.parent_access ? (
                 <Alert variant="destructive" announce>

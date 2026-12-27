@@ -131,7 +131,6 @@ export default function LetterShow({
         <AdminLayout>
             <Head title={letter.label} />
             <PictureHero
-                size="low"
                 eyebrow={round.name}
                 title={classic ? letter.label : 'Korrespondenzvorlagen'}
                 {...(classic

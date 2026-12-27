@@ -65,7 +65,6 @@ export function ImportWizard({
                             ? primaryImage
                             : seasonImage(todayIso())
                     }
-                    size="low"
                     tools={classic ? tools : undefined}
                 />
                 {classic ? null : tools}

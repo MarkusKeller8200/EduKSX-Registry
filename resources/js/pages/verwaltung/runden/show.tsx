@@ -279,7 +279,6 @@ export default function RoundShow({
         <AdminLayout>
             <Head title={round.name} />
             <PictureHero
-                size="low"
                 eyebrow="Sekundarschule"
                 title={round.name}
                 image={seasonImage(todayIso())}

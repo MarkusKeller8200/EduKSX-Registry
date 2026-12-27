@@ -74,7 +74,6 @@ export default function Letters({
         <AdminLayout>
             <Head title="Korrespondenzvorlagen" />
             <PictureHero
-                size="low"
                 eyebrow={round?.name}
                 title="Korrespondenzvorlagen"
                 image={lettersImage(todayIso())}

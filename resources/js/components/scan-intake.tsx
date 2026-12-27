@@ -283,17 +283,19 @@ function StackList({
         <>
             {classic ? (
                 <div className="max-w-xs">
-                <NativeSelect
-                    aria-label="Status"
-                    value={filter}
-                    onChange={(event) => onFilter(event.target.value as Filter)}
-                >
-                    {choices.map((choice) => (
-                        <option key={choice.id} value={choice.id}>
-                            {choice.label} ({choice.count})
-                        </option>
-                    ))}
-                </NativeSelect>
+                    <NativeSelect
+                        aria-label="Status"
+                        value={filter}
+                        onChange={(event) =>
+                            onFilter(event.target.value as Filter)
+                        }
+                    >
+                        {choices.map((choice) => (
+                            <option key={choice.id} value={choice.id}>
+                                {choice.label} ({choice.count})
+                            </option>
+                        ))}
+                    </NativeSelect>
                 </div>
             ) : (
                 <Filters choices={choices} value={filter} onChange={onFilter} />
@@ -357,7 +359,7 @@ function StackList({
                     />
                 ))}
             </ClassicTable>
-            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
+            <div className="sticky bottom-14 z-(--layer-raised) flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
                 <p>
                     {selected.length === 0
                         ? 'Kein Blatt zum Verarbeiten ausgewählt.'

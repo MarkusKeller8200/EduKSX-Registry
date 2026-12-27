@@ -31,6 +31,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Dokumenteneingang (#707):** «Papier zuordnen» und «Scan einlesen» sind neu zwei Register einer Seite unter «Zuteilung». Papier: Code eintippen,
+  mit dem Handscanner oder der Kamera von iPad und Smartphone lesen, bestätigen und gleich das nächste Blatt erfassen. Scan: Dateien
+  hineinziehen, alle erkannten Blätter in einem Schritt verarbeiten und danach nur die Ausnahmen klären, mit Vorschau der Seite. Eine
+  beschädigte Seite hält den Stapel nicht mehr auf. Beide Register zeigen dieselben Status: Erkannt, Nur Papier, Code unbekannt, Bereits
+  vorhanden, Ungültig. Die bisherigen Adressen leiten weiter. Keine Migration.
 - **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
   einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
   Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu

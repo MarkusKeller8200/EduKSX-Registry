@@ -107,6 +107,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U82 | Übertrittskalender der Klassenlehrperson (#676, ergänzt U28) | Der Terminplan führt Termine, Fristen, Ferien, die Gespräche der eigenen Klasse und freie Fenster zusammen: Monat und Jahr je Tag gezählt und ohne Namen, Woche mit Uhrzeiten, Liste nach Tagen. Liegt in den nächsten 14 Tagen ein Gespräch oder Fenster, öffnet die Woche. Gespräche haben eine Dauer (Vorgabe 30 Minuten, aus einem gebuchten Fenster dessen Länge). Überschneidungen sind Hinweise und sperren nichts. Ändern und Absagen aus dem Kalender benachrichtigen die Eltern nicht. Zweite Gespräche stehen neutral als Gespräch da (Entscheid Projektverantwortliche:r am 27.12.2026) | BESCHLOSSEN 2026-12-27 (zwei Entwürfe Projektverantwortliche:r); Vorgabe 30 Minuten und 14 Tage: Vorschlag, umgesetzt; Im Test |
 | U83 | «Zuteilung» der Klassenlehrperson (#678, ergänzt L2) | Eine Zeile je Kind, direkt bearbeitbar: Abteilung als zusammenhängende Schaltflächen, Stufen nach dem Sek-Modell, automatisches Speichern je Zeile. «Offen» gilt, solange die Abteilung fehlt. Ab dem ZE1 zeigt die Zeile den Entscheid gesperrt, nach erfasstem ZE2 dessen Abteilung («ZE2 erfasst», ergänzt zum Auftrag, bestätigt 2026-12-27), nie den Entscheid der Schulpflege; geändert wird er nur im Gesprächsformular. Die provisorische Zuteilung bleibt ohne Rechtswirkung (1104). Tasten A, B, C, Entf und Pfeile gelten nur in der Auswahl. «Klassisch»: je Abteilung eine Spalte mit Auswahlknopf, gleiche Funktionen | BESCHLOSSEN 2026-12-27 (Projektverantwortliche:r, Chat); Im Test |
 | U87 | Leitfaden der Klassenlehrperson als Nachschlagewerk (#685, ergänzt U54) | Alle Texte stehen einmal in `lib/guide-content.ts` (zwölf Kapitel, je Kapitel eine Darstellungsart); daraus entstehen `/uebertritt/leitfaden`, der Ausdruck, das Hilfefenster im Formular und `/info/lehrpersonen/details`. Suche nur im Browser. Termine aus `ScheduleView::teacher()`, dieselben wie im Terminplan. Hilfefenster (`GuideHelp`) bei Gespräch, ZE1 und ZE2 im Formular des Kindes und auf der Seite «Zuteilung», ohne die Seite zu verlassen. Haken der Gesprächsvorbereitung gelten allgemein, nicht je Kind. «Klassisch»: Kapitel untereinander, gleiche Funktionen. Auflagen 1880–1881 | BESCHLOSSEN 2026-12-27 (Entwurf Projektverantwortliche:r); Haken ohne Bezug zum Kind und Ort der Hilfesymbole: Vorschlag, umgesetzt; Im Test |
+| U93 | Dokumenteneingang (#707, ergänzt D3 und #231) | «Papier zuordnen» und «Scan einlesen» sind Register einer Seite `/verwaltung/zuteilung/dokumenteneingang`; ein geladener Stapel bleibt beim Wechsel erhalten. Fünf Status in beiden Registern: Erkannt, Nur Papier, Code unbekannt, Bereits vorhanden, Ungültig, dazu «Verarbeitet». Stapelbetrieb: zuerst alle erkannten Blätter verarbeiten, danach nur die Ausnahmen klären. Eine beschädigte Seite oder Datei hält den Stapel nicht auf. Gleicher Code auf mehreren Seiten: Die Person wählt die gültige. Kamera auf Knopfdruck. «Klassisch»: nummerierte Abschnitte und Tabelle, gleiche Funktionen. Auflagen 1940–1949 | BESCHLOSSEN 2026-12-27 (zwei Entwürfe Projektverantwortliche:r); Umgang mit leeren und doppelten Seiten: Vorschlag, umgesetzt; Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -555,6 +556,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-27: U80 Übersicht der Klassenlehrperson mit Checkliste (#673); Datenschutz-Auflagen 1820–1824.
 - 2026-12-27: U83 «Zuteilung» der Klassenlehrperson (#678); Datenschutz-Auflagen 1840, 1841, Ausnahme zu 601.
 - 2026-12-27: U87 Leitfaden der Klassenlehrperson als Nachschlagewerk (#685); Datenschutz-Auflagen 1880–1881.
+- 2026-12-27: U93 Dokumenteneingang (#707); Datenschutz-Auflagen 615 (geändert), 1940–1949.
 
 ## Datenschutz-Erweiterung
 
@@ -821,7 +823,7 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   (ZU PRÜFEN mit ui-designer, Lesbarkeit mit dem Scanner der Verwaltung). Der Test `PaperCodeTest` prüft, dass Code
   und QR (mit 3 mm Ruhezone) keine Felder und Unterschriftsfelder überdecken. Die leere Vorlage trägt keinen Code.
   Auch die PDFs für Deepsign tragen den Code (gleicher Stand, gleicher Code).
-- **Papier zuordnen** (`PaperCodeController`, `/verwaltung/zuteilung/papier`, Menü «Zuteilung», nur mit
+- **Papier zuordnen** (`PaperCodeController`, seit #707 Register «Papier zuordnen» im Dokumenteneingang, nur mit
   `transition_rounds.read` und `signature_requests.write`): Eingabe tolerant, Rate-Limit `paper-code` (20/min,
   200/Tag je Konto), unbekannt und Tippfehler mit derselben Meldung, älterer Stand mit eigenem Hinweis (Auflage 615).
   Der Code geht nur per POST; das Ergebnis steht als ID der Code-Zeile in der Sitzung, bestätigt wird der zuletzt
@@ -838,7 +840,7 @@ Datenschutz-Auflagen 614–618 und 643 (DATENSCHUTZ § 8).
   `kind` ist bei der Rückseite `special_needs`, sonst die Dokumentart des Codes (`formular`, `ze1`, `ze2`), dazu
   `via: code`. Auflagen 619–622.
 - **Scan einlesen** (#231, Paket P, **ENTSCHIEDEN** Markus 11.12.2026: «verschlüsselt speichern mit Löschfrist»;
-  Auflagen 770–779): Seite `/verwaltung/zuteilung/scan` (`PaperScanController`, Menü «Zuteilung», gleiche Rechte wie
+  Auflagen 770–779): seit #707 Register im Dokumenteneingang (`PaperScanController`, gleiche Rechte wie
   «Papier zuordnen»). Der Browser rendert den Stapel (pdf.js) und liest je Seite den QR-Code (jsQR), beides gebündelt,
   kein externer Dienst. An den Server gehen erst nur Seitennummer und Code; der Server gruppiert gleiche Codes
   (mehrseitige Dokumente), prüft sie wie «Papier zuordnen» (`App\Signature\PaperCodeState`) und hält das Ergebnis als

@@ -188,7 +188,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('escola-batch', fn (Request $request): Limit => Limit::perMinute(120)->by('escola-batch:'.self::limiterKey($request)));
 
         // Papier zuordnen (#199, Auflage 615): Dokumentcode prüfen, je Konto 20 je Minute und 200 je Tag. Bestätigen zählt
-        // für sich (#707, Auflage 1942), sonst wäre nach 100 Blättern Schluss
+        // für sich (#707, Auflage 615), sonst wäre nach 100 Blättern Schluss
         RateLimiter::for('paper-code', fn (Request $request): array => [
             Limit::perMinute(20)->by('paper-code:'.self::limiterKey($request)),
             Limit::perDay(200)->by('paper-code-day:'.self::limiterKey($request)),

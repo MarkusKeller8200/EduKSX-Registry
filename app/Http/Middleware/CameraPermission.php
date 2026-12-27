@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Kamera nur für die Seite, die sie braucht (Auflage 1941): eduksx/core sperrt sie für alle Antworten und setzt die
+ * Kamera nur für die Seite, die sie braucht (Auflage 1944): eduksx/core sperrt sie für alle Antworten und setzt die
  * Kopfzeile zuletzt. Die Ausnahme folgt darum erst nach allen Middleware (AppServiceProvider, Ereignis RequestHandled).
  */
 final class CameraPermission

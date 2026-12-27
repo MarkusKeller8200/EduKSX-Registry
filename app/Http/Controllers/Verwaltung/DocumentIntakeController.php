@@ -10,7 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Zuteilung › Dokumenteneingang (#707, U93, Auflagen 1940–1945): «Papier zuordnen» (PaperCodeController) und «Scan
+ * Zuteilung › Dokumenteneingang (#707, U93, Auflagen 1940–1949): «Papier zuordnen» (PaperCodeController) und «Scan
  * einlesen» (PaperScanController) als Register derselben Seite, damit ein geladener Stapel beim Wechsel erhalten bleibt.
  */
 class DocumentIntakeController extends Controller

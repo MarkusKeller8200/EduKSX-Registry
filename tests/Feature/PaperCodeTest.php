@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\PlacementDecision;
+use App\Models\SignatureRequest;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Signature\PaperConfirmation;
@@ -353,6 +354,82 @@ final class PaperCodeTest extends TestCase
             $this->post(self::URL, ['code' => DocumentCode::generate()])->assertSessionHasErrors('code');
         }
         $this->post(self::URL, ['code' => DocumentCode::generate()])->assertStatus(429);
+    }
+
+    /** Auflage 1940: Ein zweites Fenster hat inzwischen ein anderes Blatt geprüft; bestätigt wird nur das angezeigte. */
+    public function test_bestaetigen_nur_fuer_das_angezeigte_blatt(): void
+    {
+        $student = $this->prepared();
+        $pdf = app(FormPdf::class);
+        $pdf->formBytes($student);
+        $pdf->specialNeedsBytes($student);
+
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => DocumentCodeModel::query()->where('document', 'formular')->sole()->code])->assertSessionHasNoErrors();
+        $shown = session('zuteilung_papier_bestaetigen.check');
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.check', $shown));
+        $this->post(self::URL, ['code' => DocumentCodeModel::query()->where('document', 'rueckseite')->sole()->code])->assertSessionHasNoErrors();
+        foreach ([$shown, '', null] as $check) {
+            $this->post(self::URL.'/bestaetigen', ['confirm' => true, 'check' => $check])->assertSessionHasErrors(['code' => PaperCodeController::CHECK_FIRST]);
+        }
+        $form = TransitionForm::query()->where('transition_student_id', $student->id)->firstOrFail();
+        $this->assertNull($form->form_paper_confirmed_at);
+        $this->assertNull($form->paper_signature_confirmed_at);
+    }
+
+    /** Auflage 1941: Eine nach der Anzeige begonnene digitale Unterschrift wird nur mit Hinweis zurückgezogen. */
+    public function test_laufende_unterschrift_nur_bewusst_zurueckziehen(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->specialNeedsBytes($student);
+        $this->signIn('editor');
+        $this->post(self::URL, ['code' => DocumentCodeModel::query()->sole()->code])->assertSessionHasNoErrors();
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.signature_running', false));
+
+        $running = new SignatureRequest;
+        $running->forceFill([
+            'transition_student_id' => $student->id, 'document_kind' => SignatureRequest::KIND_SPECIAL_NEEDS,
+            'status' => 'prepared', 'initiated_by_type' => 'user', 'provider' => 'fake',
+        ])->save();
+        $this->confirm()->assertSessionHasErrors(['code' => PaperCodeController::SIGNATURE_STARTED]);
+        $this->assertSame('prepared', $running->refresh()->status);
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.signature_running', true));
+        $this->confirm(withdraw: true)->assertSessionHasNoErrors();
+        $this->assertSame('withdrawn', $running->refresh()->status);
+    }
+
+    /** Auflage 1944: Die Kamera ist gesperrt ausser auf der eigens dafür geladenen Seite. */
+    public function test_kamera_nur_mit_eigener_adresse(): void
+    {
+        $this->signIn('editor');
+        $this->assertStringContainsString('camera=()', (string) $this->get(self::PAGE)->headers->get('Permissions-Policy'));
+        $open = (string) $this->get(self::PAGE.'&kamera=1')->assertOk()->headers->get('Permissions-Policy');
+        $this->assertStringContainsString('camera=(self)', $open);
+        $this->assertStringContainsString('microphone=()', $open);
+        $this->assertStringContainsString('camera=()', (string) $this->get('/verwaltung/zuteilung?kamera=1')->headers->get('Permissions-Policy'));
+        $this->signIn('reader');
+        $this->assertStringContainsString('camera=()', (string) $this->get(self::PAGE.'&kamera=1')->assertForbidden()->headers->get('Permissions-Policy'));
+    }
+
+    public function test_fruehere_adressen_leiten_weiter(): void
+    {
+        $this->signIn('editor');
+        foreach (['papier', 'scan'] as $tab) {
+            $this->get('/verwaltung/zuteilung/'.$tab.'?code=ABCD')->assertStatus(301)->assertRedirect('/verwaltung/zuteilung/dokumenteneingang?reiter='.$tab);
+        }
+        $this->signIn('reader');
+        $this->get('/verwaltung/zuteilung/papier')->assertForbidden();
+    }
+
+    /** Auflage 615: Bestätigen zählt für sich, sonst wäre der Stapel nach der Hälfte der Blätter gesperrt. */
+    public function test_bestaetigen_hat_eine_eigene_grenze(): void
+    {
+        $this->signIn('editor');
+        for ($i = 0; $i < 30; $i++) {
+            $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertSessionHasErrors('code');
+        }
+        $this->post(self::URL.'/bestaetigen', ['confirm' => true])->assertStatus(429);
+        $this->post(self::URL, ['code' => 'ABCD'])->assertSessionHasErrors('code');
     }
 
     public function test_nicht_eintretend_loescht_die_codes(): void

@@ -185,6 +185,41 @@ final class PaperScanTest extends TestCase
         $this->assertSame(2, PaperScan::query()->sole()->pages);
     }
 
+    /** Auflagen 1943, 1949: Antwort nur mit dem eigenen Eintrag, ohne Zwischenspeicher; ein mitgeschicktes Bild wird bei «Nur Papier» verworfen. */
+    public function test_ablegen_antwortet_nur_mit_dem_eigenen_eintrag(): void
+    {
+        $student = $this->prepared();
+        $pdf = app(FormPdf::class);
+        $pdf->formBytes($student);
+        $pdf->specialNeedsBytes($student);
+        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        $this->signIn('admin');
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('formular')], ['page' => 2, 'code' => $this->code('rueckseite')]]])->assertSessionHasNoErrors();
+
+        $response = $this->store(0, $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertOk()
+            ->assertJsonPath('index', 0)->assertJsonPath('document', 'formular')->assertJsonPath('state', 'processed')->assertJsonMissingPath('entries');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString($this->code('formular'), (string) $response->getContent());
+        $this->assertStringNotContainsString('rueckseite', (string) $response->getContent());
+        $this->assertSame(0, PaperScan::query()->count());
+        $this->assertNotNull(PaperConfirmation::confirmedOn($student->refresh()->load('form'), 'formular'));
+    }
+
+    public function test_stapel_leeren_entfernt_das_ergebnis_aus_der_sitzung(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->specialNeedsBytes($student);
+        $this->signIn('editor');
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $this->code('rueckseite')]]])->assertSessionHasNoErrors();
+        $old = $this->batch(0);
+        $this->delete(self::URL)->assertRedirect(self::PAGE);
+        $this->assertNull(session('zuteilung_scan'));
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('stack.entries', [])->where('stack.batch', null));
+        $this->store(0, $old + ['confirm' => true, 'pages' => [self::upload(1)]])->assertJsonValidationErrors(['scan' => PaperScanController::OTHER_BATCH]);
+        $this->signIn('reader');
+        $this->delete(self::URL)->assertForbidden();
+    }
+
     public function test_eintrag_aus_einem_anderen_stapel_wird_abgelehnt(): void
     {
         $student = $this->prepared();

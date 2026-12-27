@@ -11,7 +11,7 @@ const MAX_SIDE = 1280;
 /** so viele Bilder ohne Code, dann zählt dasselbe Blatt wieder als neu */
 const FORGET_AFTER = 5;
 
-/** Der Browser gibt die Kamera nur frei, wenn die Seite mit diesem Zusatz geladen wurde (Auflage 1941). */
+/** Der Browser gibt die Kamera nur frei, wenn die Seite mit diesem Zusatz geladen wurde (Auflage 1944). */
 const allowed = (): boolean =>
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).has('kamera');
@@ -64,7 +64,7 @@ export function useCamera(): { open: boolean; close: () => void } {
 
 /**
  * Dokumentcode mit der Kamera lesen (#707). Die Bilder werden nur hier im Browser ausgewertet, nie gespeichert oder gesendet
- * (Auflage 1941). Im Hintergrund und beim Verlassen ist die Kamera aus.
+ * (Auflage 1944). Im Hintergrund und beim Verlassen ist die Kamera aus.
  */
 export function PaperCamera({
     onCode,

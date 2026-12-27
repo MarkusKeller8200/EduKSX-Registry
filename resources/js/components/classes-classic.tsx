@@ -96,7 +96,7 @@ export function ClassesTable({
                 { label: 'Schulhaus', width: 'w-40' },
                 { label: 'Abgeschlossen', width: 'w-36' },
                 { label: 'Frist', width: 'w-28' },
-                { label: 'Klassenlehrperson und Zugang' },
+                { label: 'Klassenlehrperson' },
                 { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
             ]}
         >

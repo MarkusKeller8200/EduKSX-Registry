@@ -36,6 +36,13 @@ export const FILE_LABELS: Record<FileKind, string> = {
     escola: 'Escola-Importdatei',
 };
 
+/** Knöpfe im Stil «Klassisch» */
+const FILE_BUTTONS: Record<FileKind, string> = {
+    list: 'Liste (CSV)',
+    cmi: 'CMI-Datei',
+    escola: 'Escola-Datei',
+};
+
 const FILE_PATHS: Record<FileKind, string> = {
     list: 'einteilung.csv',
     cmi: 'cmi-import.csv',
@@ -115,17 +122,11 @@ function DownloadButton({
     className?: string;
 }) {
     const icon = <Download className="size-4" aria-hidden />;
-    // gleich beschriftete Knöpfe untereinander brauchen den Namen der Datei
-    const name =
-        label === 'Herunterladen'
-            ? `Herunterladen: ${FILE_LABELS[kind]}`
-            : undefined;
     if (!ready) {
         return (
             <Button
                 variant="outline"
                 disabled
-                aria-label={name}
                 aria-describedby={describedBy}
                 className={className}
             >
@@ -154,7 +155,6 @@ function DownloadButton({
         <a
             href={href}
             download
-            aria-label={name}
             aria-describedby={describedBy}
             onClick={(event) => void start(event)}
             className={buttonClasses({ variant: 'outline', className })}
@@ -360,7 +360,7 @@ export function TransferFiles({
                                     <DownloadButton
                                         round={round}
                                         kind={kind}
-                                        label="Herunterladen"
+                                        label={FILE_BUTTONS[kind]}
                                         ready={ready}
                                         describedBy={`${id}-${kind} ${id}-schutz`}
                                         className="col-start-2"

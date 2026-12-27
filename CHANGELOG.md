@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Stil «Klassisch» in der Ursprungsfassung (#653):** Wer den Stil «Klassisch» gewählt hat, sieht alle Seiten unter «Übertritt» wieder mit
+  schlichtem Kopfband, nummerierten Abschnitten untereinander und Tabellen, ohne Bilder, Karten und Reiter. Die neuen Funktionen gibt es in
+  beiden Fassungen: Suche, Filter, Prüfen, Vergleich der Dateien, Abschlusskontrolle, Zugänge verwalten. Knöpfe nebeneinander sind gleich
+  gross; was gerade nicht geht, bleibt mit Grund sichtbar. Ein eigenes Bild der Schulgemeinde lässt sich nur in «Campus» und «Bühne» wählen,
+  weil «Klassisch» keine Bilder zeigt. «Meldungen der Eltern» folgt separat. «Campus» und «Bühne» bleiben gleich. Keine Migration.
 - **Titelkacheln gleich hoch (#656):** Der Seitenkopf mit Bild ist auf jeder Seite gleich hoch und der Titel steht immer an derselben Stelle. Beim
   Seitenwechsel springt nichts mehr. Kennzeichen und «Stammdaten bearbeiten» stehen auf einer Zeile; auf Tablets steht das Bild wie auf dem
   Handy über dem Text. Keine Migration.

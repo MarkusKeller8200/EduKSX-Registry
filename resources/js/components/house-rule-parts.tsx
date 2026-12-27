@@ -79,8 +79,8 @@ export function CapacityNote({
 
 export const deviatingText = (count: number): string =>
     count === 1
-        ? '1 Elternwunsch weicht ab'
-        : `${count} Elternwünsche weichen ab`;
+        ? '1 Elternwunsch weicht vom Vorschlag ab'
+        : `${count} Elternwünsche weichen vom Vorschlag ab`;
 
 /** Standort mit Prognose, Klassen und Plätzen */
 export function HouseCard({
@@ -220,7 +220,7 @@ export function RuleSelect({
     const value = rules[school.id] ?? '';
 
     return (
-        <span className="relative block min-w-56">
+        <span className="relative block min-w-40 sm:min-w-56">
             <span className="pointer-events-none absolute inset-y-0 left-3 z-(--layer-raised) flex items-center">
                 <HouseDot color={houses.find((h) => h.id === value)?.color} />
             </span>

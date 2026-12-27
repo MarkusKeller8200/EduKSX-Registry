@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SendingSchool;
 use App\Models\TransitionRound;
 use App\Transition\ExitOutcome;
@@ -102,7 +103,8 @@ final class SchoolHouseRulesTest extends TestCase
         // nichts automatisch gespeichert (Auflage 709)
         $this->assertSame(1, SecondaryClassAssignment::query()->count());
 
-        // Regel auf archiviertes Schulhaus schlägt nichts vor
+        // Regel auf archiviertes Schulhaus schlägt nichts vor, solange zwei andere aktiv sind (#709)
+        SecondarySchoolHouse::factory()->create();
         $this->houseB->forceFill(['archived_at' => now()])->save();
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students', fn ($rows): bool => collect($rows)->keyBy('id')[$this->kids['Ben']->id]['suggested_house_id'] === null));
@@ -115,12 +117,13 @@ final class SchoolHouseRulesTest extends TestCase
         $this->signIn('admin');
         $this->post($this->assignmentUrl(), ['versions' => [$anna->id => null], 'house_id' => $this->houseA->id, 'class_id' => null])->assertSessionHasNoErrors();
         // nicht eintretend und Eintritt an eine andere Schule zählen nicht
-        $this->kids['Ben']->forceFill(['not_entering_at' => now(), 'not_entering_reason' => 'moved'])->save();
-        $this->kids['Cleo']->forceFill(['exit_outcome' => ExitOutcome::leavingValues()[0]])->save();
+        $this->kids['Ben']->forceFill(['not_entering_at' => now()])->save();
+        $this->kids['Cleo']->forceFill(['exit_outcome' => ExitOutcome::leavingValues()[0], 'exit_outcome_at' => now()])->save();
         // Wunsch nur offen und nur ohne Einteilung; doppelt erfasst zählt einmal
         foreach ([['Dario', 'open'], ['Dario', 'open'], ['Elin', 'considered'], ['Anna', 'open']] as [$name, $outcome]) {
-            PlacementWish::factory()->create(['transition_student_id' => $this->kids[$name]->id, 'content' => null])
-                ->forceFill(['secondary_school_house_id' => $this->houseA->id, 'outcome' => $outcome])->save();
+            PlacementWish::factory()->create([
+                'transition_student_id' => $this->kids[$name]->id, 'content' => null, 'secondary_school_house_id' => $this->houseA->id, 'outcome' => $outcome,
+            ]);
         }
 
         $response = $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -191,7 +194,7 @@ final class SchoolHouseRulesTest extends TestCase
         $this->put($url, ['sizes' => []])->assertSessionHasNoErrors();
         $this->assertNull($this->round->fresh()?->planned_class_sizes);
 
-        $this->round->forceFill(['status' => RoundStatus::Closed])->save();
+        $this->round->refresh()->forceFill(['status' => RoundStatus::Closed])->save();
         $this->put($url, ['sizes' => ['A' => 20]])->assertSessionHasErrors('sizes');
     }
 

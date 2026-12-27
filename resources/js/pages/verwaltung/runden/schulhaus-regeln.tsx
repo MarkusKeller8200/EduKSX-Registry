@@ -41,6 +41,7 @@ import { PageSection, SectionNote } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { SaveButton } from '@/components/save-button';
 import { TextLink } from '@/components/text-link';
+import { useFooterHeight } from '@/hooks/use-footer-height';
 import AdminLayout from '@/layouts/admin-layout';
 import { forecast, takeOver, totalOf } from '@/lib/house-forecast';
 import type {
@@ -79,6 +80,7 @@ export default function SchoolHouseRules({
     previous,
 }: Props) {
     const { features, auth } = usePage<SharedProps>().props;
+    const footerHeight = useFooterHeight();
     const classic = useStil() === 'klassisch';
     const closed = round.status === 'closed';
     const form = useForm<{ rules: Rules }>({
@@ -166,8 +168,8 @@ export default function SchoolHouseRules({
     const wishNote =
         deviating > 0 ? (
             <Alert variant="warning">
-                {deviatingText(deviating)} vom Vorschlag. Die Regel ändert daran
-                nichts; entschieden wird je Kind.{' '}
+                {deviatingText(deviating)}. Die Regel ändert daran nichts;
+                entschieden wird je Kind.{' '}
                 {auth?.can['placement_wishes.write'] === true ? (
                     <Link
                         href="/verwaltung/zuteilung/wuensche"
@@ -445,7 +447,10 @@ export default function SchoolHouseRules({
                                     <TableHead scope="col">
                                         Primarschulhaus
                                     </TableHead>
-                                    <TableHead scope="col">
+                                    <TableHead
+                                        scope="col"
+                                        className="max-md:hidden"
+                                    >
                                         Schulgemeinde
                                     </TableHead>
                                     <TableHead scope="col" numeric>
@@ -468,13 +473,18 @@ export default function SchoolHouseRules({
                                             <TableHead scope="row">
                                                 <span className="flex items-center gap-3">
                                                     <School
-                                                        className="size-6 shrink-0 text-primary-mark"
+                                                        className="size-6 shrink-0 text-primary-mark max-md:hidden"
                                                         aria-hidden
                                                     />
-                                                    {s.name}
+                                                    <span>
+                                                        {s.name}
+                                                        <span className="block text-sm font-normal text-muted-foreground md:hidden">
+                                                            {s.municipality}
+                                                        </span>
+                                                    </span>
                                                 </span>
                                             </TableHead>
-                                            <TableCell>
+                                            <TableCell className="max-md:hidden">
                                                 {s.municipality}
                                             </TableCell>
                                             <TableCell numeric>
@@ -483,7 +493,7 @@ export default function SchoolHouseRules({
                                             <TableCell>
                                                 <span className="flex items-center gap-4">
                                                     <ArrowRight
-                                                        className="size-5 shrink-0 text-muted-foreground"
+                                                        className="size-5 shrink-0 text-muted-foreground max-md:hidden"
                                                         aria-hidden
                                                     />
                                                     <span className="flex-1">
@@ -542,7 +552,10 @@ export default function SchoolHouseRules({
                         />
                     </IconCard>
 
-                    <div className="sticky bottom-0 z-(--layer-raised) flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
+                    <div
+                        style={{ bottom: footerHeight }}
+                        className="sticky z-(--layer-raised) flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card"
+                    >
                         <p
                             className="flex items-center gap-3 font-semibold"
                             role="status"

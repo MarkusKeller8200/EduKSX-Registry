@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Schulhausregeln mit Prognose und Plätzen (#709):** Der Menüpunkt heisst neu «Schulhausregeln» und erscheint ab zwei aktiven Schulhäusern der
+  Sekundarschule. Die Seite zeigt je Standort, wie viele Kinder voraussichtlich kommen, ob die geplanten Klassen reichen und wie sich die
+  Primarschulhäuser verteilen; jede Änderung wirkt sofort, gespeichert wird erst mit «Regeln speichern». Regeln der letzten Einschulung lassen sich
+  übernehmen und prüfen. Offene Schulhauswünsche der Eltern, die vom Vorschlag abweichen, stehen als Anzahl da. Jedes Schulhaus hat eine
+  wählbare Farbe, die in der ganzen Verwaltung neben seinem Namen steht. Mit nur einem Schulhaus schlägt «Kinder einteilen» dieses immer vor.
+  Regeln bleiben Vorschläge, bestehende Einteilungen ändern sich nie. **Vor dem Update:** zwei Migrationen.
 - **Übertrittskalender für Klassenlehrpersonen (#676):** Der Terminplan zeigt neben Terminen, Fristen und Ferien auch die Gespräche der
   eigenen Klasse und, mit Elternzugang, die freien Gesprächsfenster, als Monat, Woche mit Uhrzeiten, Liste oder Jahr. Stehen Gespräche
   bevor, öffnet die Woche. Ein Klick auf ein Gespräch zeigt Kind, Erziehungsberechtigte, Zeit, Dauer, Ort und Bestätigung; dort lässt es

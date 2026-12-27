@@ -3,9 +3,9 @@ import { totalOf } from '@/lib/house-forecast';
 import { NO_HOUSE_MARK, houseMark } from '@/lib/house-colors';
 import { kinder } from '@/lib/kinder';
 
-/** Höhe eines Kindes, Mindesthöhe eines Feldes (Platz für zwei Textzeilen) und Abstand dazwischen, in Pixel */
+/** Höhe eines Kindes, Mindesthöhe eines Feldes (Platz für drei Textzeilen) und Abstand dazwischen, in Pixel */
 const PER_CHILD = 2.5;
-const MIN_HEIGHT = 48;
+const MIN_HEIGHT = 60;
 const GAP = 12;
 
 type Node = {
@@ -163,8 +163,8 @@ function Column({ nodes, side }: { nodes: Node[]; side: 'left' | 'right' }) {
                     key={node.id}
                     className={
                         side === 'left'
-                            ? 'absolute inset-x-0 flex flex-col justify-center border-r-8 pr-3 text-right text-sm'
-                            : 'absolute inset-x-0 flex flex-col justify-center border-l-8 pl-3 text-sm'
+                            ? 'absolute inset-x-0 flex flex-col justify-center border-r-8 pr-2 text-right text-xs sm:pr-3 sm:text-sm'
+                            : 'absolute inset-x-0 flex flex-col justify-center border-l-8 pl-2 text-xs sm:pl-3 sm:text-sm'
                     }
                     style={{
                         top: node.top,
@@ -172,7 +172,9 @@ function Column({ nodes, side }: { nodes: Node[]; side: 'left' | 'right' }) {
                         borderColor: node.mark,
                     }}
                 >
-                    <span className="truncate font-semibold">{node.name}</span>
+                    <span className="line-clamp-2 font-semibold wrap-anywhere hyphens-auto">
+                        {node.name}
+                    </span>
                     <span className="text-muted-foreground tabular-nums">
                         {kinder(node.children)}
                     </span>

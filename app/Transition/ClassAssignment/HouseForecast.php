@@ -37,12 +37,14 @@ final class HouseForecast
         $houseOf = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
             ->pluck('secondary_school_house_id', 'transition_student_id');
         $schoolOf = [];
+        /** @var array<string, array{open: int, assigned: array<string, int>, wishes: array<string, int>}> $result */
         $result = [];
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->placeable()->toBase()
             ->get(['transition_students.id', 'transition_students.transition_class_id']);
         foreach ($students as $student) {
             $school = (string) ($schoolOfClass[(string) $student->transition_class_id] ?? self::NO_SCHOOL);
             $result[$school] ??= ['open' => 0, 'assigned' => [], 'wishes' => []];
+            /** @var string|null $house */
             $house = $houseOf[$student->id] ?? null;
             if ($house === null) {
                 $result[$school]['open']++;
@@ -58,7 +60,7 @@ final class HouseForecast
             ->get(['transition_student_id', 'secondary_school_house_id']);
         foreach ($wishes as $wish) {
             $school = $schoolOf[$wish->transition_student_id] ?? null;
-            if ($school !== null) {
+            if ($school !== null && isset($result[$school])) {
                 $house = (string) $wish->secondary_school_house_id;
                 $result[$school]['wishes'][$house] = ($result[$school]['wishes'][$house] ?? 0) + 1;
             }

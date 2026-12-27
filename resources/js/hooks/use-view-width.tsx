@@ -11,7 +11,8 @@ import type { ViewWidth } from '@eduksx/ui';
 /** Bisheriger Schlüssel der Registry (Werte `mobile`/`narrow`/`full`): einmalig übernehmen, danach löschen (#72). */
 const LEGACY_KEY = 'registry:ansicht';
 const LEGACY_VALUES: Record<string, ViewWidth> = {
-    mobile: 'mobile',
+    // «Mobil» gibt es seit @eduksx/ui 0.17.0 nicht mehr (#550)
+    mobile: 'optimized',
     narrow: 'optimized',
     optimized: 'optimized',
     wide: 'wide',
@@ -45,7 +46,7 @@ export function migrateLegacyViewWidth(): void {
  *   bei «Voll» gilt «Breit», damit Fliesstext lesbar bleibt.
  * - `arbeit` (Seiten mit Eingaben, Tabellen, Listen, auch Formulare und Detailseiten): alle Stufen inklusive «Voll».
  *   Vorgabe für jede Seite ohne Eintrag.
- * - `schmal` (Anmeldung, Einstieg und Code von KLP und Eltern): höchstens «Darstellungsoptimiert»; nur «Mobil» macht sie schmaler.
+ * - `schmal` (Anmeldung, Einstieg und Code von KLP und Eltern): höchstens «Darstellungsoptimiert».
  * Einträge = Inertia-Komponente bzw. Präfix mit «/» am Ende. Die Höchststufe gehört später in `@eduksx/ui`
  * (EduKSX-UI#215).
  */

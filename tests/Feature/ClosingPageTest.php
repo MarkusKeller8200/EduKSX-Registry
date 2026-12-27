@@ -86,6 +86,7 @@ final class ClosingPageTest extends TestCase
             'placement' => ['state' => 'open', 'open' => 1],
             'house' => ['state' => 'open', 'open' => 0],
             'class' => ['state' => 'open', 'open' => 0],
+            'proceedings' => ['state' => 'done', 'open' => 0],
             'parent_reports' => ['state' => 'done', 'open' => 0],
             'transfer' => ['state' => 'open', 'open' => 0],
         ], $this->checklist());
@@ -107,6 +108,17 @@ final class ClosingPageTest extends TestCase
         (new ParentReportItem)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id,
             'target' => 'student', 'field' => 'street_address', 'new_value' => 'Musterweg 1', 'status' => ParentReportItem::OPEN])->save();
         $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['parent_reports']);
+    }
+
+    public function test_haengiges_verfahren_und_rekursfrist_stehen_in_der_abschlusskontrolle(): void
+    {
+        $this->place();
+        $board = PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted',
+            'division' => 'B', 'referred_on' => now()->subDays(10), 'decided_on' => now()->subDays(5), 'notified_on' => now()->subDays(2)]);
+        $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['proceedings']);
+
+        $board->forceFill(['referred_on' => now()->subDays(100), 'decided_on' => now()->subDays(95), 'notified_on' => now()->subDays(90)])->save();
+        $this->assertSame(['state' => 'done', 'open' => 0], $this->checklist()['proceedings']);
     }
 
     public function test_ausgeschaltete_bereiche_entfallen(): void

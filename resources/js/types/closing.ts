@@ -34,7 +34,13 @@ export type Transfer = {
 export type FileField = { name: string; sensitive: boolean; empty: boolean };
 
 export type ChecklistPoint = {
-    key: 'placement' | 'house' | 'class' | 'parent_reports' | 'transfer';
+    key:
+        | 'placement'
+        | 'house'
+        | 'class'
+        | 'proceedings'
+        | 'parent_reports'
+        | 'transfer';
     /** none: Bereich ausgeschaltet; hidden: kein Recht auf die Angabe */
     state: 'done' | 'open' | 'none' | 'hidden';
     open: number;

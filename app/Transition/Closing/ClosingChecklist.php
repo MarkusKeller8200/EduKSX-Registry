@@ -5,12 +5,14 @@ namespace App\Transition\Closing;
 use App\Access\AccountRights;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Retention\Holds;
 use App\Support\Features;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
+use Carbon\CarbonImmutable;
 
 /**
- * Abschlusskontrolle vor «Einschulung abschliessen» (#645): fünf Punkte mit Stand und Anzahl offener Kinder bzw. Meldungen,
+ * Abschlusskontrolle vor «Einschulung abschliessen» (#645): sechs Punkte mit Stand und Anzahl offener Kinder bzw. Meldungen,
  * ohne Namen. Offene Punkte warnen nur; was den Abschluss sperrt, prüft TransitionRoundController::close.
  *
  * Stand: done, open, none (Bereich ist ausgeschaltet), hidden (kein Recht auf die Angabe).
@@ -31,9 +33,26 @@ final class ClosingChecklist
             self::point('placement', $any && $counts['without_placement'] === 0, $counts['without_placement']),
             $assigned ? self::point('house', $any && $counts['without_house'] === 0, $counts['without_house']) : self::none('house'),
             $assigned ? self::point('class', $round->placement_completed_at !== null && $counts['without_class'] === 0, $counts['without_class']) : self::none('class'),
+            self::proceedings($round, $user),
             self::parentReports($round, $user),
             self::point('transfer', $transfer === 'confirmed', 0),
         ];
+    }
+
+    /**
+     * Hängige Verfahren und laufende Rekursfristen, nur als Anzahl. Nach dem Abschluss lässt sich ein Entscheid erst nach dem
+     * Wiederöffnen erfassen.
+     *
+     * @return array{key: string, state: 'done'|'open'|'none'|'hidden', open: int}
+     */
+    private static function proceedings(TransitionRound $round, ?User $user): array
+    {
+        if (! AccountRights::has($user, 'placement_decisions.read_sensitive')) {
+            return ['key' => 'proceedings', 'state' => 'hidden', 'open' => 0];
+        }
+        $open = count(Holds::appealHeld($round, CarbonImmutable::now()));
+
+        return self::point('proceedings', $open === 0, $open);
     }
 
     /** @return array{key: string, state: 'done'|'open'|'none'|'hidden', open: int} */

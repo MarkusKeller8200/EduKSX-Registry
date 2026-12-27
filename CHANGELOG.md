@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Klassen und LP-Zugänge neu gestaltet (#633, #634):** Die Klassen stehen je Schulhaus auf Karten, mit Suche, Filter, Fortschritt
+  («18 von 24 abgeschlossen – 75 %»), Frist und Stand des Zugangslinks. Fehlt eine Klassenlehrperson, lässt sie sich dort zuweisen. «Zugang
+  verwalten» öffnet am rechten Rand: Link senden oder erneuern, Adresse ändern, Verlauf des Versands, jeweils mit den Folgen. Die Klassenseite
+  zeigt den Stand je Kind in vier Farben und wechselt direkt zur nächsten Klasse; eine leere Klasse führt zum Import. Neu weist die Schulverwaltung
+  bereits erfasste Kinder ohne Klasse zu. Keine Migration.
 - **Klassenlisten importieren als Assistent (#626):** «Kinder importieren» heisst jetzt «Klassenlisten importieren» und führt in vier Schritten
   durch den Import: Datei wählen, Spalten zuordnen, Daten prüfen, Importieren. Gemerkte Zuordnungen der Schulgemeinde sind gekennzeichnet.
   Importiert wird erst, wenn alle Zeilen geklärt und die Angaben bestätigt sind. Die Primarschulgemeinde sieht denselben Ablauf und ihre

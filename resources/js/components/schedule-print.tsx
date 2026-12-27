@@ -42,6 +42,7 @@ const CELL = 'border-b border-border py-0.5 pr-3 text-left align-top';
 export default function SchedulePrint({
     notes = false,
     menu = false,
+    fill = false,
     ...sheet
 }: {
     head: ScheduleSheetHead;
@@ -50,6 +51,8 @@ export default function SchedulePrint({
     notes?: boolean;
     /** ein Knopf «Drucken» mit Menü statt zweier Knöpfe (#619) */
     menu?: boolean;
+    /** Knopf füllt seine Zelle, für `ButtonRow` */
+    fill?: boolean;
 }) {
     const classic = useStil() === 'klassisch';
     const [internal, setInternal] = useState(false);
@@ -71,7 +74,7 @@ export default function SchedulePrint({
                 <DropdownMenu
                     label="Terminliste drucken"
                     triggerClassName={
-                        classic
+                        classic || fill
                             ? buttonClasses({
                                   variant: 'outline',
                                   className: 'size-full',
@@ -99,7 +102,11 @@ export default function SchedulePrint({
                 />
             ) : (
                 <div className="flex flex-wrap gap-2 print:hidden">
-                    <Button variant="outline" onClick={() => print(false)}>
+                    <Button
+                        variant="outline"
+                        className={fill ? 'size-full' : undefined}
+                        onClick={() => print(false)}
+                    >
                         Terminliste drucken
                     </Button>
                     {notes ? (

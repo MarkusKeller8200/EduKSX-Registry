@@ -23,9 +23,6 @@ const RANGE_LABELS: Record<string, string> = {
 const startOf = (key: string): string =>
     Object.keys(RANGES).find((k) => k === key || RANGES[k] === key) ?? key;
 
-/** Feld «bis» zu einem Zeitraum, der mit `key` beginnt. */
-export const endOf = (key: string): string | undefined => RANGES[key];
-
 export const rangeLabel = (key: string): string | undefined =>
     RANGE_LABELS[startOf(key)];
 

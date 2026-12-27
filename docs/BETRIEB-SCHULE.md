@@ -291,8 +291,9 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03., und Ferien der Schule). Die Vorgaben
    stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
    dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter
-   «Terminplan». Dort druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise; unter «Vorbereitung und Planung ›
-   Terminplan» steht dafür das Menü «Drucken». Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
+   «Terminplan». Dort druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise; mit Schreibrecht steht dafür unter
+   «Überblick › Terminplan» und «Vorbereitung und Planung › Terminplan» das Menü «Drucken». Liegt ein Termin in den Ferien oder
+   am Wochenende, steht er dort zur Prüfung: Termin anpassen oder die Überschneidung bestätigen. Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
    (intern)») nur Konten, die Einschulungen bearbeiten dürfen.
 6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
    die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die

@@ -33,7 +33,7 @@ import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { DateTile } from '@/components/date-tile';
 import { DeadlineBadge } from '@/components/deadline-badge';
-import MonthCalendar from '@/components/month-calendar';
+import { MonthGrid, MonthNav } from '@/components/month-calendar';
 import type { Holiday } from '@/components/month-calendar';
 import SchedulePrint from '@/components/schedule-print';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
@@ -44,10 +44,11 @@ import {
     isDeadline,
     isPast,
     monthsOf,
-    endOf,
 } from '@/lib/schedule-dates';
 import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
+import { scheduleItems, startMonth } from '@/lib/schedule-items';
+import type { ScheduleCheck, ScheduleStep } from '@/lib/schedule-items';
 
 type View = 'timeline' | 'table' | 'calendar';
 
@@ -63,7 +64,8 @@ const monthShort = (month: string): string =>
  */
 export function ScheduleBoard({
     entries,
-    warnings,
+    checks,
+    steps,
     holidays,
     sheet,
     notes,
@@ -72,8 +74,9 @@ export function ScheduleBoard({
     onEditAll,
 }: {
     entries: ScheduleEntry[];
-    /** Ferien oder Wochenende, je Terminfeld */
-    warnings: Record<string, string>;
+    /** Ferien oder Wochenende (#666) */
+    checks: ScheduleCheck[];
+    steps: Record<string, ScheduleStep>;
     holidays: Holiday[];
     sheet: ScheduleSheetHead;
     /** interne Hinweise (#573): nur, wenn der Server sie liefert */
@@ -89,6 +92,9 @@ export function ScheduleBoard({
     const [chosenView, setView] = useState<View>('timeline');
     const view = classic && chosenView === 'timeline' ? 'table' : chosenView;
     const [search, setSearch] = useState('');
+    const [calendarMonth, setCalendarMonth] = useState(() =>
+        startMonth(entries, today),
+    );
     const months = monthsOf(entries);
     const filled = months.filter((m) =>
         entries.some((e) => e.date.startsWith(m)),
@@ -110,16 +116,8 @@ export function ScheduleBoard({
                       .toLowerCase()
                       .includes(needle),
               );
-    // ein Zeitraum steht in einer Zeile: auch die Warnung zum «bis» zeigen
-    const warningOf = (entry: ScheduleEntry) => {
-        const end = endOf(entry.key);
-        const both = [
-            warnings[entry.key],
-            end && entry.until ? warnings[end] : null,
-        ].filter(Boolean);
-
-        return both.length > 0 ? [...new Set(both)].join('; ') : undefined;
-    };
+    const warningOf = (entry: ScheduleEntry) =>
+        checks.find((c) => c.key === entry.key && !c.confirmed)?.message;
     const open = DATE_FIELDS.filter((field) => missing.includes(field.key));
 
     const buttons = (
@@ -324,11 +322,21 @@ export function ScheduleBoard({
             {view === 'calendar' ? (
                 <>
                     <div className="hidden md:block">
-                        <MonthCalendar
-                            entries={found}
-                            holidays={holidays}
-                            onSelect={onEdit}
-                            isDeadline={isDeadline}
+                        <div className="mb-3">
+                            <MonthNav
+                                month={calendarMonth}
+                                today={today}
+                                onChange={setCalendarMonth}
+                            />
+                        </div>
+                        <MonthGrid
+                            month={calendarMonth}
+                            today={today}
+                            items={scheduleItems(found, holidays, steps)}
+                            onSelect={
+                                onEdit ? (item) => onEdit(item.key) : undefined
+                            }
+                            selectable={(item) => item.category !== 'ferien'}
                         />
                     </div>
                     <Alert variant="info" className="md:hidden">

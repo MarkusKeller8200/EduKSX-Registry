@@ -272,6 +272,8 @@ final class RegistryDataClasses
                 'first_regrading_on' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
+                // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person
+                'schedule_confirmations' => self::I,
                 // Verantwortliche Personen der Planung (#571): Konto, Funktion, Telefon; simulierte Testmail nur Zeitpunkt
                 'administration_contact_id' => self::I,
                 'administration_contact_function' => self::P,

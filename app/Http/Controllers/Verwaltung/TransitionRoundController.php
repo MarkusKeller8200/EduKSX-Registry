@@ -13,6 +13,7 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Assistant\Assistant;
 use App\Transition\LevelSubject;
+use App\Transition\Overview\ScheduleSteps;
 use App\Transition\Overview\ScheduleView;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
@@ -85,7 +86,8 @@ class TransitionRoundController extends Controller
         // Interne Hinweise je Termin (#573): nur mit dem Recht zum Bearbeiten, auch bei abgeschlossener Einschulung (1572)
         $withNotes = AccountRights::granted($user, 'transition_rounds.write');
         $notes = $withNotes ? RoundSchedule::notes($round) : [];
-        $next = $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null;
+        $steps = $user instanceof User ? $assistant->steps($assistant->snapshot($round, $user)) : [];
+        $next = collect($steps)->firstWhere('current', true);
 
         return Inertia::render('verwaltung/runden/show', [
             'round' => $this->roundProps($round) + [
@@ -97,11 +99,10 @@ class TransitionRoundController extends Controller
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
                 'schedule' => RoundSchedule::dates($round),
                 'schedule_hints' => RoundSchedule::hints($round),
-                // alle Termine chronologisch mit Warnung Ferien/Wochenende (#329, U73)
-                'schedule_list' => array_map(
-                    fn (array $entry): array => $withNotes ? $entry + ['note' => $notes[$entry['key']] ?? null] : $entry,
-                    RoundSchedule::chronological($round),
-                ),
+                // Termine in den Ferien oder am Wochenende (#329, U73), mit Bestätigung (#666)
+                'schedule_checks' => RoundSchedule::checks($round),
+                // Schritt im Ablauf je Termin (#665), wie unter «Überblick › Terminplan»
+                'schedule_steps' => (object) ScheduleSteps::for($steps, $round),
                 ...($withNotes ? ['schedule_notes' => (object) $notes] : []),
             ],
             // Druckblatt der Terminliste (#574): wie unter «Überblick › Terminplan»

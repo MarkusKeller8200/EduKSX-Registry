@@ -10,6 +10,7 @@ use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -122,6 +123,31 @@ class RoundScheduleController extends Controller
         }
     }
 
+    /** Überschneidung mit Ferien oder Wochenende bestätigen oder die Bestätigung zurücknehmen (#666). Wer das war, steht nur in der Änderungshistorie. */
+    public function confirmCheck(Request $request, TransitionRound $round): RedirectResponse
+    {
+        RoundLock::assertWritable($round, 'check');
+        $data = $request->validate([
+            'key' => ['required', 'string', Rule::in(RoundSchedule::noteKeys())],
+            'fingerprint' => ['required', 'string', 'size:64'],
+            'confirmed' => ['required', 'boolean'],
+            'lock_version' => ['required', 'integer'],
+        ]);
+        $check = collect(RoundSchedule::checks($round))->firstWhere('key', $data['key']);
+        // bestätigt wird nur, was angezeigt war
+        if ($check === null || ! hash_equals($check['fingerprint'], $data['fingerprint'])) {
+            throw ValidationException::withMessages(['check' => 'Der Termin oder die Ferien haben sich geändert. Bitte die Seite neu laden.']);
+        }
+        try {
+            $round->assertLockVersion($data['lock_version']);
+            RoundSchedule::confirmCheck($round, $data['key'], (bool) $data['confirmed']);
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['check' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+
+        return back()->with('status', $data['confirmed'] ? 'Überschneidung bestätigt.' : 'Bestätigung zurückgenommen.');
+    }
+
     /**
      * @param  array<string, string|null>  $dates
      * @param  array<string, string|null>|null  $notes  null = Hinweise unverändert
@@ -146,7 +172,7 @@ class RoundScheduleController extends Controller
         // Ferien oder Wochenende (#329, U73): nur Hinweis, gespeichert wird trotzdem
         $warnings = RoundSchedule::warnings($round);
         if ($short) {
-            return back()->with('status', $message.($hints === [] && $warnings === [] ? '' : ' Bitte die Hinweise über dem Terminplan beachten.'));
+            return back()->with('status', $message.($hints === [] && $warnings === [] ? '' : ' Bitte die Hinweise zum Terminplan beachten.'));
         }
 
         return back()->with('status', trim($message

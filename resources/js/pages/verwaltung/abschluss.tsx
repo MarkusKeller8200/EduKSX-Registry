@@ -60,7 +60,6 @@ export default function Closing({
         <AdminLayout>
             <Head title={TITLE} />
             <PictureHero
-                size="low"
                 eyebrow={round?.name ?? 'Übertritt'}
                 title={TITLE}
                 image={bridgeImage(todayIso())}

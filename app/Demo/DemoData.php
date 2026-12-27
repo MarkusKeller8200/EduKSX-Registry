@@ -344,7 +344,7 @@ final class DemoData
                 'transition_student_id' => $student->id,
                 'stage' => 3,
                 'status' => 'submitted',
-                'division' => $division,
+                'division' => $decided ? $division : null,
                 'referred_on' => $this->date(-3),
                 'decided_on' => $decided ? $this->date(-2) : null,
                 'hearing_held_on' => $decided ? $this->date(-2) : null,

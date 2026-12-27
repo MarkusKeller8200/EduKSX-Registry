@@ -55,8 +55,6 @@ final class BoardCases
     public static function openCount(TransitionRound $round): int
     {
         return self::query($round)
-            // ohne ZE2 und ohne Stufe 3 gibt es kein Verfahren: weniger zu entschlüsseln
-            ->whereHas('placementDecisions', fn (Builder $q) => $q->whereIn('stage', [2, 3]))
             ->with(['form', 'placementDecisions'])->get()
             ->filter(fn (TransitionStudent $s): bool => in_array(StudentStage::of($s, true), self::OPEN, true))->count();
     }
@@ -219,10 +217,11 @@ final class BoardCases
         ];
     }
 
-    /** @return Builder<TransitionStudent> eintretende Kinder mit abgeschlossenem Formular */
+    /** @return Builder<TransitionStudent> eintretende Kinder mit abgeschlossenem Formular und ZE2: vorher gibt es kein Verfahren */
     private static function query(TransitionRound $round): Builder
     {
         return TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
-            ->whereHas('form', fn (Builder $q) => $q->whereNotNull('submitted_at'));
+            ->whereHas('form', fn (Builder $q) => $q->whereNotNull('submitted_at'))
+            ->whereHas('placementDecisions', fn (Builder $q) => $q->whereIn('stage', [2, 3]));
     }
 }

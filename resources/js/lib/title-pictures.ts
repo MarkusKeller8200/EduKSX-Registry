@@ -73,6 +73,7 @@ export const TITLE_PICTURES = {
         usedOn: [
             'Vorbereitung und Planung',
             'Terminplan',
+            'Klassenlisten prüfen',
             'Klassen und Zugänge',
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',

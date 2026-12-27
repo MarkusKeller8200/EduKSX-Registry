@@ -753,6 +753,8 @@ final class RegistryDataClasses
                 'reviewed_by_id' => self::I,
                 // Prüfsumme über Klassen-IDs, Klassennamen und Lehrpersonen-IDs (keine Personendaten im Klartext)
                 'classes_signature' => self::I,
+                // Prüfstand (#690, Auflage 1890): Klassennamen, IDs und Prüfwerte zu Name und Adresse, nie in der Historie
+                'classes_snapshot' => self::X,
                 'lock_version' => self::I,
             ],
             // Planung zweites Übertrittsgespräch (#114): Termin verrät die Uneinigkeit der Eltern (S)

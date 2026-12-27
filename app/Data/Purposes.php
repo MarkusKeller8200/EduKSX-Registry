@@ -282,7 +282,7 @@ final class Purposes
             ],
             // Assistent Übertritt (#112, Auflage 247)
             'transition_municipality_reviews' => [
-                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Schulgemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Schulgemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt, Prüfsumme des Klassenbestands und Prüfstand mit Klassennamen und Prüfwerten (HMAC) zu Name und Adresse der Lehrpersonen, um Änderungen seit der Bestätigung zu zeigen (#690)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,

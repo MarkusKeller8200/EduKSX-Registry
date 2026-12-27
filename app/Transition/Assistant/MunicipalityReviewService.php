@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
  * Quittung ist «veraltet», wenn nach ihr ein Import dieser Gemeinde übernommen oder eine Lehrperson der Gemeinde
  * geändert wurde (z. B. Adressänderung, `transition_teachers.updated_at`) oder wenn sich der Klassenbestand der Gemeinde
  * geändert hat: Klasse angelegt, umbenannt, verschoben oder gelöscht, Lehrperson zugeordnet oder entfernt. Den
- * Klassenbestand hält die Quittung als Prüfsumme fest (`classes_signature`, nur IDs und Klassennamen, Review P1).
+ * Klassenbestand hält die Quittung als Prüfsumme fest (`classes_signature`, nur IDs und Klassennamen, Review P1). Was sich
+ * geändert hat, zeigt der Vergleich mit dem Prüfstand der Quittung ({@see ReviewSnapshot}, #690).
  * Sicherheitsprotokoll nur mit IDs (Auflage 243).
  */
 final class MunicipalityReviewService
@@ -33,7 +34,7 @@ final class MunicipalityReviewService
      * Gültig ist eine Quittung nur, solange kein eintretendes Kind der Gemeinde ohne Klasse ist (#159 Teil B,
      * Entscheid Markus 09.12. Nr. 5).
      *
-     * @return array<string, array{classes: int, unassigned: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool}>
+     * @return array<string, array{classes: int, unassigned: int, reviewed_at: Carbon|null, reviewer: string|null, stale: bool, valid: bool, imported_at: Carbon|null, snapshot: array<string, mixed>|null}>
      */
     public function overview(TransitionRound $round): array
     {
@@ -64,6 +65,9 @@ final class MunicipalityReviewService
                 'reviewer' => $review !== null ? self::nullableString($review->getAttribute('reviewer_name')) : null,
                 'stale' => $stale,
                 'valid' => $review !== null && ! $stale && $open === 0,
+                // für die Anzeige der Änderungen seit der Bestätigung (#690)
+                'imported_at' => self::time($imports->get($id)),
+                'snapshot' => $review?->classes_snapshot,
             ];
         }
 
@@ -80,7 +84,8 @@ final class MunicipalityReviewService
         return array_keys(array_filter($this->overview($round), fn (array $m): bool => $m['valid']));
     }
 
-    public function confirm(TransitionRound $round, SendingMunicipality $municipality, User $user): void
+    /** @param  string|null  $seen  Kennung des angezeigten Stands ({@see ReviewSnapshot::token()}) */
+    public function confirm(TransitionRound $round, SendingMunicipality $municipality, User $user, ?string $seen = null): void
     {
         RoundLock::assertWritable($round, 'review');
         $state = $this->states($round, $municipality->id)[$municipality->id] ?? null;
@@ -94,7 +99,17 @@ final class MunicipalityReviewService
                 ? 'Ein Kind dieser Schulgemeinde ist noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.'
                 : $open.' Kinder dieser Schulgemeinde sind noch ohne Klasse. «Geprüft» ist erst möglich, wenn alle Kinder einer Klasse zugeteilt sind.']);
         }
-        $values = ['reviewed_at' => now(), 'reviewed_by_id' => $user->id, 'classes_signature' => $state['signature']];
+        $classes = TransitionClass::query()->where('transition_round_id', $round->id)
+            ->whereHas('school', fn ($q) => $q->where('sending_municipality_id', $municipality->id))->with('teachers')->orderBy('name')->get();
+        if ($seen !== null && ! hash_equals(ReviewSnapshot::token($classes), $seen)) {
+            throw ValidationException::withMessages(['review' => 'Klassen oder Lehrpersonen von '.$municipality->name.' haben sich geändert, seit die Seite geladen wurde. Bitte den neuen Stand prüfen und nochmals bestätigen.']);
+        }
+        $blocked = ReviewBlockers::message($classes);
+        if ($blocked !== null) {
+            throw ValidationException::withMessages(['review' => $blocked]);
+        }
+        $values = ['reviewed_at' => now(), 'reviewed_by_id' => $user->id, 'classes_signature' => $state['signature'],
+            'classes_snapshot' => ReviewSnapshot::of($classes)];
         $existing = $this->find($round, $municipality);
         if ($existing !== null) {
             $existing->forceFill($values)->save();

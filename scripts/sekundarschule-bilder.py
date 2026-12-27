@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Erzeugt die Titelbilder der Sekundarschule in Ebenen: für «Vorbereitung und Planung» (#619), mit Briefkasten und
-fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635).
+fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635),
+dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658).
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (briefkasten bzw. eltern), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (briefkasten, eltern bzw. flieger), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
@@ -88,6 +89,12 @@ def briefkasten(winter):
     if winter:
         s.append('<path d="M460 116c0-12 10-19 22-19h24c12 0 22 7 22 19c-6 4-10-2-16 0s-12 3-18 0s-12 3-18 1s-10 3-16-1z" fill="#fff"/>')
     return ''.join(s)
+
+
+def papierflieger():
+    """Papierflieger mit gestrichelter Flugspur am Himmel (#658)."""
+    return ('<path d="M318 80C366 90 400 86 430 68C462 48 452 22 432 26C410 31 418 64 452 64C484 64 500 52 520 42" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="7 5" stroke-linecap="round" opacity=".95"/>'
+            '<g transform="translate(524 42) rotate(-8)" stroke="#8fa3b5" stroke-width=".8" stroke-linejoin="round"><path d="M0 0L64-26L20 9z" fill="#fff"/><path d="M20 9L64-26L36 17z" fill="#e6edf4"/><path d="M20 9L23 23L29 13z" fill="#b9c8d6"/><path d="M0 0L64-26L14 5z" fill="#f6f9fc"/></g>')
 
 
 def eltern_und_kind(name):
@@ -246,5 +253,6 @@ if __name__ == '__main__':
         for ebene, teile in ebenen(name, farben).items():
             schreibe(f'sekundarschule-{ebene}', W, H, teile, verlaeufe(farben))
         schreibe(f'sekundarschule-eltern-{name}', W, H, [eltern_und_kind(name)])
+        schreibe(f'sekundarschule-flieger-{name}', W, H, [papierflieger(), eltern_und_kind(name)])
     schreibe('sekundarschule-briefkasten', W, H, [briefkasten(False)])
     schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])

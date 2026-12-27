@@ -23,6 +23,7 @@ import HeaderTools, {
     pagesFromNav,
 } from '@/components/header-tools';
 import InertiaLinks from '@/components/inertia-links';
+import { withNavCounts } from '@/components/nav-count';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import { usePageTitle } from '@/hooks/use-page-title';
@@ -53,7 +54,7 @@ export default function SidebarShell({
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { auth, flash, footer, shell, mailNotice } = page.props;
+    const { auth, flash, footer, shell, mailNotice, navCounts } = page.props;
     // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
     const stabil = footer.stage === 'stabil';
     const [view, setView] = useViewWidth();
@@ -101,7 +102,7 @@ export default function SidebarShell({
                 nav={
                     <InertiaLinks>
                         <SideNav
-                            groups={groups}
+                            groups={withNavCounts(groups, navCounts)}
                             current={match?.id}
                             variant="flaeche"
                             storageKey={storageKey}

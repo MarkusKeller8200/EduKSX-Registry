@@ -83,7 +83,7 @@ function detail(
             : 'Die Klasseneinteilung läuft nicht über die Registry.';
     }
     if (point.state === 'hidden') {
-        return 'Den Stand sieht, wer Meldungen der Eltern bearbeiten darf.';
+        return 'Den Stand sieht, wer Rückmeldungen der Eltern bearbeiten darf.';
     }
     switch (point.key) {
         case 'placement':
@@ -108,8 +108,8 @@ function detail(
                     : 'Die Klasseneinteilung ist abgeschlossen.';
         case 'parent_reports':
             return point.open === 0
-                ? 'Keine offenen Meldungen der Eltern.'
-                : `${point.open === 1 ? '1 Meldung' : `${point.open} Meldungen`} der Eltern noch nicht übernommen oder verworfen.`;
+                ? 'Keine offenen Rückmeldungen der Eltern.'
+                : `${point.open === 1 ? '1 Rückmeldung' : `${point.open} Rückmeldungen`} der Eltern noch nicht übernommen oder abgelehnt.`;
         case 'transfer':
             return transfer.state === 'confirmed'
                 ? `Bestätigt am ${formatDateTime(transfer.confirmed_at ?? '')}.`
@@ -141,7 +141,7 @@ function target(
         case 'parent_reports':
             return {
                 href: `${base}/elternmeldungen`,
-                label: 'Zu den Meldungen der Eltern',
+                label: 'Zu den Rückmeldungen der Eltern',
             };
         case 'transfer':
             return null;
@@ -344,8 +344,8 @@ export function ClosingPanel({
                             </Effect>
                             <Effect title="Sofort und endgültig gelöscht">
                                 <li>
-                                    Meldungen der Eltern und ihre Antworten zur
-                                    Vorinformation
+                                    Rückmeldungen der Eltern und ihre Antworten
+                                    zur Vorinformation
                                 </li>
                                 <li>
                                     Gesprächstermine zur Wahl mit Buchungen und

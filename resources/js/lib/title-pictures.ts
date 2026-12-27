@@ -84,6 +84,12 @@ export const TITLE_PICTURES = {
         usedOn: ['Elternzugänge'],
         layers: layers('sekundarschule', (season) => `eltern-${season}`),
     },
+    feedback: {
+        ...LANDSCAPE,
+        title: 'Elternteil und Kind mit Papierflieger',
+        usedOn: ['Rückmeldungen der Eltern'],
+        layers: layers('sekundarschule', (season) => `flieger-${season}`),
+    },
     letters: {
         ...LANDSCAPE,
         title: 'Briefkasten',

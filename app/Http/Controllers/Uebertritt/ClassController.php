@@ -134,7 +134,7 @@ class ClassController extends Controller
     }
 
     /** @return array{name: string, school: string, round: string} */
-    private static function classProps(TransitionClass $class): array
+    public static function classProps(TransitionClass $class): array
     {
         return ['name' => $class->name, 'school' => $class->school->name, 'round' => $class->round->name];
     }

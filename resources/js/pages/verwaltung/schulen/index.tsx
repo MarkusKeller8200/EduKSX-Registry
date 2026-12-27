@@ -225,7 +225,6 @@ export default function PrimaryOffices({
         <AdminLayout>
             <Head title="Schulgemeinden" />
             <PictureHero
-                size="low"
                 eyebrow={shownRound?.name ?? 'Übertritt'}
                 title="Schulgemeinden"
                 image={standardImage}

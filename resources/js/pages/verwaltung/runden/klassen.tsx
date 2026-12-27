@@ -371,7 +371,6 @@ export default function RoundClasses({
         <AdminLayout>
             <Head title="Klassen und Zugänge" />
             <PictureHero
-                size="low"
                 eyebrow={round.name}
                 title="Klassen und LP-Zugänge"
                 image={seasonImage(todayIso())}

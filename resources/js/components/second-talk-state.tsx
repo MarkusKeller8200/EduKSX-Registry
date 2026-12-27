@@ -26,7 +26,7 @@ export const TALK_STATE: Record<
     },
     requested: {
         label: 'Lehrperson ausstehend',
-        meaning: 'Die Klassenlehrperson hat das Zweitgespräch angefragt.',
+        meaning: 'Die Anfrage liegt vor, eine Lehrperson der Sek fehlt noch.',
         tone: 'orange',
         icon: UserPlus,
     },

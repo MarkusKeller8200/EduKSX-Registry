@@ -95,7 +95,7 @@ export function Notices({
     const columns = [
         { label: 'Kind' },
         { label: 'Lehrperson Sek' },
-        { label: 'Klassenlehrperson' },
+        { label: 'Klassenlehrperson', width: 'w-40' },
         { label: 'Schulleitung Primar' },
         { label: 'Termin und Ort' },
         { label: 'Versand', width: 'w-44' },

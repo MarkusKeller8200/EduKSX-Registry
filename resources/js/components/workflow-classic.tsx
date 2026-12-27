@@ -199,7 +199,7 @@ export function WorkflowClassic({
                                             {step.link.label}
                                         </Link>
                                     ) : (
-                                        `Bearbeitet: ${step.office}`
+                                        `Zuständig: ${step.office}`
                                     )}
                                 </dd>
                             </dl>

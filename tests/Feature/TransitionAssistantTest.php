@@ -710,7 +710,7 @@ final class TransitionAssistantTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_nach_dem_abschluss_ist_kein_schritt_mehr_der_naechste(): void
+    public function test_nach_dem_abschluss_bleibt_nur_die_uebergabe_offen(): void
     {
         $current = function (): array {
             $steps = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->viewData('page')['props']['steps'];
@@ -720,6 +720,9 @@ final class TransitionAssistantTest extends TestCase
         $this->signIn('admin');
         $this->assertCount(1, $current());
         $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        // solange Daten der Kinder da sind, mahnt die Übergabe an die Schulverwaltung; alles andere ist beendet
+        $this->assertSame(['escola_import'], array_column($current(), 'key'));
+        TransitionStudent::query()->where('transition_round_id', $this->round->id)->delete();
         $this->assertSame([], $current());
     }
 

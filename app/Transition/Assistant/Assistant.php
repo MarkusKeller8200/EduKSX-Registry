@@ -4,6 +4,7 @@ namespace App\Transition\Assistant;
 
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Transition\Assistant\Steps\EscolaImport;
 use App\Transition\Deadline;
 
 /**
@@ -57,7 +58,8 @@ final class Assistant
         $result = [];
         foreach ($visible as $index => $step) {
             // Mit dem Abschluss endet jeder Schritt; danach löschen Fristen die Angaben, aus denen sich der Stand berechnet
-            $ended = $snapshot->round->isClosed() && in_array($step->state($snapshot), [StepState::Open, StepState::Running], true);
+            // Ausnahme: die Übergabe an die Schulverwaltung, solange Daten von Kindern da sind; sonst gingen sie unbemerkt verloren
+            $ended = $snapshot->round->isClosed() && ! ($step instanceof EscolaImport && $snapshot->round->students()->exists()) && in_array($step->state($snapshot), [StepState::Open, StepState::Running], true);
             $state = $ended ? StepState::Done : $step->state($snapshot);
             $deadline = $step->deadline($snapshot);
             $actionable = $state === StepState::Open || $state === StepState::Running;

@@ -5,6 +5,7 @@ namespace App\Transition\Process;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Transition\Parents\ChildAddress;
 use TCPDF;
 
 /**
@@ -27,7 +28,8 @@ final class ParentLetter
         $pdf->SetAutoPageBreak(true, 20);
         $pdf->SetCreator('EduKSX-Registry');
         $pdf->SetAuthor('');
-        $pdf->SetTitle($title);
+        // erscheint im Reiter des Browsers: ohne Hinweis auf das Verfahren
+        $pdf->SetTitle('Einladung zum Gespräch zum Übertritt');
         $pdf->AddPage();
 
         // Kopf der Schule
@@ -66,7 +68,9 @@ final class ParentLetter
     /** @return list<string> */
     private static function address(TransitionStudent $student): array
     {
+        // Wer eine andere Adresse hat als das Kind, steht nicht auf dem Brief: Er verriete sonst, wo das Kind lebt (Auflage 751)
         $names = $student->guardians->sortBy('position')
+            ->filter(fn (TransitionGuardian $g): bool => ChildAddress::visibleTo($g, $student) || trim((string) (((array) $g->details)['street_address'] ?? '')) === '')
             ->map(fn (TransitionGuardian $g): string => trim(($g->first_name ?? '').' '.$g->last_name))
             ->filter()->values()->all();
 

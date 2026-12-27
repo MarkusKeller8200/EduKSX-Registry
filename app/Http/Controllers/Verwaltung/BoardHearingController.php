@@ -104,7 +104,14 @@ class BoardHearingController extends Controller
     /** Brief «Einladung zur Anhörung» an die Eltern als PDF: Die Eltern erhalten keine E-Mail (Auflage 639), nie gespeichert. */
     public function letter(TransitionStudent $student, BoardHearings $hearings): Response
     {
-        return response($hearings->letter($student), 200, [
+        try {
+            $content = $hearings->letter($student);
+        } catch (ValidationException $e) {
+            // «zurück» wäre bei erneutem Öffnen der Brief selbst
+            throw $e->redirectTo('/verwaltung/einschulungen/'.$student->transition_round_id.'/schulpflege');
+        }
+
+        return response($content, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="einladung-anhoerung.pdf"',
             'Cache-Control' => 'no-store, private',

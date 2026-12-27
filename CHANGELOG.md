@@ -8,6 +8,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Korrekturen aus dem Schlusstest über alle Rollen (#721):** Ein ganzes Übertrittsjahr wurde aus Sicht von zehn Rollen durchgespielt.
+  - Schulverwaltung Sek: Der Ablauf zeigt die Fristen aus dem Terminplan und beendet nach dem Abschluss alle Schritte ausser der Übergabe an die
+    Schulverwaltung. Die Klasseneinteilung zeigt Belegung und fehlende Plätze vor dem Speichern. Die Abschlusskontrolle nennt hängige Verfahren.
+    Fehlen Schulhäuser oder Schulleitungen, steht bei den Zweitgesprächen, wo sie erfasst werden. Zur Anhörung gibt es einen Einladungsbrief.
+  - Schulverwaltung Primar: Suche und Filter beim Prüfen der Kinder; Schulleitungen der eigenen Schulhäuser lassen sich selbst erfassen. Ein
+    erneuter Import ergänzt fehlende Angaben schon erfasster Kinder, überschreibt aber nie etwas.
+  - Klassenlehrpersonen: Erinnerungen vor den Terminen, Hinweis per E-Mail auf Rückfragen, Einladungsbrief zum Zweitgespräch als PDF. Zugänge
+    gelten bis zum Ende laut Terminplan.
+  - Eltern: Die Übersicht nennt die wichtigen Daten, die Zugangsseiten nennen die Schule, und ein Einmalcode geht beim erneuten Öffnen des Links
+    nicht mehr verloren.
+  - Betrieb: Sicherungen vor einem Update werden nach 30 Tagen gelöscht. Mit SQLite warten gleichzeitige Speichervorgänge, statt abzubrechen.
+    Grenzen zählen je Aktion und Zugang statt je Schulhausnetz. **Vor dem Update:** eine Migration.
 - **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule
   ohne weiteren Klick eine Anfrage. Eine Nachricht dazu ist freiwillig. Die E-Mail an die zuständige Stelle geht nach zehn Minuten und nur,
   wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit

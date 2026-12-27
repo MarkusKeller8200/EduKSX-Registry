@@ -107,6 +107,8 @@ export function SecondTalkAppointment({
                         Einladungsbrief an die Eltern öffnen (PDF, neues
                         Fenster)
                     </a>
+                    . Eltern mit anderer Adresse als das Kind stehen nicht
+                    darauf; laden Sie diese einzeln ein.
                 </p>
             ) : (
                 <p className="text-sm text-muted-foreground">

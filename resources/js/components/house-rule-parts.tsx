@@ -170,6 +170,7 @@ export function HouseCard({
                 <p className="text-sm">
                     <CapacityNote capacity={capacity} count={row.children} />
                 </p>
+                <DivisionShortages shortages={row.house.shortages} />
                 <p className="text-sm text-muted-foreground">
                     {`${classCount(row.classes)} geplant, ${kinder(row.assigned)} bereits eingeteilt`}
                 </p>

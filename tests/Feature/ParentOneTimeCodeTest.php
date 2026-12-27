@@ -263,6 +263,17 @@ final class ParentOneTimeCodeTest extends TestCase
         $this->assertSame(2, Mail::sent(ParentOneTimeCodeMail::class)->count());
     }
 
+    public function test_nach_drei_falschen_codes_kein_verweis_auf_den_verbrauchten_code(): void
+    {
+        $this->stepOne()->assertRedirect('/eltern/einmalcode');
+        foreach (range(1, 3) as $_) {
+            $this->post('/eltern/einmalcode', ['code' => 'AAAAAAAA'])->assertSessionHasErrors('code');
+        }
+        // der erste Code ist verbraucht: warten statt «Der Code ist schon unterwegs»
+        $this->post('/eltern', ['token' => $this->token]);
+        $this->post('/eltern/code', ['code' => $this->code])->assertSessionHasErrors('wait');
+    }
+
     public function test_widerruf_neuer_code_und_aufraeumen_leeren_den_einmalcode(): void
     {
         $this->stepOne();

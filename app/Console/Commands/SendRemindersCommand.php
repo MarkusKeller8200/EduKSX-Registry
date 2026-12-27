@@ -26,7 +26,8 @@ class SendRemindersCommand extends Command
     {
         $sent = 0;
         $failed = false;
-        foreach (TransitionRound::query()->where('status', RoundStatus::Open->value)->whereNotNull('reminder_days_before')->get() as $round) {
+        foreach (TransitionRound::query()->where('status', RoundStatus::Open->value)->get() as $round) {
+            // ohne «Erinnerung Tage vorher» gehen nur die Hinweise auf Rückfragen hinaus; die übrigen prüfen das selbst
             $runs = [
                 fn (): int => $reminders->sendDue($round),
                 // offene Rückfragen der Verwaltung zu Formularen (Schlusstest)

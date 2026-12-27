@@ -461,7 +461,9 @@ function HearingPlan({
                     </a>
                 ) : (
                     'Den Brief gibt es, sobald der Termin gespeichert ist.'
-                )}
+                )}{' '}
+                Eltern mit anderer Adresse als das Kind stehen nicht darauf;
+                laden Sie diese einzeln ein.
             </Notice>
             <p className="text-sm text-muted-foreground">
                 {`Ohne Link. In der E-Mail steht nur «${row.mail_child ?? ''}»`}

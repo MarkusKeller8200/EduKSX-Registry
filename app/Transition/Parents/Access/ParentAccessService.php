@@ -306,6 +306,17 @@ final class ParentAccessService
     }
 
     /**
+     * Lässt sich der letzte Einmalcode mit dieser Bestätigung noch einlösen? Nicht nach zu vielen Fehlversuchen, nach Ablauf
+     * oder wenn ein anderes Gerät inzwischen einen neuen angefordert hat.
+     */
+    public static function awaitsOneTimeCode(ParentAccess $access, #[\SensitiveParameter] string $challenge): bool
+    {
+        return ParentAccess::query()->whereKey($access->id)
+            ->where('otp_challenge_hash', ParentOneTimeCode::challengeHash($challenge))
+            ->where('otp_expires_at', '>', now())->exists();
+    }
+
+    /**
      * Einmalcode für Schritt 2 ausstellen (#322, RO21 a/b): nur nach {@see verify()}. Speichert Hash der Bestätigung und
      * Ablauf; den Code selbst erzeugt der Mailauftrag beim Senden (Auflage 4). Ein neuer Einmalcode ersetzt den alten.
      * Gibt die Bestätigung zurück, die nur in die Serversitzung gehört.
@@ -536,7 +547,8 @@ final class ParentAccessService
         $dates = array_filter([
             $student->conversationAppointment?->scheduled_at->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7)),
             $student->round->signatures_due_on?->copy()->endOfDay(),
-        ]);
+            // Vergangenes zählt nicht: sonst gälte ein später gesendeter Link nur einen Tag
+        ], fn (?Carbon $date): bool => $date !== null && $date->isFuture());
         $until = $dates === [] ? now()->addDays((int) config('registry.parents.link_days_without_date', 30)) : max($dates);
 
         return Carbon::instance($until)->min(now()->addDays((int) config('registry.parents.link_max_days', 90)))->max(now()->addDay());

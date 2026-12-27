@@ -6,6 +6,7 @@ use App\Models\ImportRow;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
+use App\Transition\Form\FormReviewService;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
 
@@ -26,7 +27,8 @@ final class ExistingStudentFiller
     {
         $student = TransitionStudent::query()->whereKey($row->existing_student_id)->lockForUpdate()->first();
         $v = array_filter(array_map(fn (string|int|null $value): string => trim((string) $value), $row->values), fn (string $value): bool => $value !== '');
-        if ($student === null || ! self::same($student, $v)) {
+        // «nicht eintretend»: Angaben wurden gelöscht und kommen mit einer Liste nicht zurück (Auflagen 93, 456)
+        if ($student === null || $student->not_entering_at !== null || ! self::same($student, $v)) {
             return false;
         }
         $changed = false;
@@ -46,6 +48,11 @@ final class ExistingStudentFiller
 
         $details = self::details($student, $v);
         $guardians = self::guardians($student, $row, $v);
+
+        // Angaben auf dem Formular haben sich geändert: geprüfte Formulare erneut prüfen (Auflage 1905)
+        if ($details || $guardians || array_diff(array_keys($new), ['social_security_number', 'external_ref']) !== []) {
+            FormReviewService::outdated($student->id);
+        }
 
         return $changed || $details || $guardians;
     }

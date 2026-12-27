@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Schlusstest über alle Rollen, Durchgang 1 mit 78 Befunden: Korrekturen in allen Bereichen, Einladungsbriefe als PDF, Schulleitungen durch die Primarverwaltung, Aufräumen der Sicherungen (#721, Auflagen 1970–1975). Eine Migration, Manifest unverändert. Durchgang 2 und Schlussdurchgang laufen. Status: Im Test.
+>
 > 2026-12-27: Automatische Anfrage für das Zweitgespräch bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: «Zweitgespräche & ZE2» als eine Seite mit fünf Registern, neun Bearbeitungsständen, Angaben zu den Lehrpersonen der Sek und Prüfliste für den ZE2 (#702, U90, Auflagen 1910–1914). Eine Migration, Manifest unverändert. Status: Im Test.

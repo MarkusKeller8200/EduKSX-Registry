@@ -277,7 +277,7 @@ final class ImportAssistantTest extends TestCase
         $this->post($this->url($first, '/uebernehmen'))->assertSessionHasNoErrors();
         $run = $this->prepare('Dorf;6b;Muster;Lia;12.03.2015;Muster;e.muster@familie.example;756.9217.0769.85;', 'Dorf;6a;Beispiel;Noa;01.07.2015;Beispiel;andere@familie.example;756.9217.0769.85;');
         $this->post($this->url($run, '/uebernehmen'))->assertSessionHasNoErrors()
-            ->assertSessionHas('status', fn (string $text): bool => str_contains($text, 'bei 1 schon erfassten Kind fehlende Angaben ergänzt; 1 Zeilen nicht übernommen.'));
+            ->assertSessionHas('status', fn (string $text): bool => str_contains($text, 'bei 1 schon erfassten Kind fehlende Angaben ergänzt; 1 Zeile nicht übernommen.'));
 
         $students = TransitionStudent::query()->with(['guardians', 'transitionClass'])->get()->keyBy('given_name');
         $this->assertCount(2, $students);
@@ -288,6 +288,22 @@ final class ImportAssistantTest extends TestCase
         $this->assertSame('756.1234.5678.97', $students['Noa']->social_security_number);
         $this->assertSame('noa.eltern@familie.example', $students['Noa']->guardians->sole()->email);
         $this->assertStringContainsString('Schon vorhanden, fehlende Angaben ergänzt', $this->get($this->url($run, '/protokoll.csv'))->streamedContent());
+    }
+
+    public function test_erneuter_import_fuellt_nicht_eintretende_kinder_nicht_wieder_auf(): void
+    {
+        $line = 'Dorf;6a;Muster;Lia;12.03.2015;Muster;e.muster@familie.example;756.9217.0769.85;';
+        $first = $this->prepare($line);
+        $this->post($this->url($first, '/uebernehmen'))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $student->guardians()->delete();
+        $student->forceFill(['social_security_number' => null, 'not_entering_at' => now()])->save();
+
+        $run = $this->prepare($line);
+        $this->post($this->url($run, '/uebernehmen'))->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn (string $text): bool => ! str_contains($text, 'ergänzt'));
+        $this->assertNull($student->refresh()->social_security_number);
+        $this->assertSame(0, $student->guardians()->count());
     }
 
     public function test_eigenes_kind_zaehlt_mit_und_steht_im_protokoll(): void

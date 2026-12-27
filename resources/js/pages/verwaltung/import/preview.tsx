@@ -770,7 +770,7 @@ export default function ImportPreview({
                         })
                     }
                 >
-                    {summary.importing === 0
+                    {summary.importing === 0 && summary.existing > 0
                         ? 'Fehlende Angaben ergänzen'
                         : summary.importing === 1
                           ? '1 Kind importieren'

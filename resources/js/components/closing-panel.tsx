@@ -124,7 +124,7 @@ function detail(
         case 'proceedings':
             return point.open === 0
                 ? 'Kein Verfahren hängig, keine Rekursfrist läuft.'
-                : `${kinder(point.open)} mit hängigem Verfahren oder laufender Rekursfrist. Nach dem Abschluss lässt sich ein Rekursentscheid erst nach dem Wiederöffnen erfassen.`;
+                : `${kinder(point.open)} mit hängigem Verfahren oder laufender Rekursfrist. Entscheide lassen sich auch nach dem Abschluss erfassen.`;
         case 'parent_reports':
             return point.open === 0
                 ? 'Keine offenen Rückmeldungen der Eltern.'

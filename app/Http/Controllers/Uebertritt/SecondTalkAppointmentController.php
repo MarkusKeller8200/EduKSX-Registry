@@ -56,7 +56,14 @@ class SecondTalkAppointmentController extends Controller
     {
         StudentController::authorizeStudent($request, $student);
 
-        return response($invitation->pdf($student), 200, [
+        try {
+            $content = $invitation->pdf($student);
+        } catch (ValidationException $e) {
+            // «zurück» wäre bei erneutem Öffnen der Brief selbst
+            throw $e->redirectTo('/uebertritt/kinder/'.$student->id);
+        }
+
+        return response($content, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="einladung-zweitgespraech.pdf"',
             'Cache-Control' => 'no-store, private',

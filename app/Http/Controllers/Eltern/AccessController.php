@@ -96,7 +96,8 @@ class AccessController extends Controller
             $challenge = $accesses->issueOneTimeCode($access);
         } catch (ValidationException $e) {
             // eben erst gesendet und in dieser Sitzung noch einlösbar: weiter zur Eingabe statt zurück auf Anfang
-            if (ParentSession::pendingChallenge($request) === null) {
+            $issued = ParentSession::pendingChallenge($request);
+            if ($issued === null || ! ParentAccessService::awaitsOneTimeCode($access, $issued['challenge'])) {
                 throw $e;
             }
 

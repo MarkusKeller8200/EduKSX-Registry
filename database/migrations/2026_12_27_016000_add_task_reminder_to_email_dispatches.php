@@ -28,7 +28,7 @@ return new class extends Migration
     public function down(): void
     {
         if (DB::table('email_dispatches')->whereIn('message_type', self::TYPES)->exists()) {
-            throw new RuntimeException('Versandprotokoll enthält Einmalcodes des Elternzugangs; zuerst löschen oder die Einschulung entfernen.');
+            throw new RuntimeException('Versandprotokoll enthält Erinnerungen an Termine oder Hinweise auf Rückfragen; zuerst löschen oder die Einschulung entfernen.');
         }
         $this->apply(self::AFTER, self::BEFORE);
     }

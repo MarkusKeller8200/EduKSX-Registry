@@ -40,8 +40,8 @@ final class ClosingChecklist
     }
 
     /**
-     * Hängige Verfahren und laufende Rekursfristen, nur als Anzahl. Nach dem Abschluss lässt sich ein Entscheid erst nach dem
-     * Wiederöffnen erfassen.
+     * Hängige Verfahren und laufende Rekursfristen, nur als Anzahl. Entscheide lassen sich auch nach dem Abschluss
+     * erfassen (Block «Prozess nach VSA» in routes/web.php).
      *
      * @return array{key: string, state: 'done'|'open'|'none'|'hidden', open: int}
      */

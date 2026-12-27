@@ -9,8 +9,8 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
-use App\Transition\Overview\OwnWorkflow;
 use App\Transition\Overview\ScheduleView;
+use App\Transition\Overview\TeacherWorkflow;
 use App\Transition\ReadLog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -47,10 +47,13 @@ class OverviewController extends Controller
     public function workflow(Request $request, TransitionFormService $forms): Response
     {
         $class = $this->class($request);
+        $own = $this->numbers($class, $forms);
 
-        return Inertia::render('ueberblick/ablauf', [
-            ...$this->props($class),
-            'steps' => OwnWorkflow::teacher(ScheduleView::teacher($class), $this->numbers($class, $forms)),
+        return Inertia::render('uebertritt/ablauf', [
+            'round' => ['name' => $class->round->name, 'closed' => $class->round->isClosed()],
+            'class' => ['name' => $class->name, 'students' => $own['students']],
+            'tasks' => TeacherWorkflow::tasks($class, $own),
+            'steps' => TeacherWorkflow::steps($class),
         ]);
     }
 
@@ -70,7 +73,7 @@ class OverviewController extends Controller
     /**
      * Summen aus den Zuteilungsentscheiden: Leseprotokoll wie auf der Klassenliste (Auflage 14).
      *
-     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
      */
     private function numbers(TransitionClass $class, TransitionFormService $forms): array
     {

@@ -13,7 +13,7 @@ type Step = {
     status: string | null;
 };
 
-/** Überblick › Ablauf für Schulverwaltung Primar und Klassenlehrpersonen (#564): Schritte, Fristen, eigener Stand. */
+/** Überblick › Ablauf für die Schulverwaltung Primar (#564): Schritte, Fristen, eigener Stand. */
 export default function OwnWorkflow({
     area,
     rounds,

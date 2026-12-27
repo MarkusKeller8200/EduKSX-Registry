@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { StateBadge, type StateTone } from '@/components/state-badge';
 import { statusOf } from '@/lib/workflow';
-import type { StepStatus, Task } from '@/lib/workflow';
+import type { StatusInfo, StepStatus, Task } from '@/lib/workflow';
 
 const STATUSES: Record<
     StepStatus,
@@ -51,7 +51,7 @@ const STATUSES: Record<
 };
 
 /** Stand eines Schritts mit Farbe, Symbol und Text; eine nahe oder verpasste Frist geht dem Stand vor. */
-export function StepStatusBadge({ step }: { step: Task }) {
+export function StepStatusBadge({ step }: { step: StatusInfo }) {
     const { tone, icon, label } = STATUSES[statusOf(step)];
 
     return (

@@ -1021,6 +1021,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::middleware([EnsureParentAccessEnabled::class, 'throttle:60,1'])->prefix('gespraeche/fenster')->group(function (): void {
             Route::post('/', [SlotController::class, 'store'])->name('uebertritt.slots.store');
             Route::post('/freigeben', [SlotController::class, 'release'])->name('uebertritt.slots.release');
+            // ganze Serie: nur ihre freien Fenster (#680)
+            Route::put('/serie/{series}', [SlotController::class, 'moveSeries'])->whereUuid('series')->name('uebertritt.slots.series.update');
+            Route::delete('/serie/{series}', [SlotController::class, 'destroySeries'])->whereUuid('series')->name('uebertritt.slots.series.destroy');
             Route::put('/{slot}', [SlotController::class, 'update'])->whereUuid('slot')->name('uebertritt.slots.update');
             Route::delete('/{slot}', [SlotController::class, 'destroy'])->whereUuid('slot')->name('uebertritt.slots.destroy');
         });

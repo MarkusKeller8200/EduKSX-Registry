@@ -25,14 +25,14 @@ use Illuminate\Support\Collection;
  *   Lehrperson der Sekundarschule. Es verrät die Uneinigkeit der Eltern: Leseprotokoll wie auf der Klassenliste.
  * - Überschneidungen sind Hinweise, sie sperren nichts. Vergangenes wird nicht mehr gemeldet.
  *
- * @phpstan-type Conversation array{key: string, student_id: string, second: bool, name: string, date: string, time: string, duration: int, place: string|null, status: string|null, locked: bool, lock_version: int, conflicts: list<string>}
+ * @phpstan-type Conversation array{key: string, student_id: string, second: bool, name: string, date: string, time: string, duration: int, place: string|null, status: string|null, in_slot: bool, locked: bool, lock_version: int, conflicts: list<string>}
  * @phpstan-type Slot array{key: string, date: string, time: string, duration: int, place: string|null, released: bool, conflicts: list<string>}
  */
 final class TeacherCalendar
 {
     private const PARALLEL = 'Gleichzeitig mit einem anderen Gespräch';
 
-    private const SLOT = 'Gleichzeitig mit einem freien Gesprächsfenster';
+    private const SLOT = 'Gleichzeitig mit einem freien Terminfenster';
 
     private const CONVERSATION = 'Gleichzeitig mit einem Gespräch';
 
@@ -88,6 +88,7 @@ final class TeacherCalendar
                     'key' => 'gespraech-'.$student->id, 'student_id' => $student->id, 'second' => false, 'name' => $name,
                     ...self::time($appointment->scheduled_at), 'duration' => $appointment->minutes(), 'place' => $appointment->place,
                     'status' => $accesses === null ? null : self::status($student, $appointment, $accesses),
+                    'in_slot' => $appointment->booking !== null,
                     'locked' => ! ConversationAppointments::writable($student), 'lock_version' => $appointment->lock_version, 'conflicts' => [],
                 ];
             }
@@ -99,7 +100,7 @@ final class TeacherCalendar
                     ...self::time($plan->scheduled_at), 'duration' => ConversationAppointment::DEFAULT_MINUTES, 'place' => $plan->place,
                     // Termin und Ort ändert die Lehrperson auf der Seite des Kindes (#215)
                     // Registry sendet dazu keine Bestätigung. Ein fehlender Stand verriete das zweite Gespräch in der Liste (1815)
-                    'status' => $accesses === null ? null : 'letter', 'locked' => true, 'lock_version' => 0, 'conflicts' => [],
+                    'status' => $accesses === null ? null : 'letter', 'in_slot' => false, 'locked' => true, 'lock_version' => 0, 'conflicts' => [],
                 ];
             }
         }
@@ -118,7 +119,7 @@ final class TeacherCalendar
      */
     private static function status(TransitionStudent $student, ConversationAppointment $appointment, Collection $accesses): string
     {
-        if ($appointment->booking !== null) {
+        if ($appointment->bookedOnline()) {
             return 'booked';
         }
         $mailable = $student->guardians->contains(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($accesses->get($g->id), $g));

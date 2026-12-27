@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Buchung eines Gesprächsfensters durch die Eltern (#227, Paket E4): verbindet das Fenster mit dem Termin des Kindes
+ * Buchung eines Gesprächsfensters durch die Eltern (#227, Paket E4) oder die Klassenlehrperson (#684): verbindet das Fenster mit dem Termin des Kindes
  * (conversation_appointments). UNIQUE je Fenster und je Termin; gelöscht mit dem Termin (Fenster wieder frei).
  *
  * @property string $id
  * @property string $organization_id
  * @property string $conversation_slot_id
  * @property string $conversation_appointment_id
+ * @property bool $by_teacher von der Klassenlehrperson belegt; die Eltern ändern den Termin dann nicht online
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read ConversationSlot $slot
@@ -28,6 +29,15 @@ class ConversationSlotBooking extends Model
 
     /** @var list<string> */
     protected $fillable = [];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['by_teacher' => false];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['by_teacher' => 'boolean'];
+    }
 
     /** @return BelongsTo<ConversationSlot, $this> */
     public function slot(): BelongsTo

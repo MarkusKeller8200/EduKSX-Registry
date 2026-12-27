@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Gespräche planen neu gestaltet: Liste mit Bearbeitungsbereich, Woche, freie Terminfenster direkt wählen (#684, U86, AD76, Auflagen 1870–1872, 1874–1878). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Übertrittskalender der Klassenlehrperson mit Woche, Gesprächen, freien Fenstern, Doppelbelegungen, Gesprächsliste und Präsentationsmodus (#676, AD72, U82, Auflagen 1814–1819). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Ablauf der Klassenlehrperson mit «Meine Aufgaben» und «Alle Schritte» (#674, U81, Auflagen 1568, 1830). Keine Migration, Manifest unverändert. Status: Im Test.

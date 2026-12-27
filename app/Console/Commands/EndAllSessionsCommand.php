@@ -14,7 +14,7 @@ use Throwable;
 /**
  * Notfall (#408): alle Sitzungen dieser Instanz beenden (Verwaltung, Klassenlehrpersonen, Eltern), damit sich alle neu
  * anmelden, z. B. nach einer befristeten Umleitung über einen externen Schutzdienst (MarKusSX-Operation, N4). Ohne
- * `--ausfuehren` nur Vorschau. Offene Passwort-Links und Einmalcodes gelten danach nicht mehr. Ausgabe und Protokoll
+ * `--ausfuehren` nur Vorschau. Offene Passwort-Links, Einmalcodes und Kalenderabos (#667) gelten danach nicht mehr. Ausgabe und Protokoll
  * nennen nur Anzahlen, keine Konten. Ablauf: DEPLOY.md «Alle Sitzungen beenden».
  */
 class EndAllSessionsCommand extends Command
@@ -39,6 +39,7 @@ class EndAllSessionsCommand extends Command
             $links = count(PasswordLinks::open());
             $this->line("{$total} Sitzungen, davon {$signedIn} mit Konto angemeldet (Klassenlehrpersonen und Eltern haben kein Konto).");
             $this->line("{$links} Konten mit offenem Link zum Setzen des Passworts.");
+            $this->line(DB::table('calendar_subscriptions')->count().' Kalenderabos des Terminplans.');
             $this->line('Vorschau ohne Änderung. Ausführen mit --ausfuehren --grund="…".');
 
             return self::SUCCESS;
@@ -66,18 +67,26 @@ class EndAllSessionsCommand extends Command
         } catch (Throwable) {
             $failed[] = 'password_links';
         }
+        $calendars = 0;
+        try {
+            // auch eine Wiederherstellung bringt so keine beendete Adresse zurück
+            $calendars = DB::table('calendar_subscriptions')->delete();
+        } catch (Throwable) {
+            $failed[] = 'calendar_subscriptions';
+        }
         // nochmals: Wer inzwischen mit einem offenen Code oder Link hereinkam, hat eine neue Sitzung
         $ended += $this->sessions()->delete();
         // Brach der Widerruf ab, ist die Zahl der Links unbekannt und fehlt im Nachweis
         SecurityLog::record('system.sessions_ended', null, ['count' => $ended]
             + (in_array('password_links', $failed, true) ? [] : ['password_links' => $links])
+            + ($calendars > 0 ? ['calendar_subscriptions' => $calendars] : [])
             + ($failed === [] ? [] : ['failed' => $failed]), $reason);
         if ($failed !== []) {
-            $this->error("{$ended} Sitzungen beendet, aber nicht alle Codes und Passwort-Links sind ungültig (".implode(', ', $failed).'). Befehl wiederholen.');
+            $this->error("{$ended} Sitzungen beendet, aber nicht alle Codes, Passwort-Links und Kalenderabos sind ungültig (".implode(', ', $failed).'). Befehl wiederholen.');
 
             return self::FAILURE;
         }
-        $this->info("{$ended} Sitzungen beendet, {$links} offene Passwort-Links ungültig (Einladung neu senden). Alle müssen sich neu anmelden.");
+        $this->info("{$ended} Sitzungen beendet, {$links} offene Passwort-Links ungültig (Einladung neu senden), {$calendars} Kalenderabos beendet. Alle müssen sich neu anmelden.");
 
         return self::SUCCESS;
     }

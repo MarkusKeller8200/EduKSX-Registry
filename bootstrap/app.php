@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HoldOnlySession;
+use App\Http\Middleware\RenewCalendarSubscription;
 use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
@@ -63,6 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
             RequireIdentLogin::class,
             // nur eine Funktion für den Halt: nur dessen Seiten (#508)
             HoldOnlySession::class,
+            RenewCalendarSubscription::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

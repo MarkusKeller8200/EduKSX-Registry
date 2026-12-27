@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Demo\DemoMode;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Assistant\Assistant;
+use App\Transition\Calendar\ScheduleSubscriptions;
 use App\Transition\CurrentRound;
 use App\Transition\Overview\ScheduleSteps;
 use App\Transition\Overview\ScheduleView;
@@ -45,6 +47,13 @@ class ScheduleController extends Controller
             'sheet' => $round !== null ? ScheduleView::sheet($round) : null,
             'steps' => $round !== null && $user instanceof User ? (object) ScheduleSteps::for($assistant->steps($assistant->snapshot($round, $user)), $round) : (object) [],
             'checks' => $round !== null ? RoundSchedule::checks($round) : [],
+            // Kalenderabo der angemeldeten Person (#667); die Adresse nur direkt nach dem Erstellen
+            'subscription' => $user instanceof User ? [
+                'offered' => ! DemoMode::enabled(),
+                'created_at' => ScheduleSubscriptions::of($user)?->created_at->toIso8601String(),
+                'url' => $request->session()->get(ScheduleSubscriptionController::FLASH),
+                'pause_days' => ScheduleSubscriptions::PAUSE_DAYS,
+            ] : null,
             'edit_url' => $write ? route('verwaltung.runden.show', $round, false) : null,
             'editing' => $write ? [
                 'lock_version' => $round->lock_version,

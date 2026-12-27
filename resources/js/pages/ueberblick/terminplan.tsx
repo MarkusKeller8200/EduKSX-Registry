@@ -29,6 +29,8 @@ import { ScheduleDetailSheet } from '@/components/schedule-detail-sheet';
 import { ScheduleEntrySheet } from '@/components/schedule-entry-sheet';
 import SchedulePrint from '@/components/schedule-print';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
+import { ScheduleSubscription } from '@/components/schedule-subscription';
+import type { Subscription } from '@/components/schedule-subscription';
 import { YearOverview } from '@/components/year-overview';
 import { useShownMonth } from '@/hooks/use-season';
 import { FOCUS_RING } from '@/lib/focus';
@@ -78,6 +80,8 @@ type ScheduleProps = {
     /** Terminprüfung (#666), nur Verwaltung Sek */
     checks?: ScheduleCheck[];
     editing?: Editing | null;
+    /** Kalenderabo (#667), nur Verwaltung Sek */
+    subscription?: Subscription | null;
 };
 
 /**
@@ -108,11 +112,21 @@ export default function Schedule(props: ScheduleProps) {
                 }
             />
             {round === null ? (
-                <Alert variant="info">
-                    {area === 'sek'
-                        ? 'Es gibt noch keine Einschulung.'
-                        : 'Zurzeit gibt es keine Einschulung für Sie.'}
-                </Alert>
+                <>
+                    <Alert variant="info">
+                        {area === 'sek'
+                            ? 'Es gibt noch keine Einschulung.'
+                            : 'Zurzeit gibt es keine Einschulung für Sie.'}
+                    </Alert>
+                    {/* ein bestehendes Abo lässt sich auch dann beenden */}
+                    {props.subscription?.created_at ? (
+                        <ButtonRow>
+                            <ScheduleSubscription
+                                subscription={props.subscription}
+                            />
+                        </ButtonRow>
+                    ) : null}
+                </>
             ) : (
                 <Plan key={round.id} {...props} round={round} />
             )}
@@ -131,6 +145,7 @@ function Plan({
     steps = {},
     checks = [],
     editing = null,
+    subscription = null,
 }: ScheduleProps & { round: OverviewRound }) {
     const classic = useStil() === 'klassisch';
     const today = todayIso();
@@ -267,8 +282,11 @@ function Plan({
                         ))}
                     </NativeSelect>
                 </div>
-                {printing || editLink ? (
+                {printing || editLink || subscription ? (
                     <ButtonRow className="sm:ml-auto">
+                        {subscription ? (
+                            <ScheduleSubscription subscription={subscription} />
+                        ) : null}
                         {printing}
                         {editLink}
                     </ButtonRow>

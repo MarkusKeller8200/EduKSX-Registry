@@ -1,0 +1,231 @@
+import { router } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    Field,
+    Input,
+    Sheet,
+    cn,
+} from '@eduksx/ui';
+import { CalendarSync } from '@eduksx/ui/lucide';
+import { useState } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { FOCUS_RING } from '@/lib/focus';
+import { formatDate } from '@/types/shared';
+
+/** Kalenderabo der angemeldeten Person, vom Server (ScheduleController). */
+export type Subscription = {
+    /** false in der Demo */
+    offered: boolean;
+    created_at: string | null;
+    /** nur direkt nach dem Erstellen */
+    url: string | null;
+    pause_days: number;
+};
+
+const URL = '/verwaltung/terminplan/abo';
+
+/** Terminplan in Outlook oder Apple Kalender abonnieren (#667): Knopf mit Fenster am rechten Rand. */
+export function ScheduleSubscription({
+    subscription,
+}: {
+    subscription: Subscription;
+}) {
+    const [open, setOpen] = useState(false);
+    const [loading, setLoading] = useState<'create' | 'end' | null>(null);
+    const [copied, setCopied] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [asking, setAsking] = useState<'create' | 'end' | null>(null);
+    const { offered, created_at: createdAt, url } = subscription;
+    const options = (kind: 'create' | 'end') => ({
+        preserveScroll: true,
+        preserveState: true,
+        onStart: () => {
+            setLoading(kind);
+            setCopied(false);
+            setFailed(false);
+        },
+        onFinish: () => setLoading(null),
+    });
+    const copy = () => {
+        if (url === null || !navigator.clipboard) {
+            setFailed(true);
+
+            return;
+        }
+        navigator.clipboard.writeText(url).then(
+            () => setCopied(true),
+            () => setFailed(true),
+        );
+    };
+
+    return (
+        <>
+            <Button
+                variant="outline"
+                icon={<CalendarSync aria-hidden className="size-4" />}
+                onClick={() => setOpen(true)}
+            >
+                Abonnieren
+            </Button>
+            <Sheet
+                open={open}
+                onOpenChange={setOpen}
+                title="Terminplan abonnieren"
+                size="lg"
+                footer={
+                    <Button variant="outline" onClick={() => setOpen(false)}>
+                        Schliessen
+                    </Button>
+                }
+            >
+                <div className="flex flex-col gap-5">
+                    <p>
+                        Outlook und Apple Kalender zeigen den Terminplan und die
+                        Ferien neben Ihren eigenen Terminen. Änderungen
+                        erscheinen dort von selbst, je nach Programm nach
+                        einigen Stunden. Interne Hinweise sind nicht dabei.
+                    </p>
+                    {!offered ? (
+                        <Alert variant="info">
+                            In der Demo gibt es kein Kalenderabo.
+                        </Alert>
+                    ) : null}
+                    {url !== null ? (
+                        <section
+                            aria-label="Ihre Adresse"
+                            className="flex flex-col gap-3"
+                        >
+                            <Alert variant="warning">
+                                Bitte jetzt kopieren. Die Adresse erscheint nur
+                                dieses eine Mal. Sie gehört zu Ihrem Konto: Wer
+                                sie kennt, sieht den Terminplan. Bitte nicht
+                                weitergeben.
+                            </Alert>
+                            <Field label="Persönliche Adresse">
+                                <Input
+                                    readOnly
+                                    value={url}
+                                    className="font-mono"
+                                    onFocus={(e) => e.target.select()}
+                                />
+                            </Field>
+                            <ButtonRow>
+                                <Button onClick={copy}>Adresse kopieren</Button>
+                            </ButtonRow>
+                            <p
+                                role="status"
+                                className="text-sm text-muted-foreground empty:hidden"
+                            >
+                                {copied
+                                    ? 'Kopiert'
+                                    : failed
+                                      ? 'Kopieren ist hier nicht möglich. Bitte die Adresse markieren und von Hand kopieren.'
+                                      : ''}
+                            </p>
+                            <div className="flex flex-col gap-2 text-sm">
+                                <h3 className="font-semibold">
+                                    So fügen Sie sie ein
+                                </h3>
+                                <p>
+                                    <strong>Outlook:</strong> «Kalender
+                                    hinzufügen», dann «Aus dem Internet
+                                    abonnieren».
+                                </p>
+                                <p>
+                                    <strong>Apple Kalender:</strong>{' '}
+                                    <a
+                                        href={url.replace(
+                                            /^https?:/,
+                                            'webcal:',
+                                        )}
+                                        className={cn(
+                                            'rounded-sm font-semibold text-link underline underline-offset-4',
+                                            FOCUS_RING,
+                                        )}
+                                    >
+                                        Auf diesem Gerät abonnieren
+                                    </a>{' '}
+                                    oder am Mac «Ablage», dann «Neues
+                                    Kalenderabonnement».
+                                </p>
+                            </div>
+                        </section>
+                    ) : null}
+                    {createdAt !== null ? (
+                        <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
+                            <h3 className="font-semibold">
+                                Aktiv seit {formatDate(createdAt.slice(0, 10))}
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                Mit einer neuen Adresse gilt die bisherige
+                                sofort nicht mehr. Melden Sie sich{' '}
+                                {subscription.pause_days} Tage lang nicht an,
+                                pausiert das Abo bis zur nächsten Anmeldung.
+                            </p>
+                            <ButtonRow>
+                                <Button
+                                    variant="outline"
+                                    loading={loading === 'create'}
+                                    disabled={!offered || loading !== null}
+                                    onClick={() => setAsking('create')}
+                                >
+                                    Neue Adresse erstellen
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    loading={loading === 'end'}
+                                    disabled={!offered || loading !== null}
+                                    onClick={() => setAsking('end')}
+                                >
+                                    Abo beenden
+                                </Button>
+                            </ButtonRow>
+                        </section>
+                    ) : (
+                        <ButtonRow>
+                            <Button
+                                loading={loading === 'create'}
+                                disabled={!offered}
+                                onClick={() =>
+                                    router.post(URL, {}, options('create'))
+                                }
+                            >
+                                Adresse erstellen
+                            </Button>
+                        </ButtonRow>
+                    )}
+                </div>
+            </Sheet>
+            <AlertDialog
+                open={asking !== null}
+                onOpenChange={(next) => (next ? undefined : setAsking(null))}
+                title={
+                    asking === 'end'
+                        ? 'Kalenderabo beenden?'
+                        : 'Neue Adresse erstellen?'
+                }
+                description={
+                    asking === 'end'
+                        ? 'Ihr Kalender erhält ab sofort keine Termine mehr. Den Eintrag im Kalenderprogramm entfernen Sie dort selbst.'
+                        : 'Die bisherige Adresse gilt ab sofort nicht mehr. In Outlook oder Apple Kalender tragen Sie danach die neue ein.'
+                }
+                confirmLabel={asking === 'end' ? 'Beenden' : 'Erstellen'}
+                tone={asking === 'end' ? 'destructive' : undefined}
+                onConfirm={() => {
+                    setAsking(null);
+                    if (asking === 'end') {
+                        router.delete(URL, {
+                            ...options('end'),
+                            // die Meldung steht auf der Seite
+                            onSuccess: () => setOpen(false),
+                        });
+                    } else {
+                        router.post(URL, {}, options('create'));
+                    }
+                }}
+            />
+        </>
+    );
+}

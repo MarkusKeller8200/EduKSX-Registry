@@ -8,6 +8,7 @@ use App\Auth\TwoFactor;
 use App\Models\AccessLink;
 use App\Models\User;
 use App\Transition\Access\OneTimeCodes;
+use App\Transition\Calendar\ScheduleSubscriptions;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Events\QueryExecuted;
@@ -73,14 +74,16 @@ final class EndAllSessionsTest extends TestCase
         $user = User::factory()->role('admin')->create();
         $this->addSession($user->id);
         $this->addSession(null);
+        ScheduleSubscriptions::create($user);
 
         $this->assertSame(0, $this->run_());
         $output = Artisan::output();
         $this->assertStringContainsString('2 Sitzungen beendet', $output);
         $this->assertSame(0, DB::table('sessions')->count());
+        $this->assertSame(0, DB::table('calendar_subscriptions')->count());
 
         $event = DB::table('security_events')->where('action', 'system.sessions_ended')->sole();
-        $this->assertSame(['count' => 2, 'password_links' => 0], json_decode((string) $event->details, true));
+        $this->assertSame(['count' => 2, 'password_links' => 0, 'calendar_subscriptions' => 1], json_decode((string) $event->details, true));
         $this->assertSame('Vorfall 2026-01', $event->reason);
         foreach ([$output, (string) json_encode($event)] as $text) {
             $this->assertStringNotContainsString($user->id, $text);

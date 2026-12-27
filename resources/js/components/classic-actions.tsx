@@ -6,6 +6,8 @@ export type ClassicAction = {
     /** Grund, warum die Aktion nicht geht; null = verfügbar */
     blocked: string | null;
     run: () => void;
+    /** Hauptaktion der Zeile, z. B. «Bestätigen» */
+    primary?: boolean;
 };
 
 /**
@@ -30,13 +32,17 @@ export function ClassicActions({
     const reasonId = (reason: string) =>
         `aktion-grund-${id}-${reasons.indexOf(reason)}`;
 
+    if (items.length === 0) {
+        return '–';
+    }
+
     return (
         <div className="flex flex-col gap-1.5">
             <ButtonRow columns={columns}>
-                {items.map(({ label, blocked, run }) => (
+                {items.map(({ label, blocked, run, primary }) => (
                     <Button
                         key={label}
-                        variant="outline"
+                        variant={primary ? 'default' : 'outline'}
                         aria-label={`${label.replace(' …', '')}, ${name}`}
                         aria-describedby={
                             blocked === null ? undefined : reasonId(blocked)

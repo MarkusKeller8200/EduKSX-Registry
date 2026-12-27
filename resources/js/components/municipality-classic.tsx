@@ -246,6 +246,7 @@ export function MunicipalityClassic({
             <PageSection
                 number={5}
                 id="schulhaeuser"
+                className="border-t pt-6"
                 title="Schulhäuser und 6. Klassen"
                 panel={false}
                 description={

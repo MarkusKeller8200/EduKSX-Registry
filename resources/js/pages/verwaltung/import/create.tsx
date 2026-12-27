@@ -8,7 +8,10 @@ import {
     Input,
     NativeSelect,
     buttonClasses,
+    DropdownMenu,
+    cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     Download,
@@ -73,6 +76,7 @@ export default function ImportCreate({
         new_municipality_name: '',
         file: null,
     });
+    const classic = useStil() === 'klassisch';
     const errors = form.errors as Record<string, string | undefined>;
     const isNew = form.data.municipality === NEW;
     const ready =
@@ -104,7 +108,28 @@ export default function ImportCreate({
             round={round.name}
             step={0}
             tools={
-                rounds.length > 1 ? (
+                rounds.length > 1 && classic ? (
+                    <DropdownMenu
+                        label="Einschulung wählen"
+                        align="end"
+                        triggerClassName={buttonClasses({
+                            variant: 'outline',
+                            className: 'size-full',
+                        })}
+                        trigger={round.name}
+                        items={rounds.map((r) => ({
+                            id: r.id,
+                            label:
+                                r.id === round.id
+                                    ? `${r.name} (gewählt)`
+                                    : r.name,
+                            onSelect: () =>
+                                router.get(
+                                    `/verwaltung/einschulungen/${r.id}/import`,
+                                ),
+                        }))}
+                    />
+                ) : rounds.length > 1 ? (
                     <Field label="Einschulung" className="max-w-72">
                         <NativeSelect
                             value={round.id}
@@ -137,30 +162,34 @@ export default function ImportCreate({
             <form
                 onSubmit={submit}
                 noValidate
-                className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+                className={cn(
+                    'gap-6',
+                    classic
+                        ? 'flex flex-col'
+                        : 'grid items-stretch lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+                )}
             >
                 <WizardCard
+                    number={1}
                     title="Datei wählen"
-                    footer={
-                        <>
-                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <ShieldCheck
-                                    className="size-5 shrink-0"
-                                    aria-hidden
-                                />
-                                Die Datei wird nur gelesen und nicht
-                                gespeichert.
-                            </p>
-                            <Button
-                                type="submit"
-                                className="ml-auto"
-                                loading={form.processing}
-                                disabled={!ready || round.closed}
-                            >
-                                Weiter zur Spaltenzuordnung
-                                <ArrowRight aria-hidden />
-                            </Button>
-                        </>
+                    note={
+                        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <ShieldCheck
+                                className="size-5 shrink-0"
+                                aria-hidden
+                            />
+                            Die Datei wird nur gelesen und nicht gespeichert.
+                        </p>
+                    }
+                    next={
+                        <Button
+                            type="submit"
+                            loading={form.processing}
+                            disabled={!ready || round.closed}
+                        >
+                            Weiter zur Spaltenzuordnung
+                            <ArrowRight aria-hidden />
+                        </Button>
                     }
                 >
                     {fixedMunicipality !== null ? (
@@ -232,7 +261,7 @@ export default function ImportCreate({
                         ) : null}
                     </div>
                 </WizardCard>
-                <WizardCard title="Excel-Vorlage">
+                <WizardCard number={2} title="Excel-Vorlage">
                     <div className="flex items-start gap-4">
                         <span
                             aria-hidden

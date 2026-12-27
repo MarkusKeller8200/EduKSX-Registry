@@ -19,11 +19,12 @@ export function ButtonRow({
         <div
             data-slot="button-row"
             className={cn(
-                'grid w-fit max-w-full gap-2 *:h-full *:w-full',
+                'grid w-fit max-w-full gap-2 *:h-auto *:min-h-9 *:w-full',
                 columns === undefined && 'sm:auto-cols-fr sm:grid-flow-col',
                 columns === 1 && 'grid-cols-[9.5rem]',
                 columns === 2 && 'grid-cols-[repeat(2,9.5rem)]',
                 columns === 3 && 'grid-cols-[repeat(3,9.5rem)]',
+                columns !== undefined && '*:px-2',
                 className,
             )}
         >

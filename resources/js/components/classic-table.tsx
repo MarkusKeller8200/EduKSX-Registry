@@ -13,9 +13,9 @@ import { TablePanel } from '@/components/page-layout';
 
 /** Breite der Spalte «Aktionen» für so viele Knöpfe nebeneinander (`ButtonRow columns`) */
 export const ACTIONS_WIDTH = {
-    1: 'w-[11.25rem]',
-    2: 'w-[21.25rem]',
-    3: 'w-[31.25rem]',
+    1: 'w-[11rem]',
+    2: 'w-[21rem]',
+    3: 'w-[31rem]',
 };
 
 /**

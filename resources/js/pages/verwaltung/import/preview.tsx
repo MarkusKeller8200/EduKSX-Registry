@@ -15,6 +15,7 @@ import {
     ToggleGroup,
     buttonClasses,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     ArrowLeft,
     ArrowRight,
@@ -24,11 +25,14 @@ import {
     TriangleAlert,
 } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { ClassicActions } from '@/components/classic-actions';
 import { ImportBack } from '@/components/import-back';
 import type { ImportLayout } from '@/components/import-frame';
 import { CompareRow, CorrectRow } from '@/components/import-row-sheet';
 import {
     DeniedGroups,
+    ImportNumbers,
     ImportWizard,
     WizardCard,
     type ImportUrls,
@@ -312,7 +316,67 @@ export default function ImportPreview({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [recheckError]);
 
+    const classic = useStil() === 'klassisch';
     const action = (row: Row) => {
+        if (classic) {
+            const busy = skipping ? 'Wird gespeichert …' : null;
+
+            return (
+                <div className="flex flex-col gap-1.5">
+                    {row.resolution !== null ? (
+                        <span>
+                            {row.resolution === 'include'
+                                ? 'Eigenes Kind'
+                                : row.duplicate === 'existing'
+                                  ? 'Bleibt unverändert'
+                                  : 'Ausgelassen'}
+                        </span>
+                    ) : null}
+                    <ClassicActions
+                        id={row.id}
+                        name={`Zeile ${row.line}`}
+                        items={
+                            row.resolution !== null
+                                ? [
+                                      {
+                                          label: 'Zurücknehmen',
+                                          blocked: busy,
+                                          run: () => decide(row.id, null),
+                                      },
+                                  ]
+                                : row.errors.length > 0
+                                  ? [
+                                        {
+                                            label: 'Korrigieren …',
+                                            blocked: null,
+                                            run: () =>
+                                                setSheet({
+                                                    mode: 'correct',
+                                                    row,
+                                                }),
+                                        },
+                                        {
+                                            label: 'Auslassen',
+                                            blocked: busy,
+                                            run: () => decide(row.id, 'skip'),
+                                        },
+                                    ]
+                                  : [
+                                        {
+                                            label: 'Vergleichen …',
+                                            blocked: null,
+                                            run: () =>
+                                                setSheet({
+                                                    mode: 'compare',
+                                                    row,
+                                                }),
+                                        },
+                                    ]
+                        }
+                    />
+                </div>
+            );
+        }
         if (row.resolution !== null) {
             return (
                 <span className="flex flex-wrap items-center gap-x-3">
@@ -363,6 +427,31 @@ export default function ImportPreview({
         );
     };
 
+    const clarifyButtons = (
+        <>
+            {summary.errors > 0 ? (
+                <a
+                    href={urls.errors}
+                    className={buttonClasses({
+                        variant: classic ? 'outline' : 'ghost',
+                    })}
+                >
+                    <Download aria-hidden />
+                    Fehlerliste ohne Namen
+                </a>
+            ) : null}
+            {summary.open > 1 ? (
+                <Button
+                    variant="outline"
+                    disabled={skipping}
+                    onClick={() => decide(null, 'skip')}
+                >
+                    Alle offenen auslassen
+                </Button>
+            ) : null}
+        </>
+    );
+
     const check = (
         <>
             {recheckError ? (
@@ -372,34 +461,30 @@ export default function ImportPreview({
             ) : null}
             <DeniedGroups groups={run.denied_groups} />
             <WizardCard
+                number={1}
                 title="Daten prüfen"
                 subtitle={`${run.municipality} · ${summary.rows} Zeilen`}
-                footer={
-                    <>
-                        <ImportBack discardUrl={urls.discard} />
-                        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                            <p
-                                role="status"
-                                className="text-sm text-muted-foreground"
-                            >
-                                {summary.open === 0
-                                    ? 'Alle Zeilen sind geklärt'
-                                    : summary.open === 1
-                                      ? 'Noch 1 Zeile klären'
-                                      : `Noch ${summary.open} Zeilen klären`}
-                            </p>
-                            <Button
-                                disabled={summary.open > 0}
-                                onClick={() => {
-                                    form.clearErrors();
-                                    setConfirming(true);
-                                }}
-                            >
-                                Weiter zum Import
-                                <ArrowRight aria-hidden />
-                            </Button>
-                        </div>
-                    </>
+                back={<ImportBack discardUrl={urls.discard} />}
+                note={
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {summary.open === 0
+                            ? 'Alle Zeilen sind geklärt'
+                            : summary.open === 1
+                              ? 'Noch 1 Zeile klären'
+                              : `Noch ${summary.open} Zeilen klären`}
+                    </p>
+                }
+                next={
+                    <Button
+                        disabled={summary.open > 0}
+                        onClick={() => {
+                            form.clearErrors();
+                            setConfirming(true);
+                        }}
+                    >
+                        Weiter zum Import
+                        <ArrowRight aria-hidden />
+                    </Button>
                 }
             >
                 <ToggleGroup<View>
@@ -433,26 +518,11 @@ export default function ImportPreview({
                                 Klärungsbedarf
                             </h3>
                             <div className="flex flex-wrap items-center gap-3">
-                                {summary.errors > 0 ? (
-                                    <a
-                                        href={urls.errors}
-                                        className={buttonClasses({
-                                            variant: 'ghost',
-                                        })}
-                                    >
-                                        <Download aria-hidden />
-                                        Fehlerliste ohne Namen
-                                    </a>
-                                ) : null}
-                                {summary.open > 1 ? (
-                                    <Button
-                                        variant="outline"
-                                        disabled={skipping}
-                                        onClick={() => decide(null, 'skip')}
-                                    >
-                                        Alle offenen auslassen
-                                    </Button>
-                                ) : null}
+                                {classic ? (
+                                    <ButtonRow>{clarifyButtons}</ButtonRow>
+                                ) : (
+                                    clarifyButtons
+                                )}
                                 <NativeSelect
                                     aria-label="Hinweise filtern"
                                     className="w-52"
@@ -611,6 +681,7 @@ export default function ImportPreview({
             </WizardCard>
             {suggestions.length > 0 ? (
                 <WizardCard
+                    number={2}
                     title="Ähnliche Namen"
                     subtitle="Diese Namen gleichen bestehenden. Ohne Häkchen entsteht ein neuer Eintrag; eine Klassenlehrperson wird dann nicht zugeordnet."
                 >
@@ -671,57 +742,43 @@ export default function ImportPreview({
 
     const confirm = (
         <WizardCard
+            number={1}
             title="Importieren"
             subtitle={`${run.municipality} · ${summary.rows} Zeilen`}
-            footer={
-                <>
-                    <Button
-                        variant="outline"
-                        disabled={form.processing}
-                        onClick={() => {
-                            setAgreed(false);
-                            setConfirming(false);
-                        }}
-                    >
-                        <ArrowLeft aria-hidden />
-                        Zurück
-                    </Button>
-                    <Button
-                        className="ml-auto"
-                        loading={form.processing}
-                        disabled={!agreed}
-                        onClick={() =>
-                            form.post(urls.apply, {
-                                // dieselbe Meldung ein zweites Mal soll wieder zurückführen
-                                onStart: () => form.clearErrors(),
-                            })
-                        }
-                    >
-                        {summary.importing === 0
-                            ? 'Ohne neue Kinder abschliessen'
-                            : summary.importing === 1
-                              ? '1 Kind importieren'
-                              : `${summary.importing} Kinder importieren`}
-                    </Button>
-                </>
+            back={
+                <Button
+                    variant="outline"
+                    disabled={form.processing}
+                    onClick={() => {
+                        setAgreed(false);
+                        setConfirming(false);
+                    }}
+                >
+                    <ArrowLeft aria-hidden />
+                    Zurück
+                </Button>
+            }
+            next={
+                <Button
+                    loading={form.processing}
+                    disabled={!agreed}
+                    onClick={() =>
+                        form.post(urls.apply, {
+                            // dieselbe Meldung ein zweites Mal soll wieder zurückführen
+                            onStart: () => form.clearErrors(),
+                        })
+                    }
+                >
+                    {summary.importing === 0
+                        ? 'Ohne neue Kinder abschliessen'
+                        : summary.importing === 1
+                          ? '1 Kind importieren'
+                          : `${summary.importing} Kinder importieren`}
+                </Button>
             }
         >
             {runError ? <Alert variant="destructive">{runError}</Alert> : null}
-            <dl className="grid gap-3 sm:grid-cols-3">
-                {numbers.map(([label, value]) => (
-                    <div
-                        key={label}
-                        className="flex flex-col-reverse justify-end rounded-lg border border-border p-4"
-                    >
-                        <dt className="text-sm text-muted-foreground">
-                            {label}
-                        </dt>
-                        <dd className="text-3xl font-semibold tabular-nums">
-                            {value}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
+            <ImportNumbers numbers={numbers} />
             {notes.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     <h3 className="font-semibold">Zu beachten</h3>

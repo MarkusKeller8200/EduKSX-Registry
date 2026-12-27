@@ -10,13 +10,16 @@ use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Primar\MunicipalityController;
 use App\Mail\Templates\MailTemplates;
+use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\CurrentRound;
+use App\Transition\Delivery\DeliveryState;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\ImportStatus;
 use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +37,7 @@ use Inertia\Response;
  * Datensparsam: je Konto nur Name, Stand und Admin, keine E-Mail-Adresse, kein Datum der letzten Anmeldung; nur bei
  * «wartet auf Bestätigung» E-Mail und Funktion, um die Identität zu prüfen (#159, Auflage 430). Recht
  * organizations.write an der Route (admin, Schulverwaltung Sek); Einladen, Bestätigen, Ablehnen und Admin setzen
- * zusätzlich mit primary_offices.invite und frischem zweitem Faktor. Darunter der Stand der Listen je Gemeinde (#572).
+ * zusätzlich mit primary_offices.invite und frischem zweitem Faktor. Dazu der Stand der Klassenliste je Gemeinde (#572, #632).
  */
 class PrimaryOfficeController extends Controller
 {
@@ -141,12 +144,17 @@ class PrimaryOfficeController extends Controller
         ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round);
         // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
         $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
+            // die Einschulung ist geladen: isExpired() fragt sonst je Gemeinde nach
+            ->each(fn (MunicipalityDelivery $delivery) => $delivery->setRelation('round', $round))
             ->keyBy('sending_municipality_id');
+        // von der Sek übernommene Listen zählen als eingereicht, wie in den Schritten des Assistenten
+        $imported = ImportRun::query()->where('transition_round_id', $round->id)->where('status', ImportStatus::Applied->value)
+            ->distinct()->pluck('sending_municipality_id')->flip();
 
         return [
             'round' => ['id' => $round->id, 'name' => $round->name],
             'accessible' => $round->isAccessible(),
-            'municipalities' => SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $unassigned, $deliveries): array {
+            'municipalities' => SendingMunicipality::query()->orderBy('name')->get()->map(function (SendingMunicipality $municipality) use ($classes, $students, $unassigned, $deliveries, $imported): array {
                 $delivery = $deliveries->get($municipality->id);
 
                 return [
@@ -155,7 +163,7 @@ class PrimaryOfficeController extends Controller
                     'classes_count' => $classes[$municipality->id] ?? 0,
                     'students_count' => $students[$municipality->id] ?? 0,
                     'unassigned_count' => $unassigned[$municipality->id] ?? 0,
-                    'archived' => $municipality->archived_at !== null,
+                    'state' => DeliveryState::for($delivery, $imported->has($municipality->id))->value,
                     'delivery' => $delivery instanceof MunicipalityDelivery ? [
                         'id' => $delivery->id,
                         'due_on' => $delivery->due_on->toDateString(),
@@ -164,7 +172,6 @@ class PrimaryOfficeController extends Controller
                         'last_reminded_on' => $delivery->last_reminded_at?->toDateString(),
                         'delivered_on' => $delivery->delivered_at?->toDateString(),
                         'completed_on' => $delivery->completed_at?->toDateString(),
-                        'overdue' => $delivery->isOverdue(),
                         'completed_automatically' => $delivery->completed_automatically,
                         'expired' => $delivery->isExpired(),
                         'ended' => $delivery->ended_at !== null,

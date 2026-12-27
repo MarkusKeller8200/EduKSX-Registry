@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Übertrittskalender für Klassenlehrpersonen (#676):** Der Terminplan zeigt neben Terminen, Fristen und Ferien auch die Gespräche der
+  eigenen Klasse und, mit Elternzugang, die freien Gesprächsfenster, als Monat, Woche mit Uhrzeiten, Liste oder Jahr. Stehen Gespräche
+  bevor, öffnet die Woche. Ein Klick auf ein Gespräch zeigt Kind, Erziehungsberechtigte, Zeit, Dauer, Ort und Bestätigung; dort lässt es
+  sich ändern oder absagen. Die Eltern erhalten dabei keine Nachricht. Doppelbelegungen sind rot markiert, sperren aber nichts. Neu haben
+  Gespräche eine Dauer (Vorgabe 30 Minuten). Dazu kommen eine druckbare Gesprächsliste mit oder ohne Namen und ein Präsentationsmodus ohne
+  Namen. **Vor dem Update:** eine Migration.
 - **Erinnerung vor Fristablauf (#668):** Die verantwortliche Person Administration einer Einschulung erhält eine E-Mail, wenn Datenlieferung,
   Vorgespräche oder Abgabe bald fällig und noch offen sind, einmal je Frist. Der Vorlauf ist derselbe wie bei den Klassenlehrpersonen
   («Erinnerung (Tage vor der Frist)»). Der Text lässt sich unter Administration › Mail - Kommunikation anpassen. **Vor dem Update:** eine Migration.
@@ -22,6 +28,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
+  einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
+  Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu
+  kommen Filter, Fortschritt, die Verteilung der Klasse zum Einklappen und eine Überschrift, die beim Scrollen stehen bleibt. Massgebend bleibt
+  der Zuteilungsentscheid nach dem Gespräch. Rechte bleiben gleich, keine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
@@ -32,7 +43,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Vergleichstabelle der Abteilungen, Checkliste zum Abhaken vor, während und nach dem Gespräch, Entscheidungsweg bei Uneinigkeit, Schritte
   der Übergabe, Zeitleiste mit den Terminen der eigenen Einschulung, Formulare und Rechtsgrundlagen mit Links. Einzelne Kapitel oder der
   ganze Leitfaden lassen sich drucken. Im Formular öffnet ein Hilfesymbol bei Gespräch, ZE1 und ZE2 das passende Kapitel in einem seitlichen
-  Fenster; die Eingaben bleiben stehen. Die Haken bleiben nur im Browser. Der Stil «Klassisch» zeigt die Kapitel weiterhin untereinander, mit
+  Fenster, ebenso auf der Seite «Zuteilung»; die Eingaben bleiben stehen. Die Haken bleiben nur im Browser. Der Stil «Klassisch» zeigt die Kapitel weiterhin untereinander, mit
   denselben Funktionen. Die fachlichen Texte sind unverändert; der Entscheidungsweg fasst
   bestehende Angaben zusammen. Rechte bleiben gleich, keine Migration.
 - **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier

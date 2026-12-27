@@ -16,9 +16,6 @@ final class AppointmentIcs
 {
     public const TITLE = 'Gespräch Übertritt';
 
-    /** Dauer, wenn der Termin nicht aus einem Gesprächsfenster stammt */
-    public const DEFAULT_MINUTES = 30;
-
     public const FILENAME = 'gespraech-uebertritt.ics';
 
     /**

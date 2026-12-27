@@ -1,8 +1,10 @@
 import { ValueBadge, VALUE_COLOR_CLASSES, cn } from '@eduksx/ui';
 import {
+    CalendarCheck2,
     CalendarDays,
     CalendarRange,
     Clock,
+    MessageCircle,
     TreePalm,
     TriangleAlert,
 } from '@eduksx/ui/lucide';
@@ -16,6 +18,10 @@ const ICONS: Record<ScheduleCategory, LucideIcon> = {
     zeitraum: CalendarRange,
     ferien: TreePalm,
     ueberfaellig: TriangleAlert,
+    gespraech: MessageCircle,
+    fenster: CalendarCheck2,
+    schulferien: TreePalm,
+    kollision: TriangleAlert,
 };
 
 export function CategoryIcon({

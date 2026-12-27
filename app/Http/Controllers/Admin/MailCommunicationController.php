@@ -191,7 +191,7 @@ class MailCommunicationController extends Controller
             return redirect()->route('admin.mail.dokument', ['key' => (string) $request->query('vorlage')]);
         }
 
-        return redirect()->route(in_array($back, ['versand', 'vorlagen'], true) ? 'admin.mail.'.$back : 'admin.mail.verbindungen');
+        return redirect()->route(in_array($back, ['versand', 'vorlagen', 'dokumente', 'briefpapier'], true) ? 'admin.mail.'.$back : 'admin.mail.verbindungen');
     }
 
     public function templates(Request $request, Settings $settings): Response

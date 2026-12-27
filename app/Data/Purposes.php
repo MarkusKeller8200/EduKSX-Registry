@@ -438,6 +438,19 @@ final class Purposes
                 'retention' => 'bis zum Ersetzen oder Entfernen, spätestens mit der Schulgemeinde',
                 'proposal' => true,
             ],
+            // Eigene Korrespondenzvorlagen (#640) und Fassungen (#642)
+            'letter_templates' => [
+                'purpose' => 'Eigene Vorlagen der Schule für Briefe einer Einschulung: Bezeichnung, Empfänger und Text mit Platzhaltern; keine Angaben zu Kindern oder Eltern, keine Namen von Personen vorgesehen',
+                'legal_basis' => 'keine Personendaten vorgesehen (Auflage 1754)',
+                'retention' => 'bis zum Löschen der Vorlage unter Administration › Mail - Kommunikation › Dokumente',
+                'proposal' => true,
+            ],
+            'document_template_versions' => [
+                'purpose' => 'Frühere Fassungen der Dokumentvorlagen zum Wiederherstellen: nur Text und Zeitpunkt, ohne Person',
+                'legal_basis' => 'keine Personendaten vorgesehen (Auflage 1756)',
+                'retention' => 'die letzten 10 je Vorlage, einzeln löschbar; mit der eigenen Vorlage',
+                'proposal' => true,
+            ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Rückseite, ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt)',

@@ -4,6 +4,7 @@ import type { ValueColor } from '@eduksx/ui';
 import {
     CalendarDays,
     CircleCheck,
+    FilePen,
     FileText,
     FileUser,
     Pencil,
@@ -77,10 +78,15 @@ const ICONS: Record<
     },
 };
 
+/** Eigene Vorlagen der Schule (#640) */
+const OWN = {
+    icon: FilePen,
+    className: 'bg-value-amber-soft text-value-amber-foreground',
+};
+
 /** Symbol je Vorlage; Schmuck neben dem Namen. */
 export function LetterIcon({ letterKey }: { letterKey: string }) {
-    const { icon: Icon, className } =
-        ICONS[letterKey] ?? ICONS['vorinformation-primar'];
+    const { icon: Icon, className } = ICONS[letterKey] ?? OWN;
 
     return (
         <span

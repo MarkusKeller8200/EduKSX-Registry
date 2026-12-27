@@ -65,7 +65,13 @@ export default function LetterShow({
     gaps: LetterGap[];
     blocks: Block[];
     /** Kopf des Dokuments: Logo, sonst der Name der Schule */
-    sender: { name: string; logo: string | null };
+    sender: {
+        name: string;
+        logo: string | null;
+        /** Absenderzeile und Fusszeile des Briefpapiers (#641), sonst leer */
+        line: string;
+        footer: string[];
+    };
     can_edit_template: boolean;
 }) {
     const ready = isReady(letter.status);
@@ -101,7 +107,9 @@ export default function LetterShow({
                             {letter.label}
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            Geht an: {letter.recipients}
+                            {letter.recipients !== ''
+                                ? `Geht an: ${letter.recipients}`
+                                : 'Ohne Angabe der Empfänger'}
                         </p>
                     </div>
                     <LetterStatusBadge status={letter.status} />
@@ -139,7 +147,17 @@ export default function LetterShow({
                                 </strong>
                             )}
                         </div>
+                        {sender.line !== '' ? (
+                            <p className="-mt-4 text-xs text-muted-foreground">
+                                {sender.line}
+                            </p>
+                        ) : null}
                         <TemplateBlocks blocks={blocks} />
+                        {sender.footer.length > 0 ? (
+                            <p className="border-t border-border pt-3 text-xs whitespace-pre-line text-muted-foreground">
+                                {sender.footer.join('\n')}
+                            </p>
+                        ) : null}
                     </div>
                 </section>
                 <Card className="order-1 flex flex-col gap-0 p-4 sm:p-6 lg:sticky lg:top-20 lg:order-2">

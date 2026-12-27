@@ -316,6 +316,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
     berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus den Angaben der Schule (freiwillig). Die Verantwortlichen für
     Administration und Technik kommen aus «Planung prüfen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den
     Vermerk «ENTWURF».
+  - **Eigene Vorlagen, Briefpapier, Fassungen (#640–#642):** «Neue Vorlage» und «Briefpapier» stehen unter «Mail - Kommunikation › Dokumente».
+    Je Vorlage bleiben die letzten 10 Fassungen; «Ansehen», dann «In den Editor übernehmen» und speichern. Keine Namen von Personen eintragen.
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 

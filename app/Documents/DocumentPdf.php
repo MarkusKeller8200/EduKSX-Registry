@@ -6,7 +6,7 @@ use TCPDF;
 
 /**
  * PDF aus den Blöcken einer Dokumentvorlage (#585), A4 hoch, nur im Arbeitsspeicher. Der Kopf entsteht an einer Stelle
- * (`header`) mit dem Logo der Schule (#578), ohne Logo mit dem Namen. Ein Entwurf trägt den Vermerk auf jeder Seite.
+ * (`header`) mit dem Logo der Schule (#578), ohne Logo mit dem Namen; Absenderzeile, Fusszeile und Ränder aus `Letterhead` (#641). Ein Entwurf trägt den Vermerk auf jeder Seite.
  *
  * Zeilen bricht die Klasse selbst um, weil ein Absatz normale und fette Stücke mischt. Zwei Durchgänge, damit die
  * Fusszeile die Anzahl Seiten kennt.
@@ -15,19 +15,18 @@ use TCPDF;
  * @phpstan-type Party array{name: string}
  * @phpstan-type Block array{type: string, runs: list<Run>, right?: list<Run>}
  * @phpstan-type Logo array{bytes: string, mime: string, width: int, height: int}
- * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>, logo?: Logo|null}
+ *
+ * @phpstan-import-type Paper from Letterhead
+ *
+ * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>, logo?: Logo|null, paper?: Paper}
  */
 final class DocumentPdf
 {
     private const FONT = 'dejavusans';
 
-    private const LEFT = 25.0;
+    private const PAGE_WIDTH = 210.0;
 
-    private const WIDTH = 160.0;
-
-    private const TOP = 32.0;
-
-    private const BOTTOM = 272.0;
+    private const PAGE_HEIGHT = 297.0;
 
     private const SIGNATURE_HEIGHT = 72.0;
 
@@ -39,7 +38,16 @@ final class DocumentPdf
 
     public const LOGO_HEIGHT = 11.0;
 
-    private float $y = self::TOP;
+    /** Satzspiegel aus den Rändern des Briefpapiers (#641). */
+    private float $left = 25.0;
+
+    private float $width = 160.0;
+
+    private float $top = 32.0;
+
+    private float $bottom = 272.0;
+
+    private float $y = 32.0;
 
     private int $page = 0;
 
@@ -69,6 +77,11 @@ final class DocumentPdf
         $pdf->SetCreator('EduKSX-Registry');
         $pdf->SetAuthor($meta['sender']);
         $pdf->SetTitle($meta['title']);
+        $paper = $meta['paper'] ?? Letterhead::plain();
+        $this->left = (float) $paper['left'];
+        $this->width = self::PAGE_WIDTH - $paper['left'] - $paper['right'];
+        $this->top = (float) $paper['top'];
+        $this->bottom = self::PAGE_HEIGHT - $paper['bottom'];
         $this->page = 0;
         $this->newPage($pdf, $meta, $pages);
         foreach ($blocks as $index => $block) {
@@ -94,13 +107,18 @@ final class DocumentPdf
     {
         $pdf->AddPage();
         $this->page++;
-        $this->y = self::TOP;
+        $this->y = $this->top;
         $this->header($pdf, $meta);
         $pdf->SetTextColor(90, 90, 90);
         $pdf->SetFont(self::FONT, '', 7.5);
-        $pdf->SetXY(self::LEFT, 282);
-        $pdf->Cell(self::WIDTH - 25, 4, $meta['footer'], 0, 0, 'L', false, '', 1);
-        $pdf->SetXY(self::LEFT + self::WIDTH - 25, 282);
+        $lines = ($meta['paper'] ?? Letterhead::plain())['footer'];
+        foreach ($lines as $number => $line) {
+            $pdf->SetXY($this->left, 281.5 - 3.6 * (count($lines) - $number));
+            $pdf->Cell($this->width, 3.6, $line, 0, 0, 'L', false, '', 1);
+        }
+        $pdf->SetXY($this->left, 282);
+        $pdf->Cell($this->width - 25, 4, $meta['footer'], 0, 0, 'L', false, '', 1);
+        $pdf->SetXY($this->left + $this->width - 25, 282);
         $pdf->Cell(25, 4, 'Seite '.$this->page.' von '.$pages, 0, 0, 'R');
         $pdf->SetTextColor(0, 0, 0);
     }
@@ -129,20 +147,27 @@ final class DocumentPdf
         $pdf->SetFont(self::FONT, '', 8.5);
         $logo = $meta['logo'] ?? null;
         if ($logo === null) {
-            $pdf->SetXY(self::LEFT, 14);
+            $pdf->SetXY($this->left, 14);
             $pdf->Cell(100, 5, $meta['sender'], 0, 0, 'L', false, '', 1);
         } else {
             [$width, $height] = self::logoSize($logo);
-            $pdf->Image('@'.$logo['bytes'], self::LEFT, 19.5 - $height, $width, $height, $logo['mime'] === 'image/png' ? 'PNG' : 'JPEG');
+            $pdf->Image('@'.$logo['bytes'], $this->left, 19.5 - $height, $width, $height, $logo['mime'] === 'image/png' ? 'PNG' : 'JPEG');
         }
         if ($meta['draft']) {
             $pdf->SetTextColor(180, 30, 20);
             $pdf->SetFont(self::FONT, 'B', 10);
-            $pdf->SetXY(self::LEFT + 100, 14);
-            $pdf->Cell(self::WIDTH - 100, 5, 'ENTWURF', 0, 0, 'R');
+            $pdf->SetXY($this->left + 100, 14);
+            $pdf->Cell($this->width - 100, 5, 'ENTWURF', 0, 0, 'R');
         }
         $pdf->SetDrawColor(180, 180, 180);
-        $pdf->Line(self::LEFT, 21, self::LEFT + self::WIDTH, 21);
+        $pdf->Line($this->left, 21, $this->left + $this->width, 21);
+        $sender = ($meta['paper'] ?? Letterhead::plain())['sender'];
+        if ($sender !== '') {
+            $pdf->SetTextColor(90, 90, 90);
+            $pdf->SetFont(self::FONT, '', 7.5);
+            $pdf->SetXY($this->left, 22);
+            $pdf->Cell($this->width, 4, $sender, 0, 0, 'L', false, '', 1);
+        }
     }
 
     /**
@@ -156,21 +181,21 @@ final class DocumentPdf
     {
         $height = round($size * 0.53, 2);
         $indent = $item ? 5.0 : 0.0;
-        $lines = $this->lines($pdf, $runs, $size, self::WIDTH - $indent, $heading);
-        $this->y += $this->y > self::TOP ? $before : 0;
-        if ($heading && $this->y + count($lines) * $height + $keep > self::BOTTOM) {
+        $lines = $this->lines($pdf, $runs, $size, $this->width - $indent, $heading);
+        $this->y += $this->y > $this->top ? $before : 0;
+        if ($heading && $this->y + count($lines) * $height + $keep > $this->bottom) {
             $this->newPage($pdf, $meta, $pages);
         }
         foreach ($lines as $number => $line) {
-            if ($this->y + $height > self::BOTTOM) {
+            if ($this->y + $height > $this->bottom) {
                 $this->newPage($pdf, $meta, $pages);
             }
             if ($item && $number === 0) {
                 $pdf->SetFont(self::FONT, '', $size);
-                $pdf->SetXY(self::LEFT + 1, $this->y);
+                $pdf->SetXY($this->left + 1, $this->y);
                 $pdf->Cell(4, $height, '•');
             }
-            $this->line($pdf, $line, self::LEFT + $indent, $size, $height);
+            $this->line($pdf, $line, $this->left + $indent, $size, $height);
             $this->y += $height;
         }
         $this->y += $after;
@@ -188,15 +213,15 @@ final class DocumentPdf
         $size = 9.5;
         $height = round($size * 0.53, 2);
         $columns = [
-            [self::LEFT, $this->lines($pdf, $left, $size, self::COLUMN - 3, false)],
-            [self::LEFT + self::COLUMN, $this->lines($pdf, $right, $size, self::WIDTH - self::COLUMN, false)],
+            [$this->left, $this->lines($pdf, $left, $size, self::COLUMN - 3, false)],
+            [$this->left + self::COLUMN, $this->lines($pdf, $right, $size, $this->width - self::COLUMN, false)],
         ];
         $count = max(count($columns[0][1]), count($columns[1][1]));
-        if ($this->y + $count * $height > self::BOTTOM && $count * $height < self::BOTTOM - self::TOP) {
+        if ($this->y + $count * $height > $this->bottom && $count * $height < $this->bottom - $this->top) {
             $this->newPage($pdf, $meta, $pages);
         }
         for ($number = 0; $number < $count; $number++) {
-            if ($this->y + $height > self::BOTTOM) {
+            if ($this->y + $height > $this->bottom) {
                 $this->newPage($pdf, $meta, $pages);
             }
             foreach ($columns as [$x, $lines]) {
@@ -276,13 +301,13 @@ final class DocumentPdf
      */
     private function signatures(TCPDF $pdf, array $meta, int $pages): void
     {
-        if ($this->y + self::SIGNATURE_HEIGHT > self::BOTTOM) {
+        if ($this->y + self::SIGNATURE_HEIGHT > $this->bottom) {
             $this->newPage($pdf, $meta, $pages);
         }
         $top = $this->y + 3;
-        $width = (self::WIDTH - 12) / 2;
+        $width = ($this->width - 12) / 2;
         foreach ($meta['parties'] as $index => $party) {
-            $x = self::LEFT + $index * ($width + 12);
+            $x = $this->left + $index * ($width + 12);
             $pdf->SetFont(self::FONT, 'B', 9.5);
             $pdf->MultiCell($width, 10, $party['name'], 0, 'L', false, 1, $x, $top, true, 0, false, true, 10, 'T', true);
             $pdf->SetDrawColor(0, 0, 0);

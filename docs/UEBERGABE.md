@@ -34,7 +34,8 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Menü «Ablauf» nach «Statistik» (#560), Terminplan 2027/28 als Standardwerte (#562), Aufnahmeprüfung und Einteilung im Terminplan (#563), «Neues Schuljahr anlegen» (#566): auf Entscheid Projektverantwortliche:r abgehakt | Erledigt (26.12.2026) |
 | Aktionen der Schulgemeinden einheitlich (#591), «Schulgemeinde» statt «Gemeinde» samt Menüpunkt (#592), Hinweis beim Importprofil (#587) | Im Test |
 | Korrespondenzvorlagen (vorher «Briefe»): Status je Vorlage, fehlende Angaben gesammelt (#638), Vorschau und offene Punkte nebeneinander (#639, AD60, Auflagen 1750, 1751). Keine Migration | Im Test |
-| Eigene Korrespondenzvorlagen (#640), Briefpapier zentral (#641), frühere Fassungen wiederherstellen (#642), alle `triage`, 0.7.0 | Offen |
+| Eigene Korrespondenzvorlagen (#640), Briefpapier (#641), frühere Fassungen (#642), AD62–AD64, Auflagen 1752–1758, Migration `2026_12_27_001000` | Im Test |
+| Ältere Vorlagentexte in der Historie der Einstellungen (Auflage 1757): leeren nach 30 Tagen? Entscheid Projektverantwortliche:r | Offen |
 | Übersicht der Schulgemeinden: eine Karte je Schulgemeinde oder Kompaktansicht, Stand der Klassenliste, Konten am rechten Rand (#632, AD56). Keine Migration | Im Test |
 | Klassenlisten importieren als Assistent in vier Schritten (#626), Zeilen korrigieren, Dubletten vergleichen, Importprotokoll (#627, AD55, Auflagen 1680–1684). Eine Migration (`2026_12_27_000500`) | Im Test |
 | Zwei offene Importe derselben Liste erfassen Kinder nicht mehr doppelt: Abgleich beim Importieren, sonst zurück zu «Daten prüfen» (#630). Keine Migration | Im Test |

@@ -722,7 +722,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 
 - Die Seite der Einschulung zeigt nur noch Angaben, Terminplan mit Druck, Status (eröffnen, abschliessen, wieder
   öffnen), «Offene Klassen erinnern» und «Übertrittsdaten löschen».
-- Menü «Übertritt»: Vorbereitung und Planung · Schulgemeinde (mit «Listen der Primarschulgemeinden», Stand je
+- Menü «Übertritt»: Vorbereitung und Planung · Schulgemeinde (mit Stand der Klassenliste je
   Gemeinde) · Klassenlisten importieren (bis #626 «Kinder importieren», mit den eingelesenen Listen) · Klassen und Zugänge (vorher «Zuteilung › Klassen und
   Kinder») · Elternzugänge · Meldungen der Eltern · Abschluss und Export (CSV-Export, Importdateien CMI und Escola).
 - «Abschluss und Export» (`/verwaltung/abschluss`, `RoundExportController`) zeigt die aktuelle Einschulung, mit Auswahl

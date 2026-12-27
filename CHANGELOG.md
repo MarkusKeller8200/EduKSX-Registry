@@ -8,11 +8,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+<<<<<<< HEAD
 - **Korrespondenzvorlagen (#638, #639):** «Briefe» heisst jetzt «Korrespondenzvorlagen» und zeigt je Vorlage Symbol, Empfänger und Status:
   Unvollständig (Angaben fehlen), Entwurf (Text prüfen), Bereit oder Angepasst (bereit, mit eigenem Text). «Prüfen» öffnet den Brief mit den
   Angaben der Einschulung, daneben die offenen Punkte mit dem Link zur zuständigen Seite. Fehlende Angaben stehen gesammelt unter der Liste und
   müssen nur einmal ergänzt werden. In Word und PDF sind fehlende Angaben rot. Versendet wird weiterhin selbst. Rechte und Adressen bleiben
   gleich, keine Migration.
+=======
+- **Übersicht der Schulgemeinden (#632):** Die zwei Tabellen sind zusammengeführt. Jede Schulgemeinde ist eine Karte mit Kontakt, Konten der
+  Schulverwaltung und Stand der Klassenliste (noch nicht eingeladen, Einladung versendet, in Bearbeitung, eingereicht, Frist überschritten).
+  Für den Vergleich vieler Schulgemeinden gibt es die Ansicht «Kompakt», dazu Suche und Filter nach Stand. «Konten verwalten» öffnet die
+  Konten am rechten Rand; Einladen, Erinnern und Frist ändern stehen auf der Karte und im Menü «…». Rechte bleiben gleich, keine Migration.
+>>>>>>> origin/main
 - **Klassenlisten importieren als Assistent (#626):** «Kinder importieren» heisst jetzt «Klassenlisten importieren» und führt in vier Schritten
   durch den Import: Datei wählen, Spalten zuordnen, Daten prüfen, Importieren. Gemerkte Zuordnungen der Schulgemeinde sind gekennzeichnet.
   Importiert wird erst, wenn alle Zeilen geklärt und die Angaben bestätigt sind. Die Primarschulgemeinde sieht denselben Ablauf und ihre

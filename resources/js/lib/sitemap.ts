@@ -77,7 +77,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             path: '/verwaltung/schulen/{municipality}',
             label: 'Primarschulgemeinde (Konten, Lieferungen)',
             reach: 'link',
-            via: 'Schulgemeinde › Bearbeiten',
+            via: 'Schulgemeinde › Dossier öffnen',
         },
         {
             path: '/verwaltung/schulen/{municipality}/importprofil',

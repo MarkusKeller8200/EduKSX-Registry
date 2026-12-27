@@ -1,140 +1,58 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
-    AlertDialog,
-    Badge,
     Button,
     Dialog,
+    DropdownMenu,
+    EmptyState,
     Field,
     Input,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
+    NativeSelect,
+    SearchField,
     Textarea,
+    ToggleGroup,
     buttonClasses,
 } from '@eduksx/ui';
-import { useState } from 'react';
-import { DirectPrimaryAccount } from '@/components/direct-primary-account';
 import {
-    PageBand,
-    PageSection,
-    SectionNote,
-    TablePanel,
-} from '@/components/page-layout';
-import MunicipalityDeliveries, {
+    CalendarDays,
+    Landmark,
+    LayoutGrid,
+    List,
+    Plus,
+} from '@eduksx/ui/lucide';
+import { useState } from 'react';
+import standardImage from '@/../images/schulgemeinde.svg';
+import { DirectPrimaryAccount } from '@/components/direct-primary-account';
+import { MunicipalityAccountsSheet } from '@/components/municipality-accounts';
+import {
+    useDeliveryDialogs,
     type DeliveryMunicipality,
+    type DeliveryState,
 } from '@/components/municipality-deliveries';
-import { RoundSelect } from '@/components/overview-layout';
-import AdminLayout from '@/layouts/admin-layout';
-import { formatDate, type SharedProps } from '@/types/shared';
+import {
+    DELIVERY_STATES,
+    MunicipalityCard,
+    MunicipalityTable,
+    type Municipality,
+    type OverviewActions,
+} from '@/components/municipality-overview';
+import { PictureHero } from '@/components/picture-hero';
 import { SaveButton } from '@/components/save-button';
+import { useOverviewView, type OverviewView } from '@/hooks/use-overview-view';
+import AdminLayout from '@/layouts/admin-layout';
 import { hasChanges } from '@/lib/form-changes';
+import type { SharedProps } from '@/types/shared';
 
-type Account = {
-    id: string;
-    name: string;
-    status:
-        | 'active'
-        | 'invited'
-        | 'unconfirmed'
-        | 'disabled'
-        | 'paused'
-        | 'pending';
-    admin: boolean;
-    /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
-    dormant: boolean;
-    /** Funktion steht in EduKSX-Ident und ist hier nicht bekannt (#433) */
-    ident: boolean;
-    // nur bei «wartet auf Bestätigung» (Identität prüfen, Auflage 430)
-    email?: string;
-    function_title?: string | null;
-};
-
-type AccountAction = {
-    kind: 'confirm' | 'reject' | 'resend' | 'grant' | 'revoke' | 'renew';
-    account: Account;
-    municipality: string;
-} | null;
-
-type Municipality = {
-    id: string;
-    name: string;
-    domain: string | null;
-    contact_email: string | null;
-    contact_phone: string | null;
-    archived: boolean;
-    invite_domain: string | null;
-    accounts: Account[];
-    open: boolean;
-    will_be_admin: boolean;
-    invited_on: string | null;
-    delivered_on: string | null;
-};
-
-const STATUS: Record<Account['status'], string> = {
-    active: 'aktiv',
-    invited: 'eingeladen, noch nicht angemeldet',
-    unconfirmed: 'E-Mail noch nicht bestätigt',
-    disabled: 'gesperrt',
-    paused: 'ausgesetzt, öffnet mit der nächsten Einladung',
-    pending: 'wartet auf Bestätigung',
-};
-
-const ACTION_TEXT: Record<
-    NonNullable<AccountAction>['kind'],
-    { title: string; description: string; label: string }
-> = {
-    confirm: {
-        title: 'Person bestätigen?',
-        description:
-            'Das Konto wird entsperrt und die Person erhält eine Einladung mit Link zum Setzen des Passworts.',
-        label: 'Bestätigen',
-    },
-    reject: {
-        title: 'Person ablehnen?',
-        description:
-            'Konto und Angaben werden gelöscht. Die Person hat sich nie angemeldet.',
-        label: 'Ablehnen',
-    },
-    resend: {
-        title: 'Bestätigung erneut senden?',
-        description:
-            'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.',
-        label: 'Senden',
-    },
-    grant: {
-        title: 'Admin setzen?',
-        description:
-            'Die Person kann danach in ihrer Schulgemeinde Personen erfassen, bearbeiten und Passwörter zurücksetzen. Neue Personen bestätigt weiterhin die Sekundarschule.',
-        label: 'Admin setzen',
-    },
-    revoke: {
-        title: 'Admin entziehen?',
-        description:
-            'Die Person kann die Personen ihrer Schulgemeinde danach nur noch ansehen.',
-        label: 'Admin entziehen',
-    },
-    renew: {
-        title: 'Rolle bestätigen?',
-        description:
-            'Die Person kann danach wieder die Liste ihrer Schulgemeinde liefern.',
-        label: 'Rolle bestätigen',
-    },
-};
+const NO_RIGHT = 'Ihnen fehlt das Recht dazu.';
 
 /**
- * «Vorbereitung und Planung» › Schulgemeinde (#157, #158): Primarschulgemeinden mit Domain, Funktionsadresse und
- * Telefon (Bearbeiten und Importprofil auf der Unterseite) und je Gemeinde mindestens ein Konto der Schulverwaltung
- * (Rolle «Schulverwaltung Primarschule»). Aktive Gemeinden ohne aktives oder eingeladenes Konto sind «offen».
- * Einladen über die Einladung aus P2 (#111) für die laufende Einschulung; Betreff und Text kommen aus der Vorlage in
+ * Übertritt › Schulgemeinde (#157, #158, #632): alle Primarschulgemeinden in einer Übersicht, als Karten oder kompakt.
+ * Je Schulgemeinde Domain, Kontakt, Konten der Schulverwaltung (Rolle «Schulverwaltung Primarschule») und Stand der
+ * Klassenliste im gewählten Schuljahr. Schulhäuser, Klassen, Kontakte und Vereinbarung stehen im Dossier.
+ * Einladen über die Einladung aus P2 (#111) für die eröffnete Einschulung; Betreff und Text kommen aus der Vorlage in
  * Administration › Einstellungen und lassen sich vor dem Versand ändern. Den Link setzt Registry selbst ein ({zugang}).
- * Personen der Primar-Verwaltung (#159): wartende bestätigen oder ablehnen (mit E-Mail und Funktion), «Admin» setzen
- * und entziehen; der Einladungsdialog zeigt «wird Admin», solange die Gemeinde keinen aktiven Admin hat.
+ * Personen der Primar-Verwaltung (#159): wartende bestätigen oder ablehnen, «Admin» setzen und entziehen unter «Konten
+ * verwalten»; der Einladungsdialog zeigt «wird Admin», solange die Gemeinde keinen aktiven Admin hat.
  */
 export default function PrimaryOffices({
     assignmentsOnly,
@@ -170,30 +88,16 @@ export default function PrimaryOffices({
     const canInvite = auth?.can['primary_offices.invite'] === true;
     const [inviting, setInviting] = useState<Municipality | null>(null);
     const [creating, setCreating] = useState(false);
-    const [action, setAction] = useState<AccountAction>(null);
-    const runAction = () => {
-        if (action === null) {
-            return;
-        }
-        const base = `/verwaltung/schulen/konten/${action.account.id}`;
-        const options = {
-            preserveScroll: true,
-            onFinish: () => setAction(null),
-        };
-        if (action.kind === 'confirm') {
-            router.post(`${base}/bestaetigen`, {}, options);
-        } else if (action.kind === 'resend') {
-            router.post(`${base}/bestaetigung`, {}, options);
-        } else if (action.kind === 'reject') {
-            router.post(`${base}/ablehnen`, {}, options);
-        } else {
-            router.put(
-                `${base}/admin`,
-                { admin: action.kind === 'grant' },
-                options,
-            );
-        }
-    };
+    // geschlossen bleibt die letzte Schulgemeinde stehen: Der Fokus geht an den Knopf zurück, nichts fährt leer aus
+    const [direct, setDirect] = useState<{
+        municipality: Municipality | null;
+        open: boolean;
+    }>({ municipality: null, open: false });
+    const [accounts, setAccounts] = useState({ id: '', open: false });
+    const [view, setView] = useOverviewView();
+    const [search, setSearch] = useState('');
+    const [state, setState] = useState<DeliveryState | ''>('');
+    const deliveries = useDeliveryDialogs();
     const create = useForm({ name: '' });
     const form = useForm({
         name: '',
@@ -216,10 +120,31 @@ export default function PrimaryOffices({
                 .replaceAll('{einschulung}', round?.name ?? ''),
         );
 
+    // gewähltes Schuljahr; eingeladen wird immer für die eröffnete Einschulung (`round`)
+    const shownRound = lists?.round ?? round;
+    const listOf = new Map(lists?.municipalities.map((l) => [l.id, l]));
+    const entries = municipalities.map((m) => {
+        const list = listOf.get(m.id) ?? null;
+        // archiviert und ohne Angaben: kein Stand, wie in den Zahlen des Assistenten
+        const unused =
+            m.archived &&
+            list?.state === 'not_invited' &&
+            list.students_count === 0;
+
+        return { municipality: m, list: unused ? null : list };
+    });
+    const needle = search.trim().toLowerCase();
+    const found = entries.filter(
+        ({ municipality: m, list }) =>
+            `${m.name} ${m.domain ?? ''}`.toLowerCase().includes(needle) &&
+            (state === '' || list?.state === state),
+    );
+    const filtered = needle !== '' || state !== '';
+
     /** Grund, warum «Einladen …» inaktiv ist; null = verfügbar */
     const inviteBlocked = (m: Municipality): string | null => {
         if (!canInvite) {
-            return 'Ihnen fehlt das Recht dazu.';
+            return NO_RIGHT;
         }
         if (m.archived) {
             return 'Die Schulgemeinde ist archiviert.';
@@ -227,16 +152,27 @@ export default function PrimaryOffices({
         if (round === null) {
             return 'Zuerst die Einschulung eröffnen.';
         }
+        if (shownRound !== null && shownRound.id !== round.id) {
+            return `Einladen geht nur für ${round.name}.`;
+        }
         if (m.invite_domain === null) {
-            return 'Zuerst unter «Bearbeiten» die Domain erfassen.';
+            return 'Zuerst im Dossier die Domain erfassen.';
         }
         return null;
     };
 
+    /** Frist ändern: solange die Einschulung offen ist, auch nach der Lieferung */
+    const dueBlocked = (): string | null =>
+        !canInvite
+            ? NO_RIGHT
+            : lists?.accessible
+              ? null
+              : 'Die Einschulung ist nicht eröffnet.';
+
     /** Grund, warum «Konto anlegen …» (#593) inaktiv ist; geht auch ohne eröffnete Einschulung */
     const directBlocked = (m: Municipality): string | null => {
         if (!canInvite) {
-            return 'Ihnen fehlt das Recht dazu.';
+            return NO_RIGHT;
         }
         if (m.archived) {
             return 'Die Schulgemeinde ist archiviert.';
@@ -245,7 +181,7 @@ export default function PrimaryOffices({
             return 'Neue Konten entstehen in EduKSX-Ident.';
         }
         if (m.invite_domain === null) {
-            return 'Zuerst unter «Bearbeiten» die Domain erfassen.';
+            return 'Zuerst im Dossier die Domain erfassen.';
         }
         return null;
     };
@@ -262,369 +198,189 @@ export default function PrimaryOffices({
         setInviting(m);
     };
 
+    const actions: OverviewActions = {
+        invite: startInvite,
+        remind: deliveries.remind,
+        changeDue: deliveries.changeDue,
+        showAccounts: (m) => setAccounts({ id: m.id, open: true }),
+        createAccount: (m) => setDirect({ municipality: m, open: true }),
+        inviteBlocked,
+        createBlocked: directBlocked,
+        remindBlocked: (list) =>
+            dueBlocked() ??
+            (list?.delivery?.delivered_on != null
+                ? 'Die Liste ist schon geliefert.'
+                : null),
+        dueBlocked,
+    };
+    const shownAccounts =
+        municipalities.find((m) => m.id === accounts.id) ?? null;
+    // Meldungen ohne eigenes Feld, z. B. «Heute wurde schon erinnert.»
+    const pageError =
+        inviting === null && !direct.open && !accounts.open
+            ? (errors.account ?? errors.delivery)
+            : undefined;
+
     return (
         <AdminLayout>
-            <Head title="Vorbereitung und Planung – Schulgemeinde" />
-            <PageBand
-                title="Schulgemeinde"
-                back={{
-                    href: '/verwaltung/einschulungen',
-                    label: 'Zurück zu Vorbereitung und Planung',
-                }}
-                badges={
-                    <>
-                        {round !== null ? (
-                            <Badge variant="outline">{round.name}</Badge>
-                        ) : null}
-                        <Badge variant="outline">
-                            {municipalities.length === 1
-                                ? '1 Schulgemeinde'
-                                : `${municipalities.length} Schulgemeinden`}
-                        </Badge>
-                    </>
+            <Head title="Schulgemeinden" />
+            <PictureHero
+                size="low"
+                eyebrow={shownRound?.name ?? 'Übertritt'}
+                title="Schulgemeinden"
+                image={standardImage}
+                tools={
+                    lists !== null && lists.rounds.length > 1 ? (
+                        <DropdownMenu
+                            label="Schuljahr wählen"
+                            align="end"
+                            triggerClassName={buttonClasses({
+                                variant: 'ghost',
+                            })}
+                            trigger={
+                                <>
+                                    <CalendarDays
+                                        className="size-4"
+                                        aria-hidden
+                                    />
+                                    {shownRound?.name}
+                                </>
+                            }
+                            items={lists.rounds.map((r) => ({
+                                id: r.id,
+                                label:
+                                    r.id === shownRound?.id
+                                        ? `${r.name} (gewählt)`
+                                        : r.name,
+                                onSelect: () =>
+                                    router.get(
+                                        '/verwaltung/schulen',
+                                        { einschulung: r.id },
+                                        {
+                                            preserveScroll: true,
+                                            preserveState: true,
+                                        },
+                                    ),
+                            }))}
+                        />
+                    ) : undefined
                 }
-                actions={
-                    <Button
-                        onClick={() => {
-                            // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
-                            create.setData({ name: '' });
-                            create.clearErrors();
-                            setCreating(true);
-                        }}
-                    >
-                        Neue Schulgemeinde
-                    </Button>
-                }
-            >
-                Primarschulgemeinden mit Domain und Funktionsadresse. Je
-                Schulgemeinde braucht es mindestens ein Konto der
-                Schulverwaltung: per Einladung oder direkt mit einem
-                Startpasswort.
-            </PageBand>
-            {open > 0 && !(round === null && canInvite) ? (
+            />
+            {round === null && canInvite ? (
+                <Alert variant="info">
+                    Zum Einladen zuerst die Einschulung eröffnen, vorher haben
+                    die Schulgemeinden keinen Zugang.
+                </Alert>
+            ) : open > 0 ? (
                 <Alert variant="warning">
                     {open === 1
                         ? '1 Schulgemeinde hat noch kein Konto der Schulverwaltung.'
                         : `${open} Schulgemeinden haben noch kein Konto der Schulverwaltung.`}
                 </Alert>
             ) : null}
-            {errors.account !== undefined && action === null ? (
-                <Alert variant="destructive">{errors.account}</Alert>
+            {pageError !== undefined ? (
+                <Alert variant="destructive">{pageError}</Alert>
             ) : null}
-            <PageSection
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
+                <div className="w-full sm:w-64">
+                    <SearchField
+                        value={search}
+                        onValueChange={setSearch}
+                        placeholder="Schulgemeinde suchen"
+                        aria-label="Schulgemeinde suchen"
+                    />
+                </div>
+                {lists !== null && lists.round !== null ? (
+                    <NativeSelect
+                        aria-label="Nach Stand der Klassenliste filtern"
+                        className="w-full sm:w-auto"
+                        value={state}
+                        onChange={(e) =>
+                            setState(e.target.value as DeliveryState | '')
+                        }
+                    >
+                        <option value="">Alle Listenstände</option>
+                        {(Object.keys(DELIVERY_STATES) as DeliveryState[]).map(
+                            (s) => (
+                                <option key={s} value={s}>
+                                    {`${DELIVERY_STATES[s].label} (${entries.filter((e) => e.list?.state === s).length})`}
+                                </option>
+                            ),
+                        )}
+                    </NativeSelect>
+                ) : null}
+                {municipalities.length > 1 ? (
+                    <ToggleGroup<OverviewView>
+                        label="Ansicht der Schulgemeinden"
+                        value={view}
+                        onChange={setView}
+                        className="w-fit"
+                        options={[
+                            {
+                                value: 'cards',
+                                label: 'Karten',
+                                icon: <LayoutGrid />,
+                            },
+                            {
+                                value: 'compact',
+                                label: 'Kompakt',
+                                icon: <List />,
+                            },
+                        ]}
+                    />
+                ) : null}
+                <Button
+                    className="sm:ml-auto"
+                    onClick={() => {
+                        // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
+                        create.setData({ name: '' });
+                        create.clearErrors();
+                        setCreating(true);
+                    }}
+                >
+                    <Plus aria-hidden />
+                    Neue Schulgemeinde
+                </Button>
+            </div>
+            <section
                 id="schulgemeinden"
-                title="Schulgemeinden und Konten"
-                description={
-                    <>
-                        <p>
-                            Je Schulgemeinde Domain, Funktionsadresse, Konten
-                            der Schulverwaltung und Stand der Liste.
-                        </p>
-                        {round === null && canInvite ? (
-                            <SectionNote>
-                                Zum Einladen zuerst die Einschulung eröffnen,
-                                vorher haben die Schulgemeinden keinen Zugang.
-                                Die Einladung nennt die Einschulung und die
-                                Frist für die Liste.
-                            </SectionNote>
-                        ) : null}
-                    </>
-                }
-                panel={false}
+                aria-label="Schulgemeinden"
+                className="flex scroll-mt-24 flex-col gap-5"
             >
-                <TablePanel>
-                    <Table scrollLabel="Schulverwaltungen">
-                        <TableCaption>
-                            {round !== null
-                                ? `Schulgemeinden und Konten, Einladungen für ${round.name}`
-                                : 'Schulgemeinden und Konten'}
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Schulgemeinde</TableHead>
-                                <TableHead>Domain</TableHead>
-                                <TableHead>
-                                    Funktions-E-Mail und Telefon
-                                </TableHead>
-                                <TableHead>
-                                    Konten der Schulverwaltung
-                                </TableHead>
-                                <TableHead>Liste</TableHead>
-                                <TableHead>Aktionen</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {municipalities.length === 0 ? (
-                                <TableEmpty colSpan={6}>
-                                    Noch keine Primarschulgemeinde. Legen Sie
-                                    die Schulgemeinden mit «Neue Schulgemeinde»
-                                    an.
-                                </TableEmpty>
-                            ) : (
-                                municipalities.map((m) => (
-                                    <TableRow
-                                        key={m.id}
-                                        id={`gemeinde-${m.id}`}
-                                    >
-                                        <TableCell>
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                {m.name}
-                                                {m.open ? (
-                                                    <Badge variant="warning">
-                                                        offen
-                                                    </Badge>
-                                                ) : null}
-                                                {m.archived ? (
-                                                    <Badge variant="secondary">
-                                                        archiviert
-                                                    </Badge>
-                                                ) : null}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            {m.domain ?? (
-                                                <span className="text-muted-foreground">
-                                                    {m.invite_domain !== null
-                                                        ? `${m.invite_domain} (aus der Funktions-E-Mail)`
-                                                        : 'fehlt'}
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="flex flex-col">
-                                                <span>
-                                                    {m.contact_email ?? '–'}
-                                                </span>
-                                                {m.contact_phone !== null ? (
-                                                    <span className="text-sm text-muted-foreground">
-                                                        {m.contact_phone}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            {m.accounts.length === 0 ? (
-                                                <span className="text-muted-foreground">
-                                                    Kein Konto
-                                                </span>
-                                            ) : (
-                                                <ul className="flex flex-col gap-2">
-                                                    {m.accounts.map((a) => (
-                                                        <li key={a.id}>
-                                                            <span className="flex flex-wrap items-center gap-2">
-                                                                {a.name} (
-                                                                {
-                                                                    STATUS[
-                                                                        a.status
-                                                                    ]
-                                                                }
-                                                                )
-                                                                {a.admin ? (
-                                                                    <Badge variant="secondary">
-                                                                        Admin
-                                                                    </Badge>
-                                                                ) : null}
-                                                                {a.ident ? (
-                                                                    <Badge variant="secondary">
-                                                                        Funktion
-                                                                        in
-                                                                        EduKSX-Ident
-                                                                    </Badge>
-                                                                ) : null}
-                                                            </span>
-                                                            {a.status ===
-                                                            'pending' ? (
-                                                                <span className="flex flex-col text-sm text-muted-foreground">
-                                                                    <span>
-                                                                        {
-                                                                            a.email
-                                                                        }
-                                                                    </span>
-                                                                    {a.function_title ? (
-                                                                        <span>
-                                                                            {
-                                                                                a.function_title
-                                                                            }
-                                                                        </span>
-                                                                    ) : null}
-                                                                </span>
-                                                            ) : null}
-                                                            {canInvite ? (
-                                                                <span className="mt-1 flex flex-wrap gap-2">
-                                                                    {a.status ===
-                                                                    'unconfirmed' ? (
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            aria-label={`${a.name}: Bestätigung senden`}
-                                                                            onClick={() =>
-                                                                                setAction(
-                                                                                    {
-                                                                                        kind: 'resend',
-                                                                                        account:
-                                                                                            a,
-                                                                                        municipality:
-                                                                                            m.name,
-                                                                                    },
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            Bestätigung
-                                                                            senden
-                                                                            …
-                                                                        </Button>
-                                                                    ) : null}
-                                                                    {a.status ===
-                                                                    'pending' ? (
-                                                                        <>
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                aria-label={`${a.name} bestätigen`}
-                                                                                onClick={() =>
-                                                                                    setAction(
-                                                                                        {
-                                                                                            kind: 'confirm',
-                                                                                            account:
-                                                                                                a,
-                                                                                            municipality:
-                                                                                                m.name,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                Bestätigen
-                                                                                …
-                                                                            </Button>
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                aria-label={`${a.name} ablehnen`}
-                                                                                onClick={() =>
-                                                                                    setAction(
-                                                                                        {
-                                                                                            kind: 'reject',
-                                                                                            account:
-                                                                                                a,
-                                                                                            municipality:
-                                                                                                m.name,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                Ablehnen
-                                                                                …
-                                                                            </Button>
-                                                                        </>
-                                                                    ) : a.status !==
-                                                                          'disabled' &&
-                                                                      a.status !==
-                                                                          'paused' &&
-                                                                      !assignmentsOnly ? (
-                                                                        <>
-                                                                            {a.dormant ? (
-                                                                                <Button
-                                                                                    variant="outline"
-                                                                                    aria-label={`${a.name}: Rolle bestätigen`}
-                                                                                    onClick={() =>
-                                                                                        setAction(
-                                                                                            {
-                                                                                                kind: 'renew',
-                                                                                                account:
-                                                                                                    a,
-                                                                                                municipality:
-                                                                                                    m.name,
-                                                                                            },
-                                                                                        )
-                                                                                    }
-                                                                                >
-                                                                                    Rolle
-                                                                                    bestätigen
-                                                                                    …
-                                                                                </Button>
-                                                                            ) : null}
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                aria-label={
-                                                                                    a.admin
-                                                                                        ? `${a.name}: Admin entziehen`
-                                                                                        : `${a.name}: Admin setzen`
-                                                                                }
-                                                                                disabled={
-                                                                                    a.status ===
-                                                                                        'unconfirmed' &&
-                                                                                    !a.admin
-                                                                                }
-                                                                                onClick={() =>
-                                                                                    setAction(
-                                                                                        {
-                                                                                            kind: a.admin
-                                                                                                ? 'revoke'
-                                                                                                : 'grant',
-                                                                                            account:
-                                                                                                a,
-                                                                                            municipality:
-                                                                                                m.name,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                {a.admin
-                                                                                    ? 'Admin entziehen …'
-                                                                                    : 'Admin setzen …'}
-                                                                            </Button>
-                                                                        </>
-                                                                    ) : null}
-                                                                </span>
-                                                            ) : null}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {m.delivered_on !== null
-                                                ? `Geliefert am ${formatDate(m.delivered_on)}`
-                                                : m.invited_on !== null
-                                                  ? `Eingeladen am ${formatDate(m.invited_on)}`
-                                                  : 'Nicht eingeladen'}
-                                        </TableCell>
-                                        <TableCell>
-                                            <RowActions
-                                                municipality={m}
-                                                blocked={inviteBlocked(m)}
-                                                directBlocked={directBlocked(m)}
-                                                assignmentsOnly={
-                                                    assignmentsOnly
-                                                }
-                                                onInvite={() => startInvite(m)}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
-
-            {lists !== null ? (
-                lists.round === null ? (
-                    <Alert variant="info">
-                        Noch keine Einschulung: Listen der Primarschulgemeinden
-                        gibt es erst mit einem Schuljahr.
-                    </Alert>
+                <p role="status" className={filtered ? 'text-sm' : 'sr-only'}>
+                    {!filtered
+                        ? ''
+                        : found.length === 1
+                          ? '1 Schulgemeinde gefunden'
+                          : `${found.length} Schulgemeinden gefunden`}
+                </p>
+                {municipalities.length === 0 ? (
+                    <EmptyState
+                        icon={<Landmark />}
+                        title="Noch keine Schulgemeinde"
+                        description="Legen Sie die Primarschulgemeinden mit «Neue Schulgemeinde» an."
+                    />
+                ) : found.length === 0 ? null : view === 'compact' &&
+                  municipalities.length > 1 ? (
+                    <MunicipalityTable
+                        entries={found}
+                        actions={actions}
+                        caption={
+                            shownRound !== null
+                                ? `Schulgemeinden und Klassenlisten, ${shownRound.name}`
+                                : 'Schulgemeinden'
+                        }
+                    />
                 ) : (
-                    <>
-                        <RoundSelect
-                            url="/verwaltung/schulen"
-                            rounds={lists.rounds}
-                            round={lists.round}
+                    found.map((entry) => (
+                        <MunicipalityCard
+                            key={entry.municipality.id}
+                            entry={entry}
+                            actions={actions}
                         />
-                        <MunicipalityDeliveries
-                            municipalities={lists.municipalities}
-                            canInvite={canInvite && lists.accessible}
-                        />
-                    </>
-                )
-            ) : null}
+                    ))
+                )}
+            </section>
 
             <Dialog
                 open={creating}
@@ -704,7 +460,8 @@ export default function PrimaryOffices({
                             Die Schulgemeinde hat noch keine Person mit Admin.
                             Wird ein neues Konto angelegt, wird diese Person
                             Admin: Sie kann in ihrer Schulgemeinde weitere
-                            Personen erfassen; diese bestätigen Sie hier.
+                            Personen erfassen; diese bestätigen Sie unter
+                            «Konten verwalten».
                         </Alert>
                     ) : null}
                     <Field label="Name" error={form.errors.name} required>
@@ -777,88 +534,32 @@ export default function PrimaryOffices({
                 </div>
             </Dialog>
 
-            <AlertDialog
-                open={action !== null}
-                onOpenChange={(value) => (value ? null : setAction(null))}
-                title={action !== null ? ACTION_TEXT[action.kind].title : ''}
-                description={
-                    action !== null
-                        ? `${action.account.name} (${action.municipality}): ${ACTION_TEXT[action.kind].description}`
-                        : ''
+            <MunicipalityAccountsSheet
+                municipality={shownAccounts}
+                open={accounts.open && shownAccounts !== null}
+                onClose={() => setAccounts((a) => ({ ...a, open: false }))}
+                canInvite={canInvite}
+                assignmentsOnly={assignmentsOnly}
+                createBlocked={
+                    shownAccounts === null ? null : directBlocked(shownAccounts)
                 }
-                confirmLabel={
-                    action !== null ? ACTION_TEXT[action.kind].label : ''
+                onCreate={() =>
+                    shownAccounts !== null &&
+                    actions.createAccount(shownAccounts)
                 }
-                tone={action?.kind === 'reject' ? 'destructive' : 'default'}
-                onConfirm={runAction}
+                error={
+                    direct.open ? undefined : (errors.account ?? errors.email)
+                }
             />
-        </AdminLayout>
-    );
-}
-
-/** Aktionen einer Zeile, alle gleich gestaltet; nicht verfügbare bleiben sichtbar und nennen den Grund (#591). */
-function RowActions({
-    municipality: m,
-    blocked,
-    directBlocked,
-    assignmentsOnly,
-    onInvite,
-}: {
-    municipality: Municipality;
-    blocked: string | null;
-    directBlocked: string | null;
-    assignmentsOnly: boolean;
-    onInvite: () => void;
-}) {
-    const reasonId = `einladen-grund-${m.id}`;
-    const directReasonId = `konto-grund-${m.id}`;
-    const same = blocked !== null && blocked === directBlocked;
-
-    return (
-        <>
-            <div className="flex flex-wrap items-center gap-2">
-                <Link
-                    href={`/verwaltung/schulen/${m.id}`}
-                    aria-label={`${m.name} bearbeiten`}
-                    className={buttonClasses({ variant: 'outline' })}
-                >
-                    Bearbeiten
-                </Link>
-                <Button
-                    variant="outline"
-                    aria-label={`Schulverwaltung von ${m.name} ${m.invited_on === null ? 'einladen' : 'erneut einladen'}`}
-                    aria-describedby={blocked !== null ? reasonId : undefined}
-                    disabled={blocked !== null}
-                    onClick={onInvite}
-                >
-                    {m.invited_on === null ? 'Einladen …' : 'Erneut einladen …'}
-                </Button>
+            {direct.municipality !== null ? (
                 <DirectPrimaryAccount
-                    municipality={m}
+                    municipality={direct.municipality}
+                    open={direct.open}
+                    onClose={() => setDirect((d) => ({ ...d, open: false }))}
                     assignmentsOnly={assignmentsOnly}
-                    disabled={directBlocked !== null}
-                    describedBy={
-                        directBlocked === null
-                            ? undefined
-                            : same
-                              ? reasonId
-                              : directReasonId
-                    }
                 />
-            </div>
-            {blocked !== null ? (
-                <p id={reasonId} className="mt-1 text-sm text-muted-foreground">
-                    {same ? 'Einladen, Konto anlegen' : 'Einladen'}: {blocked}
-                </p>
             ) : null}
-            {directBlocked !== null && !same ? (
-                <p
-                    id={directReasonId}
-                    className="mt-1 text-sm text-muted-foreground"
-                >
-                    Konto anlegen: {directBlocked}
-                </p>
-            ) : null}
-        </>
+            {deliveries.dialogs}
+        </AdminLayout>
     );
 }

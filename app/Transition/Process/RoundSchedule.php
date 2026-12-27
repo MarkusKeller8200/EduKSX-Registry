@@ -4,6 +4,7 @@ namespace App\Transition\Process;
 
 use App\Models\TransitionRound;
 use App\Support\SchoolHolidays;
+use App\Transition\RoundStatus;
 use Illuminate\Support\Carbon;
 
 /**
@@ -38,7 +39,7 @@ final class RoundSchedule
         'second_talks_from_on' => 'Zweitgespräche ab',
         // Frist der Unterschriften (#326, U69): Erinnerung an die Klassenlehrpersonen davor
         'signatures_due_on' => 'Unterschriften der Eltern bis',
-        // Einteilung durch die Sekundarschule (#563), liegt mit Absicht in den Frühlingsferien
+        // Einteilung durch die Sekundarschule (#563), meist in den Frühlingsferien: einmal bestätigen (#666)
         'placement_from_on' => 'Einteilung durch die Sekundarschule von',
         'placement_to_on' => 'Einteilung durch die Sekundarschule bis',
         'board_meeting_on' => 'Promotionssitzung der Schulpflege',
@@ -65,9 +66,6 @@ final class RoundSchedule
         'transfer_talks_from_on' => ['transfer_talks_to_on', 'Übertrittsgespräche'],
         'placement_from_on' => ['placement_to_on', 'Einteilung durch die Sekundarschule'],
     ];
-
-    /** Termine, die mit Absicht in den Ferien liegen: keine Ferien-Warnung, nur Wochenende (#563). */
-    private const HOLIDAYS_INTENDED = ['placement_from_on', 'placement_to_on'];
 
     /** Fristen der Einschulung (Formular «Einschulung bearbeiten»), in der chronologischen Liste mit aufgeführt (#329). */
     public const DEADLINES = [
@@ -196,41 +194,90 @@ final class RoundSchedule
     }
 
     /**
-     * Alle gesetzten Termine und Fristen chronologisch (#329, U73) mit Warnung, wenn ein Termin in die Ferien der Schule
-     * oder auf ein Wochenende fällt (nie blockierend). Gleicher Tag: Reihenfolge wie in FIELDS.
+     * Alle gesetzten Termine und Fristen chronologisch (#329, U73). Gleicher Tag: Reihenfolge wie in FIELDS.
      *
-     * @return list<array{key: string, label: string, date: string, warning: string|null}>
+     * @return list<array{key: string, label: string, date: string}>
      */
     public static function chronological(TransitionRound $round): array
     {
-        $periods = SchoolHolidays::periods();
         $entries = [];
         $position = 0;
         foreach ([...self::FIELDS, ...self::DEADLINES] as $field => $label) {
             $value = $round->getAttribute($field);
             $position++;
-            if (! $value instanceof Carbon) {
-                continue;
+            if ($value instanceof Carbon) {
+                $entries[] = ['key' => $field, 'label' => $label, 'date' => $value->toDateString(), 'position' => $position];
             }
-            $entries[] = ['key' => $field, 'label' => $label, 'date' => $value->toDateString(),
-                'warning' => SchoolHolidays::warning($value, in_array($field, self::HOLIDAYS_INTENDED, true) ? [] : $periods), 'position' => $position];
         }
         usort($entries, fn (array $a, array $b): int => [$a['date'], $a['position']] <=> [$b['date'], $b['position']]);
 
-        return array_map(fn (array $e): array => ['key' => $e['key'], 'label' => $e['label'], 'date' => $e['date'], 'warning' => $e['warning']], $entries);
+        return array_map(fn (array $e): array => ['key' => $e['key'], 'label' => $e['label'], 'date' => $e['date']], $entries);
     }
 
     /**
-     * Warnungen «Ferien oder Wochenende» als Sätze (Meldung nach dem Speichern).
+     * Terminprüfung (#666): Termine und Zeiträume, die in die Ferien oder auf ein Wochenende fallen, nie sperrend. Eine
+     * Bestätigung gilt, solange der Prüfwert über Termin und Ferien gleich bleibt.
+     *
+     * @return list<array{key: string, label: string, date: string, until: string|null, message: string, fingerprint: string, confirmed: bool}>
+     */
+    public static function checks(TransitionRound $round): array
+    {
+        if ($round->status === RoundStatus::Closed) {
+            return [];   // nach dem Abschluss gibt es nichts mehr zu prüfen
+        }
+        $periods = SchoolHolidays::periods();
+        $confirmed = $round->schedule_confirmations ?? [];
+        $entries = [];
+        foreach (self::chronological($round) as $entry) {
+            $entries[$entry['key']] = $entry;
+        }
+        $checks = [];
+        foreach ($entries as $key => $entry) {
+            $from = array_search($key, array_map(fn (array $range): string => $range[0], self::RANGES), true);
+            if ($from !== false && isset($entries[$from])) {
+                continue;   // steckt im Zeitraum
+            }
+            [$to, $label] = self::RANGES[$key] ?? [null, ''];
+            $until = $to !== null && isset($entries[$to]) ? $entries[$to]['date'] : null;
+            $message = $until === null
+                ? SchoolHolidays::warning(Carbon::parse($entry['date']), $periods)
+                : SchoolHolidays::rangeWarning(Carbon::parse($entry['date']), Carbon::parse($until), $periods);
+            if ($message === null) {
+                continue;
+            }
+            $fingerprint = hash('sha256', implode('|', [$key, $entry['date'], (string) $until, $message]));
+            $checks[] = ['key' => $key, 'label' => $until === null ? $entry['label'] : $label, 'date' => $entry['date'], 'until' => $until,
+                'message' => $message, 'fingerprint' => $fingerprint, 'confirmed' => ($confirmed[$key] ?? null) === $fingerprint];
+        }
+
+        return $checks;
+    }
+
+    /** Bestätigung setzen oder zurücknehmen; überholte Bestätigungen fallen dabei weg. */
+    public static function confirmCheck(TransitionRound $round, string $key, bool $confirmed): void
+    {
+        $valid = [];
+        foreach (self::checks($round) as $check) {
+            if ($check['key'] === $key ? $confirmed : $check['confirmed']) {
+                $valid[$check['key']] = $check['fingerprint'];
+            }
+        }
+        $round->schedule_confirmations = $valid === [] ? null : $valid;
+        $round->save();
+    }
+
+    /**
+     * Offene Überschneidungen als Sätze (Meldung nach dem Speichern).
      *
      * @return list<string>
      */
     public static function warnings(TransitionRound $round): array
     {
         $warnings = [];
-        foreach (self::chronological($round) as $entry) {
-            if ($entry['warning'] !== null) {
-                $warnings[] = '«'.$entry['label'].'» ('.Carbon::parse($entry['date'])->format('d.m.Y').') '.$entry['warning'].'.';
+        foreach (self::checks($round) as $check) {
+            if (! $check['confirmed']) {
+                $date = Carbon::parse($check['date'])->format('d.m.Y').($check['until'] === null ? '' : ' bis '.Carbon::parse($check['until'])->format('d.m.Y'));
+                $warnings[] = '«'.$check['label'].'» ('.$date.') '.$check['message'].'.';
             }
         }
 

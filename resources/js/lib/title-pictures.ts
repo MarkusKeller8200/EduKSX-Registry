@@ -14,7 +14,7 @@ export const SEASON_LABELS: Record<Season, string> = {
     herbst: 'Herbst',
 };
 
-/** Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar. `today` als JJJJ-MM-TT. */
+/** Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar. `today` als JJJJ-MM-TT oder JJJJ-MM. */
 export const seasonOf = (today: string): Season =>
     SEASONS[Math.floor((Number(today.slice(5, 7)) % 12) / 3)];
 
@@ -72,6 +72,7 @@ export const TITLE_PICTURES = {
         title: 'Sekundarschule',
         usedOn: [
             'Vorbereitung und Planung',
+            'Terminplan',
             'Klassen und Zugänge',
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',

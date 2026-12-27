@@ -20,6 +20,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Rückmeldungen der Eltern als Posteingang (#658, AD67, Auflagen 1780–1784). Die Anzahl im Menü kommt aus `navCounts`; `NavLink` in `@eduksx/ui` kennt noch keine Anzahl, darum setzt `nav-count.tsx` sie in die Beschriftung | Im Test |
 | Abschluss und Datenübernahme (#644, #645, AD61, Auflagen 1760–1762): Dateien, Vergleich, Abschlusskontrolle. Offene Punkte warnen, sperren nicht. Bilder erzeugt `scripts/bruecke-bilder.py` | Im Test |
 | Titelbilder in Ebenen mit animierter Jahreszeit (#654) und Seite Administration › Titelbilder (#655), AD66. Neues Motiv: Skript unter `scripts/`, Eintrag in `lib/title-pictures.ts` | Im Test |
+| Terminplan als Monat, Liste und Jahr (#665) und Terminprüfung mit Bestätigung (#666), AD69, Auflagen 1800–1802, eine Migration. Die Prüfung steht in `RoundSchedule::checks()`, die Farben in `lib/schedule-items.ts` | Im Test |
+| Kalenderabonnement (#667, `triage`) und Erinnerungen vor Fristablauf (#668, `triage`): warten auf Entscheid Projektverantwortliche:r | Offen |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

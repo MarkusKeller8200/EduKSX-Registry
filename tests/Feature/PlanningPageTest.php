@@ -289,7 +289,7 @@ final class PlanningPageTest extends TestCase
         $this->signIn('editor');
         $this->patch('/verwaltung/einschulungen/'.$round->id.'/terminplan', ['dates' => ['info_event_on' => '2027-04-07'], 'lock_version' => $round->lock_version])
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Termin gespeichert. Bitte die Hinweise über dem Terminplan beachten.');
+            ->assertSessionHas('status', 'Termin gespeichert. Bitte die Hinweise zum Terminplan beachten.');
         $this->assertSame('2027-04-07', $round->refresh()->info_event_on?->toDateString());
         $this->assertNotSame([], RoundSchedule::hints($round));
     }
@@ -358,7 +358,7 @@ final class PlanningPageTest extends TestCase
         $this->assertArrayNotHasKey('schedule_notes', $props['round']);
         $this->assertArrayNotHasKey('default_notes', $props);
         $this->assertNotEmpty($props['print_sheet']['entries']);
-        foreach ([...$props['print_sheet']['entries'], ...$props['round']['schedule_list']] as $entry) {
+        foreach ($props['print_sheet']['entries'] as $entry) {
             $this->assertArrayNotHasKey('note', $entry);
         }
         $this->assertFalse($props['planning']['editable']);

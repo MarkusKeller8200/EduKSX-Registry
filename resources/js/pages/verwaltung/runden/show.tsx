@@ -43,12 +43,15 @@ import {
     withDefaults,
 } from '@/components/round-form';
 import { ScheduleBoard } from '@/components/schedule-board';
+import { ScheduleChecks } from '@/components/schedule-checks';
+import { ScheduleDetailSheet } from '@/components/schedule-detail-sheet';
 import { ScheduleEntrySheet } from '@/components/schedule-entry-sheet';
 import { ScheduleHints } from '@/components/schedule-hints';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
 import AdminLayout from '@/layouts/admin-layout';
 import { hasChanges } from '@/lib/form-changes';
 import type { ScheduleEntry } from '@/lib/schedule-format';
+import { scheduleItems } from '@/lib/schedule-items';
 import type { PlanningRound } from '@/types/planning-round';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -193,7 +196,14 @@ export default function RoundShow({
         roundData(round),
     );
     const dates = allDates(round);
-    const scheduleList = round.schedule_list ?? [];
+    const checks = round.schedule_checks;
+    const scheduleEntries = scheduleItems(
+        printSheet.entries,
+        printSheet.holidays,
+        round.schedule_steps,
+    );
+    const [detail, setDetail] = useState<Opened<string>>(CLOSED);
+    const detailItem = scheduleEntries.find((i) => i.key === detail.value);
     const complete = planning.points.every((p) => p.state === 'confirmed');
     const canOpen = canOpenClose && draft && !round.access_ended;
     const editPlanning = (value: PlanningEdit) =>
@@ -221,17 +231,15 @@ export default function RoundShow({
     };
     const schedulePlan = (
         <div className="flex flex-col gap-4">
-            <ScheduleHints
-                hints={round.schedule_hints}
-                entries={scheduleList}
+            <ScheduleHints hints={round.schedule_hints} />
+            <ScheduleChecks
+                checks={checks.filter((c) => !c.confirmed)}
+                onReview={(check) => setDetail(opened(check.key))}
             />
             <ScheduleBoard
                 entries={printSheet.entries}
-                warnings={Object.fromEntries(
-                    scheduleList.flatMap((e) =>
-                        e.warning ? [[e.key, e.warning]] : [],
-                    ),
-                )}
+                checks={checks}
+                steps={round.schedule_steps}
                 holidays={printSheet.holidays}
                 sheet={printSheet}
                 notes={round.schedule_notes !== undefined}
@@ -450,6 +458,28 @@ export default function RoundShow({
                     planning={planning}
                     editing={planningEdit.value}
                     onClose={() => setPlanningEdit(shut)}
+                />
+            ) : null}
+            {detailItem ? (
+                <ScheduleDetailSheet
+                    key={`detail-${detail.n}`}
+                    open={detail.open}
+                    item={detailItem}
+                    step={round.schedule_steps[detailItem.key]}
+                    check={checks.find((c) => c.key === detailItem.key)}
+                    onClose={() => setDetail(shut)}
+                    editing={
+                        editable
+                            ? {
+                                  roundId: round.id,
+                                  lockVersion: round.lock_version,
+                                  onEdit: () => {
+                                      setDetail(shut);
+                                      setEntry(opened(detailItem.key));
+                                  },
+                              }
+                            : undefined
+                    }
                 />
             ) : null}
             {entry.value !== null ? (

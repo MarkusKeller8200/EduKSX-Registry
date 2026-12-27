@@ -76,7 +76,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt; Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
+                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
                 'proposal' => true,
             ],
             'transition_planning_confirmations' => [

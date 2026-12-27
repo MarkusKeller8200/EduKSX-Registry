@@ -15,6 +15,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Terminplan neu gestaltet (#665, #666):** «Überblick › Terminplan» zeigt die Termine als Monat, Liste oder ganzes Jahr. Zeiträume laufen als
+  durchgehende Balken, Wochenenden sind hinterlegt, «Heute» führt zurück. Das Bild im Kopf folgt der Jahreszeit des angezeigten Monats. Farben
+  und Beschriftung unterscheiden Termine, Fristen, Zeiträume, Ferien und Überfälliges, mit Filter dazu. Ein Klick auf einen Termin zeigt
+  Einzelheiten, den Schritt im Ablauf und, mit Schreibrecht, «Termin bearbeiten». Liegt ein Termin in den Ferien oder am Wochenende,
+  steht das zur Prüfung da und lässt sich bestätigen; ändern sich Termin oder Ferien, kommt der Hinweis wieder. Dasselbe gilt unter
+  «Vorbereitung und Planung». Auch die Einteilung in den Frühlingsferien wird darum einmal zur Bestätigung angezeigt. «Klassisch» hat
+  dieselben Funktionen als Kalender und Tabelle. **Vor dem Update:** eine Migration.
 - **Stil «Klassisch» in der Ursprungsfassung (#653):** Wer den Stil «Klassisch» gewählt hat, sieht alle Seiten unter «Übertritt» wieder mit
   schlichtem Kopfband, nummerierten Abschnitten untereinander und Tabellen, ohne Bilder, Karten und Reiter. Die neuen Funktionen gibt es in
   beiden Fassungen: Suche, Filter, Prüfen, Vergleich der Dateien, Abschlusskontrolle, Zugänge verwalten. Knöpfe nebeneinander sind gleich

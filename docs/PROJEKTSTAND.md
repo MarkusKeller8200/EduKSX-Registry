@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Terminplan als Monat, Liste und Jahr mit Terminprüfung und Bestätigung (#665, #666, AD69, Auflagen 1800–1802). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Stil «Klassisch» in der Ursprungsfassung auf den Seiten unter «Übertritt», mit denselben Funktionen wie «Campus» (#653). Nur Darstellung, keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Rückmeldungen der Eltern als Posteingang mit Reiter «Entschieden» und Anzahl im Menü (#658, AD67, Auflagen 1780–1784). Keine Migration, Manifest unverändert. Status: Im Test.

@@ -161,7 +161,7 @@ final class AdminSettingsTest extends TestCase
         $this->assertNull($round->refresh()->placement_requests_due_on);
     }
 
-    /** Alle Standardwerte für 2027 (#562, #563): keine Hinweise zur Reihenfolge, Einteilung ohne Ferien-Warnung. */
+    /** Alle Standardwerte für 2027 (#562, #563): keine Hinweise zur Reihenfolge; nur die Einteilung liegt in den Ferien (#666). */
     public function test_standardwerte_2027_in_richtiger_reihenfolge(): void
     {
         $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
@@ -170,11 +170,10 @@ final class AdminSettingsTest extends TestCase
 
         $this->assertNotContains(null, RoundSchedule::dates($round));
         $this->assertSame([], RoundSchedule::hints($round));
-        $warnings = array_column(RoundSchedule::chronological($round), 'warning', 'key');
-        $this->assertNull($warnings['placement_from_on']);
-        $this->assertNull($warnings['placement_to_on']);
-        // kein Standardwert liegt 2027 in den Ferien oder auf einem Wochenende; ZE2 bis Ende April (§ 34 VSV)
-        $this->assertSame([], array_filter($warnings));
+        // kein anderer Standardwert liegt 2027 in den Ferien oder auf einem Wochenende; ZE2 bis Ende April (§ 34 VSV)
+        $checks = RoundSchedule::checks($round);
+        $this->assertSame(['placement_from_on'], array_column($checks, 'key'));
+        $this->assertSame('fällt vollständig in die Frühlingsferien (26.04.–07.05.2027)', $checks[0]['message']);
         $this->assertLessThanOrEqual('2027-04-30', $round->second_submission_due_on?->toDateString());
         $this->assertSame('2026-12-15', $round->pre_information_on?->toDateString());
         $this->assertSame('pre_information_on', RoundSchedule::chronological($round)[0]['key']);

@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $reviewed_at
  * @property string|null $reviewed_by_id
  * @property string $classes_signature Prüfsumme des Klassenbestands beim Quittieren (nur IDs und Klassennamen)
+ * @property array<string, mixed>|null $classes_snapshot Prüfstand für «was hat sich geändert» (#690), siehe ReviewSnapshot
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -33,7 +34,7 @@ class TransitionMunicipalityReview extends Model
     use BelongsToOrganization, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'sending_municipality_id', 'reviewed_at', 'reviewed_by_id', 'classes_signature'];
+    protected $fillable = ['transition_round_id', 'sending_municipality_id', 'reviewed_at', 'reviewed_by_id', 'classes_signature', 'classes_snapshot'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -43,6 +44,7 @@ class TransitionMunicipalityReview extends Model
     {
         return [
             'reviewed_at' => 'datetime',
+            'classes_snapshot' => 'array',
             'lock_version' => 'integer',
         ];
     }

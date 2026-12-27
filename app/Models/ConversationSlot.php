@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int $duration_minutes
  * @property string|null $place
  * @property Carbon|null $released_at
+ * @property string|null $series_id Fenster eines Tages aus einem Vorgang (#680), nur intern
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

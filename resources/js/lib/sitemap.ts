@@ -112,6 +112,13 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'nach dem Importieren',
         },
     ],
+    'zuteilung-pruefliste': [
+        {
+            path: `${ROUND}/pruefliste`,
+            label: 'Klassenlisten prüfen',
+            reach: 'menu',
+        },
+    ],
     'zuteilung-klassen': [
         {
             path: `${ROUND}/klassen`,
@@ -160,13 +167,6 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
     ],
     // Zuteilung
-    'zuteilung-pruefliste': [
-        {
-            path: `${ROUND}/pruefliste`,
-            label: 'Klassenlisten prüfen',
-            reach: 'menu',
-        },
-    ],
     'zuteilung-ze1': [
         {
             path: `${ROUND}/pruefstand`,

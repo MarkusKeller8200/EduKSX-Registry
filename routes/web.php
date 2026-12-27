@@ -709,6 +709,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/einschulungen/{round}/gemeinden/{municipality}/pruefung', [ClassReviewController::class, 'store'])->middleware('throttle:20,1')->name('runden.gemeinde-pruefung.store');
             Route::delete('/einschulungen/{round}/gemeinden/{municipality}/pruefung', [ClassReviewController::class, 'destroy'])->middleware('throttle:20,1')->name('runden.gemeinde-pruefung.destroy');
             Route::post('/einschulungen/{round}/einladungen', [ClassReviewController::class, 'invite'])->middleware('throttle:5,1')->name('runden.einladungen');
+            // Domain der Lehrpersonen freigeben (#690, Auflage 1891): wie auf der Seite der Schulgemeinde mit frischem zweitem Faktor
+            Route::post('/einschulungen/{round}/gemeinden/{municipality}/domain', [ClassReviewController::class, 'releaseDomain'])
+                ->middleware(['can:organizations.write', 'two-factor.fresh', 'throttle:20,1'])->name('runden.gemeinde-domain');
         });
         Route::get('/einschulungen/{round}/pruefstand', [FormReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefstand');
         Route::post('/kinder/{student}/pruefung', [FormReviewController::class, 'store'])->middleware(['can:transition_rounds.write', 'throttle:60,1'])->name('kinder.pruefung');
@@ -1019,6 +1022,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::middleware([EnsureParentAccessEnabled::class, 'throttle:60,1'])->prefix('gespraeche/fenster')->group(function (): void {
             Route::post('/', [SlotController::class, 'store'])->name('uebertritt.slots.store');
             Route::post('/freigeben', [SlotController::class, 'release'])->name('uebertritt.slots.release');
+            // ganze Serie: nur ihre freien Fenster (#680)
+            Route::put('/serie/{series}', [SlotController::class, 'moveSeries'])->whereUuid('series')->name('uebertritt.slots.series.update');
+            Route::delete('/serie/{series}', [SlotController::class, 'destroySeries'])->whereUuid('series')->name('uebertritt.slots.series.destroy');
             Route::put('/{slot}', [SlotController::class, 'update'])->whereUuid('slot')->name('uebertritt.slots.update');
             Route::delete('/{slot}', [SlotController::class, 'destroy'])->whereUuid('slot')->name('uebertritt.slots.destroy');
         });

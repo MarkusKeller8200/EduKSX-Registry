@@ -44,6 +44,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Klassenlisten prüfen neu gestaltet (#690):** Die Prüfung steht neu unter «Übertritt», gleich nach dem Import. Jede Schulgemeinde lässt sich
+  aufklappen und zeigt ihren Prüfstatus: «Nicht geprüft», «Fehler», «Erneut prüfen» oder «Geprüft». Nach einer Änderung steht da, was sich seit
+  der Bestätigung geändert hat, zum Beispiel «Klasse 6a: E-Mail-Adresse geändert». Adresse, Lehrperson und Kinder ohne Klasse korrigieren Sie direkt
+  auf der Seite. Eine nicht freigegebene Domain steht einmal je Schulgemeinde und lässt sich dort mit dem zweiten Faktor freigeben. Der
+  Sammelversand zeigt vorher, wer eine Einladung erhält und welche Klassen aus welchem Grund fehlen. Neu lässt sich eine Schulgemeinde erst
+  bestätigen, wenn alle Kinder eine Klasse und alle Klassen eine Lehrperson mit gültiger Adresse haben. «Klassisch» behält seinen Aufbau, mit
+  denselben Funktionen. **Vor dem Update:** eine Migration.
 - **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
   einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
   Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu
@@ -61,6 +68,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
   neun Schritte mit Zuständigkeit (Ich, Eltern, Sekundarschule) und zum gewählten Schritt Termine, Stand der Klasse und den direkten Einstieg.
   «Klassisch» zeigt beides untereinander. Rechte bleiben gleich, keine Migration.
+- **Terminfenster für Klassenlehrpersonen neu gestaltet (#679, #680):** Der Wochenkalender ist die Arbeitsfläche: Fenster hineinziehen,
+  verschieben, antippen und ändern, im Raster von 15 Minuten; dieselben Fenster gibt es als Liste. Oben steht, wie viele Fenster die Klasse
+  braucht und wie viele die Eltern buchen können. Gebucht ist grün, verfügbar gelb, noch nicht freigegeben gestrichelt, im eigenen Kalender
+  belegt schraffiert, eine Kollision rot, immer mit Symbol und Text. Freigegeben wird einzeln oder gemeinsam. «Automatisch erstellen» schlägt
+  aus den verfügbaren Zeiten genügend Fenster für die ganze Klasse vor, «Serie erfassen» zeigt sofort eine Vorschau mit Pausen und weiteren
+  Tagen; eine ganze Serie lässt sich verschieben oder löschen, gebuchte Fenster bleiben. Der eigene Kalender wird mit «Kalender verbinden»
+  einmal verbunden; Registry zeigt daraus nur belegte Zeiten. Für die Eltern bleiben die Regeln gleich. «Klassisch» hat dieselben Funktionen.
+  **Vor dem Update:** eine Migration.
 - **Leitfaden für Klassenlehrpersonen als Nachschlagewerk (#685):** Zwölf Kapitel stehen in einer Navigation, die beim Scrollen sichtbar bleibt. Die
   Suche geht über alle Kapitel und springt zur Fundstelle. Je Kapitel passt die Darstellung: Themenkarten mit den vollständigen Kriterien,
   Vergleichstabelle der Abteilungen, Checkliste zum Abhaken vor, während und nach dem Gespräch, Entscheidungsweg bei Uneinigkeit, Schritte

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\TwoFactor;
 use App\Mail\InvitationMail;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
@@ -461,8 +462,9 @@ final class TransitionAssistantTest extends TestCase
         $cases = [
             'Stand der Klasse geändert (kein Bestandswechsel)' => [false, fn () => $this->class->forceFill(['status' => 'in_progress'])->save()],
             'Klasse umbenannt' => [true, fn () => $second->forceFill(['name' => '6x'])->save()],
-            'Lehrperson entfernt' => [true, fn () => TransitionClassTeacher::query()->where('transition_class_id', $second->id)->delete()],
             'Lehrperson zugeordnet' => [true, fn () => TransitionClassTeacher::factory()->create(['transition_class_id' => $second->id, 'transition_teacher_id' => $this->teacher->id])],
+            // eine Lehrperson bleibt: ohne liesse sich danach nicht mehr bestätigen (#690)
+            'Lehrperson entfernt' => [true, fn () => TransitionClassTeacher::query()->where('transition_class_id', $second->id)->where('transition_teacher_id', $this->teacher->id)->delete()],
             'Klasse gelöscht' => [true, fn () => $second->delete()],
             'Klasse angelegt' => [true, fn () => TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6d'])],
         ];
@@ -473,6 +475,166 @@ final class TransitionAssistantTest extends TestCase
             $change();
             $this->assertSame($expected, $stale(), $label);
         }
+    }
+
+    // ── #690 Prüfstatus, Änderungen seit der Bestätigung, Domain ─────────────────────────────────────────────────
+
+    /** @return array<string, mixed> Schulgemeinde Ahornfeld, wie sie die Seite zeigt */
+    private function listed(int $index = 0): array
+    {
+        $row = null;
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(function (AssertableInertia $page) use (&$row, $index): void {
+                $row = $page->toArray()['props']['municipalities'][$index];
+            });
+        $this->assertIsArray($row);
+
+        return $row;
+    }
+
+    public function test_fehler_sperren_die_bestaetigung_hinweise_nicht(): void
+    {
+        $this->signIn('editor');
+        $this->assertSame('open', $this->listed()['status']);
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung';
+
+        $empty = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6c']);
+        $this->assertSame('error', $this->listed()['status']);
+        $this->post($url, ['confirm' => true])->assertSessionHasErrors(['review' => 'Bitte zuerst korrigieren. Ohne Lehrperson: 6c.']);
+
+        $teacher = $this->teacherFor($empty, 'keine-adresse', 'Ohneat', 'Otto');
+        $this->post($url, ['confirm' => true])->assertSessionHasErrors(['review' => 'Bitte zuerst korrigieren. Adresse der Lehrperson fehlt oder ist ungültig: 6c.']);
+        $this->assertSame(0, TransitionMunicipalityReview::query()->count());
+
+        // nicht freigegebene Domain ist nur ein Hinweis
+        $teacher->forceFill(['email' => 'otto@primar.example'])->save();
+        $this->assertSame('open', $this->listed()['status']);
+        $this->confirm($this->ahorn);
+        $this->assertSame('checked', $this->listed()['status']);
+        $this->assertSame([], $this->listed()['changes']);
+    }
+
+    public function test_aenderungen_seit_der_bestaetigung_werden_genannt(): void
+    {
+        $second = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6c']);
+        $carla = $this->teacherFor($second, 'klp.6c@schule.example', 'Lehrkraft', 'Carla');
+        $third = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6e']);
+        $this->teacherFor($third, 'klp.6e@schule.example', 'Weg', 'Emil');
+        $this->signIn('editor');
+        $this->confirm($this->ahorn);
+        // gespeichert sind weder Namen noch Adressen (Auflage 1890), auch nicht in der Historie
+        $stored = (string) DB::table('transition_municipality_reviews')->value('classes_snapshot');
+        $history = (string) json_encode(DB::table('data_changes')->where('subject_type', 'transition_municipality_reviews')->get());
+        $this->assertStringContainsString('municipality_reviews', $history);
+        foreach (['klp.6a', 'schule.example', 'Klara', 'Lehrperson', 'Carla'] as $text) {
+            $this->assertStringNotContainsString($text, $stored);
+            $this->assertStringNotContainsString($text, $history);
+        }
+        $this->assertStringNotContainsString(json_decode($stored, true)['teachers'][$carla->id]['email'], $history);
+
+        $this->travel(2)->minutes();
+        $this->teacher->forceFill(['email' => 'neu.6a@schule.example'])->save();
+        $carla->forceFill(['family_name' => 'Neuname'])->save();
+        $second->forceFill(['name' => '6x'])->save();
+        $third->delete();
+        $new = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6d']);
+        $this->teacherFor($new, 'klp.6d@schule.example', 'Neu', 'Dora');
+        ImportRun::factory()->create(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->ahorn->id, 'status' => 'applied', 'applied_at' => now()]);
+
+        $row = $this->listed();
+        $this->assertSame('changed', $row['status']);
+        $this->assertSame([
+            'Neue Klassenliste importiert am '.now('Europe/Zurich')->format('d.m.Y'),
+            'Klasse 6a: E-Mail-Adresse geändert (Klara Lehrperson)',
+            'Klasse 6d: neu erfasst',
+            'Klasse 6x: hiess vorher 6c',
+            'Klasse 6x: Name der Lehrperson geändert, neu Carla Neuname',
+            'Klasse 6e: gelöscht',
+        ], $row['changes']);
+        $this->assertSame(['6a' => true, '6d' => true, '6x' => true], collect($row['classes'])->pluck('changed', 'name')->all());
+
+        // ohne invitations.write ohne Namen und ohne Zugänge
+        $this->signIn('reader');
+        $row = $this->listed();
+        $this->assertContains('Klasse 6a: E-Mail-Adresse geändert', $row['changes']);
+        $this->assertStringNotContainsString('Neuname', (string) json_encode($row));
+        $this->assertSame([[], [], []], array_column($row['classes'], 'teachers'));
+
+        // Bestätigung von vor #690 ohne Prüfstand: veraltet, nur der Import lässt sich nennen
+        DB::table('transition_municipality_reviews')->update(['classes_snapshot' => null]);
+        $row = $this->listed();
+        $this->assertCount(1, $row['changes']);
+        $this->assertFalse($row['changes_complete']);
+    }
+
+    /** Zwischen Öffnen und Bestätigen geändert: nichts wird bestätigt (#690). */
+    public function test_bestaetigt_wird_nur_der_angezeigte_stand(): void
+    {
+        $this->teacher->forceFill(['note' => 'Notiz der Primar'])->save();
+        $this->signIn('editor');
+        $row = $this->listed();
+        $this->assertNull($row['classes'][0]['teachers'][0]['note']);
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/pruefung';
+        $this->teacher->forceFill(['email' => 'anders.6a@schule.example'])->save();
+        $this->post($url, ['confirm' => true, 'seen' => $row['seen']])->assertSessionHasErrors('review');
+        $this->assertSame(0, TransitionMunicipalityReview::query()->count());
+
+        $this->post($url, ['confirm' => true, 'seen' => $this->listed()['seen']])->assertSessionHasNoErrors();
+        $this->assertSame('checked', $this->listed()['status']);
+    }
+
+    public function test_domain_direkt_freigeben(): void
+    {
+        $second = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6c']);
+        $this->teacherFor($second, 'carla@primar.example', 'Lehrkraft', 'Carla');
+        $third = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6d']);
+        $this->teacherFor($third, 'dora@primar.example', 'Lehrkraft', 'Dora');
+        $private = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6e']);
+        $this->teacherFor($private, 'emil@gmail.com', 'Lehrkraft', 'Emil');
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/gemeinden/'.$this->ahorn->id.'/domain';
+
+        $this->signIn('reader');
+        $this->post($url, ['domain' => 'primar.example'])->assertForbidden();
+        $row = $this->listed();
+        $this->assertSame([[], []], [$row['domains'], $row['allowed_domains']]);
+        $this->assertStringNotContainsString('primar.example', (string) json_encode($row));
+
+        // ohne frischen zweiten Faktor bleibt alles, wie es ist (Auflage 1891)
+        $this->signIn('admin');
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHours(2)->getTimestamp(), TwoFactor::SESSION_STEP_UP => 0]);
+        $this->postJson($url, ['domain' => 'primar.example'])->assertStatus(423);
+        $this->assertNull($this->ahorn->refresh()->teacher_email_domains);
+
+        $this->signIn('admin');
+        $domains = collect($this->listed()['domains'])->keyBy('domain');
+        $this->assertSame(['domain' => 'primar.example', 'teachers' => 2, 'blocked' => null], $domains['primar.example']);
+        $this->assertStringContainsString('dienstliche Adresse', (string) $domains['gmail.com']['blocked']);
+        // nur hier gemeldete Domains, nie Freemail
+        foreach (['gmail.com', 'fremd.example', 'schule.example'] as $domain) {
+            $this->post($url, ['domain' => $domain])->assertSessionHasErrors('domain');
+        }
+        $this->assertNull($this->ahorn->refresh()->teacher_email_domains);
+
+        $this->post($url, ['domain' => 'primar.example'])->assertSessionHasNoErrors();
+        // die bisher geltende Vorgabe bleibt erhalten
+        $this->assertSame('schule.example,primar.example', $this->ahorn->refresh()->teacher_email_domains);
+        $this->assertSame(['gmail.com'], array_column($this->listed()['domains'], 'domain'));
+        $this->assertTrue(DB::table('security_events')->where('action', 'municipality.teacher_domains_changed')->exists());
+        $this->assertNull($this->birken->refresh()->teacher_email_domains);
+    }
+
+    public function test_sammelversand_nennt_ausgeschlossene_klassen_mit_grund(): void
+    {
+        $invited = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => '6c']);
+        app(InvitationService::class)->issue($invited, $this->teacherFor($invited, 'klp.6c@schule.example', 'Lehrkraft', 'Carla'));
+        $this->signIn('editor');
+        $this->confirm($this->ahorn);
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('bulk.recipients.0.municipality', 'Primarschule Ahornfeld')
+                ->where('bulk.excluded', fn ($list) => collect($list)->map(fn ($e) => [$e['class'], $e['municipality'], $e['reason'], $e['name']])->all() === [
+                    ['6b', 'Primarschule Birkental', 'not_reviewed', null], ['6c', 'Primarschule Ahornfeld', 'active_link', 'Carla Lehrkraft'],
+                ]));
     }
 
     public function test_fremde_organisation_ist_unsichtbar(): void

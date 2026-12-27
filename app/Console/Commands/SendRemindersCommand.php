@@ -29,6 +29,8 @@ class SendRemindersCommand extends Command
         foreach (TransitionRound::query()->where('status', RoundStatus::Open->value)->whereNotNull('reminder_days_before')->get() as $round) {
             $runs = [
                 fn (): int => $reminders->sendDue($round),
+                // offene Rückfragen der Verwaltung zu Formularen (Schlusstest)
+                fn (): int => $reminders->sendQueriesDue($round),
                 // Termine vor den Formularen und fehlende Listen der Schulgemeinden (Schlusstest)
                 fn (): int => $reminders->sendTasksDue($round),
                 fn (): int => $deliveries->remindDue($round),

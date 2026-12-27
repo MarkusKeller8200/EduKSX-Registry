@@ -3,6 +3,7 @@
 namespace App\Transition;
 
 use App\Jobs\SendTransitionMail;
+use App\Mail\QueryNoticeMail;
 use App\Mail\ReminderMail;
 use App\Mail\SignatureReminderMail;
 use App\Mail\TaskReminderMail;
@@ -12,6 +13,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\Assistant\TeacherChecklist;
+use App\Transition\Form\ReviewState;
 use App\Transition\Process\RoundSchedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -143,7 +145,7 @@ final class Reminders
         foreach ($this->signatureClasses($round, $only) as $class) {
             $missing = $this->missingCount($class);
             if ($missing > 0) {
-                $sent += $this->remind($class, $round->signatures_due_on ?? now(), $since, $missing);
+                $sent += $this->remind($class, $round->signatures_due_on ?? now(), $since, $missing, 'signature_reminder');
             }
         }
 
@@ -153,6 +155,28 @@ final class Reminders
     private function missingCount(TransitionClass $class): int
     {
         return $class->students->reject(fn (TransitionStudent $s): bool => TeacherChecklist::signed($s))->count();
+    }
+
+    /**
+     * Hinweis auf offene Rückfragen der Verwaltung (Schlusstest, Auflage 240), am Morgen danach und einmal je Stand: Weitere
+     * Rückfragen lösen am nächsten Tag wieder eine Mail aus. Ohne Kind, Klasse und Grund.
+     */
+    public function sendQueriesDue(TransitionRound $round): int
+    {
+        if (! $round->isAccessible()) {
+            return 0;
+        }
+        $sent = 0;
+        foreach ($this->classes($round) as $class) {
+            $latest = $class->students
+                ->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && ReviewState::of($s->form) === ReviewState::Query)
+                ->max(fn (TransitionStudent $s): ?Carbon => $s->form?->reopened_at);
+            if ($latest instanceof Carbon) {
+                $sent += $this->remind($class, $round->submission_due_on, $latest, type: 'query_notice');
+            }
+        }
+
+        return $sent;
     }
 
     /**
@@ -188,7 +212,7 @@ final class Reminders
                 }
             }
             if ($lines !== []) {
-                $sent += $this->remind($class, $round->submission_due_on, $since, tasks: implode("\n", $lines));
+                $sent += $this->remind($class, $round->submission_due_on, $since, type: 'task_reminder', tasks: implode("\n", $lines));
             }
         }
 
@@ -229,11 +253,10 @@ final class Reminders
 
     /**
      * Erinnerung an jede Lehrperson der Klasse mit gültigem Link, sofern seit `$since` keine derselben Art an sie ging.
-     * Mit `$missing` die Erinnerung an fehlende Unterschriften (#326), mit `$tasks` an nahe Termine, sonst an offene Formulare.
+     * `$type` wählt die Mail; `$missing` gehört zu fehlenden Unterschriften (#326), `$tasks` zu nahen Terminen.
      */
-    private function remind(TransitionClass $class, Carbon $deadline, Carbon $since, ?int $missing = null, ?string $tasks = null): int
+    private function remind(TransitionClass $class, Carbon $deadline, Carbon $since, ?int $missing = null, string $type = 'reminder', string $tasks = ''): int
     {
-        $type = $missing === null ? 'reminder' : 'signature_reminder';
         $links = AccessLink::query()->where('transition_class_id', $class->id)
             ->whereNull('revoked_at')->whereNull('locked_at')->where('expires_at', '>', now())
             ->with('teacher')->get();
@@ -259,9 +282,10 @@ final class Reminders
                 $name = trim($teacher->given_name.' '.$teacher->family_name);
                 $invitedOn = ($link->sent_at ?? $link->created_at ?? now())->format('d.m.Y');
                 // fehlende Unterschriften (#326): nur die Zahl, keine Namen von Kindern (Auflage 1239)
-                $mail = match (true) {
-                    $tasks !== null => new TaskReminderMail($name, $class->name, $class->school->name, $tasks, $invitedOn),
-                    $missing !== null => new SignatureReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $missing, $invitedOn),
+                $mail = match ($type) {
+                    'query_notice' => new QueryNoticeMail($name, $invitedOn),
+                    'task_reminder' => new TaskReminderMail($name, $class->name, $class->school->name, $tasks, $invitedOn),
+                    'signature_reminder' => new SignatureReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), (int) $missing, $invitedOn),
                     default => new ReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $invitedOn),
                 };
                 SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, $mail->signedBy($class->sending_municipality_id))->afterCommit();

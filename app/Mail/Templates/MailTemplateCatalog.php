@@ -309,6 +309,11 @@ final class MailTemplateCatalog
                 "Guten Tag\n\nDie Primarschulgemeinde {gemeinde} hat für «{einschulung}» am {geliefert_am} eine Liste geliefert ({klassen} Klassen, {kinder} Kinder).\n\nBitte prüfen Sie Klassen und Klassenlehrpersonen: {link}\n\nFreundliche Grüsse\n{signatur}",
             )),
             // Vereinbarung als PDF im Anhang (#585)
+            // Auflage 240: ohne Kind, Klasse und Grund
+            'rueckfrage-klp' => self::entry(MailGroup::Notices, 'Rückfrage der Verwaltung', 'Klassenlehrperson', 'Am Morgen nach einer Rückfrage zu einem Formular, solange sie offen ist; mehrere Rückfragen in einer E-Mail. Ohne Kind, Klasse und Grund.', 'secondary', ['name', 'eingeladen_am'], $one(
+                'Rückfrage zu Ihren Übertrittsformularen',
+                "Guten Tag {name}\n\nZu Ihren Übertrittsformularen gibt es eine Rückfrage der Sekundarschule. Das Formular ist wieder geöffnet.\n\nWorum es geht, sehen Sie in der Übersicht Ihrer Klasse: Bitte öffnen Sie den persönlichen Link aus unserer E-Mail vom {eingeladen_am} und fordern Sie einen Code an. Schliessen Sie das Formular danach erneut ab.\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
             'vereinbarung-primar' => self::entry(MailGroup::Notices, 'Vereinbarung mit der Primarschulgemeinde', 'Funktions-E-Mail der Primarschulgemeinde', 'Wenn die Schulverwaltung Sek die Vereinbarung als PDF sendet (Übertritt › Schulgemeinde).', 'secondary', ['gemeinde'], $one(
                 'Vereinbarung zum Übertritt in die Sekundarstufe ({gemeinde})',
                 "Guten Tag\n\nIm Anhang finden Sie die Vereinbarung über die Zusammenarbeit und den Datenaustausch beim Übertritt zwischen der Primarschulgemeinde {gemeinde} und der {schule}.\n\nBitte prüfen Sie das Dokument, lassen Sie es von den zuständigen Personen unterschreiben und senden Sie es an uns zurück: {adresse}. Sie erhalten danach ein beidseitig unterschriebenes Exemplar.\n\nBei Fragen erreichen Sie uns hier: {kontakt}\n\nFreundliche Grüsse\n{signatur}",

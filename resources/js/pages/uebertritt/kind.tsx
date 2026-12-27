@@ -594,8 +594,11 @@ export default function TransitionStudentForm(props: Props) {
             [position]: { ...form.data.guardians[position], [key]: value },
         });
 
-    /** Entwurf speichern; mit `then` danach zu diesem Schritt («Weiter»). */
-    const save = (then?: StepId) => {
+    /** Entwurf speichern; mit `then` danach zu diesem Schritt («Weiter»), mit `after` danach abschliessen. */
+    const save = (
+        then?: StepId,
+        after?: { saved: (lockVersion: number) => void; failed: () => void },
+    ) => {
         // eigener Knopf neben dem Formular: eine getippte Nummer nicht stillschweigend liegen lassen
         if (
             step === 'daten' &&
@@ -608,6 +611,7 @@ export default function TransitionStudentForm(props: Props) {
             document
                 .querySelector<HTMLInputElement>('input[name="ahv-nummer"]')
                 ?.focus();
+            after?.failed();
 
             return;
         }
@@ -667,6 +671,7 @@ export default function TransitionStudentForm(props: Props) {
                     if (then) {
                         goTo(then);
                     }
+                    after?.saved((page.props as unknown as Props).lock_version);
                 },
                 // Fehler: zum ersten Schritt mit Fehler (sonst bleibt der Fehler unsichtbar); Fragment nachführen,
                 // weil die Anfrage den Folgeschritt in der Adresse trug
@@ -683,10 +688,15 @@ export default function TransitionStudentForm(props: Props) {
                         '',
                         `${STEP_PREFIX}${target}`,
                     );
+                    after?.failed();
                 },
             },
         );
     };
+    /** Offene Eingaben oder eine vorausgefüllte Planung, die erst mit dem Speichern gilt */
+    const unsaved =
+        form.isDirty ||
+        (ze2Visible && props.ze2_prefilled && !form.wasSuccessful);
     const forward = () => {
         if (next === null) {
             return;
@@ -699,15 +709,23 @@ export default function TransitionStudentForm(props: Props) {
     };
     const submit = () =>
         new Promise<void>((resolve, reject) => {
-            router.post(
-                `/uebertritt/kinder/${student.id}/abschliessen`,
-                { lock_version: props.lock_version },
-                {
-                    preserveScroll: true,
-                    onSuccess: () => resolve(),
-                    onError: () => reject(new Error('nicht abschliessbar')),
-                },
-            );
+            const failed = () => reject(new Error('nicht abschliessbar'));
+            const close = (lockVersion: number) =>
+                router.post(
+                    `/uebertritt/kinder/${student.id}/abschliessen`,
+                    { lock_version: lockVersion },
+                    {
+                        preserveScroll: true,
+                        onSuccess: () => resolve(),
+                        onError: failed,
+                    },
+                );
+            // Abschliessen speichert mit: sonst gingen offene Eingaben verloren und das Formular wäre gesperrt
+            if (unsaved) {
+                save(undefined, { saved: close, failed });
+            } else {
+                close(props.lock_version);
+            }
         });
     const conflict = errors.lock_version ?? pageErrors.lock_version;
 
@@ -1541,7 +1559,8 @@ export default function TransitionStudentForm(props: Props) {
                                     />
                                     <p className="text-sm">
                                         Name und E-Mail der Lehrperson
-                                        Sekundarschule sind unten vorausgefüllt,
+                                        Sekundarschule und der erfassten
+                                        Schulleitung sind unten vorausgefüllt,
                                         wo die Felder leer waren; Ihre Eingaben
                                         bleiben unverändert.
                                     </p>
@@ -1978,12 +1997,7 @@ export default function TransitionStudentForm(props: Props) {
                 ) : null}
                 {!readOnly ? (
                     <SaveButton
-                        changed={
-                            form.isDirty ||
-                            (ze2Visible &&
-                                props.ze2_prefilled &&
-                                !form.wasSuccessful)
-                        }
+                        changed={unsaved}
                         type="button"
                         variant="outline"
                         onClick={() => save()}
@@ -2013,8 +2027,8 @@ export default function TransitionStudentForm(props: Props) {
                 title="Formular abschliessen?"
                 description={
                     specialNeedsRequired
-                        ? 'Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar.'
-                        : 'Bitte zuerst speichern. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen.'
+                        ? 'Ihre Eingaben werden gespeichert. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar.'
+                        : 'Ihre Eingaben werden gespeichert. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen.'
                 }
                 confirmLabel="Abschliessen"
                 onConfirm={submit}

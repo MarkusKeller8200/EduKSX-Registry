@@ -21,7 +21,7 @@ const RULES = [
         (state) =>
             `${REVIEW_STATUS[state].label}: ${REVIEW_STATUS[state].meaning}`,
     ),
-    'Eine Rückfrage öffnet das Formular wieder. Die Klassenlehrperson sieht sie beim Kind, eine E-Mail geht nicht.',
+    'Eine Rückfrage öffnet das Formular wieder. Die Klassenlehrperson sieht sie beim Kind und erhält am nächsten Morgen eine E-Mail ohne Angaben zum Kind.',
 ];
 
 /**

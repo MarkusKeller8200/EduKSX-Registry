@@ -2019,7 +2019,7 @@ function StudentPage(props: Props) {
                 open={querying}
                 onOpenChange={setQuerying}
                 title="Rückfrage an die Klassenlehrperson?"
-                description="Das Formular wird dafür wieder geöffnet (wie «Formular wieder öffnen»). Die Klassenlehrperson sieht die Rückfrage mit dem Grund beim Kind; es geht keine E-Mail."
+                description="Das Formular wird dafür wieder geöffnet (wie «Formular wieder öffnen»). Die Klassenlehrperson sieht die Rückfrage mit dem Grund beim Kind. Am nächsten Morgen erhält sie dazu eine E-Mail ohne Angaben zum Kind."
                 footer={
                     <>
                         <Button

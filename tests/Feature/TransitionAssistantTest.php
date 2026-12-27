@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
 use App\Mail\InvitationMail;
+use App\Mail\QueryNoticeMail;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
@@ -25,6 +26,7 @@ use App\Transition\Form\FormReviewService;
 use App\Transition\Form\ReviewCause;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
+use App\Transition\Reminders;
 use App\Transition\ReopenReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -879,6 +881,10 @@ final class TransitionAssistantTest extends TestCase
         // keine Mail (Auflage 240); Protokoll ohne Grund (Auflage 243)
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
+        // am nächsten Morgen ein Hinweis ohne Kind, Klasse und Grund, einmal je Stand
+        $reminders = app(Reminders::class);
+        $sentBefore = $reminders->sendQueriesDue($this->round);
+        $this->assertSame(0, $sentBefore, 'ohne gültigen Link keine Mail');
         foreach (['form.reopened', 'form.query_opened'] as $action) {
             $event = DB::table('security_events')->where('action', $action)->first();
             $this->assertNotNull($event, $action);
@@ -893,6 +899,27 @@ final class TransitionAssistantTest extends TestCase
         $this->get('/uebertritt/uebersicht')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.checklist.query', true)
                 ->where('students.0.checklist.submitted', false));
+    }
+
+    public function test_rueckfrage_meldet_am_morgen_ohne_angaben_zum_kind(): void
+    {
+        $this->inviteTeacher();
+        $this->submitted($this->student);
+        $reminders = app(Reminders::class);
+        $this->assertSame(0, $reminders->sendQueriesDue($this->round));
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
+        $this->travel(1)->days();
+        $this->assertSame(1, $reminders->sendQueriesDue($this->round));
+        Mail::assertSent(QueryNoticeMail::class, function (QueryNoticeMail $mail): bool {
+            foreach (['Bärtschi', 'Zoë', '6a', 'Angaben ergänzen'] as $text) {
+                $this->assertStringNotContainsString($text, $mail->envelope()->subject.$mail->render());
+            }
+
+            return $mail->hasTo($this->teacher->email);
+        });
+        $this->travel(1)->days();
+        $this->assertSame(0, $reminders->sendQueriesDue($this->round));
     }
 
     public function test_rueckfrage_nur_fuer_die_eigene_klasse_sichtbar(): void

@@ -26,6 +26,7 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\ParentDecisionMail;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
 use App\Transition\Provisional\ProvisionalPlacements;
@@ -67,6 +68,10 @@ class StudentController extends Controller
         $second = $student->placementDecisions->firstWhere('stage', 2);
         // Planung der Sekundarschule (#114, Auflage 264): nur dieses Kind der eigenen Klasse, solange sie gilt
         $plan = SecondTalkPlanning::applies($student) ? $student->secondTalkPlan : null;
+        // Schulleitung des eigenen Schulhauses, wie die Lehrperson Sek vorausgefüllt (Schlusstest): ohne ihre Adresse ist der
+        // Zuteilungsentscheid 2 nach dem Abschliessen nicht digital versendbar
+        $head = $plan === null ? null : PrimarySchoolHeads::reachable($student)->first();
+        $headName = $head === null ? '' : $head->given_name.' '.$head->family_name;
         $form = $student->form;
         $deadline = Deadline::forStudent($student);
         $model = SchoolModel::fromRound($student->round);
@@ -148,13 +153,15 @@ class StudentController extends Controller
             'ze2' => $this->decisionProps($second) + [
                 // vorausgefüllt aus der Planung, nur wenn noch leer: Eingaben der KLP werden nie überschrieben (#114)
                 'secondary_teacher_name' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name),
-                'school_head_name' => $second->school_head_name ?? '',
+                'school_head_name' => self::filled($second?->school_head_name, $headName),
                 'secondary_teacher_email' => self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email),
-                'school_head_email' => $second->school_head_email ?? '',
+                'school_head_email' => self::filled($second?->school_head_email, $head?->email),
             ],
             // Vorausgefüllte Lehrperson gilt erst mit dem Speichern: «Entwurf speichern» bleibt dafür aktiv (#598)
             'ze2_prefilled' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name) !== ($second->secondary_teacher_name ?? '')
-                || self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email) !== ($second->secondary_teacher_email ?? ''),
+                || self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email) !== ($second->secondary_teacher_email ?? '')
+                || self::filled($second?->school_head_name, $headName) !== ($second->school_head_name ?? '')
+                || self::filled($second?->school_head_email, $head?->email) !== ($second->school_head_email ?? ''),
             // Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; nur dieses Kind der eigenen Klasse
             'conversation_appointment' => $student->conversationAppointment === null ? null
                 : array_diff_key(AppointmentController::appointmentProps($student->conversationAppointment), ['lock_version' => true]),

@@ -35,6 +35,7 @@ class SecondaryHouseRuleController extends Controller
         $forecast = HouseForecast::bySchool($round);
         $classes = HouseForecast::classes($round);
         $previous = SecondaryHouseRules::previousRound($round);
+        $shortages = HouseForecast::shortages($round);
         $none = ['open' => 0, 'assigned' => [], 'wishes' => []];
 
         return Inertia::render('verwaltung/runden/schulhaus-regeln', [
@@ -55,6 +56,7 @@ class SecondaryHouseRuleController extends Controller
                 'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
                 'lock_version' => $house->lock_version,
                 'classes' => self::classCounts($classes[$house->id] ?? HouseForecast::NO_CLASSES),
+                'shortages' => (object) ($shortages[$house->id] ?? []),
             ])->values()->all(),
             'divisions' => HouseForecast::divisions($round, $classes),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),

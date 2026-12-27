@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\PlacementWish;
+use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
@@ -54,6 +55,34 @@ final class SchoolHouseRulesTest extends TestCase
         }
         // feste Menüadresse der laufenden Einschulung
         $this->get('/verwaltung/einschulung/schulhaus-regeln')->assertRedirect($this->url());
+    }
+
+    public function test_zu_wenig_plaetze_je_abteilung(): void
+    {
+        $school = $this->primaryClass->sending_school_id;
+        SecondaryClass::query()->where('transition_round_id', $this->round->id)->delete();
+        foreach (['A' => 40, 'B' => 1] as $division => $capacity) {
+            SecondaryClass::query()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $this->houseA->id,
+                'name' => '1'.strtolower($division), 'division' => $division, 'capacity' => $capacity]);
+        }
+        $this->signIn('school_head');
+        // ohne Regel keine Aussage, mit Regel zählt jede Abteilung einzeln, obwohl der Standort insgesamt genügend Plätze hat
+        $this->assertSame([], $this->shortages());
+        $this->put($this->url(), ['rules' => [$school => $this->houseA->id]])->assertSessionHasNoErrors();
+        $missing = $this->shortages();
+        $this->assertArrayHasKey('B', $missing);
+        $this->assertArrayNotHasKey('A', $missing);
+        // eine gemischte Klasse nimmt alle auf: keine Aussage
+        SecondaryClass::query()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $this->houseA->id, 'name' => '1x', 'capacity' => 2]);
+        $this->assertSame([], $this->shortages());
+    }
+
+    /** @return array<string, int> */
+    private function shortages(): array
+    {
+        $houses = $this->get($this->url())->assertOk()->inertiaProps('houses');
+
+        return (array) collect($houses)->firstWhere('id', $this->houseA->id)['shortages'];
     }
 
     public function test_regeln_speichern_und_entfernen(): void

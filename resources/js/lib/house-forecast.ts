@@ -32,6 +32,8 @@ export type RuleHouse = {
     color: HouseColor;
     lock_version: number;
     classes: PlannedClasses;
+    /** fehlende Plätze je Abteilung nach den gespeicherten Regeln */
+    shortages: Record<string, number>;
 };
 
 /** Primarschulhaus → Sek-Schulhaus, leer = keine Regel */

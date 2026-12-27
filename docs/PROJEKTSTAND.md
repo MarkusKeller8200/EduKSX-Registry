@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Klassenlisten prüfen neu gestaltet: Prüfstatus je Schulgemeinde, Änderungen seit der Bestätigung, direkte Korrektur, Versandvorschau (#690, U88, Auflagen 1890–1893). Eine Migration, Manifest unverändert. Status: Im Test.
+
 > 2026-12-27: Übertrittskalender der Klassenlehrperson mit Woche, Gesprächen, freien Fenstern, Doppelbelegungen, Gesprächsliste und Präsentationsmodus (#676, AD72, U82, Auflagen 1814–1819). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Ablauf der Klassenlehrperson mit «Meine Aufgaben» und «Alle Schritte» (#674, U81, Auflagen 1568, 1830). Keine Migration, Manifest unverändert. Status: Im Test.

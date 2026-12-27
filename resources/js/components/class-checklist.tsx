@@ -62,7 +62,7 @@ function filterFromHash(): Filter {
         ? hash.slice(FILTER_PREFIX.length)
         : '';
 
-    return id in FILTERS ? (id as Filter) : 'alle';
+    return Object.hasOwn(FILTERS, id) ? (id as Filter) : 'alle';
 }
 
 /** Filter aus der Adresse: Kennzahlen und Aufgaben führen mit `#filter=…` zu den offenen Kindern. */
@@ -78,9 +78,24 @@ function useHashFilter(): [Filter, (filter: Filter) => void] {
                 list?.focus({ preventScroll: true });
             }
         };
+        // derselbe Link nochmals: die Adresse ändert sich nicht, trotzdem filtern und zur Liste springen
+        const onClick = (event: MouseEvent): void => {
+            const link = (event.target as Element | null)?.closest('a');
+            if (
+                link?.getAttribute('href') === window.location.hash &&
+                link.hash.startsWith(FILTER_PREFIX)
+            ) {
+                update();
+            }
+        };
+        update();
         window.addEventListener('hashchange', update);
+        document.addEventListener('click', onClick);
 
-        return () => window.removeEventListener('hashchange', update);
+        return () => {
+            window.removeEventListener('hashchange', update);
+            document.removeEventListener('click', onClick);
+        };
     }, []);
 
     return [
@@ -133,21 +148,21 @@ export function ClassChecklist({
         filter === 'alle'
             ? kinder(students.length)
             : `${shown.length} von ${kinder(students.length)}`;
-    const select = (
+    const select = (id: string) => (
         <div className="flex items-center gap-2">
-            <label htmlFor={selectId} className="text-sm font-semibold">
+            <label htmlFor={id} className="text-sm font-semibold">
                 Zeigen
             </label>
             <NativeSelect
-                id={selectId}
+                id={id}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as Filter)}
             >
                 {(Object.keys(FILTERS) as Filter[])
                     .filter((id) => id !== 'rueckmeldung' || parentPreinfo)
-                    .map((id) => (
-                        <option key={id} value={id}>
-                            {FILTERS[id].label}
+                    .map((key) => (
+                        <option key={key} value={key}>
+                            {FILTERS[key].label}
                         </option>
                     ))}
             </NativeSelect>
@@ -172,7 +187,7 @@ export function ClassChecklist({
                     title={title}
                     note={note}
                     minWidth="min-w-[44rem]"
-                    actions={select}
+                    actions={select(`${selectId}-tabelle`)}
                     columns={[
                         { label: 'Kind' },
                         ...keys.map((key) => ({
@@ -216,7 +231,7 @@ export function ClassChecklist({
                         {note}
                     </span>
                 </div>
-                {select}
+                {select(`${selectId}-liste`)}
                 {shown.length === 0 ? empty : null}
                 <ul className="flex flex-col divide-y divide-border">
                     {shown.map((student) => (
@@ -282,7 +297,7 @@ function Name({ student }: { student: CockpitStudent }) {
             <span className="flex flex-col">
                 <span className="font-semibold">{name}</span>
                 <span className="text-sm text-muted-foreground">
-                    {student.status_label}
+                    {student.note}
                 </span>
             </span>
         );

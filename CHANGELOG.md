@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Gespräche planen neu gestaltet (#684):** Die Klasse steht als Liste mit Fortschritt und Filter (alle, offen, geplant), daneben der
+  Bearbeitungsbereich für ein Kind, auf dem Handy als eigenes Fenster. Die Klassenlehrperson wählt ein freies Terminfenster direkt beim
+  Termin; es ist damit für andere vergeben. Überschneidungen mit Gesprächen, Fenstern und Ferien zeigt die Seite vor dem Speichern, ohne
+  zu sperren. Ort und Dauer gelten auf Wunsch für die weiteren Gespräche, und nach dem Speichern folgt das nächste offene Kind. Je Kind
+  steht, ob die Bestätigung offen, gesendet oder überholt ist und wie viele Briefe es braucht. Die Woche zeigt Gespräche, freie Fenster und
+  Lücken. Haben die Eltern inzwischen gebucht, überschreibt die Seite das nicht. **Vor dem Update:** eine Migration.
 - **Terminplan abonnieren für Klassenlehrpersonen (#677):** «Abonnieren» im Terminplan erstellt eine persönliche Adresse für Outlook oder Apple
   Kalender. Gespräche stehen dort nur als «Übertrittsgespräch» mit der Uhrzeit, ohne Namen, Ort und Klasse; Änderungen erscheinen von
   selbst. Das Abo endet mit dem Zugang zur Klasse. In der Demo nicht verfügbar. **Vor dem Update:** eine Migration.
@@ -36,6 +42,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu
   kommen Filter, Fortschritt, die Verteilung der Klasse zum Einklappen und eine Überschrift, die beim Scrollen stehen bleibt. Massgebend bleibt
   der Zuteilungsentscheid nach dem Gespräch. Rechte bleiben gleich, keine Migration.
+- **Zuteilungsentscheid 1 als Prüfliste (#691):** «Zuteilung › Zuteilungsentscheid 1» ist die Arbeitsliste für die eingereichten
+  Übertrittsformulare: Kennzahlen als Filter, Suche nach Vor- und Nachname, Filter nach Schulgemeinde, Schulhaus, Klasse und Prüfstatus,
+  Sortierung nach Eingang, Bearbeitungsstand oder Name. Neu gibt es fünf Prüfstatus: «Ungeprüft», «Mit Rückfrage», «Antwort erhalten»,
+  «Erneut prüfen» und «Geprüft». Ändern sich nach der Prüfung das Formular oder die Personalien, ist es erneut zu prüfen. «Geprüft und
+  nächstes Formular» führt in der gewählten Reihenfolge von Kind zu Kind. Bestätigt wird nur, was auf dem Bildschirm stand: Hat sich
+  inzwischen etwas geändert, erscheint eine Meldung. «Klassisch» behält Kopfband und Tabelle mit denselben Funktionen. Rechte bleiben
+  gleich. **Vor dem Update:** eine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die

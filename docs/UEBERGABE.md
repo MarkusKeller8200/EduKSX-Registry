@@ -34,6 +34,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Terminfenster als Wochenkalender mit Serien und Vorschlag (#679, #680, U85, Auflagen 1850–1857, eine Migration). Raster `week-grid.tsx` gemeinsam mit dem Terminplan, Rechnen im Browser in `lib/slot-plan.ts`, belegte Zeiten in `hooks/use-own-calendar.ts` | Im Test |
 | Buchung prüft nicht, ob ein Fenster seit der Anzeige verschoben wurde (#688, `triage`) | Offen |
 | Keine automatischen Tests für die Rechenlogik im Browser (#689, `triage`) | Offen |
+| Gespräche planen (#684, U86, AD76, Auflagen 1870–1872, 1874–1878, eine Migration). Von der Klassenlehrperson belegte Fenster tragen `by_teacher`; ob Eltern gebucht haben, sagt nur `ConversationAppointment::bookedOnline()`. Neue Funktionen im gemeinsamen `appointment-form.tsx` ergänzen, dann gelten sie in beiden Stilen | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

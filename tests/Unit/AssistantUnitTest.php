@@ -8,6 +8,7 @@ use App\Transition\Assistant\AssistantStep;
 use App\Transition\Assistant\StepRegistry;
 use App\Transition\Assistant\StepState;
 use App\Transition\Deadline;
+use App\Transition\Form\ReviewCause;
 use App\Transition\Form\ReviewState;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -50,10 +51,15 @@ final class AssistantUnitTest extends TestCase
         $form->reviewed_at = null;
         $form->reopened_at = Carbon::parse('2027-03-04 09:00:00');
         $this->assertSame(ReviewState::Query, ReviewState::of($form));
-        // erneut abgeschlossen → ungeprüft, auch in derselben Sekunde wie die frühere Prüfung
+        // erneut abgeschlossen → nach dem Anlass nochmals zu prüfen, auch in derselben Sekunde wie die frühere Prüfung
         $form->submitted_at = Carbon::parse('2027-03-02 08:00:00');
         $this->assertSame(ReviewState::Unreviewed, ReviewState::of($form));
-        $this->assertSame('Rückfrage', ReviewState::Query->label());
+        $form->review_cause = ReviewCause::Query;
+        $this->assertSame(ReviewState::Answered, ReviewState::of($form));
+        $form->review_cause = ReviewCause::Change;
+        $this->assertSame(ReviewState::Changed, ReviewState::of($form));
+        $this->assertSame(['Antwort erhalten', 'Erneut prüfen', 'Mit Rückfrage'], [ReviewState::Answered->label(), ReviewState::Changed->label(), ReviewState::Query->label()]);
+        $this->assertSame([true, true, true, false, false, false], array_map(fn (ReviewState $s): bool => $s->pending(), [ReviewState::Unreviewed, ReviewState::Answered, ReviewState::Changed, ReviewState::Query, ReviewState::Reviewed, ReviewState::None]));
     }
 
     public function test_frist_naehert_sich_ab_vierzehn_tagen_vorher(): void

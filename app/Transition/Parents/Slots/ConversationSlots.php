@@ -388,13 +388,13 @@ final class ConversationSlots
             ->whereDoesntHave('booking');
     }
 
-    /** Online gebuchtes Fenster des Kindes (oder null). */
+    /** Von den Eltern online gebuchtes Fenster des Kindes; null auch, wenn die Klassenlehrperson das Fenster gewählt hat (#684). */
     public static function bookingOf(TransitionStudent $student): ?ConversationSlotBooking
     {
         $appointment = $student->conversationAppointment;
 
         return $appointment !== null
-            ? ConversationSlotBooking::query()->where('conversation_appointment_id', $appointment->id)->with('slot')->first()
+            ? ConversationSlotBooking::query()->where('conversation_appointment_id', $appointment->id)->where('by_teacher', false)->with('slot')->first()
             : null;
     }
 

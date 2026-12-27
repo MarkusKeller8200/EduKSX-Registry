@@ -26,6 +26,7 @@ import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
+import { kindern } from '@/lib/kinder';
 
 type BistaField =
     | 'social_security_number'
@@ -87,6 +88,13 @@ function bistaText(student: Student, labels: Props['labels']): string {
     return `fehlt: ${fields}`;
 }
 
+/** Klasse mit Schulhaus, weil «6a» in mehreren Schulhäusern vorkommt. */
+function classText(student: Student): string {
+    return student.school !== ''
+        ? `${student.school}, ${student.class}`
+        : student.class;
+}
+
 /**
  * Kinder der eigenen Gemeinde nach dem Hochladen (#159 Teil B): Kinder «ohne Klasse» einer Klasse zuteilen
  * (Mehrfachauswahl), fehlende BISTA-Angaben nachtragen (nur leere Felder, vorhandene Werte werden nie angezeigt) und
@@ -111,6 +119,25 @@ export default function PrimaryStudents({
     const [assigning, setAssigning] = useState(false);
     const [editing, setEditing] = useState<Student | null>(null);
     const [completing, setCompleting] = useState(false);
+    const [query, setQuery] = useState('');
+    const [classFilter, setClassFilter] = useState('');
+    const [onlyMissing, setOnlyMissing] = useState(false);
+    const classNames = [...new Set(students.map(classText))]
+        .filter((name) => name !== '')
+        .sort((a, b) => a.localeCompare(b, 'de-CH', { numeric: true }));
+    const needle = query.trim().toLocaleLowerCase('de-CH');
+    const shown = students.filter(
+        (s) =>
+            `${s.family_name} ${s.given_name} ${s.family_name}`
+                .toLocaleLowerCase('de-CH')
+                .includes(needle) &&
+            (classFilter === '' || classText(s) === classFilter) &&
+            (!onlyMissing || s.missing.length > 0),
+    );
+    const open =
+        !delivery.expired &&
+        delivery.completed_on === null &&
+        delivery.delivered_on !== null;
     const assign = useForm({
         class_id: '',
         class_name: '',
@@ -218,6 +245,11 @@ export default function PrimaryStudents({
                                 Klassenliste importieren
                             </Link>
                         ) : null}
+                        {open && delivery.can_complete ? (
+                            <Button onClick={() => setCompleting(true)}>
+                                Lieferung abschliessen
+                            </Button>
+                        ) : null}
                     </>
                 }
             />
@@ -241,6 +273,11 @@ export default function PrimaryStudents({
                     {delivery.bista_incomplete === 1 ? 'Kind' : 'Kindern'}{' '}
                     fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte
                     nachtragen; erst dann können Sie die Lieferung abschliessen.
+                </Alert>
+            ) : open ? (
+                <Alert variant="info">
+                    Die Lieferung ist noch offen. Prüfen Sie die Kinder und
+                    wählen Sie danach «Lieferung abschliessen».
                 </Alert>
             ) : null}
             {errors.delivery !== undefined ? (
@@ -316,6 +353,42 @@ export default function PrimaryStudents({
                 title="Kinder der Schulgemeinde"
                 panel={false}
             >
+                {students.length > 0 ? (
+                    <div className="flex flex-wrap items-end gap-4">
+                        <Field label="Name suchen">
+                            <Input
+                                type="search"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                            />
+                        </Field>
+                        <Field label="Klasse">
+                            <NativeSelect
+                                value={classFilter}
+                                onChange={(e) => setClassFilter(e.target.value)}
+                            >
+                                <option value="">Alle Klassen</option>
+                                {classNames.map((name) => (
+                                    <option key={name} value={name}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                        {delivery.bista_incomplete > 0 ? (
+                            <Checkbox
+                                label="Nur mit fehlenden Angaben"
+                                checked={onlyMissing}
+                                onChange={(e) =>
+                                    setOnlyMissing(e.target.checked)
+                                }
+                            />
+                        ) : null}
+                        <p className="text-sm" role="status">
+                            {shown.length} von {kindern(students.length)}
+                        </p>
+                    </div>
+                ) : null}
                 <TablePanel>
                     <Table scrollLabel="Kinder der Schulgemeinde">
                         <TableCaption>
@@ -336,16 +409,16 @@ export default function PrimaryStudents({
                                     Noch keine Kinder. Laden Sie die Liste hoch
                                     oder erfassen Sie die Kinder einzeln.
                                 </TableEmpty>
+                            ) : shown.length === 0 ? (
+                                <TableEmpty colSpan={5}>
+                                    Kein Kind passt zu dieser Auswahl.
+                                </TableEmpty>
                             ) : (
-                                students.map((s) => (
+                                shown.map((s) => (
                                     <TableRow key={s.id}>
                                         <TableCell>{s.family_name}</TableCell>
                                         <TableCell>{s.given_name}</TableCell>
-                                        <TableCell>
-                                            {s.school !== ''
-                                                ? `${s.school}, ${s.class}`
-                                                : s.class}
-                                        </TableCell>
+                                        <TableCell>{classText(s)}</TableCell>
                                         <TableCell>
                                             <span
                                                 className={
@@ -395,8 +468,7 @@ export default function PrimaryStudents({
                 </TablePanel>
             </PageSection>
 
-            {delivery.expired ? null : delivery.completed_on === null &&
-              delivery.delivered_on !== null ? (
+            {delivery.expired ? null : open ? (
                 <PageSection
                     number={3}
                     title="Lieferung abschliessen"

@@ -345,7 +345,7 @@ final class MailTemplateCatalog
             // Elternzugang
             'eltern-bestaetigen' => self::entry(MailGroup::ParentAccess, 'Adresse bestätigen', 'Erziehungsberechtigte', 'Wenn Eltern eine E-Mail-Adresse angeben.', 'municipality', ['anrede', 'link', 'schutzhinweis', 'stunden'], $one(
                 'Bitte bestätigen Sie Ihre E-Mail-Adresse',
-                "{anrede}\n\nDie Schule möchte Ihnen Informationen zum Übertritt in die Sekundarstufe per E-Mail senden. Bitte bestätigen Sie, dass diese E-Mail-Adresse Ihnen gehört.\n\nÖffnen Sie dazu diesen Link und wählen Sie «Adresse bestätigen»:\n{link}\n\n{schutzhinweis}\n\nHaben Sie diese E-Mail nicht erwartet? Dann müssen Sie nichts tun. Ohne Bestätigung erhalten Sie keine weiteren E-Mails dieser Art.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+                "{anrede}\n\n{schule} möchte Ihnen Informationen zum Übertritt in die Sekundarstufe per E-Mail senden. Die Adresse haben wir von der Klassenlehrperson oder der Schulverwaltung der Primarschule erhalten. Bitte bestätigen Sie, dass diese E-Mail-Adresse Ihnen gehört.\n\nÖffnen Sie dazu diesen Link und wählen Sie «Adresse bestätigen»:\n{link}\n\n{schutzhinweis}\n\nHaben Sie diese E-Mail nicht erwartet? Dann müssen Sie nichts tun. Ohne Bestätigung erhalten Sie keine weiteren E-Mails dieser Art.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-zugang' => self::entry(MailGroup::ParentAccess, 'Zugangslink', 'Erziehungsberechtigte', 'Wenn Eltern ihren Zugangslink anfordern.', 'municipality', ['anrede', 'link', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Ihr Zugang zum Übertritt',

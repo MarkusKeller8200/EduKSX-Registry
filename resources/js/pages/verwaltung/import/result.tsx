@@ -67,6 +67,13 @@ export default function ImportResult({ run, layout, urls }: Props) {
                         ? '1 Kind ist neu erfasst.'
                         : `${run.created_count} Kinder sind neu erfasst.`}
                 </p>
+                {layout === 'primary' ? (
+                    <p>
+                        Die Lieferung ist noch offen: Prüfen Sie die Kinder und
+                        schliessen Sie danach die Lieferung ab. Erst dann ist
+                        Ihr Auftrag erledigt.
+                    </p>
+                ) : null}
                 <ImportNumbers numbers={numbers} />
                 {run.report_url !== null ? (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

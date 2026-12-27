@@ -10,7 +10,7 @@ import type { SharedProps } from '@/types/shared';
  * und verschwindet sofort aus der Adresse. Bestätigt wird erst mit dem Knopf (POST), nicht beim Öffnen – Linkprüfer
  * der Mailprogramme bestätigen nichts. Keine Personendaten auf der Seite.
  */
-export default function ParentAddress() {
+export default function ParentAddress({ contact }: { contact: string }) {
     const page = usePage<SharedProps & { errors: Record<string, string> }>();
     const { errors, flash } = page.props;
     const [token] = useState(() =>
@@ -47,6 +47,7 @@ export default function ParentAddress() {
                             Die Schule möchte Ihnen Informationen zum Übertritt
                             per E-Mail senden. Bitte bestätigen Sie, dass diese
                             Adresse Ihnen gehört.
+                            {contact !== '' ? ` Absender: ${contact}.` : null}
                         </p>
                     }
                 >

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Eltern;
 
 use App\Http\Controllers\Controller;
+use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentCode;
@@ -34,7 +35,7 @@ class AccessController extends Controller
     /** Bestätigungsseite: das Token liest die Seite aus dem Fragment; bestätigt wird erst per Knopf. */
     public function address(): Response
     {
-        return Inertia::render('eltern/adresse');
+        return Inertia::render('eltern/adresse', ['contact' => RegistrySettings::contact()]);
     }
 
     public function confirmAddress(Request $request, EmailConfirmations $confirmations): RedirectResponse
@@ -91,7 +92,16 @@ class AccessController extends Controller
             throw ValidationException::withMessages(['code' => self::FAILED]);
         }
         // Schritt 1 bestanden: noch keine Sitzung, erst ein Einmalcode an die bestätigte Adresse (#322, RO21 b)
-        $challenge = $accesses->issueOneTimeCode($access);
+        try {
+            $challenge = $accesses->issueOneTimeCode($access);
+        } catch (ValidationException $e) {
+            // eben erst gesendet und in dieser Sitzung noch einlösbar: weiter zur Eingabe statt zurück auf Anfang
+            if (ParentSession::pendingChallenge($request) === null) {
+                throw $e;
+            }
+
+            return redirect('/eltern/einmalcode')->with('status', 'Der Code ist schon unterwegs. Bitte geben Sie den Code aus der letzten E-Mail ein.');
+        }
         ParentSession::challenge($request, $challenge, ParentAccessService::maskedAddress(trim((string) $access->guardian->email)));
 
         return redirect('/eltern/einmalcode');
@@ -147,6 +157,7 @@ class AccessController extends Controller
         return Inertia::render('eltern/code', [
             'pending' => ParentSession::pendingHash($request) !== null,
             'signedIn' => ParentSession::data($request) !== null,
+            'contact' => RegistrySettings::contact(),
         ]);
     }
 }

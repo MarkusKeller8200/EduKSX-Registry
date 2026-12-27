@@ -250,9 +250,14 @@ final class ParentOneTimeCodeTest extends TestCase
     public function test_drosselung_je_zugang(): void
     {
         $this->stepOne()->assertRedirect('/eltern/einmalcode');
-        // ohne Aufheben der Drosselung: zweiter Code in derselben Minute nicht
-        $this->post('/eltern/code', ['code' => $this->code])->assertSessionHasErrors('code');
+        // ohne Aufheben der Drosselung: kein zweiter Code in derselben Minute, der erste gilt weiter, auch nach erneutem Öffnen des Links
+        $this->post('/eltern', ['token' => $this->token])->assertRedirect('/eltern/code');
+        $this->post('/eltern/code', ['code' => $this->code])->assertRedirect('/eltern/einmalcode')->assertSessionHas('status')->assertSessionHasNoErrors();
         $this->assertSame(1, Mail::sent(ParentOneTimeCodeMail::class)->count());
+        // in einer anderen Sitzung: Hinweis zum Warten, kein Fehler am Code
+        $this->flushSession();
+        $this->post('/eltern', ['token' => $this->token])->assertRedirect('/eltern/code');
+        $this->post('/eltern/code', ['code' => $this->code])->assertSessionHasErrors('wait')->assertSessionDoesntHaveErrors('code');
         $this->travel(61)->seconds();
         $this->post('/eltern/code', ['code' => $this->code])->assertRedirect('/eltern/einmalcode');
         $this->assertSame(2, Mail::sent(ParentOneTimeCodeMail::class)->count());

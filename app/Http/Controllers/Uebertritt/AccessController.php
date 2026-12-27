@@ -77,6 +77,7 @@ class AccessController extends Controller
             'stepUp' => $stepUp,
             'className' => $link->transitionClass->name,
             'schoolName' => $link->transitionClass->school->name,
+            'contact' => RegistrySettings::contact(),
             'maskedEmail' => self::mask($link->teacher->email),
             'minutes' => (int) config('registry.access.code_minutes', 10),
         ]);

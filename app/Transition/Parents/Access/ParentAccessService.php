@@ -318,10 +318,10 @@ final class ParentAccessService
         $day = 'parent-otp-day:'.$access->id;
         // zuerst zählen, dann prüfen: zwei gleichzeitige Anfragen kommen nicht beide durch
         if (RateLimiter::hit($minute, 60) > 1) {
-            throw ValidationException::withMessages(['code' => 'Wir haben Ihnen eben einen Code per E-Mail gesendet. Bitte sehen Sie in Ihrem Postfach nach oder versuchen Sie es in einer Minute nochmals.']);
+            throw ValidationException::withMessages(['wait' => 'Wir haben Ihnen eben einen Code per E-Mail gesendet. Bitte sehen Sie in Ihrem Postfach nach oder versuchen Sie es in einer Minute nochmals.']);
         }
         if (RateLimiter::hit($day, 86400) > max(1, (int) config('registry.parents.one_time_codes_per_day', 10))) {
-            throw ValidationException::withMessages(['code' => 'Heute wurden schon zu viele Codes gesendet. Bitte versuchen Sie es morgen wieder oder wenden Sie sich an die Klassenlehrperson.']);
+            throw ValidationException::withMessages(['wait' => 'Heute wurden schon zu viele Codes gesendet. Bitte versuchen Sie es morgen wieder oder wenden Sie sich an die Klassenlehrperson.']);
         }
 
         ['challenge' => $challenge, 'hash' => $hash] = ParentOneTimeCode::challenge();

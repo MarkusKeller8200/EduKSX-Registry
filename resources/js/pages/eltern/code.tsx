@@ -15,9 +15,11 @@ import ParentLayout from '@/layouts/parent-layout';
 export default function ParentCode({
     pending,
     signedIn,
+    contact,
 }: {
     pending: boolean;
     signedIn: boolean;
+    contact: string;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [hasToken] = useState(() =>
@@ -48,6 +50,7 @@ export default function ParentCode({
         form.post('/eltern/code', { onSuccess: () => form.reset('code') });
     };
 
+    const wait = (form.errors as Record<string, string | undefined>).wait;
     const error = form.errors.code ?? errors.token;
 
     return (
@@ -56,6 +59,7 @@ export default function ParentCode({
             <PageBand title="Zugang Übertritt">
                 Angaben zum Übertritt in die Sekundarstufe für
                 Erziehungsberechtigte.
+                {contact !== '' ? ` Absender: ${contact}.` : null}
             </PageBand>
             {hasToken && !pending && !error ? (
                 <p aria-busy="true">Wird geladen …</p>
@@ -78,6 +82,11 @@ export default function ParentCode({
                         className="flex max-w-sm flex-col gap-4"
                         noValidate
                     >
+                        {wait ? (
+                            <Alert variant="warning" announce>
+                                {wait}
+                            </Alert>
+                        ) : null}
                         {error ? (
                             <Alert variant="destructive" announce>
                                 {error}

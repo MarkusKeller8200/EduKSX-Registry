@@ -13,7 +13,6 @@ use App\Mail\Templates\MailTemplates;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
-use EduKSX\Core\Settings\SettingSource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +28,7 @@ use Inertia\Response;
  */
 class DocumentTemplateController extends Controller
 {
-    public function index(Settings $settings): Response
+    public function index(): Response
     {
         $documents = [];
         foreach (DocumentTemplateCatalog::all() as $key => $template) {
@@ -38,7 +37,7 @@ class DocumentTemplateController extends Controller
                 'label' => $template['label'],
                 'recipients' => $template['recipients'],
                 'usage' => $template['usage'],
-                'customized' => $this->customized($settings, $key),
+                'customized' => DocumentTemplates::customized($key),
                 'open' => count(DocumentTemplates::openPoints(DocumentTemplates::text($key))),
             ];
         }
@@ -46,7 +45,7 @@ class DocumentTemplateController extends Controller
         return Inertia::render('admin/mail/dokumente', ['documents' => $documents]);
     }
 
-    public function edit(Request $request, Settings $settings, string $key): Response
+    public function edit(Request $request, string $key): Response
     {
         $template = DocumentTemplateCatalog::get($key) ?? abort(404);
         $letter = ! $template['signatures'];
@@ -58,7 +57,7 @@ class DocumentTemplateController extends Controller
                 'usage' => $template['usage'],
                 'body' => DocumentTemplates::text($key),
                 'default_body' => $template['body'],
-                'customized' => $this->customized($settings, $key),
+                'customized' => DocumentTemplates::customized($key),
                 'max_body' => DocumentTemplates::MAX_BODY,
                 'open' => DocumentTemplates::openPoints(DocumentTemplates::text($key)),
                 'letter' => $letter,
@@ -126,10 +125,5 @@ class DocumentTemplateController extends Controller
             'Content-Disposition' => 'inline; filename="vorschau.pdf"',
             'Cache-Control' => 'no-store, private',
         ]);
-    }
-
-    private function customized(Settings $settings, string $key): bool
-    {
-        return $settings->source(DocumentTemplates::key($key)) === SettingSource::Administration;
     }
 }

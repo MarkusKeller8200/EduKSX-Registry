@@ -15,6 +15,7 @@ use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -510,6 +511,12 @@ final class RegistrySettings
         unset($school['requests_address']);
 
         return $school;
+    }
+
+    /** Sprungmarke einer Rubrik auf der Seite «Einstellungen», z. B. für «Kontakt und Anschrift Sekundarschule». */
+    public static function groupAnchor(string $group): string
+    {
+        return 'rubrik-'.Str::slug($group, language: 'de');
     }
 
     /**

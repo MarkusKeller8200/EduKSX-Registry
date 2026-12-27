@@ -4,6 +4,7 @@ namespace App\Documents;
 
 use App\Mail\Templates\MailTemplates;
 use EduKSX\Core\Settings\Settings;
+use EduKSX\Core\Settings\SettingSource;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
@@ -108,25 +109,60 @@ final class DocumentTemplates
 
     /**
      * Blöcke mit Werten. Zuerst zerlegen, dann ersetzen: Ein Wert (z. B. ein Name mit «#» oder «**») wird nie zur
-     * Auszeichnung. Leere Werte erscheinen als «[fehlt: …]».
+     * Auszeichnung. Leere Werte erscheinen als «[fehlt: …]» und sind wie offene Punkte hervorgehoben (`open`).
      *
      * @param  array<string, string>  $values
      * @return list<array{type: string, runs: list<array{text: string, bold: bool, open: bool}>, right?: list<array{text: string, bold: bool, open: bool}>}>
      */
     public static function blocks(string $text, array $values, bool $signatures = true): array
     {
+        $gaps = [];
         foreach (self::missing($text, $values, $signatures) as $name) {
-            $values[$name] = '[fehlt: '.DocumentTemplateCatalog::describe($name, ! $signatures)[0].']';
+            $gaps['{'.$name.'}'] = '[fehlt: '.DocumentTemplateCatalog::describe($name, ! $signatures)[0].']';
         }
-        $fill = fn (array $runs): array => array_values(array_map(fn (array $run): array => ['text' => MailTemplates::replace($run['text'], $values), 'bold' => $run['bold'], 'open' => $run['open']], $runs));
-
-        return array_map(function (array $block) use ($fill): array {
-            $block['runs'] = $fill($block['runs']);
+        $blocks = [];
+        foreach (DocumentMarkup::parse($text, $signatures) as $block) {
+            $block['runs'] = self::fill($block['runs'], $values, $gaps);
             if (isset($block['right'])) {
-                $block['right'] = $fill($block['right']);
+                $block['right'] = self::fill($block['right'], $values, $gaps);
             }
+            $blocks[] = $block;
+        }
 
-            return $block;
-        }, DocumentMarkup::parse($text, $signatures));
+        return $blocks;
+    }
+
+    /**
+     * Werte einsetzen; eine fehlende Angabe wird ein eigenes, hervorgehobenes Stück.
+     *
+     * @param  list<array{text: string, bold: bool, open: bool}>  $runs
+     * @param  array<string, string>  $values
+     * @param  array<string, string>  $gaps  «{platzhalter}» => «[fehlt: …]»
+     * @return list<array{text: string, bold: bool, open: bool}>
+     */
+    private static function fill(array $runs, array $values, array $gaps): array
+    {
+        $filled = [];
+        $pattern = $gaps === [] ? null : '/('.implode('|', array_map(fn (string $token): string => preg_quote($token, '/'), array_keys($gaps))).')/u';
+        foreach ($runs as $run) {
+            $parts = $pattern === null ? [$run['text']] : (preg_split($pattern, $run['text'], -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [$run['text']]);
+            foreach ($parts as $part) {
+                $filled[] = isset($gaps[$part])
+                    ? ['text' => $gaps[$part], 'bold' => $run['bold'], 'open' => true]
+                    : ['text' => MailTemplates::replace($part, $values), 'bold' => $run['bold'], 'open' => $run['open']];
+            }
+        }
+
+        return $filled;
+    }
+
+    /** Hat die Administration den Text geändert? */
+    public static function customized(string $key): bool
+    {
+        try {
+            return app(Settings::class)->source(self::key($key)) === SettingSource::Administration;
+        } catch (Throwable) {
+            return false;   // unlesbare Einstellungen: Vorgabe, wie in text()
+        }
     }
 }

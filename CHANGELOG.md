@@ -13,6 +13,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   verwalten» öffnet am rechten Rand: Link senden oder erneuern, Adresse ändern, Verlauf des Versands, jeweils mit den Folgen. Die Klassenseite
   zeigt den Stand je Kind in vier Farben und wechselt direkt zur nächsten Klasse; eine leere Klasse führt zum Import. Neu weist die Schulverwaltung
   bereits erfasste Kinder ohne Klasse zu. E-Mail-Adressen der Lehrpersonen sieht nur noch, wer Zugänge verwalten darf. Keine Migration.
+- **Korrespondenzvorlagen (#638, #639):** «Briefe» heisst jetzt «Korrespondenzvorlagen» und zeigt je Vorlage Symbol, Empfänger und Status:
+  Unvollständig (Angaben fehlen), Entwurf (Text prüfen), Bereit oder Angepasst (bereit, mit eigenem Text). «Prüfen» öffnet den Brief mit den
+  Angaben der Einschulung, daneben die offenen Punkte mit dem Link zur zuständigen Seite. Fehlende Angaben stehen gesammelt unter der Liste und
+  müssen nur einmal ergänzt werden. In Word und PDF sind fehlende Angaben rot. Versendet wird weiterhin selbst. Rechte und Adressen bleiben
+  gleich, keine Migration.
 - **Elternzugänge neu gestaltet (#635):** Kopf mit der Landschaft der Sekundarschule und einem Elternteil mit Kind. Ohne Zugänge erklärt die
   Seite, wer sie erstellt, und führt zu den Klassen. Bestehende Zugänge lassen sich nach Kind oder erziehungsberechtigter Person suchen und nach
   Klasse und Status filtern: Aktiv, Noch nie angemeldet, Gesperrt, Widerrufen, dazu bei Bedarf «Kein Elternzugang» und «Nicht nutzbar».

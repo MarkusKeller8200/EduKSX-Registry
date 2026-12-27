@@ -137,6 +137,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Kind › Auskunft erstellen',
         },
     ],
+    briefe: [
+        {
+            path: '/verwaltung/briefe/{key}',
+            label: 'Vorlage prüfen (Vorschau, offene Punkte)',
+            reach: 'link',
+            via: 'Korrespondenzvorlagen › Prüfen',
+        },
+    ],
     elternzugaenge: [
         {
             path: `${ROUND}/elternzugaenge`,

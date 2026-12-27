@@ -263,7 +263,7 @@ anders vermerkt):
   falls gesetzt; eine spätere Verlängerung der Klasse (`deadline_extended_until`) geht vor. Ende des Tages in der
   Zeitzone der App (seit #89 Europe/Zurich, Sperre um 00:00 Schweizer Zeit). Nach Fristende: Formular und PDF lesbar
   (F9 vorläufig «Lesen erlaubt», Auflage 142), Rückseite samt PDF gesperrt (Auflage 141). Verlängern mit
-  `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Links gültig bis». Die Verwaltung sieht die Frist
+  `transition_rounds.write`, nach der Frist ZE1 und höchstens bis «Zugänge gültig bis». Die Verwaltung sieht die Frist
   je Kind (ZE2 verrät die Uneinigkeit) nur mit `read_sensitive` nach dem Abschluss, sonst die Frist der Klasse.
   «Erfassung der Klasse abschliessen» bleibt nach Fristende möglich (alle Formulare sind dann abgeschlossen).
 - **Eröffnen und Ende des Zugangs (#510, KONZEPT-IDENT UT4, UT8):** Eröffnen ist eine eigene Aktion mit Bestätigung und Protokoll
@@ -759,7 +759,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - Drei Reiter (`?reiter=`): Übersicht (nächster Schritt aus `Assistant::next()` mit Link, Karte «Planung prüfen», nächste drei Termine),
   Terminplan und Einstellungen. Bearbeitet wird am rechten Rand (`EditSheet`), Eröffnen, Abschliessen und Löschen fragen wie bisher nach.
 - Terminplan: Zeitachse, Tabelle, Kalender. Ein Zeitraum zählt als ein Termin. Als «Frist» gelten Felder auf `_due_on` und
-  «Links gültig bis».
+  «Zugänge gültig bis».
 - Einzelner Termin: `PATCH /verwaltung/einschulungen/{round}/terminplan` (`RoundScheduleController::updateEntry`) ändert nur mitgesendete Termine
   und Hinweise, auch die Fristen der Einschulung. Pflichtfristen, ZE2 und Links nicht vor ZE1 sowie «bis» nicht vor «von» werden abgelehnt, alles
   Übrige bleibt ein Hinweis.

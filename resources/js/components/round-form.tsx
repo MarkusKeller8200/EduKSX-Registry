@@ -137,7 +137,7 @@ export function RoundFields({
                         />
                     </Field>
                     <Field
-                        label="Links gültig bis"
+                        label="Zugänge gültig bis"
                         hint="Persönliche Links der Klassenlehrpersonen, höchstens 90 Tage"
                         error={errors.links_valid_until_on}
                         required

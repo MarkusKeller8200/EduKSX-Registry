@@ -218,7 +218,7 @@ export function PlanningSettings({
                                   : 'keiner',
                         ],
                         [
-                            'Links gültig bis',
+                            'Zugänge gültig bis',
                             formatDate(round.links_valid_until_on),
                         ],
                     ]}

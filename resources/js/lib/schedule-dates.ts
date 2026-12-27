@@ -39,7 +39,7 @@ export function orderRule(key: string): string {
         return '«Bis» darf nicht vor «von» liegen. Weicht sonst etwas vom Ablauf ab, erscheint nur ein Hinweis.';
     }
     if (key === 'submission_due_on') {
-        return 'Liegt nicht nach der Frist Zuteilungsentscheid 2 und nicht nach «Links gültig bis».';
+        return 'Liegt nicht nach der Frist Zuteilungsentscheid 2 und nicht nach «Zugänge gültig bis».';
     }
     if (key === 'second_submission_due_on' || key === 'links_valid_until_on') {
         return 'Liegt nicht vor der Frist Zuteilungsentscheid 1.';

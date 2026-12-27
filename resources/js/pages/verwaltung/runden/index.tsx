@@ -136,7 +136,7 @@ export default function RoundsIndex({
                                 <TableHead>Einschulung</TableHead>
                                 <TableHead>Schuljahr</TableHead>
                                 <TableHead>Frist ZE1</TableHead>
-                                <TableHead>Links gültig bis</TableHead>
+                                <TableHead>Zugänge gültig bis</TableHead>
                                 <TableHead numeric>Klassen</TableHead>
                                 <TableHead numeric>Kinder</TableHead>
                                 <TableHead>Status</TableHead>

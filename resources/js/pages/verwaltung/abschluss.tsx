@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert, Badge, todayIso } from '@eduksx/ui';
+import { Alert, Badge } from '@eduksx/ui';
 import { ArrowLeft, TableProperties } from '@eduksx/ui/lucide';
 import { ClosingPanel } from '@/components/closing-panel';
 import { FileCompare } from '@/components/file-compare';
@@ -8,7 +8,6 @@ import { RoundPicker } from '@/components/round-picker';
 import { TextLink } from '@/components/text-link';
 import { TransferFiles } from '@/components/transfer-files';
 import AdminLayout from '@/layouts/admin-layout';
-import { bridgeImage } from '@/lib/season-image';
 import type {
     ChecklistPoint,
     ClosingEffects,
@@ -62,7 +61,7 @@ export default function Closing({
             <PictureHero
                 eyebrow={round?.name ?? 'Übertritt'}
                 title={TITLE}
-                image={bridgeImage(todayIso())}
+                picture="bridge"
                 badges={
                     round !== null ? (
                         <Badge variant="outline">{round.status_label}</Badge>

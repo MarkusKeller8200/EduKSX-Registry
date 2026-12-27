@@ -820,6 +820,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {
         Route::get('/', OverviewController::class)->name('uebersicht');
 
+        // Titelbilder (#655): nur erzeugte Zeichnungen, keine Daten
+        Route::get('/titelbilder', fn () => Inertia::render('admin/titelbilder'))->name('titelbilder');
+
         // Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85)
         Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
         Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');

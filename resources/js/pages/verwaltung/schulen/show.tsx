@@ -44,7 +44,6 @@ import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { PictureHero } from '@/components/picture-hero';
 import { ActionMenu, SchoolCard, menuItem } from '@/components/school-card';
 import { TextButton } from '@/components/text-button';
-import standardImage from '@/../images/schulgemeinde.svg';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 
@@ -429,7 +428,8 @@ export default function SchoolShow({
             <PictureHero
                 eyebrow="Primarschulgemeinde"
                 title={municipality.name}
-                image={imageUrl ?? standardImage}
+                picture="municipality"
+                image={imageUrl}
                 back={{
                     href: '/verwaltung/schulen',
                     label: 'Alle Schulgemeinden',

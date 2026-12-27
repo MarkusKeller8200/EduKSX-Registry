@@ -12,6 +12,7 @@ import {
     FolderSync,
     FileSignature,
     FileText,
+    Images,
     Gavel,
     Grid3x3,
     Import,
@@ -69,6 +70,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/servicekonten': KeyRound,
     '/admin/benutzer': Users,
     '/admin/rollenantraege': UserCheck,
+    '/admin/titelbilder': Images,
     '/sitemap': Network,
 };
 

@@ -18,6 +18,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Titelkacheln gleich hoch (#656): `PictureHero` hält den Platz fehlender Angaben frei. Neue Angaben im Kopf dort auch im Platzhalter ergänzen | Im Test |
 | Rückmeldungen der Eltern als Posteingang (#658, AD67, Auflagen 1780–1784). Die Anzahl im Menü kommt aus `navCounts`; `NavLink` in `@eduksx/ui` kennt noch keine Anzahl, darum setzt `nav-count.tsx` sie in die Beschriftung | Im Test |
 | Abschluss und Datenübernahme (#644, #645, AD61, Auflagen 1760–1762): Dateien, Vergleich, Abschlusskontrolle. Offene Punkte warnen, sperren nicht. Bilder erzeugt `scripts/bruecke-bilder.py` | Im Test |
+| Titelbilder in Ebenen mit animierter Jahreszeit (#654) und Seite Administration › Titelbilder (#655), AD66. Neues Motiv: Skript unter `scripts/`, Eintrag in `lib/title-pictures.ts` | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

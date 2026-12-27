@@ -764,7 +764,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - Einzelner Termin: `PATCH /verwaltung/einschulungen/{round}/terminplan` (`RoundScheduleController::updateEntry`) ändert nur mitgesendete Termine
   und Hinweise, auch die Fristen der Einschulung. Pflichtfristen, ZE2 und Links nicht vor ZE1 sowie «bis» nicht vor «von» werden abgelehnt, alles
   Übrige bleibt ein Hinweis.
-- Bild im Kopf: vier eigene SVG (`scripts/sekundarschule-bilder.py`), gewählt nach Monat (`lib/season-image.ts`).
+- Bild im Kopf: eigene SVG in Ebenen (`scripts/sekundarschule-bilder.py`), Jahreszeit nach Monat (`lib/title-pictures.ts`), siehe KONZEPT-ADMIN AD66.
 
 ## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
 

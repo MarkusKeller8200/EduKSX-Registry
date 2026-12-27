@@ -8,7 +8,6 @@ import {
     NativeSelect,
     SearchField,
     cn,
-    todayIso,
 } from '@eduksx/ui';
 import {
     CalendarDays,
@@ -39,7 +38,6 @@ import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import { FOCUS_RING } from '@/lib/focus';
-import { seasonImage } from '@/lib/season-image';
 import type {
     AccessClass,
     AccessRound,
@@ -373,7 +371,7 @@ export default function RoundClasses({
             <PictureHero
                 eyebrow={round.name}
                 title="Klassen und LP-Zugänge"
-                image={seasonImage(todayIso())}
+                picture="school"
                 badges={
                     <>
                         <Badge variant="outline">{count(classes.length)}</Badge>

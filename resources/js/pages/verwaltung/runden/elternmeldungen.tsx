@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert, AlertDialog, todayIso } from '@eduksx/ui';
+import { Alert, AlertDialog } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
@@ -14,7 +14,6 @@ import { RuleDetails, RuleNote } from '@/components/rule-notes';
 import { useParentMessages } from '@/hooks/use-parent-messages';
 import AdminLayout from '@/layouts/admin-layout';
 import { siblingsOf } from '@/lib/parent-message';
-import { feedbackImage } from '@/lib/season-image';
 import type { DecidedMessage, ParentMessage } from '@/types/parent-reports';
 
 const RULES_TITLE = 'Entscheid und Löschung';
@@ -54,7 +53,7 @@ export default function ParentReports({
             <PictureHero
                 eyebrow={round.name}
                 title="Rückmeldungen der Eltern"
-                image={feedbackImage(todayIso())}
+                picture="feedback"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',

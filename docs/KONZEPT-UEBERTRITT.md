@@ -51,7 +51,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U26 | Formular-Technik | **Overlay auf Vorlagen-PDF** mit TCPDF (LGPL-3.0; bis TCPDF 6 zusammen mit FPDI, ab TCPDF 7 Vorlagenimport von tc-lib-pdf): Vorlage als Hintergrund, Einträge an festen Koordinaten (`resources/forms/*.php`, Feld → mm, inkl. Unterschriftsfelder für Deepsign). Ersetzt dompdf (§ 5); dompdf wird nach der Umstellung entfernt. Verworfen: Nachbau mit dompdf (nicht exakt), docx + LibreOffice zur Laufzeit. Für das Formular Sek Bülach dient der vorhandene **Scan als Hintergrund** (Entscheid 2026-12-05, 21:10) | BESCHLOSSEN 2026-12-05; TCPDF (LGPL-3.0-or-later) vorerst so verwenden (2026-12-06, 22:39), Lizenz erneut in #45; **umgesetzt #65** (2026-12-07): `App\Transition\Form\OverlayPdf`, Layouts `resources/forms/*.php` mit Prüfsumme der Vorlage, dompdf entfernt |
 | U27 | Massgebende PDFs | alle drei massgebend: Formular Sek Bülach, VSA ZE1, VSA ZE2. Anforderungsstufen I/II/III auf ZE1/ZE2 leer. Formular Sek Bülach: ~~Scan als Hintergrund~~ seit 2026-12-08 **Originaldatei SJ 27/28** (bereinigt) als Hintergrund; vorher Scan, nicht auf die Originaldatei warten (Entscheid 2026-12-05, 21:10). Rückseite bleibt eigenes Dokument; Datum der Einteilungsgesuche aus der Runde | BESCHLOSSEN 2026-12-05 |
 | U28 | Terminplan je Runde | Termine der Handreichung je Runde (§ 9): Infoveranstaltung, Gespräch voraussichtliche Zuteilung, Empfehlung, ZE1, Einteilungsgesuche, ZE2 (= alle Entscheide), Promotionssitzung Schulpflege, wirksam ab | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
-| U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05; **Anhörung geändert durch U45** (2026-12-11) |
+| U29 | Schulpflege | Überweisung und Entscheid der Schulpflege der Sekundarstufe abbilden: `placement_decisions.stage = 3` mit `referred_on`, `decided_on`, `notified_on`, `division` (verschlüsselt), `decision_reference`; **ohne** `hearing_on`, ohne Begründung und Akten. Erfassung durch `admin` und `school_head` über das eigene Recht `placement_decisions.board_write` (später einschränkbar, Auflage 91) | BESCHLOSSEN 2026-12-05; **Anhörung geändert durch U45** (2026-12-11) und U92 (2026-12-27: Datum der durchgeführten Anhörung) |
 | U30 | Stände | berechnet, keine Klartext-Statusspalte: Schulpflegeentscheid verlangt → an Schulpflege überwiesen → von Schulpflege entschieden → eröffnet; der Entscheid der Schulpflege (bzw. des Rekurses, U38) gilt als massgebende Zuteilung | BESCHLOSSEN 2026-12-06 (22:39); Umsetzung #66 |
 | U31 | Nicht eintretend | Stand «nicht eintretend» (Kind tritt nicht in die Sek Bülach ein, z. B. Wegzug, Gymnasium, Privatschule) löst die Löschung von K2–K4 aus (Auflage «Löschen K2–K4 sofort bei Nicht-Eintritt»); setzen dürfen `admin` und `school_head`; versandte bzw. signierte Dokumente nach Möglichkeit zurückrufen (Deepsign abbrechen/löschen, Escola entfernen), sonst Hinweis | BESCHLOSSEN 2026-12-06 (22:39); umgesetzt #67 (Umsetzungsnotizen unten) |
 | U32 | Vergabe sensibler Rollen | `admin`, `school_head`, `special_needs` und `secretariat` (#27) in der Oberfläche nur Vier-Augen: Antrag mit Auftragsreferenz, zweite berechtigte Person bestätigt (Schulleitung oder Administration, Recht `roles.confirm`), nie sich selbst; `security_events`; Mail an Person und Schulleitung. Sonst nur per Befehl | BESCHLOSSEN 2026-12-05 (Entscheid S4, 21:10; KONZEPT-ADMIN AD6) |
@@ -112,6 +112,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U94 | Schulhausregeln mit Prognose, Plätzen und Farben (#709, ergänzt #223) | Menüpunkt «Schulhausregeln» ab zwei aktiven Sek-Schulhäusern; mit genau einem schlägt «Kinder einteilen» dieses immer vor. Prognose je Standort: eingeteilte Kinder nach ihrer Einteilung, übrige nach der Regel, auch ohne massgebende Zuteilung. Plätze = geplante Klassen × geplante Klassengrösse je Abteilung (je Einschulung erfasst, keine rechtliche Vorgabe). Regeln der letzten Einschulung werden nur eingetragen, gelten erst nach «Regeln speichern» und überschreiben nichts. Offene Schulhauswünsche, die abweichen, nur als Anzahl; je Kind in der Klasseneinteilung (#705). Farbe je Schulhaus gespeichert und wählbar, immer neben dem Namen. Regeln bleiben Vorschläge (709) | BESCHLOSSEN 2026-12-27 (Auftrag mit Entwurf Projektverantwortliche:r, Chat); Klassengrösse je Abteilung und Farbauswahl: Vorschlag, umgesetzt; Im Test |
 | U84 | «Elterninfo» der Klassenlehrperson in drei Registern (#682, ergänzt U55) | Register Elternzugänge, Einladungstext, Einladungen (`?reiter=`). Jede Person zählt einmal: nicht bestätigt, angefragt, bestätigt, ohne E-Mail, keine Zustellung, kein Elternzugang. Höchstens ein nächster Schritt je Person (`lib/parent-contacts.ts`); gesperrte und widerrufene Zugänge haben keinen. «Alle anfragen» sendet die Bestätigung nur an Personen ohne offene Anfrage und ohne gesperrten oder widerrufenen Zugang, nach einer Vorschau. Anzahl Briefe und Sammeldruck folgen derselben Regel (`ParentInvitations::classLetter`): ohne Personen mit «kein Elternzugang», «keine Zustellung» oder widerrufenem Zugang. Die Mail-Vorschau entsteht aus der versendeten Vorlage. «Klassisch» zeigt nummerierte Abschnitte. Auflagen 1860–1863 | BESCHLOSSEN 2026-12-27 (Text und drei Entwürfe Projektverantwortliche:r); Zählweise, Sammeldruck ohne widerrufene Zugänge und zehn Familien je Seite: Vorschlag, umgesetzt; Im Test |
 | U88 | Klassenlisten prüfen (#690, ergänzt #112) | Eigene Seite unter «Übertritt» nach dem Import, Adresse unverändert. Vier Prüfstatus je Schulgemeinde: nicht geprüft, Fehler, erneut prüfen, geprüft. Fehler sperren die Bestätigung und damit den Sammelversand der Schulgemeinde: Kinder ohne Klasse, Klasse ohne Lehrperson, fehlende oder ungültige Adresse. Hinweise sperren nicht: Domain nicht freigegeben, mögliche Doppelte, Elternadressen; dieselbe Ursache zählt einmal. Einzelne Einladungen unter «Klassen und Zugänge» bleiben möglich. Nach einer Änderung nennt die Seite, was sich seit der Bestätigung geändert hat. Auflagen 1890–1893 | Auftrag Projektverantwortliche:r 27.12.2026; Trennung in Fehler und Hinweise: Vorschlag, umgesetzt; Im Test |
+| U92 | «Schulpflege und Rekurse» als Verfahrensverlauf (#706, ändert U29 und U45) | Eigene Seite je Einschulung, getrennt von den Zuteilungswünschen. Je Kind ein Verlauf in fester Folge: Überweisung, Anhörung, Entscheid der Schulpflege, Eröffnung, Rekurseingang, Rekursentscheid; darunter die massgebende Abteilung aus `EffectivePlacement`. Der Stand wird berechnet und nicht gespeichert. Ein Rekurs ist freiwillig und nie ein offener Schritt, solange keiner eingegangen ist. «Dokumentieren» der Anhörung heisst: nur das Datum (`placement_decisions.hearing_held_on`), kein Inhalt, keine Begründung, keine Akten. Eine Anhörung ist keine Voraussetzung für den Entscheid; ohne Datum steht «Nicht erfasst». Die Anzahl offener Verfahren steht im Menü. Auflagen 1930–1936 | Auftrag 2026-12-27 (Projektverantwortliche:r); nur Datum der Anhörung: Vorschlag, umgesetzt; Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -206,7 +207,7 @@ Schullaufbahn (#32), nicht zum Übertritt.
 | Einteilungsgesuche (bis Mitte März, Formular Sek Bülach) | `placement_requests_due_on` (bestehend) | Datum aus der Runde aufs PDF (U27) | BESCHLOSSEN 2026-12-05 |
 | bei Uneinigkeit zweites Gespräch mit SL Primar und Sek-LP, ZE2 (April) | Frist ZE2 = `second_submission_due_on` (Plan P11) | ZE2 (U10) | BESCHLOSSEN (Etappe 1) |
 | ohne Einigung Überweisung an die Schulpflege der Sekundarstufe | – | Stufe 3 `referred_on` (U29) | BESCHLOSSEN 2026-12-05 |
-| Anhörung, Entscheid in der Promotionssitzung (Mai/Juni) | `board_meeting_on` | `decided_on`, `division`, `decision_reference`; Anhörung **nicht** erfasst | BESCHLOSSEN 2026-12-05 |
+| Anhörung, Entscheid in der Promotionssitzung (Mai/Juni) | `board_meeting_on` | `decided_on`, `division`, `decision_reference`; von der Anhörung nur Termin (U45) und Datum (U92) | BESCHLOSSEN 2026-12-05 |
 | Eröffnung des Entscheids | – | `notified_on` | BESCHLOSSEN 2026-12-05 |
 | wirksam ab Schuljahresbeginn (Woche 34) | `effective_on` | Anzeige | EMPFOHLEN |
 
@@ -356,7 +357,7 @@ Freigabe #66 durch Markus am 2026-12-07; Plan Paket C (Entscheide P1–P4, P7, P
   Code); CHECK im Klartext: Stufe 1–3, Spalten nur bei Stufe 3, Reihenfolge der Daten. Erfassung nur mit
   `placement_decisions.board_write` und frischem zweitem Faktor, nur wenn ZE2 «nicht einverstanden», auch nach dem
   Abschluss der Einschulung (`BoardDecisionService`, Sicherheitsprotokoll `placement.board_recorded` /
-  `placement.appeal_recorded` nur mit IDs). Keine Felder für Begründung, Akten und Anhörung (fester Hinweistext).
+  `placement.appeal_recorded` nur mit IDs). Keine Felder für Begründung und Akten (fester Hinweistext); Anhörung siehe U45 und U92.
 - **Stände (U30):** `App\Transition\Process\StudentStage` (offen → in Arbeit → abgeschlossen bzw. Schulpflegeentscheid
   verlangt → überwiesen → entschieden → eröffnet → Rekurs hängig → Rekurs entschieden); ohne `read_sensitive` nur
   offen / in Arbeit / abgeschlossen. Massgebende Zuteilung `EffectivePlacement`: Rekurs «geändert» → Schulpflege → ZE2
@@ -563,6 +564,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-27: U94 Schulhausregeln mit Prognose, Plätzen und Farben (#709); Datenschutz-Auflagen 1950–1952.
 - 2026-12-27: U85 Terminfenster als Wochenkalender (#679, #680); Datenschutz-Auflagen 1850–1857.
 - 2026-12-27: U86 Gespräche planen der Klassenlehrperson (#684); Datenschutz-Auflagen 1870–1872, 1874–1878.
+- 2026-12-27: U92 «Schulpflege und Rekurse» als Verfahrensverlauf (#706, ändert U29 und U45); Datenschutz-Auflagen 1930–1936.
 - 2026-12-27: U87 Leitfaden der Klassenlehrperson als Nachschlagewerk (#685); Datenschutz-Auflagen 1880–1881.
 - 2026-12-27: U84 «Elterninfo» in drei Registern (#682); Datenschutz-Auflagen 1860–1863.
 
@@ -943,6 +945,17 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
   `placement_decisions.board_write`, `placement_decisions.read_sensitive` und frischem zweitem Faktor. Kein neues
   Recht, keine API-Operation. Sicherheitsprotokoll `board_hearing.saved|deleted|invited|invitation_skipped` nur mit IDs.
 - **OFFEN:** Rechtsgrundlage (mit Auflage 260, #45), Löschfrist nach dem Entscheid der Schulpflege (#22).
+
+### Nachtrag Verfahrensverlauf (#706, U92)
+
+- **Seite:** `/verwaltung/einschulungen/{round}/schulpflege` (`BoardCaseController`, Recht `placement_decisions.read_sensitive`), im
+  Menü über `/verwaltung/zuteilung/schulpflege`. Fälle, Schritte und Anzahl im Menü aus `BoardCases`; Stand aus `StudentStage`,
+  massgebende Abteilung aus `EffectivePlacement`, beide unverändert.
+- **Oberfläche:** Campus mit Liste der Fälle und Verlauf (`board-timeline.tsx`), Klassisch als Tabelle (`board-cases-classic.tsx`);
+  Formulare (`board-step-form.tsx`), Fenster und Zustand (`use-board-cases.ts`) gemeinsam.
+- **Anhörung durchgeführt:** `PUT /verwaltung/kinder/{student}/anhoerung/durchgefuehrt` mit denselben Rechten und demselben zweiten
+  Faktor wie der Termin. Datum zwischen Überweisung und Entscheid, nicht in der Zukunft, leer nimmt es zurück. Danach lässt sich
+  nicht mehr einladen. Der Termin (`board_hearings`) wird weiterhin mit dem Entscheid gelöscht, das Datum bleibt bei der Stufe 3.
 
 ## Umsetzungsnotizen Zusatzformular nur wenn erforderlich (#202, Paket Z7 aus #189)
 

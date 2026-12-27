@@ -277,11 +277,10 @@ export function sekNav(
             has(
                 can,
                 'transition_rounds.read',
-                'placement_wishes.write',
                 'placement_decisions.read_sensitive',
             ) && {
                 id: 'zuteilung-schulpflege',
-                label: 'Schulpflege und Rekurs',
+                label: 'Schulpflege und Rekurse',
                 href: '/verwaltung/zuteilung/schulpflege',
                 icon: icon(Gavel),
             },
@@ -713,6 +712,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-ze2-lehrpersonen': [
         new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
     ],
+    'zuteilung-schulpflege': [new RegExp(`${ROUND_PAGE}schulpflege(/|$)`)],
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
     'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],

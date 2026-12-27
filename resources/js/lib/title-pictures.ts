@@ -111,6 +111,7 @@ export const TITLE_PICTURES = {
             'Unterschriften (Klassenlehrperson)',
             'Zuteilung (Klassenlehrperson)',
             'Elterninfo',
+            'Schulpflege und Rekurse',
         ],
         layers: layers('sekundarschule', (season) => `gespraech-${season}`),
     },

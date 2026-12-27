@@ -59,7 +59,7 @@ final class ConversationSlots
      * Fenster anlegen, alle oder keines; mehrere am selben Tag bilden eine Serie (#680). Freigegeben wird nur auf Wunsch und
      * nur, was hier entsteht (Auflage 1841).
      *
-     * @param  non-empty-list<Carbon>  $starts
+     * @param  list<Carbon>  $starts
      *
      * @throws ValidationException Vergangenheit, Überschneidung oder Frist abgelaufen
      */
@@ -132,7 +132,7 @@ final class ConversationSlots
      * Freie Fenster einer Serie gemeinsam verschieben: Das erste beginnt neu zu $first, die übrigen behalten ihren Abstand in
      * Ortszeit. Gebuchte Fenster bleiben, wo sie sind (#680).
      *
-     * @param  non-empty-array<string, int>  $versions  angezeigte freie Fenster der Serie: ID => lock_version
+     * @param  array<string, int>  $versions  angezeigte freie Fenster der Serie: ID => lock_version
      *
      * @throws ValidationException veraltet, Überschneidung, Vergangenheit oder Frist abgelaufen
      */
@@ -169,7 +169,7 @@ final class ConversationSlots
     /**
      * Freie Fenster einer Serie löschen; gebuchte bleiben (#680).
      *
-     * @param  non-empty-array<string, int>  $versions  angezeigte freie Fenster der Serie: ID => lock_version
+     * @param  array<string, int>  $versions  angezeigte freie Fenster der Serie: ID => lock_version
      *
      * @throws ValidationException veraltet oder Frist abgelaufen
      */
@@ -190,7 +190,7 @@ final class ConversationSlots
      * Freie Fenster einer Serie unter Sperre, nach Beginn; fremde oder unbekannte Serie: 404. Weichen sie von den angezeigten ab
      * (gebucht, geändert, gelöscht), geschieht nichts.
      *
-     * @param  non-empty-array<string, int>  $versions
+     * @param  array<string, int>  $versions
      * @return Collection<int, ConversationSlot>
      *
      * @throws ValidationException
@@ -285,13 +285,16 @@ final class ConversationSlots
     /**
      * Keine Überschneidung untereinander und mit anderen Fenstern der Klasse (#289); Fenster dürfen aneinander grenzen.
      *
-     * @param  non-empty-list<array{Carbon, int}>  $spans  Beginn und Dauer in Minuten, nach Beginn geordnet
+     * @param  list<array{Carbon, int}>  $spans  Beginn und Dauer in Minuten, nach Beginn geordnet
      * @param  array<int, string>  $except  Fenster, die gerade verschoben werden
      *
      * @throws ValidationException
      */
     private static function assertNoOverlap(string $classId, array $spans, array $except): void
     {
+        if ($spans === []) {
+            return;
+        }
         $last = $spans[array_key_last($spans)];
         $others = ConversationSlot::query()->where('transition_class_id', $classId)->whereKeyNot($except)
             ->where('starts_at', '<', $last[0]->copy()->addMinutes($last[1]))

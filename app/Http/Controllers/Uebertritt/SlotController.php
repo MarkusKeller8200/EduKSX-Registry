@@ -96,7 +96,7 @@ class SlotController extends Controller
             'release' => ['required', 'boolean'],
         ], self::MESSAGES);
         $release = (bool) $data['release'];
-        $count = $slots->create(TransitionSession::link($request)->transitionClass, array_map(self::moment(...), $data['starts']), (int) $data['duration'], self::place($data), $release);
+        $count = $slots->create(TransitionSession::link($request)->transitionClass, array_values(array_map(self::moment(...), $data['starts'])), (int) $data['duration'], self::place($data), $release);
         $created = $count === 1 ? '1 Fenster angelegt' : "{$count} Fenster angelegt";
 
         return back()->with('status', $release ? "{$created} und für die Eltern freigegeben." : "{$created}, für die Eltern noch nicht sichtbar.");
@@ -196,11 +196,16 @@ class SlotController extends Controller
 
     /**
      * @param  array<string, mixed>  $data
-     * @return non-empty-array<string, int>
+     * @return array<string, int>
      */
     private static function versions(array $data): array
     {
-        return array_map(intval(...), array_column($data['slots'], 'lock_version', 'id'));
+        $versions = [];
+        foreach ($data['slots'] as ['id' => $id, 'lock_version' => $version]) {
+            $versions[(string) $id] = (int) $version;
+        }
+
+        return $versions;
     }
 
     /** @param array<string, mixed> $data */

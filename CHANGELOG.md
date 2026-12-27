@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Zuteilungswünsche (#704):** Die Wünsche der Eltern haben eine eigene Seite unter «Zuteilung», mit der Anzahl offener Wünsche im Menü.
+  Neben der Liste lassen sich Wünsche gleich erfassen: Schulhaus, Mit Kind, Nicht mit Kind oder Bei Lehrperson, ohne Begründung. Registry
+  zeigt gegenseitige, widersprüchliche und doppelte Wünsche und nach der Klasseneinteilung, wie viele Wünsche erfüllt sind.
+- **Wünsche und Verfahren beim Einteilen prüfen (#705):** Wer in der Klasseneinteilung ein Schulhaus oder eine Klasse wählt, sieht vor dem
+  Speichern, welche Wünsche das erfüllt oder verletzt, auch die Wünsche anderer Kinder. Offene Verfahren und massgebende Entscheide der
+  Schulpflege oder aus einem Rekurs sind eigens gekennzeichnet. Wünsche bleiben Hinweise und sperren nichts. Je Sek-Klasse lässt sich
+  freiwillig die Klassenlehrperson eintragen. **Vor dem Update:** eine Migration.
 - **Übertrittskalender für Klassenlehrpersonen (#676):** Der Terminplan zeigt neben Terminen, Fristen und Ferien auch die Gespräche der
   eigenen Klasse und, mit Elternzugang, die freien Gesprächsfenster, als Monat, Woche mit Uhrzeiten, Liste oder Jahr. Stehen Gespräche
   bevor, öffnet die Woche. Ein Klick auf ein Gespräch zeigt Kind, Erziehungsberechtigte, Zeit, Dauer, Ort und Bestätigung; dort lässt es

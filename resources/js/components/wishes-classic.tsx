@@ -69,18 +69,18 @@ export function WishesClassic({
                         Wunsch erfassen
                     </Button>
                 }
-                minWidth="min-w-[72rem]"
+                minWidth="min-w-[66rem]"
                 empty={emptyText(list)}
                 columns={[
-                    { label: 'Kind', width: 'w-[11rem]' },
-                    { label: 'Art', width: 'w-[8rem]' },
+                    { label: 'Kind', width: 'w-[9rem]' },
+                    { label: 'Art', width: 'w-[7rem]' },
                     { label: 'Wunsch' },
-                    { label: 'Eingegangen', width: 'w-[7.5rem]' },
-                    { label: 'Ergebnis', width: 'w-[10rem]' },
+                    { label: 'Eingegangen', width: 'w-[7rem]' },
+                    { label: 'Ergebnis', width: 'w-[8rem]' },
                     ...(assignment !== null
                         ? [{ label: 'Einteilung', width: 'w-[10rem]' }]
                         : []),
-                    { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                    { label: 'Aktionen', width: ACTIONS_WIDTH[1] },
                 ]}
             >
                 {shown.map((wish) => (
@@ -130,6 +130,7 @@ export function WishesClassic({
                         ) : null}
                         <TableCell>
                             <ClassicActions
+                                columns={1}
                                 id={wish.id}
                                 name={`Wunsch «${wish.kind_label}» für ${wish.student}`}
                                 items={actions(wish, list, sensitive)}

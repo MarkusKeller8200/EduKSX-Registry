@@ -106,6 +106,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U81 | Ablauf der Klassenlehrperson (#674, ergänzt U80, KONZEPT-ADMIN AD68) | «Meine Aufgaben» (Vorgabe) nach Datum und «Alle Schritte» (neun Schritte, Zuständigkeit als Farbe und Text: Ich, Eltern, Sekundarschule). Der Fortschritt entsteht aus den erfassten Daten, niemand bestätigt eine Aufgabe. Übertrittsempfehlung abgegeben = Abteilung im Zuteilungsentscheid 1 erfasst; die provisorische Zuteilung zählt nicht (Auflage 1102). Zuteilungsentscheid 1 erledigt = Formular abgeschlossen, bei Uneinigkeit Abteilung und Erklärung der Eltern. Zuteilungsentscheid 2 zählt nur Kinder mit Uneinigkeit, erledigt mit dem Abschluss. «Voraussichtliche Zuteilung besprechen» steht ohne Zahl (Auflage 197). Dieselben Zahlen in der Übersicht (`TeacherStatistics`). «Klassisch» zeigt beide Ansichten untereinander | Auftrag Projektverantwortliche:r 27.12.2026; Zählweise: Vorschlag, umgesetzt; Im Test |
 | U82 | Übertrittskalender der Klassenlehrperson (#676, ergänzt U28) | Der Terminplan führt Termine, Fristen, Ferien, die Gespräche der eigenen Klasse und freie Fenster zusammen: Monat und Jahr je Tag gezählt und ohne Namen, Woche mit Uhrzeiten, Liste nach Tagen. Liegt in den nächsten 14 Tagen ein Gespräch oder Fenster, öffnet die Woche. Gespräche haben eine Dauer (Vorgabe 30 Minuten, aus einem gebuchten Fenster dessen Länge). Überschneidungen sind Hinweise und sperren nichts. Ändern und Absagen aus dem Kalender benachrichtigen die Eltern nicht. Zweite Gespräche stehen neutral als Gespräch da (Entscheid Projektverantwortliche:r am 27.12.2026) | BESCHLOSSEN 2026-12-27 (zwei Entwürfe Projektverantwortliche:r); Vorgabe 30 Minuten und 14 Tage: Vorschlag, umgesetzt; Im Test |
 | U83 | «Zuteilung» der Klassenlehrperson (#678, ergänzt L2) | Eine Zeile je Kind, direkt bearbeitbar: Abteilung als zusammenhängende Schaltflächen, Stufen nach dem Sek-Modell, automatisches Speichern je Zeile. «Offen» gilt, solange die Abteilung fehlt. Ab dem ZE1 zeigt die Zeile den Entscheid gesperrt, nach erfasstem ZE2 dessen Abteilung («ZE2 erfasst», ergänzt zum Auftrag, bestätigt 2026-12-27), nie den Entscheid der Schulpflege; geändert wird er nur im Gesprächsformular. Die provisorische Zuteilung bleibt ohne Rechtswirkung (1104). Tasten A, B, C, Entf und Pfeile gelten nur in der Auswahl. «Klassisch»: je Abteilung eine Spalte mit Auswahlknopf, gleiche Funktionen | BESCHLOSSEN 2026-12-27 (Projektverantwortliche:r, Chat); Im Test |
+| U91 | Zuteilungswünsche und Prüfung beim Einteilen (#704, #705, ergänzt U41, U46) | Eigene Seite für die Wünsche der Eltern, getrennt von «Schulpflege und Rekurse». Vier Arten: Schulhaus, Mit Kind, Nicht mit Kind, Bei Lehrperson; beim Erfassen keine Begründung. Registry erkennt gegenseitige, widersprüchliche und doppelte Wünsche; «Nicht berücksichtigt» zählt nicht mehr mit. In der Klasseneinteilung zeigt jede Wahl vor dem Speichern, welche Wünsche sie erfüllt oder verletzt, auch Wünsche anderer Kinder. Wünsche bleiben Hinweise und sperren nichts. «Verfahren offen» und «Massgebender Entscheid» stehen getrennt davon. Damit «Bei Lehrperson» prüfbar ist, gibt es je Sek-Klasse freiwillig eine vorgesehene Klassenlehrperson; passt der Name nicht eindeutig, heisst der Stand «Nicht prüfbar» | BESCHLOSSEN 2026-12-27 (Projektverantwortliche:r, Chat); Feld Klassenlehrperson: Vorschlag, umgesetzt; Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -438,6 +439,17 @@ Freigabe #114 und #115 durch Markus am 2026-12-08 (Paket P3); Datenschutz-Auflag
 - Offen: Schritt im Assistenten (nach Merge P1), Liste der Sek-LP aus connect (ZU PRÜFEN), Bereinigung
   `failed_jobs` (Auflage 263, #45), Löschfristen und Auskunft (Auflage 268), DSFA (Auflage 269).
 
+## Umsetzungsnotizen Zuteilungswünsche und Prüfung beim Einteilen (#704, #705)
+
+- **Seite:** `/verwaltung/einschulungen/{round}/zuteilungswuensche` (`PlacementWishController::wishes`), Menü «Zuteilung». «Campus»
+  zeigt Karten mit Bearbeitungsbereich (`wish-cards.tsx`, `wish-panel.tsx`), «Klassisch» eine Tabelle mit Fenstern (`wishes-classic.tsx`).
+- **Beziehungen:** `WishRelations::of()` rechnet nur mit den übergebenen, also sichtbaren Wünschen (Auflage 642). Nichts wird gespeichert.
+- **Erfüllung:** Die Regel steht nur in `resources/js/lib/wish-check.ts`, weil die Klasseneinteilung sie vor dem Speichern braucht. Der
+  Server liefert dazu Schulhaus, Klasse und die Klassen der gewünschten Lehrperson (`ClassTeachers`).
+- **Verfahren:** `ProceedingMark` fasst `StudentStage`, `EffectivePlacement` und `Holds` zusammen. Kinder ohne massgebende Zuteilung
+  erscheinen weiter nur als Zahl (F4).
+- Die Klasseneinteilung ruht als Vorgabe (`REGISTRY_CLASS_ASSIGNMENT`, #344). Ohne sie fehlt auf der Seite der Stand nach der Einteilung.
+
 ## Umsetzungsnotizen Sammellauf Escola und Export (#116)
 
 Plan P4; Datenschutz-Auflagen 270–279 (DATENSCHUTZ § 8).
@@ -553,6 +565,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-27: U81 Ablauf der Klassenlehrperson (#674); Datenschutz-Auflagen 1568 (geändert), 1830.
 - 2026-12-27: U80 Übersicht der Klassenlehrperson mit Checkliste (#673); Datenschutz-Auflagen 1820–1824.
 - 2026-12-27: U83 «Zuteilung» der Klassenlehrperson (#678); Datenschutz-Auflagen 1840, 1841, Ausnahme zu 601.
+- 2026-12-27: U91 Zuteilungswünsche und Prüfung beim Einteilen (#704, #705); Datenschutz-Auflagen 1920–1925, 523 ergänzt.
 
 ## Datenschutz-Erweiterung
 

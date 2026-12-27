@@ -50,9 +50,13 @@ function Panel({
     const heading = useRef<HTMLHeadingElement>(null);
 
     useEffect(() => {
-        if (focus) {
-            heading.current?.focus();
+        if (!focus) {
+            return;
         }
+        // nach dem Schliessen der Rückfrage, die den Fokus sonst zurückholt
+        const timer = window.setTimeout(() => heading.current?.focus(), 50);
+
+        return () => window.clearTimeout(timer);
     }, [focus]);
     useEffect(() => {
         onDirty(dirty);
@@ -63,7 +67,8 @@ function Panel({
     return (
         <section
             aria-labelledby={id}
-            className="min-w-0 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6"
+            // bleibt neben einer langen Liste sichtbar
+            className="min-w-0 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto"
         >
             <form
                 noValidate
@@ -73,7 +78,7 @@ function Panel({
                     onSubmit();
                 }}
             >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex min-h-10 items-center justify-between gap-3">
                     <div className="min-w-0">
                         <h2
                             id={id}

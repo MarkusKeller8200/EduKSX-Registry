@@ -123,7 +123,8 @@ function TargetOptions({ houses }: { houses: HouseOption[] }) {
                     )}
                     {h.classes.map((c) => (
                         <option key={c.id} value={`c:${c.id}`}>
-                            {`${h.name} – ${c.name}${c.division ? ` (Abteilung ${c.division})` : ''}`}
+                            {/* Klasse zuerst: Das Auswahlfeld ist schmal */}
+                            {`${c.name} – ${h.name}${c.division ? ` (Abteilung ${c.division})` : ''}`}
                         </option>
                     ))}
                 </optgroup>
@@ -441,7 +442,7 @@ export default function ClassAssignment({
                 h.id === filters.house,
         )
         .flatMap((h) => h.classes.map((c) => ({ ...c, house: h.name })));
-    const columns = 8 + (show_wishes ? 1 : 0);
+    const columns = 7 + (show_wishes ? 1 : 0);
     const pageError =
         errors.versions ??
         errors.student_ids ??
@@ -818,7 +819,6 @@ export default function ClassAssignment({
                             <TableHead scope="col">Name</TableHead>
                             <TableHead scope="col">Vorname</TableHead>
                             <TableHead scope="col">Primarschule</TableHead>
-                            <TableHead scope="col">Klasse Primar</TableHead>
                             <TableHead scope="col">Abteilung</TableHead>
                             {show_wishes ? (
                                 <TableHead scope="col">Wünsche</TableHead>
@@ -895,12 +895,46 @@ export default function ClassAssignment({
                                         <TableCell>{s.given_name}</TableCell>
                                         <TableCell>
                                             {s.primary_school}
+                                            <span className="block text-sm text-muted-foreground">
+                                                {`Klasse ${s.primary_class}`}
+                                            </span>
                                         </TableCell>
-                                        <TableCell>{s.primary_class}</TableCell>
-                                        <TableCell className="whitespace-nowrap">
-                                            {s.division
-                                                ? `Abteilung ${s.division}`
-                                                : '–'}
+                                        <TableCell className="max-w-48">
+                                            <span className="whitespace-nowrap">
+                                                {s.division
+                                                    ? `Abteilung ${s.division}`
+                                                    : '–'}
+                                            </span>
+                                            {open !== null ||
+                                            decision !== null ? (
+                                                <span className="mt-1 flex flex-col items-start gap-1">
+                                                    {open !== null ? (
+                                                        <>
+                                                            <StateBadge
+                                                                tone="orange"
+                                                                icon={<Gavel />}
+                                                            >
+                                                                Verfahren offen
+                                                            </StateBadge>
+                                                            <span>{open}</span>
+                                                        </>
+                                                    ) : null}
+                                                    {decision !== null ? (
+                                                        <>
+                                                            <StateBadge
+                                                                tone="blue"
+                                                                icon={<Scale />}
+                                                            >
+                                                                Massgebender
+                                                                Entscheid
+                                                            </StateBadge>
+                                                            <span>
+                                                                {decision}
+                                                            </span>
+                                                        </>
+                                                    ) : null}
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                         {show_wishes ? (
                                             <TableCell>
@@ -945,7 +979,7 @@ export default function ClassAssignment({
                                         <TableCell>
                                             <div className="flex items-center gap-2">
                                                 <NativeSelect
-                                                    className="min-w-64"
+                                                    className="min-w-56"
                                                     id={selectId(s.id)}
                                                     aria-label={`Einteilung für ${name}`}
                                                     value={target}
@@ -1019,42 +1053,10 @@ export default function ClassAssignment({
                                             />
                                         </TableCell>
                                         <TableCell>
-                                            {open !== null ||
-                                            decision !== null ? (
-                                                <span className="mb-1 flex flex-col items-start gap-1">
-                                                    {open !== null ? (
-                                                        <>
-                                                            <StateBadge
-                                                                tone="orange"
-                                                                icon={<Gavel />}
-                                                            >
-                                                                Verfahren offen
-                                                            </StateBadge>
-                                                            <span>{open}</span>
-                                                        </>
-                                                    ) : null}
-                                                    {decision !== null ? (
-                                                        <>
-                                                            <StateBadge
-                                                                tone="blue"
-                                                                icon={<Scale />}
-                                                            >
-                                                                Massgebender
-                                                                Entscheid
-                                                            </StateBadge>
-                                                            <span>
-                                                                {decision}
-                                                            </span>
-                                                        </>
-                                                    ) : null}
-                                                </span>
-                                            ) : null}
                                             {notes.length > 0
                                                 ? notes.join('; ')
-                                                : (s.suggested_house_id &&
-                                                        current === '') ||
-                                                    open !== null ||
-                                                    decision !== null
+                                                : s.suggested_house_id &&
+                                                    current === ''
                                                   ? null
                                                   : '–'}
                                             {s.suggested_house_id &&

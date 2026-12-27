@@ -183,7 +183,7 @@ final class DemoData
             ->sortBy(fn (TransitionStudent $s): int => $s->classAssignment !== null ? 0 : 1)->values();
         $assigned = $children->first()?->classAssignment;
         $wishes = [
-            [0, WishKind::SchoolHouse, ['secondary_school_house_id' => $assigned?->secondary_school_house_id ?? $classes->first()?->secondary_school_house_id], WishOutcome::Considered],
+            [0, WishKind::SchoolHouse, ['secondary_school_house_id' => ($assigned ?? $classes->first())?->secondary_school_house_id], WishOutcome::Considered],
             [1, WishKind::WithStudent, ['target_student_id' => $children->get(2)?->id], WishOutcome::Open],
             [2, WishKind::WithStudent, ['target_student_id' => $children->get(1)?->id], WishOutcome::Open],
             [3, WishKind::WithStudent, ['target_student_id' => $children->get(4)?->id], WishOutcome::Open],

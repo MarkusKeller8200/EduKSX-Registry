@@ -34,6 +34,21 @@ const CONTACTS: { key: ContactKey; label: string }[] = [
     { key: 'technology_contact', label: 'Technik' },
 ];
 
+/** Läuft die Einschulung, und haben andere Zugang? */
+export const isAccessible = (round: PlanningRound): boolean =>
+    round.status === 'open' && !round.access_ended && round.held_since === null;
+
+/** Wer von aussen Zugang hat und bis wann */
+export function accessText(round: PlanningRound): string {
+    if (!isAccessible(round)) {
+        return 'keiner';
+    }
+
+    return round.reopened
+        ? `nur neu eingeladene Personen, spätestens bis ${formatDate(round.last_access_on)}`
+        : `Schulgemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`;
+}
+
 /** Reiter «Einstellungen» der Planung (#619). Ohne Recht fehlen die Aktionen, die Angaben bleiben lesbar. */
 export function PlanningSettings({
     round,
@@ -64,10 +79,7 @@ export function PlanningSettings({
     const can = (right: string) => auth?.can[right] === true;
     const page = `/verwaltung/einschulungen/${round.id}`;
     const draft = round.status === 'draft';
-    const accessible =
-        round.status === 'open' &&
-        !round.access_ended &&
-        round.held_since === null;
+    const accessible = isAccessible(round);
 
     return (
         <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -209,14 +221,7 @@ export function PlanningSettings({
             <SettingsCard icon={KeyRound} title="Zugangsberechtigungen">
                 <Facts
                     rows={[
-                        [
-                            'Zugang für andere',
-                            accessible && round.reopened
-                                ? `nur neu eingeladene Personen, spätestens bis ${formatDate(round.last_access_on)}`
-                                : accessible
-                                  ? `Schulgemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
-                                  : 'keiner',
-                        ],
+                        ['Zugang für andere', accessText(round)],
                         [
                             'Zugänge gültig bis',
                             formatDate(round.links_valid_until_on),
@@ -290,44 +295,61 @@ export function PlanningSettings({
 
             {dataDeletion !== null ? (
                 <SettingsCard icon={Trash2} title="Übertrittsdaten löschen">
-                    <p className="text-sm">
-                        Die Schullaufbahn wird nicht über die Registry geführt.
-                        Die Übertrittsdaten dieser Einschulung löscht die
-                        Registry 3 Monate nach Beginn des Sek-Schuljahrs selbst,
-                        auch wenn sie noch nicht exportiert sind. Bitte vorher
-                        exportieren und die Zuteilungsentscheide im
-                        Schülerdossier ablegen. Von Hand löschen lassen sie sich
-                        hier nach dem Abschluss der Einschulung, frühestens 30
-                        Tage nach Beginn des Sek-Schuljahrs.
-                    </p>
-                    {dataDeletion.count === 0 ? (
-                        <p className="text-sm">
-                            Zu dieser Einschulung sind keine Kinder erfasst.
-                        </p>
-                    ) : dataDeletion.due ? (
-                        <>
-                            <p className="text-sm">
-                                {dataDeletion.count === 1
-                                    ? '1 Kind ist'
-                                    : `${dataDeletion.count} Kinder sind`}{' '}
-                                zum Löschen vorgeschlagen. Kinder mit laufendem
-                                Rekurs bleiben.
-                            </p>
-                            <div>
-                                <Button variant="outline" onClick={onDelete}>
-                                    Übertrittsdaten löschen
-                                </Button>
-                            </div>
-                        </>
-                    ) : (
-                        <p className="text-sm">
-                            Zum Löschen vorgeschlagen ab{' '}
-                            {formatDate(dataDeletion.proposed_on)}.
-                        </p>
-                    )}
+                    <DataDeletionText
+                        dataDeletion={dataDeletion}
+                        onDelete={onDelete}
+                    />
                 </SettingsCard>
             ) : null}
         </div>
+    );
+}
+
+/** Erklärung und Knopf «Übertrittsdaten löschen» */
+export function DataDeletionText({
+    dataDeletion,
+    onDelete,
+}: {
+    dataDeletion: DataDeletion;
+    onDelete: () => void;
+}) {
+    return (
+        <>
+            <p className="text-sm">
+                Die Schullaufbahn wird nicht über die Registry geführt. Die
+                Übertrittsdaten dieser Einschulung löscht die Registry 3 Monate
+                nach Beginn des Sek-Schuljahrs selbst, auch wenn sie noch nicht
+                exportiert sind. Bitte vorher exportieren und die
+                Zuteilungsentscheide im Schülerdossier ablegen. Von Hand löschen
+                lassen sie sich hier nach dem Abschluss der Einschulung,
+                frühestens 30 Tage nach Beginn des Sek-Schuljahrs.
+            </p>
+            {dataDeletion.count === 0 ? (
+                <p className="text-sm">
+                    Zu dieser Einschulung sind keine Kinder erfasst.
+                </p>
+            ) : dataDeletion.due ? (
+                <>
+                    <p className="text-sm">
+                        {dataDeletion.count === 1
+                            ? '1 Kind ist'
+                            : `${dataDeletion.count} Kinder sind`}{' '}
+                        zum Löschen vorgeschlagen. Kinder mit laufendem Rekurs
+                        bleiben.
+                    </p>
+                    <div>
+                        <Button variant="outline" onClick={onDelete}>
+                            Übertrittsdaten löschen
+                        </Button>
+                    </div>
+                </>
+            ) : (
+                <p className="text-sm">
+                    Zum Löschen vorgeschlagen ab{' '}
+                    {formatDate(dataDeletion.proposed_on)}.
+                </p>
+            )}
+        </>
     );
 }
 
@@ -380,7 +402,7 @@ function SettingsCard({
     );
 }
 
-function Facts({ rows }: { rows: [string, ReactNode][] }) {
+export function Facts({ rows }: { rows: [string, ReactNode][] }) {
     return (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[12rem_1fr] sm:gap-y-3">
             {rows.map(([label, value]) => (

@@ -16,6 +16,7 @@ import type {
     DetailSection,
     Municipality,
 } from '@/components/municipality-details';
+import { ButtonRow } from '@/components/button-row';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { formatDate } from '@/types/shared';
@@ -193,6 +194,115 @@ export function AgreementCard({
     );
 }
 
+/** Rückfrage und Versand der Vereinbarung an die Funktions-E-Mail */
+function useAgreementSend(base: string, email: string) {
+    const [confirm, setConfirm] = useState(false);
+    const [sending, setSending] = useState(false);
+
+    return {
+        ask: () => setConfirm(true),
+        sending,
+        dialog: (
+            <AlertDialog
+                open={confirm}
+                onOpenChange={setConfirm}
+                title="Vereinbarung senden?"
+                description={`Das PDF geht an ${email}.`}
+                confirmLabel="Senden"
+                onConfirm={() => {
+                    setConfirm(false);
+                    router.post(
+                        `${base}/vereinbarung/senden`,
+                        // Der Server sendet nur, wenn die Adresse noch dieselbe ist
+                        { email },
+                        {
+                            preserveScroll: true,
+                            onStart: () => setSending(true),
+                            onFinish: () => setSending(false),
+                        },
+                    );
+                }}
+            />
+        ),
+    };
+}
+
+/** Was in der Vereinbarung noch fehlt, mit dem Weg zur Stelle */
+function AgreementGaps({
+    municipality,
+    agreement,
+    onEdit,
+}: {
+    municipality: Municipality;
+    agreement: Agreement;
+    onEdit: (section: DetailSection) => void;
+}) {
+    return (
+        <div className="flex flex-col gap-2">
+            <h3 className="font-medium">Das fehlt noch</h3>
+            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+                {agreement.missing.map((label, index) => {
+                    const key = agreement.missing_keys[index];
+                    const section = OWN[key];
+
+                    return (
+                        <li
+                            key={key}
+                            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm"
+                        >
+                            <span className="min-w-0 flex-1 basis-48">
+                                {label}
+                            </span>
+                            {section !== undefined ? (
+                                <TextButton
+                                    disabled={municipality.archived}
+                                    aria-label={`Ergänzen: ${label}`}
+                                    onClick={() => onEdit(section)}
+                                >
+                                    Ergänzen
+                                </TextButton>
+                            ) : key === 'schuljahr' ? (
+                                <span className="text-muted-foreground">
+                                    aus der Einschulung
+                                </span>
+                            ) : agreement.can_edit_template ? (
+                                <TextLink
+                                    href="/admin/einstellungen"
+                                    aria-label={`Einstellungen öffnen: ${label}`}
+                                >
+                                    Einstellungen
+                                </TextLink>
+                            ) : (
+                                <span className="text-muted-foreground">
+                                    durch die Administration
+                                </span>
+                            )}
+                        </li>
+                    );
+                })}
+                {agreement.open.length > 0 ? (
+                    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm">
+                        <span className="min-w-0 flex-1 basis-48">
+                            {agreement.open.length === 1
+                                ? '1 offener Punkt in der Vorlage'
+                                : `${agreement.open.length} offene Punkte in der Vorlage`}
+                        </span>
+                        {agreement.can_edit_template ? (
+                            <TextLink href="/admin/mail/dokumente/vereinbarung-primar">
+                                Vorlage bearbeiten
+                            </TextLink>
+                        ) : (
+                            <span className="text-muted-foreground">
+                                durch die Administration
+                            </span>
+                        )}
+                    </li>
+                ) : null}
+            </ul>
+        </div>
+    );
+}
+
 /**
  * Reiter «Vereinbarung» (#585): PDF oder Word aus der Vorlage herunterladen oder an die Funktions-E-Mail senden, dazu
  * Datum und Ablageort der unterzeichneten Fassung. Mit offenen Punkten entsteht nur ein Entwurf.
@@ -210,10 +320,11 @@ export function AgreementPanel({
     error?: string;
     onEdit: (section: DetailSection) => void;
 }) {
-    const [confirm, setConfirm] = useState(false);
-    const [sending, setSending] = useState(false);
+    const { ask, sending, dialog } = useAgreementSend(
+        base,
+        municipality.contact_email,
+    );
     const draft = gaps(agreement) > 0;
-    const email = municipality.contact_email;
 
     return (
         <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -230,68 +341,11 @@ export function AgreementPanel({
                 </h2>
                 {error ? <Alert variant="destructive">{error}</Alert> : null}
                 {draft ? (
-                    <div className="flex flex-col gap-2">
-                        <h3 className="font-medium">Das fehlt noch</h3>
-                        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-                            {agreement.missing.map((label, index) => {
-                                const key = agreement.missing_keys[index];
-                                const section = OWN[key];
-
-                                return (
-                                    <li
-                                        key={key}
-                                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm"
-                                    >
-                                        <span className="min-w-0 flex-1 basis-48">
-                                            {label}
-                                        </span>
-                                        {section !== undefined ? (
-                                            <TextButton
-                                                disabled={municipality.archived}
-                                                aria-label={`Ergänzen: ${label}`}
-                                                onClick={() => onEdit(section)}
-                                            >
-                                                Ergänzen
-                                            </TextButton>
-                                        ) : key === 'schuljahr' ? (
-                                            <span className="text-muted-foreground">
-                                                aus der Einschulung
-                                            </span>
-                                        ) : agreement.can_edit_template ? (
-                                            <TextLink
-                                                href="/admin/einstellungen"
-                                                aria-label={`Einstellungen öffnen: ${label}`}
-                                            >
-                                                Einstellungen
-                                            </TextLink>
-                                        ) : (
-                                            <span className="text-muted-foreground">
-                                                durch die Administration
-                                            </span>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                            {agreement.open.length > 0 ? (
-                                <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm">
-                                    <span className="min-w-0 flex-1 basis-48">
-                                        {agreement.open.length === 1
-                                            ? '1 offener Punkt in der Vorlage'
-                                            : `${agreement.open.length} offene Punkte in der Vorlage`}
-                                    </span>
-                                    {agreement.can_edit_template ? (
-                                        <TextLink href="/admin/mail/dokumente/vereinbarung-primar">
-                                            Vorlage bearbeiten
-                                        </TextLink>
-                                    ) : (
-                                        <span className="text-muted-foreground">
-                                            durch die Administration
-                                        </span>
-                                    )}
-                                </li>
-                            ) : null}
-                        </ul>
-                    </div>
+                    <AgreementGaps
+                        municipality={municipality}
+                        agreement={agreement}
+                        onEdit={onEdit}
+                    />
                 ) : null}
                 <Downloads base={base} draft={draft} />
                 <div className="flex flex-col items-start gap-2 border-t border-border pt-4">
@@ -300,7 +354,7 @@ export function AgreementPanel({
                         loading={sending}
                         disabled={agreement.blocked !== null}
                         aria-describedby="vereinbarung-hinweis"
-                        onClick={() => setConfirm(true)}
+                        onClick={ask}
                     >
                         <Send aria-hidden />
                         Per E-Mail senden …
@@ -309,7 +363,8 @@ export function AgreementPanel({
                         id="vereinbarung-hinweis"
                         className="text-sm text-muted-foreground"
                     >
-                        {agreement.blocked ?? `Geht an ${email}.`}
+                        {agreement.blocked ??
+                            `Geht an ${municipality.contact_email}.`}
                         {agreement.sent_at !== null
                             ? ` Zuletzt gesendet am ${sentText(agreement.sent_at)}.`
                             : ''}
@@ -352,26 +407,86 @@ export function AgreementPanel({
                         : 'Unterzeichnung erfassen'}
                 </TextButton>
             </section>
-            <AlertDialog
-                open={confirm}
-                onOpenChange={setConfirm}
-                title="Vereinbarung senden?"
-                description={`Das PDF geht an ${email}.`}
-                confirmLabel="Senden"
-                onConfirm={() => {
-                    setConfirm(false);
-                    router.post(
-                        `${base}/vereinbarung/senden`,
-                        // Der Server sendet nur, wenn die Adresse noch dieselbe ist
-                        { email },
-                        {
-                            preserveScroll: true,
-                            onStart: () => setSending(true),
-                            onFinish: () => setSending(false),
-                        },
-                    );
-                }}
-            />
+            {dialog}
+        </div>
+    );
+}
+
+/**
+ * Abschnitt «Vereinbarung» im Stil «Klassisch»: dieselben Schritte wie `AgreementPanel`, ohne Karten. Datum und Ablageort
+ * stehen darunter als Felder auf der Seite.
+ */
+export function AgreementClassic({
+    base,
+    municipality,
+    agreement,
+    unsaved,
+    error,
+    onEdit,
+}: {
+    base: string;
+    municipality: Municipality;
+    agreement: Agreement;
+    /** ungespeicherte Eingaben auf der Seite: Die Dateien enthielten sie nicht */
+    unsaved: boolean;
+    error?: string;
+    onEdit: (section: DetailSection) => void;
+}) {
+    const { ask, sending, dialog } = useAgreementSend(
+        base,
+        municipality.contact_email,
+    );
+    const draft = gaps(agreement) > 0;
+
+    return (
+        <div className="flex flex-col gap-4">
+            {error ? <Alert variant="destructive">{error}</Alert> : null}
+            <Status municipality={municipality} agreement={agreement} />
+            {draft ? (
+                <AgreementGaps
+                    municipality={municipality}
+                    agreement={agreement}
+                    onEdit={onEdit}
+                />
+            ) : null}
+            <ButtonRow>
+                {(['PDF', 'Word'] as const).map((format) => (
+                    <a
+                        key={format}
+                        href={`${base}/vereinbarung.${format === 'PDF' ? 'pdf' : 'docx'}`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        <Download aria-hidden />
+                        {draft
+                            ? `Entwurf als ${format}`
+                            : `${format} herunterladen`}
+                    </a>
+                ))}
+                <Button
+                    type="button"
+                    variant="outline"
+                    loading={sending}
+                    disabled={agreement.blocked !== null || unsaved}
+                    aria-describedby="vereinbarung-hinweis"
+                    onClick={ask}
+                >
+                    <Send aria-hidden />
+                    Per E-Mail senden …
+                </Button>
+            </ButtonRow>
+            <p
+                id="vereinbarung-hinweis"
+                className="text-sm text-muted-foreground"
+            >
+                {unsaved
+                    ? 'Es gibt ungespeicherte Änderungen. Bitte zuerst speichern, die Dateien enthalten nur gespeicherte Angaben.'
+                    : (agreement.blocked ??
+                      `Geht an ${municipality.contact_email}.`)}
+                {agreement.sent_at !== null
+                    ? ` Zuletzt gesendet am ${sentText(agreement.sent_at)}.`
+                    : ''}
+            </p>
+            {dialog}
         </div>
     );
 }

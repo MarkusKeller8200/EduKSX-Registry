@@ -19,6 +19,7 @@ import {
     cn,
     todayIso,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     ChevronLeft,
@@ -28,6 +29,8 @@ import {
     Pencil,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { ClassicActions } from '@/components/classic-actions';
 import { DateTile } from '@/components/date-tile';
 import { DeadlineBadge } from '@/components/deadline-badge';
 import MonthCalendar from '@/components/month-calendar';
@@ -81,7 +84,10 @@ export function ScheduleBoard({
     onEditAll?: () => void;
 }) {
     const today = todayIso();
-    const [view, setView] = useState<View>('timeline');
+    // «Klassisch»: wie ursprünglich die Tabelle, ohne Zeitachse
+    const classic = useStil() === 'klassisch';
+    const [chosenView, setView] = useState<View>('timeline');
+    const view = classic && chosenView === 'timeline' ? 'table' : chosenView;
     const [search, setSearch] = useState('');
     const months = monthsOf(entries);
     const filled = months.filter((m) =>
@@ -116,10 +122,39 @@ export function ScheduleBoard({
     };
     const open = DATE_FIELDS.filter((field) => missing.includes(field.key));
 
+    const buttons = (
+        <>
+            <SchedulePrint
+                menu
+                head={sheet}
+                entries={entries}
+                holidays={holidays}
+                notes={notes}
+            />
+            {onEditAll ? (
+                <Button
+                    icon={<Pencil aria-hidden className="size-4" />}
+                    onClick={onEditAll}
+                >
+                    Alle bearbeiten
+                </Button>
+            ) : null}
+        </>
+    );
+
     return (
-        <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <Card
+            className={cn(
+                'flex flex-col gap-4 p-4',
+                classic ? 'rounded-lg shadow-none' : 'sm:p-5',
+            )}
+        >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-                <h2 className="font-title text-2xl font-bold">Terminplan</h2>
+                {classic ? null : (
+                    <h2 className="font-title text-2xl font-bold">
+                        Terminplan
+                    </h2>
+                )}
                 <Badge variant="outline">
                     {entries.length === 1
                         ? '1 Termin'
@@ -134,21 +169,7 @@ export function ScheduleBoard({
                             aria-label="Termine suchen"
                         />
                     </div>
-                    <SchedulePrint
-                        menu
-                        head={sheet}
-                        entries={entries}
-                        holidays={holidays}
-                        notes={notes}
-                    />
-                    {onEditAll ? (
-                        <Button
-                            icon={<Pencil aria-hidden className="size-4" />}
-                            onClick={onEditAll}
-                        >
-                            Alle bearbeiten
-                        </Button>
-                    ) : null}
+                    {classic ? <ButtonRow>{buttons}</ButtonRow> : buttons}
                 </div>
             </div>
             <ToggleGroup<View>
@@ -157,11 +178,15 @@ export function ScheduleBoard({
                 onChange={setView}
                 className="w-fit"
                 options={[
-                    {
-                        value: 'timeline',
-                        label: 'Zeitachse',
-                        icon: <ListTree />,
-                    },
+                    ...(classic
+                        ? []
+                        : [
+                              {
+                                  value: 'timeline' as const,
+                                  label: 'Zeitachse',
+                                  icon: <ListTree />,
+                              },
+                          ]),
                     { value: 'table', label: 'Tabelle', icon: <List /> },
                     {
                         value: 'calendar',
@@ -204,18 +229,35 @@ export function ScheduleBoard({
                 <p className="text-sm">Noch keine Termine erfasst.</p>
             ) : null}
             {view === 'table' ? (
-                <Table scrollLabel="Termine chronologisch">
+                <Table
+                    scrollLabel="Termine chronologisch"
+                    className={
+                        classic
+                            ? 'min-w-[48rem] table-fixed [&_td]:wrap-anywhere [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0'
+                            : undefined
+                    }
+                >
                     <TableCaption className="sr-only">
                         Termine chronologisch
                     </TableCaption>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Datum</TableHead>
+                            <TableHead className={classic ? 'w-52' : undefined}>
+                                Datum
+                            </TableHead>
                             <TableHead>Termin</TableHead>
                             <TableHead>Hinweis</TableHead>
                             {onEdit ? (
-                                <TableHead>
-                                    <span className="sr-only">Bearbeiten</span>
+                                <TableHead
+                                    className={classic ? 'w-40' : undefined}
+                                >
+                                    <span
+                                        className={
+                                            classic ? undefined : 'sr-only'
+                                        }
+                                    >
+                                        {classic ? 'Aktionen' : 'Bearbeiten'}
+                                    </span>
                                 </TableHead>
                             ) : null}
                         </TableRow>
@@ -249,10 +291,28 @@ export function ScheduleBoard({
                                     </TableCell>
                                     {onEdit ? (
                                         <TableCell>
-                                            <EditButton
-                                                entry={entry}
-                                                onEdit={onEdit}
-                                            />
+                                            {classic ? (
+                                                <ClassicActions
+                                                    id={entry.key}
+                                                    name={entry.label}
+                                                    columns={1}
+                                                    items={[
+                                                        {
+                                                            label: 'Bearbeiten …',
+                                                            blocked: null,
+                                                            run: () =>
+                                                                onEdit(
+                                                                    entry.key,
+                                                                ),
+                                                        },
+                                                    ]}
+                                                />
+                                            ) : (
+                                                <EditButton
+                                                    entry={entry}
+                                                    onEdit={onEdit}
+                                                />
+                                            )}
                                         </TableCell>
                                     ) : null}
                                 </TableRow>
@@ -273,7 +333,10 @@ export function ScheduleBoard({
                     </div>
                     <Alert variant="info" className="md:hidden">
                         Der Kalender braucht einen breiteren Bildschirm. Bitte
-                        «Zeitachse» oder «Tabelle» wählen.
+                        {classic
+                            ? '«Tabelle»'
+                            : '«Zeitachse» oder «Tabelle»'}{' '}
+                        wählen.
                     </Alert>
                 </>
             ) : null}
@@ -305,12 +368,27 @@ export function ScheduleBoard({
                                         </span>
                                     ) : null}
                                 </span>
-                                <TextButton
-                                    aria-label={`Datum setzen: ${field.label}`}
-                                    onClick={() => onEdit(field.key)}
-                                >
-                                    Datum setzen
-                                </TextButton>
+                                {classic ? (
+                                    <ClassicActions
+                                        id={`ohne-${field.key}`}
+                                        name={field.label}
+                                        columns={1}
+                                        items={[
+                                            {
+                                                label: 'Datum setzen …',
+                                                blocked: null,
+                                                run: () => onEdit(field.key),
+                                            },
+                                        ]}
+                                    />
+                                ) : (
+                                    <TextButton
+                                        aria-label={`Datum setzen: ${field.label}`}
+                                        onClick={() => onEdit(field.key)}
+                                    >
+                                        Datum setzen
+                                    </TextButton>
+                                )}
                             </li>
                         ))}
                     </ul>

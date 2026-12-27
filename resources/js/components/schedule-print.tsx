@@ -1,4 +1,5 @@
-import { Button, DropdownMenu } from '@eduksx/ui';
+import { Button, buttonClasses, DropdownMenu } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { Printer } from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -50,6 +51,7 @@ export default function SchedulePrint({
     /** ein Knopf «Drucken» mit Menü statt zweier Knöpfe (#619) */
     menu?: boolean;
 }) {
+    const classic = useStil() === 'klassisch';
     const [internal, setInternal] = useState(false);
 
     useEffect(() => {
@@ -68,6 +70,14 @@ export default function SchedulePrint({
             {menu && notes ? (
                 <DropdownMenu
                     label="Terminliste drucken"
+                    triggerClassName={
+                        classic
+                            ? buttonClasses({
+                                  variant: 'outline',
+                                  className: 'size-full',
+                              })
+                            : undefined
+                    }
                     trigger={
                         <>
                             <Printer className="size-4" aria-hidden />

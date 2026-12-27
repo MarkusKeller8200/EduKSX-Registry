@@ -3,7 +3,11 @@ import { buttonClasses } from '@eduksx/ui';
 import { ArrowRight, CircleCheck, Download } from '@eduksx/ui/lucide';
 import type { ImportLayout } from '@/components/import-frame';
 import type { ImportRun } from '@/components/import-runs';
-import { ImportWizard, WizardCard } from '@/components/import-wizard';
+import {
+    ImportNumbers,
+    ImportWizard,
+    WizardCard,
+} from '@/components/import-wizard';
 
 type Props = {
     run: Omit<ImportRun, 'municipality'> & {
@@ -32,30 +36,26 @@ export default function ImportResult({ run, layout, urls }: Props) {
     return (
         <ImportWizard layout={layout} round={run.round.name} step={4}>
             <WizardCard
+                number={1}
                 title="Import abgeschlossen"
                 subtitle={run.municipality}
-                footer={
-                    <>
-                        <Link
-                            href={urls.again}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Weitere Liste importieren
+                back={
+                    <Link
+                        href={urls.again}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Weitere Liste importieren
+                    </Link>
+                }
+                next={
+                    urls.next !== null ? (
+                        <Link href={urls.next} className={buttonClasses()}>
+                            {layout === 'primary'
+                                ? 'Kinder prüfen'
+                                : 'Zu Klassen und Zugängen'}
+                            <ArrowRight aria-hidden />
                         </Link>
-                        {urls.next !== null ? (
-                            <Link
-                                href={urls.next}
-                                className={buttonClasses({
-                                    className: 'ml-auto',
-                                })}
-                            >
-                                {layout === 'primary'
-                                    ? 'Kinder prüfen'
-                                    : 'Zu Klassen und Zugängen'}
-                                <ArrowRight aria-hidden />
-                            </Link>
-                        ) : null}
-                    </>
+                    ) : null
                 }
             >
                 <p className="flex items-center gap-3 text-lg">
@@ -67,21 +67,7 @@ export default function ImportResult({ run, layout, urls }: Props) {
                         ? '1 Kind ist neu erfasst.'
                         : `${run.created_count} Kinder sind neu erfasst.`}
                 </p>
-                <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                    {numbers.map(([label, value]) => (
-                        <div
-                            key={label}
-                            className="flex flex-col-reverse justify-end rounded-lg border border-border p-4"
-                        >
-                            <dt className="text-sm text-muted-foreground">
-                                {label}
-                            </dt>
-                            <dd className="text-2xl font-semibold tabular-nums">
-                                {value}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
+                <ImportNumbers numbers={numbers} />
                 {run.report_url !== null ? (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <a

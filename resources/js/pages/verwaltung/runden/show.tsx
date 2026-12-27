@@ -6,7 +6,9 @@ import {
     DropdownMenu,
     RadioGroup,
     buttonClasses,
+    Button,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { CalendarDays } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
@@ -19,10 +21,12 @@ import {
     type PlanningEdit,
     PlanningSheets,
 } from '@/components/planning-checklist';
+import { PlanningClassic } from '@/components/planning-classic';
 import { PlanningNotices } from '@/components/planning-notices';
 import { PlanningOverview } from '@/components/planning-overview';
 import {
     type DataDeletion,
+    isAccessible,
     PlanningSettings,
 } from '@/components/planning-settings';
 import {
@@ -150,6 +154,7 @@ export default function RoundShow({
     planning: Planning;
 }) {
     const { auth } = usePage<SharedProps>().props;
+    const classic = useStil() === 'klassisch';
     const canWrite = auth?.can['transition_rounds.write'] === true;
     const canOpenClose = auth?.can['transition_rounds.open_close'] === true;
     const canRemind = auth?.can['invitations.write'] === true;
@@ -204,6 +209,68 @@ export default function RoundShow({
         setScheduling(true);
     };
 
+    const askReopen = () => {
+        setReason('');
+        setReasonError(null);
+        setReopening(true);
+    };
+    const askDelete = () => {
+        setArchived(false);
+        setArchiveError(null);
+        setDeleting(true);
+    };
+    const schedulePlan = (
+        <div className="flex flex-col gap-4">
+            <ScheduleHints
+                hints={round.schedule_hints}
+                entries={scheduleList}
+            />
+            <ScheduleBoard
+                entries={printSheet.entries}
+                warnings={Object.fromEntries(
+                    scheduleList.flatMap((e) =>
+                        e.warning ? [[e.key, e.warning]] : [],
+                    ),
+                )}
+                holidays={printSheet.holidays}
+                sheet={printSheet}
+                notes={round.schedule_notes !== undefined}
+                missing={Object.keys(dates).filter((key) => !dates[key])}
+                onEdit={editable ? (key) => setEntry(opened(key)) : undefined}
+                onEditAll={editable ? editSchedule : undefined}
+            />
+        </div>
+    );
+    /** Knöpfe im Kopfband, Stil «Klassisch» */
+    const bandActions = (
+        <>
+            {canRemind && isAccessible(round) ? (
+                <Button variant="outline" onClick={() => setReminding(true)}>
+                    Offene Klassen erinnern …
+                </Button>
+            ) : null}
+            {canOpen ? (
+                <Button
+                    disabled={!complete}
+                    aria-describedby={complete ? undefined : 'eroeffnen-grund'}
+                    onClick={() => setOpening(true)}
+                >
+                    Einschulung eröffnen …
+                </Button>
+            ) : null}
+            {canOpenClose && !closed && !draft ? (
+                <Button variant="destructive" onClick={() => setClosing(true)}>
+                    Einschulung abschliessen …
+                </Button>
+            ) : null}
+            {canOpenClose && closed ? (
+                <Button variant="outline" onClick={askReopen}>
+                    Wieder öffnen …
+                </Button>
+            ) : null}
+        </>
+    );
+
     return (
         <AdminLayout>
             <Head title={round.name} />
@@ -212,11 +279,16 @@ export default function RoundShow({
                 title={round.name}
                 picture="school"
                 badges={<Badge variant="outline">{round.status_label}</Badge>}
+                action={classic ? bandActions : undefined}
                 tools={
                     <DropdownMenu
                         label="Schuljahr wählen"
                         align="end"
-                        triggerClassName={buttonClasses({ variant: 'ghost' })}
+                        triggerClassName={buttonClasses(
+                            classic
+                                ? { variant: 'outline', className: 'size-full' }
+                                : { variant: 'ghost' },
+                        )}
                         trigger={
                             <>
                                 <CalendarDays className="size-4" aria-hidden />
@@ -261,6 +333,15 @@ export default function RoundShow({
                     />
                 }
             />
+            {classic && canOpen && !complete ? (
+                <p
+                    id="eroeffnen-grund"
+                    className="text-right text-sm text-muted-foreground"
+                >
+                    Eröffnen geht, sobald alle Punkte der Planung bestätigt
+                    sind.
+                </p>
+            ) : null}
             <PlanningNotices
                 round={round}
                 canOpenClose={canOpenClose}
@@ -268,113 +349,97 @@ export default function RoundShow({
                 identClosedFirst={identClosedFirst}
                 onConfirmState={() => setConfirmingState(true)}
             />
-            <PageTabs
-                label="Bereiche der Planung"
-                value={tab}
-                onChange={setTab}
-                tabs={[
-                    {
-                        id: 'uebersicht',
-                        title: 'Übersicht',
-                        content: (
-                            <PlanningOverview
-                                roundId={round.id}
-                                lockVersion={round.lock_version}
-                                draft={draft}
-                                planning={planning}
-                                nextStep={nextStep}
-                                nextStepLink={nextStepLink}
-                                entries={printSheet.entries}
-                                onEdit={editPlanning}
-                                onOpenSchedule={() => setTab('terminplan')}
-                                onOpen={
-                                    canOpen ? () => setOpening(true) : undefined
-                                }
-                                complete={complete}
-                            />
-                        ),
-                    },
-                    {
-                        id: 'terminplan',
-                        title: 'Terminplan',
-                        content: (
-                            <div className="flex flex-col gap-4">
-                                <ScheduleHints
-                                    hints={round.schedule_hints}
-                                    entries={scheduleList}
-                                />
-                                <ScheduleBoard
+            {classic ? (
+                <PlanningClassic
+                    round={round}
+                    planning={planning}
+                    nextStep={nextStep}
+                    nextStepLink={nextStepLink}
+                    entries={printSheet.entries}
+                    dataDeletion={dataDeletion}
+                    schedule={schedulePlan}
+                    onEditPlanning={editPlanning}
+                    onEditRound={editable ? editRound : undefined}
+                    onDelete={askDelete}
+                />
+            ) : (
+                <PageTabs
+                    label="Bereiche der Planung"
+                    value={tab}
+                    onChange={setTab}
+                    tabs={[
+                        {
+                            id: 'uebersicht',
+                            title: 'Übersicht',
+                            content: (
+                                <PlanningOverview
+                                    roundId={round.id}
+                                    lockVersion={round.lock_version}
+                                    draft={draft}
+                                    planning={planning}
+                                    nextStep={nextStep}
+                                    nextStepLink={nextStepLink}
                                     entries={printSheet.entries}
-                                    warnings={Object.fromEntries(
-                                        scheduleList.flatMap((e) =>
-                                            e.warning
-                                                ? [[e.key, e.warning]]
-                                                : [],
-                                        ),
-                                    )}
-                                    holidays={printSheet.holidays}
-                                    sheet={printSheet}
-                                    notes={round.schedule_notes !== undefined}
-                                    missing={Object.keys(dates).filter(
-                                        (key) => !dates[key],
-                                    )}
-                                    onEdit={
-                                        editable
-                                            ? (key) => setEntry(opened(key))
+                                    onEdit={editPlanning}
+                                    onOpenSchedule={() => setTab('terminplan')}
+                                    onOpen={
+                                        canOpen
+                                            ? () => setOpening(true)
                                             : undefined
                                     }
-                                    onEditAll={
-                                        editable ? editSchedule : undefined
-                                    }
+                                    complete={complete}
                                 />
-                            </div>
-                        ),
-                    },
-                    {
-                        id: 'einstellungen',
-                        title: 'Einstellungen',
-                        content: (
-                            <PlanningSettings
-                                round={round}
-                                planning={planning}
-                                dataDeletion={dataDeletion}
-                                complete={complete}
-                                onEditRound={editable ? editRound : undefined}
-                                onEditPlanning={
-                                    planning.editable ? editPlanning : undefined
-                                }
-                                onRemind={
-                                    canRemind
-                                        ? () => setReminding(true)
-                                        : undefined
-                                }
-                                onOpen={
-                                    canOpen ? () => setOpening(true) : undefined
-                                }
-                                onClose={
-                                    canOpenClose && !closed && !draft
-                                        ? () => setClosing(true)
-                                        : undefined
-                                }
-                                onReopen={
-                                    canOpenClose && closed
-                                        ? () => {
-                                              setReason('');
-                                              setReasonError(null);
-                                              setReopening(true);
-                                          }
-                                        : undefined
-                                }
-                                onDelete={() => {
-                                    setArchived(false);
-                                    setArchiveError(null);
-                                    setDeleting(true);
-                                }}
-                            />
-                        ),
-                    },
-                ]}
-            />
+                            ),
+                        },
+                        {
+                            id: 'terminplan',
+                            title: 'Terminplan',
+                            content: schedulePlan,
+                        },
+                        {
+                            id: 'einstellungen',
+                            title: 'Einstellungen',
+                            content: (
+                                <PlanningSettings
+                                    round={round}
+                                    planning={planning}
+                                    dataDeletion={dataDeletion}
+                                    complete={complete}
+                                    onEditRound={
+                                        editable ? editRound : undefined
+                                    }
+                                    onEditPlanning={
+                                        planning.editable
+                                            ? editPlanning
+                                            : undefined
+                                    }
+                                    onRemind={
+                                        canRemind
+                                            ? () => setReminding(true)
+                                            : undefined
+                                    }
+                                    onOpen={
+                                        canOpen
+                                            ? () => setOpening(true)
+                                            : undefined
+                                    }
+                                    onClose={
+                                        canOpenClose && !closed && !draft
+                                            ? () => setClosing(true)
+                                            : undefined
+                                    }
+                                    onReopen={
+                                        canOpenClose && closed
+                                            ? askReopen
+                                            : undefined
+                                    }
+                                    onDelete={askDelete}
+                                />
+                            ),
+                        },
+                    ]}
+                />
+            )}
 
             {planningEdit.value !== null ? (
                 <PlanningSheets

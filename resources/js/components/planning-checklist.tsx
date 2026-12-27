@@ -7,6 +7,8 @@ import {
     Field,
     Input,
     NativeSelect,
+    TableCell,
+    TableRow,
 } from '@eduksx/ui';
 import {
     CalendarDays,
@@ -20,6 +22,11 @@ import {
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
+import {
+    ClassicActions,
+    type ClassicAction,
+} from '@/components/classic-actions';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { hasChanges } from '@/lib/form-changes';
@@ -363,6 +370,148 @@ export function PlanningChecklist({
                 </div>
             ) : null}
         </Card>
+    );
+}
+
+/** «Planung bestätigen» im Stil «Klassisch»: dieselben fünf Punkte als Tabelle, Aktionen als Knöpfe. */
+export function PlanningTable({
+    roundId,
+    lockVersion,
+    draft,
+    planning,
+    onEdit,
+    onOpenSchedule,
+}: {
+    roundId: string;
+    lockVersion: number;
+    draft: boolean;
+    planning: Planning;
+    onEdit: (edit: PlanningEdit) => void;
+    onOpenSchedule: () => void;
+}) {
+    const base = `/verwaltung/einschulungen/${roundId}/planung`;
+    const confirmed = planning.points.filter(
+        (p) => p.state === 'confirmed',
+    ).length;
+    const actionsOf = (point: Point): ClassicAction[] => {
+        const { key } = point;
+        const missing = point.missing.length > 0;
+        if (!planning.editable) {
+            return [];
+        }
+
+        return [
+            key === 'schedule' && {
+                label: 'Termine ansehen',
+                blocked: null,
+                run: onOpenSchedule,
+            },
+            isContact(key) && {
+                label: missing ? 'Person wählen …' : 'Bearbeiten …',
+                blocked: null,
+                run: () => onEdit(key),
+            },
+            key === 'school_model' &&
+                draft && {
+                    label: 'Bearbeiten …',
+                    blocked: null,
+                    run: () => onEdit('school_model'),
+                },
+            key === 'mail_server' &&
+                planning.mail?.can_configure === true &&
+                !planning.mail.locked && {
+                    label: missing ? 'Einrichten' : 'Verbindung',
+                    blocked: null,
+                    run: () => router.visit('/admin/mail/verbindungen'),
+                },
+            key === 'mail_server' &&
+                planning.mail?.simulation === true && {
+                    label: 'Testmail simulieren',
+                    blocked: null,
+                    run: () =>
+                        router.post(
+                            `${base}/testmail-simulieren`,
+                            { lock_version: lockVersion },
+                            { preserveScroll: true },
+                        ),
+                },
+            point.state !== 'confirmed' &&
+                !missing && {
+                    label: 'Bestätigen',
+                    blocked: null,
+                    primary: true,
+                    run: () =>
+                        router.post(
+                            `${base}/${key}/bestaetigen`,
+                            { fingerprint: point.fingerprint },
+                            { preserveScroll: true },
+                        ),
+                },
+        ].filter((action) => action !== false);
+    };
+
+    return (
+        <ClassicTable
+            title="Punkte der Planung"
+            note={`${confirmed} von ${planning.points.length} bestätigt`}
+            empty=""
+            columns={[
+                { label: 'Punkt', width: 'w-[20%]' },
+                { label: 'Stand', width: 'w-[25%]' },
+                { label: 'Angaben' },
+                { label: 'Aktionen', width: ACTIONS_WIDTH[1] },
+            ]}
+        >
+            {planning.points.map((point) => {
+                const missing = point.missing.length > 0;
+
+                return (
+                    <TableRow key={point.key}>
+                        <TableCell className="font-medium">
+                            {SHORT[point.key]}
+                        </TableCell>
+                        <TableCell>
+                            <Badge
+                                variant={
+                                    missing || point.state === 'changed'
+                                        ? 'warning'
+                                        : point.state === 'confirmed'
+                                          ? 'success'
+                                          : 'outline'
+                                }
+                            >
+                                {missing
+                                    ? gap(point).text
+                                    : point.state === 'changed'
+                                      ? 'Geändert, neu bestätigen'
+                                      : point.state === 'confirmed'
+                                        ? 'Bestätigt'
+                                        : 'Noch nicht bestätigt'}
+                            </Badge>
+                            {point.state !== 'open' ? (
+                                <span className="mt-1 block text-muted-foreground">
+                                    {stand(point)}
+                                </span>
+                            ) : null}
+                        </TableCell>
+                        <TableCell>
+                            {missing
+                                ? (gap(point).detail ?? '–')
+                                : (summary(point, planning) ??
+                                  'Angaben vollständig')}
+                        </TableCell>
+                        <TableCell>
+                            <ClassicActions
+                                id={point.key}
+                                name={SHORT[point.key]}
+                                columns={1}
+                                items={actionsOf(point)}
+                            />
+                        </TableCell>
+                    </TableRow>
+                );
+            })}
+        </ClassicTable>
     );
 }
 

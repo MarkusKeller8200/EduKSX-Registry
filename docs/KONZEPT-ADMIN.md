@@ -162,6 +162,11 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   Primar, Info-Seiten, Zugang der KLP und Elternzugang; die Anmeldeseiten folgen dem Baustein `AuthLayout` (ohne Kopfzeile). Die Suche findet nur
   Seiten aus dem Menü, das die Person sieht, und die gemeinsamen Befehle, **keine Datensätze** (Kinder, Personen:
   später mit eigener Datenschutzprüfung). Farben nur über die Tokens von `@eduksx/ui` (Klasse `dark`, `data-theme`).
+- Stil «Klassisch» auf den Seiten unter «Übertritt» (#653, Entscheid vom 27.12.2026): ursprüngliche Darstellung mit Kopfband ohne Bild
+  (`classic-band.tsx`, gleich hoch auf jeder Seite), nummerierten Abschnitten untereinander und Tabellen (`classic-table.tsx`) statt
+  Karten, Reiter und Symbolmenüs. Funktionen und Rechte sind dieselben wie in «Campus»: `useStil()` verzweigt nur die Darstellung,
+  Seitenblätter, Rückfragen und Aufrufe sind gemeinsam. Knöpfe nebeneinander sind immer gleich gross (`button-row.tsx`), auch über die
+  Zeilen einer Tabelle; Gesperrtes bleibt mit Grund sichtbar (`classic-actions.tsx`).
 - Themes der Schule (#251, DS11): Einstellungen › «Erscheinungsbild» mit Vorgabe-Theme (`appearance.theme`) und je
   Theme «zur Wahl» (`appearance.theme_<schlüssel>`), `App\Support\Appearance`; gemeinsame Angabe `appearance` und
   `data-theme` am `<html>`. Orange und die Vorgabe sind immer wählbar; eigene Farben der Schule gibt es noch nicht.

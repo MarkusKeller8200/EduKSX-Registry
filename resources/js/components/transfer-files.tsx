@@ -1,5 +1,12 @@
-import { router } from '@inertiajs/react';
-import { Button, buttonClasses, cn, formatDateTime } from '@eduksx/ui';
+import { Link, router } from '@inertiajs/react';
+import {
+    Button,
+    TableCell,
+    TableRow,
+    buttonClasses,
+    cn,
+    formatDateTime,
+} from '@eduksx/ui';
 import {
     ArrowRight,
     Database,
@@ -7,8 +14,12 @@ import {
     ShieldAlert,
     Table2,
 } from '@eduksx/ui/lucide';
+import { useStil } from '@eduksx/ui/experimental';
 import type { MouseEvent, ReactNode } from 'react';
 import { useId } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { PageSection, SectionNote } from '@/components/page-layout';
 import { TextLink } from '@/components/text-link';
 import { kinder } from '@/lib/kinder';
 import { ensureStepUp } from '@/lib/step-up';
@@ -23,6 +34,13 @@ export const FILE_LABELS: Record<FileKind, string> = {
     list: 'Lernendenliste',
     cmi: 'CMI-Importdatei',
     escola: 'Escola-Importdatei',
+};
+
+/** Knöpfe im Stil «Klassisch» */
+const FILE_BUTTONS: Record<FileKind, string> = {
+    list: 'Liste (CSV)',
+    cmi: 'CMI-Datei',
+    escola: 'Escola-Datei',
 };
 
 const FILE_PATHS: Record<FileKind, string> = {
@@ -94,17 +112,24 @@ function DownloadButton({
     label,
     ready,
     describedBy,
+    className,
 }: {
     round: ClosingRound;
     kind: FileKind;
     label: string;
     ready: boolean;
     describedBy: string;
+    className?: string;
 }) {
     const icon = <Download className="size-4" aria-hidden />;
     if (!ready) {
         return (
-            <Button variant="outline" disabled aria-describedby={describedBy}>
+            <Button
+                variant="outline"
+                disabled
+                aria-describedby={describedBy}
+                className={className}
+            >
                 {icon}
                 {label}
             </Button>
@@ -132,7 +157,7 @@ function DownloadButton({
             download
             aria-describedby={describedBy}
             onClick={(event) => void start(event)}
-            className={buttonClasses({ variant: 'outline' })}
+            className={buttonClasses({ variant: 'outline', className })}
         >
             {icon}
             {label}
@@ -187,6 +212,7 @@ export function TransferFiles({
     importFiles,
     transfer,
     classAssignment,
+    compareUrl,
 }: {
     round: ClosingRound;
     counts: ExportCounts | null;
@@ -195,6 +221,8 @@ export function TransferFiles({
     transfer: Transfer;
     /** Klasseneinteilung läuft über die Registry (#344) */
     classAssignment: boolean;
+    /** Ansicht «Dateien vergleichen» */
+    compareUrl: string;
 }) {
     const id = useId();
     const placed = counts !== null && counts.exportable > 0;
@@ -212,6 +240,141 @@ export function TransferFiles({
             : null,
     ].filter(Boolean);
     const allocation = `/verwaltung/zuteilung?einschulung=${round.id}`;
+
+    const classic = useStil() === 'klassisch';
+    if (classic) {
+        const protection = (
+            <p id={`${id}-schutz`}>
+                Alle Dateien enthalten Personendaten. Nur auf schuleigenen
+                Geräten bzw. Ablagen speichern, nicht per E-Mail versenden und
+                nach dem Einlesen löschen. Jeder Download wird protokolliert.
+            </p>
+        );
+        const importText = round.held
+            ? 'Gesperrt nach dem Zurückspielen einer Sicherung, bis der Stand bestätigt ist.'
+            : importReady && counts !== null
+              ? `${kinder(counts.exportable)} mit allen Angaben der Gemeindelisten${classAssignment ? ', Sek-Schulhaus und Sek-Klasse.' : '. Sek-Schulhaus und Sek-Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}`
+              : importFiles?.available
+                ? 'Verfügbar, sobald Abteilungen zugeteilt sind.'
+                : 'Verfügbar nach Abschluss der Klasseneinteilung.';
+        const importNext = round.held
+            ? { href: base, label: 'Stand prüfen' }
+            : importReady
+              ? null
+              : importFiles?.available
+                ? { href: allocation, label: 'Zur Zuteilung' }
+                : {
+                      href: `${base}/klasseneinteilung`,
+                      label: 'Zur Einteilung',
+                  };
+        const files: {
+            kind: FileKind;
+            ready: boolean;
+            text: string;
+            next: { href: string; label: string } | null;
+        }[] = [
+            ...(counts !== null
+                ? [
+                      {
+                          kind: 'list' as const,
+                          ready: placed,
+                          text: placed
+                              ? `${kinder(counts.exportable)} mit massgebender Abteilung, aktueller Stand.${missing.length > 0 ? ` Noch offen: ${missing.join(', ')}.` : ''}`
+                              : 'Noch keinem Kind ist eine Abteilung zugeteilt.',
+                          next: placed
+                              ? null
+                              : { href: allocation, label: 'Zur Zuteilung' },
+                      },
+                  ]
+                : []),
+            ...(importFiles !== null || round.held
+                ? (['cmi', 'escola'] as const).map((kind) => ({
+                      kind,
+                      ready: importReady,
+                      text: importText,
+                      next: importNext,
+                  }))
+                : []),
+        ];
+
+        return (
+            <PageSection
+                number={1}
+                title="Datenübernahme"
+                panel={false}
+                description={
+                    <>
+                        {importFiles !== null || round.held ? (
+                            <div id={`${id}-sensibel`}>
+                                <SectionNote>
+                                    Die Importdateien für CMI und Escola
+                                    enthalten sensible Personendaten.
+                                </SectionNote>
+                            </div>
+                        ) : null}
+                        {protection}
+                    </>
+                }
+            >
+                <ClassicTable
+                    title="Dateien (CSV)"
+                    empty=""
+                    actions={
+                        <ButtonRow columns={2}>
+                            <Link
+                                href={compareUrl}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                    className: 'col-start-2',
+                                })}
+                            >
+                                Vergleichen
+                                <span className="sr-only"> der Dateien</span>
+                            </Link>
+                        </ButtonRow>
+                    }
+                    columns={[
+                        { label: 'Datei', width: 'w-48' },
+                        { label: 'Inhalt und Stand' },
+                        { label: 'Letzter Export', width: 'w-48' },
+                        { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                    ]}
+                >
+                    {files.map(({ kind, ready, text, next }) => (
+                        <TableRow key={kind}>
+                            <TableCell className="font-medium">
+                                {FILE_LABELS[kind]}
+                            </TableCell>
+                            <TableCell id={`${id}-${kind}`}>{text}</TableCell>
+                            <TableCell>{lastExport(transfer, kind)}</TableCell>
+                            <TableCell>
+                                <ButtonRow columns={2}>
+                                    {next !== null ? (
+                                        <Link
+                                            href={next.href}
+                                            className={buttonClasses({
+                                                variant: 'outline',
+                                            })}
+                                        >
+                                            {next.label}
+                                        </Link>
+                                    ) : null}
+                                    <DownloadButton
+                                        round={round}
+                                        kind={kind}
+                                        label={FILE_BUTTONS[kind]}
+                                        ready={ready}
+                                        describedBy={`${id}-${kind}${kind === 'list' ? '' : ` ${id}-sensibel`} ${id}-schutz`}
+                                        className="col-start-2"
+                                    />
+                                </ButtonRow>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </ClassicTable>
+            </PageSection>
+        );
+    }
 
     return (
         <section

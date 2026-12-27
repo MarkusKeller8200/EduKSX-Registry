@@ -1,7 +1,10 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Stepper, cn } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
+import { ButtonRow } from '@/components/button-row';
+import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 
 export type ImportUrls = {
@@ -40,6 +43,8 @@ export function ImportWizard({
     tools?: ReactNode;
     children: ReactNode;
 }) {
+    const classic = useStil() === 'klassisch';
+
     return (
         <ImportFrame layout={layout}>
             <Head
@@ -54,8 +59,9 @@ export function ImportWizard({
                     eyebrow={round}
                     title="Klassenlisten importieren"
                     picture={layout === 'primary' ? 'municipality' : 'school'}
+                    tools={classic ? tools : undefined}
                 />
-                {tools}
+                {classic ? null : tools}
                 <Stepper
                     label="Schritte des Imports"
                     steps={STEPS}
@@ -67,27 +73,52 @@ export function ImportWizard({
     );
 }
 
-/** Karte eines Schritts mit Überschrift; `footer` sind die Knöpfe Zurück und Weiter. */
+/** Karte eines Schritts mit Überschrift; im Stil «Klassisch» ein nummerierter Abschnitt. */
 export function WizardCard({
     title,
+    number,
     subtitle,
-    footer,
-    className,
+    back,
+    note,
+    next,
     children,
 }: {
     title: string;
+    /** Nummer des Abschnitts im Stil «Klassisch» */
+    number: number;
     subtitle?: ReactNode;
-    footer?: ReactNode;
-    className?: string;
+    /** Knopf zurück, links */
+    back?: ReactNode;
+    /** Hinweis oder Stand neben den Knöpfen */
+    note?: ReactNode;
+    /** Knopf weiter, rechts */
+    next?: ReactNode;
     children: ReactNode;
 }) {
+    if (useStil() === 'klassisch') {
+        return (
+            <PageSection
+                number={number}
+                title={title}
+                description={subtitle}
+                columns={1}
+            >
+                {children}
+                {back || note || next ? (
+                    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t border-border pt-4">
+                        {note}
+                        <ButtonRow>
+                            {back}
+                            {next}
+                        </ButtonRow>
+                    </div>
+                ) : null}
+            </PageSection>
+        );
+    }
+
     return (
-        <section
-            className={cn(
-                'flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card sm:p-6',
-                className,
-            )}
-        >
+        <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card sm:p-6">
             <div>
                 <h2 className="text-2xl font-semibold tracking-tight">
                     {title}
@@ -99,9 +130,13 @@ export function WizardCard({
                 ) : null}
             </div>
             {children}
-            {footer ? (
+            {back || note || next ? (
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-                    {footer}
+                    {back ?? note}
+                    <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                        {back ? note : null}
+                        {next}
+                    </div>
                 </div>
             ) : null}
         </section>
@@ -121,4 +156,54 @@ export function DeniedGroups({ groups }: { groups: string[] }) {
             erfassten Kindern trägt ein Import nichts nach.
         </Alert>
     ) : null;
+}
+
+/** Zahlen eines Imports: Kacheln, im Stil «Klassisch» eine Liste. */
+export function ImportNumbers({
+    numbers,
+}: {
+    numbers: readonly (readonly [string, number])[];
+}) {
+    if (useStil() === 'klassisch') {
+        return (
+            <dl className="grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-2 text-sm">
+                {numbers.map(([label, value]) => (
+                    <div key={label} className="contents">
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="text-right font-semibold tabular-nums">
+                            {value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        );
+    }
+
+    return (
+        <dl
+            className={cn(
+                'grid gap-3',
+                numbers.length > 3
+                    ? 'sm:grid-cols-2 lg:grid-cols-5'
+                    : 'sm:grid-cols-3',
+            )}
+        >
+            {numbers.map(([label, value]) => (
+                <div
+                    key={label}
+                    className="flex flex-col-reverse justify-end rounded-lg border border-border p-4"
+                >
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd
+                        className={cn(
+                            'font-semibold tabular-nums',
+                            numbers.length > 3 ? 'text-2xl' : 'text-3xl',
+                        )}
+                    >
+                        {value}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
 }

@@ -1,5 +1,15 @@
-import { router } from '@inertiajs/react';
-import { Alert, AlertDialog, Button, cn, formatDateTime } from '@eduksx/ui';
+import { Link, router } from '@inertiajs/react';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    TableCell,
+    TableRow,
+    buttonClasses,
+    cn,
+    formatDateTime,
+} from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     ChevronDown,
     CircleAlert,
@@ -10,6 +20,8 @@ import {
 } from '@eduksx/ui/lucide';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ClassicTable } from '@/components/classic-table';
+import { PageSection } from '@/components/page-layout';
 import { StateBadge } from '@/components/state-badge';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
@@ -193,6 +205,226 @@ export function ClosingPanel({
         onFinish: () => setBusy(false),
     };
 
+    const confirmTransfer = () => router.post(transferUrl, {}, visit);
+    const withdrawTransfer = () => router.delete(transferUrl, visit);
+    const state = closed
+        ? formatDate(round.closed_at)
+        : openPoints.length === 0
+          ? checklist.some((p) => p.state === 'hidden')
+              ? 'Keine offenen Punkte sichtbar'
+              : 'Alles erledigt'
+          : openPoints.length === 1
+            ? '1 Punkt offen'
+            : `${openPoints.length} Punkte offen`;
+    const consequences = (
+        <>
+            <div className="grid gap-6 lg:grid-cols-3">
+                <Effect title="Zugänge enden sofort">
+                    <li>
+                        Links und Codes der Klassenlehrpersonen, auch ihre
+                        Kalender-Abos
+                    </li>
+                    <li>
+                        Freigaben der Schulgemeinden für diese Einschulung; ihre
+                        Konten enden erst ab{' '}
+                        {formatDate(effects.primary_access_ends_on)}, nach
+                        Ankündigung
+                    </li>
+                    <li>Zugänge der Eltern</li>
+                    <li>
+                        Laufende digitale Unterschriften werden zurückgezogen,
+                        fertig unterschriebene Dokumente bleiben
+                    </li>
+                </Effect>
+                <Effect title="Sofort und endgültig gelöscht">
+                    <li>
+                        Rückmeldungen der Eltern und ihre Antworten zur
+                        Vorinformation
+                    </li>
+                    <li>
+                        Gesprächstermine zur Wahl mit Buchungen und Verzichte
+                        auf ein Gespräch
+                    </li>
+                    <li>Elterninformationen der Klassen</li>
+                    <li>Provisorische Zuteilungen</li>
+                </Effect>
+                <Effect title="Später automatisch gelöscht">
+                    <li>
+                        ab {formatDate(effects.work_deleted_on)}: Planung,
+                        vereinbarte Gesprächstermine, Zuteilungswünsche und
+                        Versandprotokolle
+                    </li>
+                    <li>
+                        ab {formatDate(effects.special_needs_deleted_on)}:
+                        Rückseite «Sonderpädagogische Massnahmen»
+                    </li>
+                    <li>
+                        ab {formatDate(effects.personal_deleted_on)}: alle
+                        Angaben der Kinder mit Zuteilungsentscheiden,
+                        Unterschriften und Scans
+                    </li>
+                </Effect>
+            </div>
+            <p className="text-sm text-muted-foreground">
+                Diese Fristen zählen ab Beginn des Sek-Schuljahrs und gelten
+                auch ohne Abschluss. Ein erfasster Rekurs oder eine laufende
+                Rekursfrist hält die Löschung der Angaben dieses Kindes zurück,
+                ausser bei der Rückseite und den Versandprotokollen. Bis dahin
+                sind alle übrigen Angaben nur noch lesbar, und die Dateien oben
+                lassen sich weiter herunterladen. Die Zahlen der Statistik
+                bleiben.
+            </p>
+        </>
+    );
+    const finish = closed ? (
+        <p className="text-sm">
+            Für Korrekturen lässt sich die Einschulung wieder öffnen; nach 30
+            Tagen schliesst sie von selbst. Frühere Zugänge bleiben beendet.{' '}
+            <TextLink href={`/verwaltung/einschulungen/${round.id}`}>
+                Zu Vorbereitung und Planung
+            </TextLink>
+        </p>
+    ) : (
+        <div className="flex flex-col gap-4">
+            {openPoints.length > 0 && !draft ? (
+                <Alert
+                    variant="warning"
+                    title={
+                        openPoints.length === 1
+                            ? 'Ein Punkt ist noch offen'
+                            : `${openPoints.length} Punkte sind noch offen`
+                    }
+                >
+                    Der Abschluss ist trotzdem möglich. Danach sind die Angaben
+                    nur noch lesbar, ausser die Einschulung wird für Korrekturen
+                    wieder geöffnet.
+                </Alert>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-3">
+                <Button
+                    variant="destructive"
+                    disabled={!canClose || draft || busy}
+                    aria-describedby={
+                        !canClose || draft ? `${id}-grund` : undefined
+                    }
+                    onClick={() => setAsking(true)}
+                >
+                    Einschulung abschliessen …
+                </Button>
+                {!canClose || draft ? (
+                    <p
+                        id={`${id}-grund`}
+                        className="text-sm text-muted-foreground"
+                    >
+                        {draft
+                            ? 'Die Einschulung ist erst vorbereitet und noch nicht eröffnet.'
+                            : 'Das kann eine Person mit dem Recht «Übertritt eröffnen, abschliessen und wieder öffnen».'}
+                    </p>
+                ) : null}
+            </div>
+        </div>
+    );
+    const dialog = (
+        <AlertDialog
+            open={asking}
+            onOpenChange={setAsking}
+            title="Einschulung abschliessen?"
+            description={[
+                openPoints.length > 0
+                    ? `Noch offen: ${openPoints.map((p) => LABELS[p.key]).join(', ')}.`
+                    : null,
+                closingDescription(effects),
+            ]
+                .filter(Boolean)
+                .join(' ')}
+            confirmLabel="Abschliessen"
+            tone="destructive"
+            onConfirm={() => {
+                router.post(
+                    `/verwaltung/einschulungen/${round.id}/abschliessen`,
+                    {
+                        confirm: true,
+                        lock_version: round.lock_version,
+                        from_transfer: true,
+                    },
+                    visit,
+                );
+                setAsking(false);
+            }}
+        />
+    );
+
+    if (useStil() === 'klassisch') {
+        return (
+            <>
+                <PageSection
+                    number={2}
+                    title="Abschlusskontrolle"
+                    panel={false}
+                >
+                    <ClassicTable
+                        title="Vor dem Abschluss"
+                        note={state}
+                        empty=""
+                        columns={[
+                            { label: 'Punkt', width: 'w-80' },
+                            { label: 'Stand', width: 'w-40' },
+                            { label: 'Hinweis' },
+                            { label: 'Aktion', width: 'w-[16rem]' },
+                        ]}
+                    >
+                        {checklist.map((point) => (
+                            <TableRow key={point.key}>
+                                <TableCell className="font-medium">
+                                    {LABELS[point.key]}
+                                </TableCell>
+                                <TableCell>
+                                    <StateMark state={point.state} />
+                                </TableCell>
+                                <TableCell>
+                                    {detail(point, counts, transfer)}
+                                </TableCell>
+                                <TableCell>
+                                    <ClassicPointAction
+                                        point={point}
+                                        roundId={round.id}
+                                        transfer={transfer}
+                                        disabled={busy || round.held}
+                                        onConfirm={confirmTransfer}
+                                        onWithdraw={withdrawTransfer}
+                                    />
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </ClassicTable>
+                </PageSection>
+                <PageSection
+                    number={3}
+                    title={
+                        closed
+                            ? 'Auswirkungen des Abschlusses'
+                            : 'Was der Abschluss auslöst'
+                    }
+                    columns={1}
+                >
+                    {consequences}
+                </PageSection>
+                <PageSection
+                    number={4}
+                    title={
+                        closed
+                            ? 'Einschulung abgeschlossen'
+                            : 'Einschulung abschliessen'
+                    }
+                    columns={1}
+                >
+                    {finish}
+                </PageSection>
+                {dialog}
+            </>
+        );
+    }
+
     return (
         <section
             aria-labelledby={`${id}-titel`}
@@ -221,15 +453,7 @@ export function ClosingPanel({
                                 : 'Einschulung abschliessen'}
                         </span>
                         <span className="text-sm text-muted-foreground">
-                            {closed
-                                ? formatDate(round.closed_at)
-                                : openPoints.length === 0
-                                  ? checklist.some((p) => p.state === 'hidden')
-                                      ? 'Keine offenen Punkte sichtbar'
-                                      : 'Alles erledigt'
-                                  : openPoints.length === 1
-                                    ? '1 Punkt offen'
-                                    : `${openPoints.length} Punkte offen`}
+                            {state}
                         </span>
                     </span>
                     <ChevronDown
@@ -287,11 +511,7 @@ export function ClosingPanel({
                                                 variant="outline"
                                                 disabled={busy || round.held}
                                                 onClick={() =>
-                                                    router.post(
-                                                        transferUrl,
-                                                        {},
-                                                        visit,
-                                                    )
+                                                    confirmTransfer()
                                                 }
                                             >
                                                 Datenübernahme bestätigen
@@ -302,10 +522,7 @@ export function ClosingPanel({
                                             <TextButton
                                                 disabled={busy || round.held}
                                                 onClick={() =>
-                                                    router.delete(
-                                                        transferUrl,
-                                                        visit,
-                                                    )
+                                                    withdrawTransfer()
                                                 }
                                             >
                                                 Bestätigung zurücknehmen
@@ -323,153 +540,60 @@ export function ClosingPanel({
                                 ? 'Auswirkungen des Abschlusses'
                                 : 'Was der Abschluss auslöst'}
                         </h3>
-                        <div className="grid gap-6 lg:grid-cols-3">
-                            <Effect title="Zugänge enden sofort">
-                                <li>
-                                    Links und Codes der Klassenlehrpersonen,
-                                    auch ihre Kalender-Abos
-                                </li>
-                                <li>
-                                    Freigaben der Schulgemeinden für diese
-                                    Einschulung; ihre Konten enden erst ab{' '}
-                                    {formatDate(effects.primary_access_ends_on)}
-                                    , nach Ankündigung
-                                </li>
-                                <li>Zugänge der Eltern</li>
-                                <li>
-                                    Laufende digitale Unterschriften werden
-                                    zurückgezogen, fertig unterschriebene
-                                    Dokumente bleiben
-                                </li>
-                            </Effect>
-                            <Effect title="Sofort und endgültig gelöscht">
-                                <li>
-                                    Rückmeldungen der Eltern und ihre Antworten
-                                    zur Vorinformation
-                                </li>
-                                <li>
-                                    Gesprächstermine zur Wahl mit Buchungen und
-                                    Verzichte auf ein Gespräch
-                                </li>
-                                <li>Elterninformationen der Klassen</li>
-                                <li>Provisorische Zuteilungen</li>
-                            </Effect>
-                            <Effect title="Später automatisch gelöscht">
-                                <li>
-                                    ab {formatDate(effects.work_deleted_on)}:
-                                    Planung, vereinbarte Gesprächstermine,
-                                    Zuteilungswünsche und Versandprotokolle
-                                </li>
-                                <li>
-                                    ab{' '}
-                                    {formatDate(
-                                        effects.special_needs_deleted_on,
-                                    )}
-                                    : Rückseite «Sonderpädagogische Massnahmen»
-                                </li>
-                                <li>
-                                    ab {formatDate(effects.personal_deleted_on)}
-                                    : alle Angaben der Kinder mit
-                                    Zuteilungsentscheiden, Unterschriften und
-                                    Scans
-                                </li>
-                            </Effect>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            Diese Fristen zählen ab Beginn des Sek-Schuljahrs
-                            und gelten auch ohne Abschluss. Ein erfasster Rekurs
-                            oder eine laufende Rekursfrist hält die Löschung der
-                            Angaben dieses Kindes zurück, ausser bei der
-                            Rückseite und den Versandprotokollen. Bis dahin sind
-                            alle übrigen Angaben nur noch lesbar, und die
-                            Dateien oben lassen sich weiter herunterladen. Die
-                            Zahlen der Statistik bleiben.
-                        </p>
+                        {consequences}
                     </div>
 
-                    {closed ? (
-                        <p className="text-sm">
-                            Für Korrekturen lässt sich die Einschulung wieder
-                            öffnen; nach 30 Tagen schliesst sie von selbst.
-                            Frühere Zugänge bleiben beendet.{' '}
-                            <TextLink
-                                href={`/verwaltung/einschulungen/${round.id}`}
-                            >
-                                Zu Vorbereitung und Planung
-                            </TextLink>
-                        </p>
-                    ) : (
-                        <div className="flex flex-col gap-4">
-                            {openPoints.length > 0 && !draft ? (
-                                <Alert
-                                    variant="warning"
-                                    title={
-                                        openPoints.length === 1
-                                            ? 'Ein Punkt ist noch offen'
-                                            : `${openPoints.length} Punkte sind noch offen`
-                                    }
-                                >
-                                    Der Abschluss ist trotzdem möglich. Danach
-                                    sind die Angaben nur noch lesbar, ausser die
-                                    Einschulung wird für Korrekturen wieder
-                                    geöffnet.
-                                </Alert>
-                            ) : null}
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Button
-                                    variant="destructive"
-                                    disabled={!canClose || draft || busy}
-                                    aria-describedby={
-                                        !canClose || draft
-                                            ? `${id}-grund`
-                                            : undefined
-                                    }
-                                    onClick={() => setAsking(true)}
-                                >
-                                    Einschulung abschliessen …
-                                </Button>
-                                {!canClose || draft ? (
-                                    <p
-                                        id={`${id}-grund`}
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        {draft
-                                            ? 'Die Einschulung ist erst vorbereitet und noch nicht eröffnet.'
-                                            : 'Das kann eine Person mit dem Recht «Übertritt eröffnen, abschliessen und wieder öffnen».'}
-                                    </p>
-                                ) : null}
-                            </div>
-                        </div>
-                    )}
+                    {finish}
                 </div>
             </div>
-            <AlertDialog
-                open={asking}
-                onOpenChange={setAsking}
-                title="Einschulung abschliessen?"
-                description={[
-                    openPoints.length > 0
-                        ? `Noch offen: ${openPoints.map((p) => LABELS[p.key]).join(', ')}.`
-                        : null,
-                    closingDescription(effects),
-                ]
-                    .filter(Boolean)
-                    .join(' ')}
-                confirmLabel="Abschliessen"
-                tone="destructive"
-                onConfirm={() => {
-                    router.post(
-                        `/verwaltung/einschulungen/${round.id}/abschliessen`,
-                        {
-                            confirm: true,
-                            lock_version: round.lock_version,
-                            from_transfer: true,
-                        },
-                        visit,
-                    );
-                    setAsking(false);
-                }}
-            />
+            {dialog}
         </section>
+    );
+}
+
+/** Aktion eines Punktes im Stil «Klassisch»: immer ein Knopf in voller Spaltenbreite */
+function ClassicPointAction({
+    point,
+    roundId,
+    transfer,
+    disabled,
+    onConfirm,
+    onWithdraw,
+}: {
+    point: ChecklistPoint;
+    roundId: string;
+    transfer: Transfer;
+    disabled: boolean;
+    onConfirm: () => void;
+    onWithdraw: () => void;
+}) {
+    const link = target(point, roundId);
+    if (link !== null) {
+        return (
+            <Link
+                href={link.href}
+                className={buttonClasses({
+                    variant: 'outline',
+                    className: 'w-full',
+                })}
+            >
+                {link.label}
+            </Link>
+        );
+    }
+    if (point.key !== 'transfer' || transfer.state === 'no_download') {
+        return '–';
+    }
+    const confirmed = transfer.state === 'confirmed';
+
+    return (
+        <Button
+            variant="outline"
+            className="w-full"
+            disabled={disabled}
+            onClick={confirmed ? onWithdraw : onConfirm}
+        >
+            {confirmed ? 'Bestätigung zurücknehmen' : 'Übernahme bestätigen'}
+        </Button>
     );
 }

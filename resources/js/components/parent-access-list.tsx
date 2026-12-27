@@ -14,6 +14,7 @@ import {
     cn,
     normalizeSearch,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import type { ValueColor } from '@eduksx/ui';
 import {
     Ban,
@@ -26,7 +27,10 @@ import {
     UserRound,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { ClassicActions } from '@/components/classic-actions';
+import { EmptyResult } from '@/components/empty-result';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { ActionMenu, menuItem } from '@/components/school-card';
 import { FOCUS_RING } from '@/lib/focus';
 import type { ParentAccessStatus } from '@/types/parent-access';
@@ -103,12 +107,25 @@ function detailOf(row: ParentAccessRow): string | null {
         : null;
 }
 
+/** Was gerade nicht geht, mit Grund; null = verfügbar */
+const blockedFor = (row: ParentAccessRow, held: boolean, canDeny: boolean) => ({
+    allow: held
+        ? 'Zuerst den Stand nach dem Zurückspielen der Sicherung bestätigen.'
+        : null,
+    deny: canDeny ? null : 'Die Einschulung ist nicht offen.',
+    revoke:
+        row.link_active || row.has_code
+            ? null
+            : 'Es gibt weder Link noch Code.',
+});
+
 /** Liste der Elternzugänge mit Suche und Filtern (#635). Suchtext und Filter bleiben im Browser, nicht in der Adresse. */
 export function ParentAccessList({
     title,
     rows,
     held,
     canDeny,
+    actions,
     onAction,
 }: {
     /** Name der Einschulung, für die Beschriftung der Tabelle */
@@ -118,12 +135,20 @@ export function ParentAccessList({
     held: boolean;
     /** Vermerk «kein Elternzugang» lässt sich setzen */
     canDeny: boolean;
+    /** Knöpfe über der Tabelle, nur im Stil «Klassisch» */
+    actions?: ReactNode;
     onAction: (kind: ParentAccessAction, row: ParentAccessRow) => void;
 }) {
+    const classic = useStil() === 'klassisch';
     const [search, setSearch] = useState('');
     const [className, setClassName] = useState('');
     const [status, setStatus] = useState<Status | ''>('');
 
+    const reset = () => {
+        setSearch('');
+        setClassName('');
+        setStatus('');
+    };
     const classes = [...new Set(rows.map((r) => r.class_name))];
     const words = normalizeSearch(search).split(' ').filter(Boolean);
     // Anzahl je Status passend zu Suche und Klasse, damit sie zur Liste darunter passt
@@ -146,6 +171,90 @@ export function ParentAccessList({
             ALWAYS.includes(key) ||
             rows.some((r) => r.status === key),
     );
+
+    if (classic) {
+        return (
+            <>
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <SearchField
+                        value={search}
+                        onValueChange={setSearch}
+                        placeholder="Kind oder Person suchen"
+                        aria-label="Kind oder erziehungsberechtigte Person suchen"
+                    />
+                    <NativeSelect
+                        aria-label="Klasse"
+                        value={className}
+                        onChange={(e) => setClassName(e.target.value)}
+                    >
+                        <option value="">Alle Klassen</option>
+                        {classes.map((name) => (
+                            <option key={name} value={name}>
+                                {name}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                    <NativeSelect
+                        aria-label="Status"
+                        value={status}
+                        onChange={(e) =>
+                            setStatus(e.target.value as Status | '')
+                        }
+                    >
+                        <option value="">
+                            Jeder Status ({matching.length})
+                        </option>
+                        {chips.map((key) => (
+                            <option key={key} value={key}>
+                                {STATUS[key].label} ({count(key)})
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </div>
+                <ClassicTable
+                    title={`Elternzugänge – ${title}`}
+                    note={
+                        <span role="status">
+                            {filtered
+                                ? `${shown.length} von ${rows.length}`
+                                : rows.length === 1
+                                  ? '1 Zugang'
+                                  : `${rows.length} Zugänge`}
+                        </span>
+                    }
+                    actions={actions}
+                    empty={
+                        rows.length === 0 ? (
+                            'Noch keine Elternzugänge. Die Klassenlehrpersonen erstellen sie für die Eltern.'
+                        ) : (
+                            <EmptyResult
+                                text="Kein Zugang passt zu Suche und Filter."
+                                onReset={reset}
+                            />
+                        )
+                    }
+                    columns={[
+                        { label: 'Klasse', width: 'w-16' },
+                        { label: 'Kind' },
+                        { label: 'Person' },
+                        { label: 'Status', width: 'w-48' },
+                        { label: 'Letzte Anmeldung', width: 'w-36' },
+                        { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                    ]}
+                >
+                    {shown.map((row) => (
+                        <ClassicRow
+                            key={row.id}
+                            row={row}
+                            held={held}
+                            canDeny={canDeny}
+                            onAction={(kind) => onAction(kind, row)}
+                        />
+                    ))}
+                </ClassicTable>
+            </>
+        );
+    }
 
     return (
         <section
@@ -242,14 +351,7 @@ export function ParentAccessList({
                             <TableEmpty colSpan={6}>
                                 <span className="flex flex-col items-center gap-3">
                                     Kein Zugang passt zu Suche und Filter.
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => {
-                                            setSearch('');
-                                            setClassName('');
-                                            setStatus('');
-                                        }}
-                                    >
+                                    <Button variant="outline" onClick={reset}>
                                         Alle Zugänge zeigen
                                     </Button>
                                 </span>
@@ -324,6 +426,7 @@ function Row({
 }) {
     const { label, color, icon: Icon } = STATUS[row.status];
     const detail = detailOf(row);
+    const blocked = blockedFor(row, held, canDeny);
 
     return (
         <TableRow>
@@ -378,32 +481,101 @@ function Row({
                                 ? menuItem(
                                       'allow',
                                       'Vermerk «kein Elternzugang» entfernen …',
-                                      held
-                                          ? 'Zuerst den Stand nach dem Zurückspielen der Sicherung bestätigen.'
-                                          : null,
+                                      blocked.allow,
                                       () => onAction('allow'),
                                   )
                                 : menuItem(
                                       'deny',
                                       '«Kein Elternzugang» vermerken …',
-                                      canDeny
-                                          ? null
-                                          : 'Die Einschulung ist nicht offen.',
+                                      blocked.deny,
                                       () => onAction('deny'),
                                       true,
                                   ),
                             menuItem(
                                 'revoke',
                                 'Zugang widerrufen …',
-                                row.link_active || row.has_code
-                                    ? null
-                                    : 'Es gibt weder Link noch Code.',
+                                blocked.revoke,
                                 () => onAction('revoke'),
                                 true,
                             ),
                         ]}
                     />
                 </div>
+            </TableCell>
+        </TableRow>
+    );
+}
+
+/** Zeile im Stil «Klassisch»: alle Aktionen als gleich grosse Knöpfe */
+function ClassicRow({
+    row,
+    held,
+    canDeny,
+    onAction,
+}: {
+    row: ParentAccessRow;
+    held: boolean;
+    canDeny: boolean;
+    onAction: (kind: ParentAccessAction) => void;
+}) {
+    const { label, color, icon: Icon } = STATUS[row.status];
+    const detail = detailOf(row);
+    const blocked = blockedFor(row, held, canDeny);
+
+    return (
+        <TableRow>
+            <TableCell>{row.class_name}</TableCell>
+            <TableCell className="font-medium">{row.student}</TableCell>
+            <TableCell>{row.person}</TableCell>
+            <TableCell>
+                <span className="flex flex-col items-start gap-1">
+                    <ValueBadge
+                        color={color}
+                        className="gap-1.5 whitespace-nowrap"
+                    >
+                        <Icon className="size-3.5" aria-hidden />
+                        {label}
+                    </ValueBadge>
+                    {detail ? (
+                        <span className="text-sm text-muted-foreground">
+                            {detail}
+                        </span>
+                    ) : null}
+                </span>
+            </TableCell>
+            <TableCell>{formatDate(row.last_used_on)}</TableCell>
+            <TableCell>
+                <ClassicActions
+                    id={row.id}
+                    name={row.person}
+                    items={[
+                        row.no_access
+                            ? {
+                                  label: 'Wieder erlauben …',
+                                  blocked: blocked.allow,
+                                  run: () => onAction('allow'),
+                              }
+                            : {
+                                  label: 'Kein Zugang …',
+                                  blocked: blocked.deny,
+                                  run: () => onAction('deny'),
+                              },
+                        {
+                            label: 'Widerrufen …',
+                            blocked: blocked.revoke,
+                            run: () => onAction('revoke'),
+                        },
+                        ...(row.locked
+                            ? [
+                                  {
+                                      label: 'Entsperren …',
+                                      blocked: null,
+                                      run: () => onAction('unlock'),
+                                  },
+                              ]
+                            : []),
+                    ]}
+                />
             </TableCell>
         </TableRow>
     );

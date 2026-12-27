@@ -8,46 +8,26 @@ import {
     buttonClasses,
     normalizeSearch,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { Download, Eye, FileText, ListTodo, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import {
+    type Letter,
     type LetterGap,
     LetterIcon,
     type LetterRound,
-    type LetterStatus,
     LetterStatusBadge,
     LetterYearMenu,
     isReady,
     letterFile,
+    letterTodo,
 } from '@/components/letter-parts';
+import { ButtonRow } from '@/components/button-row';
+import { LetterGapsTable, LettersTable } from '@/components/letters-classic';
+import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
-
-type Letter = {
-    key: string;
-    label: string;
-    recipients: string;
-    status: LetterStatus;
-    /** Anzahl fehlender Angaben */
-    missing: number;
-    /** Anzahl Textstellen «[OFFEN: …]» */
-    open: number;
-    /** Orte der fehlenden Angaben (`LetterGap.source`) */
-    sources: string[];
-};
-
-/** Was bis «Bereit» noch zu tun ist, in Worten unter dem Status. */
-function todo({ missing, open }: Letter): string | null {
-    const parts = [
-        missing > 0 &&
-            (missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`),
-        open > 0 &&
-            (open === 1 ? '1 Textstelle prüfen' : `${open} Textstellen prüfen`),
-    ].filter(Boolean);
-
-    return parts.length > 0 ? parts.join(', ') : null;
-}
 
 /** Welche Vorlagen die fehlende Angabe betrifft. */
 function affected(gap: LetterGap, letters: Letter[]): string {
@@ -78,6 +58,7 @@ export default function Letters({
     /** darf eigene Vorlagen anlegen (#640) */
     can_edit_template: boolean;
 }) {
+    const classic = useStil() === 'klassisch';
     const [search, setSearch] = useState('');
     const words = normalizeSearch(search).split(' ').filter(Boolean);
     const shown = letters.filter((letter) => {
@@ -106,6 +87,80 @@ export default function Letters({
             />
             {round === null ? (
                 <Alert variant="info">Es gibt noch keine Einschulung.</Alert>
+            ) : classic ? (
+                <>
+                    <PageSection
+                        number={1}
+                        title="Vorlagen"
+                        panel={false}
+                        description={
+                            <p>
+                                Briefe selbst versenden. Registry speichert und
+                                versendet sie nicht.
+                            </p>
+                        }
+                    >
+                        <LettersTable
+                            letters={shown}
+                            roundId={round.id}
+                            note={
+                                <span role="status">
+                                    {words.length > 0
+                                        ? `${shown.length} von ${letters.length} gefunden`
+                                        : `${ready} von ${letters.length} bereit`}
+                                </span>
+                            }
+                            empty={`Keine Vorlage passt zu «${search}».`}
+                            actions={
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="w-72">
+                                        <SearchField
+                                            value={search}
+                                            onValueChange={setSearch}
+                                            placeholder="Vorlage suchen"
+                                            aria-label="Vorlage suchen"
+                                        />
+                                    </div>
+                                    {canEdit ? (
+                                        <ButtonRow columns={1}>
+                                            <Link
+                                                href="/admin/mail/dokumente?neu=1"
+                                                className={buttonClasses({
+                                                    variant: 'outline',
+                                                })}
+                                            >
+                                                Neue Vorlage
+                                            </Link>
+                                        </ButtonRow>
+                                    ) : null}
+                                </div>
+                            }
+                        />
+                    </PageSection>
+                    {gaps.length > 0 ? (
+                        <PageSection
+                            number={2}
+                            title="Fehlende Angaben"
+                            panel={false}
+                            description={
+                                <p>
+                                    Einmal ergänzen, dann stehen sie in allen
+                                    betroffenen Vorlagen.
+                                </p>
+                            }
+                        >
+                            <LetterGapsTable
+                                title="Was noch fehlt"
+                                gaps={gaps}
+                                detailLabel="Betrifft"
+                                detail={(gap) =>
+                                    `${affected(gap, letters).replace('Betrifft: ', '').replace('Betrifft alle', 'Alle')}${gap.url === null ? ` ${gap.hint}` : ''}`
+                                }
+                                empty=""
+                            />
+                        </PageSection>
+                    ) : null}
+                </>
             ) : (
                 <>
                     <Alert variant="info">
@@ -232,7 +287,7 @@ export default function Letters({
 }
 
 function LetterRow({ letter, roundId }: { letter: Letter; roundId: string }) {
-    const rest = todo(letter);
+    const rest = letterTodo(letter);
     const draft = isReady(letter.status) ? '' : 'Entwurf als ';
 
     return (

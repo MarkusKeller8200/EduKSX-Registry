@@ -12,7 +12,9 @@ import {
     Textarea,
     ToggleGroup,
     buttonClasses,
+    cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Landmark,
@@ -31,6 +33,7 @@ import {
 import {
     DELIVERY_STATES,
     MunicipalityCard,
+    MunicipalityClassicTables,
     MunicipalityTable,
     type Municipality,
     type OverviewActions,
@@ -85,6 +88,7 @@ export default function PrimaryOffices({
         SharedProps & { errors: Record<string, string | undefined> }
     >().props;
     const canInvite = auth?.can['primary_offices.invite'] === true;
+    const classic = useStil() === 'klassisch';
     const [inviting, setInviting] = useState<Municipality | null>(null);
     const [creating, setCreating] = useState(false);
     // geschlossen bleibt die letzte Schulgemeinde stehen: Der Fokus geht an den Knopf zurück, nichts fährt leer aus
@@ -220,6 +224,78 @@ export default function PrimaryOffices({
             ? (errors.account ?? errors.delivery)
             : undefined;
 
+    const createButton = (
+        <Button
+            className={classic ? undefined : 'sm:ml-auto'}
+            onClick={() => {
+                // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
+                create.setData({ name: '' });
+                create.clearErrors();
+                setCreating(true);
+            }}
+        >
+            <Plus aria-hidden />
+            Neue Schulgemeinde
+        </Button>
+    );
+    const toolbar = (
+        <div
+            className={cn(
+                'flex flex-wrap items-center gap-3 border border-border bg-card p-4 text-card-foreground',
+                classic ? 'rounded-lg' : 'rounded-xl shadow-card',
+            )}
+        >
+            <div className="w-full sm:w-64">
+                <SearchField
+                    value={search}
+                    onValueChange={setSearch}
+                    placeholder="Schulgemeinde suchen"
+                    aria-label="Schulgemeinde suchen"
+                />
+            </div>
+            {lists !== null && lists.round !== null ? (
+                <NativeSelect
+                    aria-label="Nach Stand der Klassenliste filtern"
+                    className="w-full sm:w-auto"
+                    value={state}
+                    onChange={(e) =>
+                        setState(e.target.value as DeliveryState | '')
+                    }
+                >
+                    <option value="">Alle Listenstände</option>
+                    {(Object.keys(DELIVERY_STATES) as DeliveryState[]).map(
+                        (s) => (
+                            <option key={s} value={s}>
+                                {`${DELIVERY_STATES[s].label} (${entries.filter((e) => e.list?.state === s).length})`}
+                            </option>
+                        ),
+                    )}
+                </NativeSelect>
+            ) : null}
+            {!classic && municipalities.length > 1 ? (
+                <ToggleGroup<OverviewView>
+                    label="Ansicht der Schulgemeinden"
+                    value={view}
+                    onChange={setView}
+                    className="w-fit"
+                    options={[
+                        {
+                            value: 'cards',
+                            label: 'Karten',
+                            icon: <LayoutGrid />,
+                        },
+                        {
+                            value: 'compact',
+                            label: 'Kompakt',
+                            icon: <List />,
+                        },
+                    ]}
+                />
+            ) : null}
+            {classic ? null : createButton}
+        </div>
+    );
+
     return (
         <AdminLayout>
             <Head title="Schulgemeinden" />
@@ -227,14 +303,20 @@ export default function PrimaryOffices({
                 eyebrow={shownRound?.name ?? 'Übertritt'}
                 title="Schulgemeinden"
                 picture="municipality"
+                action={classic ? createButton : undefined}
                 tools={
                     lists !== null && lists.rounds.length > 1 ? (
                         <DropdownMenu
                             label="Schuljahr wählen"
                             align="end"
-                            triggerClassName={buttonClasses({
-                                variant: 'ghost',
-                            })}
+                            triggerClassName={buttonClasses(
+                                classic
+                                    ? {
+                                          variant: 'outline',
+                                          className: 'size-full',
+                                      }
+                                    : { variant: 'ghost' },
+                            )}
                             trigger={
                                 <>
                                     <CalendarDays
@@ -279,106 +361,60 @@ export default function PrimaryOffices({
             {pageError !== undefined ? (
                 <Alert variant="destructive">{pageError}</Alert>
             ) : null}
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
-                <div className="w-full sm:w-64">
-                    <SearchField
-                        value={search}
-                        onValueChange={setSearch}
-                        placeholder="Schulgemeinde suchen"
-                        aria-label="Schulgemeinde suchen"
-                    />
-                </div>
-                {lists !== null && lists.round !== null ? (
-                    <NativeSelect
-                        aria-label="Nach Stand der Klassenliste filtern"
-                        className="w-full sm:w-auto"
-                        value={state}
-                        onChange={(e) =>
-                            setState(e.target.value as DeliveryState | '')
-                        }
+            {classic && municipalities.length > 0 ? (
+                <MunicipalityClassicTables
+                    entries={found}
+                    round={shownRound?.name ?? null}
+                    toolbar={toolbar}
+                    actions={actions}
+                />
+            ) : (
+                <>
+                    {classic ? null : toolbar}
+                    <section
+                        id="schulgemeinden"
+                        aria-label="Schulgemeinden"
+                        className="flex scroll-mt-24 flex-col gap-5"
                     >
-                        <option value="">Alle Listenstände</option>
-                        {(Object.keys(DELIVERY_STATES) as DeliveryState[]).map(
-                            (s) => (
-                                <option key={s} value={s}>
-                                    {`${DELIVERY_STATES[s].label} (${entries.filter((e) => e.list?.state === s).length})`}
-                                </option>
-                            ),
+                        <p
+                            role="status"
+                            className={filtered ? 'text-sm' : 'sr-only'}
+                        >
+                            {!filtered
+                                ? ''
+                                : found.length === 1
+                                  ? '1 Schulgemeinde gefunden'
+                                  : `${found.length} Schulgemeinden gefunden`}
+                        </p>
+                        {municipalities.length === 0 ? (
+                            <EmptyState
+                                icon={<Landmark />}
+                                title="Noch keine Schulgemeinde"
+                                description="Legen Sie die Primarschulgemeinden mit «Neue Schulgemeinde» an."
+                            />
+                        ) : found.length === 0 ? null : view === 'compact' &&
+                          municipalities.length > 1 ? (
+                            <MunicipalityTable
+                                entries={found}
+                                actions={actions}
+                                caption={
+                                    shownRound !== null
+                                        ? `Schulgemeinden und Klassenlisten, ${shownRound.name}`
+                                        : 'Schulgemeinden'
+                                }
+                            />
+                        ) : (
+                            found.map((entry) => (
+                                <MunicipalityCard
+                                    key={entry.municipality.id}
+                                    entry={entry}
+                                    actions={actions}
+                                />
+                            ))
                         )}
-                    </NativeSelect>
-                ) : null}
-                {municipalities.length > 1 ? (
-                    <ToggleGroup<OverviewView>
-                        label="Ansicht der Schulgemeinden"
-                        value={view}
-                        onChange={setView}
-                        className="w-fit"
-                        options={[
-                            {
-                                value: 'cards',
-                                label: 'Karten',
-                                icon: <LayoutGrid />,
-                            },
-                            {
-                                value: 'compact',
-                                label: 'Kompakt',
-                                icon: <List />,
-                            },
-                        ]}
-                    />
-                ) : null}
-                <Button
-                    className="sm:ml-auto"
-                    onClick={() => {
-                        // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
-                        create.setData({ name: '' });
-                        create.clearErrors();
-                        setCreating(true);
-                    }}
-                >
-                    <Plus aria-hidden />
-                    Neue Schulgemeinde
-                </Button>
-            </div>
-            <section
-                id="schulgemeinden"
-                aria-label="Schulgemeinden"
-                className="flex scroll-mt-24 flex-col gap-5"
-            >
-                <p role="status" className={filtered ? 'text-sm' : 'sr-only'}>
-                    {!filtered
-                        ? ''
-                        : found.length === 1
-                          ? '1 Schulgemeinde gefunden'
-                          : `${found.length} Schulgemeinden gefunden`}
-                </p>
-                {municipalities.length === 0 ? (
-                    <EmptyState
-                        icon={<Landmark />}
-                        title="Noch keine Schulgemeinde"
-                        description="Legen Sie die Primarschulgemeinden mit «Neue Schulgemeinde» an."
-                    />
-                ) : found.length === 0 ? null : view === 'compact' &&
-                  municipalities.length > 1 ? (
-                    <MunicipalityTable
-                        entries={found}
-                        actions={actions}
-                        caption={
-                            shownRound !== null
-                                ? `Schulgemeinden und Klassenlisten, ${shownRound.name}`
-                                : 'Schulgemeinden'
-                        }
-                    />
-                ) : (
-                    found.map((entry) => (
-                        <MunicipalityCard
-                            key={entry.municipality.id}
-                            entry={entry}
-                            actions={actions}
-                        />
-                    ))
-                )}
-            </section>
+                    </section>
+                </>
+            )}
 
             <Dialog
                 open={creating}

@@ -8,9 +8,14 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    buttonClasses,
     cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { ChevronDown, History } from '@eduksx/ui/lucide';
+import { ButtonRow } from '@/components/button-row';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { PageSection } from '@/components/page-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate } from '@/types/shared';
 
@@ -46,6 +51,9 @@ const linkClass = cn(
 
 /** Importhistorie einer Einschulung (#626), aufklappbar; ein offener Import klappt sie auf. */
 export default function ImportRuns({ imports }: { imports: ImportRun[] }) {
+    if (useStil() === 'klassisch') {
+        return <ClassicRuns imports={imports} />;
+    }
     if (imports.length === 0) {
         return (
             <section
@@ -156,5 +164,88 @@ export default function ImportRuns({ imports }: { imports: ImportRun[] }) {
                 </Table>
             </div>
         </details>
+    );
+}
+
+/** Importhistorie im Stil «Klassisch»: immer offen, als Abschnitt unter dem Schritt. */
+function ClassicRuns({ imports }: { imports: ImportRun[] }) {
+    return (
+        <PageSection
+            number={3}
+            title="Bisherige Importe"
+            panel={false}
+            className="border-t pt-6"
+        >
+            <ClassicTable
+                title="Importe dieser Einschulung"
+                note={
+                    imports.length === 1
+                        ? '1 Liste'
+                        : `${imports.length} Listen`
+                }
+                empty="Noch keine Listen eingelesen."
+                columns={[
+                    { label: 'Datum', width: 'w-28' },
+                    { label: 'Schulgemeinde' },
+                    { label: 'Zeilen', width: 'w-20', numeric: true },
+                    { label: 'Fehler', width: 'w-20', numeric: true },
+                    { label: 'Dubletten', width: 'w-24', numeric: true },
+                    { label: 'Importiert', width: 'w-24', numeric: true },
+                    { label: 'Stand', width: 'w-52 pl-6' },
+                    { label: 'Aktion', width: ACTIONS_WIDTH[1] },
+                ]}
+            >
+                {imports.map((run) => (
+                    <TableRow key={run.id}>
+                        <TableCell>{formatDate(run.created_at)}</TableCell>
+                        <TableCell className="font-medium">
+                            {run.municipality}
+                        </TableCell>
+                        <TableCell numeric>{run.row_count}</TableCell>
+                        <TableCell numeric>{run.error_count}</TableCell>
+                        <TableCell numeric>{run.duplicate_count}</TableCell>
+                        <TableCell numeric>{run.created_count}</TableCell>
+                        <TableCell className="pl-6">
+                            <Badge
+                                variant={
+                                    IMPORT_STATUS[run.status]?.variant ??
+                                    'outline'
+                                }
+                            >
+                                {IMPORT_STATUS[run.status]?.label ?? run.status}
+                            </Badge>
+                        </TableCell>
+                        <TableCell>
+                            {run.continue_url === null &&
+                            run.report_url === null ? (
+                                '–'
+                            ) : (
+                                <ButtonRow columns={1}>
+                                    {run.continue_url !== null ? (
+                                        <Link
+                                            href={run.continue_url}
+                                            className={buttonClasses()}
+                                            aria-label={`Import ${run.municipality} vom ${formatDate(run.created_at)} fortsetzen`}
+                                        >
+                                            Fortsetzen
+                                        </Link>
+                                    ) : (
+                                        <a
+                                            href={run.report_url ?? undefined}
+                                            className={buttonClasses({
+                                                variant: 'outline',
+                                            })}
+                                            aria-label={`Protokoll ${run.municipality} vom ${formatDate(run.created_at)} herunterladen`}
+                                        >
+                                            Protokoll
+                                        </a>
+                                    )}
+                                </ButtonRow>
+                            )}
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </ClassicTable>
+        </PageSection>
     );
 }

@@ -14,7 +14,8 @@ import { isDeadline, isPast } from '@/lib/schedule-dates';
 import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 
-function when(entry: ScheduleEntry, today: string): string {
+/** Abstand zum Termin in Worten, z. B. «in 3 Tagen» */
+export function when(entry: ScheduleEntry, today: string): string {
     const days = daysBetween(today, entry.date);
     if (days < 0) {
         return 'läuft';

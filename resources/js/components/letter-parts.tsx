@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { DropdownMenu, ValueBadge, buttonClasses, cn } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import type { ValueColor } from '@eduksx/ui';
 import {
     CalendarDays,
@@ -44,6 +45,32 @@ const STATUS: Record<
     ready: { label: 'Bereit', color: 'emerald', icon: CircleCheck },
     customized: { label: 'Angepasst', color: 'sky', icon: CircleCheck },
 };
+
+/** Vorlage in der Übersicht */
+export type Letter = {
+    key: string;
+    label: string;
+    recipients: string;
+    status: LetterStatus;
+    /** Anzahl fehlender Angaben */
+    missing: number;
+    /** Anzahl Textstellen «[OFFEN: …]» */
+    open: number;
+    /** Orte der fehlenden Angaben (`LetterGap.source`) */
+    sources: string[];
+};
+
+/** Was bis «Bereit» noch zu tun ist, in Worten unter dem Status. */
+export function letterTodo({ missing, open }: Letter): string | null {
+    const parts = [
+        missing > 0 &&
+            (missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`),
+        open > 0 &&
+            (open === 1 ? '1 Textstelle prüfen' : `${open} Textstellen prüfen`),
+    ].filter(Boolean);
+
+    return parts.length > 0 ? parts.join(', ') : null;
+}
 
 /** «Angepasst» heisst vollständig und mit eigenem Text: ebenso bereit wie «Bereit». */
 export const isReady = (status: LetterStatus) =>
@@ -111,11 +138,17 @@ export function LetterYearMenu({
     rounds: LetterRound[];
     round: LetterRound;
 }) {
+    const classic = useStil() === 'klassisch';
+
     return (
         <DropdownMenu
             label="Schuljahr wählen"
             align="end"
-            triggerClassName={buttonClasses({ variant: 'ghost' })}
+            triggerClassName={buttonClasses(
+                classic
+                    ? { variant: 'outline', className: 'size-full' }
+                    : { variant: 'ghost' },
+            )}
             trigger={
                 <>
                     <CalendarDays className="size-4" aria-hidden />

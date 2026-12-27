@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Alert,
     Avatar,
@@ -9,6 +9,7 @@ import {
     SearchField,
     cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Clock,
@@ -29,9 +30,14 @@ import { ClassDeadlineSheet } from '@/components/class-deadline-sheet';
 import {
     ClassProgress,
     WORK_STATES,
-    type WorkState,
     WorkStateBadge,
 } from '@/components/class-state';
+import {
+    type ClassRowActions,
+    ClassesTable,
+    canRemind,
+    remind,
+} from '@/components/classes-classic';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
 import { TextButton } from '@/components/text-button';
@@ -39,33 +45,21 @@ import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import type {
-    AccessClass,
     AccessRound,
     AccessTeacher,
+    ListedClass,
 } from '@/types/class-access';
 import { formatDate, type SharedProps } from '@/types/shared';
-
-type Klass = AccessClass & {
-    school_id: string;
-    municipality: string;
-    /** ohne Kinder «nicht eintretend» (#67) */
-    students: number;
-    submitted: number;
-    not_entering: number;
-    due_on: string;
-    state: WorkState;
-    teachers: AccessTeacher[];
-};
 
 const STATE_FILTERS: {
     id: string;
     label: string;
-    matches: (klass: Klass) => boolean;
+    matches: (klass: ListedClass) => boolean;
 }[] = [
     ...(['done', 'in_progress', 'open', 'overdue'] as const).map((state) => ({
         id: state,
         label: WORK_STATES[state].label,
-        matches: (klass: Klass) => klass.state === state,
+        matches: (klass: ListedClass) => klass.state === state,
     })),
     {
         id: 'no_teacher',
@@ -83,8 +77,8 @@ const STATE_FILTERS: {
 ];
 
 /** Klassen je Schulhaus, nach Schulgemeinde und Schulhaus sortiert. */
-function bySchool(classes: Klass[]): Klass[][] {
-    const groups = new Map<string, Klass[]>();
+function bySchool(classes: ListedClass[]): ListedClass[][] {
+    const groups = new Map<string, ListedClass[]>();
     for (const klass of classes) {
         groups.set(klass.school_id, [
             ...(groups.get(klass.school_id) ?? []),
@@ -102,17 +96,13 @@ function bySchool(classes: Klass[]): Klass[][] {
         );
 }
 
-type RowActions = {
-    canInvite: boolean;
-    canWrite: boolean;
-    canAssign: boolean;
-    remindable: boolean;
-    onAccess: (klass: Klass, teacher: AccessTeacher, tab: AccessTab) => void;
-    onDeadline: (klass: Klass) => void;
-    onAssign: (klass: Klass) => void;
-};
-
-function ClassRow({ klass, actions }: { klass: Klass; actions: RowActions }) {
+function ClassRow({
+    klass,
+    actions,
+}: {
+    klass: ListedClass;
+    actions: ClassRowActions;
+}) {
     return (
         <li className="grid gap-x-8 gap-y-5 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
             <div className="flex min-w-0 items-start gap-4">
@@ -157,18 +147,10 @@ function ClassRow({ klass, actions }: { klass: Klass; actions: RowActions }) {
                                 Frist ändern
                             </TextButton>
                         ) : null}
-                        {actions.remindable &&
-                        klass.submitted < klass.students &&
-                        klass.teachers.some((t) => t.link?.state === 'sent') ? (
+                        {canRemind(klass, actions) ? (
                             <TextButton
                                 aria-label={`Lehrpersonen der Klasse ${klass.name} erinnern`}
-                                onClick={() =>
-                                    router.post(
-                                        `/verwaltung/klassen/${klass.id}/erinnerung`,
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
+                                onClick={() => remind(klass)}
                             >
                                 Erinnern
                             </TextButton>
@@ -273,8 +255,8 @@ function SchoolGroup({
     classes,
     actions,
 }: {
-    classes: Klass[];
-    actions: RowActions;
+    classes: ListedClass[];
+    actions: ClassRowActions;
 }) {
     const id = useId();
     const { school, municipality } = classes[0];
@@ -319,11 +301,12 @@ export default function RoundClasses({
 }: {
     round: AccessRound;
     rounds: { id: string; school_year: string }[];
-    classes: Klass[];
+    classes: ListedClass[];
 }) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
+    const classic = useStil() === 'klassisch';
     const closed = round.status === 'closed';
     const canInvite = auth?.can['invitations.write'] === true && !closed;
     const canWrite = auth?.can['transition_rounds.write'] === true && !closed;
@@ -331,12 +314,12 @@ export default function RoundClasses({
     const [school, setSchool] = useState('');
     const [state, setState] = useState('');
     const access = useOpened<{
-        klass: Klass;
+        klass: ListedClass;
         teacher: AccessTeacher;
         tab: AccessTab;
     }>();
-    const deadline = useOpened<Klass>();
-    const assign = useOpened<Klass>();
+    const deadline = useOpened<ListedClass>();
+    const assign = useOpened<ListedClass>();
 
     const query = search.trim().toLocaleLowerCase('de');
     const filter = STATE_FILTERS.find((f) => f.id === state);
@@ -352,10 +335,15 @@ export default function RoundClasses({
             ].some((text) => text.toLocaleLowerCase('de').includes(query)),
     );
     const filtered = query !== '' || school !== '' || state !== '';
+    const reset = () => {
+        setSearch('');
+        setSchool('');
+        setState('');
+    };
     const blocked = sendBlocked(round);
     const count = (n: number) => (n === 1 ? '1 Klasse' : `${n} Klassen`);
 
-    const actions: RowActions = {
+    const actions: ClassRowActions = {
         canInvite,
         canWrite,
         canAssign: canInvite && auth?.can['organizations.write'] === true,
@@ -404,8 +392,18 @@ export default function RoundClasses({
                 />
             ) : (
                 <>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="min-w-56 flex-1 sm:max-w-sm">
+                    <div
+                        className={cn(
+                            classic
+                                ? 'grid gap-3 sm:grid-cols-3'
+                                : 'flex flex-wrap items-center gap-3',
+                        )}
+                    >
+                        <div
+                            className={cn(
+                                !classic && 'min-w-56 flex-1 sm:max-w-sm',
+                            )}
+                        >
                             <SearchField
                                 aria-label="Klasse oder Lehrperson suchen"
                                 placeholder="Klasse oder Lehrperson suchen"
@@ -415,7 +413,9 @@ export default function RoundClasses({
                         </div>
                         <NativeSelect
                             aria-label="Schulhaus"
-                            className="w-auto max-w-full"
+                            className={
+                                classic ? undefined : 'w-auto max-w-full'
+                            }
                             value={school}
                             onChange={(e) => setSchool(e.target.value)}
                         >
@@ -431,7 +431,9 @@ export default function RoundClasses({
                         </NativeSelect>
                         <NativeSelect
                             aria-label="Stand"
-                            className="w-auto max-w-full"
+                            className={
+                                classic ? undefined : 'w-auto max-w-full'
+                            }
                             value={state}
                             onChange={(e) => setState(e.target.value)}
                         >
@@ -445,26 +447,30 @@ export default function RoundClasses({
                         </NativeSelect>
                         <p
                             role="status"
-                            className="text-sm text-muted-foreground"
+                            className="text-sm text-muted-foreground empty:hidden"
                         >
                             {filtered
                                 ? `${shown.length} von ${count(classes.length)}`
                                 : ''}
                         </p>
                     </div>
-                    {shown.length === 0 ? (
+                    {classic ? (
+                        <ClassesTable
+                            classes={bySchool(shown).flat()}
+                            note={
+                                canWrite
+                                    ? `Frist je Klasse verlängerbar bis ${formatDate(round.links_valid_until_on)}`
+                                    : undefined
+                            }
+                            actions={actions}
+                            onReset={reset}
+                        />
+                    ) : shown.length === 0 ? (
                         <EmptyState
                             title="Keine Klasse gefunden"
                             description="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
                             action={
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setSearch('');
-                                        setSchool('');
-                                        setState('');
-                                    }}
-                                >
+                                <Button variant="outline" onClick={reset}>
                                     Suche und Filter zurücksetzen
                                 </Button>
                             }
@@ -478,7 +484,7 @@ export default function RoundClasses({
                             />
                         ))
                     )}
-                    {canWrite ? (
+                    {canWrite && !classic ? (
                         <p className="flex items-start gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-sm">
                             <Clock
                                 className="mt-0.5 size-4 shrink-0"

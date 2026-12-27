@@ -12,8 +12,12 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { ArrowRight } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { ClassicActions } from '@/components/classic-actions';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import {
     type ParentAccessAction,
@@ -21,6 +25,7 @@ import {
     type ParentAccessRow,
 } from '@/components/parent-access-list';
 import {
+    ParentAccessRules,
     ParentAccessSecurity,
     ParentAccessSecurityNote,
 } from '@/components/parent-access-security';
@@ -105,6 +110,37 @@ export default function ParentAccesses({
     } | null>(null);
     const canDeny = round.status === 'open' && !round.reopened;
 
+    const classic = useStil() === 'klassisch';
+    const list = (
+        <ParentAccessList
+            title={round.name}
+            rows={accesses}
+            held={round.held}
+            canDeny={canDeny}
+            actions={
+                accesses.length === 0 ? (
+                    <ButtonRow>
+                        <Link
+                            href={`/verwaltung/einschulungen/${round.id}/klassen`}
+                            className={buttonClasses({
+                                variant: 'outline',
+                            })}
+                        >
+                            Zu den Klassen
+                        </Link>
+                    </ButtonRow>
+                ) : null
+            }
+            onAction={(kind, row) =>
+                setPending({
+                    kind,
+                    id: kind === 'deny' ? row.guardian_id : row.id,
+                    person: row.person,
+                })
+            }
+        />
+    );
+
     return (
         <AdminLayout>
             <Head title={`Elternzugänge – ${round.name}`} />
@@ -130,101 +166,190 @@ export default function ParentAccesses({
                     nachtragen, bevor der Stand bestätigt wird.
                 </Alert>
             ) : null}
-            {accesses.length === 0 ? (
-                <section
-                    aria-labelledby="leer-titel"
-                    className="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-5 py-8 text-center text-card-foreground shadow-card"
-                >
-                    <ParentsKeyPicture className="w-72 max-w-full text-primary-mark" />
-                    <h2
-                        id="leer-titel"
-                        className="font-title text-3xl font-bold"
+            {classic ? (
+                <>
+                    <PageSection
+                        number={1}
+                        title="Zugänge"
+                        panel={false}
+                        description={
+                            <p>
+                                Zugänge der Eltern, die eine Klassenlehrperson
+                                angelegt hat.
+                            </p>
+                        }
                     >
-                        Noch keine Elternzugänge
-                    </h2>
-                    <p className="max-w-xl text-balance">
-                        Die Klassenlehrpersonen erstellen die Zugänge für die
-                        Eltern. Sobald ein Zugang besteht, erscheint er hier.
-                    </p>
-                    <Link
-                        href={`/verwaltung/einschulungen/${round.id}/klassen`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Zu den Klassen
-                        <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                </section>
-            ) : (
-                <ParentAccessList
-                    title={round.name}
-                    rows={accesses}
-                    held={round.held}
-                    canDeny={canDeny}
-                    onAction={(kind, row) =>
-                        setPending({
-                            kind,
-                            id: kind === 'deny' ? row.guardian_id : row.id,
-                            person: row.person,
-                        })
-                    }
-                />
-            )}
-            {withoutAccess.length > 0 ? (
-                <PageSection
-                    title="Personen ohne Zugang"
-                    panel={false}
-                    description={
-                        <p>
-                            Nur während der Sperre: Fehlt hier jemandem ein seit
-                            der Sicherung gesetzter Vermerk «kein Elternzugang»,
-                            bitte nachtragen.
-                        </p>
-                    }
-                >
-                    <TablePanel>
-                        <Table scrollLabel="Personen ohne Zugang">
-                            <TableCaption>{`Personen ohne Zugang – ${round.name}`}</TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead scope="col">Klasse</TableHead>
-                                    <TableHead scope="col">Kind</TableHead>
-                                    <TableHead scope="col">Person</TableHead>
-                                    <TableHead scope="col">Aktionen</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
+                        {list}
+                    </PageSection>
+                    {withoutAccess.length > 0 ? (
+                        <PageSection
+                            number={2}
+                            title="Personen ohne Zugang"
+                            panel={false}
+                            description={
+                                <p>
+                                    Nur während der Sperre: Fehlt hier jemandem
+                                    ein seit der Sicherung gesetzter Vermerk
+                                    «kein Elternzugang», bitte nachtragen.
+                                </p>
+                            }
+                        >
+                            <ClassicTable
+                                title={`Personen ohne Zugang – ${round.name}`}
+                                empty=""
+                                columns={[
+                                    { label: 'Klasse', width: 'w-20' },
+                                    { label: 'Kind' },
+                                    { label: 'Person' },
+                                    {
+                                        label: 'Aktion',
+                                        width: ACTIONS_WIDTH[1],
+                                    },
+                                ]}
+                            >
                                 {withoutAccess.map((p) => (
                                     <TableRow key={p.guardian_id}>
                                         <TableCell>{p.class_name}</TableCell>
-                                        <TableCell>{p.student}</TableCell>
+                                        <TableCell className="font-medium">
+                                            {p.student}
+                                        </TableCell>
                                         <TableCell>{p.person}</TableCell>
                                         <TableCell>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`«Kein Elternzugang» für ${p.person} vermerken`}
-                                                onClick={() =>
-                                                    setPending({
-                                                        kind: 'deny',
-                                                        id: p.guardian_id,
-                                                        person: p.person,
-                                                    })
-                                                }
-                                            >
-                                                Kein Elternzugang
-                                            </Button>
+                                            <ClassicActions
+                                                id={p.guardian_id}
+                                                name={p.person}
+                                                columns={1}
+                                                items={[
+                                                    {
+                                                        label: 'Kein Zugang …',
+                                                        blocked: null,
+                                                        run: () =>
+                                                            setPending({
+                                                                kind: 'deny',
+                                                                id: p.guardian_id,
+                                                                person: p.person,
+                                                            }),
+                                                    },
+                                                ]}
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ))}
-                            </TableBody>
-                        </Table>
-                    </TablePanel>
-                </PageSection>
-            ) : null}
-            {accesses.length === 0 ? (
-                <ParentAccessSecurityNote />
+                            </ClassicTable>
+                        </PageSection>
+                    ) : null}
+                    <PageSection
+                        number={withoutAccess.length > 0 ? 3 : 2}
+                        title="Sicherheit und Löschung"
+                        columns={1}
+                    >
+                        <ParentAccessRules />
+                    </PageSection>
+                </>
             ) : (
-                <ParentAccessSecurity />
+                <>
+                    {accesses.length === 0 ? (
+                        <section
+                            aria-labelledby="leer-titel"
+                            className="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-5 py-8 text-center text-card-foreground shadow-card"
+                        >
+                            <ParentsKeyPicture className="w-72 max-w-full text-primary-mark" />
+                            <h2
+                                id="leer-titel"
+                                className="font-title text-3xl font-bold"
+                            >
+                                Noch keine Elternzugänge
+                            </h2>
+                            <p className="max-w-xl text-balance">
+                                Die Klassenlehrpersonen erstellen die Zugänge
+                                für die Eltern. Sobald ein Zugang besteht,
+                                erscheint er hier.
+                            </p>
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/klassen`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Zu den Klassen
+                                <ArrowRight className="size-4" aria-hidden />
+                            </Link>
+                        </section>
+                    ) : (
+                        list
+                    )}
+                    {withoutAccess.length > 0 ? (
+                        <PageSection
+                            title="Personen ohne Zugang"
+                            panel={false}
+                            description={
+                                <p>
+                                    Nur während der Sperre: Fehlt hier jemandem
+                                    ein seit der Sicherung gesetzter Vermerk
+                                    «kein Elternzugang», bitte nachtragen.
+                                </p>
+                            }
+                        >
+                            <TablePanel>
+                                <Table scrollLabel="Personen ohne Zugang">
+                                    <TableCaption>{`Personen ohne Zugang – ${round.name}`}</TableCaption>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead scope="col">
+                                                Klasse
+                                            </TableHead>
+                                            <TableHead scope="col">
+                                                Kind
+                                            </TableHead>
+                                            <TableHead scope="col">
+                                                Person
+                                            </TableHead>
+                                            <TableHead scope="col">
+                                                Aktionen
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {withoutAccess.map((p) => (
+                                            <TableRow key={p.guardian_id}>
+                                                <TableCell>
+                                                    {p.class_name}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {p.student}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {p.person}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`«Kein Elternzugang» für ${p.person} vermerken`}
+                                                        onClick={() =>
+                                                            setPending({
+                                                                kind: 'deny',
+                                                                id: p.guardian_id,
+                                                                person: p.person,
+                                                            })
+                                                        }
+                                                    >
+                                                        Kein Elternzugang
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TablePanel>
+                        </PageSection>
+                    ) : null}
+                    {accesses.length === 0 ? (
+                        <ParentAccessSecurityNote />
+                    ) : (
+                        <ParentAccessSecurity />
+                    )}
+                </>
             )}
             <AlertDialog
                 open={pending !== null}

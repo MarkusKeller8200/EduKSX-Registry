@@ -8,6 +8,7 @@ import {
     ToggleGroup,
     cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     ChevronDown,
@@ -159,6 +160,7 @@ export default function ImportMapping({
         setKept(inView(next).map((field) => field.key));
     };
 
+    const classic = useStil() === 'klassisch';
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.transform((data) => {
@@ -242,39 +244,42 @@ export default function ImportMapping({
             <form
                 onSubmit={submit}
                 noValidate
-                className="grid items-start gap-6 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]"
+                className={cn(
+                    'gap-6',
+                    classic
+                        ? 'flex flex-col'
+                        : 'grid items-start lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]',
+                )}
             >
                 <WizardCard
+                    number={1}
                     title="Spalten zuordnen"
                     subtitle={`${run.municipality} · ${run.row_count} Zeilen`}
-                    footer={
-                        <>
-                            <ImportBack discardUrl={urls.discard} />
-                            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                                <p
-                                    role="status"
-                                    className="text-sm text-muted-foreground"
-                                >
-                                    {open.length === 0
-                                        ? null
-                                        : open.length === 1
-                                          ? 'Noch 1 Zuordnung offen'
-                                          : `Noch ${open.length} Zuordnungen offen`}
-                                </p>
-                                <Button
-                                    type="submit"
-                                    loading={form.processing}
-                                    disabled={fields.some(
-                                        (field) =>
-                                            isUncertain(field) ||
-                                            isMissing(field),
-                                    )}
-                                >
-                                    Weiter zur Datenprüfung
-                                    <ArrowRight aria-hidden />
-                                </Button>
-                            </div>
-                        </>
+                    back={<ImportBack discardUrl={urls.discard} />}
+                    note={
+                        <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                        >
+                            {open.length === 0
+                                ? null
+                                : open.length === 1
+                                  ? 'Noch 1 Zuordnung offen'
+                                  : `Noch ${open.length} Zuordnungen offen`}
+                        </p>
+                    }
+                    next={
+                        <Button
+                            type="submit"
+                            loading={form.processing}
+                            disabled={fields.some(
+                                (field) =>
+                                    isUncertain(field) || isMissing(field),
+                            )}
+                        >
+                            Weiter zur Datenprüfung
+                            <ArrowRight aria-hidden />
+                        </Button>
                     }
                 >
                     {recalled.length > 0 ? (
@@ -493,7 +498,7 @@ export default function ImportMapping({
                         })}
                     </div>
                 </WizardCard>
-                <WizardCard title="Nicht übernommen">
+                <WizardCard number={2} title="Nicht übernommen">
                     {ignored.length === 0 ? (
                         <p>Alle Spalten der Liste sind zugeordnet.</p>
                     ) : (
@@ -503,7 +508,13 @@ export default function ImportMapping({
                                 verworfen. Gehört eine davon zu einer Angabe,
                                 lässt sie sich unter «Alle» zuordnen.
                             </p>
-                            <ul className="flex flex-wrap gap-2">
+                            <ul
+                                className={
+                                    classic
+                                        ? 'grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3'
+                                        : 'flex flex-wrap gap-2'
+                                }
+                            >
                                 {ignored.map((column, index) => (
                                     <li key={`${index}-${column}`}>
                                         <Badge

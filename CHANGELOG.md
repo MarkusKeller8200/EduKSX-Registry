@@ -15,6 +15,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Stil «Klassisch» in der Ursprungsfassung (#653):** Wer den Stil «Klassisch» gewählt hat, sieht alle Seiten unter «Übertritt» wieder mit
+  schlichtem Kopfband, nummerierten Abschnitten untereinander und Tabellen, ohne Bilder, Karten und Reiter. Die neuen Funktionen gibt es in
+  beiden Fassungen: Suche, Filter, Prüfen, Vergleich der Dateien, Abschlusskontrolle, Zugänge verwalten. Knöpfe nebeneinander sind gleich
+  gross; was gerade nicht geht, bleibt mit Grund sichtbar. Ein eigenes Bild der Schulgemeinde lässt sich nur in «Campus» und «Bühne» wählen,
+  weil «Klassisch» keine Bilder zeigt. «Campus» und «Bühne» bleiben gleich. Keine Migration.
 - **Rückmeldungen der Eltern als Posteingang (#658):** «Meldungen der Eltern» heisst neu «Rückmeldungen der Eltern». Im Stil «Campus» stehen links
   die offenen Meldungen, rechts der bisherige und der gemeldete Wert mit hervorgehobener Änderung und passenden Hinweisen. Nach «Ablehnen» oder
   «Übernehmen» erscheint die nächste Meldung. Entschiedene Meldungen haben einen eigenen Reiter mit Entscheid, Zeitpunkt und Stand der

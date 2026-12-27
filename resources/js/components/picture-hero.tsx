@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { ChevronLeft } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
+import { ClassicBand } from '@/components/classic-band';
 import { SeasonControl } from '@/components/season-control';
 import { SeasonPicture } from '@/components/season-picture';
 import { useSeason } from '@/hooks/use-season';
@@ -23,17 +25,18 @@ const TITLE_CLASS =
  *
  * Der Kopf ist auf jeder Seite gleich hoch, damit beim Seitenwechsel nichts springt: Unsichtbare Platzhalter halten den Platz
  * des vollsten Kopfs frei (Rücksprung, Überzeile, zwei Titelzeilen, eine Zeile Kennzeichen und Aktion).
+ *
+ * Im Stil «Klassisch» steht dafür das ursprüngliche Kopfband ohne Bild.
  */
-export function PictureHero({
-    eyebrow,
-    title,
-    picture,
-    image = null,
-    back,
-    badges,
-    action,
-    tools,
-}: {
+export function PictureHero(props: PictureHeroProps) {
+    return useStil() === 'klassisch' ? (
+        <ClassicBand {...props} />
+    ) : (
+        <PictureHeader {...props} />
+    );
+}
+
+type PictureHeroProps = {
     /** Überzeile, z. B. «Primarschulgemeinde» */
     eyebrow?: string;
     title: string;
@@ -48,7 +51,18 @@ export function PictureHero({
     action?: ReactNode;
     /** Symbolknöpfe und Menü oben rechts auf dem Bild */
     tools?: ReactNode;
-}) {
+};
+
+function PictureHeader({
+    eyebrow,
+    title,
+    picture,
+    image = null,
+    back,
+    badges,
+    action,
+    tools,
+}: PictureHeroProps) {
     const { season, paused } = useSeason();
 
     return (

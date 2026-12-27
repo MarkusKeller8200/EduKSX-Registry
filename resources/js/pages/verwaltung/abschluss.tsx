@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Alert, Badge } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { ArrowLeft, TableProperties } from '@eduksx/ui/lucide';
 import { ClosingPanel } from '@/components/closing-panel';
 import { FileCompare } from '@/components/file-compare';
@@ -53,6 +54,7 @@ export default function Closing({
     const classAssignment = features?.class_assignment === true;
     const url = (id: string, compare = false) =>
         `/verwaltung/abschluss?einschulung=${id}${compare ? '&ansicht=vergleich' : ''}`;
+    const classic = useStil() === 'klassisch';
     const error = errors.close ?? errors.transfer ?? errors.confirm;
 
     return (
@@ -61,6 +63,11 @@ export default function Closing({
             <PictureHero
                 eyebrow={round?.name ?? 'Übertritt'}
                 title={TITLE}
+                back={
+                    classic && round !== null && fields !== null
+                        ? { href: url(round.id), label: TITLE }
+                        : undefined
+                }
                 picture="bridge"
                 badges={
                     round !== null ? (
@@ -92,10 +99,12 @@ export default function Closing({
             ) : counts === null || transfer === null ? null : fields !==
               null ? (
                 <>
-                    <TextLink href={url(round.id)} className="gap-1.5">
-                        <ArrowLeft className="size-4" aria-hidden />
-                        Zur Übersicht
-                    </TextLink>
+                    {classic ? null : (
+                        <TextLink href={url(round.id)} className="gap-1.5">
+                            <ArrowLeft className="size-4" aria-hidden />
+                            Zur Übersicht
+                        </TextLink>
+                    )}
                     <FileCompare
                         fields={fields}
                         counts={counts}
@@ -106,19 +115,22 @@ export default function Closing({
                 </>
             ) : (
                 <>
-                    <TextLink
-                        href={url(round.id, true)}
-                        className="gap-1.5 self-end"
-                    >
-                        <TableProperties className="size-4" aria-hidden />
-                        Dateien vergleichen
-                    </TextLink>
+                    {classic ? null : (
+                        <TextLink
+                            href={url(round.id, true)}
+                            className="gap-1.5 self-end"
+                        >
+                            <TableProperties className="size-4" aria-hidden />
+                            Dateien vergleichen
+                        </TextLink>
+                    )}
                     <TransferFiles
                         round={round}
                         counts={counts}
                         importFiles={importFiles}
                         transfer={transfer}
                         classAssignment={classAssignment}
+                        compareUrl={url(round.id, true)}
                     />
                     {checklist !== null && closing !== null ? (
                         <ClosingPanel

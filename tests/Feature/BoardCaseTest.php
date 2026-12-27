@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardCases;
 use App\Transition\Process\BoardHearings;
+use App\Transition\Process\NotEnteringService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -107,7 +108,7 @@ final class BoardCaseTest extends TestCase
         config(['eduksx.access.roles.admin' => array_values(array_diff($roles, ['placement_decisions.board_write']))]);
         $this->signIn('admin');
         $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('can_write', false)->where('places', [])
+            ->where('can_write', false)->where('places', [])->missing('cases.0.board.lock_version')
             ->missing('cases.0.hearing')->missing('cases.0.hearing_held_on')->missing('cases.0.hearing_defaults')
             ->where('cases.0.steps', fn ($steps): bool => ! collect($steps)->contains('key', 'hearing')));
         $this->put($this->heldUrl(), ['lock_version' => $this->board()->lock_version, 'held_on' => $this->day(-1)])->assertForbidden();
@@ -174,6 +175,36 @@ final class BoardCaseTest extends TestCase
         $put($this->day(0))->assertSessionHasErrors('held_on');
         $put($this->day(-1))->assertSessionHasNoErrors();
         $put(null)->assertSessionHasNoErrors();
+        $this->assertNull($this->board()->hearing_held_on);
+    }
+
+    public function test_rekurs_liegt_nach_dem_entscheid_und_andere_schritte_bleiben_erhalten(): void
+    {
+        $this->disagreed($this->student, ['hearing_held_on' => $this->day(-8)]);
+        $this->signIn('school_head');
+        $base = '/verwaltung/kinder/'.$this->student->id;
+        $decision = ['referred_on' => $this->day(-10), 'decided_on' => $this->day(-5), 'division' => 'A', 'decision_reference' => 'SP-2027-001', 'notified_on' => $this->day(-4)];
+        $board = fn (array $data) => $this->put($base.'/schulpflege', $data + $decision + ['lock_version' => $this->board()->lock_version]);
+        $appeal = fn (array $data) => $this->put($base.'/rekurs', $data + ['lock_version' => $this->board()->lock_version]);
+
+        $board([])->assertSessionHasNoErrors();
+        $appeal(['appeal_filed_on' => $this->day(-7)])->assertSessionHasErrors('appeal_filed_on');
+        $appeal(['appeal_filed_on' => $this->day(-3), 'appeal_reference' => 'R-7'])->assertSessionHasNoErrors();
+        $board(['decided_on' => $this->day(-2), 'notified_on' => $this->day(-1)])->assertSessionHasErrors('decided_on');
+        $this->put($this->heldUrl(), ['lock_version' => $this->board()->lock_version, 'held_on' => $this->day(-6)])->assertSessionHasNoErrors();
+
+        $row = $this->board();
+        $this->assertSame([$this->day(-10), $this->day(-6), $this->day(-5), $this->day(-4), $this->day(-3)], array_map(
+            fn (string $column): ?string => $row->getAttribute($column)?->toDateString(),
+            ['referred_on', 'hearing_held_on', 'decided_on', 'notified_on', 'appeal_filed_on'],
+        ));
+        $this->assertSame(['A', 'SP-2027-001', 'R-7'], [$row->division, $row->decision_reference, $row->appeal_reference]);
+    }
+
+    public function test_nicht_eintretend_loescht_das_datum_der_anhoerung(): void
+    {
+        $this->disagreed($this->student, ['hearing_held_on' => $this->day(-3)]);
+        app(NotEnteringService::class)->mark($this->student);
         $this->assertNull($this->board()->hearing_held_on);
     }
 

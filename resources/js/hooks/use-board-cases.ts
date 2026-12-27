@@ -20,6 +20,8 @@ export function useBoardCases(cases: BoardCase[]) {
     const [chosen, setChosen] = useState<string | null>(null);
     // undefined: Schritt an der Reihe; null: Eingaben geschlossen
     const [step, setStep] = useState<StepKey | null | undefined>(undefined);
+    // in Bearbeitung oder eben gespeichert: bleibt sichtbar, auch wenn der Fall nicht mehr zum Filter passt
+    const [kept, setKept] = useState<string | null>(null);
     const dirty = useRef(false);
     const [waiting, setWaiting] = useState<(() => void) | null>(null);
 
@@ -29,11 +31,17 @@ export function useBoardCases(cases: BoardCase[]) {
             query,
         ),
     );
-    const shown = found.filter(FILTERS[filter].matches);
+    const shown = cases.filter(
+        (c) =>
+            c.id === kept || (found.includes(c) && FILTERS[filter].matches(c)),
+    );
     const current = shown.find((c) => c.id === chosen) ?? shown[0] ?? null;
+    const currentId = current?.id ?? null;
     const key = step === undefined ? current?.current_step : step;
     const currentStep: BoardStep | null =
         current?.steps.find((s) => s.key === key && s.open) ?? null;
+
+    const currentKey = currentStep?.key ?? null;
 
     /** Wechsel erst nach Rückfrage, wenn Eingaben noch nicht gespeichert sind */
     const guarded = (change: () => void) => {
@@ -59,12 +67,18 @@ export function useBoardCases(cases: BoardCase[]) {
         setFilter: (next: FilterKey) =>
             guarded(() => {
                 setFilter(next);
+                setKept(null);
                 setStep(undefined);
             }),
-        setSearch: (next: string) => guarded(() => setSearch(next)),
+        setSearch: (next: string) =>
+            guarded(() => {
+                setSearch(next);
+                setKept(null);
+            }),
         reset: () => {
             setFilter('all');
             setSearch('');
+            setKept(null);
         },
         selectCase: (id: string) =>
             guarded(() => {
@@ -86,12 +100,22 @@ export function useBoardCases(cases: BoardCase[]) {
         saved: (id: string) => {
             dirty.current = false;
             setChosen(id);
+            setKept(id);
             setStep(undefined);
             focusHeading();
         },
-        setDirty: useCallback((next: boolean) => {
-            dirty.current = next;
-        }, []),
+        setDirty: useCallback(
+            (next: boolean) => {
+                dirty.current = next;
+                // Eingaben bleiben bei Kind und Schritt, auch wenn jemand das Verfahren inzwischen weitergeführt hat
+                if (next && currentId !== null) {
+                    setChosen(currentId);
+                    setKept(currentId);
+                    setStep(currentKey);
+                }
+            },
+            [currentId, currentKey],
+        ),
         discard: {
             open: waiting !== null,
             cancel: () => setWaiting(null),

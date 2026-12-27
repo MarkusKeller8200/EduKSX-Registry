@@ -22,7 +22,8 @@ export type BoardStep = {
 
 /** Gespeicherte Angaben der Stufe 3 (`BoardCases::values`) */
 export type BoardValues = {
-    lock_version: number;
+    /** nur mit dem Recht zu erfassen */
+    lock_version?: number;
     referred_on: string | null;
     decided_on: string | null;
     division: string | null;

@@ -116,7 +116,8 @@ final class BoardCases
             'status_label' => $stage->label(),
             'steps' => $steps,
             'current_step' => $current,
-            'board' => self::values($board),
+            // Stand nur zum Erfassen: Er steigt auch mit einer festgehaltenen Anhörung (Auflage 1932)
+            'board' => $hearings ? self::values($board) : array_diff_key(self::values($board), ['lock_version' => 0]),
             'placement' => EffectivePlacement::of($student)?->label(),
         ] + ($hearings ? self::hearingProps($student, $board) : []);
     }

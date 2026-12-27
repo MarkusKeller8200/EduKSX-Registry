@@ -49,6 +49,9 @@ final class BoardDecisionService
             if ($data['decided_on'] === null && $decision->appeal_filed_on !== null) {
                 throw ValidationException::withMessages(['decided_on' => 'Es ist ein Rekurs erfasst. Bitte zuerst den Rekurs entfernen.']);
             }
+            if ($data['decided_on'] !== null && $decision->appeal_filed_on !== null && $data['decided_on'] > $decision->appeal_filed_on->toDateString()) {
+                throw ValidationException::withMessages(['decided_on' => 'Der Entscheid liegt vor dem Rekurseingang.']);
+            }
             $held = $decision->hearing_held_on?->toDateString();
             if ($held !== null && $data['referred_on'] > $held) {
                 throw ValidationException::withMessages(['referred_on' => 'Die Überweisung liegt vor der Anhörung.']);
@@ -125,6 +128,9 @@ final class BoardDecisionService
             $filed = $data['appeal_filed_on'] !== null;
             if ($filed && $decision->decided_on === null) {
                 throw ValidationException::withMessages(['appeal_filed_on' => 'Ein Rekurs lässt sich erst nach dem Entscheid der Schulpflege erfassen.']);
+            }
+            if ($filed && $data['appeal_filed_on'] < $decision->decided_on->toDateString()) {
+                throw ValidationException::withMessages(['appeal_filed_on' => 'Der Rekurseingang liegt nach dem Entscheid der Schulpflege.']);
             }
             $outcome = $data['appeal_outcome'] !== null ? AppealOutcome::from((string) $data['appeal_outcome']) : null;
             $levels = ($data['appeal_levels'] ?? []) !== [] ? $data['appeal_levels'] : null;

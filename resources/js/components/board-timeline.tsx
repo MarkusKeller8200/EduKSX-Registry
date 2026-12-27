@@ -22,8 +22,8 @@ import { TextLink } from '@/components/text-link';
 import { STEP_HEADING, type BoardCasesState } from '@/hooks/use-board-cases';
 import {
     FILTERS,
-    FILTER_KEYS,
     STEP_TITLES,
+    filterKeys,
     isAppeal,
     stepDetail,
     type FilterKey,
@@ -42,7 +42,13 @@ const FILTER_ICONS: Record<FilterKey, LucideIcon> = {
 };
 
 /** Filter mit Anzahl und Suche nach dem Kind. */
-export function BoardFilters({ state }: { state: BoardCasesState }) {
+export function BoardFilters({
+    state,
+    canWrite,
+}: {
+    state: BoardCasesState;
+    canWrite: boolean;
+}) {
     return (
         <div
             className={cn(
@@ -55,7 +61,7 @@ export function BoardFilters({ state }: { state: BoardCasesState }) {
                 aria-label="Fälle filtern"
                 className="flex flex-wrap gap-2"
             >
-                {FILTER_KEYS.map((key) => {
+                {filterKeys(canWrite).map((key) => {
                     const Icon = FILTER_ICONS[key];
                     const active = state.filter === key;
 

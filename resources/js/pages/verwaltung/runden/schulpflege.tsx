@@ -116,7 +116,7 @@ export default function BoardCases({
                 <NoCases />
             ) : (
                 <>
-                    <BoardFilters state={state} />
+                    <BoardFilters state={state} canWrite={canWrite} />
                     <div className="grid items-start gap-4 lg:grid-cols-2">
                         <BoardCaseList state={state} canWrite={canWrite} />
                         {canWrite && current ? (

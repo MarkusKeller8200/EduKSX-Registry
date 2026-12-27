@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { Alert, Button, Checkbox, Field, FieldRow, Input } from '@eduksx/ui';
 import { CircleCheck, Info, Send } from '@eduksx/ui/lucide';
 import { useEffect, useId, useState } from 'react';
@@ -33,24 +33,54 @@ type StepFormProps = {
 /**
  * Eingaben eines Schritts im Verfahren vor der Schulpflege (#706), für den Bereich neben dem Verlauf und die Detailansicht
  * in «Klassisch». Jeder Schritt zeigt nur seine Felder; die übrigen Angaben gehen unverändert mit. Neu aufgebaut, sobald sich
- * der gespeicherte Stand ändert.
+ * der gespeicherte Stand ändert, ausser der Server hat abgelehnt: Dann bleiben Eingaben und Meldung stehen.
  */
 export function BoardStepForm(props: StepFormProps) {
     const { row, step } = props;
-    const version = `${row.id}-${step.key}-${row.board.lock_version}`;
+    const board = useAccepted(`${row.id}-${row.board.lock_version}`);
+    const hearing = useAccepted(`${row.id}-${row.hearing?.lock_version ?? 0}`);
 
     return step.key === 'hearing' ? (
-        <div className="flex flex-col gap-6">
-            {row.hearing_open ? (
-                <HearingPlan
-                    key={`${row.id}-${row.hearing?.lock_version ?? 0}`}
-                    {...props}
-                />
-            ) : null}
-            <HearingHeld key={version} {...props} />
-        </div>
+        <HearingStep
+            key={row.id}
+            {...props}
+            boardKey={board}
+            hearingKey={hearing}
+        />
     ) : (
-        <DecisionStep key={version} {...props} />
+        <DecisionStep key={`${row.id}-${step.key}-${board}`} {...props} />
+    );
+}
+
+/** Der letzte Stand, den der Server ohne Fehler geliefert hat */
+function useAccepted(current: string) {
+    const { errors } = usePage().props;
+    const [accepted, setAccepted] = useState(current);
+    if (accepted !== current && Object.keys(errors ?? {}).length === 0) {
+        setAccepted(current);
+    }
+
+    return accepted;
+}
+
+/** Anhörung: Termin planen und Durchführung festhalten, mit einer Rückfrage für beide bei ungespeicherten Eingaben */
+function HearingStep({
+    boardKey,
+    hearingKey,
+    onDirty,
+    ...props
+}: StepFormProps & { boardKey: string; hearingKey: string }) {
+    const [plan, setPlan] = useState(false);
+    const [held, setHeld] = useState(false);
+    useDirty(plan || held, onDirty);
+
+    return (
+        <div className="flex flex-col gap-6">
+            {props.row.hearing_open ? (
+                <HearingPlan key={hearingKey} {...props} onDirty={setPlan} />
+            ) : null}
+            <HearingHeld key={boardKey} {...props} onDirty={setHeld} />
+        </div>
     );
 }
 
@@ -78,12 +108,19 @@ const FIELDS: Record<Exclude<StepKey, 'hearing'>, string[]> = {
 
 /** Datum des Entscheids gelöscht: Der Entscheid wird als Ganzes zurückgenommen, sonst verlangt der Server das Datum. */
 const CLEARED: Partial<
-    Record<StepKey, { date: 'decided_on' | 'appeal_decided_on'; rest: object }>
+    Record<
+        StepKey,
+        {
+            date: 'decided_on' | 'appeal_filed_on' | 'appeal_decided_on';
+            rest: object;
+        }
+    >
 > = {
     decision: {
         date: 'decided_on',
         rest: { division: '', levels: {}, decision_reference: '' },
     },
+    appeal: { date: 'appeal_filed_on', rest: { appeal_reference: '' } },
     appeal_decision: {
         date: 'appeal_decided_on',
         rest: { appeal_outcome: '', appeal_division: '', appeal_levels: {} },
@@ -190,10 +227,12 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
                 errors={errors}
                 fields={[
                     ...FIELDS[key],
-                    ...model.subjects.flatMap(({ value }) => [
-                        `levels.${value}`,
-                        `appeal_levels.${value}`,
-                    ]),
+                    // Stufen stehen nur bei ihrem Entscheid, sonst gehört die Meldung über das Formular
+                    ...FIELDS[key]
+                        .filter((name) => name.endsWith('levels'))
+                        .flatMap((name) =>
+                            model.subjects.map((s) => `${name}.${s.value}`),
+                        ),
                 ]}
             />
             {key === 'referral' ? date('referred_on', 'Überwiesen am') : null}
@@ -526,7 +565,7 @@ function HearingHeld({ row, onSaved, onDirty, onDelete }: StepFormProps) {
     const errors = form.errors as Record<string, string | undefined>;
     const changed = hasChanges(form.data, stored);
     const planning = row.hearing_open === true;
-    useDirty(changed && !planning, onDirty);
+    useDirty(changed, onDirty);
 
     return (
         <form

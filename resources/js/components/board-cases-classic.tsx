@@ -9,7 +9,7 @@ import { EmptyResult } from '@/components/empty-result';
 import { PageSection, SectionNote } from '@/components/page-layout';
 import { TextLink } from '@/components/text-link';
 import type { BoardCasesState } from '@/hooks/use-board-cases';
-import { FILTERS, FILTER_KEYS, type FilterKey } from '@/lib/board-case';
+import { FILTERS, filterKeys, type FilterKey } from '@/lib/board-case';
 import type { BoardCase } from '@/types/board-case';
 import { formatDate } from '@/types/shared';
 
@@ -47,7 +47,7 @@ export function BoardCasesClassic({
     return (
         <PageSection
             number={1}
-            title="Schulpflege und Rekurs"
+            title="Schulpflege und Rekurse"
             panel={false}
             description={
                 <>
@@ -74,7 +74,7 @@ export function BoardCasesClassic({
                         state.setFilter(e.target.value as FilterKey)
                     }
                 >
-                    {FILTER_KEYS.map((key) => (
+                    {filterKeys(canWrite).map((key) => (
                         <option key={key} value={key}>
                             {FILTERS[key].label} ({state.counts[key]})
                         </option>

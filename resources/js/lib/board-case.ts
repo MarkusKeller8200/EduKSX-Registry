@@ -33,6 +33,10 @@ export type FilterKey = keyof typeof FILTERS;
 
 export const FILTER_KEYS = Object.keys(FILTERS) as FilterKey[];
 
+/** Filter der Seite; «Anhörung offen» nur mit dem Recht, Anhörungen zu sehen */
+export const filterKeys = (canWrite: boolean) =>
+    FILTER_KEYS.filter((key) => canWrite || key !== 'hearing');
+
 const joined = (...parts: (string | null | false)[]) =>
     parts.filter(Boolean).join(' · ') || null;
 

@@ -2514,6 +2514,63 @@
                 }
             }
         },
+        "/v1/transition-rounds/{round_id}/placement-wishes": {
+            "get": {
+                "operationId": "listPlacementWishes",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Zuteilungswünsche einer Einschulung",
+                "description": "Wünsche der Eltern je eintretendes Kind (#704) mit Hinweisen auf gegenseitige, widersprüchliche und doppelte Wünsche. Mit `placement_decisions.read_sensitive` zusätzlich «Nicht mit Kind», Grund des Ergebnisses und bisheriger Freitext; ohne das Recht fehlen diese Wünsche und jeder Hinweis darauf (Auflage 642). Schulhaus und Klasse der genannten Kinder nur, wenn zusätzlich `class_assignments.write` vorliegt und die Klasseneinteilung eingeschaltet ist, sonst `assignment` null.",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "placement_wishes.write",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "«Nicht mit Kind», Grund des Ergebnisses, bisheriger Freitext und Einteilung"
+                    },
+                    {
+                        "ability": "class_assignments.write",
+                        "when": "Einteilung (zusammen mit placement_decisions.read_sensitive)"
+                    }
+                ],
+                "x-registry-read-log": "class_assignments (list), nur wenn eine Einteilung geliefert wird",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/einschulungen/{round}/zuteilungswuensche"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/RoundId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Wünsche",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlacementWishList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/v1/transition-students/{student_id}/placement-wishes": {
             "post": {
                 "operationId": "createPlacementWish",
@@ -5849,6 +5906,144 @@
                     }
                 }
             },
+            "PlacementWishList": {
+                "type": "object",
+                "properties": {
+                    "wishes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "student_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "student": {
+                                    "type": "string"
+                                },
+                                "class": {
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "school_house",
+                                        "with_student",
+                                        "not_with_student",
+                                        "with_teacher",
+                                        "class",
+                                        "companion"
+                                    ]
+                                },
+                                "secondary_school_house_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
+                                },
+                                "target_student_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
+                                },
+                                "teacher_name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 100
+                                },
+                                "teacher_classes": {
+                                    "type": "array",
+                                    "description": "Klassen der gewünschten Lehrperson; leer, wenn der Name zu keiner oder zu mehreren passt.",
+                                    "items": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "relations": {
+                                    "type": "array",
+                                    "description": "Hinweise aus den anderen Wünschen der Einschulung, die die Person sehen darf.",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "mutual",
+                                                    "conflict",
+                                                    "duplicate"
+                                                ]
+                                            },
+                                            "text": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                },
+                                "received_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "outcome": {
+                                    "type": "string",
+                                    "enum": [
+                                        "open",
+                                        "considered",
+                                        "not_considered"
+                                    ]
+                                },
+                                "outcome_reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Nur mit placement_decisions.read_sensitive, sonst null."
+                                },
+                                "lock_version": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "assignment": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Kind-ID → Einteilung; nur mit den Rechten der Klasseneinteilung, sonst null.",
+                        "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                                "house_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "class_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
+                                },
+                                "label": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "AppealsWishesOverview": {
                 "type": "object",
                 "properties": {
@@ -6285,6 +6480,15 @@
                         "description": "Abteilung der Klasse (optional, F6) aus dem Sek-Modell der Einschulung; leer = gemischt.",
                         "example": null
                     },
+                    "teacher_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100,
+                        "description": "Vorgesehene Klassenlehrperson (optional, #705), verschlüsselt; für den Abgleich mit dem Wunsch «Bei Lehrperson».",
+                        "example": "Erika Muster"
+                    },
                     "lock_version": {
                         "type": "integer",
                         "minimum": 0,
@@ -6521,6 +6725,10 @@
                             }
                         }
                     },
+                    "waiting_proceedings": {
+                        "type": "integer",
+                        "description": "Offene Verfahren von Kindern ohne massgebende Zuteilung, nur als Zahl."
+                    },
                     "students": {
                         "type": "array",
                         "items": {
@@ -6581,17 +6789,92 @@
                                     "type": "boolean",
                                     "description": "Nach dem Abschlussvermerk umgeteilt (F8)."
                                 },
+                                "proceeding": {
+                                    "type": "object",
+                                    "description": "Schulpflege und Rekurs, getrennt von den Wünschen (#705).",
+                                    "properties": {
+                                        "open": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Offenes Verfahren als Text, sonst null."
+                                        },
+                                        "decision": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Massgebender Entscheid der Schulpflege oder des Rekurses, sonst null."
+                                        }
+                                    }
+                                },
                                 "wishes": {
                                     "type": [
                                         "array",
                                         "null"
                                     ],
-                                    "description": "Nur mit placement_wishes.write: Art und Ergebnis, nie der Wunschtext (Auflage 523).",
+                                    "description": "Nur mit placement_wishes.write: Art, Auswahl und Ergebnis, nie der bisherige Freitext (Auflage 523).",
                                     "items": {
                                         "type": "object",
                                         "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "kind": {
+                                                "type": "string"
+                                            },
                                             "kind_label": {
                                                 "type": "string"
+                                            },
+                                            "detail": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "secondary_school_house_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "uuid"
+                                            },
+                                            "target_student_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "uuid"
+                                            },
+                                            "teacher_classes": {
+                                                "type": "array",
+                                                "description": "Klassen der gewünschten Lehrperson; leer, wenn der Name zu keiner oder zu mehreren passt.",
+                                                "items": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                }
+                                            },
+                                            "relations": {
+                                                "type": "array",
+                                                "description": "Hinweise aus den anderen Wünschen der Einschulung, die die Person sehen darf.",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "type": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "mutual",
+                                                                "conflict",
+                                                                "duplicate"
+                                                            ]
+                                                        },
+                                                        "text": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
                                             },
                                             "outcome": {
                                                 "type": "string"
@@ -6641,6 +6924,12 @@
                                                 "type": "string"
                                             },
                                             "division": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "teacher_name": {
                                                 "type": [
                                                     "string",
                                                     "null"

@@ -494,7 +494,7 @@ final class ParentReportsTest extends TestCase
         $this->flushSession();
         $this->signIn('secretariat');
         config(['registry.parents.enabled' => false]);
-        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts'));
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts.elternmeldungen'));
         config(['registry.parents.enabled' => true]);
         $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->where('navCounts.elternmeldungen', 2));
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertInertia(fn (AssertableInertia $p) => $p

@@ -6,15 +6,20 @@ use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\SecondaryClass;
+use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\Features;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WishRelations;
 use App\Transition\ReadLog;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
@@ -79,6 +84,86 @@ class PlacementWishController extends Controller
             'outcomes' => WishOutcome::options(),
             'content_hint' => self::CONTENT_HINT,
         ]);
+    }
+
+    /**
+     * Seite «Zuteilungswünsche» (#704): Wünsche der eintretenden Kinder mit Hinweisen auf gegenseitige und widersprüchliche
+     * Wünsche; der Stand nach der Klasseneinteilung nur mit deren Rechten (assignment, sonst null).
+     */
+    public function wishes(Request $request, TransitionRound $round): Response
+    {
+        $user = $this->user($request);
+        $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
+        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+            ->with(['transitionClass', 'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'student', 'target.transitionClass'])])
+            ->orderBy('family_name')->orderBy('given_name')->get();
+        $relations = WishRelations::of($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes));
+        $teachers = ClassTeachers::of($round);
+
+        $wishes = [];
+        foreach ($students as $student) {
+            foreach ($student->placementWishes as $wish) {
+                $wishes[] = [
+                    'student_id' => $student->id,
+                    'student' => $student->given_name.' '.$student->family_name,
+                    'class' => $student->className(),
+                    // das gewünschte Kind wie im Kopf der Karte, sonst die Anzeige aus wishProps
+                    ...($wish->target !== null ? ['detail' => $wish->target->given_name.' '.$wish->target->family_name.' · '.$wish->target->className()] : []),
+                    'relations' => $relations[$wish->id] ?? [],
+                    'teacher_classes' => $wish->kind === WishKind::WithTeacher->value ? $teachers->classesFor($wish->teacher_name) : [],
+                ] + self::wishProps($wish, $sensitive);
+            }
+        }
+
+        return Inertia::render('verwaltung/runden/zuteilungswuensche', [
+            'round' => ['id' => $round->id, 'name' => $round->name],
+            'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
+                ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
+            'wishes' => $wishes,
+            'students' => PlacementWishes::studentOptions($students),
+            'kinds' => WishKind::options($sensitive),
+            'houses' => PlacementWishes::houseOptions(),
+            'teachers' => $teachers->names(),
+            'outcomes' => WishOutcome::options(),
+            'content_hint' => self::CONTENT_HINT,
+            'assignment' => $sensitive && $wishes !== [] && Features::classAssignment() && AccountRights::granted($user, 'class_assignments.write')
+                ? $this->assignment($round, $wishes) : null,
+        ]);
+    }
+
+    /**
+     * Schulhaus und Klasse der Kinder, die einen Wunsch haben oder darin genannt sind, mit Leseprotokoll (Auflage 529).
+     *
+     * @param  list<array<string, mixed>>  $wishes
+     * @return array<string, array{house_id: string, class_id: string|null, label: string}> Kind-ID → Einteilung
+     */
+    private function assignment(TransitionRound $round, array $wishes): array
+    {
+        $ids = array_values(array_unique(array_filter([...array_column($wishes, 'student_id'), ...array_column($wishes, 'target_student_id')])));
+        $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->pluck('name', 'id');
+        $houses = array_column(PlacementWishes::houseOptions(archived: true), 'label', 'value');
+        $placed = [];
+        foreach (SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereIn('transition_student_id', $ids)->get() as $row) {
+            $class = $row->secondary_class_id !== null ? ', Klasse '.$classes->get($row->secondary_class_id, '–') : '';
+            $placed[$row->transition_student_id] = [
+                'house_id' => $row->secondary_school_house_id,
+                'class_id' => $row->secondary_class_id,
+                'label' => ($houses[$row->secondary_school_house_id] ?? '–').$class,
+            ];
+        }
+        if ($placed !== []) {
+            ReadLog::classAssignments('list', array_keys($placed), $round->id);
+        }
+
+        return $placed;
+    }
+
+    /** Offene Wünsche der laufenden Einschulung für das Menü; ohne read_sensitive ohne «nicht mit Kind» (Auflage 643). */
+    public static function openCount(TransitionRound $round, User $user): int
+    {
+        return PlacementWish::query()->visibleTo(AccountRights::has($user, 'placement_decisions.read_sensitive'))
+            ->where('placement_wishes.transition_round_id', $round->id)->where('outcome', WishOutcome::Open->value)
+            ->whereHas('student', fn ($q) => $q->entering())->count();
     }
 
     public function store(Request $request, TransitionStudent $student): RedirectResponse

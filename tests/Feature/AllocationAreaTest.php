@@ -69,7 +69,7 @@ final class AllocationAreaTest extends TestCase
         $this->get('/verwaltung/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page->where('round.id', $draft->id));
         $this->get('/verwaltung/zuteilung/klassen')->assertRedirect('/verwaltung/einschulungen/'.$draft->id.'/klassen');
         $this->get('/verwaltung/zuteilung/ze1')->assertRedirect('/verwaltung/einschulungen/'.$draft->id.'/pruefstand');
-        $this->get('/verwaltung/zuteilung/wuensche')->assertRedirect('/verwaltung/einschulungen/'.$draft->id.'/rekurse-wuensche#wishes-heading');
+        $this->get('/verwaltung/zuteilung/wuensche')->assertRedirect('/verwaltung/einschulungen/'.$draft->id.'/zuteilungswuensche');
         $this->get('/verwaltung/zuteilung/schulpflege')->assertRedirect('/verwaltung/einschulungen/'.$draft->id.'/rekurse-wuensche#board-heading');
         $this->get('/verwaltung/zuteilung/unbekannt')->assertNotFound();
     }

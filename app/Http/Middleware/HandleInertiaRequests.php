@@ -11,8 +11,10 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
+use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Models\AccessLink;
 use App\Models\TransitionClass;
+use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\AppVersion;
@@ -84,9 +86,13 @@ class HandleInertiaRequests extends Middleware
             'appearance' => fn (): array => Appearance::current(),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
-            // Anzahl offener Rückmeldungen der Eltern im Menü (#658): nur mit dem Recht der Seite, sonst fehlt die Angabe
-            ...($user instanceof User && ParentAccessService::enabled() && AccountRights::has($user, 'parent_reports.write')
-                ? ['navCounts' => fn (): array => ['elternmeldungen' => self::openParentReports($request)]] : []),
+            // Offene Einträge im Menü (#658, #704): je Seite nur mit deren Recht, sonst fehlt die Angabe
+            ...($user instanceof User && ($counts = self::navCounts($user)) !== []
+                ? ['navCounts' => function () use ($request, $user, $counts): array {
+                    $round = $request->hasSession() ? AllocationController::menuRound($request) : null;
+
+                    return $round !== null ? array_map(fn (Closure $count): int => $count($round, $user), $counts) : [];
+                }] : []),
             // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen. Nur angemeldet
             // und unter `/uebertritt` (Zugang der Klassenlehrperson samt Anmeldeseite); im Elternzugang fehlt die Angabe
             // ganz. Keine Personendaten.
@@ -169,11 +175,15 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    private static function openParentReports(Request $request): int
+    /** @return array<string, Closure(TransitionRound, User): int> Menüpunkt → Anzahl offener Einträge, soweit erlaubt */
+    private static function navCounts(User $user): array
     {
-        $round = $request->hasSession() ? AllocationController::menuRound($request) : null;
-
-        return $round !== null ? ParentReports::openCount($round) : 0;
+        return array_filter([
+            'elternmeldungen' => ParentAccessService::enabled() && AccountRights::has($user, 'parent_reports.write')
+                ? fn (TransitionRound $round): int => ParentReports::openCount($round) : null,
+            'zuteilung-wuensche' => AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_wishes.write')
+                ? fn (TransitionRound $round, User $user): int => PlacementWishController::openCount($round, $user) : null,
+        ]);
     }
 
     /** @return array<string, bool> */

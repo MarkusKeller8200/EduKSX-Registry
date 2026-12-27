@@ -418,7 +418,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'secondary_classes' => [
-                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert',
+                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert; freiwillig die vorgesehene Klassenlehrperson, um den Wunsch «Bei Lehrperson» zu prüfen (#705)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der Einschulung (Übertrittsdaten); die Schullaufbahn behält eine Abschrift des Namens',
                 'proposal' => true,

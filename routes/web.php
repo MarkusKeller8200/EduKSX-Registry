@@ -777,6 +777,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         */
         Route::middleware('can:placement_wishes.write')->group(function (): void {
             Route::get('/einschulungen/{round}/rekurse-wuensche', [PlacementWishController::class, 'index'])->whereUuid('round')->name('runden.appeals_wishes');
+            Route::get('/einschulungen/{round}/zuteilungswuensche', [PlacementWishController::class, 'wishes'])->whereUuid('round')->name('runden.wishes');
             Route::post('/kinder/{student}/wuensche', [PlacementWishController::class, 'store'])->whereUuid('student')->name('kinder.wishes.store');
             Route::put('/wuensche/{wish}', [PlacementWishController::class, 'update'])->whereUuid('wish')->name('wuensche.update');
             Route::put('/wuensche/{wish}/ergebnis', [PlacementWishController::class, 'outcome'])->whereUuid('wish')->middleware('can:placement_decisions.read_sensitive')->name('wuensche.outcome');

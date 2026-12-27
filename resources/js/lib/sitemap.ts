@@ -191,7 +191,6 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'menu',
         },
     ],
-    // «Schulpflege und Rekurs» und «Zuteilungswünsche» zeigen dieselbe Seite, je mit Sprungmarke
     'zuteilung-schulpflege': [
         {
             path: `${ROUND}/rekurse-wuensche`,
@@ -201,7 +200,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     'zuteilung-wuensche': [
         {
-            path: `${ROUND}/rekurse-wuensche`,
+            path: `${ROUND}/zuteilungswuensche`,
             label: 'Zuteilungswünsche',
             reach: 'menu',
         },

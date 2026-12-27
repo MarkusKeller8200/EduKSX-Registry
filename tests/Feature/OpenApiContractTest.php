@@ -72,7 +72,8 @@ final class OpenApiContractTest extends TestCase
         // Assistent P1 (#110: 1, #112: 4, #113: 2)
         // P3 (#114: 4, #115: 5)
         // Klasseneinteilung (#31: 15)
-        $this->assertCount(62, self::plannedOperations());
+        // Zuteilungswünsche (#704: 1)
+        $this->assertCount(63, self::plannedOperations());
     }
 
     public function test_vertrag_ist_als_entwurf_gekennzeichnet_solange_nichts_freigeschaltet_ist(): void

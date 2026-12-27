@@ -10,8 +10,9 @@ import {
     Field,
     Input,
     NativeSelect,
+    cn,
 } from '@eduksx/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
     type Option,
@@ -23,6 +24,14 @@ import {
     SigneeList,
 } from '@/components/signature-status';
 import { PageBand, PageSection } from '@/components/page-layout';
+import {
+    REVIEW_SCOPE,
+    REVIEW_STATUS,
+    isPending,
+} from '@/components/review-badge';
+import { ReviewBar } from '@/components/review-bar';
+import { FOCUS_RING } from '@/lib/focus';
+import type { ReviewQueue, ReviewStatus } from '@/types/form-review';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -222,10 +231,15 @@ type Props = {
     reopen_reasons: { value: string; label: string }[];
     /** Prüfstand der Sek-Verwaltung (#113) */
     review: {
-        state: 'none' | 'unreviewed' | 'reviewed' | 'query';
+        state: 'none' | ReviewStatus;
         state_label: string;
         reviewed_at: string | null;
+        /** angezeigter Stand; «geprüft» gilt nur dafür */
+        version: string;
+        decisions_visible: boolean;
     };
+    /** Prüfmodus aus der Prüfliste (#691), sonst null */
+    review_queue: ReviewQueue | null;
     round_closed: boolean;
     due_on: string;
     deadline_passed: boolean;
@@ -547,7 +561,12 @@ function scanLabel(scan: { label: string; pages: number }): string {
     return `${scan.label} (Scan, ${scan.pages === 1 ? '1 Seite' : `${scan.pages} Seiten`})`;
 }
 
+/** Je Kind neu aufgebaut: Im Prüfmodus (#691) gingen sonst offene Eingaben auf das nächste Kind über. */
 export default function AdminStudentShow(props: Props) {
+    return <StudentPage key={props.student.id} {...props} />;
+}
+
+function StudentPage(props: Props) {
     const { auth, errors, features } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
@@ -594,19 +613,44 @@ export default function AdminStudentShow(props: Props) {
         !props.round_closed &&
         !notEntering;
     const [querying, setQuerying] = useState(false);
-    const query = useForm({ result: 'query', reason: '' });
+    // Prüfmodus (#691): Danach folgt das nächste Formular der Auswahl
+    const queue = props.review_queue;
+    const query = useForm({
+        result: 'query',
+        reason: '',
+        version: props.review.version,
+        selection: queue?.selection ?? null,
+    });
     // Ladezustand gegen Doppelklick
     const [reviewing, setReviewing] = useState(false);
     const setReview = (result: 'reviewed' | 'unreviewed') =>
         router.post(
             `/verwaltung/kinder/${student.id}/pruefung`,
-            { result },
             {
-                preserveScroll: true,
+                result,
+                version: props.review.version,
+                selection: queue?.selection ?? null,
+            },
+            {
+                // im Prüfmodus beginnt das nächste Kind oben
+                preserveScroll: queue === null || result === 'unreviewed',
                 onStart: () => setReviewing(true),
                 onFinish: () => setReviewing(false),
             },
         );
+    // Ein Doppelklick bestätigte sonst auch das nächste, noch ungelesene Formular
+    const [ready, setReady] = useState(false);
+    const nameRef = useRef<HTMLSpanElement>(null);
+    const inQueue = queue !== null;
+    useEffect(() => {
+        if (inQueue) {
+            // Der Name des nächsten Kindes wird vorgelesen
+            nameRef.current?.focus({ preventScroll: true });
+        }
+        const timer = window.setTimeout(() => setReady(true), 700);
+
+        return () => window.clearTimeout(timer);
+    }, [inQueue]);
     // Schulpflege und Rekurs (#66): eigenes Recht, frischer zweiter Faktor (Server); auch nach Abschluss der Einschulung
     const canBoard =
         auth?.can['placement_decisions.board_write'] === true &&
@@ -721,11 +765,26 @@ export default function AdminStudentShow(props: Props) {
         <AdminLayout>
             <Head title="Kind – Übertritt" />
             <PageBand
-                title={`${student.family_name}, ${student.given_name}`}
-                back={{
-                    href: `/verwaltung/klassen/${props.class_id}`,
-                    label: `Klasse ${student.class}`,
-                }}
+                title={
+                    <span
+                        ref={nameRef}
+                        tabIndex={-1}
+                        className={cn('rounded-sm', FOCUS_RING)}
+                    >
+                        {student.family_name}, {student.given_name}
+                    </span>
+                }
+                back={
+                    queue !== null
+                        ? {
+                              href: queue.list_url,
+                              label: 'Zuteilungsentscheid 1',
+                          }
+                        : {
+                              href: `/verwaltung/klassen/${props.class_id}`,
+                              label: `Klasse ${student.class}`,
+                          }
+                }
                 badges={
                     <>
                         <Badge variant="outline">{props.status_label}</Badge>
@@ -1350,18 +1409,31 @@ export default function AdminStudentShow(props: Props) {
                         props.review.reviewed_at
                             ? ` am ${formatDate(props.review.reviewed_at)}`
                             : ''}
-                        {props.review.state === 'query'
-                            ? ': Das Formular ist für die Klassenlehrperson wieder offen.'
+                        {props.review.state === 'query' ||
+                        props.review.state === 'answered' ||
+                        props.review.state === 'changed'
+                            ? `: ${REVIEW_STATUS[props.review.state].meaning}`
                             : ''}
                     </p>
-                    {errors.review ? (
+                    {canReview &&
+                    queue === null &&
+                    isPending(props.review.state) &&
+                    !props.review.decisions_visible ? (
+                        <p className="text-sm text-muted-foreground">
+                            {REVIEW_SCOPE}
+                        </p>
+                    ) : null}
+                    {errors.review && queue === null ? (
                         <Alert variant="destructive" announce>
                             {errors.review}
                         </Alert>
                     ) : null}
-                    {canReview && props.review.state !== 'query' ? (
+                    {canReview &&
+                    props.review.state !== 'query' &&
+                    // im Prüfmodus stehen die Knöpfe in der Leiste, ausser zum Zurücksetzen
+                    (queue === null || props.review.state === 'reviewed') ? (
                         <div className="flex flex-wrap gap-2">
-                            {props.review.state === 'unreviewed' ? (
+                            {props.review.state !== 'reviewed' ? (
                                 <Button
                                     loading={reviewing}
                                     onClick={() => setReview('reviewed')}
@@ -1440,6 +1512,19 @@ export default function AdminStudentShow(props: Props) {
                         </Link>
                     </div>
                 </PageSection>
+            ) : null}
+            {queue !== null && props.review.state !== 'none' ? (
+                <ReviewBar
+                    queue={queue}
+                    state={props.review.state}
+                    editable={canReview}
+                    decisionsVisible={props.review.decisions_visible}
+                    error={errors.review}
+                    busy={reviewing}
+                    ready={ready}
+                    onReviewed={() => setReview('reviewed')}
+                    onQuery={() => setQuerying(true)}
+                />
             ) : null}
             <AlertDialog
                 open={markingNotEntering}
@@ -1935,7 +2020,11 @@ export default function AdminStudentShow(props: Props) {
                         </Button>
                         <Button
                             loading={query.processing}
-                            onClick={() =>
+                            onClick={() => {
+                                query.transform((data) => ({
+                                    ...data,
+                                    version: props.review.version,
+                                }));
                                 query.post(
                                     `/verwaltung/kinder/${student.id}/pruefung`,
                                     {
@@ -1945,8 +2034,8 @@ export default function AdminStudentShow(props: Props) {
                                             query.reset();
                                         },
                                     },
-                                )
-                            }
+                                );
+                            }}
                         >
                             Rückfrage stellen
                         </Button>

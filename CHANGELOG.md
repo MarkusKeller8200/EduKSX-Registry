@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Gespräche planen neu gestaltet (#684):** Die Klasse steht als Liste mit Fortschritt und Filter (alle, offen, geplant), daneben der
+  Bearbeitungsbereich für ein Kind, auf dem Handy als eigenes Fenster. Die Klassenlehrperson wählt ein freies Terminfenster direkt beim
+  Termin; es ist damit für andere vergeben. Überschneidungen mit Gesprächen, Fenstern und Ferien zeigt die Seite vor dem Speichern, ohne
+  zu sperren. Ort und Dauer gelten auf Wunsch für die weiteren Gespräche, und nach dem Speichern folgt das nächste offene Kind. Je Kind
+  steht, ob die Bestätigung offen, gesendet oder überholt ist und wie viele Briefe es braucht. Die Woche zeigt Gespräche, freie Fenster und
+  Lücken. Haben die Eltern inzwischen gebucht, überschreibt die Seite das nicht. **Vor dem Update:** eine Migration.
 - **Terminplan abonnieren für Klassenlehrpersonen (#677):** «Abonnieren» im Terminplan erstellt eine persönliche Adresse für Outlook oder Apple
   Kalender. Gespräche stehen dort nur als «Übertrittsgespräch» mit der Uhrzeit, ohne Namen, Ort und Klasse; Änderungen erscheinen von
   selbst. Das Abo endet mit dem Zugang zur Klasse. In der Demo nicht verfügbar. **Vor dem Update:** eine Migration.
@@ -41,6 +47,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu
   kommen Filter, Fortschritt, die Verteilung der Klasse zum Einklappen und eine Überschrift, die beim Scrollen stehen bleibt. Massgebend bleibt
   der Zuteilungsentscheid nach dem Gespräch. Rechte bleiben gleich, keine Migration.
+- **Zuteilungsentscheid 1 als Prüfliste (#691):** «Zuteilung › Zuteilungsentscheid 1» ist die Arbeitsliste für die eingereichten
+  Übertrittsformulare: Kennzahlen als Filter, Suche nach Vor- und Nachname, Filter nach Schulgemeinde, Schulhaus, Klasse und Prüfstatus,
+  Sortierung nach Eingang, Bearbeitungsstand oder Name. Neu gibt es fünf Prüfstatus: «Ungeprüft», «Mit Rückfrage», «Antwort erhalten»,
+  «Erneut prüfen» und «Geprüft». Ändern sich nach der Prüfung das Formular oder die Personalien, ist es erneut zu prüfen. «Geprüft und
+  nächstes Formular» führt in der gewählten Reihenfolge von Kind zu Kind. Bestätigt wird nur, was auf dem Bildschirm stand: Hat sich
+  inzwischen etwas geändert, erscheint eine Meldung. «Klassisch» behält Kopfband und Tabelle mit denselben Funktionen. Rechte bleiben
+  gleich. **Vor dem Update:** eine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
@@ -61,6 +74,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
   Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
   Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
+- **Elterninfo in drei Registern (#682):** «Elternzugänge» zeigt, welche Eltern der Klasse schon erreichbar sind: bestätigt, angefragt oder noch nicht
+  bestätigt, je Kind gruppiert und nach Stand filterbar. Je Person steht der nächste Schritt als Knopf, alles Weitere im Menü. Neu lässt sich die
+  Bestätigung der E-Mail-Adresse bei der ganzen Klasse auf einmal anfordern. «Einladungstext» zeigt neben der Eingabe die E-Mail, wie sie die Schule
+  versendet. «Einladungen» nennt vor dem Versand die Anzahl E-Mails und Briefe; die Zahl der Briefe entspricht dem PDF. Der Stil «Klassisch» behält
+  seinen Aufbau, mit denselben Funktionen. Rechte bleiben gleich, keine Migration.
 - **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
   Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
   die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder

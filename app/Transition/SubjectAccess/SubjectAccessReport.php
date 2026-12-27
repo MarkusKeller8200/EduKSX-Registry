@@ -594,6 +594,7 @@ final class SubjectAccessReport
                 'Grund des Wiederöffnens' => $f->reopen_reason_category !== null ? ReopenReason::tryFrom($f->reopen_reason_category)?->label() : null,
                 'Begründung des Wiederöffnens' => $this->free($f->reopen_reason),
                 'Geprüft durch die Verwaltung am' => self::date($f->reviewed_at),
+                'Anlass der erneuten Prüfung' => $f->review_cause?->label(),
                 'Formular auf Papier unterschrieben (bestätigt am)' => self::date($f->form_paper_confirmed_at),
             ])]);
         });
@@ -706,9 +707,18 @@ final class SubjectAccessReport
         });
 
         $categories[] = $this->category('appointment', 'Zuteilungsgespräch (Termin)', 'placement_decisions.read_sensitive', function () use ($s): array {
-            $a = ConversationAppointment::query()->where('transition_student_id', $s->id)->first();
+            $a = ConversationAppointment::query()->with('booking.slot')->where('transition_student_id', $s->id)->first();
 
-            return $a === null ? [] : [$this->fields(['Termin' => self::dateTime($a->scheduled_at), 'Dauer' => $a->minutes().' Minuten'.($a->duration_minutes === null && $a->booking === null ? ' (Vorgabe)' : ''), 'Ort' => $a->place])];
+            return $a === null ? [] : [$this->fields([
+                'Termin' => self::dateTime($a->scheduled_at),
+                'Dauer' => $a->minutes().' Minuten'.($a->duration_minutes === null && $a->booking === null ? ' (Vorgabe)' : ''),
+                'Ort' => $a->place,
+                'Terminfenster' => match ($a->booking?->by_teacher) {
+                    null => null,
+                    true => 'von der Klassenlehrperson belegt',
+                    false => 'von den Eltern online gebucht',
+                },
+            ])];
         });
 
         $categories[] = $this->category('second_talk', 'Zweites Übertrittsgespräch', 'placement_decisions.read_sensitive', function () use ($s): array {

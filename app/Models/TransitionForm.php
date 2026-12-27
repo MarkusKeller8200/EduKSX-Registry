@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\SpecialNeedsEncrypted;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Form\ReviewCause;
 use Database\Factories\TransitionFormFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -45,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $preliminary_talk_on Gespräch voraussichtliche Zuteilung (#66, U34), nur Detailansicht
  * @property Carbon|null $reviewed_at von der Sek-Verwaltung geprüft (#113); beim Wiederöffnen geleert
  * @property string|null $reviewed_by_id prüfende Person (#113)
+ * @property ReviewCause|null $review_cause Anlass der erneuten Prüfung (#691); leer beim ersten Prüfen und nach der Prüfung
  * @property Carbon|null $data_checked_at Vermerk «Mit den Eltern geprüft» (#193, Auflage 602): nur der Zeitpunkt
  * @property int $lock_version
  */
@@ -100,6 +102,7 @@ class TransitionForm extends Model
             'reopen_reason' => 'encrypted',
             'preliminary_talk_on' => 'date',
             'reviewed_at' => 'datetime',
+            'review_cause' => ReviewCause::class,
             'data_checked_at' => 'datetime',
             'lock_version' => 'integer',
         ];

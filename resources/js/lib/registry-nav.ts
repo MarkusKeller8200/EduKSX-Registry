@@ -686,7 +686,11 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
     elternzugaenge: [new RegExp(`${ROUND_PAGE}elternzugaenge(/|$)`)],
     elternmeldungen: [new RegExp(`${ROUND_PAGE}elternmeldungen(/|$)`)],
-    'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
+    // Kind im Prüfmodus (#691): Pfad aus `navPath`
+    'zuteilung-ze1': [
+        new RegExp(`${ROUND_PAGE}pruefstand(/|$)`),
+        new RegExp('^/verwaltung/kinder/[0-9a-f-]{36}/pruefen$'),
+    ],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
     'zuteilung-ze2-anfragen': [new RegExp(`${ROUND_PAGE}ze2-anfragen(/|$)`)],
     'zuteilung-ze2-lehrpersonen': [
@@ -722,6 +726,16 @@ export type NavMatch = {
     href: string;
     trail: { label: string; href?: string }[];
 };
+
+/** Pfad für `matchNav`; das Kind im Prüfmodus (`?pruefen=1`) gehört zu «Zuteilungsentscheid 1» statt zu den Klassen. */
+export function navPath(url: string): string {
+    const [path, query] = url.split('?');
+
+    return path.startsWith('/verwaltung/kinder') &&
+        new URLSearchParams(query).has('pruefen')
+        ? `${path}/pruefen`
+        : path;
+}
 
 /**
  * Eintrag zur aktuellen Adresse: gleiche Adresse oder der längste Eintrag, unter dem sie liegt

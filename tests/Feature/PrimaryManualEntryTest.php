@@ -22,6 +22,7 @@ use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Bista;
 use App\Transition\ClassStatus;
+use App\Transition\Form\ReviewState;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\RoundStatus;
 use Illuminate\Database\Events\QueryExecuted;
@@ -446,6 +447,25 @@ final class PrimaryManualEntryTest extends TestCase
 
         // veralteter Stand: Meldung statt Überschreiben
         $this->put($this->url('/kinder/'.$student->id), $this->child(['lock_version' => 0]))->assertSessionHasErrors('delivery');
+
+        // geprüftes Formular: ohne Änderung bleibt es geprüft, mit Änderung ist es erneut zu prüfen (#691, Auflage 1905)
+        $form = TransitionForm::factory()->create(['transition_student_id' => $student->id]);
+        $form->forceFill(['submitted_at' => now(), 'reviewed_at' => now()])->save();
+        $guardians = [
+            ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'],
+            ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva', 'email' => 'eva.sonnenberg@familie.example'],
+        ];
+        foreach (['Musterort' => ReviewState::Reviewed, 'Neudorf' => ReviewState::Changed] as $locality => $state) {
+            $this->put($this->url('/kinder/'.$student->id), $this->child([
+                'class_id' => '', 'locality' => $locality, 'lock_version' => $student->refresh()->lock_version, 'guardians' => $guardians,
+            ]))->assertSessionHasNoErrors();
+            $this->assertSame($state, ReviewState::of($form->refresh()), $locality);
+        }
+        // der Anlass bleibt in der Schulverwaltung Sek (Auflage 1902)
+        $content = (string) $this->get($this->url('/kinder'))->assertOk()->getContent();
+        foreach (['review_cause', 'Erneut prüfen'] as $value) {
+            $this->assertStringNotContainsString($value, $content);
+        }
     }
 
     /** #350, Auflage 755: Eine Person mit Vermerk «kein Elternzugang» bleibt, wie sie ist; aufheben kann ihn nur die Sek. */

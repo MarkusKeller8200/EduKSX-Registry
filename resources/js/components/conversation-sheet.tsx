@@ -209,7 +209,7 @@ export function ConversationSheet({
                 onOpenChange={setAsking}
                 title="Termin absagen?"
                 description={
-                    `Der Termin wird gelöscht. ${conversation?.status === 'booked' ? 'Das gebuchte Fenster wird wieder frei. ' : ''}` +
+                    `Der Termin wird gelöscht. ${conversation?.in_slot ? 'Das belegte Fenster wird wieder frei. ' : ''}` +
                     'Die Eltern erhalten keine Nachricht. Bitte informieren Sie sie selbst.'
                 }
                 confirmLabel="Absagen"
@@ -300,8 +300,8 @@ function MoveForm({
                 <Input maxLength={200} {...field('place')} />
             </Field>
             <p className="text-sm">
-                {conversation.status === 'booked'
-                    ? 'Bei neuem Datum oder neuer Zeit wird das gebuchte Fenster wieder frei. '
+                {conversation.in_slot
+                    ? 'Bei neuem Datum oder neuer Zeit wird das belegte Fenster wieder frei. '
                     : ''}
                 Die Eltern erhalten keine Nachricht.{' '}
                 {parents

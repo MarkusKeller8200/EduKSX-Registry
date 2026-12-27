@@ -397,6 +397,12 @@ final class Purposes
                 'retention' => 'solange das Schulhaus zur Schule gehört; nicht mehr genutzte archivieren; ablösen, sobald connect Schulhäuser liefert',
                 'proposal' => true,
             ],
+            'calendar_subscriptions' => [
+                'purpose' => 'Kalenderabo des Terminplans (#667): persönliche Adresse eines Kontos der Verwaltung Sek, nur als Prüfwert, mit Datum und letztem Tag mit Anmeldung',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'bis die Person das Abo beendet oder eine neue Adresse erstellt, spätestens mit dem Konto',
+                'proposal' => true,
+            ],
             // Schulleitung je Schulhaus (#221, Auflagen 700–703)
             'secondary_school_house_heads' => [
                 'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229)',

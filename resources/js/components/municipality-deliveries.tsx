@@ -44,11 +44,10 @@ export function deliveryDetail({
     delivery,
 }: DeliveryMunicipality): string | null {
     if (delivery === null || delivery.delivered_on === null) {
-        if (state === 'submitted') {
-            return 'Von der Sekundarschule importiert';
-        }
+        const imported =
+            state === 'submitted' ? 'Von der Sekundarschule importiert' : null;
         if (delivery === null) {
-            return null;
+            return imported;
         }
         const who =
             delivery.invited_name !== null ? ` (${delivery.invited_name})` : '';
@@ -57,7 +56,9 @@ export function deliveryDetail({
                 ? `, zuletzt erinnert am ${formatDate(delivery.last_reminded_on)}`
                 : '';
 
-        return `Eingeladen am ${formatDate(delivery.invited_on)}${who}${reminded}`;
+        const invited = `Eingeladen am ${formatDate(delivery.invited_on)}${who}${reminded}`;
+
+        return imported === null ? invited : `${imported}. ${invited}`;
     }
     const delivered = `Geliefert am ${formatDate(delivery.delivered_on)}`;
     if (

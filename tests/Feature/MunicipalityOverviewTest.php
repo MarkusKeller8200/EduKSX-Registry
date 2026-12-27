@@ -6,6 +6,7 @@ use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Support\Organization;
 use App\Transition\Delivery\DeliveryState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -46,7 +47,7 @@ final class MunicipalityOverviewTest extends TestCase
             'letzter Tag der Frist' => [DeliveryState::Invited, ['due_on' => '2027-01-15'], false],
             'Frist überschritten' => [DeliveryState::Overdue, ['due_on' => '2027-01-14'], false],
             'geliefert, nicht abgeschlossen' => [DeliveryState::InProgress, ['delivered_at' => '2027-01-10'], false],
-            'geliefert, nicht abgeschlossen, Frist vorbei' => [DeliveryState::Overdue, ['delivered_at' => '2027-01-10', 'due_on' => '2027-01-14'], false],
+            'geliefert, nicht abgeschlossen, Frist vorbei' => [DeliveryState::InProgress, ['delivered_at' => '2027-01-10', 'due_on' => '2027-01-14'], false],
             'abgeschlossen' => [DeliveryState::Submitted, ['delivered_at' => '2027-01-10', 'completed_at' => '2027-01-12', 'due_on' => '2027-01-14'], false],
             'nach 30 Tagen selbsttätig geschlossen' => [DeliveryState::Submitted, ['delivered_at' => '2026-12-01', 'due_on' => '2026-12-10'], false],
             'nie geliefert, längst vorbei' => [DeliveryState::Overdue, ['due_on' => '2026-12-10'], false],
@@ -82,6 +83,23 @@ final class MunicipalityOverviewTest extends TestCase
             ->where('lists.municipalities.0.state', 'invited')
             ->where('lists.municipalities.1.state', 'submitted')
             ->where('lists.municipalities.2.state', 'not_invited'));
+    }
+
+    public function test_andere_schule_bleibt_unsichtbar_und_zaehlt_nicht(): void
+    {
+        $this->signIn('editor');
+        SendingMunicipality::factory()->create(['name' => 'Gemeinde A']);
+        $foreign = Organization::run('01937a00-0000-7000-8000-0000000000ff', function (): TransitionRound {
+            $round = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+            $municipality = SendingMunicipality::factory()->create(['name' => 'Fremde Gemeinde']);
+            ImportRun::factory()->create(['transition_round_id' => $round->id, 'sending_municipality_id' => $municipality->id, 'status' => 'applied']);
+
+            return $round;
+        });
+
+        $this->get('/verwaltung/schulen?einschulung='.$foreign->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('lists.round.id', $this->round->id)->has('lists.rounds', 1)
+            ->has('lists.municipalities', 1)->where('lists.municipalities.0.state', 'not_invited'));
     }
 
     public function test_zahl_der_abfragen_waechst_nicht_mit_den_lieferungen(): void

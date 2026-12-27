@@ -88,8 +88,11 @@ export default function PrimaryOffices({
     const canInvite = auth?.can['primary_offices.invite'] === true;
     const [inviting, setInviting] = useState<Municipality | null>(null);
     const [creating, setCreating] = useState(false);
-    const [direct, setDirect] = useState<Municipality | null>(null);
-    // geschlossen bleibt die letzte Schulgemeinde stehen, damit die Ansicht nicht leer ausfährt
+    // geschlossen bleibt die letzte Schulgemeinde stehen: Der Fokus geht an den Knopf zurück, nichts fährt leer aus
+    const [direct, setDirect] = useState<{
+        municipality: Municipality | null;
+        open: boolean;
+    }>({ municipality: null, open: false });
     const [accounts, setAccounts] = useState({ id: '', open: false });
     const [view, setView] = useOverviewView();
     const [search, setSearch] = useState('');
@@ -120,10 +123,16 @@ export default function PrimaryOffices({
     // gewähltes Schuljahr; eingeladen wird immer für die eröffnete Einschulung (`round`)
     const shownRound = lists?.round ?? round;
     const listOf = new Map(lists?.municipalities.map((l) => [l.id, l]));
-    const entries = municipalities.map((m) => ({
-        municipality: m,
-        list: listOf.get(m.id) ?? null,
-    }));
+    const entries = municipalities.map((m) => {
+        const list = listOf.get(m.id) ?? null;
+        // archiviert und ohne Angaben: kein Stand, wie in den Zahlen des Assistenten
+        const unused =
+            m.archived &&
+            list?.state === 'not_invited' &&
+            list.students_count === 0;
+
+        return { municipality: m, list: unused ? null : list };
+    });
     const needle = search.trim().toLowerCase();
     const found = entries.filter(
         ({ municipality: m, list }) =>
@@ -194,7 +203,7 @@ export default function PrimaryOffices({
         remind: deliveries.remind,
         changeDue: deliveries.changeDue,
         showAccounts: (m) => setAccounts({ id: m.id, open: true }),
-        createAccount: setDirect,
+        createAccount: (m) => setDirect({ municipality: m, open: true }),
         inviteBlocked,
         createBlocked: directBlocked,
         remindBlocked: (list) =>
@@ -208,7 +217,7 @@ export default function PrimaryOffices({
         municipalities.find((m) => m.id === accounts.id) ?? null;
     // Meldungen ohne eigenes Feld, z. B. «Heute wurde schon erinnert.»
     const pageError =
-        inviting === null && direct === null && !accounts.open
+        inviting === null && !direct.open && !accounts.open
             ? (errors.account ?? errors.delivery)
             : undefined;
 
@@ -277,8 +286,8 @@ export default function PrimaryOffices({
                     <SearchField
                         value={search}
                         onValueChange={setSearch}
-                        placeholder="Gemeinde suchen"
-                        aria-label="Gemeinde suchen"
+                        placeholder="Schulgemeinde suchen"
+                        aria-label="Schulgemeinde suchen"
                     />
                 </div>
                 {lists !== null && lists.round !== null ? (
@@ -534,15 +543,19 @@ export default function PrimaryOffices({
                 createBlocked={
                     shownAccounts === null ? null : directBlocked(shownAccounts)
                 }
-                onCreate={() => setDirect(shownAccounts)}
-                error={direct === null ? errors.account : undefined}
+                onCreate={() =>
+                    shownAccounts !== null &&
+                    actions.createAccount(shownAccounts)
+                }
+                error={
+                    direct.open ? undefined : (errors.account ?? errors.email)
+                }
             />
-            {direct !== null ? (
+            {direct.municipality !== null ? (
                 <DirectPrimaryAccount
-                    key={direct.id}
-                    municipality={direct}
-                    open
-                    onClose={() => setDirect(null)}
+                    municipality={direct.municipality}
+                    open={direct.open}
+                    onClose={() => setDirect((d) => ({ ...d, open: false }))}
                     assignmentsOnly={assignmentsOnly}
                 />
             ) : null}

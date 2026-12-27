@@ -475,7 +475,9 @@ function ListAction({
     const { municipality: m, list } = entry;
     const reasonId = `einladen-grund-${m.id}`;
     if (list !== null && hasOpenInvitation(list)) {
-        return actions.remindBlocked(list) === null ? (
+        // hat die Sek die Liste importiert, steht «Erinnern» nur noch im Menü
+        return list.state !== 'submitted' &&
+            actions.remindBlocked(list) === null ? (
             <Button
                 variant="outline"
                 className="w-fit"

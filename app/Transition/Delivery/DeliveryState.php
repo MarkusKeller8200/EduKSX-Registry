@@ -35,10 +35,10 @@ enum DeliveryState: string
         if ($delivery->completed_at !== null || ($delivery->delivered_at !== null && $delivery->isExpired())) {
             return self::Submitted;
         }
-        if ($delivery->due_on->copy()->endOfDay()->isPast()) {
-            return self::Overdue;
+        if ($delivery->delivered_at !== null) {
+            return self::InProgress;
         }
 
-        return $delivery->delivered_at !== null ? self::InProgress : self::Invited;
+        return $delivery->isOverdue() ? self::Overdue : self::Invited;
     }
 }

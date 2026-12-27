@@ -69,7 +69,9 @@ final class NotEnteringService
     /** Spalten der Zuteilungsentscheide: Gesprächsbemerkung, Adressen für die Unterschrift ZE2 (Auflage 190). */
     public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email', 'parent_division',
         // Aktennotiz zum Zweitgespräch (#325, Auflage 1234)
-        'file_note'];
+        'file_note',
+        // Datum der durchgeführten Anhörung (#706, Auflage 1930), wie der geplante Termin (637)
+        'hearing_held_on'];
 
     public function __construct(
         private readonly SignatureWorkflow $signatures,

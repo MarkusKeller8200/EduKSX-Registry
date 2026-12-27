@@ -177,11 +177,10 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     'zuteilung-ze2': [
         { path: `${ROUND}/ze2`, label: 'Zweitgespräche & ZE2', reach: 'menu' },
     ],
-    // «Schulpflege und Rekurs» und «Zuteilungswünsche» zeigen dieselbe Seite, je mit Sprungmarke
     'zuteilung-schulpflege': [
         {
-            path: `${ROUND}/rekurse-wuensche`,
-            label: 'Schulpflege und Rekurs',
+            path: `${ROUND}/schulpflege`,
+            label: 'Schulpflege und Rekurse',
             reach: 'menu',
         },
     ],

@@ -1634,7 +1634,7 @@
                     "Stand"
                 ],
                 "summary": "Schulpflege der Sekundarstufe erfassen",
-                "description": "Überweisung, Entscheid und Eröffnung der Schulpflege (Stufe 3, #66, U29), nur wenn die Eltern dem ZE2 nicht zugestimmt haben; auch nach Abschluss der Einschulung. Ohne Anhörung, Begründung und Akten. Frischer zweiter Faktor. Abteilung und Geschäftsnummer verschlüsselt (Auflagen 195, 196). Sicherheitsprotokoll `placement.board_recorded` nur mit IDs.",
+                "description": "Überweisung, Entscheid und Eröffnung der Schulpflege (Stufe 3, #66, U29), nur wenn die Eltern dem ZE2 nicht zugestimmt haben; auch nach Abschluss der Einschulung. Ohne Begründung und Akten; das Datum der durchgeführten Anhörung hat eine eigene Aktion der Oberfläche (U92). Frischer zweiter Faktor. Abteilung und Geschäftsnummer verschlüsselt (Auflagen 195, 196). Sicherheitsprotokoll `placement.board_recorded` nur mit IDs.",
                 "security": [
                     {
                         "oidc": []

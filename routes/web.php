@@ -63,6 +63,7 @@ use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
 use App\Http\Controllers\Verwaltung\AgreementController;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\AssistantController;
+use App\Http\Controllers\Verwaltung\BoardCaseController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
 use App\Http\Controllers\Verwaltung\BoardHearingController;
 use App\Http\Controllers\Verwaltung\CareerController;
@@ -652,6 +653,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Anhörung vor der Schulpflege (#203, U45): zusätzlich read_sensitive, weil der Termin das Verfahren verrät (Auflage 639)
         Route::middleware(['can:placement_decisions.board_write', 'can:placement_decisions.read_sensitive', 'two-factor.fresh:extended'])->group(function (): void {
             Route::put('/kinder/{student}/anhoerung', [BoardHearingController::class, 'update'])->whereUuid('student')->name('kinder.hearing');
+            Route::put('/kinder/{student}/anhoerung/durchgefuehrt', [BoardHearingController::class, 'held'])->whereUuid('student')->name('kinder.hearing.held');
             Route::delete('/kinder/{student}/anhoerung', [BoardHearingController::class, 'destroy'])->whereUuid('student')->name('kinder.hearing.destroy');
             Route::post('/kinder/{student}/anhoerung/einladung', [BoardHearingController::class, 'invite'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.hearing.invite');
         });
@@ -774,6 +776,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/kinder/{student}/elternmeldungen/zweite-person/verwerfen', [ParentReportController::class, 'rejectSecond'])->whereUuid('student')->name('parent_reports.reject_second');
             });
         });
+        // Schulpflege und Rekurse (#706, U92): Verfahrensverlauf je Kind, mit Leseprotokoll
+        Route::get('/einschulungen/{round}/schulpflege', [BoardCaseController::class, 'index'])->whereUuid('round')
+            ->middleware('can:placement_decisions.read_sensitive')->name('runden.board_cases');
         /*
         | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
         | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt

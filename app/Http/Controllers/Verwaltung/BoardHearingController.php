@@ -11,6 +11,7 @@ use App\Transition\Process\SecondTalkPlanning;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -98,6 +99,16 @@ class BoardHearingController extends Controller
         $hearings->delete($student, (int) $data['lock_version']);
 
         return back()->with('status', 'Anhörungstermin gelöscht.');
+    }
+
+    /** Brief «Einladung zur Anhörung» an die Eltern als PDF: Die Eltern erhalten keine E-Mail (Auflage 639), nie gespeichert. */
+    public function letter(TransitionStudent $student, BoardHearings $hearings): Response
+    {
+        return response($hearings->letter($student), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="einladung-anhoerung.pdf"',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function invite(TransitionStudent $student, BoardHearings $hearings): RedirectResponse

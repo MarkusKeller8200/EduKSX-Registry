@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
+use App\Transition\Process\SecondTalkInvitation;
 use App\Transition\Process\SecondTalkPlanning;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -44,5 +46,20 @@ class SecondTalkAppointmentController extends Controller
         $planning->scheduleByTeacher($student, $scheduledAt, $place !== '' ? $place : null, (int) $data['lock_version']);
 
         return back()->with('status', 'Termin gespeichert. Die Lehrperson der Sekundarschule und, sofern erfasst, die Schulleitung Ihres Schulhauses erhalten eine Mitteilung.');
+    }
+
+    /**
+     * Brief «Einladung zum zweiten Gespräch» für die Eltern zum Ausdrucken, sobald ein Termin eingetragen ist: derselbe
+     * Brief wie bei der Schulleitung Sek (Auflage 724, nie gespeichert), nur für Kinder der eigenen Klasse.
+     */
+    public function invitation(Request $request, TransitionStudent $student, SecondTalkInvitation $invitation): Response
+    {
+        StudentController::authorizeStudent($request, $student);
+
+        return response($invitation->pdf($student), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="einladung-zweitgespraech.pdf"',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 }

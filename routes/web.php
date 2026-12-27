@@ -663,6 +663,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/kinder/{student}/anhoerung', [BoardHearingController::class, 'update'])->whereUuid('student')->name('kinder.hearing');
             Route::put('/kinder/{student}/anhoerung/durchgefuehrt', [BoardHearingController::class, 'held'])->whereUuid('student')->name('kinder.hearing.held');
             Route::delete('/kinder/{student}/anhoerung', [BoardHearingController::class, 'destroy'])->whereUuid('student')->name('kinder.hearing.destroy');
+            // Einladungsbrief an die Eltern als PDF, nie gespeichert (Auflage 724)
+            Route::get('/kinder/{student}/anhoerung/einladung.pdf', [BoardHearingController::class, 'letter'])->whereUuid('student')->middleware('throttle:30,1')->name('kinder.hearing.letter');
             Route::post('/kinder/{student}/anhoerung/einladung', [BoardHearingController::class, 'invite'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.hearing.invite');
         });
         // «nicht eintretend» (#67, U31): löscht K2–K4 endgültig; eigenes Recht, frischer zweiter Faktor, Bestätigung
@@ -1045,6 +1047,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         });
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
         Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
+        // Einladungsbrief an die Eltern als PDF, nie gespeichert (Auflage 724)
+        Route::get('/kinder/{student}/zweites-gespraech/einladung.pdf', [SecondTalkAppointmentController::class, 'invitation'])->middleware('throttle:30,1')->name('uebertritt.student.second-talk.invitation');
         // Anfrage für ein Zweitgespräch mit Nachricht (#229)
         Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');

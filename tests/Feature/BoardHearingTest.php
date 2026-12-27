@@ -236,6 +236,29 @@ final class BoardHearingTest extends TestCase
         Mail::assertSent(BoardHearingInvitationMail::class, fn (BoardHearingInvitationMail $mail): bool => $mail->hasTo('schulleitung@primar.example'));
     }
 
+    public function test_einladungsbrief_an_die_eltern(): void
+    {
+        $this->referred();
+        $url = $this->url(suffix: '/einladung.pdf');
+        $this->signIn('admin');
+        // ohne Termin kein Brief
+        $this->get($url)->assertSessionHasErrors('hearing');
+        $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
+
+        $response = $this->get($url)->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+        $event = DB::table('security_events')->where('action', 'board_hearing.letter')->sole();
+        $this->assertStringNotContainsString(self::PLACE, (string) $event->details);
+
+        // wie der Termin selbst nur mit den Rechten der Schulpflege (Auflage 639)
+        foreach (['reader', 'editor', 'secretariat'] as $role) {
+            $this->signIn($role);
+            $this->get($url)->assertForbidden();
+        }
+    }
+
     public function test_nur_ueberwiesen_und_nicht_entschieden(): void
     {
         $this->signIn('admin');

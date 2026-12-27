@@ -67,6 +67,12 @@ final class PlanSecondDecision extends BaseStep
             : null;
     }
 
+    /** Stammdaten, die hier zum ersten Mal gebraucht werden; der Hinweis gilt unabhängig davon, ob es Fälle gibt (242). */
+    public function note(RoundSnapshot $snapshot): string
+    {
+        return 'Vorher erfassen: Schulhäuser der Sekundarschule mit Schulleitung, Lehrpersonen für Zweitgespräche und je Schulhaus der Schulgemeinden die Schulleitung.';
+    }
+
     /**
      * Fälle, geplante (mit Termin) und mitgeteilte (seither unverändert) Gespräche; null ohne read_sensitive.
      *

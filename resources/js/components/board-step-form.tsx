@@ -448,7 +448,20 @@ function HearingPlan({
                 />
             </fieldset>
             <Notice>
-                Die Eltern erhalten keine E-Mail. Bitte separat einladen.
+                Die Eltern erhalten keine E-Mail. Laden Sie sie mit dem Brief
+                ein.{' '}
+                {hearing && !changed ? (
+                    <a
+                        href={`/verwaltung/kinder/${row.id}/anhoerung/einladung.pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-4"
+                    >
+                        Einladungsbrief öffnen (PDF, neues Fenster)
+                    </a>
+                ) : (
+                    'Den Brief gibt es, sobald der Termin gespeichert ist.'
+                )}
             </Notice>
             <p className="text-sm text-muted-foreground">
                 {`Ohne Link. In der E-Mail steht nur «${row.mail_child ?? ''}»`}

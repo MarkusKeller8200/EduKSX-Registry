@@ -7,6 +7,7 @@ use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -146,6 +147,35 @@ final class BoardHearings
             'round_id' => $student->transition_round_id,
             'reason' => 'decided',
         ]);
+    }
+
+    /**
+     * Brief «Einladung zur Anhörung» an die Eltern: nur Termin und Ort, ohne Gegenstand und ohne Beteiligte.
+     *
+     * @throws ValidationException kein Termin oder nicht mehr zulässig
+     */
+    public function letter(TransitionStudent $student): string
+    {
+        $hearing = BoardHearing::query()->where('transition_student_id', $student->id)->first();
+        if ($hearing === null) {
+            throw ValidationException::withMessages(['hearing' => self::MISSING]);
+        }
+        $student->loadMissing(['round', 'placementDecisions']);
+        if (! self::applies($student)) {
+            throw ValidationException::withMessages(['hearing' => self::NOT_ELIGIBLE]);
+        }
+        $content = ParentLetter::pdf(
+            $student,
+            'Einladung zur Anhörung',
+            'Wir laden Sie zur Anhörung zum Übertritt von '.trim($student->given_name.' '.$student->family_name).' in die Sekundarschule ein.',
+            ['Termin' => SecondTalkInvitation::scheduledLabel($hearing->scheduled_at), 'Ort' => $hearing->place ?? 'wird noch mitgeteilt'],
+            'Ist der Termin nicht möglich, melden Sie sich bitte bei uns.',
+        );
+        // der Brief verrät das Verfahren: Leseprotokoll wie beim Zuteilungsentscheid
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+        $this->log('board_hearing.letter', $hearing->id, $student);
+
+        return $content;
     }
 
     /**

@@ -239,6 +239,13 @@ final class SecondTalkGuideTest extends TestCase
         $this->assertStringNotContainsString('Erle', (string) $event->details);
         $this->assertStringNotContainsString(self::SEK_EMAIL, (string) $event->details);
 
+        // Einladungsbrief für die Eltern, nur eigene Klasse (404 sonst)
+        $letter = $this->get($url.'/einladung.pdf')->assertOk();
+        $this->assertSame('application/pdf', $letter->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', (string) $letter->headers->get('Cache-Control'));
+        $this->assertSame(1, DB::table('security_events')->where('action', 'second_talk_invitation.pdf')->count());
+        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/zweites-gespraech/einladung.pdf')->assertNotFound();
+
         // veralteter Stand
         $this->put($url, $this->talkData($version))->assertSessionHasErrors('second_talk');
         // zweimal speichern: nur der letzte Stand wird gesendet (Auflage 679)

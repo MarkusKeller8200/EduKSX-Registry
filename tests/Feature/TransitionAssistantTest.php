@@ -363,6 +363,7 @@ final class TransitionAssistantTest extends TestCase
         // gleiche Lehrperson auch in einer Klasse von Birkental
         TransitionClassTeacher::factory()->create(['transition_class_id' => $this->otherClass->id, 'transition_teacher_id' => $this->teacher->id]);
         $otherSchool = SendingSchool::factory()->create(['sending_municipality_id' => $this->ahorn->id, 'name' => 'Schulhaus Sonnenberg 13']);
+        // gleiche Klassenbezeichnung in zwei Schulhäusern ist üblich und keine Doppelte
         TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $otherSchool->id, 'name' => '6a']);
 
         // dieselbe Lehrperson auch in einer zweiten Klasse von Ahornfeld
@@ -380,7 +381,7 @@ final class TransitionAssistantTest extends TestCase
             ->where('municipalities.0.name', 'Primarschule Ahornfeld')
             ->where('municipalities.0.classes_without_teacher', fn ($list) => collect($list)->pluck('name')->sort()->values()->all() === ['6a', '6c'])
             ->where('municipalities.0.address_issues', fn ($list) => collect($list)->pluck('issue', 'email')->all() === ['keine-adresse' => 'Adresse ungültig', 'jemand@freemail.example' => 'Domain nicht freigegeben'])
-            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klara Lehrperson (klp.6a@schule.example)', 'Klasse 6a'])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klara Lehrperson (klp.6a@schule.example)'])
             ->where('municipalities.0.duplicates', fn ($list) => collect($list)->firstWhere('subject', 'Klara Lehrperson (klp.6a@schule.example)')['hint'] === 'Gleiche Adresse auch in: Primarschule Birkental')
             ->where('municipalities.0.review.valid', false));
 
@@ -394,7 +395,7 @@ final class TransitionAssistantTest extends TestCase
             ->where('municipalities.0.address_issues', fn ($list) => collect($list)->map(fn ($i) => [$i['classes'], $i['issue'], $i['email'], $i['name']])->sortBy(0)->values()->all() === [
                 ['6d', 'Adresse ungültig', null, null], ['6e', 'Domain nicht freigegeben', null, null],
             ])
-            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klasse 6a', 'Lehrperson der Klassen 6a, 6f'])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Lehrperson der Klassen 6a, 6f'])
             // ohne invitations.write keine Vorschau des Sammelversands
             ->where('bulk', null)
             ->where('can_review', false));

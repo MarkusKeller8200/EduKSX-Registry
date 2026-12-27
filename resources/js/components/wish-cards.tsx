@@ -12,7 +12,7 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { ButtonRow } from '@/components/button-row';
-import { wishDetail } from '@/components/placement-wishes';
+import { WishDetail } from '@/components/placement-wishes';
 import {
     OutcomeBadge,
     WishFulfilment,
@@ -214,7 +214,7 @@ function WishCard({
                 <div className="min-w-0">
                     <p className="text-sm">{wish.kind_label}</p>
                     <p className="font-semibold wrap-anywhere whitespace-pre-wrap">
-                        {wishDetail(wish)}
+                        <WishDetail wish={wish} />
                     </p>
                 </div>
             </div>

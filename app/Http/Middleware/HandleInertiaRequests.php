@@ -13,6 +13,7 @@ use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Models\AccessLink;
+use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
@@ -88,6 +89,10 @@ class HandleInertiaRequests extends Middleware
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
             ...($user instanceof User ? self::navCounts($request, $user) : []),
+            // Schulhäuser der Sek mit Farbe (#709): Farbe in allen Ansichten der Verwaltung, Menüpunkt «Schulhausregeln» ab zwei
+            // aktiven. Keine Personendaten, nur mit dem Recht der Verwaltung Sek
+            ...($user instanceof User && AccountRights::has($user, 'transition_rounds.read')
+                ? ['secondaryHouses' => fn (): array => self::secondaryHouses()] : []),
             // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen. Nur angemeldet
             // und unter `/uebertritt` (Zugang der Klassenlehrperson samt Anmeldeseite); im Elternzugang fehlt die Angabe
             // ganz. Keine Personendaten.
@@ -271,5 +276,16 @@ class HandleInertiaRequests extends Middleware
             'transition' => is_string($request->session()->get(TestMode::SESSION_TRANSITION)),
             'demo' => DemoMode::enabled(),
         ];
+    }
+
+    /** @return list<array{id: string, name: string, color: string, active: bool}> */
+    private static function secondaryHouses(): array
+    {
+        return array_values(SecondarySchoolHouse::query()->ordered()->get()->map(fn (SecondarySchoolHouse $house): array => [
+            'id' => $house->id,
+            'name' => $house->name,
+            'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
+            'active' => $house->archived_at === null,
+        ])->all());
     }
 }

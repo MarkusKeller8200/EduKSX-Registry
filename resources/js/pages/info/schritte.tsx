@@ -230,7 +230,7 @@ const STEPS: Step[] = [
             'Schülertransport',
         ],
         registry:
-            'Klasseneinteilung: Klassen der Sekundarschule, Regel Schulhäuser',
+            'Klasseneinteilung: Klassen der Sekundarschule, Schulhausregeln',
     },
     {
         id: 'klassen',

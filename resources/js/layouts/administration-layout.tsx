@@ -14,11 +14,11 @@ export default function AdministrationLayout({
 }: {
     children: ReactNode;
 }) {
-    const { auth, features } = usePage<SharedProps>().props;
+    const { auth, features, secondaryHouses } = usePage<SharedProps>().props;
 
     return (
         <SidebarShell
-            groups={sekNav(auth?.can, features)}
+            groups={sekNav(auth?.can, features, secondaryHouses)}
             homeHref="/admin"
             storageKey="registry"
         >

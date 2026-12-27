@@ -1,6 +1,7 @@
 import { cn } from '@eduksx/ui';
 import { Check, Gavel, Undo2, X } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
+import { HouseLabel } from '@/components/house-label';
 import { WISH_STATES, WishKindIcon } from '@/components/wish-parts';
 import type { CheckedWish, WishEffect, WishState } from '@/lib/wish-check';
 
@@ -42,7 +43,14 @@ export function WishChip({
         >
             <WishKindIcon kind={wish.kind} className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0 wrap-anywhere">
-                {wishText(wish)}
+                {wish.kind === 'school_house' && wish.detail ? (
+                    <>
+                        {`${wish.kind_label}: `}
+                        <HouseLabel name={wish.detail} />
+                    </>
+                ) : (
+                    wishText(wish)
+                )}
                 <span className="flex items-center gap-1 font-semibold">
                     <Icon className="size-3.5 shrink-0" aria-hidden />
                     {wish.outcome === 'open'

@@ -12,6 +12,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { HouseLabel } from '@/components/house-label';
 import { SaveButton } from '@/components/save-button';
 
 export type Option = { value: string; label: string };
@@ -48,6 +49,15 @@ export type Wish = {
 /** Anzeige des Wunsches; bisheriger Freitext ohne «Zuteilung lesen» nur als Hinweis (Auflage 642) */
 export function wishDetail(wish: Pick<Wish, 'detail'>): string {
     return wish.detail ?? 'Bisheriger Freitext (nur mit «Zuteilung lesen»)';
+}
+
+/** Inhalt eines Wunsches; ein Schulhaus steht mit seiner Farbe (#709). */
+export function WishDetail({ wish }: { wish: Pick<Wish, 'kind' | 'detail'> }) {
+    return wish.kind === 'school_house' && wish.detail !== null ? (
+        <HouseLabel name={wish.detail} />
+    ) : (
+        <>{wishDetail(wish)}</>
+    );
 }
 
 /** Höchstlänge des Grundes (Auflage 265) */
@@ -552,7 +562,7 @@ export function WishesSection({
                                 <dd>{w.kind_label}</dd>
                                 <dt className="font-medium">Wunsch</dt>
                                 <dd className="whitespace-pre-wrap">
-                                    {wishDetail(w)}
+                                    <WishDetail wish={w} />
                                 </dd>
                                 <dt className="font-medium">Erfasst von</dt>
                                 <dd>{w.source_label}</dd>

@@ -158,6 +158,7 @@ final class TeacherCockpitTest extends TestCase
         $this->signInTeacher();
 
         $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('secondaryHouses')
             ->where('figures.students', 0)
             ->where('tasks', fn ($tasks): bool => collect($tasks)->every(
                 fn (array $t): bool => $t['total'] === 0 && $t['state'] === 'open' && ! $t['overdue'] && ! $t['due_soon'])));

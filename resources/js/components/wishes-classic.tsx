@@ -4,7 +4,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
-import { wishDetail } from '@/components/placement-wishes';
+import { WishDetail } from '@/components/placement-wishes';
 import { emptyText } from '@/components/wish-cards';
 import {
     WISH_STATES,
@@ -99,7 +99,7 @@ export function WishesClassic({
                         <TableCell>{wish.kind_label}</TableCell>
                         <TableCell>
                             <span className="whitespace-pre-wrap">
-                                {wishDetail(wish)}
+                                <WishDetail wish={wish} />
                             </span>
                             <span className="block text-sm text-muted-foreground">
                                 Erfasst von: {wish.source_label}

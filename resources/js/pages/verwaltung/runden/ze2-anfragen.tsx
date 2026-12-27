@@ -19,6 +19,7 @@ import {
     SectionNote,
     TablePanel,
 } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate } from '@/types/shared';
 
@@ -198,7 +199,15 @@ export default function SecondTalkRequests({
                                             {request.message}
                                         </TableCell>
                                         <TableCell>
-                                            <div>{request.house ?? '–'}</div>
+                                            <div>
+                                                {request.house ? (
+                                                    <HouseLabel
+                                                        name={request.house}
+                                                    />
+                                                ) : (
+                                                    '–'
+                                                )}
+                                            </div>
                                             <div className="text-xs text-muted-foreground">
                                                 {request.responsible.length > 0
                                                     ? request.responsible.join(

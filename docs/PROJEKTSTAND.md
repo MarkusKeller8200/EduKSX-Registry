@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Seite der Schulgemeinde als Dossier (#620, AD51), eigenes Bild je Schulgemeinde (#621, Auflagen 1660, 1661). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: `@eduksx/ui` 0.17.0 mit Gerätevorschau für Entwickler (#550, AD34, Auflage 860), Ansicht ohne «Mobil». Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-26: Statistik je Schuljahr bleibt nach der Löschung der Kinder; Zugänge der Primarschulen enden angekündigt, persönliche Konten werden gelöscht, der Zugang der Schulgemeinde lässt sich 12 Monate lang wieder öffnen (#615, U78, U79, Auflagen 1629, 1630). Eine Migration, Manifest unverändert. Status: Im Test.

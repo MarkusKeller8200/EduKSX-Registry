@@ -1,499 +1,728 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Avatar,
     Badge,
     Button,
-    Checkbox,
-    Field,
-    FieldRow,
-    Input,
-    buttonClasses,
+    EmptyState,
+    NativeSelect,
+    IconButton,
 } from '@eduksx/ui';
-import { useState } from 'react';
-import AgreementActions from '@/components/agreement-actions';
-import type { Agreement } from '@/components/agreement-actions';
 import {
-    MunicipalityClasses,
+    ImageIcon,
+    Pencil,
+    Plus,
+    School as SchoolIcon,
+} from '@eduksx/ui/lucide';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import {
+    AgreementCard,
+    AgreementPanel,
+    agreementNeedsAction,
+    type Agreement,
+} from '@/components/agreement-actions';
+import {
+    useClassSheet,
+    useSchoolSheet,
     type SchoolClasses,
 } from '@/components/municipality-classes';
-import type { People } from '@/components/municipality-people';
-import { PageBand, PageSection } from '@/components/page-layout';
-import { SaveButton } from '@/components/save-button';
+import {
+    formValues,
+    useMunicipalitySheet,
+    type Municipality,
+} from '@/components/municipality-details';
+import { MunicipalityImageSheet } from '@/components/municipality-image';
+import {
+    fullName,
+    useHeadSheet,
+    useTeacherSheet,
+    type People,
+} from '@/components/municipality-people';
+import { PageTabs, usePageTab } from '@/components/page-tabs';
+import { PictureHero } from '@/components/picture-hero';
+import { ActionMenu, SchoolCard, menuItem } from '@/components/school-card';
+import { TextButton } from '@/components/text-button';
+import standardImage from '@/../images/schulgemeinde.svg';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 
-type Municipality = {
-    id: string;
-    name: string;
-    contact_email: string;
-    domain: string;
-    invite_domain: string | null;
-    teacher_email_domains: string;
-    teacher_domains_effective: string[];
-    contact_phone: string;
-    postal_name: string;
-    postal_street: string;
-    postal_locality: string;
-    /** Funktionsadressen der Schulleitungen, kommagetrennt */
-    school_head_emails: string;
-    has_agreement: boolean;
-    agreement_signed_on: string;
-    agreement_location: string;
-    platform_id: string;
-    archived: boolean;
-    sort_order: number;
-    lock_version: number;
-    can_delete: boolean;
+type Confirm = {
+    title: string;
+    description: string;
+    label: string;
+    /** Vorgabe: rot, weil etwas gelöscht oder gesperrt wird */
+    tone?: 'default';
+    run: () => void;
 };
 
-/** Eingaben des Formulars aus dem gespeicherten Stand */
-function formValues(municipality: Municipality) {
-    return {
-        name: municipality.name,
-        contact_email: municipality.contact_email,
-        domain: municipality.domain,
-        teacher_email_domains: municipality.teacher_email_domains,
-        contact_phone: municipality.contact_phone,
-        postal_name: municipality.postal_name,
-        postal_street: municipality.postal_street,
-        postal_locality: municipality.postal_locality,
-        school_head_emails: municipality.school_head_emails,
-        has_agreement: municipality.has_agreement,
-        agreement_signed_on: municipality.agreement_signed_on,
-        agreement_location: municipality.agreement_location,
-        platform_id: municipality.platform_id,
-        archived: municipality.archived,
-        sort_order: String(municipality.sort_order),
-        lock_version: municipality.lock_version,
-    };
-}
+const TABS = ['schulhaeuser', 'kontakte', 'vereinbarung'];
 
 /**
- * Schulgemeinde › Bearbeiten (#44, #158, Auflage 97): Name, Domain für Konten, Funktionsadresse und -telefon,
- * Anschrift für Briefe (#581), Archiviert; Vereinbarung ohne Upload. «Weitere Angaben» (Plattform-ID, Reihenfolge)
- * nur mit dem Schalter in den Einstellungen. Importprofil als Unterseite.
+ * Schulgemeinde als Dossier (#44, #158, #581, #585, #596): Kopf mit Bild, darunter die Schulhäuser mit ihren 6. Klassen
+ * und Klassenlehrpersonen, Kontakte und Vereinbarung. Fehlendes steht dort, wo es sich ergänzen lässt; bearbeitet wird
+ * in seitlich einfahrenden Detailansichten. Archivieren, Löschen und Importprofil im Kontextmenü.
  */
 export default function SchoolShow({
     municipality,
+    image_url: imageUrl,
     show_details: showDetails,
     agreement,
-    school_classes: schoolClasses,
+    school_classes: { schools, rounds },
     people,
 }: {
     municipality: Municipality;
+    image_url: string | null;
     agreement: Agreement;
     /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
     show_details: boolean;
     school_classes: SchoolClasses;
+    /** je Einschulung; null ohne das Recht, Einladungen zu versenden */
     people: Record<string, People> | null;
 }) {
     const { errors } = usePage<
-        SharedProps & { errors: Record<string, string> }
+        SharedProps & { errors: Record<string, string | undefined> }
     >().props;
-    const [confirmDelete, setConfirmDelete] = useState(false);
-    const [confirmArchive, setConfirmArchive] = useState(false);
     const base = `/verwaltung/schulen/${municipality.id}`;
-    const form = useForm(formValues(municipality));
-    // Danach gilt der gespeicherte Stand: Speichern ist wieder inaktiv, und die neue lock_version zählt (#596)
-    const save = () =>
-        form.put(base, {
-            preserveScroll: true,
-            onSuccess: (page) =>
-                form.setData(
-                    formValues(
-                        (
-                            page.props as unknown as {
-                                municipality: Municipality;
-                            }
-                        ).municipality,
-                    ),
-                ),
+    const { archived } = municipality;
+    const [tab, selectTab] = usePageTab(TABS);
+    const [roundId, setRoundId] = useState(rounds[0]?.id ?? '');
+    const [confirm, setConfirm] = useState<Confirm | null>(null);
+    const [imageOpen, setImageOpen] = useState(false);
+    const [archiveError, setArchiveError] = useState<string | null>(null);
+    // jede weitere Aktion löst die Meldung zum Archivieren ab
+    useEffect(() => router.on('start', () => setArchiveError(null)), []);
+    const round = rounds.find((r) => r.id === roundId) ?? rounds[0] ?? null;
+    const own = round === null ? null : (people?.[round.id] ?? null);
+    const teachers = own?.teachers ?? null;
+    const heads = own?.heads ?? null;
+    const unassigned =
+        teachers?.filter((t) => t.class_ids.length === 0).length ?? 0;
+
+    const details = useMunicipalitySheet({ base, municipality, showDetails });
+    const schoolSheet = useSchoolSheet(base);
+    const classSheet = useClassSheet({ base, round, schools });
+    const teacherSheet = useTeacherSheet({
+        base,
+        round,
+        teachers: teachers ?? [],
+    });
+    const headSheet = useHeadSheet({ base, round, schools });
+
+    const remove = (title: string, description: string, url: string) =>
+        setConfirm({
+            title,
+            description,
+            label: 'Löschen',
+            run: () => router.delete(url, { preserveScroll: true }),
         });
+    const setArchived = (next: boolean) =>
+        router.put(
+            base,
+            { ...formValues(municipality), archived: next },
+            {
+                preserveScroll: true,
+                onError: (e) =>
+                    setArchiveError(
+                        Object.values(e)[0] ?? 'Nicht gespeichert.',
+                    ),
+            },
+        );
+    const pageError =
+        archiveError ??
+        errors.municipality ??
+        errors.school ??
+        errors.class ??
+        errors.person;
+    const contactMissing = municipality.contact_email === '';
+    const addressMissing =
+        municipality.postal_street === '' ||
+        municipality.postal_locality === '';
+    const schoolsMissing =
+        schools.some(
+            (s) => s.postal_street === '' || s.postal_locality === '',
+        ) ||
+        (teachers !== null &&
+            (round?.classes ?? []).some(
+                (c) => !teachers.some((t) => t.class_ids.includes(c.id)),
+            ));
+    const schoolName = (id: string) =>
+        schools.find((s) => s.id === id)?.name ?? '';
+
+    const schoolList = (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="flex min-w-0 flex-col gap-8">
+                <section
+                    aria-labelledby="schulhaeuser-titel"
+                    className="flex flex-col gap-4"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2
+                            id="schulhaeuser-titel"
+                            className="text-2xl font-semibold"
+                        >
+                            Schulhäuser
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-3">
+                            {rounds.length > 1 ? (
+                                <NativeSelect
+                                    aria-label="Einschulung"
+                                    className="w-auto"
+                                    value={round?.id ?? ''}
+                                    onChange={(e) => setRoundId(e.target.value)}
+                                >
+                                    {rounds.map((r) => (
+                                        <option key={r.id} value={r.id}>
+                                            {r.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            ) : round !== null ? (
+                                <Badge variant="outline">{round.name}</Badge>
+                            ) : null}
+                            <Button
+                                disabled={archived}
+                                aria-label="Schulhaus hinzufügen"
+                                onClick={() => schoolSheet.open('new')}
+                            >
+                                <Plus aria-hidden />
+                                Schulhaus
+                            </Button>
+                        </div>
+                    </div>
+                    {schools.length === 0 ? (
+                        <EmptyState
+                            icon={<SchoolIcon />}
+                            title="Noch kein Schulhaus"
+                            description="Von Hand erfassen oder mit der Liste importieren. Der Import legt fehlende Schulhäuser und Klassen selbst an."
+                        />
+                    ) : (
+                        schools.map((school, index) => (
+                            <SchoolCard
+                                key={school.id}
+                                school={school}
+                                classes={
+                                    round?.classes.filter(
+                                        (c) => c.school_id === school.id,
+                                    ) ?? null
+                                }
+                                teachers={teachers}
+                                archived={archived}
+                                collapsible={schools.length > 1}
+                                defaultOpen={schools.length < 3 || index === 0}
+                                actions={{
+                                    editSchool: schoolSheet.open,
+                                    deleteSchool: (s) =>
+                                        remove(
+                                            'Schulhaus löschen?',
+                                            `${s.name} wird gelöscht.`,
+                                            `${base}/schulhaeuser/${s.id}`,
+                                        ),
+                                    addClass: (s) =>
+                                        classSheet.open(null, s.id),
+                                    editClass: (c) => classSheet.open(c),
+                                    deleteClass: (c) =>
+                                        remove(
+                                            'Klasse löschen?',
+                                            `Die Klasse ${c.name} (${c.school}) wird gelöscht.`,
+                                            `${base}/klassen/${c.id}`,
+                                        ),
+                                    editTeacher: (t) => teacherSheet.open(t),
+                                    assignTeacher: (c) =>
+                                        teacherSheet.open('new', c.id),
+                                }}
+                            />
+                        ))
+                    )}
+                    {unassigned > 0 ? (
+                        <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                            {unassigned === 1
+                                ? '1 Lehrperson ist noch keiner Klasse zugewiesen.'
+                                : `${unassigned} Lehrpersonen sind noch keiner Klasse zugewiesen.`}
+                            <TextButton onClick={() => selectTab('kontakte')}>
+                                Unter «Kontakte» ansehen
+                            </TextButton>
+                        </p>
+                    ) : null}
+                </section>
+                {heads !== null ? (
+                    <section
+                        aria-labelledby="schulleitung-titel"
+                        className="flex flex-col gap-3 border-t border-border pt-6"
+                    >
+                        <SectionHead
+                            id="schulleitung-titel"
+                            title="Schulleitung"
+                            note="(optional)"
+                            action={
+                                <TextButton
+                                    icon={<Plus />}
+                                    disabled={archived || schools.length === 0}
+                                    aria-label="Schulleitung erfassen"
+                                    onClick={() => headSheet.open('new')}
+                                >
+                                    Erfassen
+                                </TextButton>
+                            }
+                        />
+                        {schools.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Zuerst ein Schulhaus erfassen.
+                            </p>
+                        ) : heads.length > 0 ? (
+                            <PersonList>
+                                {heads.map((h) => (
+                                    <PersonRow
+                                        key={h.id}
+                                        name={fullName(h)}
+                                        lines={[
+                                            h.email,
+                                            schoolName(h.school_id),
+                                        ]}
+                                        archived={archived}
+                                        deleteBlocked={null}
+                                        onEdit={() => headSheet.open(h)}
+                                        onDelete={() =>
+                                            remove(
+                                                'Schulleitung löschen?',
+                                                `${fullName(h)} (${schoolName(h.school_id)}) wird gelöscht.`,
+                                                `${base}/schulleitungen/${h.id}`,
+                                            )
+                                        }
+                                    />
+                                ))}
+                            </PersonList>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Noch keine Schulleitung erfasst.
+                            </p>
+                        )}
+                    </section>
+                ) : null}
+            </div>
+            <AgreementCard
+                base={base}
+                municipality={municipality}
+                agreement={agreement}
+                onDetails={() => selectTab('vereinbarung')}
+            />
+        </div>
+    );
+
+    const contacts = (
+        <div className="flex flex-col gap-8">
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+                <DetailCard
+                    id="kontakt"
+                    title="Schulverwaltung"
+                    archived={archived}
+                    onEdit={() => details.open('kontakt')}
+                    rows={[
+                        [
+                            'Funktions-E-Mail',
+                            municipality.contact_email,
+                            contactMissing,
+                        ],
+                        ['Telefon', municipality.contact_phone, false],
+                        [
+                            'E-Mail der Schulleitungen',
+                            municipality.school_head_emails,
+                            false,
+                        ],
+                    ]}
+                />
+                <DetailCard
+                    id="anschrift"
+                    title="Anschrift für Briefe"
+                    archived={archived}
+                    onEdit={() => details.open('anschrift')}
+                    rows={[
+                        [
+                            'Empfänger',
+                            municipality.postal_name || municipality.name,
+                            false,
+                        ],
+                        [
+                            'Strasse und Nummer',
+                            municipality.postal_street,
+                            municipality.postal_street === '',
+                        ],
+                        [
+                            'PLZ und Ort',
+                            municipality.postal_locality,
+                            municipality.postal_locality === '',
+                        ],
+                    ]}
+                />
+            </div>
+            {teachers !== null && round !== null ? (
+                <section
+                    aria-labelledby="lehrpersonen-titel"
+                    className="flex flex-col gap-3 border-t border-border pt-6"
+                >
+                    <SectionHead
+                        id="lehrpersonen-titel"
+                        title="Klassenlehrpersonen"
+                        note={round.name}
+                        action={
+                            <TextButton
+                                icon={<Plus />}
+                                disabled={archived}
+                                aria-label="Klassenlehrperson erfassen"
+                                onClick={() => teacherSheet.open('new')}
+                            >
+                                Erfassen
+                            </TextButton>
+                        }
+                    />
+                    {teachers.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Noch keine Klassenlehrperson erfasst.
+                        </p>
+                    ) : (
+                        <PersonList>
+                            {teachers.map((t) => (
+                                <PersonRow
+                                    key={t.id}
+                                    name={fullName(t)}
+                                    lines={[
+                                        [t.email, t.phone]
+                                            .filter(Boolean)
+                                            .join(', '),
+                                        t.class_ids.length === 0
+                                            ? 'Noch keiner Klasse zugewiesen'
+                                            : round.classes
+                                                  .filter((c) =>
+                                                      t.class_ids.includes(
+                                                          c.id,
+                                                      ),
+                                                  )
+                                                  .map(
+                                                      (c) =>
+                                                          `${c.name}, ${c.school}`,
+                                                  )
+                                                  .join('; '),
+                                    ]}
+                                    archived={archived}
+                                    deleteBlocked={t.delete_blocked}
+                                    onEdit={() => teacherSheet.open(t)}
+                                    onDelete={() =>
+                                        remove(
+                                            'Klassenlehrperson löschen?',
+                                            `${fullName(t)} wird gelöscht.`,
+                                            `${base}/lehrpersonen/${t.id}`,
+                                        )
+                                    }
+                                />
+                            ))}
+                        </PersonList>
+                    )}
+                </section>
+            ) : null}
+        </div>
+    );
 
     return (
         <AdminLayout>
-            <Head title={`Schulgemeinde – ${municipality.name}`} />
-            <PageBand
+            <Head title={municipality.name} />
+            <PictureHero
+                eyebrow="Primarschulgemeinde"
                 title={municipality.name}
+                image={imageUrl ?? standardImage}
                 back={{
                     href: '/verwaltung/schulen',
-                    label: 'Zurück zu Schulgemeinde',
+                    label: 'Alle Schulgemeinden',
                 }}
                 badges={
-                    municipality.archived ? (
+                    archived ? (
                         <Badge variant="outline">Archiviert</Badge>
                     ) : null
                 }
-                actions={
+                action={
+                    <TextButton
+                        icon={<Pencil />}
+                        onClick={() => details.open('stammdaten')}
+                    >
+                        Stammdaten bearbeiten
+                    </TextButton>
+                }
+                tools={
                     <>
-                        <a
-                            href="#schulhaeuser"
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Schulhäuser und Klassen
-                        </a>
-                        <Link
-                            href={`${base}/importprofil`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Importprofil
-                        </Link>
+                        <IconButton
+                            label="Bild der Schulgemeinde ändern"
+                            icon={<ImageIcon />}
+                            size="icon-sm"
+                            tooltipSide="bottom"
+                            onClick={() => setImageOpen(true)}
+                        />
+                        <ActionMenu
+                            label={`Weitere Aktionen für ${municipality.name}`}
+                            items={[
+                                {
+                                    id: 'importprofil',
+                                    label: 'Importprofil',
+                                    onSelect: () =>
+                                        router.visit(`${base}/importprofil`),
+                                },
+                                {
+                                    id: 'archivieren',
+                                    label: archived
+                                        ? 'Archivierung aufheben …'
+                                        : 'Archivieren …',
+                                    onSelect: () =>
+                                        setConfirm(
+                                            archived
+                                                ? {
+                                                      title: 'Archivierung aufheben?',
+                                                      description:
+                                                          'Importe sind wieder möglich. Gesperrte Konten der Schulverwaltung bleiben gesperrt.',
+                                                      label: 'Aufheben',
+                                                      tone: 'default',
+                                                      run: () =>
+                                                          setArchived(false),
+                                                  }
+                                                : {
+                                                      title: 'Schulgemeinde archivieren?',
+                                                      description:
+                                                          'Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich.',
+                                                      label: 'Archivieren',
+                                                      run: () =>
+                                                          setArchived(true),
+                                                  },
+                                        ),
+                                },
+                                menuItem(
+                                    'loeschen',
+                                    'Löschen …',
+                                    municipality.can_delete
+                                        ? null
+                                        : 'Es gibt Schulhäuser, Importe, Lieferaufträge oder Konten.',
+                                    () =>
+                                        remove(
+                                            'Schulgemeinde löschen?',
+                                            `${municipality.name} wird gelöscht.`,
+                                            base,
+                                        ),
+                                    true,
+                                ),
+                            ]}
+                        />
                     </>
                 }
             />
-            {errors.lock_version || errors.municipality ? (
-                <Alert variant="destructive">
-                    {errors.lock_version ?? errors.municipality}
+            {pageError !== undefined ? (
+                <Alert variant="destructive">{pageError}</Alert>
+            ) : null}
+            {archived ? (
+                <Alert variant="info">
+                    Die Schulgemeinde ist archiviert. Schulhäuser, Klassen und
+                    Personen sind nur lesbar.
                 </Alert>
             ) : null}
+            <PageTabs
+                label="Bereiche der Schulgemeinde"
+                value={tab}
+                onChange={selectTab}
+                tabs={[
+                    {
+                        id: 'schulhaeuser',
+                        title: 'Schulhäuser & Klassen',
+                        attention:
+                            !archived && schoolsMissing && 'Angaben fehlen',
+                        content: schoolList,
+                    },
+                    {
+                        id: 'kontakte',
+                        title: 'Kontakte',
+                        attention:
+                            !archived &&
+                            (contactMissing || addressMissing) &&
+                            'Angaben fehlen',
+                        content: contacts,
+                    },
+                    {
+                        id: 'vereinbarung',
+                        title: 'Vereinbarung',
+                        attention:
+                            agreementNeedsAction(municipality, agreement) &&
+                            'Versand blockiert',
+                        content: (
+                            <AgreementPanel
+                                base={base}
+                                municipality={municipality}
+                                agreement={agreement}
+                                error={errors.agreement}
+                                onEdit={details.open}
+                            />
+                        ),
+                    },
+                ]}
+            />
 
-            <form
-                className="flex flex-col gap-6"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    // Archivieren sperrt Konten: zuerst nachfragen
-                    if (form.data.archived && !municipality.archived) {
-                        setConfirmArchive(true);
-                        return;
-                    }
-                    save();
-                }}
-            >
-                <PageSection
-                    number={1}
-                    id="angaben"
-                    title="Schulgemeinde"
-                    description="Name, Domains und Stand der Schulgemeinde."
-                    columns={1}
-                >
-                    <Field label="Name" error={form.errors.name} required>
-                        <Input
-                            value={form.data.name}
-                            onChange={(e) =>
-                                form.setData('name', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Domain"
-                        error={form.errors.domain}
-                        hint={`Nur Adressen dieser Domain (oder einer Subdomain) erhalten ein Konto der Schulverwaltung, z. B. schule-beispiel.ch. Keine Freemail-Domain.${municipality.domain === '' && municipality.invite_domain !== null ? ` Leer: es gilt die Domain der Funktions-E-Mail (${municipality.invite_domain}).` : ''}`}
-                    >
-                        <Input
-                            value={form.data.domain}
-                            maxLength={253}
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            onChange={(e) =>
-                                form.setData(
-                                    'domain',
-                                    e.target.value.trim().toLowerCase(),
-                                )
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="E-Mail-Domains der Lehrpersonen"
-                        error={form.errors.teacher_email_domains}
-                        hint={`Adressen der Klassenlehrpersonen dieser Schulgemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen) nur aus diesen Domains oder einer Subdomain, zusätzlich zur Domain oben und zur Domain der Funktions-E-Mail. Kommagetrennt, z. B. schule-beispiel.ch, primar-beispiel.ch. Keine Freemail-Domain. ${
-                            municipality.teacher_domains_effective.length > 0
-                                ? `Heute erlaubt: ${municipality.teacher_domains_effective.join(', ')}.`
-                                : 'Heute ist keine Domain hinterlegt: Klassenlehrpersonen dieser Schulgemeinde erhalten keine Mitteilungen, und ihre Adresse lässt sich nicht ändern.'
-                        }`}
-                    >
-                        <Input
-                            value={form.data.teacher_email_domains}
-                            maxLength={1000}
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            onChange={(e) =>
-                                form.setData(
-                                    'teacher_email_domains',
-                                    e.target.value.toLowerCase(),
-                                )
-                            }
-                        />
-                    </Field>
-                    <Checkbox
-                        label="Archiviert"
-                        hint="Keine neuen Importe; die Konten der Schulverwaltung dieser Schulgemeinde werden beim Archivieren gesperrt."
-                        checked={form.data.archived}
-                        onChange={(e) =>
-                            form.setData('archived', e.target.checked)
-                        }
-                    />
-                </PageSection>
-                <PageSection
-                    number={2}
-                    title="Kontakt"
-                    description="Nur Funktionsadresse und Funktionsnummer, keine persönlichen Angaben."
-                    columns={1}
-                >
-                    <FieldRow>
-                        <Field
-                            label="Funktions-E-Mail"
-                            error={form.errors.contact_email}
-                            hint="Nur Funktionsadresse (z. B. schulverwaltung@…), keine persönliche Adresse."
-                        >
-                            <Input
-                                type="email"
-                                value={form.data.contact_email}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'contact_email',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="Telefon (Funktionsnummer)"
-                            error={form.errors.contact_phone}
-                        >
-                            <Input
-                                type="tel"
-                                value={form.data.contact_phone}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'contact_phone',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                    </FieldRow>
-                    <Field
-                        label="E-Mail der Schulleitungen"
-                        error={form.errors.school_head_emails}
-                        hint="Für die Kopie von Briefen und Informationen an die Schulleitungen. Nur Funktionsadressen (z. B. schulleitung@…), mehrere mit Komma getrennt. Schulleitungen mit Namen stehen unten bei «Schulhäuser und 6. Klassen»."
-                    >
-                        <Input
-                            value={form.data.school_head_emails}
-                            maxLength={1000}
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            onChange={(e) =>
-                                form.setData(
-                                    'school_head_emails',
-                                    e.target.value,
-                                )
-                            }
-                        />
-                    </Field>
-                </PageSection>
-                <PageSection
-                    number={3}
-                    title="Anschrift für Briefe"
-                    description="Empfänger und Adresse der Schulverwaltung, für Briefe aus Vorlagen. Keine Namen von Personen."
-                    columns={1}
-                >
-                    <Field
-                        label="Empfänger"
-                        error={form.errors.postal_name}
-                        hint="Z. B. «Primarschulverwaltung Musterlingen». Leer: Es gilt der Name der Schulgemeinde."
-                    >
-                        <Input
-                            value={form.data.postal_name}
-                            maxLength={120}
-                            onChange={(e) =>
-                                form.setData('postal_name', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <FieldRow>
-                        <Field
-                            label="Strasse und Nummer"
-                            error={form.errors.postal_street}
-                            hint="Oder Postfach."
-                        >
-                            <Input
-                                value={form.data.postal_street}
-                                maxLength={100}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'postal_street',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="PLZ und Ort"
-                            error={form.errors.postal_locality}
-                        >
-                            <Input
-                                value={form.data.postal_locality}
-                                maxLength={100}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'postal_locality',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                    </FieldRow>
-                </PageSection>
-                <PageSection
-                    number={4}
-                    title="Vereinbarung"
-                    description="Als PDF aus der Vorlage erzeugen, unterschreiben lassen und danach Datum und Ablageort eintragen. Kein Upload."
-                    columns={1}
-                >
-                    <AgreementActions
-                        base={base}
-                        email={municipality.contact_email}
-                        agreement={agreement}
-                        unsaved={form.isDirty}
-                        error={errors.agreement}
-                    />
-                    <Checkbox
-                        label="Vereinbarung mit der Primarschulgemeinde unterzeichnet"
-                        checked={form.data.has_agreement}
-                        onChange={(e) =>
-                            form.setData('has_agreement', e.target.checked)
-                        }
-                    />
-                    {form.data.has_agreement ? (
-                        <FieldRow>
-                            <Field
-                                label="Unterzeichnet am"
-                                error={form.errors.agreement_signed_on}
-                                required
-                            >
-                                <Input
-                                    type="date"
-                                    value={form.data.agreement_signed_on}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'agreement_signed_on',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Ablageort"
-                                error={form.errors.agreement_location}
-                                hint="Wo die unterzeichnete Vereinbarung liegt: nur Pfad oder Geschäftsnummer, keine Personennamen; kein Upload."
-                            >
-                                <Input
-                                    value={form.data.agreement_location}
-                                    maxLength={200}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'agreement_location',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </FieldRow>
-                    ) : null}
-                </PageSection>
-                {showDetails ? (
-                    <PageSection
-                        number={5}
-                        title="Weitere Angaben"
-                        description="Plattform-ID und Reihenfolge in Listen."
-                        columns={1}
-                    >
-                        <FieldRow>
-                            <Field
-                                label="Plattform-ID"
-                                error={form.errors.platform_id}
-                                hint="Kennung der Schulgemeinde in EduKSX-Connect. Für Funktionen aus EduKSX-Ident zählt die Kennung im jeweiligen Übertritt."
-                            >
-                                <Input
-                                    value={form.data.platform_id}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'platform_id',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                label="Reihenfolge"
-                                error={form.errors.sort_order}
-                            >
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    max={9999}
-                                    value={form.data.sort_order}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'sort_order',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </FieldRow>
-                    </PageSection>
-                ) : null}
-                <div className="flex justify-end">
-                    <SaveButton
-                        changed={form.isDirty}
-                        loading={form.processing}
-                    />
-                </div>
-            </form>
-
-            <MunicipalityClasses
+            {details.sheet}
+            {schoolSheet.sheet}
+            {classSheet.sheet}
+            {teacherSheet.sheet}
+            {headSheet.sheet}
+            <MunicipalityImageSheet
                 base={base}
-                data={schoolClasses}
-                people={people}
-                archived={municipality.archived}
-            />
-
-            <PageSection
-                id="loeschen"
-                title="Löschen"
-                description={
-                    municipality.can_delete
-                        ? 'Möglich, weil die Schulgemeinde keine Schulhäuser und keine Importe hat.'
-                        : `Nicht möglich, weil die Schulgemeinde Schulhäuser, Importe, Lieferaufträge oder Konten hat.${municipality.archived ? '' : ' Sie lässt sich oben archivieren.'}`
-                }
-                panel={false}
-            >
-                <div>
-                    <Button
-                        variant="destructive"
-                        disabled={!municipality.can_delete}
-                        onClick={() => setConfirmDelete(true)}
-                    >
-                        Schulgemeinde löschen
-                    </Button>
-                </div>
-            </PageSection>
-            <AlertDialog
-                open={confirmArchive}
-                onOpenChange={setConfirmArchive}
-                title="Schulgemeinde archivieren?"
-                description="Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich. Die übrigen Änderungen werden mitgespeichert."
-                confirmLabel="Archivieren"
-                tone="destructive"
-                onConfirm={() => {
-                    setConfirmArchive(false);
-                    save();
-                }}
+                imageUrl={imageUrl}
+                open={imageOpen}
+                onClose={() => setImageOpen(false)}
             />
             <AlertDialog
-                open={confirmDelete}
-                onOpenChange={setConfirmDelete}
-                title="Schulgemeinde löschen?"
-                description="Möglich, weil die Schulgemeinde keine Schulhäuser und keine Importe hat."
-                confirmLabel="Löschen"
-                tone="destructive"
+                open={confirm !== null}
+                onOpenChange={(open) => (open ? undefined : setConfirm(null))}
+                title={confirm?.title ?? ''}
+                description={confirm?.description ?? ''}
+                confirmLabel={confirm?.label ?? ''}
+                tone={confirm?.tone ?? 'destructive'}
                 onConfirm={() => {
-                    setConfirmDelete(false);
-                    router.delete(base);
+                    confirm?.run();
+                    setConfirm(null);
                 }}
             />
         </AdminLayout>
+    );
+}
+
+function SectionHead({
+    id,
+    title,
+    note,
+    action,
+}: {
+    id: string;
+    title: string;
+    note?: string;
+    action: ReactNode;
+}) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id={id} className="text-xl font-semibold">
+                {title}{' '}
+                {note !== undefined ? (
+                    <span className="text-base font-normal text-muted-foreground">
+                        {note}
+                    </span>
+                ) : null}
+            </h2>
+            {action}
+        </div>
+    );
+}
+
+/** Angaben einer Karte zum Lesen, mit «Bearbeiten»; fehlt etwas Nötiges, steht es dort hervorgehoben. */
+function DetailCard({
+    id,
+    title,
+    rows,
+    archived,
+    onEdit,
+}: {
+    id: string;
+    title: string;
+    /** Bezeichnung, Wert, nötig und leer */
+    rows: [string, string, boolean][];
+    archived: boolean;
+    onEdit: () => void;
+}) {
+    return (
+        <section
+            aria-labelledby={`${id}-titel`}
+            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card sm:p-6"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id={`${id}-titel`} className="text-xl font-semibold">
+                    {title}
+                </h2>
+                <TextButton
+                    icon={<Pencil />}
+                    aria-label={`${title} bearbeiten`}
+                    onClick={onEdit}
+                >
+                    Bearbeiten
+                </TextButton>
+            </div>
+            <dl className="flex flex-col gap-3 text-sm">
+                {rows.map(([label, value, missing]) => (
+                    <div key={label}>
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="text-base wrap-anywhere">
+                            {missing && !archived ? (
+                                <TextButton
+                                    className="text-value-amber-foreground"
+                                    aria-label={`${label} fehlt, ergänzen`}
+                                    onClick={onEdit}
+                                >
+                                    Fehlt, ergänzen
+                                </TextButton>
+                            ) : (
+                                value || '–'
+                            )}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
+    );
+}
+
+function PersonList({ children }: { children: ReactNode }) {
+    return (
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 text-card-foreground shadow-card sm:px-6">
+            {children}
+        </ul>
+    );
+}
+
+function PersonRow({
+    name,
+    lines,
+    archived,
+    deleteBlocked,
+    onEdit,
+    onDelete,
+}: {
+    name: string;
+    lines: string[];
+    archived: boolean;
+    deleteBlocked: string | null;
+    onEdit: () => void;
+    onDelete: () => void;
+}) {
+    return (
+        <li className="flex items-center gap-3 py-3">
+            <span aria-hidden className="contents">
+                <Avatar name={name} />
+            </span>
+            <div className="min-w-0 flex-1">
+                <p className="font-medium wrap-anywhere">{name}</p>
+                {lines.map((line) => (
+                    <p
+                        key={line}
+                        className="text-sm wrap-anywhere text-muted-foreground"
+                    >
+                        {line}
+                    </p>
+                ))}
+            </div>
+            {archived ? null : (
+                <ActionMenu
+                    label={`Aktionen für ${name}`}
+                    items={[
+                        menuItem('edit', 'Bearbeiten …', null, onEdit),
+                        menuItem(
+                            'delete',
+                            'Löschen …',
+                            deleteBlocked,
+                            onDelete,
+                            true,
+                        ),
+                    ]}
+                />
+            )}
+        </li>
     );
 }

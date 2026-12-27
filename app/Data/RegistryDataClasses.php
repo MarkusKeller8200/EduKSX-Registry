@@ -980,6 +980,15 @@ final class RegistryDataClasses
                 'sha256' => self::I,
                 'content' => self::S,
             ],
+            // Bild einer Primarschulgemeinde (#621): keine erkennbaren Personen; content wie beim Logo
+            'sending_municipality_images' => $standard + [
+                'sending_municipality_id' => self::I,
+                'mime' => self::I,
+                'width' => self::I,
+                'height' => self::I,
+                'sha256' => self::I,
+                'content' => self::S,
+            ],
             // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
             'paper_scans' => $standard + [
                 'transition_student_id' => self::I,

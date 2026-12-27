@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Seite der Schulgemeinde als Dossier (#620):** Kopf mit Bild, darunter die Reiter «Schulhäuser & Klassen», «Kontakte» und «Vereinbarung».
+  Jedes Schulhaus ist eine Karte mit seinen 6. Klassen und Klassenlehrpersonen; mehrere lassen sich einzeln aufklappen. Daneben steht der
+  Stand der Vereinbarung. Was fehlt, steht dort, wo es ergänzt wird, und ein Punkt am Reiter weist darauf hin. Bearbeitet wird in einem
+  Fenster am rechten Rand; Importprofil, Archivieren und Löschen stehen im Menü «…». Rechte und Adressen bleiben gleich.
 - **`@eduksx/ui` 0.17.0 (#550):** Die Ansicht kennt noch Darstellungsoptimiert, Breit und Voll; ein gespeichertes «Mobil» gilt als
   Darstellungsoptimiert. Die eingeklappte Seitenleiste zeigt je Hauptmenü ein Symbol mit Kurzwort. Kopfzeile und Seitenleiste zeigen das
   Modul-Icon in der Fassung, die unter «Erscheinungsbild» gewählt ist. Keine Migration.
@@ -33,6 +37,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Eigenes Bild je Schulgemeinde (#621):** Im Kopf der Seite «Schulgemeinde» lässt sich ein eigenes Bild hinterlegen (PNG oder JPEG, höchstens
+  2 MB); ohne eigenes Bild erscheint eine gezeichnete Landschaft. Der Server schreibt das Bild neu und entfernt dabei Metadaten wie den
+  Aufnahmeort. Bitte keine Bilder mit erkennbaren Personen. Eine Migration (Tabelle `sending_municipality_images`). Auflagen 1660, 1661.
 - **Gerätevorschau für Entwickler (#550, #618):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
   anzeigen, hoch und quer. Nicht in Produktion. Die Bezeichnung des Rechts nennt die Vorschau.
 - **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,

@@ -15,6 +15,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
+  Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
+  Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
+  neun Schritte mit Zuständigkeit (Ich, Eltern, Sekundarschule) und zum gewählten Schritt Termine, Stand der Klasse und den direkten Einstieg.
+  «Klassisch» zeigt beides untereinander. Rechte bleiben gleich, keine Migration.
 - **Klassen-Cockpit für Klassenlehrpersonen (#673):** Nach der Anmeldung sehen Klassenlehrpersonen zuerst «Meine Klasse» mit vier Zahlen und
   direktem Link: Kinder, geplante Gespräche, abgeschlossene Zuteilungsentscheide, ausstehende Unterschriften. «Meine Aufgaben» zeigt je
   Aufgabe Frist, Fortschritt und Stand, daneben steht der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort,

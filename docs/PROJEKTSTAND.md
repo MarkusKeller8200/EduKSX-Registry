@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Ablauf der Klassenlehrperson mit «Meine Aufgaben» und «Alle Schritte» (#674, U81, Auflagen 1568, 1830). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Klassen-Cockpit für Klassenlehrpersonen mit Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1823). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Terminplan als Monat, Liste und Jahr mit Terminprüfung und Bestätigung (#665, #666, AD69, Auflagen 1800–1802). Eine Migration, Manifest unverändert. Status: Im Test.

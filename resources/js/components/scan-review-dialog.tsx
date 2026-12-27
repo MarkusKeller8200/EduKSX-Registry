@@ -186,7 +186,7 @@ function Review({
                                 stack.combine(row);
                             }}
                         >
-                            Alle Seiten zusammen übernehmen
+                            Alle Seiten übernehmen
                         </Button>
                     </ButtonRow>
                 ) : null}

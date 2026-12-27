@@ -403,6 +403,12 @@ final class Purposes
                 'retention' => 'bis die Person das Abo beendet oder eine neue Adresse erstellt, spätestens mit dem Konto',
                 'proposal' => true,
             ],
+            'teacher_calendar_subscriptions' => [
+                'purpose' => 'Kalenderabo der Klassenlehrperson (#677): persönliche Adresse eines Zugangs zur Klasse, nur als Prüfwert, mit Datum',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'bis die Person das Abo beendet oder eine neue Adresse erstellt, sofort beim Widerruf des Zugangs; nach dessen Ablauf liefert die Adresse nichts mehr und wird mit dem Zugangslink gelöscht (Löschjob registry:loeschfristen, 30 Tage)',
+                'proposal' => true,
+            ],
             // Schulleitung je Schulhaus (#221, Auflagen 700–703)
             'secondary_school_house_heads' => [
                 'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229)',

@@ -282,9 +282,9 @@ function StackList({
     return (
         <>
             {classic ? (
+                <div className="max-w-xs">
                 <NativeSelect
                     aria-label="Status"
-                    className="max-w-xs"
                     value={filter}
                     onChange={(event) => onFilter(event.target.value as Filter)}
                 >
@@ -294,6 +294,7 @@ function StackList({
                         </option>
                     ))}
                 </NativeSelect>
+                </div>
             ) : (
                 <Filters choices={choices} value={filter} onChange={onFilter} />
             )}
@@ -313,7 +314,7 @@ function StackList({
                 </div>
             ) : null}
             <ClassicTable
-                title="Stapel prüfen"
+                title={classic ? 'Blätter' : 'Stapel prüfen'}
                 note={
                     <span role="status">
                         {shown.length === rows.length
@@ -498,7 +499,12 @@ function Row({
                 ) : null}
             </TableCell>
             <TableCell>
-                <Button size="sm" variant="outline" onClick={onOpen}>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-24"
+                    onClick={onOpen}
+                >
                     {isException(row) ? 'Prüfen' : 'Vorschau'}
                     <span className="sr-only">: {name}</span>
                 </Button>

@@ -294,7 +294,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    «Terminplan». Dort druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise; mit Schreibrecht steht dafür unter
    «Überblick › Terminplan» und «Vorbereitung und Planung › Terminplan» das Menü «Drucken». Liegt ein Termin in den Ferien oder
    am Wochenende, steht er dort zur Prüfung: Termin anpassen oder die Überschneidung bestätigen. «Abonnieren» unter «Überblick › Terminplan»
-   erstellt eine persönliche Adresse für Outlook oder Apple Kalender. Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
+   erstellt eine persönliche Adresse für Outlook oder Apple Kalender. Klassenlehrpersonen haben denselben Knopf in ihrem Terminplan; Gespräche
+   erscheinen dort nur als belegte Zeit, ohne Namen und Ort. Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
    (intern)») nur Konten, die Einschulungen bearbeiten dürfen.
 6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
    die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die

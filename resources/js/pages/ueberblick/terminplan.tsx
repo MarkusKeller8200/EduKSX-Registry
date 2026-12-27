@@ -124,7 +124,9 @@ export default function Schedule(props: ScheduleProps) {
                         <ButtonRow>
                             <ScheduleSubscription
                                 subscription={props.subscription}
-                            />
+                            >
+                                Interne Hinweise sind nicht dabei.
+                            </ScheduleSubscription>
                         </ButtonRow>
                     ) : null}
                 </>
@@ -286,7 +288,9 @@ function Plan({
                 {printing || editLink || subscription ? (
                     <ButtonRow className="sm:ml-auto">
                         {subscription ? (
-                            <ScheduleSubscription subscription={subscription} />
+                            <ScheduleSubscription subscription={subscription}>
+                                Interne Hinweise sind nicht dabei.
+                            </ScheduleSubscription>
                         ) : null}
                         {printing}
                         {editLink}

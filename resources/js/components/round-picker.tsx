@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { DropdownMenu, buttonClasses } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { CalendarDays } from '@eduksx/ui/lucide';
 
 /** Wahl des Schuljahrs im Seitenkopf; führt zur gleichen Seite der gewählten Einschulung. */
@@ -12,11 +13,17 @@ export function RoundPicker({
     current: string;
     href: (id: string) => string;
 }) {
+    const classic = useStil() === 'klassisch';
+
     return (
         <DropdownMenu
             label="Schuljahr wählen"
             align="end"
-            triggerClassName={buttonClasses({ variant: 'ghost' })}
+            triggerClassName={buttonClasses(
+                classic
+                    ? { variant: 'outline', className: 'size-full' }
+                    : { variant: 'ghost' },
+            )}
             trigger={
                 <>
                     <CalendarDays className="size-4" aria-hidden />

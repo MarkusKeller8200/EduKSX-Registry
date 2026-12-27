@@ -15,6 +15,7 @@ import {
     Plus,
     School as SchoolIcon,
 } from '@eduksx/ui/lucide';
+import { useStil } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -26,8 +27,14 @@ import {
 import {
     useClassSheet,
     useSchoolSheet,
+    type Klass,
+    type School,
     type SchoolClasses,
 } from '@/components/municipality-classes';
+import {
+    MunicipalityBandActions,
+    MunicipalityClassic,
+} from '@/components/municipality-classic';
 import {
     formValues,
     useMunicipalitySheet,
@@ -38,7 +45,9 @@ import {
     fullName,
     useHeadSheet,
     useTeacherSheet,
+    type Head as SchoolHead,
     type People,
+    type Teacher,
 } from '@/components/municipality-people';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { PictureHero } from '@/components/picture-hero';
@@ -86,6 +95,7 @@ export default function SchoolShow({
     >().props;
     const base = `/verwaltung/schulen/${municipality.id}`;
     const { archived } = municipality;
+    const classic = useStil() === 'klassisch';
     const [tab, selectTab] = usePageTab(TABS);
     const [roundId, setRoundId] = useState(rounds[0]?.id ?? '');
     const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -117,6 +127,36 @@ export default function SchoolShow({
             label: 'Löschen',
             run: () => router.delete(url, { preserveScroll: true }),
         });
+    const deleteSchool = (s: School) =>
+        remove(
+            'Schulhaus löschen?',
+            `${s.name} wird gelöscht.`,
+            `${base}/schulhaeuser/${s.id}`,
+        );
+    const deleteClass = (c: Klass) =>
+        remove(
+            'Klasse löschen?',
+            `Die Klasse ${c.name} (${c.school}) wird gelöscht.`,
+            `${base}/klassen/${c.id}`,
+        );
+    const deleteTeacher = (t: Teacher) =>
+        remove(
+            'Klassenlehrperson löschen?',
+            `${fullName(t)} wird gelöscht.`,
+            `${base}/lehrpersonen/${t.id}`,
+        );
+    const deleteHead = (h: SchoolHead) =>
+        remove(
+            'Schulleitung löschen?',
+            `${fullName(h)} (${schoolName(h.school_id)}) wird gelöscht.`,
+            `${base}/schulleitungen/${h.id}`,
+        );
+    const deleteMunicipality = () =>
+        remove(
+            'Schulgemeinde löschen?',
+            `${municipality.name} wird gelöscht.`,
+            base,
+        );
     const setArchived = (next: boolean) =>
         router.put(
             base,
@@ -213,21 +253,11 @@ export default function SchoolShow({
                                 defaultOpen={schools.length < 3 || index === 0}
                                 actions={{
                                     editSchool: schoolSheet.open,
-                                    deleteSchool: (s) =>
-                                        remove(
-                                            'Schulhaus löschen?',
-                                            `${s.name} wird gelöscht.`,
-                                            `${base}/schulhaeuser/${s.id}`,
-                                        ),
+                                    deleteSchool,
                                     addClass: (s) =>
                                         classSheet.open(null, s.id),
                                     editClass: (c) => classSheet.open(c),
-                                    deleteClass: (c) =>
-                                        remove(
-                                            'Klasse löschen?',
-                                            `Die Klasse ${c.name} (${c.school}) wird gelöscht.`,
-                                            `${base}/klassen/${c.id}`,
-                                        ),
+                                    deleteClass,
                                     editTeacher: (t) => teacherSheet.open(t),
                                     assignTeacher: (c) =>
                                         teacherSheet.open('new', c.id),
@@ -283,13 +313,7 @@ export default function SchoolShow({
                                         archived={archived}
                                         deleteBlocked={null}
                                         onEdit={() => headSheet.open(h)}
-                                        onDelete={() =>
-                                            remove(
-                                                'Schulleitung löschen?',
-                                                `${fullName(h)} (${schoolName(h.school_id)}) wird gelöscht.`,
-                                                `${base}/schulleitungen/${h.id}`,
-                                            )
-                                        }
+                                        onDelete={() => deleteHead(h)}
                                     />
                                 ))}
                             </PersonList>
@@ -407,13 +431,7 @@ export default function SchoolShow({
                                     archived={archived}
                                     deleteBlocked={t.delete_blocked}
                                     onEdit={() => teacherSheet.open(t)}
-                                    onDelete={() =>
-                                        remove(
-                                            'Klassenlehrperson löschen?',
-                                            `${fullName(t)} wird gelöscht.`,
-                                            `${base}/lehrpersonen/${t.id}`,
-                                        )
-                                    }
+                                    onDelete={() => deleteTeacher(t)}
                                 />
                             ))}
                         </PersonList>
@@ -440,75 +458,80 @@ export default function SchoolShow({
                     ) : null
                 }
                 action={
-                    <TextButton
-                        icon={<Pencil />}
-                        onClick={() => details.open('stammdaten')}
-                    >
-                        Stammdaten bearbeiten
-                    </TextButton>
+                    classic ? undefined : (
+                        <TextButton
+                            icon={<Pencil />}
+                            onClick={() => details.open('stammdaten')}
+                        >
+                            Stammdaten bearbeiten
+                        </TextButton>
+                    )
                 }
                 tools={
-                    <>
-                        <IconButton
-                            label="Bild der Schulgemeinde ändern"
-                            icon={<ImageIcon />}
-                            size="icon-sm"
-                            tooltipSide="bottom"
-                            onClick={() => setImageOpen(true)}
-                        />
-                        <ActionMenu
-                            label={`Weitere Aktionen für ${municipality.name}`}
-                            items={[
-                                {
-                                    id: 'importprofil',
-                                    label: 'Importprofil',
-                                    onSelect: () =>
-                                        router.visit(`${base}/importprofil`),
-                                },
-                                {
-                                    id: 'archivieren',
-                                    label: archived
-                                        ? 'Archivierung aufheben …'
-                                        : 'Archivieren …',
-                                    onSelect: () =>
-                                        setConfirm(
-                                            archived
-                                                ? {
-                                                      title: 'Archivierung aufheben?',
-                                                      description:
-                                                          'Importe sind wieder möglich. Gesperrte Konten der Schulverwaltung bleiben gesperrt.',
-                                                      label: 'Aufheben',
-                                                      tone: 'default',
-                                                      run: () =>
-                                                          setArchived(false),
-                                                  }
-                                                : {
-                                                      title: 'Schulgemeinde archivieren?',
-                                                      description:
-                                                          'Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich.',
-                                                      label: 'Archivieren',
-                                                      run: () =>
-                                                          setArchived(true),
-                                                  },
-                                        ),
-                                },
-                                menuItem(
-                                    'loeschen',
-                                    'Löschen …',
-                                    municipality.can_delete
-                                        ? null
-                                        : 'Es gibt Schulhäuser, Importe, Lieferaufträge oder Konten.',
-                                    () =>
-                                        remove(
-                                            'Schulgemeinde löschen?',
-                                            `${municipality.name} wird gelöscht.`,
-                                            base,
-                                        ),
-                                    true,
-                                ),
-                            ]}
-                        />
-                    </>
+                    classic ? (
+                        <MunicipalityBandActions base={base} />
+                    ) : (
+                        <>
+                            <IconButton
+                                label="Bild der Schulgemeinde ändern"
+                                icon={<ImageIcon />}
+                                size="icon-sm"
+                                tooltipSide="bottom"
+                                onClick={() => setImageOpen(true)}
+                            />
+                            <ActionMenu
+                                label={`Weitere Aktionen für ${municipality.name}`}
+                                items={[
+                                    {
+                                        id: 'importprofil',
+                                        label: 'Importprofil',
+                                        onSelect: () =>
+                                            router.visit(
+                                                `${base}/importprofil`,
+                                            ),
+                                    },
+                                    {
+                                        id: 'archivieren',
+                                        label: archived
+                                            ? 'Archivierung aufheben …'
+                                            : 'Archivieren …',
+                                        onSelect: () =>
+                                            setConfirm(
+                                                archived
+                                                    ? {
+                                                          title: 'Archivierung aufheben?',
+                                                          description:
+                                                              'Importe sind wieder möglich. Gesperrte Konten der Schulverwaltung bleiben gesperrt.',
+                                                          label: 'Aufheben',
+                                                          tone: 'default',
+                                                          run: () =>
+                                                              setArchived(
+                                                                  false,
+                                                              ),
+                                                      }
+                                                    : {
+                                                          title: 'Schulgemeinde archivieren?',
+                                                          description:
+                                                              'Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich.',
+                                                          label: 'Archivieren',
+                                                          run: () =>
+                                                              setArchived(true),
+                                                      },
+                                            ),
+                                    },
+                                    menuItem(
+                                        'loeschen',
+                                        'Löschen …',
+                                        municipality.can_delete
+                                            ? null
+                                            : 'Es gibt Schulhäuser, Importe, Lieferaufträge oder Konten.',
+                                        deleteMunicipality,
+                                        true,
+                                    ),
+                                ]}
+                            />
+                        </>
+                    )
                 }
             />
             {pageError !== undefined ? (
@@ -520,45 +543,80 @@ export default function SchoolShow({
                     Personen sind nur lesbar.
                 </Alert>
             ) : null}
-            <PageTabs
-                label="Bereiche der Schulgemeinde"
-                value={tab}
-                onChange={selectTab}
-                tabs={[
-                    {
-                        id: 'schulhaeuser',
-                        title: 'Schulhäuser & Klassen',
-                        attention:
-                            !archived && schoolsMissing && 'Angaben fehlen',
-                        content: schoolList,
-                    },
-                    {
-                        id: 'kontakte',
-                        title: 'Kontakte',
-                        attention:
-                            !archived &&
-                            (contactMissing || addressMissing) &&
-                            'Angaben fehlen',
-                        content: contacts,
-                    },
-                    {
-                        id: 'vereinbarung',
-                        title: 'Vereinbarung',
-                        attention:
-                            agreementNeedsAction(municipality, agreement) &&
-                            'Versand blockiert',
-                        content: (
-                            <AgreementPanel
-                                base={base}
-                                municipality={municipality}
-                                agreement={agreement}
-                                error={errors.agreement}
-                                onEdit={details.open}
-                            />
-                        ),
-                    },
-                ]}
-            />
+            {classic ? (
+                <MunicipalityClassic
+                    base={base}
+                    municipality={municipality}
+                    showDetails={showDetails}
+                    agreement={agreement}
+                    agreementError={errors.agreement}
+                    school_classes={{ schools, rounds }}
+                    people={people}
+                    actions={{
+                        editSchool: schoolSheet.open,
+                        deleteSchool,
+                        editClass: (r, c) => {
+                            setRoundId(r.id);
+                            classSheet.open(
+                                c,
+                                schools.length === 1 ? schools[0].id : '',
+                            );
+                        },
+                        deleteClass,
+                        editTeacher: (r, t, classId) => {
+                            setRoundId(r.id);
+                            teacherSheet.open(t, classId);
+                        },
+                        deleteTeacher,
+                        editHead: (r, h) => {
+                            setRoundId(r.id);
+                            headSheet.open(h);
+                        },
+                        deleteHead,
+                        deleteMunicipality,
+                    }}
+                />
+            ) : (
+                <PageTabs
+                    label="Bereiche der Schulgemeinde"
+                    value={tab}
+                    onChange={selectTab}
+                    tabs={[
+                        {
+                            id: 'schulhaeuser',
+                            title: 'Schulhäuser & Klassen',
+                            attention:
+                                !archived && schoolsMissing && 'Angaben fehlen',
+                            content: schoolList,
+                        },
+                        {
+                            id: 'kontakte',
+                            title: 'Kontakte',
+                            attention:
+                                !archived &&
+                                (contactMissing || addressMissing) &&
+                                'Angaben fehlen',
+                            content: contacts,
+                        },
+                        {
+                            id: 'vereinbarung',
+                            title: 'Vereinbarung',
+                            attention:
+                                agreementNeedsAction(municipality, agreement) &&
+                                'Versand blockiert',
+                            content: (
+                                <AgreementPanel
+                                    base={base}
+                                    municipality={municipality}
+                                    agreement={agreement}
+                                    error={errors.agreement}
+                                    onEdit={details.open}
+                                />
+                            ),
+                        },
+                    ]}
+                />
+            )}
 
             {details.sheet}
             {schoolSheet.sheet}

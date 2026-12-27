@@ -1,4 +1,5 @@
 import { Button } from '@eduksx/ui';
+import { ButtonRow } from '@/components/button-row';
 
 /** «Bearbeiten» und «Löschen» je Zeile: nicht verfügbar = sichtbar und inaktiv, mit Grund darunter. */
 export function RowActions({
@@ -23,7 +24,7 @@ export function RowActions({
 
     return (
         <>
-            <div className="flex flex-wrap items-center gap-2">
+            <ButtonRow fixed>
                 <Button
                     variant="outline"
                     aria-label={`${name} bearbeiten`}
@@ -50,7 +51,7 @@ export function RowActions({
                 >
                     Löschen …
                 </Button>
-            </div>
+            </ButtonRow>
             {reason !== null ? (
                 <p id={reasonId} className="mt-1 text-sm text-muted-foreground">
                     {editBlocked === null

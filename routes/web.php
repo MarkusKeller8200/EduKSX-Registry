@@ -1061,10 +1061,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         });
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
         // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
-        Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
-            'school' => RegistrySettings::schoolContact(),
-            'guide_url' => RegistrySettings::guideUrl(),
-        ]))->name('uebertritt.leitfaden');
+        Route::get('/leitfaden', [UebertrittOverviewController::class, 'guide'])->name('uebertritt.leitfaden');
     });
 });
 

@@ -306,4 +306,29 @@ final class TransitionAccessTest extends TestCase
             ->hasAll(['school.name', 'school.email'])
             ->missing('school.requests_address'));
     }
+
+    public function test_leitfaden_zeigt_die_termine_der_eigenen_einschulung_ohne_angaben_zu_kindern(): void
+    {
+        // #685, Auflage 1881: dieselben Termine wie auf der Seite «Terminplan», nur aus der Positivliste, nie interne Hinweise
+        $year = $this->round->school_year_start;
+        $this->round->forceFill([
+            'assessment_due_on' => $year.'-03-02', 'second_talk_report_due_on' => $year.'-01-29',
+            'schedule_notes' => ['assessment_due_on' => 'Interner Hinweis'],
+        ])->save();
+        $this->signInTeacher();
+        $schedule = null;
+        $this->withoutVite()->get('/uebertritt/terminplan')->assertInertia(function (AssertableInertia $page) use (&$schedule): void {
+            $schedule = $page->toArray()['props']['entries'];
+        });
+
+        $response = $this->get('/uebertritt/leitfaden')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round', $this->round->name)
+            ->where('entries', $schedule)
+            ->missing('students'));
+        $this->assertContains('assessment_due_on', array_column($schedule, 'key'));
+        $this->assertNotContains('second_talk_report_due_on', array_column($schedule, 'key'));
+        foreach (['Interner Hinweis', 'Bärtschi', $this->student->id] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, (string) $response->getContent());
+        }
+    }
 }

@@ -11,9 +11,12 @@ import {
 import type { ReactNode } from 'react';
 import { TablePanel } from '@/components/page-layout';
 
-/** Breite der Spalte «Aktionen» für zwei bzw. drei Knöpfe aus `ButtonRow fixed` */
-export const TWO_ACTIONS = 'w-[18.5rem]';
-export const THREE_ACTIONS = 'w-[27.5rem]';
+/** Breite der Spalte «Aktionen» für so viele Knöpfe nebeneinander (`ButtonRow columns`) */
+export const ACTIONS_WIDTH = {
+    1: 'w-[11.25rem]',
+    2: 'w-[21.25rem]',
+    3: 'w-[31.25rem]',
+};
 
 /**
  * Tabelle im Rahmen für den Stil «Klassisch»: Titel links, Knöpfe rechts darüber, feste Spaltenbreiten. Tabellen
@@ -33,7 +36,7 @@ export function ClassicTable({
     note?: ReactNode;
     /** Knöpfe rechts über der Tabelle, mehrere in `ButtonRow` */
     actions?: ReactNode;
-    columns: { label: string; width?: string }[];
+    columns: { label: string; width?: string; numeric?: boolean }[];
     /** Text ohne Einträge */
     empty: string;
     minWidth?: string;
@@ -65,8 +68,12 @@ export function ClassicTable({
                 <TableCaption className="sr-only">{title}</TableCaption>
                 <TableHeader>
                     <TableRow>
-                        {columns.map(({ label, width }) => (
-                            <TableHead key={label} className={width}>
+                        {columns.map(({ label, width, numeric }) => (
+                            <TableHead
+                                key={label}
+                                className={width}
+                                numeric={numeric}
+                            >
                                 {label}
                             </TableHead>
                         ))}

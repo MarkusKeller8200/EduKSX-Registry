@@ -24,7 +24,7 @@ export function RowActions({
 
     return (
         <>
-            <ButtonRow fixed>
+            <ButtonRow columns={2}>
                 <Button
                     variant="outline"
                     aria-label={`${name} bearbeiten`}

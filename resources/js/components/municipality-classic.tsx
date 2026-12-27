@@ -14,7 +14,7 @@ import {
     agreementNeedsAction,
     type Agreement,
 } from '@/components/agreement-actions';
-import { ClassicTable, TWO_ACTIONS } from '@/components/classic-table';
+import { ClassicTable, ACTIONS_WIDTH } from '@/components/classic-table';
 import { MissingPoints } from '@/components/missing-points';
 import type {
     Klass,
@@ -375,7 +375,7 @@ const COLUMNS = (first: string, second: string, third: string) => [
     { label: first },
     { label: second },
     { label: third },
-    { label: 'Aktionen', width: TWO_ACTIONS },
+    { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
 ];
 
 function NewButton({
@@ -400,7 +400,7 @@ function NewButton({
             <Button
                 variant="outline"
                 // gleich breit wie die zwei Knöpfe der Zeilen darunter
-                className="w-[17.5rem] max-w-full"
+                className="w-[19.5rem] max-w-full"
                 disabled={disabled}
                 aria-label={
                     context

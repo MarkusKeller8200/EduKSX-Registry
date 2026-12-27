@@ -39,7 +39,9 @@ import {
     type DeliveryMunicipality,
     type DeliveryState,
 } from '@/components/municipality-deliveries';
-import { TablePanel } from '@/components/page-layout';
+import { ClassicActions } from '@/components/classic-actions';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { PageSection, TablePanel } from '@/components/page-layout';
 import { ActionMenu, menuItem } from '@/components/school-card';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
@@ -623,6 +625,228 @@ function AccountCount({ municipality: m }: { municipality: Municipality }) {
                 <span className="block text-sm font-medium text-value-amber-foreground">
                     {pending} zu bestätigen
                 </span>
+            ) : null}
+        </>
+    );
+}
+
+/**
+ * Übersicht im Stil «Klassisch»: wie ursprünglich eine Tabelle mit Kontakt und Konten und eine mit dem Stand der
+ * Klassenlisten. Jede Aktion steht als Knopf in der Zeile.
+ */
+export function MunicipalityClassicTables({
+    entries,
+    round,
+    toolbar,
+    actions,
+}: {
+    entries: OverviewEntry[];
+    /** gewählte Einschulung */
+    round: string | null;
+    /** Suche und Filter, gelten für beide Tabellen */
+    toolbar: ReactNode;
+    actions: OverviewActions;
+}) {
+    const lists = entries.filter((e) => e.list !== null);
+
+    return (
+        <>
+            <PageSection
+                number={1}
+                id="schulgemeinden"
+                title="Schulgemeinden und Konten"
+                description="Je Schulgemeinde Domain, Funktionsadresse und Konten der Schulverwaltung. Es braucht mindestens ein Konto: per Einladung oder direkt mit einem Startpasswort."
+                panel={false}
+            >
+                {toolbar}
+                <ClassicTable
+                    title="Schulgemeinden"
+                    note={round}
+                    empty="Keine Schulgemeinde gefunden."
+                    columns={[
+                        { label: 'Schulgemeinde' },
+                        { label: 'Funktions-E-Mail und Telefon' },
+                        { label: 'Konten der Schulverwaltung' },
+                        { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                    ]}
+                >
+                    {entries.map((entry) => {
+                        const { municipality: m } = entry;
+
+                        return (
+                            <TableRow key={m.id} id={`gemeinde-${m.id}`}>
+                                <TableCell>
+                                    <TextLink
+                                        href={`/verwaltung/schulen/${m.id}`}
+                                        className="text-base"
+                                    >
+                                        {m.name}
+                                    </TextLink>
+                                    <span className="block text-muted-foreground">
+                                        {m.domain ??
+                                            (m.invite_domain !== null
+                                                ? `${m.invite_domain} (aus der Funktions-E-Mail)`
+                                                : 'Domain fehlt')}
+                                    </span>
+                                    {m.archived ? (
+                                        <Badge variant="outline">
+                                            Archiviert
+                                        </Badge>
+                                    ) : null}
+                                </TableCell>
+                                <TableCell>
+                                    {m.contact_email ?? (
+                                        <MissingContact municipality={m} />
+                                    )}
+                                    {m.contact_phone !== null ? (
+                                        <span className="block text-muted-foreground">
+                                            {m.contact_phone}
+                                        </span>
+                                    ) : null}
+                                </TableCell>
+                                <TableCell>
+                                    {m.open ? (
+                                        <NoAccount municipality={m} />
+                                    ) : null}
+                                    <ul className="flex flex-col gap-2">
+                                        {m.accounts.map((a) => (
+                                            <li key={a.id}>
+                                                <AccountSummary account={a} />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </TableCell>
+                                <TableCell>
+                                    <ClassicActions
+                                        id={m.id}
+                                        name={m.name}
+                                        items={[
+                                            {
+                                                label: 'Bearbeiten',
+                                                blocked: null,
+                                                run: () =>
+                                                    router.visit(
+                                                        `/verwaltung/schulen/${m.id}`,
+                                                    ),
+                                            },
+                                            {
+                                                label: 'Konten …',
+                                                blocked: null,
+                                                run: () =>
+                                                    actions.showAccounts(m),
+                                            },
+                                            {
+                                                label: inviteLabel(
+                                                    entry,
+                                                ).startsWith('Erneut')
+                                                    ? 'Neu einladen …'
+                                                    : 'Einladen …',
+                                                blocked:
+                                                    actions.inviteBlocked(m),
+                                                run: () => actions.invite(m),
+                                            },
+                                            {
+                                                label: 'Konto anlegen …',
+                                                blocked:
+                                                    actions.createBlocked(m),
+                                                run: () =>
+                                                    actions.createAccount(m),
+                                            },
+                                        ]}
+                                    />
+                                </TableCell>
+                            </TableRow>
+                        );
+                    })}
+                </ClassicTable>
+            </PageSection>
+            {lists.length > 0 ? (
+                <PageSection
+                    number={2}
+                    title="Listen der Primarschulgemeinden"
+                    description="Stand der Klassenliste je Schulgemeinde, mit Frist und Anzahl."
+                    panel={false}
+                >
+                    <ClassicTable
+                        title="Stand je Schulgemeinde"
+                        note={round}
+                        empty=""
+                        columns={[
+                            { label: 'Schulgemeinde' },
+                            { label: 'Stand', width: 'w-[30%]' },
+                            { label: 'Frist', width: 'w-28' },
+                            { label: 'Klassen', width: 'w-20', numeric: true },
+                            { label: 'Kinder', width: 'w-24', numeric: true },
+                            { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                        ]}
+                    >
+                        {lists.map((entry) => {
+                            const { municipality: m } = entry;
+                            const list = entry.list as DeliveryMunicipality;
+
+                            return (
+                                <TableRow key={m.id}>
+                                    <TableCell className="font-medium">
+                                        {m.name}
+                                    </TableCell>
+                                    <TableCell>
+                                        <StateBadge state={list.state} />
+                                        <ListStand entry={entry} />
+                                    </TableCell>
+                                    <TableCell>
+                                        {list.delivery !== null
+                                            ? formatDate(list.delivery.due_on)
+                                            : '–'}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {list.classes_count}
+                                    </TableCell>
+                                    <TableCell numeric>
+                                        {list.students_count}
+                                        {list.unassigned_count > 0 ? (
+                                            <span className="block text-xs text-muted-foreground">
+                                                {list.unassigned_count} ohne
+                                                Klasse
+                                            </span>
+                                        ) : null}
+                                    </TableCell>
+                                    <TableCell>
+                                        <ClassicActions
+                                            id={`liste-${m.id}`}
+                                            name={m.name}
+                                            items={[
+                                                {
+                                                    label: 'Erinnern …',
+                                                    blocked: hasOpenInvitation(
+                                                        list,
+                                                    )
+                                                        ? actions.remindBlocked(
+                                                              list,
+                                                          )
+                                                        : 'Noch keine laufende Einladung.',
+                                                    run: () =>
+                                                        actions.remind(list),
+                                                },
+                                                {
+                                                    label: 'Frist ändern …',
+                                                    blocked: hasOpenInvitation(
+                                                        list,
+                                                    )
+                                                        ? actions.dueBlocked(
+                                                              list,
+                                                          )
+                                                        : 'Noch keine laufende Einladung.',
+                                                    run: () =>
+                                                        actions.changeDue(list),
+                                                },
+                                            ]}
+                                        />
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </ClassicTable>
+                </PageSection>
             ) : null}
         </>
     );

@@ -1,23 +1,25 @@
 import { Link } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { ChevronLeft } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
+import { ClassicBand } from '@/components/classic-band';
 import { FOCUS_RING } from '@/lib/focus';
 
 /**
  * Seitenkopf mit Bild: Überzeile und Titel links, das Bild läuft rechts hinter dem Text aus. Das Bild ist Schmuck
- * (leerer Alternativtext); auf dem Handy steht es über dem Text. Farben und Titelschrift folgen dem gewählten Stil.
+ * (leerer Alternativtext); auf dem Handy steht es über dem Text. Farben und Titelschrift folgen dem gewählten Stil. Im
+ * Stil «Klassisch» steht dafür das ursprüngliche Kopfband ohne Bild.
  */
-export function PictureHero({
-    eyebrow,
-    title,
-    image,
-    back,
-    badges,
-    action,
-    tools,
-    size = 'normal',
-}: {
+export function PictureHero(props: PictureHeroProps) {
+    return useStil() === 'klassisch' ? (
+        <ClassicBand {...props} />
+    ) : (
+        <PictureHeader {...props} />
+    );
+}
+
+type PictureHeroProps = {
     /** Überzeile, z. B. «Primarschulgemeinde» */
     eyebrow?: string;
     title: string;
@@ -32,7 +34,18 @@ export function PictureHero({
     tools?: ReactNode;
     /** `low`: niedriger, wenn der Inhalt darunter wichtiger ist */
     size?: 'normal' | 'low';
-}) {
+};
+
+function PictureHeader({
+    eyebrow,
+    title,
+    image,
+    back,
+    badges,
+    action,
+    tools,
+    size = 'normal',
+}: PictureHeroProps) {
     return (
         // ohne overflow-hidden: Ein Menü in `tools` ragt über den Kopf hinaus
         <header

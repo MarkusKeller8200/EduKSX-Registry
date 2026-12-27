@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\Process\SecondTalkRequests;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -215,15 +216,18 @@ final class SecondTalkRequestTest extends TestCase
         $headB = $this->houseHead($this->otherHouse, 'Erfundene Leitung Birke');
         $mine = $this->request($this->student);
         $foreign = $this->request($this->foreignStudent);
-        $index = '/verwaltung/einschulungen/'.$this->round->id.'/ze2-anfragen';
+        $index = '/verwaltung/einschulungen/'.$this->round->id.'/ze2';
 
         $this->actAs($headA);
         $this->get($index)->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('verwaltung/runden/ze2-anfragen')
+            ->component('verwaltung/runden/ze2')
             ->has('requests', 1)
             ->where('requests.0.id', $mine->id)
             ->where('requests.0.status', 'open')
-            ->where('requests.0.house', 'Schulhaus Ahorn'));
+            ->where('requests.0.house', 'Schulhaus Ahorn')
+            // fremde Anfrage: auch der Bearbeitungsstand verrät sie nicht (Auflage 1911)
+            ->where('students', fn (Collection $rows): bool => $rows->firstWhere('id', $this->foreignStudent->id)['state'] === 'recorded'
+                && $rows->firstWhere('id', $this->student->id)['state'] === 'requested'));
         $this->put('/verwaltung/ze2-anfragen/'.$foreign->id.'/erledigt', ['lock_version' => 1, 'done' => true])->assertNotFound();
         $this->put('/verwaltung/ze2-anfragen/'.$mine->id.'/erledigt', ['lock_version' => 1, 'done' => true])->assertSessionHasNoErrors();
         $this->assertNotNull($mine->fresh()?->done_at);
@@ -248,7 +252,8 @@ final class SecondTalkRequestTest extends TestCase
         }
         // Menüadresse
         $this->signIn('admin');
-        $this->get('/verwaltung/zuteilung/ze2-anfragen')->assertRedirect($index);
+        $this->get('/verwaltung/zuteilung/ze2-anfragen')->assertRedirect($index.'?reiter=anfragen');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2-anfragen')->assertRedirect($index.'?reiter=anfragen');
     }
 
     public function test_nicht_eintretend_loescht_anfrage(): void

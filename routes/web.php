@@ -715,12 +715,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::get('/einschulungen/{round}/pruefstand', [FormReviewController::class, 'index'])->middleware('can:placement_decisions.read')->name('runden.pruefstand');
         Route::post('/kinder/{student}/pruefung', [FormReviewController::class, 'store'])->middleware(['can:transition_rounds.write', 'throttle:60,1'])->name('kinder.pruefung');
+        // «Zweitgespräche & ZE2» (#702): je Register ein eigenes Recht, geprüft im Controller (Auflage 1910)
+        Route::get('/einschulungen/{round}/ze2', [SecondTalkController::class, 'index'])->whereUuid('round')->name('runden.second_talks');
         /*
         | ZE2-Gespräche planen (#114, Schritt 9): Liste verrät die Elternerklärung, deshalb zusätzlich read_sensitive
         | (Auflagen 196, 261); Mitteilungen ohne Link, gedrosselt.
         */
         Route::middleware(['can:second_talks.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
-            Route::get('/einschulungen/{round}/ze2', [SecondTalkController::class, 'index'])->whereUuid('round')->name('runden.second_talks');
             Route::put('/kinder/{student}/ze2-planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
             Route::post('/kinder/{student}/ze2-planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
             Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');

@@ -129,7 +129,7 @@ final class Purposes
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             'sending_school_heads' => [
-                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang, heute kein Versand)',
+                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang, heute kein Versand); Name bei den Teilnehmenden des Zweitgesprächs (#702)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN)',
                 'retention' => 'Stichtag + 3 Monate wie die Klassenlehrpersonen, spätestens mit der Einschulung; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
@@ -296,7 +296,7 @@ final class Purposes
             ],
             // Lehrpersonen für Zweitgespräche (#216, U52, Auflagen 682–684, 691); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'second_talk_teachers' => [
-                'purpose' => 'Liste der Lehrpersonen der Sekundarschule, die die Schulleitung Sek für Zweitgespräche meldet (Name, dienstliche Adresse, optional dienstliches Telefon und Erreichbarkeit, #222), zur Auswahl in der Planung des zweiten Gesprächs (#216); befristet bis connect Lehrpersonen liefert',
+                'purpose' => 'Liste der Lehrpersonen der Sekundarschule, die die Schulleitung Sek für Zweitgespräche meldet (Name, dienstliche Adresse, optional dienstliches Telefon und Erreichbarkeit, #222; optional Schulhaus, unterrichtete Abteilungen und Übernahme einer 1. Klasse, #702), zur Auswahl in der Planung des zweiten Gesprächs (#216); befristet bis connect Lehrpersonen liefert',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'Stichtag + 3 Monate (Löschjob registry:loeschfristen (#22, täglich), Auflage 1628); Eintrag sofort beim Entfernen durch die Schulleitung',
                 'proposal' => true,

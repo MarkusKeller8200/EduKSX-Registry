@@ -783,6 +783,10 @@ final class RegistryDataClasses
                 // Telefon (verschlüsselt) und Erreichbarkeit (#222, Auflage 704): Personendaten, Historie nur «changed»
                 'phone' => self::P,
                 'availability' => self::P,
+                // Angaben für die Zuteilung (#702, Auflage 1912)
+                'secondary_school_house_id' => self::P,
+                'divisions' => self::P,
+                'takes_first_class' => self::P,
                 'lock_version' => self::I,
             ],
             // Anfrage Zweitgespräch (#229, Auflage 715): verrät die Uneinigkeit der Eltern, Nachricht S, Historie nur «changed»

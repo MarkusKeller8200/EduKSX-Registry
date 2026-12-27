@@ -88,34 +88,24 @@ export function ReviewFigures({ list }: { list: ReviewList }) {
     );
 }
 
-function Figure({
+/** Kennzahl als Filterknopf; ohne `onClick` nur Angabe */
+export function Figure({
     icon: Icon,
     iconClass,
     label,
     count,
-    pressed,
+    pressed = false,
     onClick,
 }: {
     icon: LucideIcon;
     iconClass: string;
     label: string;
-    count: number;
-    pressed: boolean;
-    onClick: () => void;
+    count: number | string;
+    pressed?: boolean;
+    onClick?: () => void;
 }) {
-    return (
-        <button
-            type="button"
-            aria-pressed={pressed}
-            onClick={onClick}
-            className={cn(
-                'flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border-2 p-2 text-left sm:p-3',
-                FOCUS_RING,
-                pressed
-                    ? 'border-primary-mark bg-secondary text-secondary-foreground'
-                    : 'border-transparent hover:bg-muted',
-            )}
-        >
+    const content = (
+        <>
             <span
                 aria-hidden
                 className={cn(
@@ -126,13 +116,43 @@ function Figure({
                 <Icon className="size-5 sm:size-6" />
             </span>
             <span className="flex min-w-0 flex-col">
-                <span className="font-title text-2xl leading-tight font-bold tabular-nums">
+                <span
+                    className={cn(
+                        'font-title leading-tight font-bold tabular-nums',
+                        typeof count === 'number' ? 'text-2xl' : 'text-xl',
+                    )}
+                >
                     {count}
                 </span>{' '}
                 <span className="text-sm wrap-anywhere hyphens-auto">
                     {label}
                 </span>
             </span>
+        </>
+    );
+    const className =
+        'flex min-w-0 items-center gap-3 rounded-lg border-2 p-2 text-left sm:p-3';
+    if (onClick === undefined) {
+        return (
+            <div className={cn(className, 'border-transparent')}>{content}</div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            aria-pressed={pressed}
+            onClick={onClick}
+            className={cn(
+                className,
+                'cursor-pointer',
+                FOCUS_RING,
+                pressed
+                    ? 'border-primary-mark bg-secondary text-secondary-foreground'
+                    : 'border-transparent hover:bg-muted',
+            )}
+        >
+            {content}
         </button>
     );
 }

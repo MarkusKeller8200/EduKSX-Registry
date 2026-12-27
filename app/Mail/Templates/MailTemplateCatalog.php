@@ -314,7 +314,7 @@ final class MailTemplateCatalog
             ]),
             'anfrage-zweitgespraech' => self::entry(MailGroup::Notices, 'Anfrage Zweitgespräch', 'Zuständige der Sekundarschule', 'Wenn eine Klassenlehrperson ein Zweitgespräch anfragt.', 'secondary', ['link'], $one(
                 'Neue Anfrage für ein Zweitgespräch',
-                "Guten Tag\n\nEine Klassenlehrperson der Primarschule hat ein Zweitgespräch zum Übertritt angefragt. Sie sind dafür zuständig.\n\nDie Anfrage finden Sie nach der Anmeldung unter «Zuteilung › Anfragen Zweitgespräch»:\n{link}\n\nDiese Mitteilung enthält keine Angaben zum Kind.\n\nFreundliche Grüsse\n{signatur}",
+                "Guten Tag\n\nEine Klassenlehrperson der Primarschule hat ein Zweitgespräch zum Übertritt angefragt. Sie sind dafür zuständig.\n\nDie Anfrage finden Sie nach der Anmeldung unter «Zuteilung › Zweitgespräche & ZE2», Register «Anfragen»:\n{link}\n\nDiese Mitteilung enthält keine Angaben zum Kind.\n\nFreundliche Grüsse\n{signatur}",
             )),
             'gespraechstermin' => self::entry(MailGroup::Notices, 'Gesprächstermin Übertritt', 'Schulleitung und Lehrperson Sek', 'Wenn ein Gespräch mit den Eltern und der Sekundarschule geplant oder geändert wird.', 'secondary', ['einleitung', 'kind', 'klasse', 'schulhaus', 'termin', 'ort', 'teilnehmende'], $one(
                 'Gesprächstermin Übertritt',

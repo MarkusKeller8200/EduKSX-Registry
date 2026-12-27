@@ -15,6 +15,7 @@ use App\Transition\Form\FormReviewService;
 use App\Transition\Form\ReviewCause;
 use App\Transition\ReopenReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -94,13 +95,20 @@ final class FormReviewQueueTest extends TestCase
         return '/verwaltung/kinder/'.$this->kids[$kid]->id.'?pruefen=1'.$query;
     }
 
+    /** Auswahl ohne Filter; dazu die zufällige Kennung der Liste (Auflage 1914) */
+    private static function plainSelection(Collection $selection): bool
+    {
+        return preg_match('/^l[a-z0-9]{12}$/', (string) $selection->get('liste')) === 1
+            && $selection->except('liste')->all() === ['gemeinde' => null, 'schulhaus' => null, 'klasse' => null, 'status' => null, 'sortierung' => 'eingang'];
+    }
+
     public function test_liste_mit_schule_status_und_reihenfolge_ohne_grund(): void
     {
         app(FormReopener::class)->reopen($this->kids['bea']->load(['form', 'round']), ReopenReason::ParentsChanged, $this->signIn('admin'));
         $this->signIn('editor');
         $response = $this->get($this->list())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/runden/pruefstand')->has('students', 3)
-            ->where('selection', ['gemeinde' => null, 'schulhaus' => null, 'klasse' => null, 'status' => null, 'sortierung' => 'eingang'])
+            ->where('selection', self::plainSelection(...))
             // nach Name: Beispiel, Fiktiv, Muster
             ->where('students.0.state', 'query')->where('students.0.submitted_at', null)->has('students.0.reopened_at')
             ->where('students.1.municipality', 'Primarschule Birkental')->where('students.1.school', 'Schulhaus Rietacker')->where('students.1.class', '6b')
@@ -196,7 +204,7 @@ final class FormReviewQueueTest extends TestCase
         $this->signIn('editor');
         $this->get($this->list('?klasse='.$foreign->id.'&gemeinde=Muster&schulhaus[]=x&status=none&sortierung=geheim&suche=Anna'))->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('selection', ['gemeinde' => null, 'schulhaus' => null, 'klasse' => null, 'status' => null, 'sortierung' => 'eingang']));
+                ->where('selection', self::plainSelection(...)));
         $this->review('anna', ['result' => 'reviewed', 'selection' => ['klasse' => $foreign->id, 'ziel' => 'https://fremd.example']])->assertSessionHasErrors('selection');
         $this->assertNull($this->form('anna')->reviewed_at);
         $this->review('anna', ['result' => 'reviewed', 'selection' => ['klasse' => $foreign->id]])->assertRedirect($this->student('bea'));

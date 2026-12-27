@@ -47,6 +47,8 @@ final class SecondTalkPlanning
 
     public const STALE = 'Die Planung wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
 
+    public const FIRST_CLASS = 'Diese Lehrperson übernimmt nach den Sommerferien eine 1. Klasse und steht für Zweitgespräche nicht zur Verfügung.';
+
     public const NO_DATE = 'Bitte zuerst den Termin eintragen.';
 
     /** Verzögerung der Mitteilung nach dem Eintrag der Klassenlehrperson: mehrfaches Speichern ergibt eine Mail (679). */
@@ -138,6 +140,11 @@ final class SecondTalkPlanning
                     $plan->forceFill(['transition_student_id' => $fresh->id, 'lock_version' => 1]);
                 } else {
                     $plan->assertLockVersion($version);
+                }
+                // nur bei neuer oder geänderter Zuteilung: Der Termin einer bestehenden bleibt änderbar (Auflage 1912)
+                if (mb_strtolower((string) $plan->secondary_teacher_email) !== mb_strtolower($data['secondary_teacher_email'])
+                    && SecondTalkTeachers::takesFirstClass($fresh->transition_round_id, $data['secondary_teacher_email'])) {
+                    throw ValidationException::withMessages(['secondary_teacher_email' => self::FIRST_CLASS]);
                 }
                 $dateChanged = ! self::sameMoment($plan->scheduled_at, $data['scheduled_at']) || $plan->place !== $data['place'];
                 $plan->forceFill([

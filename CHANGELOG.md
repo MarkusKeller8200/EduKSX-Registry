@@ -56,6 +56,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   nächstes Formular» führt in der gewählten Reihenfolge von Kind zu Kind. Bestätigt wird nur, was auf dem Bildschirm stand: Hat sich
   inzwischen etwas geändert, erscheint eine Meldung. «Klassisch» behält Kopfband und Tabelle mit denselben Funktionen. Rechte bleiben
   gleich. **Vor dem Update:** eine Migration.
+- **Zweitgespräche und ZE2 auf einer Seite (#702):** «Zuteilung › Zweitgespräche & ZE2» ersetzt drei Menüpunkte und führt durch fünf Register:
+  Anfragen mit allen Teilnehmenden (auch der Schulleitung Primar, sofern beim Schulhaus erfasst), Gesprächsplanung, Mitteilungen mit
+  Versandstand, Formularprüfung wie beim Zuteilungsentscheid 1 und Lehrpersonen. Jeder Fall zeigt seinen Stand von «Erfasst» bis «ZE2
+  geprüft» oder «Keine Einigung», Kennzahlen filtern die Liste. Bei den Lehrpersonen der Sek stehen neu Schulhaus, Abteilungen und
+  Verfügbarkeit, bei der Auswahl zudem die Zahl ihrer Zweitgespräche. Wer nach den Sommerferien eine 1. Klasse übernimmt, ist nicht wählbar.
+  Alte Adressen leiten weiter, Rechte bleiben gleich. **Vor dem Update:** eine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die

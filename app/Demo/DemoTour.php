@@ -139,7 +139,7 @@ final class DemoTour
             'text' => 'Sind die Eltern mit ZE1 nicht einverstanden, folgt ein zweites Gespräch mit einer Lehrperson der Sekundarschule. Die Verwaltung plant es und teilt es den Beteiligten mit.',
             'try' => [
                 'Sehen Sie die geplanten Gespräche an und teilen Sie einen Termin mit.',
-                'Unter «ZE2-Anfragen» stehen die Anfragen der Klassenlehrpersonen.',
+                'Im Register «Anfragen» stehen die Anfragen der Klassenlehrpersonen.',
             ],
             'examples' => 'second_talk',
         ],

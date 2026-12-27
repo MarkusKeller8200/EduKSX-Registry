@@ -118,6 +118,8 @@ final class DemoMode
             'eduksx.federation.providers' => [],
             'eduksx.mail.environment' => true,
             'queue.default' => 'sync',
+            // Adressen der erfundenen Sek-Lehrpersonen (DemoData), damit sich Zweitgespräche planen lassen (#702)
+            'registry.teacher_email.allowed_domains' => [DemoData::SECONDARY_DOMAIN],
             'registry.school.name' => 'Sekundarschule Musterhausen',
             'registry.school.office' => 'Schulverwaltung',
             'registry.school.street' => 'Musterweg 1',

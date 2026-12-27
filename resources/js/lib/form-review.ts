@@ -12,11 +12,19 @@ const query = (selection: ReviewSelection) => {
     return params;
 };
 
-/** Adresse der Prüfliste mit der Auswahl, ohne Suchtext */
-export function reviewListUrl(roundId: string, selection: ReviewSelection) {
-    const params = query(selection).toString();
+/** Adresse der Prüfliste mit der Auswahl, ohne Suchtext; die ZE2-Formulare stehen im Register «Formularprüfung» (#702). */
+export function reviewListUrl(
+    roundId: string,
+    selection: ReviewSelection,
+    secondTalk = false,
+) {
+    const params = query({ ...selection, liste: null });
+    if (secondTalk) {
+        params.set('reiter', 'pruefung');
+    }
+    const search = params.toString();
 
-    return `/verwaltung/einschulungen/${roundId}/pruefstand${params === '' ? '' : `?${params}`}`;
+    return `/verwaltung/einschulungen/${roundId}/${secondTalk ? 'ze2' : 'pruefstand'}${search === '' ? '' : `?${search}`}`;
 }
 
 /** Seite des Kindes im Prüfmodus; er folgt der Auswahl der Liste. */

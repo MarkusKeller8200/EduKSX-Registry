@@ -424,7 +424,7 @@ class TransitionClassController extends Controller
                 // Zuteilung und Elternerklärung sichtbar? Sonst bestätigt «geprüft» nur Personalien und Vollständigkeit (Auflage 1907)
                 'decisions_visible' => $sensitive,
             ],
-            'review_queue' => self::reviewQueue($request, $student),
+            'review_queue' => self::reviewQueue($request, $user, $student),
             'round_closed' => $student->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)
@@ -457,12 +457,12 @@ class TransitionClassController extends Controller
      *
      * @return array{selection: array<string, string|null>, pending: int, next_url: string|null, list_url: string}|null
      */
-    private static function reviewQueue(Request $request, TransitionStudent $student): ?array
+    private static function reviewQueue(Request $request, User $user, TransitionStudent $student): ?array
     {
         if (! $request->boolean('pruefen')) {
             return null;
         }
-        $queue = new FormReviewQueue($student->round);
+        $queue = FormReviewQueue::forReview($user, $student->round, $request->query('liste'));
         $selection = $queue->selection($request->query());
         $next = $queue->next($student, $selection);
 

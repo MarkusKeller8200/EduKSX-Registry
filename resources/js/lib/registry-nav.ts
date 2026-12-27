@@ -17,7 +17,6 @@ import {
     Gavel,
     Grid3x3,
     Import,
-    Inbox,
     KeyRound,
     LayoutDashboard,
     LayoutList,
@@ -233,39 +232,22 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/zuteilung/ze1',
                 icon: icon(FileCheck),
             },
-            has(
+            // Zweitgespräche & ZE2 (#702): Fälle bzw. Liste der Lehrpersonen, je Register ein eigenes Recht
+            (has(
                 can,
                 'transition_rounds.read',
                 'second_talks.write',
                 'placement_decisions.read_sensitive',
-            ) && {
+            ) ||
+                has(
+                    can,
+                    'transition_rounds.read',
+                    'second_talk_teachers.write',
+                )) && {
                 id: 'zuteilung-ze2',
-                label: 'Zuteilungsentscheid 2',
+                label: 'Zweitgespräche & ZE2',
                 href: '/verwaltung/zuteilung/ze2',
-                icon: icon(FileText),
-            },
-            // Anfragen der Klassenlehrpersonen für Zweitgespräche (#229): Schulleitung sieht ihr Schulhaus
-            has(
-                can,
-                'transition_rounds.read',
-                'second_talks.write',
-                'placement_decisions.read_sensitive',
-            ) && {
-                id: 'zuteilung-ze2-anfragen',
-                label: 'Anfragen Zweitgespräch',
-                href: '/verwaltung/zuteilung/ze2-anfragen',
-                icon: icon(Inbox),
-            },
-            // Lehrpersonen der Sek für Zweitgespräche (#216): meldet die Schulleitung
-            has(
-                can,
-                'transition_rounds.read',
-                'second_talk_teachers.write',
-            ) && {
-                id: 'zuteilung-ze2-lehrpersonen',
-                label: 'Lehrpersonen für Zweitgespräche',
-                href: '/verwaltung/zuteilung/ze2-lehrpersonen',
-                icon: icon(UserCheck),
+                icon: icon(MessagesSquare),
             },
             has(
                 can,
@@ -695,16 +677,8 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
     elternzugaenge: [new RegExp(`${ROUND_PAGE}elternzugaenge(/|$)`)],
     elternmeldungen: [new RegExp(`${ROUND_PAGE}elternmeldungen(/|$)`)],
-    // Kind im Prüfmodus (#691): Pfad aus `navPath`
-    'zuteilung-ze1': [
-        new RegExp(`${ROUND_PAGE}pruefstand(/|$)`),
-        new RegExp('^/verwaltung/kinder/[0-9a-f-]{36}/pruefen$'),
-    ],
+    'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],
     'zuteilung-ze2': [new RegExp(`${ROUND_PAGE}ze2(/|$)`)],
-    'zuteilung-ze2-anfragen': [new RegExp(`${ROUND_PAGE}ze2-anfragen(/|$)`)],
-    'zuteilung-ze2-lehrpersonen': [
-        new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
-    ],
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
     'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
@@ -736,14 +710,17 @@ export type NavMatch = {
     trail: { label: string; href?: string }[];
 };
 
-/** Pfad für `matchNav`; das Kind im Prüfmodus (`?pruefen=1`) gehört zu «Zuteilungsentscheid 1» statt zu den Klassen. */
-export function navPath(url: string): string {
-    const [path, query] = url.split('?');
+/** Pfad für `matchNav`; ein Kind im Prüfmodus gehört zu der Prüfliste, aus der es geöffnet wurde, statt zu den Klassen. */
+export function navPath({
+    url,
+    props,
+}: {
+    url: string;
+    props: { [key: string]: unknown };
+}): string {
+    const queue = props.review_queue as { list_url: string } | null | undefined;
 
-    return path.startsWith('/verwaltung/kinder') &&
-        new URLSearchParams(query).has('pruefen')
-        ? `${path}/pruefen`
-        : path;
+    return (queue?.list_url ?? url).split('?')[0];
 }
 
 /**

@@ -48,8 +48,8 @@ class AllocationController extends Controller
         'pruefliste' => 'pruefliste',
         'ze1' => 'pruefstand',
         'ze2' => 'ze2',
-        'ze2-lehrpersonen' => 'ze2-lehrpersonen',
-        'ze2-anfragen' => 'ze2-anfragen',
+        'ze2-lehrpersonen' => 'ze2?reiter=lehrpersonen',
+        'ze2-anfragen' => 'ze2?reiter=anfragen',
         'schulpflege' => 'rekurse-wuensche#board-heading',
         'wuensche' => 'rekurse-wuensche#wishes-heading',
     ];

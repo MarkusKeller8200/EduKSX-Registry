@@ -19,7 +19,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
-/** Klassen-Cockpit der Klassenlehrperson (#673, Auflagen 1820–1823). */
+/** Klassen-Cockpit der Klassenlehrperson (#673, Auflagen 1820–1824). */
 final class TeacherCockpitTest extends TestCase
 {
     use RefreshDatabase, TransitionFixtures;
@@ -46,7 +46,7 @@ final class TeacherCockpitTest extends TestCase
         return $this->get($url)->assertOk()->viewData('page')['props'];
     }
 
-    public function test_startseite_zeigt_nur_zahlen_der_eigenen_klasse(): void
+    public function test_startseite_zeigt_nur_die_eigene_klasse(): void
     {
         $this->createClassWithStudents();
         $this->submit($this->student, paper: true);
@@ -61,20 +61,84 @@ final class TeacherCockpitTest extends TestCase
             ->component('uebertritt/uebersicht')
             ->where('class.name', '6a')
             ->where('teacher.name', 'Klara Lehrperson')
-            ->where('figures', ['students' => 2, 'planned_talks' => 1, 'submitted' => 1, 'missing_signatures' => 1])
+            ->where('figures', ['students' => 2, 'planned_talks' => 1, 'to_sign' => 2,
+                'checklist' => ['conversation' => 1, 'form' => 1, 'signature' => 1, 'submitted' => 1]])
+            ->has('students', 2)
             ->where('tasks', fn ($tasks): bool => collect($tasks)->pluck('done', 'key')->all() === ['list' => 0, 'talks' => 1, 'decision' => 1, 'signatures' => 1]
-                && collect($tasks)->pluck('total')->unique()->values()->all() === [2]
-                && collect($tasks)->every(fn (array $t): bool => str_starts_with($t['href'], '/uebertritt/'))));
-        $json = (string) json_encode(collect($response->viewData('page')['props'])->only(['class', 'figures', 'queries', 'tasks', 'next']));
-        foreach (['Bärtschi', 'Testerin', 'Fremdklasse', $this->student->id] as $never) {
-            $this->assertStringNotContainsString($never, $json);
+                && collect($tasks)->pluck('total')->unique()->values()->all() === [2]));
+        $props = $response->viewData('page')['props'];
+        // Namen stehen nur in der Checkliste, die fremde Klasse nirgends
+        $this->assertStringNotContainsString('Fremdklasse', (string) json_encode($props));
+        $sums = (string) json_encode(collect($props)->only(['class', 'figures', 'tasks', 'next']));
+        foreach (['Bärtschi', 'Testerin', $this->student->id] as $never) {
+            $this->assertStringNotContainsString($never, $sums);
         }
+    }
+
+    public function test_checkliste_nur_noetige_angaben_je_kind(): void
+    {
+        $this->createClassWithStudents();
+        $this->student->forceFill(['social_security_number' => null])->save();
+        $this->signInTeacher();
+
+        $child = fn (): array => collect($this->props('/uebertritt/uebersicht')['students'])->firstWhere('id', $this->student->id);
+        $this->assertEqualsCanonicalizing(['id', 'name', 'born_on', 'status', 'status_label', 'locked', 'checklist', 'signature_needed',
+            'data_checked', 'preinfo_given', 'ssn_missing'], array_keys($child()));
+        $this->assertNull($child()['born_on']);
+        $this->assertTrue($child()['ssn_missing']);
+
+        // gleicher Name: mit Geburtsdatum
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'family_name' => $this->student->family_name, 'given_name' => $this->student->given_name]);
+        $this->assertSame($this->student->born_on->toDateString(), $child()['born_on']);
+
+        // nach dem Abschluss lässt sich die AHV-Nummer nicht mehr nachtragen, also auch kein Hinweis
+        $this->class->forceFill(['status' => 'submitted'])->save();
+        $this->assertFalse($child()['ssn_missing']);
+    }
+
+    public function test_nicht_einzuteilendes_kind_braucht_keine_unterschrift_und_zeigt_kein_resultat(): void
+    {
+        $this->createClassWithStudents();
+        $this->student->forceFill(['exit_outcome' => 'gymnasium_passed', 'exit_outcome_at' => now()])->save();
+        $this->signInTeacher();
+
+        foreach (['uebersicht', 'unterschriften', 'ablauf'] as $path) {
+            $this->assertStringNotContainsString('gymnasium_passed', (string) json_encode($this->props('/uebertritt/'.$path)), $path);
+        }
+        $overview = $this->props('/uebertritt/uebersicht');
+        $this->assertSame([2, 1], [$overview['figures']['students'], $overview['figures']['to_sign']]);
+        $this->assertFalse(collect($overview['students'])->firstWhere('id', $this->student->id)['signature_needed']);
+        $signatures = $this->props('/uebertritt/unterschriften');
+        $this->assertSame(1, $signatures['signatures']['total']);
+        $this->assertNotContains($this->student->id, array_column($signatures['unsigned'], 'id'));
+        $this->assertContains('Unterschrieben: 0 von 1', array_column($this->props('/uebertritt/ablauf')['steps'], 'status'));
+
+        // alle weg: «keine nötig» statt «noch keine Kinder erfasst»
+        $this->class->students()->update(['exit_outcome' => 'private_school', 'exit_outcome_at' => now()]);
+        $this->assertTrue($this->props('/uebertritt/unterschriften')['has_students']);
+        $this->assertContains('Keine Unterschriften nötig', array_column($this->props('/uebertritt/ablauf')['steps'], 'status'));
+    }
+
+    public function test_klasse_abschliessen_nur_mit_bestaetigung(): void
+    {
+        $this->createClassWithStudents();
+        foreach ($this->class->students as $student) {
+            $this->submit($student);
+        }
+        $this->signInTeacher();
+
+        $this->post('/uebertritt/klasse/abschliessen')->assertSessionHasErrors('confirmed');
+        $this->assertNotSame('submitted', $this->class->refresh()->status->value);
+        // fehlende Blätter und AHV-Nummern warnen, sperren aber nicht
+        $this->assertSame(2, $this->props('/uebertritt/uebersicht')['class']['paper_missing']);
+        $this->post('/uebertritt/klasse/abschliessen', ['confirmed' => true])->assertRedirect('/uebertritt/uebersicht')->assertSessionHasNoErrors();
+        $this->assertSame('submitted', $this->class->refresh()->status->value);
     }
 
     public function test_klasse_ohne_kinder_gilt_nirgends_als_erledigt(): void
     {
         $this->createClassWithStudents();
-        $this->round->forceFill(['signatures_due_on' => now()->subDay(), 'preliminary_talk_due_on' => now()->subDay()])->save();
+        $this->round->forceFill(['signatures_due_on' => now()->subDay(), 'transfer_talks_to_on' => now()->subDay()])->save();
         $this->class->students()->delete();
         $this->signInTeacher();
 
@@ -90,7 +154,7 @@ final class TeacherCockpitTest extends TestCase
     public function test_aufgaben_mit_frist_naehert_sich_und_ueberfaellig(): void
     {
         $this->createClassWithStudents();
-        $this->round->forceFill(['preliminary_talk_due_on' => now()->subDay(), 'signatures_due_on' => now()->addDays(14)])->save();
+        $this->round->forceFill(['transfer_talks_to_on' => now()->subDay(), 'signatures_due_on' => now()->addDays(14)])->save();
         $this->signInTeacher();
         $tasks = fn () => collect($this->props('/uebertritt/uebersicht')['tasks'])->keyBy('key');
 
@@ -156,20 +220,26 @@ final class TeacherCockpitTest extends TestCase
         $this->assertSame('paper', TeacherChecklist::channel($paper->fresh()));
     }
 
-    public function test_menuepunkte_oeffnen_die_eigene_klassenliste_mit_der_aufgabe(): void
+    public function test_weg_der_unterschrift_je_kind_das_schwaechste_dokument_ohne_rueckseite(): void
     {
         $this->createClassWithStudents();
-        $this->signInTeacher();
+        $this->submit($this->student, paper: true);
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->sole()->forceFill(['special_needs_required' => true])->save();
+        // offene Rückseite ändert den Stand nicht (Auflage 248)
+        $this->assertSame('paper', TeacherChecklist::channel($this->student->fresh()));
+    }
 
-        foreach (['klasse' => 'daten', 'zuteilungsentscheid' => 'ze1', 'zweitgespraech' => 'ze2'] as $path => $task) {
-            $this->get('/uebertritt/'.$path.'?task=x')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('uebertritt/klasse')->where('task', $task)->has('students', 2));
-        }
+    public function test_fruehere_adresse_fuehrt_zur_uebersicht(): void
+    {
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->createClassWithStudents();
+        $this->signInTeacher();
+        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt/uebersicht');
     }
 
     public function test_nur_mit_zugang_und_mit_leseprotokoll(): void
     {
-        foreach (['uebersicht', 'unterschriften', 'zuteilungsentscheid', 'zweitgespraech'] as $path) {
+        foreach (['uebersicht', 'unterschriften'] as $path) {
             $this->get('/uebertritt/'.$path)->assertRedirect('/uebertritt');
         }
         // Name der Lehrperson erst nach dem Code

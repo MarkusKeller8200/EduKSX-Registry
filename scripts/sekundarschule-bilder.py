@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Erzeugt die Titelbilder der Sekundarschule in Ebenen: für «Vorbereitung und Planung» (#619), mit Briefkasten und
 fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635),
-dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658), mit zwei Kindern für «Dashboard» (#662) und mit Wegweiser für «Ablauf» (#664).
+dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658), mit zwei Kindern für «Dashboard» (#662), mit
+Wegweiser für «Ablauf» (#664) und mit Lehrperson und Eltern für «Meine Klasse» (#673).
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (briefkasten, eltern, flieger, kinder bzw. wegweiser), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (briefkasten, eltern, flieger, kinder, wegweiser bzw. gespraech), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg

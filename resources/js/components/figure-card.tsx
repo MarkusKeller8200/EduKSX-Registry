@@ -11,12 +11,16 @@ export function FigureCard({
     icon: Icon,
     tone,
     label,
+    hint,
     href,
     children,
 }: {
     icon: LucideIcon;
     tone: IconTone;
     label: string;
+    /** Zusatz unter der Bezeichnung, nur mit `href` */
+    hint?: string;
+    /** Adresse oder Sprungmarke (`#…`) auf derselben Seite */
     href?: string;
     /** die Zahl */
     children: ReactNode;
@@ -43,6 +47,11 @@ export function FigureCard({
                         {children}
                     </span>{' '}
                     <span className="wrap-anywhere hyphens-auto">{label}</span>
+                    {hint ? (
+                        <span className="text-sm text-muted-foreground">
+                            {hint}
+                        </span>
+                    ) : null}
                 </span>
             ) : (
                 <span className="font-title text-2xl font-bold wrap-anywhere">
@@ -52,13 +61,16 @@ export function FigureCard({
         </Card>
     );
 
+    const className = cn('group block h-full rounded-xl', FOCUS_RING);
+
     return (
         <li>
-            {href ? (
-                <Link
-                    href={href}
-                    className={cn('group block h-full rounded-xl', FOCUS_RING)}
-                >
+            {href?.startsWith('#') ? (
+                <a href={href} className={className}>
+                    {card}
+                </a>
+            ) : href ? (
+                <Link href={href} className={className}>
                     {card}
                 </Link>
             ) : (

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
 final class TeacherStatistics
 {
     /**
-     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
      */
     public static function for(TransitionClass $class, TransitionFormService $forms): array
     {
@@ -49,7 +49,7 @@ final class TeacherStatistics
 
     /**
      * @param  Collection<int, TransitionStudent>  $all
-     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
      */
     public static function of(Collection $all, TransitionFormService $forms): array
     {
@@ -60,6 +60,8 @@ final class TeacherStatistics
         $entering->each(function (TransitionStudent $student) use ($forms, &$checklist, &$steps, &$queries): void {
             $done = TeacherChecklist::of($student, $forms);
             $queries += (int) $done['query'];
+            // «nicht einzuteilen» braucht keine Unterschrift, wie in der Erinnerung (Auflage 1240)
+            $done['signature'] = $done['signature'] && ! $student->isNotPlaced();
             foreach (array_keys($checklist) as $key) {
                 $checklist[$key] += (int) $done[$key];
             }
@@ -71,6 +73,7 @@ final class TeacherStatistics
         return [
             'students' => $entering->count(),
             'not_entering' => $all->count() - $entering->count(),
+            'to_sign' => $entering->reject(fn (TransitionStudent $s): bool => $s->isNotPlaced())->count(),
             'queries' => $queries,
             'checklist' => $checklist,
             'steps' => $steps,

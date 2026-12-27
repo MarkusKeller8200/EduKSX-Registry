@@ -483,8 +483,8 @@ final class NotEnteringTest extends TestCase
         app(NotEnteringService::class)->mark($this->fresh());
         $this->assertNotNull($link);
 
-        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.family_name', 'Bärtschi')
+        $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.name', fn (string $name): bool => str_ends_with($name, ' Bärtschi'))
             ->where('students.0.status', 'not_entering')
             ->where('students.0.status_label', 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig'));
         $url = '/uebertritt/kinder/'.$this->student->id;
@@ -497,7 +497,7 @@ final class NotEnteringTest extends TestCase
         // Klassenabschluss: das Kind zählt nicht als offen
         $other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
         TransitionForm::factory()->create(['transition_student_id' => $other->id])->forceFill(['submitted_at' => now()])->save();
-        $this->post('/uebertritt/klasse/abschliessen')->assertSessionHasNoErrors();
+        $this->post('/uebertritt/klasse/abschliessen', ['confirmed' => true])->assertSessionHasNoErrors();
     }
 
     public function test_verwaltung_pdfs_wiederoeffnen_und_schulpflege_gesperrt(): void

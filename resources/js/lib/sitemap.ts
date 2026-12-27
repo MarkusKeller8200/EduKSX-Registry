@@ -629,28 +629,14 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/uebersicht',
-                label: 'Meine Klasse (Klassen-Cockpit)',
-                reach: 'menu',
-            },
-            {
-                path: '/uebertritt/klasse',
-                label: 'Klassenliste prüfen',
-                reach: 'menu',
-            },
-            {
-                path: '/uebertritt/zuteilungsentscheid',
-                label: 'Zuteilungsentscheid 1',
-                reach: 'menu',
-            },
-            {
-                path: '/uebertritt/zweitgespraech',
-                label: 'Zweitgespräch anfragen',
+                label: 'Übersicht (Checkliste der Klasse)',
                 reach: 'menu',
             },
             {
                 path: '/uebertritt/unterschriften',
                 label: 'Unterschriften',
-                reach: 'menu',
+                reach: 'link',
+                via: 'Übersicht › Unterschriften',
             },
             {
                 path: '/uebertritt/statistik',
@@ -669,7 +655,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/zuteilung',
-                label: 'Provisorische Zuteilung',
+                label: 'Zuteilung',
                 reach: 'menu',
             },
             {
@@ -691,7 +677,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 path: '/uebertritt/kinder/{student}',
                 label: 'Gespräch je Kind (Daten prüfen, Gespräch, ZE1, Abschluss)',
                 reach: 'link',
-                via: 'Klassenliste › Kind',
+                via: 'Übersicht › Kind',
             },
             {
                 path: '/uebertritt/kinder/{student}/rueckseite',

@@ -41,12 +41,20 @@ final class OwnWorkflow
 
     /**
      * @param  list<ScheduleEntry>  $entries  schon nach der Positivliste gefiltert
-     * @param  array{students: int, checklist: array<string, int>}  $own  Summen der eigenen Klasse
+     * @param  array{students: int, not_entering: int, to_sign: int, checklist: array<string, int>}  $own  Summen der eigenen Klasse
      * @return list<OwnStep>
      */
     public static function teacher(array $entries, array $own): array
     {
-        $done = fn (string $key, string $label): string => $own['students'] === 0 ? 'Noch keine Kinder erfasst' : $label.': '.($own['checklist'][$key] ?? 0).' von '.$own['students'];
+        $done = function (string $key, string $label) use ($own): string {
+            $total = $key === 'signature' ? $own['to_sign'] : $own['students'];
+
+            return match (true) {
+                $total > 0 => $label.': '.($own['checklist'][$key] ?? 0).' von '.$total,
+                $own['students'] + $own['not_entering'] > 0 => $key === 'signature' ? 'Keine Unterschriften nötig' : 'Keine Erfassung nötig',
+                default => 'Noch keine Kinder erfasst',
+            };
+        };
 
         return self::steps($entries, [self::PRE_INFORMATION, ...self::common($done)]);
     }

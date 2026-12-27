@@ -192,11 +192,11 @@ final class TransitionOpeningTest extends TestCase
     {
         $this->travelTo('2027-07-31 23:50:00');
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertOk();
+        $this->get('/uebertritt/uebersicht')->assertOk();
 
         // Sitzung und Link wären noch gültig
         $this->travelTo('2027-08-01 00:00:00');
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
     }
 
     public function test_eltern_nur_bei_offener_einschulung(): void

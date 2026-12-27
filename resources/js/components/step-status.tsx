@@ -85,3 +85,20 @@ export function StepMarker({
         </span>
     );
 }
+
+/** Erledigt oder offen als rundes Symbol, z. B. in der Checkliste. Der Text dazu steht daneben oder in der Legende. */
+export function DoneMark({ done }: { done: boolean }) {
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-full border-2',
+                done
+                    ? STATUSES.done.marker
+                    : 'border-value-slate-foreground bg-card',
+            )}
+        >
+            {done ? <Check className="size-4" strokeWidth={3} /> : null}
+        </span>
+    );
+}

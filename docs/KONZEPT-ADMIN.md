@@ -153,8 +153,8 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   Betriebssystem. Nur `localStorage`, kein Cookie.
 - Ausrichtung der Seite (#285, EduKSX-UI KONZEPT-TOKENS 4.3a, DS37): `useViewAlign` und `viewAlignClass(align, sideNav)`
   statt `mx-auto` am Seitenbereich, an der Fusszeile (`RegistryFooter sideNav`), an Test-/Demoleiste (`TestModeBar
-  sideNav`) und an den Menüleisten oben (KLP, Eltern). Vorgabe «Automatisch»: `sidebar-shell.tsx` (Verwaltung,
-  Administration, Primar) links, alle anderen Layouts zentriert; Anmeldeseiten bleiben fest zentriert. `ViewAlignToggle`
+  sideNav`) und an der Menüleiste oben (Eltern). Vorgabe «Automatisch»: `sidebar-shell.tsx` (Verwaltung,
+  Administration, Primar, KLP) links, alle anderen Layouts zentriert; Anmeldeseiten bleiben fest zentriert. `ViewAlignToggle`
   steht neben der Breite und erscheint erst, wenn die Person «Ausrichtung in der Kopfzeile zeigen» einschaltet. Nur
   `localStorage` (`eduksx:ausrichtung`, `eduksx:ausrichtung-kopfzeile`), kein Cookie.
 - Kopfzeile rechts (`header-tools.tsx`, #250, EduKSX-UI KONZEPT-OBERFLAECHE §2–3): Suche und Befehle

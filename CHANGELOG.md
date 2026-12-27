@@ -15,6 +15,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Klassen-Cockpit für Klassenlehrpersonen (#673):** Nach der Anmeldung sehen Klassenlehrpersonen zuerst «Meine Klasse» mit vier Zahlen und
+  direktem Link: Kinder, geplante Gespräche, abgeschlossene Zuteilungsentscheide, ausstehende Unterschriften. «Meine Aufgaben» zeigt je
+  Aufgabe Frist, Fortschritt und Stand, daneben steht der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort,
+  digital), führt zu den Kindern ohne Unterschrift und erklärt das Vorgehen bei Uneinigkeit. Statt der Menüleiste oben gibt es eine
+  Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine Kinder erfasst» statt «alle unterschrieben»,
+  auch in der Verwaltung. Die Klassenliste bleibt unter «Klassenliste prüfen». Rechte bleiben gleich, keine Migration.
 - **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
   Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
   die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder

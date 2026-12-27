@@ -8,6 +8,8 @@ export function usePageTitle(): string {
             : document.title
                   .replace(/^\[Test\] /, '')
                   .replace(/ – [^–]+$/, '')
+                  // Zusatz im Tab, im Pfad steht «Übertritt» schon davor
+                  .replace(/ – Übertritt$/, '')
                   .trim();
     const [title, setTitle] = useState(read);
 

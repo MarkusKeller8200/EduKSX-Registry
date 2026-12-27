@@ -212,7 +212,7 @@ final class TransitionFollowUpTest extends TestCase
         $this->put($url.'/rueckseite', ['measures' => [], 'disadvantage_compensation' => false, 'special_attention' => false, 'complete' => true, 'lock_version' => $version])
             ->assertRedirect();
         $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('special_needs_completed_at'));
-        $this->post('/uebertritt/klasse/abschliessen')->assertSessionHasErrors();
+        $this->post('/uebertritt/klasse/abschliessen', ['confirmed' => true])->assertSessionHasErrors();
         $this->assertSame(0, TransitionForm::query()->whereNotNull('submitted_at')->count());
     }
 

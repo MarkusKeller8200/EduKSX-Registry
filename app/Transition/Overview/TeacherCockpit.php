@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Klassen-Cockpit (#673): Kennzahlen, Aufgaben und Unterschriften der eigenen Klasse aus denselben Ständen wie die
- * Klassenliste ({@see TeacherStatistics}). Nur Summen; einzige Ausnahme ist die Liste der Kinder ohne Unterschrift.
+ * Checkliste ({@see TeacherStatistics}). Nur Summen; einzige Ausnahme ist die Liste der Kinder ohne Unterschrift.
  *
  * @phpstan-import-type ScheduleEntry from ScheduleView
  *
@@ -24,8 +24,8 @@ use Illuminate\Support\Carbon;
  */
 final class TeacherCockpit
 {
-    /** @var Collection<int, TransitionStudent> */
-    private readonly Collection $students;
+    /** @var Collection<int, TransitionStudent> alle Kinder der Klasse mit den Relationen der Checkliste */
+    public readonly Collection $students;
 
     public function __construct(private readonly TransitionClass $class, private readonly TransitionFormService $forms)
     {
@@ -39,7 +39,7 @@ final class TeacherCockpit
     }
 
     /**
-     * @return array{figures: array{students: int, planned_talks: int, submitted: int, missing_signatures: int}, queries: int, tasks: list<CockpitTask>, next: array{office: string, step: string, entry: ScheduleEntry}|null}
+     * @return array{figures: array{students: int, planned_talks: int, to_sign: int, checklist: array<string, int>}, tasks: list<CockpitTask>, next: array{office: string, step: string, entry: ScheduleEntry}|null}
      */
     public function overview(): array
     {
@@ -50,10 +50,9 @@ final class TeacherCockpit
             'figures' => [
                 'students' => $numbers['students'],
                 'planned_talks' => ConversationAppointment::query()->whereIn('transition_student_id', $this->studentIds())->count(),
-                'submitted' => $numbers['checklist']['submitted'],
-                'missing_signatures' => $signatures['missing'],
+                'to_sign' => $numbers['to_sign'],
+                'checklist' => $numbers['checklist'],
             ],
-            'queries' => $numbers['queries'],
             'tasks' => $this->tasks($numbers, $signatures),
             'next' => $this->next($numbers),
         ];
@@ -101,7 +100,7 @@ final class TeacherCockpit
     }
 
     /**
-     * @param  array{students: int, checklist: array<string, int>, steps: array<string, int>}  $numbers
+     * @param  array{students: int, not_entering: int, to_sign: int, checklist: array<string, int>, steps: array<string, int>}  $numbers
      * @param  SignatureCounts  $signatures
      * @return list<CockpitTask>
      */
@@ -111,9 +110,9 @@ final class TeacherCockpit
         $total = $numbers['students'];
 
         return [
-            self::task('list', 'Klassenliste prüfen', '/uebertritt/klasse', $numbers['steps']['data'], $total, null),
-            self::task('talks', 'Übertrittsgespräche führen', '/uebertritt/gespraeche', $numbers['checklist']['conversation'], $total, $round->preliminary_talk_due_on),
-            self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '/uebertritt/zuteilungsentscheid', $numbers['checklist']['submitted'], $total, $this->submissionDeadline()),
+            self::task('list', 'Klassenliste prüfen', '#filter=daten', $numbers['steps']['data'], $total, null),
+            self::task('talks', 'Übertrittsgespräche führen', '#filter=gespraech', $numbers['checklist']['conversation'], $total, $round->transfer_talks_to_on ?? $round->preliminary_talk_due_on),
+            self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '#filter=abschluss', $numbers['checklist']['submitted'], $total, $this->submissionDeadline()),
             self::task('signatures', 'Unterschriften prüfen', '/uebertritt/unterschriften', $signatures['signed'], $signatures['total'], $round->signatures_due_on),
         ];
     }
@@ -154,7 +153,7 @@ final class TeacherCockpit
     /**
      * Nächster Termin aus dem Terminplan der Klassenlehrperson mit dem Schritt des Ablaufs, zu dem er gehört.
      *
-     * @param  array{students: int, checklist: array<string, int>}  $numbers
+     * @param  array{students: int, not_entering: int, to_sign: int, checklist: array<string, int>}  $numbers
      * @return array{office: string, step: string, entry: ScheduleEntry}|null
      */
     private function next(array $numbers): ?array

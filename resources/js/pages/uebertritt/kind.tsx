@@ -799,8 +799,8 @@ export default function TransitionStudentForm(props: Props) {
             <PageBand
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
-                    href: '/uebertritt/klasse',
-                    label: 'Zurück zur Klassenliste',
+                    href: '/uebertritt/uebersicht',
+                    label: 'Zurück zur Übersicht',
                 }}
                 badges={
                     <>

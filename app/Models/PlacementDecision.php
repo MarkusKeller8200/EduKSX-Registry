@@ -46,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $signed_form_received_on
  * @property string|null $conversation_mode ZE1: in_person oder correspondence (U35)
  * @property Carbon|null $referred_on Stufe 3: an die Schulpflege überwiesen
+ * @property Carbon|null $hearing_held_on Stufe 3: Anhörung durchgeführt (#706), nur das Datum
  * @property Carbon|null $notified_on Stufe 3: Entscheid eröffnet
  * @property string|null $decision_reference Stufe 3: Geschäftsnummer, verschlüsselt (Auflage 195)
  * @property Carbon|null $appeal_filed_on Rekurs eingereicht
@@ -100,6 +101,7 @@ class PlacementDecision extends Model
             'submitted_at' => 'datetime',
             'signed_form_received_on' => 'date',
             'referred_on' => 'date',
+            'hearing_held_on' => 'date',
             'notified_on' => 'date',
             'decision_reference' => 'encrypted',
             'appeal_filed_on' => 'date',

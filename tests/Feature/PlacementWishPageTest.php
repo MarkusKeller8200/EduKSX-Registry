@@ -388,6 +388,17 @@ final class PlacementWishPageTest extends TestCase
         $this->assertSame([], ClassTeachers::of($this->round)->classesFor('Hans Beispiel'), 'Klasse mit blosser Anrede passt zu niemandem');
     }
 
+    public function test_bisherige_adresse_leitet_nach_recht_weiter(): void
+    {
+        $round = '/verwaltung/einschulungen/'.$this->round->id;
+        $this->signIn('secretariat');
+        $this->get($round.'/rekurse-wuensche')->assertRedirect($round.'/zuteilungswuensche');
+        $this->signIn('school_head');
+        $this->get($round.'/rekurse-wuensche')->assertRedirect($round.'/schulpflege');
+        $this->signIn('reader');
+        $this->get($round.'/rekurse-wuensche')->assertForbidden();
+    }
+
     public function test_abgleich_der_lehrperson_raet_nie(): void
     {
         $this->class1a->update(['teacher_name' => 'Muster']);

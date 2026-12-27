@@ -11,6 +11,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Zuteilungswünsche (#704):** Die Wünsche der Eltern haben eine eigene Seite unter «Zuteilung», mit der Anzahl offener Wünsche im Menü.
   Neben der Liste lassen sich Wünsche gleich erfassen: Schulhaus, Mit Kind, Nicht mit Kind oder Bei Lehrperson, ohne Begründung. Registry
   zeigt gegenseitige, widersprüchliche und doppelte Wünsche und nach der Klasseneinteilung, wie viele Wünsche erfüllt sind.
+  Die bisherige Seite «Rekurse und Wünsche» entfällt, ihre Adresse leitet weiter.
 - **Wünsche und Verfahren beim Einteilen prüfen (#705):** Wer in der Klasseneinteilung ein Schulhaus oder eine Klasse wählt, sieht vor dem
   Speichern, welche Wünsche das erfüllt oder verletzt, auch die Wünsche anderer Kinder. Offene Verfahren und massgebende Entscheide der
   Schulpflege oder aus einem Rekurs sind eigens gekennzeichnet. Wünsche bleiben Hinweise und sperren nichts. Je Sek-Klasse lässt sich
@@ -51,6 +52,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Sammelversand zeigt vorher, wer eine Einladung erhält und welche Klassen aus welchem Grund fehlen. Neu lässt sich eine Schulgemeinde erst
   bestätigen, wenn alle Kinder eine Klasse und alle Klassen eine Lehrperson mit gültiger Adresse haben. «Klassisch» behält seinen Aufbau, mit
   denselben Funktionen. **Vor dem Update:** eine Migration.
+- **Schulpflege und Rekurse als eigene Seite (#706):** «Zuteilung › Schulpflege und Rekurse» zeigt je Kind den Verlauf des Verfahrens: Überweisung,
+  Anhörung, Entscheid der Schulpflege, Eröffnung, Rekurseingang und Rekursentscheid, dazu die massgebende Abteilung. Erledigte Schritte
+  tragen ihr Datum, der nächste Schritt ist geöffnet und wird direkt im Verlauf erfasst. Links stehen alle Fälle mit Suche und Stand, im
+  Menü die Anzahl offener Verfahren. Neu lässt sich festhalten, wann die Anhörung stattgefunden hat, nur das Datum. «Klassisch» zeigt
+  dieselben Angaben und Aktionen als Tabelle. Rechte bleiben gleich. **Vor dem Update:** eine Migration.
 - **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
   einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
   Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu

@@ -1634,7 +1634,7 @@
                     "Stand"
                 ],
                 "summary": "Schulpflege der Sekundarstufe erfassen",
-                "description": "Überweisung, Entscheid und Eröffnung der Schulpflege (Stufe 3, #66, U29), nur wenn die Eltern dem ZE2 nicht zugestimmt haben; auch nach Abschluss der Einschulung. Ohne Anhörung, Begründung und Akten. Frischer zweiter Faktor. Abteilung und Geschäftsnummer verschlüsselt (Auflagen 195, 196). Sicherheitsprotokoll `placement.board_recorded` nur mit IDs.",
+                "description": "Überweisung, Entscheid und Eröffnung der Schulpflege (Stufe 3, #66, U29), nur wenn die Eltern dem ZE2 nicht zugestimmt haben; auch nach Abschluss der Einschulung. Ohne Begründung und Akten; das Datum der durchgeführten Anhörung hat eine eigene Aktion der Oberfläche (U92). Frischer zweiter Faktor. Abteilung und Geschäftsnummer verschlüsselt (Auflagen 195, 196). Sicherheitsprotokoll `placement.board_recorded` nur mit IDs.",
                 "security": [
                     {
                         "oidc": []
@@ -2457,59 +2457,6 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationFailed"
-                    }
-                }
-            }
-        },
-        "/v1/transition-rounds/{round_id}/appeals-wishes": {
-            "get": {
-                "operationId": "listAppealsAndWishes",
-                "tags": [
-                    "Stand"
-                ],
-                "summary": "Rekurse und Einteilungswünsche einer Einschulung",
-                "description": "Grundlage der Klasseneinteilung (#115, Schritt 10): Einteilungswünsche der Eltern je Kind (Art, Wunsch, eingegangen am, Ergebnis) mit Zähler offener Wünsche. Mit `placement_decisions.read_sensitive` zusätzlich der Abschnitt Schulpflege/Rekurs (Stand, Daten, massgebende Abteilung, mit Leseprotokoll) und der Grund des Ergebnisses; ohne das Recht fehlen beide (`board_cases` null, `outcome_reason` null; Auflage 266).",
-                "security": [
-                    {
-                        "oidc": []
-                    }
-                ],
-                "x-eduksx-ability": "placement_wishes.write",
-                "x-registry-additional-abilities": [
-                    {
-                        "ability": "placement_decisions.read_sensitive",
-                        "when": "Abschnitt Schulpflege/Rekurs und Grund des Ergebnisses"
-                    }
-                ],
-                "x-registry-read-log": "placement_decisions (list), nur mit placement_decisions.read_sensitive",
-                "x-registry-implementation": {
-                    "status": "planned",
-                    "web_route": "GET /verwaltung/einschulungen/{round}/rekurse-wuensche"
-                },
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/RoundId"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Übersicht",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AppealsWishesOverview"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Unauthenticated"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Forbidden"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
@@ -6042,122 +5989,6 @@
                                 },
                                 "label": {
                                     "type": "string"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            "AppealsWishesOverview": {
-                "type": "object",
-                "properties": {
-                    "open_count": {
-                        "type": "integer"
-                    },
-                    "board_cases": {
-                        "type": [
-                            "array",
-                            "null"
-                        ],
-                        "description": "Nur mit placement_decisions.read_sensitive, sonst null.",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                },
-                                "name": {
-                                    "type": "string"
-                                },
-                                "status": {
-                                    "type": "string"
-                                },
-                                "status_label": {
-                                    "type": "string"
-                                },
-                                "referred_on": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "format": "date"
-                                },
-                                "decided_on": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "format": "date"
-                                },
-                                "notified_on": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "format": "date"
-                                },
-                                "appeal_filed_on": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "format": "date"
-                                },
-                                "appeal_decided_on": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "format": "date"
-                                },
-                                "placement": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "wishes": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                },
-                                "student_id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                },
-                                "kind": {
-                                    "type": "string"
-                                },
-                                "content": {
-                                    "type": "string"
-                                },
-                                "received_on": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "format": "date"
-                                },
-                                "outcome": {
-                                    "type": "string"
-                                },
-                                "outcome_reason": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ],
-                                    "description": "Nur mit placement_decisions.read_sensitive, sonst null."
-                                },
-                                "lock_version": {
-                                    "type": "integer"
                                 }
                             }
                         }

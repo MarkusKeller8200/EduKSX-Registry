@@ -495,7 +495,7 @@ final class ParentReportsTest extends TestCase
         $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts'));
         $this->flushSession();
         $this->signIn('editor');
-        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts'));
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts.elternmeldungen'));
         $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/zweite-person/uebernehmen')->assertForbidden();
         $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/zweite-person/verwerfen')->assertForbidden();
         $this->flushSession();

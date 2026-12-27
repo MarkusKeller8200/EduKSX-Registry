@@ -207,7 +207,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_decisions' => [
-                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), ohne Anhörung, Begründung und Akten; Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» nur zur Vorbereitung des zweiten Gesprächs (#214, U50, Auflage 675); Aktennotiz zum Zweitgespräch (Zuteilungsentscheid 2, höchstens 1000 Zeichen, verschlüsselt, nicht für die Eltern; #325, Auflage 1234, Archivpflicht ZU PRÜFEN)',
+                'purpose' => 'Zuteilungsentscheid 1 und 2 nach VSA-Vorlage; Stufe 3: Überweisung, Entscheid und Eröffnung der Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38), von der Anhörung nur das Datum (#706, U92), ohne Begründung und Akten; Abteilungswunsch der Eltern beim ZE1 «nicht einverstanden» nur zur Vorbereitung des zweiten Gesprächs (#214, U50, Auflage 675); Aktennotiz zum Zweitgespräch (Zuteilungsentscheid 2, höchstens 1000 Zeichen, verschlüsselt, nicht für die Eltern; #325, Auflage 1234, Archivpflicht ZU PRÜFEN)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit dem Kind, Stichtag + 3 Monate, nie bei erfasster Überweisung, laufendem Rekurs oder laufender Rekursfrist (Entscheid 26.12.2026, Auflage 1628); Aufbewahrung danach im Schülerdossier der Sekundarschule; Gesprächsbemerkung, Adressen ZE2 und Abteilungswunsch der Eltern sofort bei «nicht eintretend» (#67, U31, Auflage 673); Abteilungswunsch geleert, sobald die Eltern einverstanden sind; Löschjob registry:loeschfristen (#22, täglich)',
                 'proposal' => true,

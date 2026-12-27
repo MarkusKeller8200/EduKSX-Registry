@@ -193,8 +193,8 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     'zuteilung-schulpflege': [
         {
-            path: `${ROUND}/rekurse-wuensche`,
-            label: 'Schulpflege und Rekurs',
+            path: `${ROUND}/schulpflege`,
+            label: 'Schulpflege und Rekurse',
             reach: 'menu',
         },
     ],

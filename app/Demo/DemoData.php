@@ -2,6 +2,7 @@
 
 namespace App\Demo;
 
+use App\Models\BoardHearing;
 use App\Models\ConversationAppointment;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -390,13 +391,26 @@ final class DemoData
                 'transition_student_id' => $student->id,
                 'stage' => 3,
                 'status' => 'submitted',
-                'division' => $division,
+                'division' => $decided ? $division : null,
                 'referred_on' => $this->date(-3),
                 'decided_on' => $decided ? $this->date(-2) : null,
+                'hearing_held_on' => $decided ? $this->date(-2) : null,
                 'notified_on' => $decided && $this->random->getInt(0, 1) === 1 ? $this->date(-1) : null,
                 'decision_reference' => $decided ? 'SP-'.$round->school_year_start.'-'.sprintf('%03d', $this->random->getInt(1, 999)) : null,
             ])->save();
             $final = $decided ? $division : null;
+            // noch nicht entschieden: Anhörung der Eltern geplant (#706)
+            if (! $decided) {
+                BoardHearing::query()->create([
+                    'transition_student_id' => $student->id,
+                    'scheduled_at' => $this->today->copy()->addDays(8)->setTime(16, 0),
+                    'place' => 'Sitzungszimmer 1',
+                    'school_head_name' => 'Erika Muster',
+                    'school_head_email' => 'erika.muster@sek-beispiel.example',
+                    'secondary_teacher_name' => 'Paul Muster',
+                    'secondary_teacher_email' => 'paul.muster@sek-beispiel.example',
+                ]);
+            }
         }
 
         $this->review($form, ! $assign && $stage === 'ze1');

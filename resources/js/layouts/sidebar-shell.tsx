@@ -182,7 +182,10 @@ export default function SidebarShell({
                             />
                         </InertiaLinks>
                         <div className="flex shrink-0 items-center gap-2">
-                            <DeveloperPreview className="hidden desk:inline-flex" />
+                            {/* Hülle: der Baustein setzt selbst `inline-flex`, `hidden` an ihm wirkt nicht */}
+                            <div className="hidden desk:flex">
+                                <DeveloperPreview />
+                            </div>
                             <HeaderTools
                                 pages={searchPages}
                                 view={view}

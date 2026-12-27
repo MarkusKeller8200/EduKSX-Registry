@@ -154,8 +154,8 @@ function useDeveloper(): boolean {
  * Entwicklermodus. Steht neben dem Modulnamen (`brandActions` von `AppHeader`) bzw. in der Pfad-Leiste. Die Wahl liegt in
  * `sessionStorage` (`eduksx:geraetevorschau`), nur feste Werte.
  */
-export function DeveloperPreview({ className }: { className?: string }) {
-    return <DevicePreview allowed={useDeveloper()} className={className} />;
+export function DeveloperPreview() {
+    return <DevicePreview allowed={useDeveloper()} />;
 }
 
 /**

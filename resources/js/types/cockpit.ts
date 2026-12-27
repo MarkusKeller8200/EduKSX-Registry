@@ -5,7 +5,7 @@ import type { TaskStatus } from '@/lib/workflow';
 export type CockpitClass = { name: string; school: string; round: string };
 
 export type CockpitTask = TaskStatus & {
-    key: 'list' | 'talks' | 'decision' | 'signatures';
+    key: 'list' | 'talks' | 'decision' | 'second_decision' | 'signatures';
     label: string;
     /** Adresse oder `#filter=…` für die Checkliste auf derselben Seite */
     href: string;

@@ -680,6 +680,7 @@ final class SubjectAccessReport
 
             return [$this->fields([
                 'Überwiesen an die Schulpflege am' => self::date($d->referred_on),
+                'Anhörung durchgeführt am' => self::date($d->hearing_held_on),
                 'Entscheid der Schulpflege am' => self::date($d->decided_on),
                 'Abteilung' => $d->division,
                 'Anforderungsstufen' => SchoolModel::describe($d->levels),

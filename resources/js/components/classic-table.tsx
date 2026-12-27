@@ -61,7 +61,7 @@ export function ClassicTable({
             <Table
                 scrollLabel={title}
                 className={cn(
-                    'table-fixed [&_td]:wrap-anywhere [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4',
+                    'table-fixed [&_td]:wrap-anywhere [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:whitespace-normal [&_th:first-child]:pl-4 [&_th:last-child]:pr-4',
                     minWidth,
                 )}
             >

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
+use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\SecondTalkPlanning;
 use Closure;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  * Anhörung vor der Schulpflege (#203, Paket Z8, U45): Termin erfassen, ändern, löschen und Einladung ohne Link an
  * Schulleitung und Lehrperson Sek senden. Routen verlangen placement_decisions.board_write und
  * placement_decisions.read_sensitive sowie einen frischen zweiten Faktor wie die Stufe 3 (Auflage 639). Angezeigt wird
- * der Termin im Abschnitt «Schulpflege und Rekurs» der Seite Rekurse und Wünsche (PlacementWishController).
+ * der Termin auf der Seite Schulpflege und Rekurse (BoardCaseController).
  */
 class BoardHearingController extends Controller
 {
@@ -66,6 +67,19 @@ class BoardHearingController extends Controller
         ], (int) $data['lock_version']);
 
         return back()->with('status', 'Anhörungstermin gespeichert.');
+    }
+
+    /** Durchgeführte Anhörung: nur das Datum (#706, U92); leer nimmt die Angabe zurück. */
+    public function held(Request $request, TransitionStudent $student, BoardDecisionService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer', 'min:0'],
+            'held_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+        ], ['held_on.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.']);
+        $held = (string) ($data['held_on'] ?? '');
+        $service->recordHearing($student, $held !== '' ? $held : null, (int) $data['lock_version']);
+
+        return back()->with('status', $held !== '' ? 'Anhörung festgehalten.' : 'Angabe zur Anhörung entfernt.');
     }
 
     public function destroy(Request $request, TransitionStudent $student, BoardHearings $hearings): RedirectResponse

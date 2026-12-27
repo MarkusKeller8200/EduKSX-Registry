@@ -31,6 +31,10 @@ export type HearingCase = {
     hearing?: Hearing | null;
     hearing_open?: boolean;
     hearing_defaults?: HearingDefaults | null;
+    /** Angaben zum Kind, wie sie in der Einladung stehen */
+    class?: string;
+    mail_child?: string;
+    mail_school?: string;
 };
 
 /** Termin als Text: «12.05.2027, 17:00 Uhr, Ort». */
@@ -242,9 +246,12 @@ export function HearingDialog({
 export function HearingInviteDialog({
     row,
     onClose,
+    onError,
 }: {
     row: HearingCase | null;
     onClose: () => void;
+    /** Meldung des Servers, wenn die Aktion nicht ging */
+    onError?: (message: string) => void;
 }) {
     const hearing = row?.hearing ?? null;
     const names = [hearing?.school_head_name, hearing?.secondary_teacher_name]
@@ -265,12 +272,38 @@ export function HearingInviteDialog({
                     router.post(
                         `/verwaltung/kinder/${row.id}/anhoerung/einladung`,
                         {},
-                        { preserveScroll: true },
+                        {
+                            preserveScroll: true,
+                            onError: (errors) =>
+                                onError?.(Object.values(errors)[0] ?? ''),
+                        },
                     );
                 }
                 onClose();
             }}
-        />
+        >
+            {hearing && row?.mail_child ? (
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-border p-4 text-sm sm:grid-cols-[max-content_1fr] [&_dd]:wrap-anywhere [&_dt]:font-medium">
+                    <dt>An</dt>
+                    <dd>
+                        {[
+                            hearing.school_head_email,
+                            hearing.secondary_teacher_email,
+                        ]
+                            .filter(Boolean)
+                            .join(', ')}
+                    </dd>
+                    <dt>Kind</dt>
+                    <dd>{`${row.mail_child}, Klasse ${row.class}, ${row.mail_school}`}</dd>
+                    <dt>Termin</dt>
+                    <dd>{`${formatDate(hearing.date)}, ${hearing.time} Uhr`}</dd>
+                    <dt>Ort</dt>
+                    <dd>{hearing.place ?? 'wird noch mitgeteilt'}</dd>
+                    <dt>Teilnehmende</dt>
+                    <dd>{names}</dd>
+                </dl>
+            ) : null}
+        </AlertDialog>
     );
 }
 
@@ -278,9 +311,12 @@ export function HearingInviteDialog({
 export function HearingDeleteDialog({
     row,
     onClose,
+    onError,
 }: {
     row: HearingCase | null;
     onClose: () => void;
+    /** Meldung des Servers, wenn die Aktion nicht ging */
+    onError?: (message: string) => void;
 }) {
     return (
         <AlertDialog
@@ -298,7 +334,11 @@ export function HearingDeleteDialog({
                 if (row?.hearing) {
                     router.delete(
                         `/verwaltung/kinder/${row.id}/anhoerung?lock_version=${row.hearing.lock_version}`,
-                        { preserveScroll: true },
+                        {
+                            preserveScroll: true,
+                            onError: (errors) =>
+                                onError?.(Object.values(errors)[0] ?? ''),
+                        },
                     );
                 }
                 onClose();

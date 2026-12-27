@@ -73,6 +73,7 @@ export const TITLE_PICTURES = {
         usedOn: [
             'Vorbereitung und Planung',
             'Terminplan',
+            'Klassenlisten prüfen',
             'Klassen und Zugänge',
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',
@@ -105,6 +106,7 @@ export const TITLE_PICTURES = {
         title: 'Lehrperson im Gespräch mit Eltern',
         usedOn: [
             'Meine Klasse',
+            'Terminfenster (Klassenlehrperson)',
             'Unterschriften (Klassenlehrperson)',
             'Zuteilung (Klassenlehrperson)',
             'Elterninfo',

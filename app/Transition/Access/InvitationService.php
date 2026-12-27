@@ -87,9 +87,10 @@ final class InvitationService
     /**
      * Vorschau des Sammelversands (#112, Plan P1 E6, Auflage 244): je Klasse und Lehrperson eine Einladung, wenn die
      * Gemeinde gültig (nicht veraltet) quittiert ist, noch kein aktiver Link besteht und die Adresse syntaktisch gültig
-     * ist (nur lokal geprüft, kein DNS, Auflage 245). Empfänger nur aus der Datenbank. Übersprungenes nur als Zahl.
+     * ist (nur lokal geprüft, kein DNS, Auflage 245). Empfänger nur aus der Datenbank. Ausgeschlossenes als Zahl und je Klasse mit
+     * Grund (#690).
      *
-     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int}}
+     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int}, excluded: list<array{class: TransitionClass, teacher: TransitionTeacher|null, reason: 'active_link'|'invalid_email'|'not_reviewed'|'no_teacher'}>}
      */
     public function pending(TransitionRound $round): array
     {
@@ -100,30 +101,34 @@ final class InvitationService
             ->whereNull('revoked_at')->where('expires_at', '>', now())->get(['transition_class_id', 'transition_teacher_id'])
             ->map(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id)->flip();
         $send = [];
-        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0];
+        $excluded = [];
         foreach ($classes as $class) {
             if (! isset($valid[$class->school->sending_municipality_id])) {
-                $skipped['not_reviewed']++;
+                $excluded[] = ['class' => $class, 'teacher' => null, 'reason' => 'not_reviewed'];
 
                 continue;
             }
             if ($class->teachers->isEmpty()) {
-                $skipped['no_teacher']++;
+                $excluded[] = ['class' => $class, 'teacher' => null, 'reason' => 'no_teacher'];
 
                 continue;
             }
             foreach ($class->teachers as $teacher) {
                 if ($active->has($class->id.'|'.$teacher->id)) {
-                    $skipped['active_link']++;
+                    $excluded[] = ['class' => $class, 'teacher' => $teacher, 'reason' => 'active_link'];
                 } elseif (! self::syntacticallyValid($teacher->email)) {
-                    $skipped['invalid_email']++;
+                    $excluded[] = ['class' => $class, 'teacher' => $teacher, 'reason' => 'invalid_email'];
                 } else {
                     $send[] = ['class' => $class, 'teacher' => $teacher];
                 }
             }
         }
+        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0];
+        foreach ($excluded as ['reason' => $reason]) {
+            $skipped[$reason]++;
+        }
 
-        return ['send' => $send, 'skipped' => $skipped];
+        return ['send' => $send, 'skipped' => $skipped, 'excluded' => $excluded];
     }
 
     /**

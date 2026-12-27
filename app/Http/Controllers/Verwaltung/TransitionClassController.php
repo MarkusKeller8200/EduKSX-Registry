@@ -108,7 +108,7 @@ class TransitionClassController extends Controller
     }
 
     /** @return array{id: string, name: string, status: string, accessible: bool, reopened: bool, held: bool, submission_due_on: string, links_valid_until_on: string} */
-    private static function roundProps(TransitionRound $round): array
+    public static function roundProps(TransitionRound $round): array
     {
         return [
             'id' => $round->id, 'name' => $round->name, 'status' => $round->status->value,
@@ -120,7 +120,7 @@ class TransitionClassController extends Controller
     }
 
     /** @return list<array{id: string, school_year: string}> Wahl des Schuljahrs im Seitenkopf */
-    private static function rounds(): array
+    public static function rounds(): array
     {
         return array_values(TransitionRound::query()->orderByDesc('school_year_start')->get()
             ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->all());

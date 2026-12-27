@@ -282,7 +282,7 @@ final class Purposes
             ],
             // Assistent Übertritt (#112, Auflage 247)
             'transition_municipality_reviews' => [
-                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Schulgemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt und Prüfsumme des Klassenbestands',
+                'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Schulgemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt, Prüfsumme des Klassenbestands und Prüfstand mit Klassennamen und Prüfwerten (HMAC) zu Name und Adresse der Lehrpersonen, um Änderungen seit der Bestätigung zu zeigen (#690)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
                 'proposal' => true,
@@ -338,7 +338,7 @@ final class Purposes
             ],
             // Gesprächsfenster für Eltern (#227, Paket E4, Auflage 748)
             'conversation_slots' => [
-                'purpose' => 'Zeitfenster der Klassenlehrperson für das Zuteilungsgespräch (Beginn, Dauer, Ort), die Eltern im Elternzugang buchen (#227); ohne Bezug zu einem Kind',
+                'purpose' => 'Zeitfenster der Klassenlehrperson für das Zuteilungsgespräch (Beginn, Dauer, Ort, Nummer der Serie zum gemeinsamen Verschieben oder Löschen, #680), die Eltern im Elternzugang buchen (#227); ohne Bezug zu einem Kind',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
                 'retention' => 'mit der Klasse (Einschulung); beim Abschluss der Einschulung',
                 'proposal' => true,

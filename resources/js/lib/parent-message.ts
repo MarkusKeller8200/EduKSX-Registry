@@ -1,0 +1,85 @@
+import type { ParentMessage } from '@/types/parent-reports';
+
+/** Wen die Meldung betrifft, z. B. «Eva Beispiel · Mutter von Lina Beispiel». */
+export function subjectOf(
+    message: Pick<
+        ParentMessage,
+        'person' | 'relation' | 'student' | 'class_name'
+    >,
+): string {
+    return message.person === null
+        ? `${message.student} · Klasse ${message.class_name}`
+        : `${message.person} · ${message.relation} von ${message.student}`;
+}
+
+/** Offene Meldungen zum gleichen Kind und der Grund, warum «Alle übernehmen» nicht geht. */
+export function siblingsOf(messages: ParentMessage[], message: ParentMessage) {
+    const siblings = messages.filter(
+        (m) => m.student_id === message.student_id,
+    );
+
+    return {
+        siblings,
+        blocked: siblings.find((m) => m.blocked !== null)?.blocked ?? null,
+    };
+}
+
+/** Hinweise zum Fall, vor dem Entscheid zu lesen. */
+export function hintsOf(message: ParentMessage): string[] {
+    if (message.blocked !== null) {
+        return [message.blocked];
+    }
+    const hints: string[] = [];
+    if (message.changes.every((c) => c.current === c.reported)) {
+        hints.push('Der gemeldete Wert steht bereits in den Personalien.');
+    }
+    if (message.kind === 'email') {
+        hints.push(
+            `${message.person} muss die neue Adresse erneut bestätigen.`,
+        );
+    }
+    if (message.kind === 'second_guardian') {
+        hints.push(
+            'Die Person wird beim Kind neu erfasst. Einen Elternzugang erhält sie damit noch nicht.',
+        );
+    }
+    if (message.kind === 'address') {
+        hints.push(
+            message.related.length > 0
+                ? `Zur Adresse von ${message.student} ist auch gemeldet: ${message.related.join(', ')}. Bitte zusammen prüfen.`
+                : 'Von der Adresse ist nur diese Angabe gemeldet. Bitte prüfen, ob Strasse, PLZ und Ort danach zusammenpassen.',
+        );
+    }
+
+    return hints;
+}
+
+/**
+ * Gemeldeten Wert in gleichen Anfang, geänderten Teil und gleiches Ende zerlegen. Ohne bisherigen Wert oder ohne
+ * Gemeinsamkeit ist alles geändert.
+ */
+export function splitChange(
+    current: string | null,
+    reported: string,
+): [string, string, string] {
+    const before = Array.from(current ?? '');
+    const after = Array.from(reported);
+    const max = Math.min(before.length, after.length);
+    let start = 0;
+    while (start < max && before[start] === after[start]) {
+        start++;
+    }
+    let end = 0;
+    while (
+        end < max - start &&
+        before[before.length - 1 - end] === after[after.length - 1 - end]
+    ) {
+        end++;
+    }
+
+    return [
+        after.slice(0, start).join(''),
+        after.slice(start, after.length - end).join(''),
+        after.slice(after.length - end).join(''),
+    ];
+}

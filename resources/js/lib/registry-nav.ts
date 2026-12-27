@@ -169,10 +169,10 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/einschulung/elternzugaenge',
                 icon: icon(KeyRound),
             },
-            // Meldungen der Eltern (#225 E2): nur mit eingeschaltetem Elternzugang (Recht sonst false)
+            // Rückmeldungen der Eltern (#225 E2, #658; Anzahl offener: `navCounts`): nur mit eingeschaltetem Elternzugang (Recht sonst false)
             has(can, 'transition_rounds.read', 'parent_reports.write') && {
                 id: 'elternmeldungen',
-                label: 'Meldungen der Eltern',
+                label: 'Rückmeldungen der Eltern',
                 href: '/verwaltung/einschulung/elternmeldungen',
                 icon: icon(MessageSquareText),
             },

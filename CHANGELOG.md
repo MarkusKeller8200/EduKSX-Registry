@@ -19,7 +19,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   schlichtem Kopfband, nummerierten Abschnitten untereinander und Tabellen, ohne Bilder, Karten und Reiter. Die neuen Funktionen gibt es in
   beiden Fassungen: Suche, Filter, Prüfen, Vergleich der Dateien, Abschlusskontrolle, Zugänge verwalten. Knöpfe nebeneinander sind gleich
   gross; was gerade nicht geht, bleibt mit Grund sichtbar. Ein eigenes Bild der Schulgemeinde lässt sich nur in «Campus» und «Bühne» wählen,
-  weil «Klassisch» keine Bilder zeigt. «Meldungen der Eltern» folgt separat. «Campus» und «Bühne» bleiben gleich. Keine Migration.
+  weil «Klassisch» keine Bilder zeigt. «Campus» und «Bühne» bleiben gleich. Keine Migration.
+- **Rückmeldungen der Eltern als Posteingang (#658):** «Meldungen der Eltern» heisst neu «Rückmeldungen der Eltern». Im Stil «Campus» stehen links
+  die offenen Meldungen, rechts der bisherige und der gemeldete Wert mit hervorgehobener Änderung und passenden Hinweisen. Nach «Ablehnen» oder
+  «Übernehmen» erscheint die nächste Meldung. Entschiedene Meldungen haben einen eigenen Reiter mit Entscheid, Zeitpunkt und Stand der
+  Adressbestätigung, höchstens 30 Tage lang. Eine zweite erziehungsberechtigte Person wird als Ganzes entschieden. Der Stil «Klassisch» zeigt
+  dasselbe als Tabellen. Das Menü zeigt die Anzahl offener Meldungen der aktuellen Einschulung. Löschung und Rechte bleiben gleich, keine
+  Migration.
 - **Titelkacheln gleich hoch (#656):** Der Seitenkopf mit Bild ist auf jeder Seite gleich hoch und der Titel steht immer an derselben Stelle. Beim
   Seitenwechsel springt nichts mehr. Kennzeichen und «Stammdaten bearbeiten» stehen auf einer Zeile; auf Tablets steht das Bild wie auf dem
   Handy über dem Text. Keine Migration.

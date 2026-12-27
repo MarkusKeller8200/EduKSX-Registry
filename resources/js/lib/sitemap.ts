@@ -155,7 +155,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     elternmeldungen: [
         {
             path: `${ROUND}/elternmeldungen`,
-            label: 'Meldungen der Eltern',
+            label: 'Rückmeldungen der Eltern',
             reach: 'menu',
         },
     ],

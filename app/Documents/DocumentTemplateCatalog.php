@@ -59,7 +59,7 @@ final class DocumentTemplateCatalog
             $letters[$key] = [
                 'label' => $label,
                 'recipients' => $recipients,
-                'usage' => 'Übertritt › Briefe: je Einschulung als Word oder PDF herunterladen und selbst versenden.',
+                'usage' => 'Übertritt › Korrespondenzvorlagen: je Einschulung als Word oder PDF herunterladen und selbst versenden.',
                 'file' => $file,
                 'signatures' => false,
                 'placeholders' => array_keys(LetterPlaceholders::catalog()),

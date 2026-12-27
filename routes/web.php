@@ -365,9 +365,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         Route::get('/terminplan', ScheduleController::class)->middleware('can:transition_rounds.read')->name('terminplan');
 
-        // Übertritt › Briefe (#579): Vorinformationen und Terminplan als Word oder PDF; keine Angaben zu Kindern
+        // Übertritt › Korrespondenzvorlagen (#579, #638, #639): Vorinformationen und Terminplan als Word oder PDF; keine Angaben zu Kindern
         Route::middleware('can:transition_rounds.write')->group(function (): void {
             Route::get('/briefe', [LetterController::class, 'index'])->name('briefe');
+            Route::get('/briefe/{key}', [LetterController::class, 'show'])->whereIn('key', array_keys(DocumentTemplateCatalog::LETTERS))->name('briefe.show');
             Route::get('/einschulungen/{round}/briefe/{key}.{format}', [LetterController::class, 'download'])->whereUuid('round')
                 ->whereIn('key', array_keys(DocumentTemplateCatalog::LETTERS))->whereIn('format', array_keys(Letters::FORMATS))
                 ->middleware('throttle:60,1')->name('briefe.download');

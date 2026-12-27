@@ -18,6 +18,15 @@ use DateTimeInterface;
  */
 final class LetterPlaceholders
 {
+    /** Gruppen der Legende; danach richtet sich auch, wo eine fehlende Angabe ergänzt wird (`LetterGaps`). */
+    public const GROUP_DATES = 'Termine';
+
+    public const GROUP_HOLIDAYS = 'Ferien und Feiertage';
+
+    private const SUFFIX_WEEKDAY = ' (mit Wochentag)';
+
+    private const SUFFIX_LONG = ' (ausgeschrieben)';
+
     /** Termine der Einschulung: Platzhalter => [Spalte, Bedeutung]. */
     private const DATES = [
         'vorlage_versand' => ['template_sent_on', 'Versand der Excel-Vorlage an die Primarschulverwaltungen'],
@@ -89,25 +98,25 @@ final class LetterPlaceholders
             'schuljahr' => ['Schuljahr der Einschulung', '2027/28', 'Schule und Dokument'],
             'ort' => ['Ort der Schule (aus PLZ und Ort)', 'Musterhausen', 'Schule und Dokument'],
             'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027', 'Schule und Dokument'],
-            'demo_adresse' => ['Adresse der Demo (Einstellungen, Angaben der Schule)', 'https://demo.sek-muster.example', 'Schule und Dokument'],
+            'demo_adresse' => ['Adresse der Demo', 'https://demo.sek-muster.example', 'Schule und Dokument'],
         ];
         foreach (self::DATES as $name => [, $label]) {
             foreach (self::forms($name, $example, null) as $key => $value) {
-                $catalog[$key] = [$label.self::suffix($name, $key), $value, 'Termine'];
+                $catalog[$key] = [$label.self::suffix($name, $key), $value, self::GROUP_DATES];
             }
         }
         foreach (self::RANGE as $name => [, , $label]) {
             foreach (self::forms($name, $example, $example->addWeeks(3)) as $key => $value) {
-                $catalog[$key] = [$label.self::suffix($name, $key), $value, 'Termine'];
+                $catalog[$key] = [$label.self::suffix($name, $key), $value, self::GROUP_DATES];
             }
         }
         foreach (self::MONTHS as $name => [, $label]) {
-            $catalog[$name] = [$label, self::month($example), 'Termine'];
+            $catalog[$name] = [$label, self::month($example), self::GROUP_DATES];
         }
         foreach (self::HOLIDAYS as $name => [$label]) {
             $single = in_array($name, ['gruendonnerstag', 'auffahrt', 'pfingstmontag'], true);
             foreach (self::forms($name, $example, $single ? null : $example->addDays(11)) as $key => $value) {
-                $catalog[$key] = [$label.self::suffix($name, $key), $value, 'Ferien und Feiertage'];
+                $catalog[$key] = [$label.self::suffix($name, $key), $value, self::GROUP_HOLIDAYS];
             }
         }
         foreach (self::CONTACTS as $contact => [$label]) {
@@ -183,6 +192,18 @@ final class LetterPlaceholders
         return $values;
     }
 
+    /** Bezeichnung einer Kontaktangabe, z. B. «Telefon». */
+    public static function contactField(string $field): string
+    {
+        return self::CONTACT_FIELDS[$field][0] ?? $field;
+    }
+
+    /** Bezeichnung ohne die Form eines Termins («mit Wochentag», «ausgeschrieben»). */
+    public static function plainLabel(string $label): string
+    {
+        return str_replace([self::SUFFIX_WEEKDAY, self::SUFFIX_LONG], '', $label);
+    }
+
     /** Ostersonntag (gregorianisch, Verfahren nach Meeus/Jones/Butcher). */
     public static function easter(int $year): CarbonImmutable
     {
@@ -231,8 +252,8 @@ final class LetterPlaceholders
     private static function suffix(string $name, string $key): string
     {
         return match ($key) {
-            $name.'_tag' => ' (mit Wochentag)',
-            $name.'_lang' => ' (ausgeschrieben)',
+            $name.'_tag' => self::SUFFIX_WEEKDAY,
+            $name.'_lang' => self::SUFFIX_LONG,
             default => '',
         };
     }

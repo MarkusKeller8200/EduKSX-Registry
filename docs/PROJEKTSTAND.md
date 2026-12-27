@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: «Briefe» heisst «Korrespondenzvorlagen»: Status je Vorlage, fehlende Angaben gesammelt, Vorschau mit offenen Punkten (#638, #639, AD60, Auflagen 1750, 1751). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Elternzugänge mit Leerzustand, Suche, Filtern und farbigen Status (#635, AD59, Auflage 1740). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Übersicht der Schulgemeinden mit Karten, Kompaktansicht und Stand der Klassenliste (#632, AD56). Keine Migration, Manifest unverändert. Status: Im Test.

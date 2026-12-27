@@ -14,6 +14,14 @@ final class Letters
 {
     public const FORMATS = ['docx' => DocumentDocx::MIME, 'pdf' => 'application/pdf'];
 
+    public const INCOMPLETE = 'incomplete';
+
+    public const DRAFT = 'draft';
+
+    public const READY = 'ready';
+
+    public const CUSTOMIZED = 'customized';
+
     public function __construct(private readonly DocumentPdf $pdf = new DocumentPdf, private readonly DocumentDocx $docx = new DocumentDocx) {}
 
     /** @return array<string, string> */
@@ -30,6 +38,31 @@ final class Letters
         return [
             'missing' => array_map(fn (string $name): string => DocumentTemplateCatalog::describe($name, true)[0], DocumentTemplates::missing($text, self::values($round), false)),
             'open' => DocumentTemplates::openPoints($text),
+        ];
+    }
+
+    /**
+     * Stand einer Vorlage (#638): fehlende Angaben vor offenen Punkten im Text; vollständig heisst «bereit», mit eigenem
+     * Text «angepasst».
+     *
+     * @param  array<string, string>  $values  aus `values()`
+     * @return array{status: string, customized: bool, missing: list<string>, open: list<string>} `missing`: Platzhalter ohne Wert
+     */
+    public static function review(string $key, array $values): array
+    {
+        $text = DocumentTemplates::text($key);
+        $missing = DocumentTemplates::missing($text, $values, false);
+        $open = DocumentTemplates::openPoints($text);
+        $customized = DocumentTemplates::customized($key);
+
+        return [
+            'status' => match (true) {
+                $missing !== [] => self::INCOMPLETE,
+                $open !== [] => self::DRAFT,
+                $customized => self::CUSTOMIZED,
+                default => self::READY,
+            },
+            'customized' => $customized, 'missing' => $missing, 'open' => $open,
         ];
     }
 

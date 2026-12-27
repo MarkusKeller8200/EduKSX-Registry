@@ -462,7 +462,7 @@ export function PlanningSheets({
                 </Field>
                 <Field
                     label="Funktion (freiwillig)"
-                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
+                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Korrespondenzvorlagen)."
                     error={contact.errors.function}
                 >
                     <Input
@@ -475,7 +475,7 @@ export function PlanningSheets({
                 </Field>
                 <Field
                     label="Telefon, geschäftlich (freiwillig)"
-                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
+                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Korrespondenzvorlagen)."
                     error={contact.errors.phone}
                 >
                     <Input

@@ -30,7 +30,7 @@ type Setting = {
     locked: boolean;
 };
 
-type Group = { label: string; settings: Setting[] };
+type Group = { id: string; label: string; settings: Setting[] };
 
 /**
  * Administration › Einstellungen (#63, KONZEPT-ADMIN §4 Schritt 6): Rubrik «Stufenübertritt» (Tage als TT.MM., #313)
@@ -109,7 +109,7 @@ function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
                 {groups.map((group, index) => (
                     <PageSection
                         key={group.label}
-                        id={`gruppe-${index}`}
+                        id={group.id}
                         number={index + 1}
                         title={group.label}
                         columns={1}

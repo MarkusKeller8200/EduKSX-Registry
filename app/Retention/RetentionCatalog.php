@@ -17,6 +17,7 @@ use App\Retention\Categories\SecondTalkTeacherCategory;
 use App\Retention\Categories\SignatureProofCategory;
 use App\Retention\Categories\SpecialNeedsCategory;
 use App\Retention\Categories\TeacherCategory;
+use App\Retention\Categories\TemplateHistoryCategory;
 use App\Retention\Categories\UnusedStaffAccountCategory;
 use App\Retention\Categories\WishesCategory;
 
@@ -165,6 +166,13 @@ final class RetentionCatalog
                 'status' => 'beschlossen',
                 'source' => 'R9, Story 22-8, Auflagen 128, 970',
             ],
+            'template_history' => [
+                'label' => 'Texte der Dokumentvorlagen in der Historie der Einstellungen',
+                'tables' => [],
+                'retention' => '30 Tage nach der Änderung, danach nur noch «changed»',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 27.12.2026, #649, Auflage 1757',
+            ],
             'history' => [
                 'label' => 'Historie gelöschter Datensätze',
                 'tables' => [],
@@ -213,6 +221,7 @@ final class RetentionCatalog
             new UnusedStaffAccountCategory,
             new QueueCategory,
             new CareerCategory,
+            new TemplateHistoryCategory,
         ];
     }
 

@@ -93,6 +93,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bleibt das Aussehen wie bisher.
 - **Frühere Fassungen von Vorlagen (#642):** Die letzten 10 Fassungen je Vorlage lassen sich ansehen und in den Editor übernehmen, ältere fallen
   weg. Hat inzwischen jemand anderes gespeichert, meldet das die Seite, statt den Text zu überschreiben. Neue Tabellen, additiv.
+- **Alte Vorlagentexte in der Historie (#649):** Der tägliche Lösch-Lauf entfernt sie 30 Tage nach der Änderung; dass sich die Vorlage geändert
+  hat, bleibt stehen.
 - **Listen direkt im Import korrigieren (#627):** Zeilen mit Fehlern lassen sich im Assistenten korrigieren, mögliche Dubletten stehen
   nebeneinander und werden einzeln entschieden. Nach dem Import gibt es ein Importprotokoll als CSV, ohne Namen und Werte. Eine Migration
   (`2026_12_27_000500`). Offene Importe in der Vorschau bleiben gültig, doppelte Zeilen brauchen neu einen Entscheid. Auflagen 1680–1684.

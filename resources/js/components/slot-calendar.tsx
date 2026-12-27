@@ -3,12 +3,18 @@ import { Alert, Button, Field, Input, NativeSelect, cn } from '@eduksx/ui';
 import { useMemo, useRef, useState } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
 import type { Slot } from '@/components/slot-section';
-import { addDays, weekday } from '@/lib/ics-busy';
+import {
+    SNAP_MINUTES,
+    clock,
+    isoWeek,
+    minutesOf,
+    mondayOf,
+    nowMinutes,
+    today,
+} from '@/lib/day-time';
+import { addDays } from '@/lib/ics-busy';
 import type { BusyBlock } from '@/lib/ics-busy';
 import { formatDate } from '@/types/shared';
-
-/** Raster für Drag & Drop und Klick (Wunsch Markus: 15 Minuten) */
-export const SNAP_MINUTES = 15;
 
 /** Wählbare Fensterlängen in Minuten */
 export const DURATIONS = [15, 20, 30, 45, 60];
@@ -19,61 +25,6 @@ const PX = 1.2;
 const DAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
 
 const DRAG_TYPE = 'application/x-registry-slot';
-
-function pad(n: number): string {
-    return String(n).padStart(2, '0');
-}
-
-/** Minuten ab Mitternacht als «08:15». */
-export function clock(minutes: number): string {
-    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-}
-
-function minutesOf(time: string): number {
-    const [h, m] = time.split(':').map(Number);
-
-    return h * 60 + m;
-}
-
-/** Heutiges Datum (Ortszeit der Schule) als YYYY-MM-DD. */
-function today(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Zurich',
-    }).format(new Date());
-}
-
-/** Jetzt in Minuten ab Mitternacht (Ortszeit der Schule). */
-function nowMinutes(): number {
-    const [h, m] = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Europe/Zurich',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-    })
-        .format(new Date())
-        .split(':')
-        .map(Number);
-
-    return h * 60 + m;
-}
-
-function mondayOf(date: string): string {
-    return addDays(date, -weekday(date));
-}
-
-/** Kalenderwoche nach ISO 8601. */
-function isoWeek(monday: string): number {
-    const thursday = addDays(monday, 3);
-    const [y] = thursday.split('-').map(Number);
-    const jan4 = `${y}-01-04`;
-    const firstMonday = mondayOf(jan4);
-    let weeks = 0;
-    for (let d = firstMonday; d < monday; d = addDays(d, 7)) {
-        weeks++;
-    }
-
-    return weeks + 1;
-}
 
 type Drop = { date: string; start: number };
 

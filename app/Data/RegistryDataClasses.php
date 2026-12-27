@@ -797,6 +797,7 @@ final class RegistryDataClasses
             'conversation_appointments' => $standard + [
                 'transition_student_id' => self::I,
                 'scheduled_at' => self::P,
+                'duration_minutes' => self::P,
                 'place' => self::P,
                 'lock_version' => self::I,
             ],

@@ -60,7 +60,6 @@ export function ImportWizard({
                             ? primaryImage
                             : seasonImage(todayIso())
                     }
-                    size="low"
                 />
                 {tools}
                 <Stepper

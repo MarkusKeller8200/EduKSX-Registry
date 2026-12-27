@@ -226,7 +226,6 @@ export default function ClassShow({
         <AdminLayout>
             <Head title={`Klasse ${klass.name}`} />
             <PictureHero
-                size="low"
                 eyebrow={klass.school}
                 badges={<Badge variant="outline">{klass.municipality}</Badge>}
                 title={`Klasse ${klass.name}`}

@@ -14,6 +14,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   übernehmen und prüfen. Offene Schulhauswünsche der Eltern, die vom Vorschlag abweichen, stehen als Anzahl da. Jedes Schulhaus hat eine
   wählbare Farbe, die in der ganzen Verwaltung neben seinem Namen steht. Mit nur einem Schulhaus schlägt «Kinder einteilen» dieses immer vor.
   Regeln bleiben Vorschläge, bestehende Einteilungen ändern sich nie. **Vor dem Update:** zwei Migrationen.
+- **«Schulhäuser und Sek-Klassen» neu gestaltet (#710):** Bei mehreren Schulhäusern beginnt die Seite mit einer Karte je Standort: Bild in der
+  Farbe des Standorts, Schulleitung, Klassen mit Belegung und freien Plätzen, Menü zum Umbenennen, Färben und Löschen. Ein Klick öffnet den
+  Standort mit seinen Klassen und daneben der Auswahl der Schulleitung; mit nur einem Schulhaus öffnet sich diese Ansicht direkt. Je Klasse lässt
+  sich eine eigene Kapazität erfassen, sonst gilt die geplante Klassengrösse der Abteilung; Überbelegung wird angezeigt, sperrt aber nichts.
+  «Manuell» oder «Connect» nennt die Herkunft der Angaben. Ungespeicherte Schulleitungen gehen beim Wechseln nicht mehr stillschweigend
+  verloren. «Klassisch» behält Abschnitte und Tabellen mit denselben Funktionen. **Vor dem Update:** eine Migration.
 - **Zuteilungswünsche (#704):** Die Wünsche der Eltern haben eine eigene Seite unter «Zuteilung», mit der Anzahl offener Wünsche im Menü.
   Neben der Liste lassen sich Wünsche gleich erfassen: Schulhaus, Mit Kind, Nicht mit Kind oder Bei Lehrperson, ohne Begründung. Registry
   zeigt gegenseitige, widersprüchliche und doppelte Wünsche und nach der Klasseneinteilung, wie viele Wünsche erfüllt sind.

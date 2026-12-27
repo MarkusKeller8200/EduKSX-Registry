@@ -10,6 +10,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\SchoolModel;
 
 /**
  * Grundlagen der Verteilungsprognose je Einschulung (#709): nur Anzahlen je Primarschulhaus, keine Namen, keine Abteilung
@@ -24,6 +25,8 @@ final class HouseForecast
 
     /** Schlüssel der Klassengrösse für Klassen ohne Abteilung */
     public const MIXED = 'mixed';
+
+    public const NO_CLASSES = ['count' => 0, 'own_seats' => 0, 'by_size' => []];
 
     /**
      * Je Primarschulhaus: Kinder ohne Einteilung (`open`), eingeteilte je Sek-Schulhaus (`assigned`) und offene
@@ -70,18 +73,43 @@ final class HouseForecast
     }
 
     /**
-     * Geplante Klassen je Sek-Schulhaus und Abteilung; ohne Abteilung unter MIXED.
+     * Geplante Klassen je Sek-Schulhaus: Anzahl, Summe der eigenen Kapazitäten (#710) und Klassen ohne eigene Kapazität je
+     * Abteilung (ohne Abteilung unter MIXED); für diese gilt die geplante Klassengrösse.
      *
-     * @return array<string, array<string, int>>
+     * @return array<string, array{count: int, own_seats: int, by_size: array<string, int>}>
      */
     public static function classes(TransitionRound $round): array
     {
         $result = [];
-        foreach (SecondaryClass::query()->where('transition_round_id', $round->id)->get(['secondary_school_house_id', 'division']) as $class) {
-            $division = $class->division ?? self::MIXED;
-            $result[$class->secondary_school_house_id][$division] = ($result[$class->secondary_school_house_id][$division] ?? 0) + 1;
+        foreach (SecondaryClass::query()->where('transition_round_id', $round->id)->get(['secondary_school_house_id', 'division', 'capacity']) as $class) {
+            $house = $class->secondary_school_house_id;
+            $result[$house] ??= self::NO_CLASSES;
+            $result[$house]['count']++;
+            if ($class->capacity !== null) {
+                $result[$house]['own_seats'] += $class->capacity;
+            } else {
+                $division = $class->division ?? self::MIXED;
+                $result[$house]['by_size'][$division] = ($result[$house]['by_size'][$division] ?? 0) + 1;
+            }
         }
 
         return $result;
+    }
+
+    /**
+     * Abteilungen, für die eine geplante Klassengrösse gilt: jene der Einschulung und dazu solche, die nur noch eine
+     * übernommene Klasse ohne eigene Kapazität trägt; sonst liesse sich deren Grösse nicht erfassen.
+     *
+     * @param  array<string, array{count: int, own_seats: int, by_size: array<string, int>}>  $classes  aus classes()
+     * @return list<string>
+     */
+    public static function divisions(TransitionRound $round, array $classes): array
+    {
+        $planned = array_map('strval', array_merge(...array_map(array_keys(...), array_column($classes, 'by_size'))));
+
+        return array_values(array_unique([
+            ...SchoolModel::fromRound($round)->divisionValues(),
+            ...array_diff($planned, [self::MIXED]),
+        ]));
     }
 }

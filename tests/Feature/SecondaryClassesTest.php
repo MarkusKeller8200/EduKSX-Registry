@@ -8,6 +8,8 @@ use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionRound;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
@@ -162,5 +164,91 @@ final class SecondaryClassesTest extends TestCase
         // zweiter Aufruf: alles schon da, nichts doppelt
         $this->post('/verwaltung/einschulungen/'.$next->id.'/sek-klassen/uebernehmen')->assertSessionHasNoErrors()
             ->assertSessionHas('status', '0 Klassen übernommen. Nicht übernommen (archiviert): Schulhaus Birke.');
+    }
+
+    public function test_kapazitaet_je_klasse_sonst_klassengroesse_der_abteilung(): void
+    {
+        $this->signIn('admin');
+        $this->round->forceFill(['planned_class_sizes' => ['A' => 22]])->save();
+        $url = '/verwaltung/sek-klassen/'.$this->class1a->id;
+        foreach ([0, 41, 'viele', 2.5] as $invalid) {
+            $this->put($url, ['name' => '1a', 'capacity' => $invalid, 'lock_version' => 0])->assertSessionHasErrors('capacity');
+        }
+        $this->put($url, ['name' => '1a', 'capacity' => 24, 'lock_version' => 0])->assertSessionHasNoErrors();
+        $this->post($this->pageUrl(), ['house_id' => $this->houseB->id, 'name' => '2b', 'division' => 'A', 'capacity' => 18])->assertSessionHasNoErrors();
+
+        // 1a eigener Wert, 1b Klassengrösse der Abteilung A, 2a gemischt ohne Angabe, 2b eigener Wert vor der Klassengrösse
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses.0.classes', fn ($classes): bool => collect($classes)->pluck('seats', 'name')->all() === ['1a' => 24, '1b' => 22])
+            ->where('houses.1.classes', fn ($classes): bool => collect($classes)->pluck('seats', 'name')->all() === ['2a' => null, '2b' => 18])
+            ->where('houses.0.classes.1.capacity', null));
+        // dieselben Plätze in der Prognose der Schulhausregeln
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/schulhaus-regeln')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses.0.classes', ['count' => 2, 'own_seats' => 24, 'by_size' => ['A' => 1]])
+            ->where('houses.1.classes', ['count' => 2, 'own_seats' => 18, 'by_size' => ['mixed' => 1]]));
+
+        // leeren: wieder ohne eigenen Wert
+        $this->put($url, ['name' => '1a', 'capacity' => null, 'lock_version' => 1])->assertSessionHasNoErrors();
+        $this->assertNull($this->class1a->fresh()?->capacity);
+    }
+
+    public function test_klassengroesse_auch_fuer_abteilung_einer_uebernommenen_klasse(): void
+    {
+        $this->signIn('admin');
+        $this->round->forceFill(['divisions' => 'A,B'])->save();
+        $this->class1a->forceFill(['division' => 'C'])->save();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('divisions', ['A', 'B'])->where('size_divisions', ['A', 'B', 'C']));
+        // mit eigener Kapazität braucht die Klasse keine geplante Grösse
+        $this->class1a->forceFill(['capacity' => 12])->save();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('size_divisions', ['A', 'B']));
+    }
+
+    public function test_ueberbelegung_sperrt_nichts(): void
+    {
+        $this->signIn('admin');
+        $this->class1a->forceFill(['capacity' => 1])->save();
+        $kids = [$this->kids['Anna'], $this->kids['Ben']];
+        $this->post($this->assignmentUrl(), ['versions' => $this->versionsOf($kids), 'house_id' => $this->houseA->id, 'class_id' => $this->class1a->id])->assertSessionHasNoErrors();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses.0.classes.0.assigned', 2)->where('houses.0.classes.0.seats', 1));
+    }
+
+    public function test_kapazitaet_wird_uebernommen(): void
+    {
+        $this->signIn('admin');
+        $this->class1a->forceFill(['capacity' => 20])->save();
+        $next = TransitionRound::factory()->open()->create(['school_year_start' => 2028]);
+        $this->post('/verwaltung/einschulungen/'.$next->id.'/sek-klassen/uebernehmen')->assertSessionHasNoErrors();
+        $this->assertSame(20, SecondaryClass::query()->where('transition_round_id', $next->id)->where('name', '1a')->value('capacity'));
+    }
+
+    public function test_schulhaus_nur_mit_kindern_gilt_als_benutzt(): void
+    {
+        $this->signIn('admin');
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Zeder', 'sort_order' => 99]);
+        $inUse = fn (bool $expected): TestResponse => $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses', fn ($houses): bool => collect($houses)->firstWhere('id', $house->id)['in_use'] === $expected));
+        $inUse(false);
+
+        $this->post($this->assignmentUrl(), ['versions' => [$this->kids['Anna']->id => null], 'house_id' => $house->id, 'class_id' => null])->assertSessionHasNoErrors();
+        $inUse(true);
+    }
+
+    public function test_datenherkunft_folgt_dem_verweis_auf_die_plattform(): void
+    {
+        $this->signIn('admin');
+        $this->houseB->forceFill(['platform_id' => '0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e10'])->save();
+        $response = $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses.0.source', 'manual')->where('houses.1.source', 'connect')->where('houses.1.classes.0.source', 'manual'));
+        $response->assertDontSee('0193b2c4-7a10-7d3e-9f21-2b8c4a6d1e10');
+    }
+
+    public function test_migration_kapazitaet_hin_und_zurueck(): void
+    {
+        $migration = require database_path('migrations/2026_12_27_015000_add_capacity_to_secondary_classes.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('secondary_classes', 'capacity'));
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('secondary_classes', 'capacity'));
     }
 }

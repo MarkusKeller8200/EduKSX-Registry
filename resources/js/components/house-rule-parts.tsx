@@ -255,7 +255,7 @@ export function ColorDialog({
     house,
     onClose,
 }: {
-    house: RuleHouse;
+    house: Pick<RuleHouse, 'id' | 'name' | 'color' | 'lock_version'>;
     onClose: () => void;
 }) {
     const form = useForm<{ color: HouseColor; lock_version: number }>({
@@ -381,6 +381,7 @@ export function ClassSizesDialog({
                 <p className="text-sm text-muted-foreground">
                     Mit wie vielen Kindern planen Sie je Klasse? Die Plätze
                     eines Standorts sind die Summe über seine geplanten Klassen.
+                    Hat eine Klasse eine eigene Kapazität, geht diese vor.
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                     {keys.map((key) => (

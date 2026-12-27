@@ -26,7 +26,8 @@ export function ClassicActions({
     /** worauf sich die Knöpfe beziehen, für Bildschirmleser */
     name: string;
     items: ClassicAction[];
-    columns?: 1 | 2 | 3;
+    /** Spalten wie in `ButtonRow`; «row» = alle in einer Reihe */
+    columns?: 1 | 2 | 3 | 'row';
 }) {
     const reasons = [...new Set(items.map((i) => i.blocked))].filter(
         (reason): reason is string => reason !== null && reason !== '',
@@ -40,7 +41,7 @@ export function ClassicActions({
 
     return (
         <div className="flex flex-col gap-1.5">
-            <ButtonRow columns={columns}>
+            <ButtonRow columns={columns === 'row' ? undefined : columns}>
                 {items.map(({ label, blocked, run, primary, subject }) => (
                     <Button
                         key={label}

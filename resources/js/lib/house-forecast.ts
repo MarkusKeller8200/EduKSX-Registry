@@ -17,14 +17,21 @@ export type RuleSchool = SchoolCounts & {
     house_id: string | null;
 };
 
+export type PlannedClasses = {
+    count: number;
+    /** Summe der eigenen Kapazitäten (#710) */
+    own_seats: number;
+    /** Klassen ohne eigene Kapazität je Abteilung, ohne Abteilung unter «mixed» */
+    by_size: Record<string, number>;
+};
+
 export type RuleHouse = {
     id: string;
     name: string;
     archived: boolean;
     color: HouseColor;
     lock_version: number;
-    /** geplante Klassen je Abteilung, ohne Abteilung unter «mixed» */
-    classes: Record<string, number>;
+    classes: PlannedClasses;
 };
 
 /** Primarschulhaus → Sek-Schulhaus, leer = keine Regel */
@@ -58,13 +65,13 @@ export const totalOf = (counts: SchoolCounts): number =>
     counts.open + sum(Object.values(counts.assigned));
 
 export function capacityOf(
-    classes: Record<string, number>,
+    classes: PlannedClasses,
     sizes: Record<string, number>,
 ): Capacity {
-    const planned = Object.entries(classes);
-    if (planned.length === 0) {
+    if (classes.count === 0) {
         return { state: 'no_classes' };
     }
+    const planned = Object.entries(classes.by_size);
     const missing = planned
         .map(([division]) => division)
         .filter((division) => sizes[division] === undefined);
@@ -73,9 +80,13 @@ export function capacityOf(
         ? { state: 'size_missing', missing: missing.sort() }
         : {
               state: 'ready',
-              seats: sum(
-                  planned.map(([division, count]) => count * sizes[division]),
-              ),
+              seats:
+                  classes.own_seats +
+                  sum(
+                      planned.map(
+                          ([division, count]) => count * sizes[division],
+                      ),
+                  ),
           };
 }
 
@@ -112,7 +123,7 @@ export function forecast(
             schools: own.length,
             assigned,
             children: assigned + sum(own.map((s) => s.open)),
-            classes: sum(Object.values(house.classes)),
+            classes: house.classes.count,
             capacity: capacityOf(house.classes, sizes),
             deviating: sum(
                 own.flatMap((s) =>

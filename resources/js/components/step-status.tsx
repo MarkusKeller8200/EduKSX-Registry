@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { StateBadge, type StateTone } from '@/components/state-badge';
 import { statusOf } from '@/lib/workflow';
-import type { StatusInfo, StepStatus, Task } from '@/lib/workflow';
+import type { StepStatus, Task, TaskStatus } from '@/lib/workflow';
 
 const STATUSES: Record<
     StepStatus,
@@ -51,7 +51,7 @@ const STATUSES: Record<
 };
 
 /** Stand eines Schritts mit Farbe, Symbol und Text; eine nahe oder verpasste Frist geht dem Stand vor. */
-export function StepStatusBadge({ step }: { step: StatusInfo }) {
+export function StepStatusBadge({ step }: { step: TaskStatus }) {
     const { tone, icon, label } = STATUSES[statusOf(step)];
 
     return (
@@ -82,6 +82,23 @@ export function StepMarker({
             )}
         >
             {status === 'done' ? <Check /> : step.number}
+        </span>
+    );
+}
+
+/** Erledigt oder offen als rundes Symbol, z. B. in der Checkliste. Der Text dazu steht daneben oder in der Legende. */
+export function DoneMark({ done }: { done: boolean }) {
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-full border-2',
+                done
+                    ? STATUSES.done.marker
+                    : 'border-value-slate-foreground bg-card',
+            )}
+        >
+            {done ? <Check className="size-4" strokeWidth={3} /> : null}
         </span>
     );
 }

@@ -95,7 +95,7 @@ final class TransitionAccessTest extends TestCase
             ->where('maskedEmail', 'k…@example.org'));
         $this->assertStringNotContainsString('Bärtschi', (string) $code->getContent());
         // vor dem Code keine Klasse
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
 
         $plain = $this->requestCode();
         Mail::assertSent(OneTimeCodeMail::class, function (OneTimeCodeMail $mail) use ($plain): bool {
@@ -109,10 +109,10 @@ final class TransitionAccessTest extends TestCase
         $this->assertNotSame($plain, DB::table('one_time_codes')->value('code_hash'));
 
         $this->post('/uebertritt/code', ['code' => $plain === '000000' ? '111111' : '000000'])->assertSessionHasErrors('code');
-        $this->post('/uebertritt/code', ['code' => $plain])->assertRedirect('/uebertritt/klasse');
+        $this->post('/uebertritt/code', ['code' => $plain])->assertRedirect('/uebertritt/uebersicht');
 
-        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('uebertritt/klasse')
+        $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('uebertritt/uebersicht')
             ->has('students', 2));
         $this->assertTrue(DB::table('security_events')->where('action', 'login.succeeded')->where('actor_type', 'access_link')->exists());
     }
@@ -136,24 +136,24 @@ final class TransitionAccessTest extends TestCase
         $this->signInTeacher();
         for ($i = 0; $i < 8; $i++) {
             $this->travel(28)->minutes();
-            $this->get('/uebertritt/klasse')->assertOk();
+            $this->get('/uebertritt/uebersicht')->assertOk();
         }
 
         $this->travel(20)->minutes();
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
     }
 
     public function test_widerruf_und_sperre_beenden_die_laufende_sitzung(): void
     {
         $link = $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertOk();
+        $this->get('/uebertritt/uebersicht')->assertOk();
 
         $link->forceFill(['locked_at' => now()])->save();
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
 
         $link = $this->signInTeacher();
         app(InvitationService::class)->revoke($link);
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertRedirect('/uebertritt');
     }
 
@@ -179,7 +179,7 @@ final class TransitionAccessTest extends TestCase
         });
 
         $this->post('/uebertritt/einladung', ['token' => (string) $token])->assertRedirect('/uebertritt/code');
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
     }
 
     public function test_ungueltige_links_erhalten_dieselbe_meldung(): void
@@ -203,7 +203,7 @@ final class TransitionAccessTest extends TestCase
 
         $this->travel(2)->minutes();
         $fresh = $this->requestCode();
-        $this->post('/uebertritt/code', ['code' => $fresh])->assertRedirect('/uebertritt/klasse');
+        $this->post('/uebertritt/code', ['code' => $fresh])->assertRedirect('/uebertritt/uebersicht');
         $this->post('/uebertritt/abmelden')->assertRedirect('/uebertritt');
 
         $this->post('/uebertritt/einladung', ['token' => $token]);
@@ -251,10 +251,10 @@ final class TransitionAccessTest extends TestCase
     public function test_sitzung_endet_nach_30_minuten_leerlauf(): void
     {
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertOk();
+        $this->get('/uebertritt/uebersicht')->assertOk();
 
         $this->travel(31)->minutes();
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
         $this->assertTrue(DB::table('security_events')->where('action', 'session.expired')->exists());
     }
 

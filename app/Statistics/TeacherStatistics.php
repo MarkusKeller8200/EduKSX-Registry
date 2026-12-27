@@ -16,25 +16,52 @@ use Illuminate\Database\Eloquent\Collection;
  * Zahlen der Klassenlehrperson (#564, Auflage 1566): nur Summen der eigenen Klasse aus den Ja/Nein-Ständen, welche die
  * Klassenliste je Kind zeigt ({@see TeacherChecklist}, {@see FormSteps}). Unterschrift ohne Rückseite, nichts zur
  * Sonderpädagogik, keine Prozentwerte. Die Zahlen zu den Zuteilungsentscheiden stehen nur im Ablauf der Klassenlehrperson
- * (#674, Auflage 1830).
+ * (#674, Auflage 1830) und in den Aufgaben der Übersicht.
+ *
+ * `decisions`: Kinder mit Übertrittsempfehlung (voraussichtliche Zuteilung oder schon Abteilung im Zuteilungsentscheid 1), mit
+ * erledigtem Zuteilungsentscheid 1, mit Uneinigkeit und davon mit erledigtem Zuteilungsentscheid 2. Bei Uneinigkeit ist der
+ * Entscheid 1 mit Abteilung und Erklärung der Eltern erledigt, sonst mit dem Abschluss des Formulars.
+ *
+ * @phpstan-type TeacherNumbers array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
  */
 final class TeacherStatistics
 {
     /**
-     * `decisions`: Kinder mit Übertrittsempfehlung (voraussichtliche Zuteilung oder schon Abteilung im Zuteilungsentscheid 1),
-     * mit erledigtem Zuteilungsentscheid 1, mit Uneinigkeit und davon mit erledigtem Zuteilungsentscheid 2. Bei Uneinigkeit
-     * ist der Entscheid 1 mit der Erklärung der Eltern erledigt, sonst mit dem Abschluss des Formulars.
-     *
-     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
+     * @return TeacherNumbers
      */
     public static function for(TransitionClass $class, TransitionFormService $forms): array
     {
+        return self::of(self::students($class), $forms);
+    }
+
+    /**
+     * Alle Kinder der Klasse mit den Relationen, welche {@see TeacherChecklist} und {@see FormSteps} brauchen.
+     *
+     * @return Collection<int, TransitionStudent>
+     */
+    public static function students(TransitionClass $class): Collection
+    {
         $all = $class->students()->with(['form', 'placementDecisions', 'signatureRequests',
-            'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])->get();
+            'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])
+            ->orderBy('family_name')->orderBy('given_name')->get();
         // Erziehungsberechtigte nur, wo vor Ort unterschrieben wurde; sonst ist ohnehin nichts vollständig
         [$signed, $unsigned] = $all->partition(fn (TransitionStudent $s): bool => $s->onsiteSignatures->isNotEmpty());
         $signed->load('guardians');
         $unsigned->each(fn (TransitionStudent $s) => $s->setRelation('guardians', new Collection));
+        $all->each(function (TransitionStudent $student) use ($class): void {
+            $student->setRelation('transitionClass', $class);
+            $student->setRelation('round', $class->round);
+        });
+
+        return $all;
+    }
+
+    /**
+     * @param  Collection<int, TransitionStudent>  $all
+     * @return TeacherNumbers
+     */
+    public static function of(Collection $all, TransitionFormService $forms): array
+    {
         $entering = $all->whereNull('not_entering_at');
         $checklist = array_fill_keys(array_keys(TeacherChecklist::ITEMS), 0);
         $steps = array_fill_keys(array_keys(FormSteps::ITEMS), 0);
@@ -42,11 +69,11 @@ final class TeacherStatistics
         $provisional = ProvisionalPlacement::query()->whereIn('transition_student_id', $entering->modelKeys())
             ->whereNotNull('division')->pluck('transition_student_id')->flip();
         $queries = 0;
-        $entering->each(function (TransitionStudent $student) use ($class, $forms, $provisional, &$checklist, &$steps, &$decisions, &$queries): void {
-            $student->setRelation('transitionClass', $class);
-            $student->setRelation('round', $class->round);
+        $entering->each(function (TransitionStudent $student) use ($forms, $provisional, &$checklist, &$steps, &$decisions, &$queries): void {
             $done = TeacherChecklist::of($student, $forms);
             $queries += (int) $done['query'];
+            // «nicht einzuteilen» braucht keine Unterschrift, wie in der Erinnerung (Auflage 1240)
+            $done['signature'] = $done['signature'] && ! $student->isNotPlaced();
             foreach (array_keys($checklist) as $key) {
                 $checklist[$key] += (int) $done[$key];
             }
@@ -64,6 +91,7 @@ final class TeacherStatistics
         return [
             'students' => $entering->count(),
             'not_entering' => $all->count() - $entering->count(),
+            'to_sign' => $entering->reject(fn (TransitionStudent $s): bool => $s->isNotPlaced())->count(),
             'queries' => $queries,
             'checklist' => $checklist,
             'steps' => $steps,

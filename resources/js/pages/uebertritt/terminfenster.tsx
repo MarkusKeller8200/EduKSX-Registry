@@ -31,7 +31,7 @@ export default function SlotPlanning({
     const enough = count >= children;
 
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title="Terminfenster – Übertritt" />
             <PageBand
                 title="Terminfenster"

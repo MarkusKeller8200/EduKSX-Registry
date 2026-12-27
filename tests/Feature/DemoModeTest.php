@@ -165,7 +165,7 @@ final class DemoModeTest extends TestCase
         foreach (['/', '/demo', '/info', '/info/eltern', '/hilfe', '/rechtliches'] as $path) {
             $this->get($path)->assertOk();
         }
-        foreach (['/verwaltung/einschulungen', '/admin', '/demo/postfach', '/uebertritt/klasse'] as $path) {
+        foreach (['/verwaltung/einschulungen', '/admin', '/demo/postfach', '/uebertritt/uebersicht'] as $path) {
             $this->get($path)->assertRedirect('/demo');
         }
         $this->post('/testmodus/zuruecksetzen')->assertRedirect('/demo');

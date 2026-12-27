@@ -243,9 +243,9 @@ final class TestModeTest extends TestCase
             'testMode.classes',
             fn ($classes): bool => collect($classes)->pluck('id')->contains($this->class->id),
         ));
-        $this->post('/testmodus/klp/'.$this->class->id)->assertRedirect('/uebertritt/klasse');
+        $this->post('/testmodus/klp/'.$this->class->id)->assertRedirect('/uebertritt/uebersicht');
         $this->assertIsString(session(TestMode::SESSION_TRANSITION));
-        $this->get('/uebertritt/klasse')->assertOk();
+        $this->get('/uebertritt/uebersicht')->assertOk();
         $this->assertTrue(DB::table('security_events')->where('action', 'testmode.transition_access')->exists());
         // Rückseite erst nach Bestätigung (Code gilt als nicht frisch)
         $this->assertSame(0, session('transition.access')['code_at']);
@@ -261,7 +261,7 @@ final class TestModeTest extends TestCase
 
         config(['registry.test_mode.enabled' => false]);
 
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
         $this->assertNull(session('transition.access'));
     }
 

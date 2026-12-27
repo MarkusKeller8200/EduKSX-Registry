@@ -11,6 +11,7 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
+use App\Models\AccessLink;
 use App\Models\TransitionClass;
 use App\Models\User;
 use App\Support\Appearance;
@@ -18,6 +19,7 @@ use App\Support\AppVersion;
 use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
 use Closure;
@@ -89,6 +91,8 @@ class HandleInertiaRequests extends Middleware
             // und unter `/uebertritt` (Zugang der Klassenlehrperson samt Anmeldeseite); im Elternzugang fehlt die Angabe
             // ganz. Keine Personendaten.
             ...($user instanceof User || $request->is('uebertritt', 'uebertritt/*') ? ['features' => Features::all()] : []),
+            // Seitenleiste der Klassenlehrperson (#673): eigener Name und eigenes Schulhaus, erst nach dem Code
+            ...($request->is('uebertritt/*') ? ['teacher' => fn (): ?array => self::teacher($request)] : []),
             // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die
             // Angabe ganz (Auflage 730)
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
@@ -148,6 +152,20 @@ class HandleInertiaRequests extends Middleware
             'organization' => RegistrySettings::school()['name'],
             'build' => preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? substr($build, 0, 7) : null,
             'roleLabel' => AccountRights::label($user),
+        ];
+    }
+
+    /** @return array{name: string, school: string}|null */
+    private static function teacher(Request $request): ?array
+    {
+        $link = $request->attributes->get(TransitionSession::ATTRIBUTE);
+        if (! $link instanceof AccessLink) {
+            return null;
+        }
+
+        return [
+            'name' => trim($link->teacher->given_name.' '.$link->teacher->family_name),
+            'school' => $link->transitionClass->school->name,
         ];
     }
 

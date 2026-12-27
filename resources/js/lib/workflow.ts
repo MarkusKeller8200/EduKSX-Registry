@@ -26,16 +26,16 @@ export type WorkflowPage = {
     offices: string[];
 };
 
-/** Was die Farbe eines Schritts bestimmt: Die Frist geht dem Stand vor. */
-export type StepStatus = Task['state'] | 'due_soon' | 'overdue';
-
-/** Stand mit Frist, auch für Aufgaben ohne Schrittnummer (Ablauf der Klassenlehrperson). */
-export type StatusInfo = Pick<
+/** Angaben, aus denen sich Farbe und Text des Stands ergeben */
+export type TaskStatus = Pick<
     Task,
     'state' | 'state_label' | 'overdue' | 'due_soon'
 >;
 
-export const statusOf = (step: StatusInfo): StepStatus =>
+/** Was die Farbe eines Schritts bestimmt: Die Frist geht dem Stand vor. */
+export type StepStatus = Task['state'] | 'due_soon' | 'overdue';
+
+export const statusOf = (step: TaskStatus): StepStatus =>
     step.overdue ? 'overdue' : step.due_soon ? 'due_soon' : step.state;
 
 /** Offene Schritte mit Frist nach Datum, unabhängig von der Reihenfolge im Ablauf. */

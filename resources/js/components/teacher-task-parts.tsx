@@ -75,11 +75,13 @@ export function TaskProgress({
     );
 }
 
-export function NoStudents() {
+/** Hinweis statt Zahlen, wenn niemand aus der Klasse in die Sekundarschule eintritt. */
+export function NoStudents({ notEntering }: { notEntering: number }) {
     return (
         <Alert variant="info">
-            Noch keine Kinder erfasst. Bitte wenden Sie sich an die
-            Schulverwaltung.
+            {notEntering > 0
+                ? 'Aus Ihrer Klasse tritt kein Kind in die Sekundarschule ein. Sie müssen nichts erfassen.'
+                : 'Noch keine Kinder erfasst. Bitte wenden Sie sich an die Schulverwaltung.'}
         </Alert>
     );
 }

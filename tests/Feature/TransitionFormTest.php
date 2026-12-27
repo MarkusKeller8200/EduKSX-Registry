@@ -213,7 +213,7 @@ final class TransitionFormTest extends TestCase
 
         // 16 Minuten später (Sitzung noch aktiv): Step-up
         $this->travel(10)->minutes();
-        $this->get('/uebertritt/klasse')->assertOk();
+        $this->get('/uebertritt/uebersicht')->assertOk();
         $this->travel(6)->minutes();
         $this->get($url)->assertRedirect('/uebertritt/code');
         $this->get('/uebertritt/code')->assertInertia(fn (AssertableInertia $page) => $page->where('stepUp', true));
@@ -259,7 +259,7 @@ final class TransitionFormTest extends TestCase
             $this->signInTeacher();
             $this->travel(31)->minutes();
             $this->postJson($url, $data)->assertUnauthorized();
-            $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+            $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
         }
     }
 
@@ -269,11 +269,11 @@ final class TransitionFormTest extends TestCase
         $this->signInTeacher();
         for ($i = 0; $i < 5; $i++) {
             $this->travel(25)->minutes();
-            $this->get('/uebertritt/klasse')->assertOk();
+            $this->get('/uebertritt/uebersicht')->assertOk();
         }
 
         $this->get('/uebertritt/kinder/'.$this->student->id.'/rueckseite')->assertRedirect('/uebertritt');
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
     }
 
     public function test_pdf_ohne_kindernamen_im_dateinamen(): void
@@ -314,7 +314,7 @@ final class TransitionFormTest extends TestCase
     {
         $this->signInTeacher();
 
-        $this->post('/uebertritt/klasse/abschliessen')->assertSessionHasErrors('class');
+        $this->post('/uebertritt/klasse/abschliessen', ['confirmed' => true])->assertSessionHasErrors('class');
         $this->assertSame('link_sent', $this->class->refresh()->status->value);
     }
 

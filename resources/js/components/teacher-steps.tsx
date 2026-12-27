@@ -37,10 +37,12 @@ export function TeacherSteps({
     steps,
     tasks,
     students,
+    notEntering,
 }: {
     steps: TeacherStep[];
     tasks: TeacherTask[];
     students: number;
+    notEntering: number;
 }) {
     const [key, setKey] = useState(() => initialStep(steps, tasks));
     const selected = steps.find((s) => s.key === key);
@@ -59,6 +61,7 @@ export function TeacherSteps({
             total={steps.length}
             tasks={tasks.filter((t) => step.tasks.includes(t.key))}
             students={students}
+            notEntering={notEntering}
         />
     );
 
@@ -142,11 +145,13 @@ function StepDetails({
     total,
     tasks,
     students,
+    notEntering,
 }: {
     step: TeacherStep;
     total: number;
     tasks: TeacherTask[];
     students: number;
+    notEntering: number;
 }) {
     const counted = tasks.filter((t) => t.progress !== null);
     const links = STEP_LINKS[step.key] ?? [];
@@ -189,7 +194,7 @@ function StepDetails({
                 </ul>
             )}
             {counted.length === 0 ? null : students === 0 ? (
-                <NoStudents />
+                <NoStudents notEntering={notEntering} />
             ) : (
                 <section className="flex flex-col gap-3 border-t border-border pt-4">
                     <h3 className="font-semibold">Stand Ihrer Klasse</h3>

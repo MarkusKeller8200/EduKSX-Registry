@@ -3,6 +3,7 @@
 namespace App\Transition\Overview;
 
 use App\Models\TransitionClass;
+use App\Statistics\TeacherStatistics;
 use App\Transition\Assistant\StepState;
 use App\Transition\Deadline;
 use Illuminate\Support\Carbon;
@@ -13,8 +14,8 @@ use Illuminate\Support\Carbon;
  * eine Aufgabe. Nur Summen der Klasse, nie Angaben zu einzelnen Kindern; nur Termine aus {@see ScheduleView::teacher()}.
  *
  * @phpstan-import-type ScheduleEntry from ScheduleView
+ * @phpstan-import-type TeacherNumbers from TeacherStatistics
  *
- * @phpstan-type Numbers array{students: int, checklist: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}, ...}
  * @phpstan-type Progress array{done: int, total: int}
  * @phpstan-type Task array{key: string, label: string, kind: string, date: string|null, until: string|null, progress: Progress|null, state: string|null, state_label: string|null, overdue: bool, due_soon: bool}
  * @phpstan-type Step array{key: string, number: int, label: string, owner: string, dates: list<ScheduleEntry>, tasks: list<string>}
@@ -35,6 +36,8 @@ final class TeacherWorkflow
 
     public const SCHOOL = 'school';
 
+    public const OFFICES = [self::OWN => 'Klassenlehrperson', self::PARENTS => 'Eltern', self::SCHOOL => 'Sekundarschule'];
+
     /** Schritt → [Bezeichnung, Zuständigkeit, Termine, eigene Aufgaben] */
     private const STEPS = [
         'pre_information' => ['Vorinformation', self::SCHOOL, ['pre_information_on'], []],
@@ -54,35 +57,40 @@ final class TeacherWorkflow
     /**
      * Aufgaben der Klassenlehrperson nach Datum; ohne Datum am Schluss.
      *
-     * @param  Numbers  $own  Summen der eigenen Klasse
+     * @param  TeacherNumbers  $own  Summen der eigenen Klasse
      * @return list<Task>
      */
     public static function tasks(TransitionClass $class, array $own): array
     {
-        $round = $class->round;
-        $closed = $round->isClosed();
         $entries = array_column(ScheduleView::teacher($class), null, 'key');
         $students = $own['students'];
         $decisions = $own['decisions'];
         $of = fn (int $done, int $total): array => ['done' => $done, 'total' => $total];
         $day = fn (?array $entry): array => [$entry['date'] ?? null, $entry['until'] ?? null];
-        // wie Deadline::forStudent bei Uneinigkeit; der Terminplan lässt diese Frist bei verlängerter Frist der Klasse weg
-        $first = Deadline::forClass($class);
-        $second = $round->second_submission_due_on;
-        $second = $second !== null && $second->greaterThan($first) ? $second : $first;
-
         $tasks = [
             // Das Datum je Kind bleibt auf dessen Seite (Auflage 197), darum hier ohne Zahl
-            self::task('preliminary_talk', 'Voraussichtliche Zuteilung besprechen', self::KIND_DEADLINE, $day($entries['preliminary_talk_due_on'] ?? null), null, $closed),
-            self::task('recommendation', 'Übertrittsempfehlung abgeben', self::KIND_DEADLINE, $day($entries['assessment_due_on'] ?? null), $of($decisions['recommended'], $students), $closed),
-            self::task('conversation', 'Übertrittsgespräche führen', self::KIND_RANGE, $day($entries['transfer_talks_from_on'] ?? $entries['transfer_talks_to_on'] ?? null), $of($own['checklist']['conversation'], $students), $closed),
-            self::task('first_decision', 'Zuteilungsentscheid 1 abschliessen', self::KIND_DEADLINE, $day($entries['submission_due_on'] ?? null), $of($decisions['first'], $students), $closed),
-            self::task('signature', 'Unterschriften einholen', self::KIND_DEADLINE, $day($entries['signatures_due_on'] ?? null), $of($own['checklist']['signature'], $students), $closed),
-            self::task('second_decision', 'Zuteilungsentscheid 2 abschliessen', self::KIND_DISAGREEMENT, [$second->toDateString(), null], $of($decisions['second'], $decisions['disagreed']), $closed),
+            self::task('preliminary_talk', 'Voraussichtliche Zuteilung besprechen', self::KIND_DEADLINE, $day($entries['preliminary_talk_due_on'] ?? null), null),
+            self::task('recommendation', 'Übertrittsempfehlung abgeben', self::KIND_DEADLINE, $day($entries['assessment_due_on'] ?? null), $of($decisions['recommended'], $students)),
+            self::task('conversation', 'Übertrittsgespräche führen', self::KIND_RANGE, $day($entries['transfer_talks_from_on'] ?? $entries['transfer_talks_to_on'] ?? null), $of($own['checklist']['conversation'], $students)),
+            self::task('first_decision', 'Zuteilungsentscheid 1 abschliessen', self::KIND_DEADLINE, $day($entries['submission_due_on'] ?? null), $of($decisions['first'], $students)),
+            self::task('signature', 'Unterschriften einholen', self::KIND_DEADLINE, $day($entries['signatures_due_on'] ?? null), $of($own['checklist']['signature'], $own['to_sign'])),
+            self::task('second_decision', 'Zuteilungsentscheid 2 abschliessen', self::KIND_DISAGREEMENT, [self::secondDeadline($class)->toDateString(), null], $of($decisions['second'], $decisions['disagreed'])),
         ];
         usort($tasks, fn (array $a, array $b): int => ($a['date'] ?? '9999') <=> ($b['date'] ?? '9999'));
 
         return $tasks;
+    }
+
+    /**
+     * Frist des Zuteilungsentscheids 2, wie {@see Deadline::forStudent()} bei Uneinigkeit. Der Terminplan lässt sie bei
+     * verlängerter Frist der Klasse weg.
+     */
+    public static function secondDeadline(TransitionClass $class): Carbon
+    {
+        $first = Deadline::forClass($class);
+        $second = $class->round->second_submission_due_on;
+
+        return $second !== null && $second->greaterThan($first) ? $second->copy() : $first;
     }
 
     /** @return list<Step> */
@@ -111,7 +119,7 @@ final class TeacherWorkflow
      * @param  Progress|null  $progress
      * @return Task
      */
-    private static function task(string $key, string $label, string $kind, array $dates, ?array $progress, bool $closed): array
+    private static function task(string $key, string $label, string $kind, array $dates, ?array $progress): array
     {
         [$date, $until] = $dates;
         $state = match (true) {
@@ -120,7 +128,7 @@ final class TeacherWorkflow
             $progress['done'] > 0 => StepState::Running,
             default => StepState::Open,
         };
-        $pending = ! $closed && in_array($state, [StepState::Open, StepState::Running], true);
+        $pending = in_array($state, [StepState::Open, StepState::Running], true);
         $due = $date === null ? null : Carbon::parse($until ?? $date);
 
         return [

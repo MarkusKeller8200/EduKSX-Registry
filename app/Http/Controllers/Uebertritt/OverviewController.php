@@ -19,6 +19,8 @@ use Inertia\Response;
 /**
  * Überblick der Klassenlehrperson (#564): Statistik, Ablauf und Terminplan der eigenen Klasse. Die Klasse kommt nur aus
  * dem Link der Sitzung; keine Parameter.
+ *
+ * @phpstan-import-type TeacherNumbers from TeacherStatistics
  */
 class OverviewController extends Controller
 {
@@ -50,8 +52,8 @@ class OverviewController extends Controller
         $own = $this->numbers($class, $forms);
 
         return Inertia::render('uebertritt/ablauf', [
-            'round' => ['name' => $class->round->name, 'closed' => $class->round->isClosed()],
-            'class' => ['name' => $class->name, 'students' => $own['students']],
+            'round' => $class->round->name,
+            'class' => ['name' => $class->name, 'students' => $own['students'], 'not_entering' => $own['not_entering']],
             'tasks' => TeacherWorkflow::tasks($class, $own),
             'steps' => TeacherWorkflow::steps($class),
         ]);
@@ -73,7 +75,7 @@ class OverviewController extends Controller
     /**
      * Summen aus den Zuteilungsentscheiden: Leseprotokoll wie auf der Klassenliste (Auflage 14).
      *
-     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
+     * @return TeacherNumbers
      */
     private function numbers(TransitionClass $class, TransitionFormService $forms): array
     {

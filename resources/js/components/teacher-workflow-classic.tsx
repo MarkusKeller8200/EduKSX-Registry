@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Alert, Badge, TableCell, TableRow, buttonClasses } from '@eduksx/ui';
+import { Badge, TableCell, TableRow, buttonClasses } from '@eduksx/ui';
 import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { PageBand, PageSection } from '@/components/page-layout';
@@ -12,6 +12,7 @@ import {
 import { TextLink } from '@/components/text-link';
 import { formatRange } from '@/lib/schedule-format';
 import {
+    CHECKLIST,
     STEP_LINKS,
     TASK_LINKS,
     nextTask,
@@ -27,13 +28,13 @@ export function TeacherWorkflowClassic({
     tasks,
     steps,
 }: TeacherWorkflowPage) {
-    const next = round.closed ? undefined : nextTask(tasks);
+    const next = nextTask(tasks);
 
     return (
         <>
             <PageBand
                 title={`Ablauf Klasse ${klass.name}`}
-                badges={<Badge variant="outline">{round.name}</Badge>}
+                badges={<Badge variant="outline">{round}</Badge>}
                 actions={
                     <ButtonRow>
                         <Link
@@ -54,14 +55,15 @@ export function TeacherWorkflowClassic({
                 Der Fortschritt wird aus den erfassten Angaben berechnet. Sie
                 müssen keine Aufgabe zusätzlich bestätigen.
             </PageBand>
-            {round.closed ? <RoundClosed /> : null}
-            {klass.students === 0 ? <NoStudents /> : null}
+            {klass.students === 0 ? (
+                <NoStudents notEntering={klass.not_entering} />
+            ) : null}
             <PageSection number={1} title="Meine Aufgaben" panel={false}>
                 <ClassicTable
                     title="Meine Termine und Fristen"
                     minWidth="min-w-[56rem]"
                     actions={
-                        <TextLink href="/uebertritt/klasse">
+                        <TextLink href={CHECKLIST.href}>
                             Zur Checkliste
                         </TextLink>
                     }
@@ -190,13 +192,5 @@ export function TeacherWorkflowClassic({
                 </ol>
             </PageSection>
         </>
-    );
-}
-
-export function RoundClosed() {
-    return (
-        <Alert variant="info">
-            Die Einschulung ist abgeschlossen. Der Ablauf ist nur noch lesbar.
-        </Alert>
     );
 }

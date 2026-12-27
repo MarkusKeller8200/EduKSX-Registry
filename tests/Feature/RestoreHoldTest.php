@@ -70,7 +70,7 @@ final class RestoreHoldTest extends TestCase
         $delivery = new MunicipalityDelivery(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->class->sending_municipality_id]);
         $delivery->forceFill(['due_on' => '2027-05-25', 'invited_at' => now(), 'invited_user_id' => $office->id])->save();
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertOk();
+        $this->get('/uebertritt/uebersicht')->assertOk();
         $this->assertTrue($delivery->refresh()->grants($office));
 
         $this->artisan('registry:einschulungen-nach-wiederherstellung')->expectsOutputToContain('Gesperrte Einschulungen: 1.')->assertSuccessful();
@@ -78,7 +78,7 @@ final class RestoreHoldTest extends TestCase
         $this->round->refresh();
         $this->assertFalse($this->round->isAccessible());
         $this->assertSame(0, TransitionRound::query()->accessible()->count());
-        $this->get('/uebertritt/klasse')->assertRedirect('/uebertritt');
+        $this->get('/uebertritt/uebersicht')->assertRedirect('/uebertritt');
         $this->assertFalse($delivery->refresh()->grants($office));
         $this->assertFalse(ParentAccessService::studentOpen($this->student->refresh()));
         try {

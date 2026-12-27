@@ -1,5 +1,5 @@
 import type { ScheduleEntry } from '@/lib/schedule-format';
-import type { StatusInfo, Task } from '@/lib/workflow';
+import type { Task, TaskStatus } from '@/lib/workflow';
 
 /** Aufgabe der Klassenlehrperson (App\Transition\Overview\TeacherWorkflow::tasks); Fortschritt nur als Summe der Klasse. */
 export type TeacherTask = {
@@ -30,8 +30,8 @@ export type TeacherStep = {
 };
 
 export type TeacherWorkflowPage = {
-    round: { name: string; closed: boolean };
-    class: { name: string; students: number };
+    round: string;
+    class: { name: string; students: number; not_entering: number };
     tasks: TeacherTask[];
     steps: TeacherStep[];
 };
@@ -50,9 +50,17 @@ export const KIND_LABELS: Record<TeacherTask['kind'], string> = {
 
 export type WorkflowLink = { href: string; label: string };
 
-const CHECKLIST: WorkflowLink = {
-    href: '/uebertritt/klasse',
+export const CHECKLIST: WorkflowLink = {
+    href: '/uebertritt/uebersicht',
     label: 'Zur Checkliste',
+};
+const DECISIONS: WorkflowLink = {
+    href: '/uebertritt/uebersicht#filter=abschluss',
+    label: 'Zuteilungsentscheide erfassen',
+};
+const SIGNATURES: WorkflowLink = {
+    href: '/uebertritt/unterschriften',
+    label: 'Unterschriften prüfen',
 };
 const TALKS: WorkflowLink = {
     href: '/uebertritt/gespraeche',
@@ -68,20 +76,20 @@ export const TASK_LINKS: Record<string, WorkflowLink> = {
     preliminary_talk: PLACEMENTS,
     recommendation: PLACEMENTS,
     conversation: TALKS,
-    first_decision: CHECKLIST,
-    second_decision: CHECKLIST,
-    signature: CHECKLIST,
+    first_decision: DECISIONS,
+    second_decision: DECISIONS,
+    signature: SIGNATURES,
 };
 
 /** Aktionen eines Schritts, die wichtigste zuerst; Schritte der anderen Stellen haben keine. */
 export const STEP_LINKS: Record<string, WorkflowLink[]> = {
     talks: [TALKS, PLACEMENTS],
-    decision: [CHECKLIST],
-    signatures: [CHECKLIST],
+    decision: [DECISIONS],
+    signatures: [SIGNATURES],
 };
 
 /** Stand für die Anzeige, sobald es etwas zu zählen gibt. */
-export const statusInfo = (task: TeacherTask): StatusInfo | null =>
+export const statusInfo = (task: TeacherTask): TaskStatus | null =>
     task.state === null || task.state_label === null
         ? null
         : {

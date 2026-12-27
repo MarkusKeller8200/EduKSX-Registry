@@ -395,7 +395,7 @@ final class OverviewTest extends TestCase
         $check(['/primar', '/primar/statistik', '/primar/ablauf', '/primar/terminplan',
             '/primar/einschulungen/'.$this->round->id.'/kinder']);
         $this->signInTeacher();
-        $check(['/uebertritt/klasse', '/uebertritt/statistik', '/uebertritt/ablauf', '/uebertritt/terminplan']);
+        $check(['/uebertritt/uebersicht', '/uebertritt/statistik', '/uebertritt/ablauf', '/uebertritt/terminplan']);
         $this->signInParent();
         $check(['/eltern/uebersicht', '/eltern/angaben']);
     }

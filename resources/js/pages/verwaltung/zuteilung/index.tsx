@@ -67,6 +67,8 @@ export default function AllocationOverview({
             id: string;
             name: string;
             school: string;
+            /** alle Kinder der Klasse, auch ohne nötige Unterschrift */
+            students: number;
             missing: number;
             total: number;
         }[];
@@ -272,7 +274,13 @@ export default function AllocationOverview({
                                             </Link>
                                         </TableCell>
                                         <TableCell>
-                                            {c.missing > 0 ? (
+                                            {c.total === 0 ? (
+                                                c.students === 0 ? (
+                                                    'Noch keine Kinder erfasst'
+                                                ) : (
+                                                    'keine nötig'
+                                                )
+                                            ) : c.missing > 0 ? (
                                                 <strong>{c.missing}</strong>
                                             ) : (
                                                 'alle unterschrieben'

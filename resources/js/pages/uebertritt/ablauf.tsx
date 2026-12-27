@@ -12,10 +12,7 @@ import { useState } from 'react';
 import { PictureHero } from '@/components/picture-hero';
 import { TeacherSteps } from '@/components/teacher-steps';
 import { TeacherTasks } from '@/components/teacher-tasks';
-import {
-    RoundClosed,
-    TeacherWorkflowClassic,
-} from '@/components/teacher-workflow-classic';
+import { TeacherWorkflowClassic } from '@/components/teacher-workflow-classic';
 import TransitionLayout from '@/layouts/transition-layout';
 import type { TeacherWorkflowPage } from '@/lib/teacher-workflow';
 
@@ -63,7 +60,7 @@ function Views({ round, class: klass, tasks, steps }: TeacherWorkflowPage) {
     return (
         <>
             <PictureHero
-                eyebrow={round.name}
+                eyebrow={round}
                 title={`Ablauf · Klasse ${klass.name}`}
                 picture="signpost"
                 badges={
@@ -101,18 +98,18 @@ function Views({ round, class: klass, tasks, steps }: TeacherWorkflowPage) {
                     <ArrowRight aria-hidden className="size-4" />
                 </Link>
             </div>
-            {round.closed ? <RoundClosed /> : null}
             {view === 'aufgaben' ? (
                 <TeacherTasks
                     tasks={tasks}
                     students={klass.students}
-                    closed={round.closed}
+                    notEntering={klass.not_entering}
                 />
             ) : (
                 <TeacherSteps
                     steps={steps}
                     tasks={tasks}
                     students={klass.students}
+                    notEntering={klass.not_entering}
                 />
             )}
         </>

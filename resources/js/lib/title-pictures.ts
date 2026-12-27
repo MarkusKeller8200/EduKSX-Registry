@@ -98,6 +98,12 @@ export const TITLE_PICTURES = {
         usedOn: ['Elternzugänge'],
         layers: layers('sekundarschule', (season) => `eltern-${season}`),
     },
+    talk: {
+        ...LANDSCAPE,
+        title: 'Lehrperson im Gespräch mit Eltern',
+        usedOn: ['Meine Klasse', 'Unterschriften (Klassenlehrperson)'],
+        layers: layers('sekundarschule', (season) => `gespraech-${season}`),
+    },
     feedback: {
         ...LANDSCAPE,
         title: 'Elternteil und Kind mit Papierflieger',

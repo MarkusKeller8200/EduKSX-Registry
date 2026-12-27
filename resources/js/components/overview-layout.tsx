@@ -19,7 +19,7 @@ export function OverviewLayout({
     children: ReactNode;
 }) {
     if (area === 'teacher') {
-        return <TransitionLayout signedIn>{children}</TransitionLayout>;
+        return <TransitionLayout>{children}</TransitionLayout>;
     }
     const Layout = area === 'primary' ? PrimaryLayout : AdminLayout;
 

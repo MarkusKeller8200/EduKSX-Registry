@@ -24,8 +24,6 @@ final class FormReviewQueue
     /** älteste zuerst, neuste zuerst, Bearbeitungsstand, Name */
     public const SORTS = ['eingang', 'eingang-neu', 'stand', 'name'];
 
-    private const SESSION_KEY = 'form_review.lists';
-
     /** @var Collection<int, TransitionStudent> nach Name */
     private readonly Collection $students;
 
@@ -44,35 +42,24 @@ final class FormReviewQueue
     }
 
     /**
-     * Zufällige Kennung dieser Liste für den Prüfmodus: Die Adresse des Kindes enthält für beide Listen eine und verrät so
-     * die Uneinigkeit der Eltern nicht (Auflage 1914). Was sie bedeutet, steht nur in der Sitzung; zwei Listen in zwei
-     * Fenstern stören sich nicht.
+     * Kennung dieser Liste für den Prüfmodus: Die Adresse des Kindes enthält für beide Listen eine gleich aussehende und
+     * verrät so die Uneinigkeit der Eltern nicht (Auflage 1914). Sie gilt nur in dieser Sitzung und wird berechnet statt
+     * gespeichert, damit sich zwei Listen in zwei Fenstern nicht stören.
      */
-    public function remember(): string
+    public function key(): string
     {
-        $list = $this->secondTalk ? $this->round->id : 'ze1';
-        $lists = self::lists();
-        $key = array_search($list, $lists, true);
-        if ($key === false) {
-            $key = 'l'.Str::lower(Str::random(12));
-            session()->put(self::SESSION_KEY, [$key => $list] + $lists);
-        }
-
-        return (string) $key;
+        return self::keyOf($this->secondTalk ? $this->round->id : 'ze1');
     }
 
     /** Liste zur Kennung aus der Adresse; unbekannt oder ohne Recht auf die Zweitgespräche: Zuteilungsentscheid 1 */
     public static function forReview(User $user, TransitionRound $round, mixed $key): self
     {
-        return new self($round, is_string($key) && (self::lists()[$key] ?? null) === $round->id && SecondTalkRequests::canHandle($user));
+        return new self($round, $key === self::keyOf($round->id) && SecondTalkRequests::canHandle($user));
     }
 
-    /** @return array<string, string> Kennung → «ze1» oder ID der Einschulung (nur Zweitgespräche) */
-    private static function lists(): array
+    private static function keyOf(string $list): string
     {
-        $lists = session()->get(self::SESSION_KEY);
-
-        return is_array($lists) ? $lists : [];
+        return 'l'.substr(hash_hmac('sha256', 'form-review|'.$list.'|'.session()->token(), (string) config('app.key')), 0, 16);
     }
 
     /** @return list<array<string, mixed>> Zeilen der Prüfliste, ohne Inhalte */
@@ -141,7 +128,7 @@ final class FormReviewQueue
             'klasse' => $known('klasse', fn (TransitionStudent $s): ?string => $s->transition_class_id),
             'status' => $status === null || $status === ReviewState::None ? null : $status->value,
             'sortierung' => is_string($sort) && in_array($sort, self::SORTS, true) ? $sort : self::SORTS[0],
-            'liste' => is_string($input['liste'] ?? null) && isset(self::lists()[$input['liste']]) ? $input['liste'] : null,
+            'liste' => in_array($input['liste'] ?? null, [self::keyOf('ze1'), self::keyOf($this->round->id)], true) ? $input['liste'] : null,
         ];
     }
 

@@ -36,7 +36,7 @@ class FormReviewController extends Controller
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->isClosed()],
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
-            'selection' => $queue->selection(['liste' => $queue->remember()] + $request->query()),
+            'selection' => $queue->selection(['liste' => $queue->key()] + $request->query()),
             'students' => $queue->rows(),
         ]);
     }

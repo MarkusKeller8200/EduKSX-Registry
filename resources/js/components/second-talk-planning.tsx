@@ -8,7 +8,7 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock } from '@eduksx/ui/lucide';
 import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
@@ -172,6 +172,14 @@ export const focusPlan = () => document.getElementById(FORM_HEADING)?.focus();
 /** Register «Gesprächsplanung»: links die Fälle, rechts die Planung des gewählten */
 export function PlanningPanel({ list, teachers, note, ...actions }: Props) {
     const { current } = list;
+    // Neuer Stand vom Server baut die Planung neu auf, aber nie über nicht gespeicherte Eingaben hinweg
+    const latest = current
+        ? `${current.id}-${current.plan?.lock_version ?? 0}`
+        : '';
+    const [held, setHeld] = useState(latest);
+    if (held !== latest && (!current || list.edited !== current.id)) {
+        setHeld(latest);
+    }
 
     return (
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -203,7 +211,7 @@ export function PlanningPanel({ list, teachers, note, ...actions }: Props) {
             </TalkCard>
             {current ? (
                 <PlanCard
-                    key={`${current.id}-${current.plan?.lock_version ?? 0}`}
+                    key={held}
                     row={current}
                     teachers={teachers}
                     editable={actions.editable}
@@ -265,10 +273,11 @@ function PlanCard({
     const { form } = plan;
     const { setEdited, refocus } = list;
     const { id } = row;
-    useEffect(
-        () => setEdited(form.isDirty ? id : null),
-        [form.isDirty, id, setEdited],
-    );
+    useEffect(() => {
+        setEdited(form.isDirty ? id : null);
+
+        return () => setEdited(null);
+    }, [form.isDirty, id, setEdited]);
     useEffect(() => {
         if (refocus.current) {
             refocus.current = false;

@@ -226,7 +226,7 @@ final class SecondTalkPageTest extends TestCase
 
         // ohne Recht auf die Elternerklärung zählt die Auswahl «nur ZE2» nicht (Auflage 1914)
         $this->signIn('editor');
-        $this->withSession(['form_review.lists' => [$list => $this->round->id]])->get($child($this->student, $list))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('review_queue.list_url', $first));
+        $this->get($child($this->student, $list))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('review_queue.selection.liste', $list)->where('review_queue.list_url', $first));
     }
 }

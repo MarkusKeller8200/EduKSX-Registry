@@ -95,10 +95,10 @@ final class FormReviewQueueTest extends TestCase
         return '/verwaltung/kinder/'.$this->kids[$kid]->id.'?pruefen=1'.$query;
     }
 
-    /** Auswahl ohne Filter; dazu die zufällige Kennung der Liste (Auflage 1914) */
+    /** Auswahl ohne Filter; dazu die Kennung der Liste (Auflage 1914) */
     private static function plainSelection(Collection $selection): bool
     {
-        return preg_match('/^l[a-z0-9]{12}$/', (string) $selection->get('liste')) === 1
+        return preg_match('/^l[a-f0-9]{16}$/', (string) $selection->get('liste')) === 1
             && $selection->except('liste')->all() === ['gemeinde' => null, 'schulhaus' => null, 'klasse' => null, 'status' => null, 'sortierung' => 'eingang'];
     }
 

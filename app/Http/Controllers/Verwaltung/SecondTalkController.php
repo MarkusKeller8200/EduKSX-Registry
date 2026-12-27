@@ -132,7 +132,7 @@ class SecondTalkController extends Controller
             // Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail (Auflage 725)
             'parent_mail' => $parentMail,
             'reviews' => $review?->rows(),
-            'selection' => $review?->selection(['liste' => $review->remember()] + $request->query()),
+            'selection' => $review?->selection(['liste' => $review->key()] + $request->query()),
         ];
     }
 

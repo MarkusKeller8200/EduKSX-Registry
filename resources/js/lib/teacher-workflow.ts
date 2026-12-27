@@ -1,3 +1,4 @@
+import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 import type { Task, TaskStatus } from '@/lib/workflow';
 
@@ -68,14 +69,20 @@ const TALKS: WorkflowLink = {
 };
 const PLACEMENTS: WorkflowLink = {
     href: '/uebertritt/zuteilung',
-    label: 'Zuteilung erfassen',
+    label: 'Voraussichtliche Zuteilung',
 };
 
 /** Seite, auf der die Klassenlehrperson die Aufgabe erledigt */
 export const TASK_LINKS: Record<string, WorkflowLink> = {
     preliminary_talk: PLACEMENTS,
-    recommendation: PLACEMENTS,
-    conversation: TALKS,
+    recommendation: {
+        href: '/uebertritt/uebersicht#filter=formular',
+        label: 'Formulare ausfüllen',
+    },
+    conversation: {
+        href: '/uebertritt/uebersicht#filter=gespraech',
+        label: 'Gespräche erfassen',
+    },
     first_decision: DECISIONS,
     second_decision: DECISIONS,
     signature: SIGNATURES,
@@ -102,6 +109,17 @@ export const statusInfo = (task: TeacherTask): TaskStatus | null =>
 /** Nächste Aufgabe nach Datum, die noch nicht erledigt ist. */
 export const nextTask = (tasks: TeacherTask[]): TeacherTask | undefined =>
     tasks.find((t) => t.state === 'open' || t.state === 'running');
+
+/** Datum, Zeitraum oder «ab …», solange das Ende eines Zeitraums fehlt. */
+export function taskDate({ kind, date, until }: TeacherTask): string {
+    if (date === null) {
+        return 'Ohne Datum';
+    }
+
+    return kind === 'range' && until === null
+        ? `ab ${formatRange(date, null)}`
+        : formatRange(date, until);
+}
 
 /** Fortschritt in Worten; ohne Kinder in der Klasse steht der Hinweis der Seite statt einer Zahl. */
 export function progressText(

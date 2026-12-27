@@ -13,7 +13,9 @@ import { PictureHero } from '@/components/picture-hero';
 import { TeacherSteps } from '@/components/teacher-steps';
 import { TeacherTasks } from '@/components/teacher-tasks';
 import { TeacherWorkflowClassic } from '@/components/teacher-workflow-classic';
+import { TextLink } from '@/components/text-link';
 import TransitionLayout from '@/layouts/transition-layout';
+import { CHECKLIST } from '@/lib/teacher-workflow';
 import type { TeacherWorkflowPage } from '@/lib/teacher-workflow';
 
 type View = 'schritte' | 'aufgaben';
@@ -89,14 +91,21 @@ function Views({ round, class: klass, tasks, steps }: TeacherWorkflowPage) {
                         },
                     ]}
                 />
-                <Link
-                    href="/uebertritt/terminplan"
-                    className={buttonClasses({ variant: 'outline' })}
-                >
-                    <CalendarDays aria-hidden className="size-4" />
-                    Zum Terminplan
-                    <ArrowRight aria-hidden className="size-4" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    {view === 'schritte' ? (
+                        <TextLink href={CHECKLIST.href}>
+                            {CHECKLIST.label}
+                        </TextLink>
+                    ) : null}
+                    <Link
+                        href="/uebertritt/terminplan"
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        <CalendarDays aria-hidden className="size-4" />
+                        Zum Terminplan
+                        <ArrowRight aria-hidden className="size-4" />
+                    </Link>
+                </div>
             </div>
             {view === 'aufgaben' ? (
                 <TeacherTasks

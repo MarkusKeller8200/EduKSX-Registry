@@ -9,12 +9,12 @@ import {
 } from '@/components/teacher-task-parts';
 import { TextLink } from '@/components/text-link';
 import { FOCUS_RING } from '@/lib/focus';
-import { formatRange } from '@/lib/schedule-format';
 import {
     CHECKLIST,
     TASK_LINKS,
     nextTask,
     statusInfo,
+    taskDate,
 } from '@/lib/teacher-workflow';
 import type { TeacherTask } from '@/lib/teacher-workflow';
 
@@ -51,9 +51,7 @@ export function TeacherTasks({
                                 )}
                             >
                                 <span className="font-semibold tabular-nums">
-                                    {task.date === null
-                                        ? 'Ohne Datum'
-                                        : formatRange(task.date, task.until)}
+                                    {taskDate(task)}
                                 </span>
                                 <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                                     <span className="wrap-anywhere hyphens-auto">
@@ -87,7 +85,7 @@ export function TeacherTasks({
                 })}
             </ol>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <TextLink href={CHECKLIST.href}>Zur Checkliste</TextLink>
+                <TextLink href={CHECKLIST.href}>{CHECKLIST.label}</TextLink>
                 <Link href="/uebertritt/gespraeche" className={buttonClasses()}>
                     <MessageCircle aria-hidden className="size-4" />
                     Gespräche planen

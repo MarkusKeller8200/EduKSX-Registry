@@ -71,7 +71,8 @@ final class TeacherWorkflow
             // Das Datum je Kind bleibt auf dessen Seite (Auflage 197), darum hier ohne Zahl
             self::task('preliminary_talk', 'Voraussichtliche Zuteilung besprechen', self::KIND_DEADLINE, $day($entries['preliminary_talk_due_on'] ?? null), null),
             self::task('recommendation', 'Übertrittsempfehlung abgeben', self::KIND_DEADLINE, $day($entries['assessment_due_on'] ?? null), $of($decisions['recommended'], $students)),
-            self::task('conversation', 'Übertrittsgespräche führen', self::KIND_RANGE, $day($entries['transfer_talks_from_on'] ?? $entries['transfer_talks_to_on'] ?? null), $of($own['checklist']['conversation'], $students)),
+            self::task('conversation', 'Übertrittsgespräche führen', isset($entries['transfer_talks_from_on']) ? self::KIND_RANGE : self::KIND_DEADLINE,
+                $day($entries['transfer_talks_from_on'] ?? $entries['transfer_talks_to_on'] ?? null), $of($own['checklist']['conversation'], $students)),
             self::task('first_decision', 'Zuteilungsentscheid 1 abschliessen', self::KIND_DEADLINE, $day($entries['submission_due_on'] ?? null), $of($decisions['first'], $students)),
             self::task('signature', 'Unterschriften einholen', self::KIND_DEADLINE, $day($entries['signatures_due_on'] ?? null), $of($own['checklist']['signature'], $own['to_sign'])),
             self::task('second_decision', 'Zuteilungsentscheid 2 abschliessen', self::KIND_DISAGREEMENT, [self::secondDeadline($class)->toDateString(), null], $of($decisions['second'], $decisions['disagreed'])),
@@ -129,13 +130,14 @@ final class TeacherWorkflow
             default => StepState::Open,
         };
         $pending = in_array($state, [StepState::Open, StepState::Running], true);
-        $due = $date === null ? null : Carbon::parse($until ?? $date);
+        // nur der erste Tag gesetzt: kein Ende, also auch keine Frist
+        $openEnd = $kind === self::KIND_RANGE && $until === null;
+        $due = $date === null || $openEnd ? null : Carbon::parse($until ?? $date);
 
         return [
             'key' => $key,
             'label' => $label,
-            // nur der erste oder letzte Tag gesetzt: wie eine Frist
-            'kind' => $kind === self::KIND_RANGE && $until === null ? self::KIND_DEADLINE : $kind,
+            'kind' => $kind,
             'date' => $date,
             'until' => $until,
             'progress' => $progress,

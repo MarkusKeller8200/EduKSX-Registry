@@ -2,7 +2,6 @@
 
 namespace App\Statistics;
 
-use App\Models\ProvisionalPlacement;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
@@ -18,9 +17,9 @@ use Illuminate\Database\Eloquent\Collection;
  * Sonderpädagogik, keine Prozentwerte. Die Zahlen zu den Zuteilungsentscheiden stehen nur im Ablauf der Klassenlehrperson
  * (#674, Auflage 1830) und in den Aufgaben der Übersicht.
  *
- * `decisions`: Kinder mit Übertrittsempfehlung (voraussichtliche Zuteilung oder schon Abteilung im Zuteilungsentscheid 1), mit
- * erledigtem Zuteilungsentscheid 1, mit Uneinigkeit und davon mit erledigtem Zuteilungsentscheid 2. Bei Uneinigkeit ist der
- * Entscheid 1 mit Abteilung und Erklärung der Eltern erledigt, sonst mit dem Abschluss des Formulars.
+ * `decisions`: Kinder mit Übertrittsempfehlung (Abteilung im Zuteilungsentscheid 1 erfasst; die provisorische Zuteilung zählt
+ * nicht, Auflage 1102), mit erledigtem Zuteilungsentscheid 1, mit Uneinigkeit und davon mit erledigtem Zuteilungsentscheid 2.
+ * Bei Uneinigkeit ist der Entscheid 1 mit Abteilung und Erklärung der Eltern erledigt, sonst mit dem Abschluss des Formulars.
  *
  * @phpstan-type TeacherNumbers array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
  */
@@ -66,10 +65,8 @@ final class TeacherStatistics
         $checklist = array_fill_keys(array_keys(TeacherChecklist::ITEMS), 0);
         $steps = array_fill_keys(array_keys(FormSteps::ITEMS), 0);
         $decisions = ['recommended' => 0, 'first' => 0, 'disagreed' => 0, 'second' => 0];
-        $provisional = ProvisionalPlacement::query()->whereIn('transition_student_id', $entering->modelKeys())
-            ->whereNotNull('division')->pluck('transition_student_id')->flip();
         $queries = 0;
-        $entering->each(function (TransitionStudent $student) use ($forms, $provisional, &$checklist, &$steps, &$decisions, &$queries): void {
+        $entering->each(function (TransitionStudent $student) use ($forms, &$checklist, &$steps, &$decisions, &$queries): void {
             $done = TeacherChecklist::of($student, $forms);
             $queries += (int) $done['query'];
             // «nicht einzuteilen» braucht keine Unterschrift, wie in der Erinnerung (Auflage 1240)
@@ -82,7 +79,7 @@ final class TeacherStatistics
             }
             $first = $student->placementDecisions->firstWhere('stage', 1);
             $disagreed = $first?->parent_consent === ParentConsent::Disagreed->value;
-            $decisions['recommended'] += (int) ($first?->division !== null || $provisional->has($student->id));
+            $decisions['recommended'] += (int) ($first?->division !== null);
             $decisions['first'] += (int) ($done['submitted'] || ($disagreed && $first->division !== null));
             $decisions['disagreed'] += (int) $disagreed;
             $decisions['second'] += (int) ($disagreed && $done['submitted']);

@@ -155,11 +155,12 @@ final class TeacherCockpit
     {
         $today = now()->toDateString();
         $entries = ScheduleView::teacher($this->class);
+        $steps = TeacherWorkflow::steps($this->class);
         foreach ($entries as $entry) {
             if (($entry['until'] ?? $entry['date']) < $today) {
                 continue;
             }
-            foreach (TeacherWorkflow::steps($this->class) as $step) {
+            foreach ($steps as $step) {
                 if (in_array($entry['key'], array_column($step['dates'], 'key'), true)) {
                     return ['office' => TeacherWorkflow::OFFICES[$step['owner']], 'step' => $step['label'], 'entry' => $entry];
                 }

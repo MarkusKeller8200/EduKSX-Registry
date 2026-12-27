@@ -18,6 +18,7 @@ import {
     nextTask,
     progressText,
     statusInfo,
+    taskDate,
 } from '@/lib/teacher-workflow';
 import type { TeacherWorkflowPage } from '@/lib/teacher-workflow';
 
@@ -64,7 +65,7 @@ export function TeacherWorkflowClassic({
                     minWidth="min-w-[56rem]"
                     actions={
                         <TextLink href={CHECKLIST.href}>
-                            Zur Checkliste
+                            {CHECKLIST.label}
                         </TextLink>
                     }
                     columns={[
@@ -81,11 +82,7 @@ export function TeacherWorkflowClassic({
 
                         return (
                             <TableRow key={task.key}>
-                                <TableCell>
-                                    {task.date === null
-                                        ? 'Ohne Datum'
-                                        : formatRange(task.date, task.until)}
-                                </TableCell>
+                                <TableCell>{taskDate(task)}</TableCell>
                                 <TableCell>
                                     <TextLink href={TASK_LINKS[task.key].href}>
                                         {task.label}

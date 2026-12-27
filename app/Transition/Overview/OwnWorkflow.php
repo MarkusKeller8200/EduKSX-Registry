@@ -35,14 +35,6 @@ final class OwnWorkflow
                     : 'Noch nicht geliefert, Ihre Frist: '.$day($delivery->due_on)],
             ['Angaben ergänzen und Lieferung abschliessen', 'Schulverwaltung Primar', [],
                 $delivery->completed_at !== null ? 'Abgeschlossen am '.$day($delivery->completed_at) : ($delivery->isExpired() ? 'Frist abgelaufen' : 'Offen')],
-            ...self::common(),
-        ]);
-    }
-
-    /** @return list<array{string, string, list<string>, string|null}> */
-    private static function common(): array
-    {
-        return [
             ['Eltern informieren', 'Sekundarschule', ['info_event_on'], null],
             ['Gespräche führen und Empfehlung abgeben', 'Klassenlehrperson', ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on'], null],
             ['Einteilungsgesuche', 'Eltern', ['placement_requests_due_on'], null],
@@ -51,7 +43,7 @@ final class OwnWorkflow
             ['Aufnahmeprüfung Gymnasium', 'Eltern', ['gymnasium_exam_on', 'gymnasium_results_on'], null],
             ['Einteilung durch die Sekundarschule', 'Sekundarschule', ['placement_from_on', 'placement_to_on'], null],
             ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on', 'first_regrading_on'], null],
-        ];
+        ]);
     }
 
     /**

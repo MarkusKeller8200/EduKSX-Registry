@@ -59,11 +59,12 @@ final class TeacherWorkflowTest extends TestCase
         (new ProvisionalPlacement)->forceFill([
             'transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'division' => 'A',
         ])->save();
-        $this->assertSame([1, 0, 0, 0], $this->done());
+        // provisorische Zuteilung zählt nicht (Auflage 1102)
+        $this->assertSame([0, 0, 0, 0], $this->done());
 
         // Uneinigkeit: Entscheid 1 erledigt, Entscheid 2 offen
         PlacementDecision::factory()->create(['transition_student_id' => $other->id, 'parent_consent' => 'disagreed']);
-        $this->assertSame([2, 1, 1, 0], $this->done());
+        $this->assertSame([1, 1, 1, 0], $this->done());
         $this->assertSame(1, $this->task('second_decision')['progress']['total']);
 
         // Entscheid 1 mit Einigung zählt erst mit dem Abschluss des Formulars
@@ -74,6 +75,16 @@ final class TeacherWorkflowTest extends TestCase
         }
         $this->assertSame([2, 2, 2, 1], $this->done());
         $this->assertSame(['done', false], [$this->task('second_decision')['state'], $this->task('second_decision')['overdue']]);
+    }
+
+    public function test_gespraeche_ohne_ende_werden_nie_ueberfaellig(): void
+    {
+        $this->prepare();
+        $this->round->forceFill(['transfer_talks_from_on' => now()->subDays(5)->toDateString(), 'transfer_talks_to_on' => null])->save();
+        $this->assertSame(['range', null, false], [$this->task('conversation')['kind'], $this->task('conversation')['until'], $this->task('conversation')['overdue']]);
+
+        $this->round->forceFill(['transfer_talks_from_on' => null, 'transfer_talks_to_on' => now()->subDay()->toDateString()])->save();
+        $this->assertSame(['deadline', true], [$this->task('conversation')['kind'], $this->task('conversation')['overdue']]);
     }
 
     public function test_nur_summen_der_eigenen_klasse(): void
@@ -115,6 +126,11 @@ final class TeacherWorkflowTest extends TestCase
         foreach (['first_decision', 'second_decision'] as $key) {
             $this->assertSame([$extended, false], [$this->task($key)['date'], $this->task($key)['overdue']], $key);
         }
+
+        // Frist ZE2 nach der Verlängerung: gilt weiter
+        $second = now()->addDays(30)->toDateString();
+        $this->round->forceFill(['second_submission_due_on' => $second])->save();
+        $this->assertSame([$extended, $second], [$this->task('first_decision')['date'], $this->task('second_decision')['date']]);
 
         $this->class->forceFill(['deadline_extended_until' => null])->save();
         $this->round->forceFill(['status' => RoundStatus::Closed])->save();

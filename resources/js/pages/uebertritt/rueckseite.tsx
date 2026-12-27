@@ -90,7 +90,7 @@ export default function TransitionSpecialNeeds(props: Props) {
     };
 
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title="Rückseite – Übertritt" />
             <PageBand
                 title={`Sonderpädagogische Massnahmen – ${props.student.name}`}

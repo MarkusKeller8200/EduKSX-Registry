@@ -272,7 +272,9 @@ export default function AllocationOverview({
                                             </Link>
                                         </TableCell>
                                         <TableCell>
-                                            {c.missing > 0 ? (
+                                            {c.total === 0 ? (
+                                                'Noch keine Kinder erfasst'
+                                            ) : c.missing > 0 ? (
                                                 <strong>{c.missing}</strong>
                                             ) : (
                                                 'alle unterschrieben'

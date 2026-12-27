@@ -794,13 +794,13 @@ export default function TransitionStudentForm(props: Props) {
     const ze2 = decision('ze2');
 
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title="Formular – Übertritt" />
             <PageBand
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
                     href: '/uebertritt/klasse',
-                    label: 'Zurück zur Übersicht',
+                    label: 'Zurück zur Klassenliste',
                 }}
                 badges={
                     <>

@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Transition\Overview;
+
+use App\Models\ConversationAppointment;
+use App\Models\TransitionClass;
+use App\Models\TransitionStudent;
+use App\Statistics\TeacherStatistics;
+use App\Transition\Assistant\StepState;
+use App\Transition\Assistant\TeacherChecklist;
+use App\Transition\Deadline;
+use App\Transition\Form\TransitionFormService;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
+
+/**
+ * Klassen-Cockpit (#673): Kennzahlen, Aufgaben und Unterschriften der eigenen Klasse aus denselben Ständen wie die
+ * Klassenliste ({@see TeacherStatistics}). Nur Summen; einzige Ausnahme ist die Liste der Kinder ohne Unterschrift.
+ *
+ * @phpstan-import-type ScheduleEntry from ScheduleView
+ *
+ * @phpstan-type CockpitTask array{key: string, label: string, href: string, done: int, total: int, deadline: string|null, state: string, state_label: string, overdue: bool, due_soon: bool}
+ * @phpstan-type SignatureCounts array{due_on: string|null, total: int, signed: int, missing: int, channels: array{paper: int, digital: int, onsite: int}}
+ */
+final class TeacherCockpit
+{
+    /** @var Collection<int, TransitionStudent> */
+    private readonly Collection $students;
+
+    public function __construct(private readonly TransitionClass $class, private readonly TransitionFormService $forms)
+    {
+        $this->students = TeacherStatistics::students($class);
+    }
+
+    /** @return list<string> Kinder, deren Stand gelesen wird (Leseprotokoll, Auflage 14) */
+    public function studentIds(): array
+    {
+        return array_values($this->entering()->pluck('id')->all());
+    }
+
+    /**
+     * @return array{figures: array{students: int, planned_talks: int, submitted: int, missing_signatures: int}, queries: int, tasks: list<CockpitTask>, next: array{office: string, step: string, entry: ScheduleEntry}|null}
+     */
+    public function overview(): array
+    {
+        $numbers = TeacherStatistics::of($this->students, $this->forms);
+        $signatures = $this->signatures();
+
+        return [
+            'figures' => [
+                'students' => $numbers['students'],
+                'planned_talks' => ConversationAppointment::query()->whereIn('transition_student_id', $this->studentIds())->count(),
+                'submitted' => $numbers['checklist']['submitted'],
+                'missing_signatures' => $signatures['missing'],
+            ],
+            'queries' => $numbers['queries'],
+            'tasks' => $this->tasks($numbers, $signatures),
+            'next' => $this->next($numbers),
+        ];
+    }
+
+    /**
+     * Unterschriften der Eltern: dieselben Kinder wie in der Erinnerung und in der Übersicht der Verwaltung (#326), jedes
+     * zählt genau einmal.
+     *
+     * @return SignatureCounts
+     */
+    public function signatures(): array
+    {
+        $channels = array_fill_keys(TeacherChecklist::CHANNELS, 0);
+        $missing = 0;
+        foreach ($this->placed() as $student) {
+            $channel = TeacherChecklist::channel($student);
+            if ($channel === null) {
+                $missing++;
+            } else {
+                $channels[$channel]++;
+            }
+        }
+        $total = $this->placed()->count();
+
+        return [
+            'due_on' => $this->class->round->signatures_due_on?->toDateString(),
+            'total' => $total,
+            'signed' => $total - $missing,
+            'missing' => $missing,
+            'channels' => $channels,
+        ];
+    }
+
+    /** @return list<array{id: string, name: string, submitted: bool}> Kinder ohne vollständige Unterschrift */
+    public function unsigned(): array
+    {
+        return array_values($this->placed()->reject(fn (TransitionStudent $s): bool => TeacherChecklist::signed($s))
+            ->map(fn (TransitionStudent $s): array => [
+                'id' => $s->id,
+                'name' => $s->family_name.' '.$s->given_name,
+                // unterschrieben wird erst nach dem Abschluss des Formulars
+                'submitted' => $s->form?->submitted_at !== null,
+            ])->all());
+    }
+
+    /**
+     * @param  array{students: int, checklist: array<string, int>, steps: array<string, int>}  $numbers
+     * @param  SignatureCounts  $signatures
+     * @return list<CockpitTask>
+     */
+    private function tasks(array $numbers, array $signatures): array
+    {
+        $round = $this->class->round;
+        $total = $numbers['students'];
+
+        return [
+            self::task('list', 'Klassenliste prüfen', '/uebertritt/klasse', $numbers['steps']['data'], $total, null),
+            self::task('talks', 'Übertrittsgespräche führen', '/uebertritt/gespraeche', $numbers['checklist']['conversation'], $total, $round->preliminary_talk_due_on),
+            self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '/uebertritt/zuteilungsentscheid', $numbers['checklist']['submitted'], $total, $this->submissionDeadline()),
+            self::task('signatures', 'Unterschriften prüfen', '/uebertritt/unterschriften', $signatures['signed'], $signatures['total'], $round->signatures_due_on),
+        ];
+    }
+
+    /** @return CockpitTask */
+    private static function task(string $key, string $label, string $href, int $done, int $total, ?Carbon $deadline): array
+    {
+        $state = match (true) {
+            $total > 0 && $done >= $total => StepState::Done,
+            $done > 0 => StepState::Running,
+            default => StepState::Open,
+        };
+        // ohne Kinder ist nichts zu tun, also auch nichts überfällig
+        $pressing = $deadline !== null && $total > 0 && $state !== StepState::Done;
+
+        return [
+            'key' => $key,
+            'label' => $label,
+            'href' => $href,
+            'done' => $done,
+            'total' => $total,
+            'deadline' => $deadline?->toDateString(),
+            'state' => $state->value,
+            'state_label' => $state->label(),
+            'overdue' => $pressing && Deadline::passed($deadline),
+            'due_soon' => $pressing && Deadline::soon($deadline),
+        ];
+    }
+
+    /** Früheste Frist der noch offenen Kinder (bei Uneinigkeit gilt die spätere), sonst die Frist der Klasse. */
+    private function submissionDeadline(): Carbon
+    {
+        return $this->entering()->filter(fn (TransitionStudent $s): bool => $s->form?->submitted_at === null)
+            ->map(fn (TransitionStudent $s): Carbon => Deadline::forStudent($s))
+            ->sortBy(fn (Carbon $d): int => $d->getTimestamp())->first() ?? Deadline::forClass($this->class);
+    }
+
+    /**
+     * Nächster Termin aus dem Terminplan der Klassenlehrperson mit dem Schritt des Ablaufs, zu dem er gehört.
+     *
+     * @param  array{students: int, checklist: array<string, int>}  $numbers
+     * @return array{office: string, step: string, entry: ScheduleEntry}|null
+     */
+    private function next(array $numbers): ?array
+    {
+        $today = now()->toDateString();
+        $entries = ScheduleView::teacher($this->class);
+        foreach ($entries as $entry) {
+            if (($entry['until'] ?? $entry['date']) < $today) {
+                continue;
+            }
+            foreach (OwnWorkflow::teacher($entries, $numbers) as $step) {
+                if (in_array($entry['key'], array_column($step['dates'], 'key'), true)) {
+                    return ['office' => $step['office'], 'step' => $step['label'], 'entry' => $entry];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @return Collection<int, TransitionStudent> */
+    private function entering(): Collection
+    {
+        return $this->students->whereNull('not_entering_at');
+    }
+
+    /** @return Collection<int, TransitionStudent> eingeteilte Kinder wie {@see TransitionStudent::scopePlaceable()} */
+    private function placed(): Collection
+    {
+        return $this->students->reject(fn (TransitionStudent $s): bool => $s->isNotPlaced());
+    }
+}

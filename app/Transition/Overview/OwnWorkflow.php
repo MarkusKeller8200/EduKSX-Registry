@@ -46,7 +46,7 @@ final class OwnWorkflow
      */
     public static function teacher(array $entries, array $own): array
     {
-        $done = fn (string $key, string $label): string => $label.': '.($own['checklist'][$key] ?? 0).' von '.$own['students'];
+        $done = fn (string $key, string $label): string => $own['students'] === 0 ? 'Noch keine Kinder erfasst' : $label.': '.($own['checklist'][$key] ?? 0).' von '.$own['students'];
 
         return self::steps($entries, [self::PRE_INFORMATION, ...self::common($done)]);
     }

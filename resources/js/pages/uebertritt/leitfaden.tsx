@@ -12,12 +12,12 @@ export default function TransitionGuide({
     guide_url: string | null;
 }) {
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title="Leitfaden Übertritt – Übertritt" />
             <PageBand
                 title="Leitfaden zum Übertritt"
                 back={{
-                    href: '/uebertritt/klasse',
+                    href: '/uebertritt/uebersicht',
                     label: 'Zurück zur Übersicht',
                 }}
             />

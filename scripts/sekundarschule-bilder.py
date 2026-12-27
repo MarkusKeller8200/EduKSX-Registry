@@ -160,6 +160,48 @@ def eltern_und_kind(name):
     return f'<g transform="translate(508 113)">{"".join(s)}</g>'
 
 
+def elternteil(x, jacke, jacke2, haar, winter, zopf):
+    """Elternteil von hinten, der Lehrperson zugewandt."""
+    haut = '#e8b48f'
+    s = [f'<g transform="translate({x} 113)"><ellipse cx="0" cy="104" rx="22" ry="4" fill="#2b4a35" opacity=".22"/>']
+    s.append('<path d="M-9 58L-8 101H-1L0 66L2 101H9L10 58z" fill="#35506e"/><path d="M-10 104c0-4 2-5 5-5s5 1 5 5zM1 104c0-4 2-5 5-5s5 1 5 5z" fill="#4a3326"/>')
+    s.append(f'<path d="M-12 24C-17 34-18 44-17 55M12 24C17 34 18 44 17 55" stroke="{jacke2}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="-17" cy="59" r="3.2" fill="{haut}"/><circle cx="17" cy="59" r="3.2" fill="{haut}"/>')
+    s.append(f'<path d="M-6 17C-12 18-15 21-15 27L-13 63C-5 66 5 66 13 63L15 27C15 21 12 18 6 17z" fill="{jacke}"/><path d="M0 19V65" stroke="{jacke2}" stroke-width=".9"/><path d="M-13 59c8 3 18 3 26 0v4c-8 3-18 3-26 0z" fill="{jacke2}"/>')
+    s.append(f'<rect x="-3" y="11" width="6" height="8" fill="{haut}"/><circle cx="-9" cy="4" r="1.9" fill="{haut}"/><circle cx="9" cy="4" r="1.9" fill="{haut}"/><path d="M-9 3C-9-6-5-10 0-10S9-6 9 3C9 10 5 13 0 13S-9 10-9 3z" fill="{haar}"/>')
+    if zopf:
+        s.append(f'<circle cx="0" cy="-3" r="6" fill="{haar}"/><path d="M-5-1c3 2 7 2 10 0" stroke="#00000033" stroke-width="1.2" fill="none"/>')
+    if winter:
+        s.append(f'<rect x="-9" y="11" width="18" height="6.5" rx="3.2" fill="#f1e3c8"/><path d="M-10 1C-10-8-6-12 0-12S10-8 10 1z" fill="{jacke2}"/><rect x="-10.500" y="-1" width="21" height="4" rx="2" fill="{jacke}"/>')
+    return ''.join(s) + '</g>'
+
+
+def lehrperson(winter):
+    """Lehrperson von vorn mit Mappe, eine Hand zum Gespräch geöffnet."""
+    haut, haar, jacke, jacke2 = '#e8b48f', '#5b3a24', '#27405f', '#1b2f48'
+    s = ['<g transform="translate(486 113)"><ellipse cx="0" cy="104" rx="22" ry="4" fill="#2b4a35" opacity=".22"/>']
+    s.append('<path d="M-9 58L-8 101H-1L0 66L2 101H9L10 58z" fill="#6b7280"/><path d="M-11 104c0-4 3-5 6-5s5 1 5 5zM1 104c0-4 2-5 5-5s6 1 6 5z" fill="#3b2a20"/>')
+    s.append(f'<path d="M-6 17C-12 18-15 21-15 27L-13 63C-5 66 5 66 13 63L15 27C15 21 12 18 6 17z" fill="{jacke}"/><path d="M-5 17L0 36L5 17z" fill="#fff"/><path d="M-6 17L0 38L-9 27zM6 17L0 38L9 27z" fill="{jacke2}"/><path d="M0 38V64" stroke="{jacke2}" stroke-width="1"/>')
+    # Hand zum Gespräch geöffnet
+    s.append(f'<path d="M12 25C18 33 22 38 30 38" stroke="{jacke2}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M32 38l6-3" stroke="{haut}" stroke-width="4.6" stroke-linecap="round"/>')
+    # Mappe im anderen Arm
+    s.append('<rect x="-14" y="34" width="17" height="23" rx="2" fill="#d99a55" transform="rotate(-6 -5 45)"/><path d="M-11 40l10-1" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>')
+    s.append(f'<path d="M-12 25C-18 35-18 46-9 49" stroke="{jacke2}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="-5" cy="49" r="3.2" fill="{haut}"/>')
+    # Kopf
+    s.append(f'<path d="M-10 4C-12 14-10 19-7 21L7 21C10 19 12 14 10 4z" fill="{haar}"/><rect x="-3" y="10" width="6" height="8" fill="#d9a07b"/><path d="M-8 2C-8-6-4-9 0-9S8-6 8 2C8 9 4 13 0 13S-8 9-8 2z" fill="{haut}"/><path d="M-9 4C-10-7-5-12 1-12S11-6 9 4C8-1 6-4 2-5C-2-3-7-2-9 4z" fill="{haar}"/>')
+    s.append('<circle cx="-3" cy="3" r="1" fill="#2b2b2b"/><circle cx="3.500" cy="3" r="1" fill="#2b2b2b"/><path d="M-2.500 7.500c1.500 2 4 2 5.500 0" stroke="#a8483d" stroke-width="1.1" fill="none" stroke-linecap="round"/>')
+    if winter:
+        s.append('<rect x="-9" y="13" width="18" height="6" rx="3" fill="#0d9488"/><path d="M3 17l3 14l-6 1z" fill="#0d9488"/>')
+    return ''.join(s) + '</g>'
+
+
+def gespraech(name):
+    """Übertrittsgespräch vor dem Schulhaus: Lehrperson mit zwei Elternteilen (#673)."""
+    links, rechts = {'fruehling': (('#5b7a4a', '#48633a'), ('#e9d7b4', '#d3bd93')), 'sommer': (('#f2b33d', '#d59726'), ('#5fa3c7', '#4786a8')),
+                     'herbst': (('#6d5a8c', '#574772'), ('#b4553a', '#93422c')), 'winter': (('#2f6fa8', '#235884'), ('#a83a4c', '#882c3c'))}[name]
+    winter = name == 'winter'
+    return lehrperson(winter) + elternteil(556, *links, '#3b2a20', winter, False) + elternteil(598, *rechts, '#7d4e2d', winter, True)
+
+
 def wolke(x, y, k):
     return (f'<g fill="#fff" opacity=".92" transform="translate({x} {y}) scale({k})"><circle r="11"/><circle cx="14" cy="-6" r="14"/>'
             '<circle cx="31" cy="-1" r="11"/><rect x="-11" y="0" width="53" height="11" rx="5.5"/></g>')
@@ -283,6 +325,7 @@ if __name__ == '__main__':
         for ebene, teile in ebenen(name, farben).items():
             schreibe(f'sekundarschule-{ebene}', W, H, teile, verlaeufe(farben))
         schreibe(f'sekundarschule-eltern-{name}', W, H, [eltern_und_kind(name)])
+        schreibe(f'sekundarschule-gespraech-{name}', W, H, [gespraech(name)])
         schreibe(f'sekundarschule-kinder-{name}', W, H, [zwei_kinder(name)])
         schreibe(f'sekundarschule-flieger-{name}', W, H, [papierflieger(), eltern_und_kind(name)])
     schreibe('sekundarschule-wegweiser', W, H, [wegweiser(False)])

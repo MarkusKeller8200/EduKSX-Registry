@@ -113,7 +113,7 @@ trait TransitionFixtures
     {
         $token = $this->inviteTeacher();
         $this->post('/uebertritt/einladung', ['token' => $token])->assertRedirect('/uebertritt/code');
-        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect('/uebertritt/klasse');
+        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect('/uebertritt/uebersicht');
 
         return AccessLink::query()->where('transition_class_id', $this->class->id)->whereNull('revoked_at')->firstOrFail();
     }

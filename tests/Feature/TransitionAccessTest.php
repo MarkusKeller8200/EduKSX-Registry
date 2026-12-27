@@ -109,7 +109,7 @@ final class TransitionAccessTest extends TestCase
         $this->assertNotSame($plain, DB::table('one_time_codes')->value('code_hash'));
 
         $this->post('/uebertritt/code', ['code' => $plain === '000000' ? '111111' : '000000'])->assertSessionHasErrors('code');
-        $this->post('/uebertritt/code', ['code' => $plain])->assertRedirect('/uebertritt/klasse');
+        $this->post('/uebertritt/code', ['code' => $plain])->assertRedirect('/uebertritt/uebersicht');
 
         $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('uebertritt/klasse')
@@ -203,7 +203,7 @@ final class TransitionAccessTest extends TestCase
 
         $this->travel(2)->minutes();
         $fresh = $this->requestCode();
-        $this->post('/uebertritt/code', ['code' => $fresh])->assertRedirect('/uebertritt/klasse');
+        $this->post('/uebertritt/code', ['code' => $fresh])->assertRedirect('/uebertritt/uebersicht');
         $this->post('/uebertritt/abmelden')->assertRedirect('/uebertritt');
 
         $this->post('/uebertritt/einladung', ['token' => $token]);

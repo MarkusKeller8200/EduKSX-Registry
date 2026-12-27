@@ -43,6 +43,8 @@ class ClassController extends Controller
             ->distinct()->pluck('transition_student_id')->flip() : collect();
 
         return Inertia::render('uebertritt/klasse', [
+            // Aufgabe, für die das Menü die Liste öffnet (#673); ändert nur Titel und Ziel der Links, nie die Daten
+            'task' => $request->route('task') ?? 'daten',
             'class' => [
                 'name' => $class->name,
                 'school' => $class->school->name,

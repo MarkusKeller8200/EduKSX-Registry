@@ -53,7 +53,7 @@ class AccessController extends Controller
         }
         $current = TransitionSession::data($request);
         if ($current !== null && $current['link_id'] === $link->id) {
-            return redirect('/uebertritt/klasse');
+            return redirect('/uebertritt/uebersicht');
         }
         if ($current !== null) {
             // anderer gültiger Link: laufende Sitzung beenden, neu mit Code anmelden
@@ -136,12 +136,12 @@ class AccessController extends Controller
                 return response()->noContent();
             }
 
-            return redirect()->intended('/uebertritt/klasse');
+            return redirect()->intended('/uebertritt/uebersicht');
         }
         TransitionSession::start($request, $link);
         SecurityLog::record('login.succeeded', $link->organization_id, ['access_link_id' => $link->id, 'area' => 'transition'], null, new Actor('access_link', $link->id));
 
-        return redirect('/uebertritt/klasse');
+        return redirect('/uebertritt/uebersicht');
     }
 
     public function logout(Request $request): RedirectResponse

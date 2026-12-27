@@ -51,16 +51,34 @@ function stepText(key: StepKey, value: boolean): string {
     return value ? 'erledigt' : 'offen';
 }
 
+/** Aufgabe, für die das Menü die Liste öffnet (#673): Titel, Erklärung und Schritt, bei dem das Kind aufgeht. */
+const TASKS = {
+    daten: {
+        title: 'Klassenliste prüfen',
+        intro: 'Prüfen Sie die Angaben jedes Kindes. «Öffnen» führt zum Schritt «Daten prüfen».',
+    },
+    ze1: {
+        title: 'Zuteilungsentscheid 1',
+        intro: 'Erfassen Sie nach dem Gespräch den Zuteilungsentscheid 1. «Öffnen» führt direkt zu diesem Schritt.',
+    },
+    ze2: {
+        title: 'Zweitgespräch anfragen',
+        intro: 'Sind die Eltern mit dem Zuteilungsentscheid 1 nicht einverstanden, öffnen Sie das Kind und fragen im Schritt «Zuteilungsentscheid 2» das Zweitgespräch an. Bei den übrigen Kindern gibt es diesen Schritt nicht, dort öffnet sich der Abschluss.',
+    },
+};
+
 type ChecklistKey = 'conversation' | 'form' | 'signature' | 'submitted';
 
 /** L3 Klassenliste: Kinder der eigenen Klasse mit Stand, Frist, Fortschritt (Stories D1, D4). */
 export default function TransitionClass({
+    task,
     class: klass,
     students,
     checklist_items: checklistItems,
     step_items: stepItems,
     parent_preinfo: parentPreinfo,
 }: {
+    task: keyof typeof TASKS;
     parent_preinfo: boolean;
     class: {
         name: string;
@@ -87,12 +105,19 @@ export default function TransitionClass({
     const queries = entering.filter((s) => s.checklist?.query === true);
 
     return (
-        <TransitionLayout signedIn>
-            <Head title={`Klasse ${klass.name} – Übertritt`} />
+        <TransitionLayout>
+            <Head title={`${TASKS[task].title} – Übertritt`} />
             <PageBand
-                title={`Klasse ${klass.name}, ${klass.school}`}
+                title={TASKS[task].title}
+                back={{
+                    href: '/uebertritt/uebersicht',
+                    label: 'Zurück zur Übersicht',
+                }}
                 badges={
                     <>
+                        <Badge variant="outline">
+                            Klasse {klass.name}, {klass.school}
+                        </Badge>
                         <Badge variant="outline">
                             Frist: {formatDate(klass.due_on)}
                             {klass.extended ? ' (verlängert)' : ''}
@@ -107,31 +132,14 @@ export default function TransitionClass({
                                     : 'secondary'
                             }
                         >
-                            {done} von {entering.length} abgeschlossen
+                            {entering.length === 0
+                                ? 'Noch keine Kinder erfasst'
+                                : `${done} von ${entering.length} abgeschlossen`}
                         </Badge>
                     </>
                 }
             >
-                <p>
-                    <Link
-                        href="/uebertritt/leitfaden"
-                        className="underline underline-offset-4"
-                    >
-                        Leitfaden zum Übertritt
-                    </Link>{' '}
-                    mit Kriterien, Gesprächsvorbereitung, Terminen und
-                    Formularen.
-                </p>
-                <p>
-                    <Link
-                        href="/uebertritt/gespraeche"
-                        className="underline underline-offset-4"
-                    >
-                        Gespräche planen
-                    </Link>
-                    : Termine der Zuteilungsgespräche mit Datum, Zeit und Ort,
-                    mit Terminliste zum Drucken.
-                </p>
+                <p>{TASKS[task].intro}</p>
             </PageBand>
             {queries.length > 0 ? (
                 <Alert variant="warning" title="Rückfrage der Verwaltung">
@@ -211,8 +219,8 @@ export default function TransitionClass({
                         <TableBody>
                             {students.length === 0 ? (
                                 <TableEmpty colSpan={parentPreinfo ? 8 : 7}>
-                                    Für Ihre Klasse sind keine Kinder erfasst.
-                                    Bitte melden Sie sich bei der Verwaltung.
+                                    Noch keine Kinder erfasst. Bitte melden Sie
+                                    sich bei der Verwaltung.
                                 </TableEmpty>
                             ) : (
                                 students.map((s) => (
@@ -287,7 +295,7 @@ export default function TransitionClass({
                                             {s.status ===
                                             'not_entering' ? null : (
                                                 <Link
-                                                    href={`/uebertritt/kinder/${s.id}`}
+                                                    href={`/uebertritt/kinder/${s.id}#schritt=${task}`}
                                                     className="underline underline-offset-4"
                                                 >
                                                     Öffnen
@@ -307,7 +315,12 @@ export default function TransitionClass({
                 </TablePanel>
             </PageSection>
             <PageSection number={3} title="Abschluss" columns={1}>
-                {!klass.submitted ? (
+                {students.length === 0 ? (
+                    <p className="text-sm">
+                        Noch keine Kinder erfasst. Abschliessen können Sie die
+                        Klasse, sobald die Kinder erfasst sind.
+                    </p>
+                ) : !klass.submitted ? (
                     <div className="flex flex-col items-start gap-3">
                         <p className="text-sm">
                             Nach dem Abschluss der Klasse zeigen Seite und PDF

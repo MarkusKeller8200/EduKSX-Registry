@@ -149,7 +149,7 @@ export default function TransitionParents({
     const count = students.reduce((sum, s) => sum + s.guardians.length, 0);
 
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title="Elterninfo – Übertritt" />
             <PageBand
                 title="Elterninfo"

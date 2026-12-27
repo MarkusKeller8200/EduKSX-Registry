@@ -46,6 +46,7 @@ use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\CalendarFeedController;
 use App\Http\Controllers\Uebertritt\ClassController;
+use App\Http\Controllers\Uebertritt\CockpitController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\OverviewController as UebertrittOverviewController;
 use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
@@ -974,7 +975,13 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
     Route::post('/abmelden', [AccessController::class, 'logout'])->name('uebertritt.logout');
 
     Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
+        // Klassen-Cockpit (#673): Startseite nach der Anmeldung und Reiter «Unterschriften», nur die eigene Klasse
+        Route::get('/uebersicht', [CockpitController::class, 'index'])->name('uebertritt.cockpit');
+        Route::get('/unterschriften', [CockpitController::class, 'signatures'])->name('uebertritt.signatures');
         Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
+        // dieselbe Klassenliste, die Links öffnen beim Kind direkt den Schritt der Aufgabe (#673)
+        Route::get('/zuteilungsentscheid', [ClassController::class, 'index'])->defaults('task', 'ze1')->name('uebertritt.class.decision');
+        Route::get('/zweitgespraech', [ClassController::class, 'index'])->defaults('task', 'ze2')->name('uebertritt.class.second-talk');
         // Überblick (#564): nur die eigene Klasse
         Route::get('/statistik', [UebertrittOverviewController::class, 'statistics'])->name('uebertritt.statistics');
         Route::get('/ablauf', [UebertrittOverviewController::class, 'workflow'])->name('uebertritt.workflow');

@@ -628,8 +628,28 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'nach dem Link aus der Mail; erneut vor der Unterschrift der Rückseite',
             },
             {
+                path: '/uebertritt/uebersicht',
+                label: 'Meine Klasse (Klassen-Cockpit)',
+                reach: 'menu',
+            },
+            {
                 path: '/uebertritt/klasse',
-                label: 'Übersicht (Klassenliste)',
+                label: 'Klassenliste prüfen',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/zuteilungsentscheid',
+                label: 'Zuteilungsentscheid 1',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/zweitgespraech',
+                label: 'Zweitgespräch anfragen',
+                reach: 'menu',
+            },
+            {
+                path: '/uebertritt/unterschriften',
+                label: 'Unterschriften',
                 reach: 'menu',
             },
             {
@@ -649,7 +669,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/zuteilung',
-                label: 'Zuteilung (provisorisch)',
+                label: 'Provisorische Zuteilung',
                 reach: 'menu',
             },
             {
@@ -671,7 +691,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 path: '/uebertritt/kinder/{student}',
                 label: 'Gespräch je Kind (Daten prüfen, Gespräch, ZE1, Abschluss)',
                 reach: 'link',
-                via: 'Übersicht › Kind',
+                via: 'Klassenliste › Kind',
             },
             {
                 path: '/uebertritt/kinder/{student}/rueckseite',
@@ -689,7 +709,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             id: 'klassenlehrperson',
             label: 'Klassenlehrperson (Zugang ohne Konto)',
             description:
-                'Menüleiste oben. Zugang über den Link aus der Einladungsmail und einen Code; hier nur zur Orientierung, ohne Links.',
+                'Seitenleiste. Zugang über den Link aus der Einladungsmail und einen Code; hier nur zur Orientierung, ohne Links.',
             nodes: klp.map((page) => pageNode(page, false)),
         });
     }

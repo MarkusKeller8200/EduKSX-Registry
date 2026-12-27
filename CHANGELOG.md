@@ -46,6 +46,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
   sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration
   (Tabelle `transition_statistics`, zwei Felder an `users`). Auflage 1629.
+- **Briefe ohne digitale Unterschrift (#579):** Der Terminplan und die zwei Vorinformationen erwähnen die digitale Unterschrift nicht mehr. Wie die
+  Eltern unterschreiben, teilt ihnen die Klassenlehrperson mit. Bereits angepasste Vorlagen bleiben unverändert. Keine Migration.
 - **HTML-Mails (#579):** Alle Mails aus Vorlagen gehen neu als Text und HTML mit dem Logo der Schule (eingebettet) oder ihrem Namen. In den
   Vorlagen wirken `**fett**` und «- » Aufzählung; anklickbar sind nur die von der Registry gesetzten Links. Die Vorschau der Mail-Vorlagen zeigt
   die HTML-Fassung. Auflagen 1586–1588.

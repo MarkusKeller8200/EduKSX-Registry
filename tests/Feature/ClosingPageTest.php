@@ -31,7 +31,7 @@ final class ClosingPageTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
-        config(['registry.features.class_assignment' => true, 'registry.parent_access.enabled' => true]);
+        config(['registry.features.class_assignment' => true, 'registry.parents.enabled' => true]);
         $this->createClassWithStudents();
         $this->round->forceFill(['school_year_start' => 2027, 'status' => 'open'])->save();
         TransitionStudent::query()->where('transition_round_id', $this->round->id)->whereKeyNot($this->student->id)
@@ -109,7 +109,7 @@ final class ClosingPageTest extends TestCase
 
     public function test_ausgeschaltete_bereiche_entfallen(): void
     {
-        config(['registry.features.class_assignment' => false, 'registry.parent_access.enabled' => false]);
+        config(['registry.features.class_assignment' => false, 'registry.parents.enabled' => false]);
         $points = $this->checklist();
         foreach (['house', 'class', 'parent_reports'] as $key) {
             $this->assertSame('none', $points[$key]['state']);

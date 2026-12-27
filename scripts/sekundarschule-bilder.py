@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Erzeugt die Bilder der Sekundarschule für den Seitenkopf von «Vorbereitung und Planung» (#619), eines je Jahreszeit.
+"""Erzeugt die Bilder der Sekundarschule für den Seitenkopf von «Vorbereitung und Planung» (#619), eines je Jahreszeit,
+und dieselbe Landschaft mit einem Elternteil und einem Kind für «Elternzugänge» (#635).
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
-Ergebnis: resources/images/sekundarschule-{fruehling,sommer,herbst,winter}.svg
+Ergebnis: resources/images/{sekundarschule,eltern}-{fruehling,sommer,herbst,winter}.svg
 """
 import math
 import random
@@ -70,7 +71,40 @@ def haus(x, y, b, h, dach):
             + ''.join(f'<rect x="{r(x + b * k)}" y="{r(y + h * .35)}" width="2.6" height="3.2" fill="#5b7688"/>' for k in (.18, .46, .72)))
 
 
-def bild(name, f):
+def eltern_und_kind(name):
+    """Elternteil und Kind von hinten, Hand in Hand auf dem Weg zur Schule; Kleidung zur Jahreszeit."""
+    winter = name == 'winter'
+    jacke, jacke2 = {'fruehling': ('#e9d7b4', '#d3bd93'), 'sommer': ('#f3e4c6', '#dcc89f'), 'herbst': ('#b4553a', '#93422c'), 'winter': ('#a83a4c', '#882c3c')}[name]
+    pulli, pulli2 = {'fruehling': ('#2f7fb5', '#236690'), 'sommer': ('#f2b33d', '#d59726'), 'herbst': ('#3f7d5c', '#306349'), 'winter': ('#2f6fa8', '#235884')}[name]
+    haut, haar, haar2 = '#e8b48f', '#6b4027', '#532f1b'
+    s = ['<ellipse cx="25" cy="104" rx="46" ry="4.5" fill="#2b4a35" opacity=".22"/>']
+    # Elternteil: Beine, Schuhe
+    s.append('<path d="M-9 58L-8 101H-1L0 66L2 101H9L10 58z" fill="#35506e"/><path d="M0 66L-1 101M0 66L2 101" stroke="#263c55" stroke-width=".8"/>')
+    s.append('<path d="M-10 104c0-4 2-5 5-5s5 1 5 5zM1 104c0-4 2-5 5-5s5 1 5 5z" fill="#5a3a26"/>')
+    # Arme: links hängend, rechts zum Kind
+    s.append(f'<path d="M-12 24C-17 34-18 44-17 55" stroke="{jacke2}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="-17" cy="59" r="3.2" fill="{haut}"/>')
+    s.append(f'<path d="M12 24C18 33 22 42 26 51" stroke="{jacke2}" stroke-width="7" stroke-linecap="round" fill="none"/>')
+    # Jacke und Tasche
+    s.append(f'<path d="M-6 17C-12 18-15 21-15 27L-13 63C-5 66 5 66 13 63L15 27C15 21 12 18 6 17z" fill="{jacke}"/><path d="M0 19V65" stroke="{jacke2}" stroke-width=".9"/><path d="M-13 59c8 3 18 3 26 0v4c-8 3-18 3-26 0z" fill="{jacke2}"/>')
+    s.append('<path d="M11 19L-11 48" stroke="#7a4a2b" stroke-width="2.2"/><rect x="-19" y="44" width="15" height="14" rx="3" fill="#8d5733"/><path d="M-19 49c5 3 10 3 15 0" stroke="#6b3f23" fill="none"/>')
+    # Kopf von hinten mit Pferdeschwanz
+    s.append(f'<rect x="-3" y="11" width="6" height="8" fill="{haut}"/><path d="M-9 4C-9-6-5-10 0-10S9-6 9 4C9 11 5 14 0 14S-9 11-9 4z" fill="{haar}"/>')
+    if winter:  # Schal unter den Haaren
+        s.append('<rect x="-9" y="11" width="18" height="6.5" rx="3.2" fill="#f1e3c8"/>')
+    s.append(f'<path d="M-3 0C-8 8-7 22-1 32C6 23 8 8 3 0z" fill="{haar2}"/><path d="M-1 6c-2 6-2 12 0 19" stroke="{haar}" stroke-width="1.4" fill="none"/><rect x="-4" y="1" width="8" height="2.8" rx="1.4" fill="#0f766e"/>')
+    # Kind: Beine, Arme, Körper, Rucksack, Kopf
+    s.append('<path d="M40 74L41 102H47L48 82L50 102H56L57 74z" fill="#3c5a86"/><path d="M39 105c0-3.500 2-5 4.500-5s4.500 1.5 4.500 5zM49 105c0-3.500 2-5 4.500-5s4.500 1.5 4.500 5z" fill="#c8463a"/>')
+    s.append(f'<path d="M39 50C34 52 30 53 27 53" stroke="{pulli2}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="26" cy="54" r="3.4" fill="{haut}"/><path d="M58 50C62 57 63 64 62 71" stroke="{pulli2}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="62" cy="75" r="2.8" fill="{haut}"/>')
+    s.append(f'<path d="M43 44C38 45 36 48 36 52L38 78C45 80 52 80 59 78L61 52C61 48 58 45 54 44z" fill="{pulli}"/>')
+    s.append('<rect x="39.5" y="47" width="18" height="25" rx="5" fill="#0d9488"/><path d="M39.500 55c6 4 12 4 18 0" stroke="#0b6f67" stroke-width="1.2" fill="none"/><rect x="42.5" y="60" width="12" height="9" rx="2" fill="#14b8a6"/><path d="M46 47c0-4 5-4 5 0" stroke="#0b6f67" stroke-width="1.4" fill="none"/>')
+    s.append(f'<rect x="46" y="38" width="5" height="7" fill="{haut}"/><circle cx="40.300" cy="33" r="1.9" fill="{haut}"/><circle cx="56.700" cy="33" r="1.9" fill="{haut}"/><path d="M40.500 32C40 24 44 21 48.500 21S57 24 56.500 32C56 39 53 41 48.500 41S41 39 40.500 32z" fill="#7d4e2d"/><path d="M45 21c2-3 5-3 7-1" stroke="#7d4e2d" stroke-width="2" fill="none" stroke-linecap="round"/>')
+    if winter:  # Mützen, Schal des Kindes
+        s.append('<path d="M-10 2C-10-8-6-12 0-12S10-8 10 2z" fill="#f1e3c8"/><rect x="-10.500" y="0" width="21" height="4" rx="2" fill="#dcc89f"/><circle cx="0" cy="-13" r="3" fill="#fff"/>')
+        s.append('<path d="M39.500 30C39.500 22 43 18.500 48.500 18.500S57.500 22 57.500 30z" fill="#c9313b"/><rect x="39" y="28" width="19" height="4" rx="2" fill="#a5252e"/><circle cx="48.500" cy="17.500" r="2.800" fill="#fff"/><rect x="42.500" y="41" width="12" height="4.500" rx="2.200" fill="#c9313b"/>')
+    return f'<g transform="translate(508 113)">{"".join(s)}</g>'
+
+
+def bild(name, f, eltern=False):
     z = random.Random(619)
     winter = name == 'winter'
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
@@ -153,6 +187,8 @@ def bild(name, f):
         s.append('<path d="M492 180l-14-16M492 174l13-15M492 170V146M484 171l-9-2M499 166l9-2" stroke="#7a5638" stroke-width="2.2" stroke-linecap="round"/><path d="M478 162l6 7M505 157l-6 7M490 145h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>')
     else:
         s.append(kreise(z, 492, 154, 21, 19, 46, f['baeume'], (6, 10)))
+    if eltern:
+        s.append(eltern_und_kind(name))
     # Grosser Baum rechts im Vordergrund
     s.append('<path d="M938 230c9-34 7-80 4-116c-1-22-14-38-30-52l6-4c12 8 22 18 27 30c2-26 3-52-1-88h15c-1 34 0 60 2 84c6-14 16-24 30-34l5 5c-20 18-31 34-31 62c0 40 2 78 14 113z" fill="#6d4b31"/><path d="M951 230c4-40 3-90 1-140" stroke="#543823" stroke-width="3" fill="none" opacity=".5"/>')
     if winter:
@@ -177,3 +213,4 @@ if __name__ == '__main__':
     ZIEL.mkdir(parents=True, exist_ok=True)
     for name, farben in JAHRESZEITEN.items():
         (ZIEL / f'sekundarschule-{name}.svg').write_text(bild(name, farben), encoding='utf-8')
+        (ZIEL / f'eltern-{name}.svg').write_text(bild(name, farben, eltern=True), encoding='utf-8')

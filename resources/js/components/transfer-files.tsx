@@ -63,10 +63,10 @@ export function SensitiveNote({
     return (
         <div
             id={id}
-            className="border-warning-border text-warning-foreground flex items-start gap-4 rounded-lg border bg-warning p-4 text-sm"
+            className="flex items-start gap-4 rounded-lg border border-warning bg-warning-soft p-4 text-sm text-foreground"
         >
             <ShieldAlert className="size-7 shrink-0 text-warning" aria-hidden />
-            <div className="border-warning-foreground/40 flex min-w-0 flex-col gap-1 border-l pl-4">
+            <div className="flex min-w-0 flex-col gap-1 border-l border-warning pl-4">
                 {title ? (
                     <p className="font-title text-lg font-bold">{title}</p>
                 ) : null}

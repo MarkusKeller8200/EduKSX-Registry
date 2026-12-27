@@ -143,7 +143,7 @@ export function FileCompare({
                             ['Letzter Export', lastExport(transfer, 'list')],
                         ]}
                     />
-                    <p className="border-info-border text-info-foreground rounded-lg border bg-info p-4 text-sm">
+                    <p className="rounded-lg border border-info bg-info-soft p-4 text-sm text-foreground">
                         {classAssignment
                             ? incomplete
                             : 'Schulhaus und Klasse der Sek bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}

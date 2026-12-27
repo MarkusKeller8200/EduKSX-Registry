@@ -2,6 +2,10 @@ import bridgeAutumn from '@/../images/bruecke-herbst.svg';
 import bridgeSpring from '@/../images/bruecke-fruehling.svg';
 import bridgeSummer from '@/../images/bruecke-sommer.svg';
 import bridgeWinter from '@/../images/bruecke-winter.svg';
+import parentsAutumn from '@/../images/eltern-herbst.svg';
+import parentsSpring from '@/../images/eltern-fruehling.svg';
+import parentsSummer from '@/../images/eltern-sommer.svg';
+import parentsWinter from '@/../images/eltern-winter.svg';
 import autumn from '@/../images/sekundarschule-herbst.svg';
 import spring from '@/../images/sekundarschule-fruehling.svg';
 import summer from '@/../images/sekundarschule-sommer.svg';
@@ -9,6 +13,7 @@ import winter from '@/../images/sekundarschule-winter.svg';
 
 const SCHOOL = [winter, spring, summer, autumn];
 const BRIDGE = [bridgeWinter, bridgeSpring, bridgeSummer, bridgeAutumn];
+const PARENTS = [parentsWinter, parentsSpring, parentsSummer, parentsAutumn];
 
 /** Monate: Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar */
 const seasonOf = (today: string) =>
@@ -22,4 +27,9 @@ export function seasonImage(today: string): string {
 /** Brücke zwischen Primar- und Sekundarschulhaus mit zwei Kindern auf dem Weg (#644), Bild für den Übertritt. */
 export function bridgeImage(today: string): string {
     return BRIDGE[seasonOf(today)];
+}
+
+/** Dieselbe Landschaft mit einem Elternteil und einem Kind auf dem Weg zur Schule (#635). */
+export function parentsImage(today: string): string {
+    return PARENTS[seasonOf(today)];
 }

@@ -181,21 +181,27 @@ final class SchoolHouseRulesTest extends TestCase
     {
         $url = '/verwaltung/einschulungen/'.$this->round->id.'/klassengroessen';
         $this->signIn('secretariat');
-        $this->put($url, ['sizes' => ['A' => 20]])->assertForbidden();
+        $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['A' => 20]])->assertForbidden();
 
         $this->signIn('school_head');
-        $this->put($url, ['sizes' => ['A' => 20, 'B' => null, 'mixed' => 18]])->assertSessionHasNoErrors();
+        $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['A' => 20, 'B' => null, 'mixed' => 18]])->assertSessionHasNoErrors();
         $this->assertEquals(['A' => 20, 'mixed' => 18], $this->round->fresh()?->planned_class_sizes);
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('class_sizes.A', 20)->where('class_sizes.mixed', 18));
+        // inzwischen geändert: nichts still überschreiben
+        $this->put($url, ['lock_version' => 0, 'sizes' => ['A' => 25]])->assertSessionHasErrors('lock_version');
+        // eine übernommene Klasse mit einer Abteilung, die diese Einschulung nicht führt, braucht trotzdem eine Grösse
+        $this->class1a->forceFill(['division' => 'C'])->save();
+        $this->round->refresh()->forceFill(['divisions' => 'A,B'])->save();
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('divisions', ['A', 'B', 'C']));
         foreach ([0, 41, 'viele'] as $wrong) {
-            $this->put($url, ['sizes' => ['A' => $wrong]])->assertSessionHasErrors('sizes.A');
+            $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['A' => $wrong]])->assertSessionHasErrors('sizes.A');
         }
-        $this->put($url, ['sizes' => ['X' => 20]])->assertSessionHasErrors('sizes');
-        $this->put($url, ['sizes' => []])->assertSessionHasNoErrors();
+        $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['X' => 20]])->assertSessionHasErrors('sizes');
+        $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => []])->assertSessionHasNoErrors();
         $this->assertNull($this->round->fresh()?->planned_class_sizes);
 
         $this->round->refresh()->forceFill(['status' => RoundStatus::Closed])->save();
-        $this->put($url, ['sizes' => ['A' => 20]])->assertSessionHasErrors('sizes');
+        $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['A' => 20]])->assertSessionHasErrors('sizes');
     }
 
     public function test_farbe_je_schulhaus(): void

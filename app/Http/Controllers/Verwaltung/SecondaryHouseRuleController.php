@@ -39,7 +39,7 @@ class SecondaryHouseRuleController extends Controller
         $none = ['open' => 0, 'assigned' => [], 'wishes' => []];
 
         return Inertia::render('verwaltung/runden/schulhaus-regeln', [
-            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
+            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'lock_version' => $round->lock_version],
             'schools' => SecondaryHouseRules::schools($round)->map(fn (SendingSchool $school): array => [
                 'id' => $school->id,
                 'name' => $school->name,
@@ -57,7 +57,7 @@ class SecondaryHouseRuleController extends Controller
                 'lock_version' => $house->lock_version,
                 'classes' => (object) ($classes[$house->id] ?? []),
             ])->values()->all(),
-            'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+            'divisions' => self::divisions($round, $classes),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
             'previous' => $previous === null ? null : ['name' => $previous->name, 'rules' => (object) SecondaryHouseRules::map($previous)],
         ]);
@@ -74,13 +74,31 @@ class SecondaryHouseRuleController extends Controller
         return ['open' => $counts['open'], 'assigned' => (object) $counts['assigned'], 'wishes' => (object) $counts['wishes']];
     }
 
+    /**
+     * Abteilungen der Einschulung und dazu solche, die nur noch eine übernommene Klasse trägt; sonst liesse sich deren
+     * Grösse nicht erfassen.
+     *
+     * @param  array<string, array<string, int>>  $classes
+     * @return list<string>
+     */
+    private static function divisions(TransitionRound $round, array $classes): array
+    {
+        $planned = array_map('strval', array_merge(...array_map('array_keys', array_values($classes))));
+
+        return array_values(array_unique([
+            ...SchoolModel::fromRound($round)->divisionValues(),
+            ...array_diff($planned, [HouseForecast::MIXED]),
+        ]));
+    }
+
     /** Geplante Klassengrösse je Abteilung (#709); leere Felder entfernen die Angabe. */
     public function classSizes(Request $request, TransitionRound $round): RedirectResponse
     {
         RoundLock::assertWritable($round, 'sizes');
-        $keys = [...SchoolModel::fromRound($round)->divisionValues(), HouseForecast::MIXED];
+        $keys = [...self::divisions($round, HouseForecast::classes($round)), HouseForecast::MIXED];
         $data = $request->validate([
             'sizes' => ['present', 'array:'.implode(',', $keys)],
+            'lock_version' => ['required', 'integer', 'min:0'],
             'sizes.*' => ['nullable', 'integer', 'between:1,'.self::MAX_CLASS_SIZE],
         ], ['sizes.*' => 'Bitte eine ganze Zahl von 1 bis '.self::MAX_CLASS_SIZE.' eingeben oder das Feld leer lassen.']);
         $sizes = [];
@@ -89,7 +107,12 @@ class SecondaryHouseRuleController extends Controller
                 $sizes[$key] = (int) $data['sizes'][$key];
             }
         }
-        $round->forceFill(['planned_class_sizes' => $sizes === [] ? null : $sizes])->save();
+        try {
+            $round->assertLockVersion($data['lock_version']);
+            $round->forceFill(['planned_class_sizes' => $sizes === [] ? null : $sizes])->save();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => SecondarySchoolController::STALE]);
+        }
 
         return back()->with('status', 'Klassengrössen gespeichert.');
     }

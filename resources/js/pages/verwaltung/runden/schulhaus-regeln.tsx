@@ -43,7 +43,7 @@ import { SaveButton } from '@/components/save-button';
 import { TextLink } from '@/components/text-link';
 import { useFooterHeight } from '@/hooks/use-footer-height';
 import AdminLayout from '@/layouts/admin-layout';
-import { forecast, takeOver, totalOf } from '@/lib/house-forecast';
+import { forecast, suggestion, takeOver, totalOf } from '@/lib/house-forecast';
 import type {
     RuleHouse,
     RuleSchool,
@@ -53,7 +53,7 @@ import type {
 import type { SharedProps } from '@/types/shared';
 
 type Props = {
-    round: { id: string; name: string; status: string };
+    round: { id: string; name: string; status: string; lock_version: number };
     schools: RuleSchool[];
     without_school: SchoolCounts;
     houses: RuleHouse[];
@@ -94,7 +94,10 @@ export default function SchoolHouseRules({
     const [sizesOpen, setSizesOpen] = useState(false);
 
     const active = houses.filter((h) => !h.archived);
-    const withRule = schools.filter((s) => (rules[s.id] ?? '') !== '').length;
+    // eine Regel auf ein archiviertes Schulhaus schlägt nichts vor und zählt darum nicht
+    const withRule = schools.filter(
+        (s) => suggestion(rules, houses, s.id) !== null,
+    ).length;
     const changed = schools.some(
         (s) => (rules[s.id] ?? '') !== (s.house_id ?? ''),
     );
@@ -129,7 +132,7 @@ export default function SchoolHouseRules({
                     ? `Aus «${previous.name}» gibt es nichts zu übernehmen.`
                     : `${count === 1 ? '1 Regel' : `${count} Regeln`} aus «${previous.name}» eingetragen, noch nicht gespeichert. Bitte prüfen und dann «Regeln speichern».`,
                 found.archived.length > 0
-                    ? `Nicht übernommen, weil das Schulhaus archiviert ist: ${found.archived.join(', ')}.`
+                    ? `Nicht übernommen: ${found.archived.map((a) => `${a.school} (${a.house} ist archiviert)`).join(', ')}.`
                     : '',
                 found.unknown.length > 0
                     ? `Ohne frühere Regel: ${found.unknown.join(', ')}.`
@@ -140,6 +143,22 @@ export default function SchoolHouseRules({
         );
     };
 
+    const picker = (school: RuleSchool) => (
+        <>
+            <RuleSelect
+                school={school}
+                houses={houses}
+                rules={rules}
+                disabled={closed}
+                onChange={(house) => choose(school.id, house)}
+            />
+            {taken.has(school.id) ? (
+                <span className="mt-1.5 block">
+                    <TakenBadge />
+                </span>
+            ) : null}
+        </>
+    );
     const takeButton =
         previous !== null && !closed && withRule < schools.length ? (
             <Button variant="outline" onClick={takePrevious}>
@@ -227,7 +246,7 @@ export default function SchoolHouseRules({
                     }
                 >
                     {active.length === 1
-                        ? `${active[0].name} ist das einzige aktive Schulhaus und wird unter «Kinder einteilen» für alle Kinder ohne Einteilung vorgeschlagen. Regeln braucht es ab zwei Schulhäusern. `
+                        ? `${active[0].name} ist das einzige aktive Schulhaus und wird unter «Kinder einteilen» vorgeschlagen, sobald die Zuteilung eines Kindes feststeht. Regeln braucht es ab zwei Schulhäusern. `
                         : 'Regeln braucht es ab zwei aktiven Schulhäusern der Sekundarschule. '}
                     <Link
                         href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
@@ -273,20 +292,7 @@ export default function SchoolHouseRules({
                                     <TableHead scope="row">{s.name}</TableHead>
                                     <TableCell>{s.municipality}</TableCell>
                                     <TableCell numeric>{totalOf(s)}</TableCell>
-                                    <TableCell>
-                                        <RuleSelect
-                                            school={s}
-                                            houses={houses}
-                                            rules={rules}
-                                            disabled={closed}
-                                            onChange={(h) => choose(s.id, h)}
-                                        />
-                                        {taken.has(s.id) ? (
-                                            <span className="mt-1.5 block">
-                                                <TakenBadge />
-                                            </span>
-                                        ) : null}
-                                    </TableCell>
+                                    <TableCell>{picker(s)}</TableCell>
                                 </TableRow>
                             ))}
                         </ClassicTable>
@@ -391,6 +397,7 @@ export default function SchoolHouseRules({
                     </PageSection>
                     <PageSection number={3} title="Verteilung" columns={1}>
                         <HouseFlow
+                            withoutSchool={withoutSchool}
                             schools={schools}
                             houses={result.houses}
                             flows={result.flows}
@@ -456,7 +463,10 @@ export default function SchoolHouseRules({
                                     <TableHead scope="col" numeric>
                                         Kinder
                                     </TableHead>
-                                    <TableHead scope="col">
+                                    <TableHead
+                                        scope="col"
+                                        className="max-md:hidden"
+                                    >
                                         Vorschlag Sek-Schulhaus
                                     </TableHead>
                                 </TableRow>
@@ -481,6 +491,9 @@ export default function SchoolHouseRules({
                                                         <span className="block text-sm font-normal text-muted-foreground md:hidden">
                                                             {s.municipality}
                                                         </span>
+                                                        <span className="mt-2 block font-normal md:hidden">
+                                                            {picker(s)}
+                                                        </span>
                                                     </span>
                                                 </span>
                                             </TableHead>
@@ -490,27 +503,14 @@ export default function SchoolHouseRules({
                                             <TableCell numeric>
                                                 {totalOf(s)}
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="max-md:hidden">
                                                 <span className="flex items-center gap-4">
                                                     <ArrowRight
                                                         className="size-5 shrink-0 text-muted-foreground max-md:hidden"
                                                         aria-hidden
                                                     />
                                                     <span className="flex-1">
-                                                        <RuleSelect
-                                                            school={s}
-                                                            houses={houses}
-                                                            rules={rules}
-                                                            disabled={closed}
-                                                            onChange={(h) =>
-                                                                choose(s.id, h)
-                                                            }
-                                                        />
-                                                        {taken.has(s.id) ? (
-                                                            <span className="mt-1.5 block">
-                                                                <TakenBadge />
-                                                            </span>
-                                                        ) : null}
+                                                        {picker(s)}
                                                     </span>
                                                 </span>
                                             </TableCell>
@@ -546,6 +546,7 @@ export default function SchoolHouseRules({
                         }
                     >
                         <HouseFlow
+                            withoutSchool={withoutSchool}
                             schools={schools}
                             houses={result.houses}
                             flows={result.flows}
@@ -578,6 +579,7 @@ export default function SchoolHouseRules({
             {sizesOpen ? (
                 <ClassSizesDialog
                     roundId={round.id}
+                    lockVersion={round.lock_version}
                     divisions={divisions}
                     sizes={sizes}
                     onClose={() => setSizesOpen(false)}

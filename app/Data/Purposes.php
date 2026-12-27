@@ -76,7 +76,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666) und Fristen, an die erinnert ist (schedule_reminders, #668); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
+                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666) und Fristen, an die erinnert ist (schedule_reminders, #668), und die geplante Klassengrösse je Abteilung (planned_class_sizes, #709); Hinweise je Termin (schedule_notes) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
                 'proposal' => true,
             ],
             'transition_planning_confirmations' => [
@@ -385,14 +385,14 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_wishes' => [
-                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
+                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
                 'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644)',
                 'proposal' => true,
             ],
             // Klasseneinteilung (#31, F13, Auflage 536): Fristen mit den Übertrittsdaten bzw. mit der Person
             'secondary_school_houses' => [
-                'purpose' => 'Schulhäuser der Sekundarschule für die Klasseneinteilung (#31), befristet bis connect sie liefert (KONZEPT-REGISTRY R6)',
+                'purpose' => 'Schulhäuser der Sekundarschule für die Klasseneinteilung (#31), mit Farbe zur Kennzeichnung (#709), befristet bis connect sie liefert (KONZEPT-REGISTRY R6)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange das Schulhaus zur Schule gehört; nicht mehr genutzte archivieren; ablösen, sobald connect Schulhäuser liefert',
                 'proposal' => true,
@@ -418,7 +418,7 @@ final class Purposes
             ],
             // Regel Primarschulhaus → Sek-Schulhaus (#223, Auflagen 708–711): keine Personendaten
             'secondary_house_rules' => [
-                'purpose' => 'Optionale Regel je Einschulung, welches Sek-Schulhaus für Kinder eines Primarschulhauses vorgeschlagen wird (nur Vorschlag beim Einteilen, #223)',
+                'purpose' => 'Optionale Regel je Einschulung, welches Sek-Schulhaus für Kinder eines Primarschulhauses vorgeschlagen wird (nur Vorschlag beim Einteilen, #223; Grundlage der Verteilungsprognose, #709)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der Einschulung',
                 'proposal' => true,

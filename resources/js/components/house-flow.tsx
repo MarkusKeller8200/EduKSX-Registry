@@ -1,10 +1,16 @@
-import type { Flow, HouseForecast, RuleSchool } from '@/lib/house-forecast';
+import type {
+    Flow,
+    HouseForecast,
+    RuleSchool,
+    SchoolCounts,
+} from '@/lib/house-forecast';
 import { totalOf } from '@/lib/house-forecast';
 import { NO_HOUSE_MARK, houseMark } from '@/lib/house-colors';
 import { kinder } from '@/lib/kinder';
 
-/** Höhe eines Kindes, Mindesthöhe eines Feldes (Platz für drei Textzeilen) und Abstand dazwischen, in Pixel */
-const PER_CHILD = 2.5;
+/** Angestrebte Höhe aller Kinder zusammen, Grenzen je Kind, Mindesthöhe eines Feldes (Platz für drei Textzeilen) und Abstand dazwischen, in Pixel */
+const TARGET_HEIGHT = 560;
+const PER_CHILD = { min: 1.5, max: 5 };
 const MIN_HEIGHT = 60;
 const GAP = 12;
 
@@ -21,9 +27,10 @@ type Node = {
 function stack(
     items: Omit<Node, 'top' | 'height'>[],
     total: number,
+    perChild: number,
 ): { nodes: Node[]; height: number } {
     const heights = items.map((i) =>
-        Math.max(MIN_HEIGHT, i.children * PER_CHILD),
+        Math.max(MIN_HEIGHT, i.children * perChild),
     );
     const height =
         heights.reduce((a, b) => a + b, 0) + GAP * (items.length - 1);
@@ -40,18 +47,23 @@ function stack(
 
 /**
  * Grafische Verteilung (#709): links die Primarschulhäuser, rechts die Sek-Schulhäuser, dazwischen Bänder in der Farbe des
- * Ziels, so breit wie die Anzahl Kinder. Das Bild ist Schmuck; dieselben Zahlen stehen als Liste für Bildschirmleser.
+ * Ziels, breiter bei mehr Kindern. Kleine Felder haben eine Mindesthöhe, darum steht die Anzahl immer dabei. Das Bild ist Schmuck; dieselben Zahlen stehen als Liste für Bildschirmleser.
  */
 export function HouseFlow({
     schools,
+    withoutSchool,
     houses,
     flows,
 }: {
     schools: RuleSchool[];
+    withoutSchool: SchoolCounts;
     houses: HouseForecast[];
     flows: Flow[];
 }) {
-    const left = schools
+    const left = [
+        ...schools,
+        { ...withoutSchool, id: '', name: 'Ohne Primarklasse' },
+    ]
         .map((s) => ({
             id: s.id,
             name: s.name,
@@ -86,9 +98,17 @@ export function HouseFlow({
         );
     }
 
-    const total = Math.max(stack(left, 0).height, stack(right, 0).height);
-    const from = stack(left, total).nodes;
-    const to = stack(right, total).nodes;
+    const all = left.reduce((n, s) => n + s.children, 0);
+    const perChild = Math.min(
+        PER_CHILD.max,
+        Math.max(PER_CHILD.min, TARGET_HEIGHT / all),
+    );
+    const total = Math.max(
+        stack(left, 0, perChild).height,
+        stack(right, 0, perChild).height,
+    );
+    const from = stack(left, total, perChild).nodes;
+    const to = stack(right, total, perChild).nodes;
 
     // Bänder je Feld von oben nach unten anlegen, damit sie sich möglichst wenig kreuzen
     const usedLeft: Record<string, number> = {};
@@ -151,6 +171,10 @@ export function HouseFlow({
                 </svg>
                 <Column nodes={to} side="right" />
             </div>
+            <p aria-hidden className="mt-3 text-sm text-muted-foreground">
+                Kleine Felder sind zur Lesbarkeit grösser gezeichnet; es gilt
+                die Anzahl.
+            </p>
         </figure>
     );
 }

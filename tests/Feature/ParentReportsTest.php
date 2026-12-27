@@ -485,7 +485,7 @@ final class ParentReportsTest extends TestCase
         $this->signInParent();
         $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'street_address', 'value' => 'Musterweg 2'])->assertSessionHasNoErrors();
         $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'locality', 'value' => 'Musterhausen'])->assertSessionHasNoErrors();
-        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts'));
+        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts')->missing('secondaryHouses'));
         $this->flushSession();
         $this->signIn('editor');
         $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts'));

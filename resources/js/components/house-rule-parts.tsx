@@ -328,11 +328,13 @@ export function ColorDialog({
 /** Geplante Klassengrösse je Abteilung; daraus entstehen die Plätze je Standort. */
 export function ClassSizesDialog({
     roundId,
+    lockVersion,
     divisions,
     sizes,
     onClose,
 }: {
     roundId: string;
+    lockVersion: number;
     divisions: string[];
     sizes: Record<string, number>;
     onClose: () => void;
@@ -341,7 +343,10 @@ export function ClassSizesDialog({
     const initial = Object.fromEntries(
         keys.map((key) => [key, sizes[key]?.toString() ?? '']),
     );
-    const form = useForm<{ sizes: Record<string, string> }>({ sizes: initial });
+    const form = useForm<{
+        sizes: Record<string, string>;
+        lock_version: number;
+    }>({ sizes: initial, lock_version: lockVersion });
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
@@ -368,9 +373,9 @@ export function ClassSizesDialog({
             }
         >
             <div className="flex flex-col gap-4">
-                {errors.sizes ? (
+                {(errors.sizes ?? errors.lock_version) ? (
                     <Alert variant="destructive" announce>
-                        {errors.sizes}
+                        {errors.sizes ?? errors.lock_version}
                     </Alert>
                 ) : null}
                 <p className="text-sm text-muted-foreground">

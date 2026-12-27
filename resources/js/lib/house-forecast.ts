@@ -48,7 +48,7 @@ export type HouseForecast = {
     deviating: number;
 };
 
-/** Fluss der Verteilungsansicht; `house` null = noch ohne Vorschlag */
+/** Fluss der Verteilungsansicht; `school` leer = Kinder ohne Primarklasse, `house` null = noch ohne Vorschlag */
 export type Flow = { school: string; house: string | null; children: number };
 
 const sum = (values: Iterable<number>): number =>
@@ -80,7 +80,7 @@ export function capacityOf(
 }
 
 /** Vorschlag einer Regel; eine Regel auf ein archiviertes Schulhaus schlägt nichts vor (Auflage 710). */
-const suggestion = (
+export const suggestion = (
     rules: Rules,
     houses: RuleHouse[],
     school: string,
@@ -123,7 +123,8 @@ export function forecast(
             ),
         };
     });
-    const flows = schools.flatMap((school): Flow[] => {
+    const sources = [...schools, { ...withoutSchool, id: '' }];
+    const flows = sources.flatMap((school): Flow[] => {
         const target = suggested.get(school.id) ?? null;
 
         return [...houses.map((h) => h.id), null]
@@ -151,27 +152,32 @@ export function forecast(
 }
 
 /**
- * Regeln der letzten Einschulung für Primarschulhäuser ohne Regel (#709). Nichts wird überschrieben; archivierte
- * Schulhäuser und neue Primarschulhäuser werden genannt statt übernommen.
+ * Regeln der letzten Einschulung für Primarschulhäuser ohne Regel (#709), auch für solche, deren Regel auf ein
+ * archiviertes Schulhaus zeigt. Geltende Regeln bleiben; archivierte Schulhäuser und neue Primarschulhäuser werden
+ * genannt statt übernommen.
  */
 export function takeOver(
     previous: Rules,
     schools: RuleSchool[],
     houses: RuleHouse[],
     rules: Rules,
-): { taken: Rules; archived: string[]; unknown: string[] } {
+): {
+    taken: Rules;
+    archived: { school: string; house: string }[];
+    unknown: string[];
+} {
     const taken: Rules = {};
-    const archived: string[] = [];
+    const archived: { school: string; house: string }[] = [];
     const unknown: string[] = [];
     for (const school of schools) {
-        if ((rules[school.id] ?? '') !== '') {
+        if (suggestion(rules, houses, school.id) !== null) {
             continue;
         }
         const house = houses.find((h) => h.id === previous[school.id]);
         if (!house) {
             unknown.push(school.name);
         } else if (house.archived) {
-            archived.push(school.name);
+            archived.push({ school: school.name, house: house.name });
         } else {
             taken[school.id] = house.id;
         }

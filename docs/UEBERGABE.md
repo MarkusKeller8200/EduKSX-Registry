@@ -31,6 +31,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Mail-Erinnerung vor Fristablauf an die verantwortliche Person (#668, Entscheid vom 27.12.2026, Auflagen 1809, 1810, eine Migration) | Im Test |
 | Übertrittskalender der Klassenlehrperson (#676, AD72, U82, Auflagen 1814–1819, eine Migration). Daten und Überschneidungen aus `TeacherCalendar`, Wochenraster `week-grid.tsx` vorbereitet für «Terminfenster» und «Gespräche planen» (Ziehen und belegte Zeiten dort noch zu prüfen) | Im Test |
 | Kalenderabo für Klassenlehrpersonen (#677, Auflagen 1811–1813, eine Migration). Gebunden an den Zugang (`access_links`), derselbe Abruf wie #667. Dass Gespräche nur als belegte Zeit erscheinen, ist ein Vorschlag aus Datenschutzgründen. Echtes Outlook und Apple Kalender noch nicht geprüft | Im Test |
+| Schulhausregeln mit Prognose, Plätzen, Farben und Verteilung (#709, U94, Auflagen 1950–1952, zwei Migrationen). Rechnung im Browser in `lib/house-forecast.ts` (ohne automatischen Test, das Repository hat keine Frontend-Tests), Anzahlen aus `HouseForecast`. Name eines Sek-Schulhauses in der Verwaltung immer mit `<HouseLabel name=… />`; in den Wünschen der Klasseneinteilung folgt das mit #705. Offen: Verzicht auf Leseprotokoll (Auflage 1950) bestätigen | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

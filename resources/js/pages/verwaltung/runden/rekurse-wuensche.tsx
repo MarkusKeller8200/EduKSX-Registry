@@ -30,7 +30,7 @@ import {
     WishDeleteDialog,
     WishDialog,
     WishOutcomeDialog,
-    wishDetail,
+    WishDetail,
 } from '@/components/placement-wishes';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
@@ -316,7 +316,7 @@ export default function AppealsWishes({
                                         </TableCell>
                                         <TableCell>{w.kind_label}</TableCell>
                                         <TableCell className="whitespace-pre-wrap">
-                                            {wishDetail(w)}
+                                            <WishDetail wish={w} />
                                             <span className="block text-xs text-muted-foreground">
                                                 {`Erfasst von: ${w.source_label}`}
                                             </span>

@@ -328,7 +328,7 @@ export default function ImportPreview({
                             {row.resolution === 'include'
                                 ? 'Eigenes Kind'
                                 : row.duplicate === 'existing'
-                                  ? 'Bleibt unverändert'
+                                  ? 'Nur Fehlendes ergänzen'
                                   : 'Ausgelassen'}
                         </span>
                     ) : null}
@@ -385,7 +385,7 @@ export default function ImportPreview({
                         {row.resolution === 'include'
                             ? 'Eigenes Kind'
                             : row.duplicate === 'existing'
-                              ? 'Bleibt unverändert'
+                              ? 'Nur Fehlendes ergänzen'
                               : 'Ausgelassen'}
                     </span>
                     <TextButton
@@ -723,7 +723,7 @@ export default function ImportPreview({
 
     const numbers = [
         ['Neu importiert', summary.importing],
-        ['Schon erfasst, unverändert', unchanged],
+        ['Schon erfasst, nur Fehlendes ergänzen', unchanged],
         ['Ausgelassen', skipped],
     ] as const;
     const notes = [
@@ -771,7 +771,7 @@ export default function ImportPreview({
                     }
                 >
                     {summary.importing === 0
-                        ? 'Ohne neue Kinder abschliessen'
+                        ? 'Fehlende Angaben ergänzen'
                         : summary.importing === 1
                           ? '1 Kind importieren'
                           : `${summary.importing} Kinder importieren`}
@@ -843,11 +843,11 @@ function RowState({ row, onEdit }: { row: Row; onEdit: () => void }) {
             : row.resolution === 'include'
               ? 'Bereit, eigenes Kind'
               : row.duplicate === 'existing'
-                ? 'Schon erfasst, unverändert'
+                ? 'Schon erfasst, nur Fehlendes ergänzen'
                 : 'Ausgelassen';
     }
     if (row.duplicate === 'existing') {
-        return 'Schon erfasst, unverändert';
+        return 'Schon erfasst, nur Fehlendes ergänzen';
     }
 
     return (

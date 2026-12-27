@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
  * Schritt «Übernehmen» (Stories A1–A3, U13 Vorausfüllen): fehlerfreie Zeilen in einer Transaktion übernehmen –
  * Kind mit Personalien und weiteren Angaben der Gemeindeliste (#159 Teil B), bis zu zwei Erziehungsberechtigte, Klasse
  * und Klassenlehrperson(en) –, Historie mit Quelle «import». Schulhaus, Klasse und KLP sind freiwillig und werden mit
- * dem Bestand abgeglichen (ImportMatcher, Paket I2); ohne Klasse bleibt das Kind «ohne Klasse». Bestehende Kinder
- * werden nicht verändert und nichts wird gelöscht (erneuter Import ergänzt nur); Dubletten in der Datei nur auf
+ * dem Bestand abgeglichen (ImportMatcher, Paket I2); ohne Klasse bleibt das Kind «ohne Klasse». Bei bestehenden Kindern
+ * füllt ein erneuter Import nur leere Angaben, überschreibt nie und löscht nichts (ExistingStudentFiller, Schlusstest); Dubletten in der Datei nur auf
  * ausdrücklichen Wunsch (Entscheid an der Zeile). Danach wird der Zwischenstand gelöscht; vom Import bleibt das Protokoll
  * ohne Namen (ImportReport, #627).
  */
@@ -30,12 +30,12 @@ final class ImportApplier
 {
     /**
      * @param  list<string>  $acceptedSuggestions  bestätigte Vorschläge («!») für ähnliche Schulhäuser, Klassen und LP
-     * @return array<string, int> Zähler students, guardians, schools, classes, teachers, skipped, unassigned, bista_incomplete
+     * @return array<string, int> Zähler students, guardians, schools, classes, teachers, skipped, completed, unassigned, bista_incomplete
      */
     public function apply(ImportRun $run, array $acceptedSuggestions = []): array
     {
         return DataChanges::withSource('import', fn (): array => DB::transaction(function () use ($run, $acceptedSuggestions): array {
-            $counts = ['students' => 0, 'guardians' => 0, 'schools' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0, 'unassigned' => 0, 'bista_incomplete' => 0];
+            $counts = ['students' => 0, 'guardians' => 0, 'schools' => 0, 'classes' => 0, 'teachers' => 0, 'skipped' => 0, 'completed' => 0, 'unassigned' => 0, 'bista_incomplete' => 0];
             // Bestand jetzt neu lesen (nicht dem Stand der Vorschau trauen); neu Angelegtes kommt dazu
             $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
 
@@ -45,6 +45,10 @@ final class ImportApplier
                 $lines[] = ImportReport::line($row, $include);
                 if (! $include) {
                     $counts['skipped']++;
+                    if ($row->duplicate_kind === 'existing' && ! $row->hasErrors() && ExistingStudentFiller::fill($row)) {
+                        $counts['completed']++;
+                        $lines[array_key_last($lines)][1] = 'completed';
+                    }
 
                     return;
                 }

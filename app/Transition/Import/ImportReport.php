@@ -15,6 +15,7 @@ final class ImportReport
     private const RESULTS = [
         'imported' => 'Importiert',
         'included' => 'Importiert als eigenes Kind (Entscheid trotz möglicher Dublette)',
+        'completed' => 'Schon vorhanden, fehlende Angaben ergänzt',
         'existing' => 'Schon vorhanden, unverändert',
         'duplicate' => 'Doppelt in der Liste, nicht importiert',
         'error' => 'Nicht importiert (Fehler)',

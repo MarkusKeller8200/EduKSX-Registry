@@ -30,6 +30,7 @@ import {
 } from '@/components/career-measures';
 import { DeleteLearnerButton } from '@/components/delete-learner-button';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -388,7 +389,9 @@ export default function CareerShow({
                                                 : ''}
                                         </TableCell>
                                         <TableCell>
-                                            {a.school_house_name}
+                                            <HouseLabel
+                                                name={a.school_house_name}
+                                            />
                                         </TableCell>
                                         <TableCell>
                                             {a.class_name ??

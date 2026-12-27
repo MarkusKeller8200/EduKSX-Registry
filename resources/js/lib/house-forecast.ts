@@ -1,0 +1,181 @@
+import type { HouseColor } from '@/lib/house-colors';
+
+/** Anzahlen je Primarschulhaus (`App\Transition\ClassAssignment\HouseForecast`), keine Namen */
+export type SchoolCounts = {
+    /** Kinder ohne Einteilung */
+    open: number;
+    /** eingeteilte Kinder je Sek-Schulhaus */
+    assigned: Record<string, number>;
+    /** offene Schulhauswünsche der Kinder ohne Einteilung je gewünschtem Sek-Schulhaus */
+    wishes: Record<string, number>;
+};
+
+export type RuleSchool = SchoolCounts & {
+    id: string;
+    name: string;
+    municipality: string;
+    house_id: string | null;
+};
+
+export type RuleHouse = {
+    id: string;
+    name: string;
+    archived: boolean;
+    color: HouseColor;
+    lock_version: number;
+    /** geplante Klassen je Abteilung, ohne Abteilung unter «mixed» */
+    classes: Record<string, number>;
+};
+
+/** Primarschulhaus → Sek-Schulhaus, leer = keine Regel */
+export type Rules = Record<string, string>;
+
+export type Capacity =
+    | { state: 'ready'; seats: number }
+    | { state: 'no_classes' }
+    /** Abteilungen (bzw. «mixed»), deren Klassengrösse fehlt */
+    | { state: 'size_missing'; missing: string[] };
+
+export type HouseForecast = {
+    house: RuleHouse;
+    /** Primarschulhäuser mit Regel auf dieses Schulhaus */
+    schools: number;
+    children: number;
+    assigned: number;
+    classes: number;
+    capacity: Capacity;
+    /** offene Schulhauswünsche, die vom Vorschlag dieses Schulhauses abweichen */
+    deviating: number;
+};
+
+/** Fluss der Verteilungsansicht; `house` null = noch ohne Vorschlag */
+export type Flow = { school: string; house: string | null; children: number };
+
+const sum = (values: Iterable<number>): number =>
+    [...values].reduce((total, value) => total + value, 0);
+
+export const totalOf = (counts: SchoolCounts): number =>
+    counts.open + sum(Object.values(counts.assigned));
+
+export function capacityOf(
+    classes: Record<string, number>,
+    sizes: Record<string, number>,
+): Capacity {
+    const planned = Object.entries(classes);
+    if (planned.length === 0) {
+        return { state: 'no_classes' };
+    }
+    const missing = planned
+        .map(([division]) => division)
+        .filter((division) => sizes[division] === undefined);
+
+    return missing.length > 0
+        ? { state: 'size_missing', missing: missing.sort() }
+        : {
+              state: 'ready',
+              seats: sum(
+                  planned.map(([division, count]) => count * sizes[division]),
+              ),
+          };
+}
+
+/** Vorschlag einer Regel; eine Regel auf ein archiviertes Schulhaus schlägt nichts vor (Auflage 710). */
+const suggestion = (
+    rules: Rules,
+    houses: RuleHouse[],
+    school: string,
+): string | null =>
+    houses.find((h) => h.id === rules[school] && !h.archived)?.id ?? null;
+
+/**
+ * Prognose aus den Regeln auf dem Bildschirm (#709): eingeteilte Kinder nach ihrer Einteilung, übrige nach der Regel.
+ * Archivierte Schulhäuser erscheinen nur, solange noch Kinder eingeteilt sind.
+ */
+export function forecast(
+    schools: RuleSchool[],
+    withoutSchool: SchoolCounts,
+    houses: RuleHouse[],
+    rules: Rules,
+    sizes: Record<string, number>,
+): { houses: HouseForecast[]; open: number; flows: Flow[] } {
+    const suggested = new Map(
+        schools.map((s) => [s.id, suggestion(rules, houses, s.id)]),
+    );
+    const rows = houses.map((house): HouseForecast => {
+        const own = schools.filter((s) => suggested.get(s.id) === house.id);
+        const assigned = sum(
+            [...schools, withoutSchool].map((s) => s.assigned[house.id] ?? 0),
+        );
+
+        return {
+            house,
+            schools: own.length,
+            assigned,
+            children: assigned + sum(own.map((s) => s.open)),
+            classes: sum(Object.values(house.classes)),
+            capacity: capacityOf(house.classes, sizes),
+            deviating: sum(
+                own.flatMap((s) =>
+                    Object.entries(s.wishes)
+                        .filter(([wished]) => wished !== house.id)
+                        .map(([, count]) => count),
+                ),
+            ),
+        };
+    });
+    const flows = schools.flatMap((school): Flow[] => {
+        const target = suggested.get(school.id) ?? null;
+
+        return [...houses.map((h) => h.id), null]
+            .map((house) => ({
+                school: school.id,
+                house,
+                children:
+                    (house === null ? 0 : (school.assigned[house] ?? 0)) +
+                    (house === target ? school.open : 0),
+            }))
+            .filter((flow) => flow.children > 0);
+    });
+
+    return {
+        houses: rows.filter((r) => !r.house.archived || r.assigned > 0),
+        open:
+            withoutSchool.open +
+            sum(
+                schools
+                    .filter((s) => suggested.get(s.id) === null)
+                    .map((s) => s.open),
+            ),
+        flows,
+    };
+}
+
+/**
+ * Regeln der letzten Einschulung für Primarschulhäuser ohne Regel (#709). Nichts wird überschrieben; archivierte
+ * Schulhäuser und neue Primarschulhäuser werden genannt statt übernommen.
+ */
+export function takeOver(
+    previous: Rules,
+    schools: RuleSchool[],
+    houses: RuleHouse[],
+    rules: Rules,
+): { taken: Rules; archived: string[]; unknown: string[] } {
+    const taken: Rules = {};
+    const archived: string[] = [];
+    const unknown: string[] = [];
+    for (const school of schools) {
+        if ((rules[school.id] ?? '') !== '') {
+            continue;
+        }
+        const house = houses.find((h) => h.id === previous[school.id]);
+        if (!house) {
+            unknown.push(school.name);
+        } else if (house.archived) {
+            archived.push(school.name);
+        } else {
+            taken[school.id] = house.id;
+        }
+    }
+
+    return { taken, archived, unknown };
+}

@@ -798,6 +798,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 // Schulleitung je Schulhaus (#221) und Regel Primarschulhaus → Sek-Schulhaus (#223)
                 Route::put('/sek-schulhaeuser/{house}/schulleitung', [SecondarySchoolController::class, 'heads'])->whereUuid('house')->name('sek-klassen.houses.heads');
                 Route::put('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'update'])->whereUuid('round')->name('schulhaus-regeln.update');
+                Route::put('/einschulungen/{round}/klassengroessen', [SecondaryHouseRuleController::class, 'classSizes'])->whereUuid('round')->name('schulhaus-regeln.class_sizes');
+                Route::put('/sek-schulhaeuser/{house}/farbe', [SecondaryHouseRuleController::class, 'color'])->whereUuid('house')->name('schulhaus-regeln.color');
                 Route::post('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'storeClass'])->whereUuid('round')->name('sek-klassen.store');
                 Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->name('sek-klassen.copy');
                 Route::put('/sek-klassen/{class}', [SecondarySchoolController::class, 'updateClass'])->whereUuid('class')->name('sek-klassen.update');

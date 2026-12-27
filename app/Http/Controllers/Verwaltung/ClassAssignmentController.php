@@ -62,8 +62,8 @@ class ClassAssignmentController extends Controller
             }
         }
 
-        // Vorschlag aus der Regel Primarschulhaus → Sek-Schulhaus (#223): nur für Kinder ohne Einteilung, nie gespeichert
-        $rules = SecondaryHouseRules::activeMap($round);
+        // Vorschlag aus der Schulhausregel bzw. der einzige Standort (#223, #709): nur für Kinder ohne Einteilung, nie gespeichert
+        $suggest = SecondaryHouseRules::suggester($round);
 
         $rows = [];
         foreach ($students as $student) {
@@ -86,7 +86,7 @@ class ClassAssignmentController extends Controller
                 'house_id' => $assignment?->secondary_school_house_id,
                 'class_id' => $assignment?->secondary_class_id,
                 'suggested_house_id' => $assignment === null && $placement !== null
-                    ? ($rules[(string) $student->transitionClass?->sending_school_id] ?? null) : null,
+                    ? $suggest($student->transitionClass?->sending_school_id) : null,
                 'lock_version' => $assignment?->lock_version,
                 // Abteilung geändert seit Einteilung (K2.9)
                 'division_changed' => $assignment !== null && $assignment->division_at_assignment !== null

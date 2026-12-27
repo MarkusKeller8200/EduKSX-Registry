@@ -217,7 +217,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     'schulhaus-regeln': [
         {
             path: `${ROUND}/schulhaus-regeln`,
-            label: 'Regel Schulhäuser',
+            label: 'Schulhausregeln',
             reach: 'menu',
         },
     ],

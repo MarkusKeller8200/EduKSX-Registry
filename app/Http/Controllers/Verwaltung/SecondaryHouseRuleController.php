@@ -6,22 +6,37 @@ use App\Http\Controllers\Controller;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SendingSchool;
 use App\Models\TransitionRound;
+use App\Support\Organization;
+use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
+use App\Transition\RoundLock;
+use App\Transition\SchoolModel;
+use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Regel «Primarschulhaus → Sek-Schulhaus» je Einschulung (#223, Kontrollpunkt 1.5): Seite unter Klasseneinteilung,
- * gleiche Rechte wie die Einteilung (class_assignments.write und placement_decisions.read_sensitive, Route). Keine
- * Personendaten: nur Schulhäuser.
+ * Schulhausregeln je Einschulung (#223, Kontrollpunkt 1.5, mit Prognose, Kapazität und Farben #709), gleiche Rechte wie die
+ * Einteilung (class_assignments.write und placement_decisions.read_sensitive, Route). Von den Kindern nur Anzahlen je
+ * Primarschulhaus, keine Namen.
  */
 class SecondaryHouseRuleController extends Controller
 {
+    /** Höchste geplante Klassengrösse; fängt Tippfehler ab, keine rechtliche Vorgabe */
+    private const MAX_CLASS_SIZE = 40;
+
     public function index(TransitionRound $round): Response
     {
         $rules = SecondaryHouseRules::map($round);
+        $forecast = HouseForecast::bySchool($round);
+        $classes = HouseForecast::classes($round);
+        $previous = SecondaryHouseRules::previousRound($round);
+        $none = ['open' => 0, 'assigned' => [], 'wishes' => []];
 
         return Inertia::render('verwaltung/runden/schulhaus-regeln', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
@@ -30,13 +45,71 @@ class SecondaryHouseRuleController extends Controller
                 'name' => $school->name,
                 'municipality' => $school->municipality->name,
                 'house_id' => $rules[$school->id] ?? null,
+                ...self::counts($forecast[$school->id] ?? $none),
             ])->values()->all(),
+            // Kinder ohne Primarklasse: ohne Regel, nur in der Prognose
+            'without_school' => self::counts($forecast[HouseForecast::NO_SCHOOL] ?? $none),
             'houses' => SecondarySchoolHouse::query()->ordered()->get()->map(fn (SecondarySchoolHouse $house): array => [
                 'id' => $house->id,
                 'name' => $house->name,
                 'archived' => $house->archived_at !== null,
+                'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
+                'lock_version' => $house->lock_version,
+                'classes' => (object) ($classes[$house->id] ?? []),
             ])->values()->all(),
+            'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+            'class_sizes' => (object) ($round->planned_class_sizes ?? []),
+            'previous' => $previous === null ? null : ['name' => $previous->name, 'rules' => (object) SecondaryHouseRules::map($previous)],
         ]);
+    }
+
+    /**
+     * Leere Listen als Objekt, damit die Seite immer eine Zuordnung Schulhaus → Anzahl erhält.
+     *
+     * @param  array{open: int, assigned: array<string, int>, wishes: array<string, int>}  $counts
+     * @return array{open: int, assigned: object, wishes: object}
+     */
+    private static function counts(array $counts): array
+    {
+        return ['open' => $counts['open'], 'assigned' => (object) $counts['assigned'], 'wishes' => (object) $counts['wishes']];
+    }
+
+    /** Geplante Klassengrösse je Abteilung (#709); leere Felder entfernen die Angabe. */
+    public function classSizes(Request $request, TransitionRound $round): RedirectResponse
+    {
+        RoundLock::assertWritable($round, 'sizes');
+        $keys = [...SchoolModel::fromRound($round)->divisionValues(), HouseForecast::MIXED];
+        $data = $request->validate([
+            'sizes' => ['present', 'array:'.implode(',', $keys)],
+            'sizes.*' => ['nullable', 'integer', 'between:1,'.self::MAX_CLASS_SIZE],
+        ], ['sizes.*' => 'Bitte eine ganze Zahl von 1 bis '.self::MAX_CLASS_SIZE.' eingeben oder das Feld leer lassen.']);
+        $sizes = [];
+        foreach ($keys as $key) {
+            if (isset($data['sizes'][$key])) {
+                $sizes[$key] = (int) $data['sizes'][$key];
+            }
+        }
+        $round->forceFill(['planned_class_sizes' => $sizes === [] ? null : $sizes])->save();
+
+        return back()->with('status', 'Klassengrössen gespeichert.');
+    }
+
+    /** Farbe eines Schulhauses (#709); gilt für alle Einschulungen. */
+    public function color(Request $request, SecondarySchoolHouse $house): RedirectResponse
+    {
+        $data = $request->validate([
+            'color' => ['required', Rule::in(SecondarySchoolHouse::COLORS)],
+            'lock_version' => ['required', 'integer', 'min:0'],
+        ]);
+        try {
+            $house->assertLockVersion($data['lock_version']);
+            $house->forceFill(['color' => $data['color']])->save();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => SecondarySchoolController::STALE]);
+        }
+        SecurityLog::record('class_assignment.house_updated', Organization::id(), ['house_id' => $house->id]);
+
+        return back()->with('status', 'Farbe gespeichert.');
     }
 
     public function update(Request $request, TransitionRound $round, SecondaryHouseRules $service): RedirectResponse

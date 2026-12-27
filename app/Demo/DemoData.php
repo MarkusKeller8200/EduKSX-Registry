@@ -6,6 +6,7 @@ use App\Models\ConversationAppointment;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkPlan;
 use App\Models\SendingMunicipality;
@@ -149,6 +150,7 @@ final class DemoData
 
         $schools = $this->municipalities();
         $houses = $this->secondaryHouses($round);
+        $this->houseRules($round, $schools);
 
         // Kinder auf die Klassen verteilen (gleichmässig, Rest auf die ersten Klassen)
         $count = count(self::CLASSES);
@@ -226,6 +228,24 @@ final class DemoData
         }
 
         return $classes;
+    }
+
+    /**
+     * Schulhausregeln und Klassengrössen (#709): ein Primarschulhaus bleibt ohne Regel.
+     *
+     * @param  array<string, list<SendingSchool>>  $schools
+     */
+    private function houseRules(TransitionRound $round, array $schools): void
+    {
+        $houses = SecondarySchoolHouse::query()->ordered()->pluck('id')->all();
+        foreach (array_slice(array_merge(...array_values($schools)), 0, -1) as $index => $school) {
+            (new SecondaryHouseRule)->forceFill([
+                'transition_round_id' => $round->id,
+                'sending_school_id' => $school->id,
+                'secondary_school_house_id' => $houses[$index % count($houses)],
+            ])->save();
+        }
+        $round->forceFill(['planned_class_sizes' => ['A' => 22, 'B' => 18, 'C' => 14]])->save();
     }
 
     /** @param array<string, SecondaryClass> $secondary */

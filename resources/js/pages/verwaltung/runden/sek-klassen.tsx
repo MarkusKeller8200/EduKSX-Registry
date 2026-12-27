@@ -21,6 +21,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder } from '@/lib/kinder';
 import { SaveButton } from '@/components/save-button';
@@ -418,7 +419,7 @@ export default function SecondaryClasses({
                     panel={false}
                     title={
                         <span>
-                            {house.name}{' '}
+                            <HouseLabel name={house.name} />{' '}
                             {house.archived ? (
                                 <Badge variant="outline">archiviert</Badge>
                             ) : null}

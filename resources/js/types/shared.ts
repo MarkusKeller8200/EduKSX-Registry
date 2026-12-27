@@ -1,3 +1,4 @@
+import type { HouseColor } from '@/lib/house-colors';
 import type { AppFooterProps } from '@eduksx/ui';
 
 /** Gemeinsame Angaben aller Seiten (App\Http\Middleware\HandleInertiaRequests). */
@@ -36,6 +37,13 @@ export type SharedProps = {
     } | null;
     /** Ruhende Bereiche (#344, App\Support\Features): Stand der Schalter, nur angemeldet */
     features?: Record<string, boolean> | null;
+    /** Schulhäuser der Sek mit Farbe (#709): nur mit dem Recht der Verwaltung Sek, sonst fehlt die Angabe */
+    secondaryHouses?: {
+        id: string;
+        name: string;
+        color: HouseColor;
+        active: boolean;
+    }[];
     /** Klassenlehrperson nach dem Code (#673): eigener Name und eigenes Schulhaus für die Seitenleiste */
     teacher?: { name: string; school: string } | null;
     /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */

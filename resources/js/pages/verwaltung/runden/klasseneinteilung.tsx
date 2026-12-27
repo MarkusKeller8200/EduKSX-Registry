@@ -19,9 +19,11 @@ import {
 } from '@eduksx/ui';
 import { useMemo, useRef, useState } from 'react';
 import { PageBand, TablePanel } from '@/components/page-layout';
+import { HouseDot, HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
+import type { SharedProps } from '@/types/shared';
 
 /**
  * Zuteilungswunsch als Hinweis (#204, ohne Automatik): Art, Auswahl (Schulhaus, Kind, Lehrperson) und Ergebnis;
@@ -251,6 +253,14 @@ export default function ClassAssignment({
     const shown = students.filter((s) => matches(s, filters));
     const houseName = (id: string) =>
         houses.find((h) => h.id === id)?.name ?? '';
+    const { secondaryHouses } = usePage<SharedProps>().props;
+    /** Farbe zum gewählten Ziel «h:Schulhaus» bzw. «c:Klasse» (#709) */
+    const houseColor = (target: string) => {
+        const [kind, id] = target.split(':');
+        const house = kind === 'c' ? classHouse[id] : id;
+
+        return secondaryHouses?.find((h) => h.id === house)?.color;
+    };
     // Vorschläge der angezeigten Kinder je Sek-Schulhaus (#223)
     const suggestions = Object.entries(
         shown.reduce<Record<string, string[]>>((acc, s) => {
@@ -647,7 +657,7 @@ export default function ClassAssignment({
                     className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
                 >
                     <h2 id="vorschlaege-heading" className="font-semibold">
-                        Vorschläge aus der Regel Primarschulhaus → Sek-Schulhaus
+                        Vorgeschlagenes Sek-Schulhaus
                     </h2>
                     <p className="text-sm text-muted-foreground">
                         Nur ein Vorschlag: «Auswählen» markiert die Kinder und
@@ -660,7 +670,10 @@ export default function ClassAssignment({
                                 key={houseId}
                                 className="flex flex-wrap items-center gap-3"
                             >
-                                <span>{`${houseName(houseId)}: ${kinder(ids.length)}`}</span>
+                                <span>
+                                    <HouseLabel name={houseName(houseId)} />
+                                    {`: ${kinder(ids.length)}`}
+                                </span>
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -798,6 +811,9 @@ export default function ClassAssignment({
                                         ) : null}
                                         <TableCell>
                                             <div className="flex items-center gap-2">
+                                                <HouseDot
+                                                    color={houseColor(target)}
+                                                />
                                                 <NativeSelect
                                                     className="min-w-64"
                                                     id={selectId(s.id)}
@@ -859,7 +875,14 @@ export default function ClassAssignment({
                                             {s.suggested_house_id &&
                                             current === '' ? (
                                                 <span className="flex flex-wrap items-center gap-2">
-                                                    {`Vorschlag: ${houseName(s.suggested_house_id)}`}
+                                                    <span>
+                                                        Vorschlag:{' '}
+                                                        <HouseLabel
+                                                            name={houseName(
+                                                                s.suggested_house_id,
+                                                            )}
+                                                        />
+                                                    </span>
                                                     {target === '' ? (
                                                         <Button
                                                             variant="ghost"

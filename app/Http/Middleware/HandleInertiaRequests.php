@@ -13,6 +13,7 @@ use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Models\AccessLink;
 use App\Models\TransitionClass;
+use App\Models\SecondarySchoolHouse;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\AppVersion;
@@ -87,6 +88,10 @@ class HandleInertiaRequests extends Middleware
             // Anzahl offener Rückmeldungen der Eltern im Menü (#658): nur mit dem Recht der Seite, sonst fehlt die Angabe
             ...($user instanceof User && ParentAccessService::enabled() && AccountRights::has($user, 'parent_reports.write')
                 ? ['navCounts' => fn (): array => ['elternmeldungen' => self::openParentReports($request)]] : []),
+            // Schulhäuser der Sek mit Farbe (#709): Farbe in allen Ansichten der Verwaltung, Menüpunkt «Schulhausregeln» ab zwei
+            // aktiven. Keine Personendaten, nur mit dem Recht der Verwaltung Sek
+            ...($user instanceof User && AccountRights::has($user, 'transition_rounds.read')
+                ? ['secondaryHouses' => fn (): array => self::secondaryHouses()] : []),
             // Ruhende Bereiche und Optionen (#344, #347): Stand der Schalter für Menü und Schaltflächen. Nur angemeldet
             // und unter `/uebertritt` (Zugang der Klassenlehrperson samt Anmeldeseite); im Elternzugang fehlt die Angabe
             // ganz. Keine Personendaten.
@@ -251,5 +256,16 @@ class HandleInertiaRequests extends Middleware
             'transition' => is_string($request->session()->get(TestMode::SESSION_TRANSITION)),
             'demo' => DemoMode::enabled(),
         ];
+    }
+
+    /** @return list<array{id: string, name: string, color: string, active: bool}> */
+    private static function secondaryHouses(): array
+    {
+        return array_values(SecondarySchoolHouse::query()->ordered()->get()->map(fn (SecondarySchoolHouse $house): array => [
+            'id' => $house->id,
+            'name' => $house->name,
+            'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
+            'active' => $house->archived_at === null,
+        ])->all());
     }
 }

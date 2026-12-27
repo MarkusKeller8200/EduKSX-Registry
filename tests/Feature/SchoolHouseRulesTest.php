@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\PlacementWish;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
 use App\Models\SendingSchool;
+use App\Models\TransitionRound;
+use App\Transition\ExitOutcome;
 use App\Transition\RoundStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -103,5 +106,115 @@ final class SchoolHouseRulesTest extends TestCase
         $this->houseB->forceFill(['archived_at' => now()])->save();
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students', fn ($rows): bool => collect($rows)->keyBy('id')[$this->kids['Ben']->id]['suggested_house_id'] === null));
+    }
+
+    public function test_prognose_zaehlt_ohne_namen(): void
+    {
+        $school = $this->primaryClass->sending_school_id;
+        $anna = $this->kids['Anna'];
+        $this->signIn('admin');
+        $this->post($this->assignmentUrl(), ['versions' => [$anna->id => null], 'house_id' => $this->houseA->id, 'class_id' => null])->assertSessionHasNoErrors();
+        // nicht eintretend und Eintritt an eine andere Schule zählen nicht
+        $this->kids['Ben']->forceFill(['not_entering_at' => now(), 'not_entering_reason' => 'moved'])->save();
+        $this->kids['Cleo']->forceFill(['exit_outcome' => ExitOutcome::leavingValues()[0]])->save();
+        // Wunsch nur offen und nur ohne Einteilung; doppelt erfasst zählt einmal
+        foreach ([['Dario', 'open'], ['Dario', 'open'], ['Elin', 'considered'], ['Anna', 'open']] as [$name, $outcome]) {
+            PlacementWish::factory()->create(['transition_student_id' => $this->kids[$name]->id, 'content' => null])
+                ->forceFill(['secondary_school_house_id' => $this->houseA->id, 'outcome' => $outcome])->save();
+        }
+
+        $response = $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('schools.0.id', $school)
+            // Dario, Elin, Fynn und Ole (ohne massgebende Zuteilung)
+            ->where('schools.0.open', 4)
+            ->where('schools.0.assigned', [$this->houseA->id => 1])
+            ->where('schools.0.wishes', [$this->houseA->id => 1])
+            ->where('without_school.open', 0)
+            ->where('houses.0.classes', ['A' => 1, 'mixed' => 1])
+            ->where('houses.1.classes', ['mixed' => 1]));
+        foreach (['Erfundenkind', 'Offenzuteilung', 'Dario', $anna->id] as $personal) {
+            $response->assertDontSee($personal);
+        }
+    }
+
+    public function test_einziger_standort_wird_immer_vorgeschlagen(): void
+    {
+        $this->houseB->forceFill(['archived_at' => now()])->save();
+        $this->signIn('admin');
+        $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students', fn ($rows): bool => collect($rows)->every(fn (array $row): bool => $row['suggested_house_id'] === $this->houseA->id)));
+        $this->assertSame(0, SecondaryClassAssignment::query()->count());
+    }
+
+    public function test_regel_aendern_ueberschreibt_keine_einteilung(): void
+    {
+        $anna = $this->kids['Anna'];
+        $this->signIn('admin');
+        $this->post($this->assignmentUrl(), ['versions' => [$anna->id => null], 'house_id' => $this->houseA->id, 'class_id' => $this->class1a->id])->assertSessionHasNoErrors();
+        $this->put($this->url(), ['rules' => [$this->primaryClass->sending_school_id => $this->houseB->id]])->assertSessionHasNoErrors();
+        $assignment = SecondaryClassAssignment::query()->sole();
+        $this->assertSame([$this->houseA->id, $this->class1a->id], [$assignment->secondary_school_house_id, $assignment->secondary_class_id]);
+    }
+
+    public function test_regeln_der_letzten_einschulung_nur_als_angebot(): void
+    {
+        $school = $this->primaryClass->sending_school_id;
+        $this->signIn('admin');
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('previous', null));
+        $previous = TransitionRound::factory()->create(['school_year_start' => 2026, 'name' => 'Einschulung 2026/27']);
+        (new SecondaryHouseRule)->forceFill(['transition_round_id' => $previous->id, 'sending_school_id' => $school, 'secondary_school_house_id' => $this->houseB->id])->save();
+        // spätere Einschulung zählt nicht als frühere
+        $later = TransitionRound::factory()->create(['school_year_start' => 2028]);
+        (new SecondaryHouseRule)->forceFill(['transition_round_id' => $later->id, 'sending_school_id' => $school, 'secondary_school_house_id' => $this->houseA->id])->save();
+
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('previous.name', 'Einschulung 2026/27')
+            ->where('previous.rules', [$school => $this->houseB->id])
+            ->where('schools.0.house_id', null));
+        $this->assertSame(0, SecondaryHouseRule::query()->where('transition_round_id', $this->round->id)->count());
+    }
+
+    public function test_klassengroessen(): void
+    {
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/klassengroessen';
+        $this->signIn('secretariat');
+        $this->put($url, ['sizes' => ['A' => 20]])->assertForbidden();
+
+        $this->signIn('school_head');
+        $this->put($url, ['sizes' => ['A' => 20, 'B' => null, 'mixed' => 18]])->assertSessionHasNoErrors();
+        $this->assertEquals(['A' => 20, 'mixed' => 18], $this->round->fresh()?->planned_class_sizes);
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('class_sizes.A', 20)->where('class_sizes.mixed', 18));
+        foreach ([0, 41, 'viele'] as $wrong) {
+            $this->put($url, ['sizes' => ['A' => $wrong]])->assertSessionHasErrors('sizes.A');
+        }
+        $this->put($url, ['sizes' => ['X' => 20]])->assertSessionHasErrors('sizes');
+        $this->put($url, ['sizes' => []])->assertSessionHasNoErrors();
+        $this->assertNull($this->round->fresh()?->planned_class_sizes);
+
+        $this->round->forceFill(['status' => RoundStatus::Closed])->save();
+        $this->put($url, ['sizes' => ['A' => 20]])->assertSessionHasErrors('sizes');
+    }
+
+    public function test_farbe_je_schulhaus(): void
+    {
+        // neue Schulhäuser erhalten der Reihe nach verschiedene Farben
+        $this->assertSame(['teal', 'violet'], [$this->houseA->fresh()?->color, $this->houseB->fresh()?->color]);
+        $url = '/verwaltung/sek-schulhaeuser/'.$this->houseA->id.'/farbe';
+        $version = (int) $this->houseA->fresh()?->lock_version;
+        $this->signIn('secretariat');
+        $this->put($url, ['color' => 'blue', 'lock_version' => $version])->assertForbidden();
+
+        $this->signIn('school_head');
+        $this->put($url, ['color' => 'pink', 'lock_version' => $version])->assertSessionHasErrors('color');
+        $this->put($url, ['color' => 'blue', 'lock_version' => $version])->assertSessionHasNoErrors();
+        $this->put($url, ['color' => 'rose', 'lock_version' => $version])->assertSessionHasErrors('lock_version');
+        $this->assertSame('blue', $this->houseA->fresh()?->color);
+        // Farbe und Stand «aktiv» stehen allen Seiten der Verwaltung zur Verfügung (Menüpunkt ab zwei aktiven)
+        $this->houseB->forceFill(['archived_at' => now()])->save();
+        $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('secondaryHouses', [
+                ['id' => $this->houseA->id, 'name' => 'Schulhaus Ahorn', 'color' => 'blue', 'active' => true],
+                ['id' => $this->houseB->id, 'name' => 'Schulhaus Birke', 'color' => 'violet', 'active' => false],
+            ]));
     }
 }

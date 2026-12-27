@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $name_key normalisierter Name (App\Transition\NameKey), eindeutig je Organisation
  * @property int $sort_order
+ * @property string|null $color Schlüssel aus COLORS (#709), ohne Angabe die erste Farbe
  * @property Carbon|null $archived_at
  * @property string|null $platform_id
  * @property int $lock_version
@@ -36,6 +37,9 @@ class SecondarySchoolHouse extends Model
 
     public const MAX_NAME = 120;
 
+    /** Farben der Schulhäuser (#709); Bezeichnung und Tokens in resources/js/lib/house-colors.ts */
+    public const COLORS = ['teal', 'violet', 'amber', 'blue', 'rose'];
+
     /** @var list<string> */
     protected $fillable = ['name', 'sort_order'];
 
@@ -44,10 +48,23 @@ class SecondarySchoolHouse extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (SecondarySchoolHouse $house): void {
+            $house->color ??= self::nextColor();
+        });
         static::saving(function (SecondarySchoolHouse $house): void {
             $house->name = trim($house->name);
             $house->name_key = mb_substr(NameKey::normalize($house->name), 0, self::MAX_NAME);
         });
+    }
+
+    /** Am wenigsten verwendete Farbe; bei Gleichstand die erste der Auswahl. */
+    private static function nextColor(): string
+    {
+        $used = array_count_values(array_filter(self::query()->pluck('color')->all(), 'is_string'));
+        $colors = self::COLORS;
+        usort($colors, fn (string $a, string $b): int => ($used[$a] ?? 0) <=> ($used[$b] ?? 0));
+
+        return $colors[0];
     }
 
     /** @return array<string, string> */

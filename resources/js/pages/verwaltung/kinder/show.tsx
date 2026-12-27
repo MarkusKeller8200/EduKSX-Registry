@@ -23,6 +23,7 @@ import {
     SigneeList,
 } from '@/components/signature-status';
 import { PageBand, PageSection } from '@/components/page-layout';
+import { HouseLabel } from '@/components/house-label';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -1095,9 +1096,18 @@ export default function AdminStudentShow(props: Props) {
                     columns={1}
                 >
                     <p>
-                        {props.class_assignment.house
-                            ? `${props.class_assignment.house}, ${props.class_assignment.class ? `Klasse ${props.class_assignment.class}` : 'Klasse noch offen'}`
-                            : 'Noch nicht eingeteilt.'}
+                        {props.class_assignment.house ? (
+                            <>
+                                <HouseLabel
+                                    name={props.class_assignment.house}
+                                />
+                                {props.class_assignment.class
+                                    ? `, Klasse ${props.class_assignment.class}`
+                                    : ', Klasse noch offen'}
+                            </>
+                        ) : (
+                            'Noch nicht eingeteilt.'
+                        )}
                     </p>
                     {props.class_assignment.division_changed ? (
                         <Alert variant="warning">

@@ -9,7 +9,9 @@ use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Support\Organization;
 use App\Transition\RoundLock;
+use Closure;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +48,35 @@ final class SecondaryHouseRules
         $active = SecondarySchoolHouse::query()->active()->pluck('id')->flip();
 
         return array_filter(self::map($round), fn (string $house): bool => $active->has($house));
+    }
+
+    /**
+     * Vorgeschlagenes Sek-Schulhaus je Primarschulhaus (#709): Mit nur einem aktiven Schulhaus immer dieses, auch ohne
+     * Regel und ohne Primarklasse; sonst nach der Regel. Nur Vorschlag, nie gespeichert (Auflage 709).
+     *
+     * @return Closure(string|null): (string|null)
+     */
+    public static function suggester(TransitionRound $round): Closure
+    {
+        $active = SecondarySchoolHouse::query()->active()->limit(2)->pluck('id');
+        if ($active->count() === 1) {
+            $only = (string) $active->first();
+
+            return fn (?string $school): string => $only;
+        }
+        $rules = self::activeMap($round);
+
+        return fn (?string $school): ?string => $school === null ? null : ($rules[$school] ?? null);
+    }
+
+    /** Letzte andere Einschulung mit Regeln (früheres Schuljahr bzw. früher angelegt), zum Übernehmen (#709). */
+    public static function previousRound(TransitionRound $round): ?TransitionRound
+    {
+        return TransitionRound::query()->whereKeyNot($round->id)
+            ->whereIn('id', SecondaryHouseRule::query()->select('transition_round_id'))
+            ->where(fn (Builder $q) => $q->where('school_year_start', '<', $round->school_year_start)
+                ->orWhere(fn (Builder $q) => $q->where('school_year_start', $round->school_year_start)->where('created_at', '<', $round->created_at)))
+            ->orderByDesc('school_year_start')->orderByDesc('created_at')->first();
     }
 
     /**

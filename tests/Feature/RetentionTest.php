@@ -553,6 +553,22 @@ final class RetentionTest extends TestCase
         $this->assertSame(1, $this->event('round_work')['deleted']);
     }
 
+    /** Auflage 1900: ein Formular, das nur noch den Anlass der erneuten Prüfung trägt, wird auch bereinigt. */
+    public function test_anlass_der_erneuten_pruefung_wird_mit_den_arbeitsstaenden_geloescht(): void
+    {
+        $form = TransitionForm::factory()->create(['transition_student_id' => $this->kid()->id]);
+        $form->forceFill(['reviewed_at' => null, 'review_cause' => 'change'])->save();
+
+        $this->at('2027-08-30 23:59:59');
+        $this->run_();
+        $this->assertNotNull($form->refresh()->review_cause);
+
+        $this->at('2027-08-31 00:00:00');
+        $this->run_();
+        $this->assertNull(TransitionForm::query()->withoutGlobalScopes()->find($form->id)?->review_cause);
+        $this->assertSame(1, $this->event('round_work')['deleted']);
+    }
+
     public function test_mandanten_getrennt_und_soft_geloeschte_einschulung_erfasst(): void
     {
         $foreign = Organization::run(self::OTHER_ORGANIZATION, function (): TransitionStudent {

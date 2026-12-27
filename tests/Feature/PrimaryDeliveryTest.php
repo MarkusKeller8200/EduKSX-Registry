@@ -8,11 +8,13 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
+use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Transition\Bista;
+use App\Transition\Form\ReviewState;
 use App\Transition\Import\ImportFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -194,6 +196,15 @@ final class PrimaryDeliveryTest extends TestCase
             'social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber(), 'isr' => 'no',
         ])->assertSessionHasNoErrors();
         $this->assertSame(0, $student->refresh()->bista_missing_mask);
+
+        // geprüftes Formular (#691, Auflage 1905): AHV-Nummer steht nicht darauf, die Erstsprache schon
+        $form = TransitionForm::factory()->create(['transition_student_id' => $student->id]);
+        $form->forceFill(['submitted_at' => now(), 'reviewed_at' => now()])->save();
+        $student->forceFill(['social_security_number' => null, 'first_language_code' => null])->save();
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber()])->assertSessionHasNoErrors();
+        $this->assertSame(ReviewState::Reviewed, ReviewState::of($form->refresh()));
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['first_language_code' => 'Deutsch'])->assertSessionHasNoErrors();
+        $this->assertSame(ReviewState::Changed, ReviewState::of($form->refresh()));
 
         // nichts mehr offen
         $this->put($this->url('/kinder/'.$student->id.'/bista'), ['gender' => 'female'])->assertSessionHasErrors('bista');

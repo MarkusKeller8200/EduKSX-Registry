@@ -30,7 +30,7 @@ import { usePageTitle } from '@/hooks/use-page-title';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { stageLabel } from '@/lib/app-stage';
 import { FOCUS_RING } from '@/lib/focus';
-import { matchNav } from '@/lib/registry-nav';
+import { matchNav, navPath } from '@/lib/registry-nav';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -74,7 +74,7 @@ export default function SidebarShell({
     const [view, setView] = useViewWidth();
     const [align] = useViewAlign();
     const path = page.url.split('?')[0];
-    const match = matchNav(groups, path);
+    const match = matchNav(groups, navPath(page.url));
     const searchPages = useMemo(
         () => [
             ...pagesFromNav(groups),

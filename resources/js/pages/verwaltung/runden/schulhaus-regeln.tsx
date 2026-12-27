@@ -491,7 +491,7 @@ export default function SchoolHouseRules({
                                                         <span className="block text-sm font-normal text-muted-foreground md:hidden">
                                                             {s.municipality}
                                                         </span>
-                                                        <span className="mt-2 block font-normal md:hidden">
+                                                        <span className="mt-2 mb-3 block font-normal md:hidden">
                                                             {picker(s)}
                                                         </span>
                                                     </span>

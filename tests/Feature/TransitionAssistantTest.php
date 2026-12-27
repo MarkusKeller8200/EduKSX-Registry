@@ -20,6 +20,8 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\Access\InvitationService;
 use App\Transition\Form\FormReopener;
+use App\Transition\Form\FormReviewService;
+use App\Transition\Form\ReviewCause;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
 use App\Transition\ReopenReason;
@@ -579,16 +581,22 @@ final class TransitionAssistantTest extends TestCase
 
     // ── #113 Prüfstand ──────────────────────────────────────────────────────────────────────────────────────────
 
+    /** Stand, wie ihn die Seite des Kindes mitschickt (Auflage 1904) */
+    private function version(TransitionStudent $student): string
+    {
+        return FormReviewService::version(TransitionStudent::query()->with('form')->findOrFail($student->id));
+    }
+
     public function test_nur_abgeschlossene_formulare_lassen_sich_pruefen(): void
     {
         $this->signIn('editor');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasErrors('review');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($this->student)])->assertSessionHasErrors('review');
 
         $this->submitted($this->student);
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/runden/pruefstand')
                 ->has('students', 1)->where('students.0.state', 'unreviewed')->where('students.0.family_name', 'Bärtschi'));
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'reviewed'));
         $this->assertTrue(DB::table('security_events')->where('action', 'form.reviewed')->exists());
@@ -606,20 +614,37 @@ final class TransitionAssistantTest extends TestCase
         $this->submitted($this->student);
         $this->signIn('reader');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertForbidden();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($this->student)])->assertForbidden();
     }
 
     public function test_erneutes_abschliessen_macht_die_pruefung_ungueltig(): void
     {
         $this->submitted($this->student);
         $this->signIn('editor');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasNoErrors();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
         $this->travel(2)->minutes();
         TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->forceFill(['submitted_at' => now()])->save();
 
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'unreviewed'));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'answered'));
+    }
+
+    /** Auflage 1902: Der Anlass der erneuten Prüfung bleibt in der Schulverwaltung Sek. */
+    public function test_klassenlehrperson_sieht_den_anlass_nicht(): void
+    {
+        $this->submitted($this->student);
+        $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
+        $this->signInTeacher();
+        foreach (ReviewCause::cases() as $cause) {
+            $form->refresh()->forceFill(['review_cause' => $cause])->save();
+            foreach (['/uebertritt/uebersicht', '/uebertritt/unterschriften', '/uebertritt/kinder/'.$this->student->id] as $url) {
+                $content = (string) $this->get($url)->assertOk()->getContent();
+                foreach (['review_cause', 'Antwort erhalten', 'Erneut prüfen', 'Nachträgliche Änderung', '&quot;answered&quot;', '&quot;changed&quot;'] as $value) {
+                    $this->assertStringNotContainsString($value, $content, $url.' '.$value);
+                }
+            }
+        }
     }
 
     /** Wiederöffnen leert die Prüfung in derselben Transaktion; erneuter Abschluss in derselben Sekunde ist ungeprüft. */
@@ -627,7 +652,7 @@ final class TransitionAssistantTest extends TestCase
     {
         $this->submitted($this->student);
         $this->signIn('admin');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
         $this->freezeSecond(function (): void {
             $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertSessionHasNoErrors();
             $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
@@ -635,7 +660,7 @@ final class TransitionAssistantTest extends TestCase
             $this->assertNull($form->reviewed_by_id);
             $form->forceFill(['submitted_at' => now()])->save();
             $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
-                ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'unreviewed')->where('review.reviewed_at', null));
+                ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'changed')->where('review.reviewed_at', null));
         });
     }
 
@@ -655,9 +680,9 @@ final class TransitionAssistantTest extends TestCase
     {
         $this->submitted($this->student);
         $this->signIn('editor');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query'])->assertSessionHasErrors('reason');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'Freitext statt Grund'])->assertSessionHasErrors('reason');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'version' => $this->version($this->student)])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'Freitext statt Grund', 'version' => $this->version($this->student)])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
 
         $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
         $this->assertNull($form->submitted_at);
@@ -702,10 +727,10 @@ final class TransitionAssistantTest extends TestCase
 
         // Stufe 3: ohne read_sensitive neutrale Meldung ohne Schulpflege (Auflage 241)
         $this->signIn('editor');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'other'])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'other', 'version' => $this->version($this->student)])
             ->assertSessionHasErrors(['reason' => FormReopener::BOARD_NEUTRAL]);
         $this->signIn('admin');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'other'])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'other', 'version' => $this->version($this->student)])
             ->assertSessionHasErrors(['reason' => TransitionFormService::REOPEN_BOARD]);
         $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('submitted_at'));
 
@@ -713,14 +738,14 @@ final class TransitionAssistantTest extends TestCase
         $other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
         $this->submitted($other);
         $other->forceFill(['not_entering_at' => now()])->save();
-        $this->post('/verwaltung/kinder/'.$other->id.'/pruefung', ['result' => 'query', 'reason' => 'other'])->assertSessionHasErrors('reason');
-        $this->post('/verwaltung/kinder/'.$other->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasErrors('review');
+        $this->post('/verwaltung/kinder/'.$other->id.'/pruefung', ['result' => 'query', 'reason' => 'other', 'version' => $this->version($other)])->assertSessionHasErrors('reason');
+        $this->post('/verwaltung/kinder/'.$other->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($other)])->assertSessionHasErrors('review');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefstand')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->has('students', 1));
 
         // abgeschlossene Einschulung: nur lesen
         $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed'])->assertSessionHasErrors('review');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'reviewed', 'version' => $this->version($this->student)])->assertSessionHasErrors('review');
     }
 
     // ── Checkliste der Klassenlehrperson (#110, Auflage 248) ────────────────────────────────────────────────────

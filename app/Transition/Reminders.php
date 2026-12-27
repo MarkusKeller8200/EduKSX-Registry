@@ -191,21 +191,22 @@ final class Reminders
             return 0;
         }
         $near = [];
+        $since = null;
         foreach (['preliminary_talk_due_on', 'assessment_due_on'] as $field) {
             $due = $round->{$field};
             $start = $due?->copy()->subDays($round->reminder_days_before)->startOfDay();
             if ($due !== null && ! Deadline::passed($due, $now) && $now->greaterThanOrEqualTo($start)) {
-                $near[$field] = ['due' => $due, 'start' => $start];
+                $near[$field] = $due;
+                $since = $since === null || $start->greaterThan($since) ? $start : $since;
             }
         }
-        if ($near === []) {
+        if ($since === null) {
             return 0;
         }
-        $since = max(array_column($near, 'start'));
         $sent = 0;
         foreach ($this->classes($round) as $class) {
             $lines = [];
-            foreach ($near as $field => ['due' => $due]) {
+            foreach ($near as $field => $due) {
                 $open = $class->students->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && ! self::taskDone($s, $field))->count();
                 if ($open > 0) {
                     $lines[] = '- '.$due->format('d.m.Y').': '.RoundSchedule::FIELDS[$field].' (offen: '.($open === 1 ? '1 Kind' : $open.' Kinder').')';

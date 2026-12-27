@@ -26,6 +26,7 @@ final class ExistingStudentFiller
     public static function fill(ImportRow $row): bool
     {
         $student = TransitionStudent::query()->whereKey($row->existing_student_id)->lockForUpdate()->first();
+        /** @var array<string, string> $v */
         $v = array_filter(array_map(fn (string|int|null $value): string => trim((string) $value), $row->values), fn (string $value): bool => $value !== '');
         // «nicht eintretend»: Angaben wurden gelöscht und kommen mit einer Liste nicht zurück (Auflagen 93, 456)
         if ($student === null || $student->not_entering_at !== null || ! self::same($student, $v)) {

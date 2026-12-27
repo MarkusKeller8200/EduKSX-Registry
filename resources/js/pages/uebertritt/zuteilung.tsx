@@ -20,6 +20,7 @@ import {
 import { useId, useRef, useState } from 'react';
 import { ClassHeader } from '@/components/class-header';
 import { EmptyResult } from '@/components/empty-result';
+import { GuideHelp } from '@/components/guide-help';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { PLACEMENT_STATES } from '@/components/placement-parts';
 import { PlacementTable } from '@/components/placement-table';
@@ -193,6 +194,13 @@ function PlacementEditor({
     };
     const shown = rows.filter((s) => kept.has(s.id) || matches(s, filter));
     const recorded = rows.filter((s) => s.state !== 'open').length;
+    // «Klassisch» hat den Titel im Abschnitt darüber, dort steht das Symbol rechts in der Kopfzeile der Tabelle
+    const help = (
+        <GuideHelp
+            chapter="gesamtbeurteilung"
+            label="Beurteilungskriterien anzeigen"
+        />
+    );
     const letters = model.divisions.map((d) => d.label).join(', ');
 
     return (
@@ -200,11 +208,15 @@ function PlacementEditor({
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     {classic ? null : (
-                        <h2 className="font-title text-2xl font-bold">
-                            {TITLE}
-                        </h2>
+                        <div className="flex items-center gap-1">
+                            <h2 className="font-title text-2xl font-bold">
+                                {TITLE}
+                            </h2>
+                            {help}
+                        </div>
                     )}
                     <SaveState placements={placements} />
+                    {classic ? help : null}
                 </div>
                 <Progress
                     label={`${recorded} von ${rows.length} erfasst`}

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Uebertritt;
 
+use App\Demo\DemoMode;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Statistics\TeacherStatistics;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
+use App\Transition\Calendar\TeacherSubscriptions;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\ScheduleView;
@@ -19,7 +22,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Überblick der Klassenlehrperson (#564): Statistik, Ablauf und Terminplan der eigenen Klasse. Die Klasse kommt nur aus
+ * Überblick der Klassenlehrperson (#564): Statistik, Ablauf, Terminplan und Leitfaden der eigenen Klasse. Die Klasse kommt nur aus
  * dem Link der Sitzung; keine Parameter.
  *
  * @phpstan-import-type TeacherNumbers from TeacherStatistics
@@ -76,6 +79,25 @@ class OverviewController extends Controller
             'sheet' => ScheduleView::sheet($class->round),
             // eigene Gespräche und freie Fenster (#676)
             ...TeacherCalendar::for($class),
+            // Kalenderabo dieses Zugangs (#677); die Adresse nur direkt nach dem Erstellen
+            'subscription' => [
+                'offered' => ! DemoMode::enabled() && ! ScheduleSubscriptionController::testing($request),
+                'created_at' => TeacherSubscriptions::of(TransitionSession::link($request))?->created_at->toIso8601String(),
+                'url' => $request->session()->get(ScheduleSubscriptionController::FLASH),
+            ],
+        ]);
+    }
+
+    /** Leitfaden (#152, #685): Text ohne Personendaten, dazu die Termine der eigenen Einschulung wie im Terminplan. */
+    public function guide(Request $request): Response
+    {
+        $class = $this->class($request);
+
+        return Inertia::render('uebertritt/leitfaden', [
+            'round' => $class->round->name,
+            'school' => RegistrySettings::schoolContact(),
+            'guide_url' => RegistrySettings::guideUrl(),
+            'entries' => ScheduleView::teacher($class),
         ]);
     }
 

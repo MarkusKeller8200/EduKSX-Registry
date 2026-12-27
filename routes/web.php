@@ -52,6 +52,7 @@ use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAc
 use App\Http\Controllers\Uebertritt\ParentInfoController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\ProvisionalPlacementController;
+use App\Http\Controllers\Uebertritt\ScheduleSubscriptionController as TeacherSubscriptionController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
 use App\Http\Controllers\Uebertritt\SecondTalkRequestController as UebertrittSecondTalkRequestController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
@@ -996,6 +997,11 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/zuteilung', [ProvisionalPlacementController::class, 'index'])->name('uebertritt.placements');
         Route::put('/zuteilung/{student}', [ProvisionalPlacementController::class, 'update'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.placements.update');
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
+        // Kalenderabo der Klassenlehrperson (#677); der Abruf steht in routes/webhooks.php
+        Route::middleware(['no-demo', 'throttle:20,1,calendar-subscription'])->group(function (): void {
+            Route::post('/terminplan/abo', [TeacherSubscriptionController::class, 'store'])->name('uebertritt.schedule.subscribe');
+            Route::delete('/terminplan/abo', [TeacherSubscriptionController::class, 'destroy'])->name('uebertritt.schedule.unsubscribe');
+        });
         Route::get('/gespraeche/{student}/personen', [AppointmentController::class, 'guardians'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.appointments.guardians');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
@@ -1061,10 +1067,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         });
         Route::get('/vorlagen/{template}', TemplateController::class)->name('uebertritt.vorlagen');
         // Ausführlicher Leitfaden nur angemeldet (#152); Kontakt aus den Einstellungen, nie fest im Code
-        Route::get('/leitfaden', fn () => Inertia::render('uebertritt/leitfaden', [
-            'school' => RegistrySettings::schoolContact(),
-            'guide_url' => RegistrySettings::guideUrl(),
-        ]))->name('uebertritt.leitfaden');
+        Route::get('/leitfaden', [UebertrittOverviewController::class, 'guide'])->name('uebertritt.leitfaden');
     });
 });
 

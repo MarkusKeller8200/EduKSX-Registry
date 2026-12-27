@@ -1049,6 +1049,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
+                // Bestätigung bei der ganzen Klasse anfordern (#682)
+                Route::post('/bestaetigungen', [TransitionParentAccessController::class, 'confirmAll'])->middleware('throttle:5,1')->name('uebertritt.parents.confirm-all');
                 // Einladungen zum Gespräch (#226 E3): je Kind, ganze Klasse, Sammelbrief der Klasse
                 Route::post('/kinder/{student}/einladen', [TransitionParentAccessController::class, 'invite'])->whereUuid('student')->name('uebertritt.parents.invite');
                 Route::post('/einladen', [TransitionParentAccessController::class, 'inviteAll'])->middleware('throttle:5,1')->name('uebertritt.parents.invite-all');

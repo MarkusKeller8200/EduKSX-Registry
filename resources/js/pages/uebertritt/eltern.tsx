@@ -1,678 +1,320 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { Alert, AlertDialog, Badge } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
+import { Lock } from '@eduksx/ui/lucide';
+import { useState } from 'react';
+import type { ComponentProps } from 'react';
+import { InvitationDispatch } from '@/components/invitation-dispatch';
 import {
-    Alert,
-    AlertDialog,
-    Badge,
-    Button,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@eduksx/ui';
-import { Fragment, useState } from 'react';
-import {
-    PageBand,
-    PageSection,
-    SectionNote,
-    TablePanel,
-} from '@/components/page-layout';
-import ParentInfoSection, {
-    type ParentInfo,
-} from '@/components/parent-info-section';
+    InvitationText,
+    useInvitationText,
+} from '@/components/invitation-text';
+import { PageTabs, usePageTab } from '@/components/page-tabs';
+import { ParentContacts, personen } from '@/components/parent-contacts';
+import { PictureHero } from '@/components/picture-hero';
 import TransitionLayout from '@/layouts/transition-layout';
+import { kindern } from '@/lib/kinder';
+import type { ContactAction } from '@/lib/parent-contacts';
 import { postPdf } from '@/lib/post-pdf';
-import type { ParentAccessStatus } from '@/types/parent-access';
-import { formatDate } from '@/types/shared';
+import type {
+    Guardian,
+    InvitationPreview,
+    ParentInfo,
+    ParentStudent,
+} from '@/types/parent-info';
 
-type Guardian = ParentAccessStatus & {
-    id: string;
-    position: number;
-    name: string;
-};
+const TABS = ['zugaenge', 'text', 'einladungen'] as const;
 
-type Preinfo = 'none' | 'agreed' | 'discuss';
-
-type Student = {
-    id: string;
-    family_name: string;
-    given_name: string;
-    has_appointment: boolean;
-    /** Angaben (#225 E2, O8): nur «bestätigt am» und «Korrektur offen» */
-    reports: { open: boolean; confirmed_on: string | null };
-    /** Vorinformation (#228 E5): Stand je Kind, ohne wer; bei Widerspruch «discuss» */
-    preinfo: Preinfo;
-    /** Einladung (#226 E3) */
-    invitation: {
-        state: 'not_invited' | 'invited' | 'changed';
-        invited_on: string | null;
-        mails: number;
-        letters: number;
-    };
-    guardians: Guardian[];
-};
-
-type Preview = {
-    children: number;
-    mails: number;
-    letters: number;
-    codes_printed: number;
-};
-
-type Pending = {
-    kind: 'new_code' | 'revoke' | 'no_access';
-    guardian: Guardian;
-} | null;
-
-const INVITATION_LABEL: Record<Student['invitation']['state'], string> = {
-    not_invited: 'nicht eingeladen',
-    invited: 'eingeladen',
-    changed: 'Termin seither geändert',
-};
+/** Rückfrage vor einer Aktion, die Mails auslöst oder einen Zugang bzw. Brief ungültig macht */
+type Question =
+    | { kind: 'confirm_all' | 'invite_all' | 'new_codes' }
+    | { kind: 'new_code' | 'revoke' | 'no_access'; guardian: Guardian };
 
 /**
- * Elternzugang der eigenen Klasse (#224 E1, Menüpunkt «Elterninfo»): je Kind und erziehungsberechtigte Person der Stand
- * und die Aktionen. Ablauf: Adresse bestätigen lassen, Brief mit Code drucken, Zugang (Link) senden. Ohne bestätigte
- * Adresse gibt es nur einen Brief ohne Code (kein Online-Zugang). Abschnitt 2: Einladungen zum Gespräch (#226 E3)
- * je Kind oder für die Klasse (Vorschau mit Anzahl E-Mails und Briefe) und Sammelbrief der Klasse.
+ * «Elterninfo» der eigenen Klasse (#224 E1, #226 E3, #291 L5, #682) in drei Registern: Elternzugänge (wer ist erreichbar),
+ * Einladungstext mit Vorschau und Einladungen (Versand prüfen, einladen, Briefe). Im Stil «Klassisch» stehen dieselben Teile
+ * als nummerierte Abschnitte untereinander.
  */
 export default function TransitionParents({
     class: klass,
     free_slots: freeSlots,
     info,
+    confirmable,
     preview,
     students,
 }: {
     class: { name: string; school: string };
-    /** freie, freigegebene Zeitfenster (#227); ohne sie keine Wahl online */
     free_slots: number;
-    /** Text der Einladung und Freigabe der provisorischen Zuteilung (#291, #294) */
     info: ParentInfo;
-    preview: Preview;
-    students: Student[];
+    confirmable: number;
+    preview: InvitationPreview;
+    students: ParentStudent[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const [pending, setPending] = useState<Pending>(null);
+    const classic = useStil() === 'klassisch';
+    const [tab, setTab] = usePageTab(TABS);
+    const draft = useInvitationText(info);
+    const [question, setQuestion] = useState<Question | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
-    const [classAction, setClassAction] = useState<
-        'invite' | 'new_codes' | null
-    >(null);
 
-    const classLetters = async (newCode: boolean) => {
-        setLetterError(null);
-        setBusy('class');
-        const result = await postPdf(
-            '/uebertritt/eltern/briefe',
-            { new_code: newCode },
-            'uebertritt-elternbriefe-klasse.pdf',
-        );
-        setBusy(null);
-        if (!result.ok) {
-            setLetterError(
-                result.message ??
-                    'Die Briefe konnten nicht erstellt werden. Bitte laden Sie die Seite neu.',
-            );
-        }
-        router.reload({ only: ['students', 'preview'] });
-    };
-
-    const post = (guardian: Guardian, path: string) =>
+    const post = (path: string, busyId: string | null = null) =>
         router.post(
-            `/uebertritt/eltern/${guardian.id}/${path}`,
+            `/uebertritt/eltern/${path}`,
             {},
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setLetterError(null);
+                    setBusy(busyId);
+                },
+                onFinish: () => setBusy(null),
+            },
         );
 
-    const letter = async (guardian: Guardian, newCode: boolean) => {
+    /** Brief einer Person oder, ohne Person, der ganzen Klasse */
+    const print = async (guardian: Guardian | null, newCode: boolean) => {
         setLetterError(null);
-        setBusy(guardian.id);
+        setBusy(guardian?.id ?? 'class');
         const result = await postPdf(
-            `/uebertritt/eltern/${guardian.id}/brief`,
+            guardian
+                ? `/uebertritt/eltern/${guardian.id}/brief`
+                : '/uebertritt/eltern/briefe',
             { new_code: newCode },
-            'uebertritt-elternbrief.pdf',
+            guardian
+                ? 'uebertritt-elternbrief.pdf'
+                : 'uebertritt-elternbriefe-klasse.pdf',
         );
         setBusy(null);
         if (!result.ok) {
             setLetterError(
                 result.message ??
-                    'Der Brief konnte nicht erstellt werden. Bitte laden Sie die Seite neu.',
+                    'Der Druck ist fehlgeschlagen. Bitte laden Sie die Seite neu.',
             );
         }
         // Stand (Code gedruckt) neu laden
-        router.reload({ only: ['students'] });
+        router.reload({ only: ['students', 'preview'] });
     };
 
-    const count = students.reduce((sum, s) => sum + s.guardians.length, 0);
+    const onAction = (kind: ContactAction, guardian: Guardian) => {
+        if (kind === 'confirm') {
+            post(`${guardian.id}/bestaetigung`, guardian.id);
+        } else if (kind === 'send') {
+            post(`${guardian.id}/zugang`, guardian.id);
+        } else if (kind === 'letter') {
+            void print(guardian, false);
+        } else {
+            setQuestion({ kind, guardian });
+        }
+    };
+
+    const answer = (asked: Question) => {
+        switch (asked.kind) {
+            case 'confirm_all':
+                return post('bestaetigungen');
+            case 'invite_all':
+                return post('einladen');
+            case 'new_codes':
+                return void print(null, true);
+            case 'new_code':
+                return void print(asked.guardian, true);
+            case 'revoke':
+                return post(`${asked.guardian.id}/widerruf`);
+            case 'no_access':
+                return post(`${asked.guardian.id}/kein-zugang`);
+        }
+    };
+
+    const contacts = (
+        <ParentContacts
+            classic={classic}
+            className={klass.name}
+            students={students}
+            confirmable={confirmable}
+            letters={preview.letters + preview.code_letters}
+            busy={busy}
+            onAction={onAction}
+            onConfirmAll={() => setQuestion({ kind: 'confirm_all' })}
+            onPrintAll={() => void print(null, false)}
+        />
+    );
+    const text = <InvitationText info={info} draft={draft} classic={classic} />;
+    const dispatch = (
+        <InvitationDispatch
+            classic={classic}
+            className={klass.name}
+            students={students}
+            preview={preview}
+            freeSlots={freeSlots}
+            busy={busy}
+            onInvite={(student) => post(`kinder/${student.id}/einladen`)}
+            onInviteAll={() => setQuestion({ kind: 'invite_all' })}
+            onPrintAll={() => void print(null, false)}
+            onNewCodes={() => setQuestion({ kind: 'new_codes' })}
+            onShowContacts={() => setTab('zugaenge')}
+        />
+    );
+    const error = errors.parent_access ?? letterError;
 
     return (
         <TransitionLayout>
             <Head title="Elterninfo – Übertritt" />
-            <PageBand
+            <PictureHero
+                eyebrow={klass.school}
                 title="Elterninfo"
+                picture="talk"
                 badges={
                     <>
-                        <Badge variant="outline">
-                            Klasse {klass.name}, {klass.school}
-                        </Badge>
-                        <Badge variant="outline">
-                            {count === 1 ? '1 Person' : `${count} Personen`}
+                        <Badge variant="outline">Klasse {klass.name}</Badge>
+                        <Badge variant="outline" className="gap-1.5">
+                            <Lock className="size-3.5" aria-hidden />
+                            Nur meine Klasse
                         </Badge>
                     </>
                 }
             />
-            {errors.parent_access || letterError ? (
+            {error ? (
                 <Alert variant="destructive" announce>
-                    {errors.parent_access ?? letterError}
+                    {error}
                 </Alert>
             ) : null}
-            <PageSection
-                number={1}
-                title="Zugänge der Eltern"
-                panel={false}
-                description={
-                    <>
-                        <p>
-                            Eltern erhalten einen Zugang ohne Konto: mit dem
-                            Link aus der E-Mail und dem Code auf dem Brief,
-                            danach bei jeder Anmeldung mit einem kurzen Code per
-                            E-Mail. Je erziehungsberechtigte Person gibt es
-                            einen eigenen Zugang.
-                        </p>
-                        <ol className="list-decimal pl-5">
-                            <li>Bestätigung der E-Mail-Adresse anfordern.</li>
-                            <li>Brief mit Code drucken und übergeben.</li>
-                            <li>Zugang (Link) per E-Mail senden.</li>
-                        </ol>
-                        <SectionNote>
-                            Ohne bestätigte E-Mail-Adresse gibt es keinen
-                            Online-Zugang; der Brief enthält dann keinen Code.
-                            Mit «kein Elternzugang» schliessen Sie eine Person
-                            aus, ohne einen Grund zu erfassen.
-                        </SectionNote>
-                    </>
-                }
-            >
-                <TablePanel>
-                    <Table scrollLabel="Elternzugänge">
-                        <TableCaption>{`Elternzugänge der Klasse ${klass.name}`}</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead scope="col">Kind</TableHead>
-                                <TableHead scope="col">Person</TableHead>
-                                <TableHead scope="col">E-Mail</TableHead>
-                                <TableHead scope="col">Stand</TableHead>
-                                <TableHead scope="col">Aktionen</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {count === 0 ? (
-                                <TableEmpty colSpan={5}>
-                                    Keine erziehungsberechtigten Personen
-                                    erfasst.
-                                </TableEmpty>
-                            ) : (
-                                students.map((student) => (
-                                    <Fragment key={student.id}>
-                                        {student.guardians.map((g, index) => (
-                                            <TableRow key={g.id}>
-                                                {index === 0 ? (
-                                                    <TableCell
-                                                        rowSpan={
-                                                            student.guardians
-                                                                .length
-                                                        }
-                                                        className="align-top font-medium"
-                                                    >
-                                                        {student.family_name}{' '}
-                                                        {student.given_name}
-                                                        <ReportState
-                                                            reports={
-                                                                student.reports
-                                                            }
-                                                        />
-                                                        <PreinfoState
-                                                            preinfo={
-                                                                student.preinfo
-                                                            }
-                                                        />
-                                                    </TableCell>
-                                                ) : null}
-                                                <TableCell>{g.name}</TableCell>
-                                                <TableCell>
-                                                    {g.masked_email ?? '–'}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <StatusCell guardian={g} />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Actions
-                                                        guardian={g}
-                                                        busy={busy === g.id}
-                                                        onConfirm={() =>
-                                                            post(
-                                                                g,
-                                                                'bestaetigung',
-                                                            )
-                                                        }
-                                                        onSend={() =>
-                                                            post(g, 'zugang')
-                                                        }
-                                                        onLetter={() =>
-                                                            void letter(
-                                                                g,
-                                                                false,
-                                                            )
-                                                        }
-                                                        onAsk={(kind) =>
-                                                            setPending({
-                                                                kind,
-                                                                guardian: g,
-                                                            })
-                                                        }
-                                                    />
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </Fragment>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
-            <ParentInfoSection info={info} number={2} />
-            <PageSection
-                number={3}
-                title="Einladungen zum Gespräch"
-                panel={false}
-                description={
-                    <>
-                        <p>
-                            Die Einladung geht an jede Person mit bestätigter
-                            E-Mail-Adresse: mit dem Termin aus «Gespräche
-                            planen» oder der Bitte, online einen Termin zu
-                            wählen, und einem neuen Link zum Elternzugang.
-                        </p>
-                        <SectionNote>
-                            Die E-Mail nennt weder das Kind noch die Klasse noch
-                            den Code. Personen ohne bestätigte Adresse erhalten
-                            einen Brief ohne Code.
-                        </SectionNote>
-                    </>
-                }
-            >
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        onClick={() => setClassAction('invite')}
-                        disabled={preview.mails === 0}
-                    >
-                        Alle einladen
-                    </Button>
-                    <Button
-                        variant="outline"
-                        loading={busy === 'class'}
-                        onClick={() => void classLetters(false)}
-                    >
-                        Briefe der Klasse (PDF)
-                    </Button>
-                    {preview.codes_printed > 0 ? (
-                        <Button
-                            variant="ghost"
-                            onClick={() => setClassAction('new_codes')}
-                        >
-                            Alle Briefe neu mit neuem Code
-                        </Button>
-                    ) : null}
-                </div>
-                <TablePanel>
-                    <Table scrollLabel="Einladungen">
-                        <TableCaption>{`Einladungen der Klasse ${klass.name}`}</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead scope="col">Kind</TableHead>
-                                <TableHead scope="col">Termin</TableHead>
-                                <TableHead scope="col">Stand</TableHead>
-                                <TableHead scope="col">E-Mails</TableHead>
-                                <TableHead scope="col">Briefe nötig</TableHead>
-                                <TableHead scope="col">Aktion</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {students.length === 0 ? (
-                                <TableEmpty colSpan={6}>
-                                    Keine Kinder.
-                                </TableEmpty>
-                            ) : (
-                                students.map((student) => (
-                                    <TableRow key={student.id}>
-                                        <TableCell className="font-medium">
-                                            {student.family_name}{' '}
-                                            {student.given_name}
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.has_appointment
-                                                ? 'geplant'
-                                                : freeSlots > 0
-                                                  ? 'Wahl online'
-                                                  : 'offen'}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant={
-                                                    student.invitation.state ===
-                                                    'changed'
-                                                        ? 'warning'
-                                                        : student.invitation
-                                                                .state ===
-                                                            'invited'
-                                                          ? 'success'
-                                                          : 'secondary'
-                                                }
-                                            >
-                                                {
-                                                    INVITATION_LABEL[
-                                                        student.invitation.state
-                                                    ]
-                                                }
-                                            </Badge>
-                                            {student.invitation.invited_on ? (
-                                                <span className="block text-xs text-muted-foreground">
-                                                    eingeladen am{' '}
-                                                    {formatDate(
-                                                        student.invitation
-                                                            .invited_on,
-                                                    )}
-                                                </span>
-                                            ) : null}
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.invitation.mails}
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.invitation.letters}
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.invitation.mails > 0 ? (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    aria-label={`Eltern von ${student.given_name} ${student.family_name} einladen`}
-                                                    onClick={() =>
-                                                        router.post(
-                                                            `/uebertritt/eltern/kinder/${student.id}/einladen`,
-                                                            {},
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        )
-                                                    }
-                                                >
-                                                    {student.invitation
-                                                        .state === 'not_invited'
-                                                        ? 'Einladen'
-                                                        : 'Erneut senden'}
-                                                </Button>
-                                            ) : (
-                                                <span className="text-sm text-muted-foreground">
-                                                    nur Brief
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
+            {classic ? (
+                <>
+                    {contacts}
+                    {text}
+                    {dispatch}
+                </>
+            ) : (
+                <PageTabs
+                    label="Elterninfo"
+                    value={tab}
+                    onChange={setTab}
+                    tabs={[
+                        {
+                            id: 'zugaenge',
+                            title: 'Elternzugänge',
+                            content: contacts,
+                        },
+                        {
+                            id: 'text',
+                            title: 'Einladungstext',
+                            attention: draft.changed && 'nicht gespeichert',
+                            content: text,
+                        },
+                        {
+                            id: 'einladungen',
+                            title: 'Einladungen',
+                            content: dispatch,
+                        },
+                    ]}
+                />
+            )}
             <AlertDialog
-                open={classAction !== null}
-                onOpenChange={(open) => (open ? null : setClassAction(null))}
-                title={
-                    classAction === 'invite'
-                        ? 'Ganze Klasse einladen?'
-                        : 'Alle Briefe mit neuem Code drucken?'
-                }
-                description={
-                    classAction === 'invite'
-                        ? `${preview.mails === 1 ? '1 E-Mail geht' : `${preview.mails} E-Mails gehen`} an die Eltern von ${preview.children === 1 ? '1 Kind' : `${preview.children} Kindern`}. ${preview.letters === 1 ? '1 Person braucht' : `${preview.letters} Personen brauchen`} einen Brief, weil keine E-Mail-Adresse bestätigt ist. Jede E-Mail enthält einen neuen Link; ein früherer Link gilt nicht mehr.${freeSlots === 0 && students.some((s) => !s.has_appointment) ? ' Es sind keine freien Zeitfenster freigegeben. Eltern ohne Termin erfahren, dass die Klassenlehrperson ihnen den Termin mitteilt.' : ''}`
-                        : `Für alle Personen mit bestätigter Adresse entsteht ein neuer Code. ${preview.codes_printed === 1 ? 'Der bisherige Brief gilt' : `Die ${preview.codes_printed} bisherigen Briefe gelten`} danach nicht mehr.`
-                }
-                confirmLabel={
-                    classAction === 'invite'
-                        ? 'Einladungen senden'
-                        : 'Neue Codes drucken'
-                }
+                open={question !== null}
+                onOpenChange={(open) => (open ? null : setQuestion(null))}
+                {...(question
+                    ? questionText(question, {
+                          confirmable,
+                          preview,
+                          students,
+                          freeSlots,
+                          unsaved: draft.changed,
+                      })
+                    : { title: '', description: '', confirmLabel: '' })}
                 onConfirm={() => {
-                    if (classAction === 'invite') {
-                        router.post(
-                            '/uebertritt/eltern/einladen',
-                            {},
-                            { preserveScroll: true },
-                        );
-                    } else {
-                        void classLetters(true);
+                    if (question) {
+                        answer(question);
                     }
-                    setClassAction(null);
-                }}
-            />
-            <AlertDialog
-                open={pending !== null}
-                onOpenChange={(open) => (open ? null : setPending(null))}
-                title={
-                    pending?.kind === 'new_code'
-                        ? 'Neuen Code erstellen?'
-                        : pending?.kind === 'revoke'
-                          ? 'Zugang widerrufen?'
-                          : 'Kein Elternzugang vermerken?'
-                }
-                description={
-                    pending?.kind === 'new_code'
-                        ? `Für ${pending.guardian.name} entsteht ein neuer Brief mit neuem Code. Der bisherige Brief gilt danach nicht mehr.`
-                        : pending?.kind === 'revoke'
-                          ? `Link und Code von ${pending.guardian.name} gelten danach nicht mehr. Eine laufende Anmeldung endet sofort.`
-                          : `${pending?.guardian.name ?? ''} erhält keinen Online-Zugang. Bestätigung, Link und Code gelten nicht mehr. Ein Grund wird nicht erfasst.`
-                }
-                confirmLabel={
-                    pending?.kind === 'new_code'
-                        ? 'Neuen Code erstellen'
-                        : pending?.kind === 'revoke'
-                          ? 'Widerrufen'
-                          : 'Vermerken'
-                }
-                tone={pending?.kind === 'new_code' ? 'default' : 'destructive'}
-                onConfirm={() => {
-                    if (pending?.kind === 'new_code') {
-                        void letter(pending.guardian, true);
-                    } else if (pending?.kind === 'revoke') {
-                        post(pending.guardian, 'widerruf');
-                    } else if (pending) {
-                        post(pending.guardian, 'kein-zugang');
-                    }
-                    setPending(null);
+                    setQuestion(null);
                 }}
             />
         </TransitionLayout>
     );
 }
 
-/** Stand der Angaben (#225 E2): ohne Inhalt der Meldungen, die das Sekretariat prüft. */
-function ReportState({ reports }: { reports: Student['reports'] }) {
-    if (!reports.open && !reports.confirmed_on) {
-        return null;
+type QuestionText = Pick<
+    ComponentProps<typeof AlertDialog>,
+    'title' | 'description' | 'confirmLabel' | 'tone'
+>;
+
+const mails = (count: number): string =>
+    count === 1 ? '1 E-Mail geht' : `${count} E-Mails gehen`;
+
+function questionText(
+    question: Question,
+    {
+        confirmable,
+        preview,
+        students,
+        freeSlots,
+        unsaved,
+    }: {
+        confirmable: number;
+        preview: InvitationPreview;
+        students: ParentStudent[];
+        freeSlots: number;
+        unsaved: boolean;
+    },
+): QuestionText {
+    switch (question.kind) {
+        case 'confirm_all':
+            return {
+                title: 'Bestätigung bei der ganzen Klasse anfordern?',
+                description: `${mails(confirmable)} an ${personen(confirmable)}, je Person einzeln. Die Eltern bestätigen damit nur ihre E-Mail-Adresse. Wer schon angefragt ist, erhält keine zweite E-Mail.`,
+                confirmLabel: 'Anfragen senden',
+                tone: 'default',
+            };
+        case 'invite_all':
+            return {
+                title: 'Ganze Klasse einladen?',
+                description: [
+                    `${mails(preview.mails)} an die Eltern von ${kindern(preview.children)}.`,
+                    preview.letters > 0
+                        ? `${preview.letters === 1 ? '1 Person braucht' : `${preview.letters} Personen brauchen`} einen Brief, weil keine E-Mail-Adresse bestätigt ist.`
+                        : '',
+                    preview.code_letters > 0
+                        ? `${preview.code_letters === 1 ? '1 Brief' : `${preview.code_letters} Briefe`} mit Code ${preview.code_letters === 1 ? 'ist' : 'sind'} noch nicht gedruckt.`
+                        : '',
+                    'Jede E-Mail enthält einen neuen Link; ein früherer Link gilt nicht mehr.',
+                    freeSlots === 0 && students.some((s) => !s.has_appointment)
+                        ? 'Es sind keine freien Zeitfenster freigegeben. Eltern ohne Termin erfahren, dass die Klassenlehrperson ihnen den Termin mitteilt.'
+                        : '',
+                    unsaved
+                        ? 'Ihr geänderter Einladungstext ist nicht gespeichert und wird nicht verwendet.'
+                        : '',
+                ]
+                    .filter(Boolean)
+                    .join(' '),
+                confirmLabel: 'Einladungen senden',
+                tone: 'default',
+            };
+        case 'new_codes':
+            return {
+                title: 'Alle Briefe mit neuem Code drucken?',
+                description: `Für alle Personen mit bestätigter Adresse entsteht ein neuer Code. ${preview.codes_printed === 1 ? 'Der bisherige Brief gilt' : `Die ${preview.codes_printed} bisherigen Briefe gelten`} danach nicht mehr.`,
+                confirmLabel: 'Neue Codes drucken',
+                tone: 'default',
+            };
+        case 'new_code':
+            return {
+                title: 'Neuen Code erstellen?',
+                description: `Für ${question.guardian.name} entsteht ein neuer Brief mit neuem Code. Der bisherige Brief gilt danach nicht mehr.`,
+                confirmLabel: 'Neuen Code erstellen',
+                tone: 'default',
+            };
+        case 'revoke':
+            return {
+                title: 'Zugang widerrufen?',
+                description: `Link und Code von ${question.guardian.name} gelten danach nicht mehr. Eine laufende Anmeldung endet sofort.`,
+                confirmLabel: 'Widerrufen',
+                tone: 'destructive',
+            };
+        case 'no_access':
+            return {
+                title: 'Kein Elternzugang vermerken?',
+                description: `${question.guardian.name} erhält keinen Online-Zugang. Bestätigung, Link und Code gelten nicht mehr. Ein Grund wird nicht erfasst.`,
+                confirmLabel: 'Vermerken',
+                tone: 'destructive',
+            };
     }
-
-    return (
-        <span className="mt-1 flex flex-col gap-1 text-xs font-normal">
-            {reports.confirmed_on ? (
-                <span>
-                    Angaben bestätigt am {formatDate(reports.confirmed_on)}
-                </span>
-            ) : null}
-            {reports.open ? (
-                <Badge variant="warning">
-                    Korrektur offen beim Sekretariat
-                </Badge>
-            ) : null}
-        </span>
-    );
-}
-
-/**
- * Vorinformation der Eltern (#228 E5, Auflage 743): ohne Rechtswirkung, massgebend ist die Unterschrift. Bei
- * Widerspruch zweier Personen «Gespräch verlangt», ohne zu sagen, wer was geantwortet hat.
- */
-function PreinfoState({ preinfo }: { preinfo: Preinfo }) {
-    if (preinfo === 'none') {
-        return null;
-    }
-
-    return (
-        <span className="mt-1 flex flex-col gap-1 text-xs font-normal">
-            {preinfo === 'agreed' ? (
-                <Badge variant="success">Vorinformation: einverstanden</Badge>
-            ) : (
-                <Badge variant="warning">
-                    Vorinformation: Gespräch verlangt
-                </Badge>
-            )}
-        </span>
-    );
-}
-
-function StatusCell({ guardian: g }: { guardian: Guardian }) {
-    const details: string[] = [];
-    if (g.link_valid_until) {
-        details.push(`Link gültig bis ${formatDate(g.link_valid_until)}`);
-    }
-    if (g.code_issued_on) {
-        details.push(`Brief vom ${formatDate(g.code_issued_on)}`);
-    }
-    if (g.last_used_on) {
-        details.push(`zuletzt angemeldet ${formatDate(g.last_used_on)}`);
-    }
-
-    return (
-        <div className="flex flex-col gap-1">
-            <Badge
-                variant={
-                    g.locked || g.no_access
-                        ? 'warning'
-                        : g.state === 'ready'
-                          ? 'success'
-                          : 'secondary'
-                }
-            >
-                {g.label}
-            </Badge>
-            {details.length > 0 ? (
-                <span className="text-xs text-muted-foreground">
-                    {details.join(', ')}
-                </span>
-            ) : null}
-        </div>
-    );
-}
-
-function Actions({
-    guardian: g,
-    busy,
-    onConfirm,
-    onSend,
-    onLetter,
-    onAsk,
-}: {
-    guardian: Guardian;
-    busy: boolean;
-    onConfirm: () => void;
-    onSend: () => void;
-    onLetter: () => void;
-    onAsk: (kind: 'new_code' | 'revoke' | 'no_access') => void;
-}) {
-    if (g.no_access) {
-        // Entfernen kann nur die Schulverwaltung (Auflage 755)
-        return (
-            <p className="text-sm text-muted-foreground">
-                Den Vermerk entfernt die Schulverwaltung.
-            </p>
-        );
-    }
-    const canRevoke = g.link_active || g.has_code;
-
-    return (
-        <div className="flex flex-wrap gap-2">
-            {g.has_email && !g.confirmed ? (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Bestätigung der E-Mail-Adresse für ${g.name} anfordern`}
-                    onClick={onConfirm}
-                >
-                    Bestätigung anfordern
-                </Button>
-            ) : null}
-            {g.confirmed && !g.locked ? (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={
-                        g.link_active
-                            ? `Neuen Link an ${g.name} senden; der bisherige Link gilt dann nicht mehr`
-                            : `Zugang an ${g.name} senden`
-                    }
-                    title={
-                        g.link_active
-                            ? 'Der bisherige Link gilt dann nicht mehr.'
-                            : undefined
-                    }
-                    onClick={onSend}
-                >
-                    {g.link_active ? 'Neuen Link senden' : 'Zugang senden'}
-                </Button>
-            ) : null}
-            {!g.has_code ? (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    loading={busy}
-                    aria-label={`Brief für ${g.name} als PDF`}
-                    onClick={onLetter}
-                >
-                    Brief (PDF)
-                </Button>
-            ) : (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    loading={busy}
-                    aria-label={`Neuer Code für ${g.name}`}
-                    onClick={() => onAsk('new_code')}
-                >
-                    Neuer Code
-                </Button>
-            )}
-            {canRevoke ? (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Zugang von ${g.name} widerrufen`}
-                    onClick={() => onAsk('revoke')}
-                >
-                    Widerrufen
-                </Button>
-            ) : null}
-            <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Kein Elternzugang für ${g.name} vermerken`}
-                onClick={() => onAsk('no_access')}
-            >
-                Kein Zugang
-            </Button>
-        </div>
-    );
 }

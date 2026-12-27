@@ -51,10 +51,27 @@ final class ParentInvitations
     }
 
     /**
-     * Stand der Einladung eines Kindes.
+     * Brief dieser Person im Sammeldruck der Klasse: `code` mit neuem Code (Adresse bestätigt), `plain` ohne Code, null =
+     * kein Brief (Vermerk «kein Elternzugang» bzw. «keine Zustellung», Zugang widerrufen, oder der Brief mit Code ist
+     * schon gedruckt und $replace fehlt). Vorschau und PDF fragen beide hier.
+     */
+    public static function classLetter(?ParentAccess $access, TransitionGuardian $guardian, bool $replace = false): ?string
+    {
+        if (self::needsLetter($access, $guardian)) {
+            return 'plain';
+        }
+        if ($access === null || $access->no_access_at !== null || $access->revoked_at !== null || $guardian->no_delivery_at !== null) {
+            return null;
+        }
+
+        return $access->code_hash === null || $replace ? 'code' : null;
+    }
+
+    /**
+     * Stand der Einladung eines Kindes. `letters` sind die Briefe ohne Code, `code_letters` die noch nicht gedruckten mit Code.
      *
      * @param  Collection<string, ParentAccess>  $accesses  Zugänge nach Person
-     * @return array{state: string, invited_on: string|null, mails: int, letters: int}
+     * @return array{state: string, invited_on: string|null, mails: int, letters: int, code_letters: int}
      */
     public static function state(TransitionStudent $student, Collection $accesses): array
     {
@@ -70,6 +87,7 @@ final class ParentInvitations
             'invited_on' => $last?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             'mails' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::mailable($accesses->get($g->id), $g))->count(),
             'letters' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::needsLetter($accesses->get($g->id), $g))->count(),
+            'code_letters' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::classLetter($accesses->get($g->id), $g) === 'code')->count(),
         ];
     }
 

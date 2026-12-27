@@ -1,8 +1,9 @@
 <?php
 
 namespace Tests\Feature;
-
 use App\Mail\SignatureReminderMail;
+use App\Mail\TaskReminderMail;
+use App\Models\PlacementDecision;
 use App\Models\EmailDispatch;
 use App\Models\TransitionGuardian;
 use App\Signature\FakeSignatureService;
@@ -121,6 +122,29 @@ final class TransitionFeedbackTest extends TestCase
         // «nicht einzuteilen» zählt nicht
         $this->student->forceFill(['exit_outcome' => 'sport_school', 'exit_outcome_at' => now()])->save();
         $this->assertSame(['missing' => 1, 'total' => 1], $reminders->missingSignatures($this->round)[$this->class->id]);
+    }
+
+    public function test_erinnerung_an_vorgespraech_und_empfehlung_nur_zahlen(): void
+    {
+        $this->inviteTeacher();
+        $this->round->forceFill(['preliminary_talk_due_on' => now()->addDays(3)->toDateString(), 'assessment_due_on' => now()->addDays(20)->toDateString(), 'reminder_days_before' => 5])->save();
+        $reminders = app(Reminders::class);
+
+        $this->assertSame(1, $reminders->sendTasksDue($this->round->refresh()));
+        Mail::assertSent(TaskReminderMail::class, function (TaskReminderMail $mail): bool {
+            $this->assertSame('- '.now()->addDays(3)->format('d.m.Y').': Gespräch voraussichtliche Zuteilung bis (offen: 2 Kinder)', $mail->deadlines);
+            $this->assertStringNotContainsString('Bärtschi', $mail->render());
+            $this->assertStringNotContainsString('Zoë', $mail->render());
+
+            return $mail->hasTo('klp.6a@example.org');
+        });
+        $this->assertSame(0, $reminders->sendTasksDue($this->round));
+
+        // Abteilung im Zuteilungsentscheid 1 eingetragen: das Kind ist nicht mehr offen
+        $this->travel(16)->days();
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id]);
+        $this->assertSame(1, $reminders->sendTasksDue($this->round));
+        Mail::assertSent(TaskReminderMail::class, fn (TaskReminderMail $mail): bool => str_contains($mail->deadlines, '(offen: 1 Kind)'));
     }
 
     public function test_erinnerung_unterschriften_nicht_vor_dem_fenster_und_nicht_nach_der_frist(): void

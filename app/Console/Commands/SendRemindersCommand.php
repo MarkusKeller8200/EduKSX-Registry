@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\TransitionRound;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Reminders;
 use App\Transition\RoundStatus;
 use App\Transition\ScheduleReminders;
@@ -11,7 +12,7 @@ use Throwable;
 
 /**
  * Erinnerungen an Klassenlehrpersonen mit offenen Formularen vor der Frist (Story G2, #20) und mit fehlenden
- * Unterschriften der Eltern vor «Unterschriften der Eltern bis» (#326), dazu an die verantwortliche Person
+ * Unterschriften der Eltern vor «Unterschriften der Eltern bis» (#326), an Schulgemeinden mit fehlender Liste, dazu an die verantwortliche Person
  * Administration vor nahen Fristen (#668). Läuft täglich (routes/console.php); Zeitpunkt je Einschulung über
  * `reminder_days_before`.
  */
@@ -19,15 +20,18 @@ class SendRemindersCommand extends Command
 {
     protected $signature = 'registry:erinnerungen';
 
-    protected $description = 'Erinnerungen vor der Frist an Klassenlehrpersonen und verantwortliche Personen senden';
+    protected $description = 'Erinnerungen vor der Frist an Klassenlehrpersonen, Schulgemeinden und verantwortliche Personen senden';
 
-    public function handle(Reminders $reminders, ScheduleReminders $schedule): int
+    public function handle(Reminders $reminders, ScheduleReminders $schedule, MunicipalityDeliveries $deliveries): int
     {
         $sent = 0;
         $failed = false;
         foreach (TransitionRound::query()->where('status', RoundStatus::Open->value)->whereNotNull('reminder_days_before')->get() as $round) {
             $runs = [
                 fn (): int => $reminders->sendDue($round),
+                // Termine vor den Formularen und fehlende Listen der Schulgemeinden (Schlusstest)
+                fn (): int => $reminders->sendTasksDue($round),
+                fn (): int => $deliveries->remindDue($round),
                 // fehlende Unterschriften der Eltern (#326, U69)
                 fn (): int => $reminders->sendSignaturesDue($round),
                 // nahe Fristen an die verantwortliche Person (#668)

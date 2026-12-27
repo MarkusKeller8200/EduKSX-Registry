@@ -74,7 +74,9 @@ trait TemplatedMail
         $values = MailTemplates::commonValues($this->signatureText) + $this->templateValues();
         $required = MailTemplateCatalog::get($key)['required'] ?? [];
 
-        $source = trim((string) $custom['body']) !== '' ? MailTemplates::compose((string) $custom['body'], $required) : $rendered['source'];
+        $source = trim((string) $custom['body']) !== '' ? MailTemplates::compose(self::unresolvedSignature((string) $custom['body'], $values['signatur']), $required) : $rendered['source'];
+
+        $source = MailTemplates::withoutDoubleKind($source, $values);
 
         return [
             'subject' => trim((string) $custom['subject']) !== '' ? MailTemplates::renderSubject((string) $custom['subject'], $values) : $rendered['subject'],
@@ -82,5 +84,18 @@ trait TemplatedMail
             'source' => $source,
             'values' => $values,
         ];
+    }
+
+    /**
+     * Der Dialog setzt die Signatur schon im Text ein. Ohne diesen Schritt gälte der Pflicht-Platzhalter als fehlend und die
+     * Signatur stünde ein zweites Mal am Schluss.
+     */
+    private static function unresolvedSignature(string $body, string $signature): string
+    {
+        $body = str_replace(["\r\n", "\r"], "\n", $body);
+        $signature = trim(str_replace(["\r\n", "\r"], "\n", $signature));
+        $at = $signature === '' || str_contains($body, '{signatur}') ? false : strrpos($body, $signature);
+
+        return $at === false ? $body : substr_replace($body, '{signatur}', $at, strlen($signature));
     }
 }

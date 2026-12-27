@@ -6,12 +6,14 @@ use App\Auth\TwoFactor;
 use App\Jobs\SendTransitionMail;
 use App\Mail\AccountInvitationMail;
 use App\Mail\DeliveryInvitationMail;
+use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Transition\Delivery\InvitationText;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,6 +114,30 @@ final class PrimaryOfficeInvitationTextTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_vorausgefuellter_text_traegt_die_signatur_nur_einmal(): void
+    {
+        // Der Dialog setzt Signatur und Gemeinde schon ein (Schlusstest: Signatur stand zweimal)
+        $this->signIn('editor');
+        $signature = MailTemplates::secondarySignature();
+        $this->assertNotSame('', $signature);
+        $this->invite(['subject' => 'Liste', 'message' => "Guten Tag {name}\n\nListe der Primarschulgemeinde {gemeinde}\n\n{zugang}\n\nFreundliche Grüsse\n".$signature])->assertSessionHasNoErrors();
+        $mail = Mail::sent(AccountInvitationMail::class)->first();
+        $this->assertInstanceOf(AccountInvitationMail::class, $mail);
+        $text = (string) view($mail->content()->text, $mail->content()->with + $mail->buildViewData())->render();
+        $this->assertStringContainsString('Liste der Primarschule Beispielhausen', $text);
+        $this->assertSame(1, substr_count($text, $signature));
+    }
+
+    public function test_frist_kommt_aus_dem_terminplan(): void
+    {
+        $this->travelTo('2027-01-15 09:00');
+        $this->round->forceFill(['data_delivery_due_on' => '2027-01-27', 'submission_due_on' => '2027-03-30'])->save();
+        $this->assertSame('2027-01-27', MunicipalityDeliveries::defaultDue($this->round->refresh())->toDateString());
+        // Termin vorbei: bisherige Vorgabe
+        $this->travelTo('2027-02-01 09:00');
+        $this->assertSame('2027-03-09', MunicipalityDeliveries::defaultDue($this->round)->toDateString());
     }
 
     public function test_ohne_platzhalter_zugang_folgt_der_link_am_schluss(): void

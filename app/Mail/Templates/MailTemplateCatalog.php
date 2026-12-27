@@ -283,6 +283,11 @@ final class MailTemplateCatalog
                 'Erinnerung: Übertritt in die Sekundarstufe, Klasse {klasse}, {schulhaus}',
                 "Guten Tag {name}\n\nDie Frist für die Übertrittsformulare Ihrer Klasse {klasse} ({schulhaus}) läuft am {frist} ab. Für Ihre Klasse sind noch nicht alle Formulare abgeschlossen.\n\nBitte öffnen Sie den persönlichen Link aus unserer E-Mail vom {eingeladen_am} und fordern Sie einen Code an. Nach Ablauf der Frist sind die Angaben nur noch lesbar.\n\nFalls Sie den Link nicht mehr finden oder alles erledigt ist, melden Sie sich bitte bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),
+            // Termine vor den Formularen (Schlusstest): nur Datum, Aufgabe und Anzahl
+            'erinnerung-klp-termine' => self::entry(MailGroup::Reminders, 'Erinnerung Termine der Klassenlehrperson', 'Klassenlehrperson', 'So viele Tage vor «Gespräch voraussichtliche Zuteilung» und «Gesamtbeurteilung und Empfehlung» wie bei der Einschulung eingestellt, wenn in der Klasse noch Kinder offen sind.', 'municipality', ['name', 'klasse', 'schulhaus', 'fristen', 'eingeladen_am'], $one(
+                'Erinnerung: Nahe Termine zum Übertritt, Klasse {klasse}, {schulhaus}',
+                "Guten Tag {name}\n\nFür Ihre Klasse {klasse} ({schulhaus}) sind bald Termine zum Übertritt fällig:\n\n{fristen}\n\nWelche Kinder noch offen sind, sehen Sie in der Übersicht Ihrer Klasse: Bitte öffnen Sie den persönlichen Link aus unserer E-Mail vom {eingeladen_am} und fordern Sie einen Code an.\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
             // fehlende Unterschriften der Eltern (#326, U69, Auflage 1239): nur Anzahl, keine Namen
             'erinnerung-unterschriften' => self::entry(MailGroup::Reminders, 'Erinnerung fehlende Unterschriften', 'Klassenlehrperson', 'Vor der Frist «Unterschriften der Eltern», wenn in einer Klasse noch Unterschriften fehlen.', 'municipality', ['name', 'klasse', 'schulhaus', 'frist', 'kinder', 'eingeladen_am'], $one(
                 'Erinnerung: Unterschriften der Eltern bis {frist}, Klasse {klasse}',
@@ -293,7 +298,7 @@ final class MailTemplateCatalog
                 'Erinnerung: Nahe Fristen im Terminplan',
                 "Guten Tag {name}\n\nFür «{einschulung}» laufen bald Fristen ab, deren Schritt im Ablauf noch offen ist:\n\n{fristen}\n\nZum Terminplan (Anmeldung mit Ihrem Konto): {link}\n\nSie erhalten diese E-Mail, weil Sie bei dieser Einschulung als verantwortliche Person Administration eingetragen sind.\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'erinnerung-liste' => self::entry(MailGroup::Reminders, 'Erinnerung Liste der 6. Klassen', 'Schulverwaltung Primar', 'Wenn die Verwaltung an eine fehlende Liste erinnert.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'link'], $one(
+            'erinnerung-liste' => self::entry(MailGroup::Reminders, 'Erinnerung Liste der 6. Klassen', 'Schulverwaltung Primar', 'So viele Tage vor der Frist wie bei der Einschulung eingestellt, wenn die Liste noch fehlt, oder wenn die Verwaltung von Hand erinnert.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'link'], $one(
                 'Erinnerung: Liste der 6. Klassen bis {frist} ({gemeinde})',
                 "Guten Tag {name}\n\nDie Liste der 6. Klassen der Primarschulgemeinde {gemeinde} für «{einschulung}» fehlt noch. Bitte laden Sie sie bis {frist} hoch.\n\nZur Übersicht Ihrer Aufträge (Anmeldung mit Ihrem Konto): {link}\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),

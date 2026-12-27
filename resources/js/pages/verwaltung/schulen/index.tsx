@@ -119,6 +119,15 @@ export default function PrimaryOffices({
         Object.entries(values).reduce(
             (out, [key, value]) => out.replaceAll(`{${key}}`, value),
             text
+                .replaceAll(
+                    // kein «Primarschulgemeinde Primarschulgemeinde …»
+                    /^(Primarschul|Schul)/u.test(m.name)
+                        ? 'Primarschulgemeinde {gemeinde}'
+                        : '{gemeinde}',
+                    /^(Primarschul|Schul)/u.test(m.name)
+                        ? '{gemeinde}'
+                        : m.name,
+                )
                 .replaceAll('{gemeinde}', m.name)
                 .replaceAll('{einschulung}', round?.name ?? ''),
         );

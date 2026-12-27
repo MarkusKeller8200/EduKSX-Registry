@@ -131,6 +131,7 @@ final class MunicipalityAgreementTest extends TestCase
         $this->signIn('secretariat');
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('agreement.missing', ['Strasse oder Postfach der Schulgemeinde', 'Schuljahr, auf das übergetreten wird (neuste nicht abgeschlossene Einschulung)', 'Beigezogene Dritte mit Zweck und Ort (Einstellungen)'])
+            ->where('agreement.missing_keys', ['gemeinde_strasse', 'schuljahr', 'dritte'])
             ->has('agreement.open', 0)
             ->where('agreement.blocked', 'Es fehlen noch Angaben.')
             ->where('agreement.can_edit_template', false));

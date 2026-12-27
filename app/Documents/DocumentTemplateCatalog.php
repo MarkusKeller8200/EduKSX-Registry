@@ -71,7 +71,7 @@ final class DocumentTemplateCatalog
             self::AGREEMENT => [
                 'label' => 'Vereinbarung mit der Primarschulgemeinde',
                 'recipients' => 'Primarschulgemeinde',
-                'usage' => 'Übertritt › Schulgemeinde, Abschnitt «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
+                'usage' => 'Übertritt › Schulgemeinde, Reiter «Vereinbarung»: als PDF herunterladen oder an die Funktions-E-Mail senden.',
                 'file' => 'Vereinbarung-Uebertritt',
                 'signatures' => true,
                 'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'dritte', 'schuljahr', 'datum', self::SIGNATURES],

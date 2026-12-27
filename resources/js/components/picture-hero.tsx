@@ -38,7 +38,7 @@ export function PictureHero({
         <header
             data-slot="picture-hero"
             className={cn(
-                'relative flex flex-col rounded-xl border border-border bg-secondary bg-(image:--stil-hero-bild) sm:flex-row sm:items-center',
+                'relative flex flex-col rounded-xl border border-border bg-(--stil-hero) bg-(image:--stil-hero-bild) sm:flex-row sm:items-center',
                 size === 'low' ? 'sm:min-h-44' : 'sm:min-h-64 lg:min-h-72',
             )}
         >

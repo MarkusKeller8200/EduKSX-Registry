@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Titelkacheln gleich hoch (#656):** Der Seitenkopf mit Bild ist auf jeder Seite gleich hoch und der Titel steht immer an derselben Stelle. Beim
+  Seitenwechsel springt nichts mehr. Kennzeichen und «Stammdaten bearbeiten» stehen auf einer Zeile; auf Tablets steht das Bild wie auf dem
+  Handy über dem Text. Keine Migration.
 - **Abschluss und Datenübernahme (#644, #645):** «Abschluss und Export» heisst neu «Abschluss und Datenübernahme». Der Kopf zeigt die Brücke
   zwischen Primar- und Sekundarschulhaus. Lernendenliste und Importdateien für CMI und Escola stehen untereinander; was noch fehlt, führt zum
   zuständigen Bereich, und der Zeitpunkt des letzten Exports steht dabei. «Dateien vergleichen» zeigt alle Felder und kennzeichnet sensible

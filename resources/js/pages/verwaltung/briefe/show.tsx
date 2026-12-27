@@ -80,7 +80,6 @@ export default function LetterShow({
         <AdminLayout>
             <Head title={letter.label} />
             <PictureHero
-                size="low"
                 eyebrow={round.name}
                 title="Korrespondenzvorlagen"
                 image={lettersImage(todayIso())}

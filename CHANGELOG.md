@@ -493,6 +493,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Kinder nicht mehr doppelt importiert (#630):** Waren zwei Importe derselben Liste gleichzeitig offen, entstand jedes Kind zweimal. Beim
+  Importieren gleicht der Assistent jetzt nochmals mit den erfassten Kindern ab. Hat sich seit der Prüfung etwas geändert, führt er zu «Daten
+  prüfen» zurück und sagt, warum. Keine Migration.
 - **Neues Schuljahr anlegen (#607):** Beim Wechsel des Schuljahrs ziehen die vorausgefüllten Fristen mit; von Hand geänderte bleiben.
 - **BISTA-Angaben nachtragen (#598):** Nach dem Speichern bei einem Kind standen beim nächsten Kind dieselben Angaben im Fenster und liessen
   sich dort versehentlich speichern, auch die AHV-Nummer. Es öffnet sich jetzt immer leer. Wer schon echte Angaben nachgetragen hat, prüft sie bitte.

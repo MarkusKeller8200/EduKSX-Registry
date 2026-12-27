@@ -295,7 +295,22 @@ export default function ImportPreview({
             checked ? [...current, token] : current,
         );
     };
-    const runError = (form.errors as Record<string, string | undefined>).run;
+    const { run: runError, recheck: recheckError } = form.errors as Record<
+        string,
+        string | undefined
+    >;
+    // Bestand seit der Prüfung geändert (#630): zurück zu «Daten prüfen», offene Zeilen zuerst
+    useEffect(() => {
+        if (recheckError !== undefined) {
+            setAgreed(false);
+            setConfirming(false);
+            setView(summary.open > 0 ? 'klaeren' : 'alle');
+            setKind('alle');
+            setLimit(PAGE_ROWS);
+        }
+        // nur beim Eintreffen der Meldung, nicht bei jedem Entscheid danach
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [recheckError]);
 
     const action = (row: Row) => {
         if (row.resolution !== null) {
@@ -350,6 +365,11 @@ export default function ImportPreview({
 
     const check = (
         <>
+            {recheckError ? (
+                <Alert variant="warning" announce>
+                    {recheckError}
+                </Alert>
+            ) : null}
             <DeniedGroups groups={run.denied_groups} />
             <WizardCard
                 title="Daten prüfen"
@@ -370,7 +390,10 @@ export default function ImportPreview({
                             </p>
                             <Button
                                 disabled={summary.open > 0}
-                                onClick={() => setConfirming(true)}
+                                onClick={() => {
+                                    form.clearErrors();
+                                    setConfirming(true);
+                                }}
                             >
                                 Weiter zum Import
                                 <ArrowRight aria-hidden />
@@ -667,7 +690,12 @@ export default function ImportPreview({
                         className="ml-auto"
                         loading={form.processing}
                         disabled={!agreed}
-                        onClick={() => form.post(urls.apply)}
+                        onClick={() =>
+                            form.post(urls.apply, {
+                                // dieselbe Meldung ein zweites Mal soll wieder zurückführen
+                                onStart: () => form.clearErrors(),
+                            })
+                        }
                     >
                         {summary.importing === 0
                             ? 'Ohne neue Kinder abschliessen'

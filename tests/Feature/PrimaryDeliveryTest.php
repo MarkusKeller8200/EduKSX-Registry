@@ -272,4 +272,23 @@ final class PrimaryDeliveryTest extends TestCase
 
         $this->assertNull($this->delivery->refresh()->completed_at);
     }
+
+    public function test_inzwischen_erfasstes_kind_fuehrt_zurueck_und_liefert_noch_nichts(): void
+    {
+        $this->delivery->forceFill(['delivered_at' => null, 'delivered_by_id' => null])->save();
+        $this->post('/primar/einschulungen/'.$this->round->id.'/liste', [
+            'file' => UploadedFile::fake()->createWithContent('liste.csv', "Name;Vorname;Geburtsdatum;Name Mutter\r\nMuster;Lia;12.03.2015;Muster\r\n"),
+        ])->assertSessionHasNoErrors();
+        $run = ImportRun::query()->sole();
+        $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertSessionHasNoErrors();
+        TransitionStudent::factory()->create([
+            'transition_class_id' => null, 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id,
+            'family_name' => 'Muster', 'given_name' => 'Lia', 'born_on' => '2015-03-12',
+        ]);
+
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$run->id.'/vorschau')
+            ->assertSessionHasErrors(['recheck' => 'Noch nichts importiert. 1 Kind dieser Liste ist inzwischen schon erfasst, zum Beispiel durch einen anderen Import. Bitte die Zeilen nochmals prüfen und danach importieren.']);
+        $this->assertNull($this->delivery->refresh()->delivered_at);
+        $this->assertSame(1, TransitionStudent::query()->count());
+    }
 }

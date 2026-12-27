@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Terminplan abonnieren (#667):** Unter «Überblick › Terminplan» erstellt jede Person der Schulverwaltung mit «Abonnieren» eine persönliche
+  Adresse für Outlook oder Apple Kalender. Termine, Ferien und spätere Änderungen erscheinen dort von selbst, interne Hinweise nie. Die
+  Adresse steht nur einmal da, lässt sich ersetzen und beenden und pausiert, wenn sich die Person 90 Tage nicht anmeldet. In der Demo
+  nicht verfügbar. **Vor dem Update:** eine Migration.
 - **Titelbilder mit bewegter Jahreszeit (#654, #655):** Die Bilder in den Titelkacheln folgen der Jahreszeit und bewegen sich: Schnee im Winter,
   Blüten im Frühling, Schmetterlinge im Sommer, Blätter im Herbst. Neu gilt das auch für das Bild der Schulgemeinde. Das kleine Symbol unten
   rechts zeigt eine andere Jahreszeit, bis die Seite neu geladen wird, und hält die Bewegung an. Mit «Animationen reduzieren» steht das Bild

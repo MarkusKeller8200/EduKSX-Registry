@@ -139,7 +139,7 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
   Lösch-Job nicht (R9: Knopf); nach einer Wiederherstellung deshalb Schullaufbahn › Löschvorschlag erneut abarbeiten
   (gelöschte IDs: Sicherheitsprotokoll `career.learner_deleted`, Auflage 979);
 - **nach jeder Wiederherstellung vor dem Start alle Sitzungen beenden**, `registry:sitzungen-beenden` (Befehl in `DEPLOY.md`): Der
-  Abzug enthält auch Sitzungen, die seither beendet wurden;
+  Abzug enthält auch Sitzungen und Kalenderabos, die seither beendet wurden;
 - **nach jeder Wiederherstellung vor dem Start** `registry:einschulungen-nach-wiederherstellung` (#510, Auflage 1516): Zugänge von Gemeinden,
   Klassenlehrpersonen und Eltern zu offenen Einschulungen bleiben zu, und es gehen keine Mails zur Einschulung hinaus. Mit `--sicherung=` den
   Zeitpunkt der Sicherung angeben; die Schule sieht ihn. Der Befehl gilt für alle Schulen der Instanz;
@@ -293,7 +293,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter
    «Terminplan». Dort druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise; mit Schreibrecht steht dafür unter
    «Überblick › Terminplan» und «Vorbereitung und Planung › Terminplan» das Menü «Drucken». Liegt ein Termin in den Ferien oder
-   am Wochenende, steht er dort zur Prüfung: Termin anpassen oder die Überschneidung bestätigen. Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
+   am Wochenende, steht er dort zur Prüfung: Termin anpassen oder die Überschneidung bestätigen. «Abonnieren» unter «Überblick › Terminplan»
+   erstellt eine persönliche Adresse für Outlook oder Apple Kalender. Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
    (intern)») nur Konten, die Einschulungen bearbeiten dürfen.
 6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
    die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die

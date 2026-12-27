@@ -97,6 +97,7 @@ use App\Http\Controllers\Verwaltung\RoundExportController;
 use App\Http\Controllers\Verwaltung\RoundPlanningController;
 use App\Http\Controllers\Verwaltung\RoundScheduleController;
 use App\Http\Controllers\Verwaltung\ScheduleController;
+use App\Http\Controllers\Verwaltung\ScheduleSubscriptionController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
@@ -366,6 +367,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/statistik', StatisticsController::class)->name('statistik');
         });
         Route::get('/terminplan', ScheduleController::class)->middleware('can:transition_rounds.read')->name('terminplan');
+        // Kalenderabo (#667): eigene Adresse; der Abruf steht in routes/webhooks.php
+        // (beenden geht auch ohne Leserecht)
+        Route::middleware(['no-demo', 'throttle:20,1,calendar-subscription'])->group(function (): void {
+            Route::post('/terminplan/abo', [ScheduleSubscriptionController::class, 'store'])->middleware('can:transition_rounds.read')->name('terminplan.abo');
+            Route::delete('/terminplan/abo', [ScheduleSubscriptionController::class, 'destroy'])->name('terminplan.abo.beenden');
+        });
 
         // Übertritt › Korrespondenzvorlagen (#579, #638, #639): Vorinformationen und Terminplan als Word oder PDF; keine Angaben zu Kindern
         Route::middleware('can:transition_rounds.write')->group(function (): void {

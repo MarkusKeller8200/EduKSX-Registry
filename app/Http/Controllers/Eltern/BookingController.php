@@ -42,7 +42,8 @@ class BookingController extends Controller
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
                 'place' => $appointment->place,
-                'duration' => $booking?->slot->duration_minutes,
+                // nur eine eingetragene Dauer oder die des gebuchten Fensters, nie die Vorgabe
+                'duration' => $appointment->duration_minutes ?? $booking?->slot->duration_minutes,
             ] : null,
             'booking' => [
                 'online' => $booking !== null,

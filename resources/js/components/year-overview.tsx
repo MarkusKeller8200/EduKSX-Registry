@@ -7,11 +7,15 @@ import type { ScheduleItem } from '@/lib/schedule-items';
 
 /** Bei mehreren Ereignissen am selben Tag zählt das wichtigste für die Farbe. */
 const PRIORITY = [
+    'kollision',
     'ueberfaellig',
     'frist',
+    'gespraech',
     'termin',
     'zeitraum',
+    'fenster',
     'ferien',
+    'schulferien',
 ] as const;
 
 /** Jahresübersicht (#665): zwölf kleine Monate mit den Farben der Kategorien. Ein Klick öffnet den Monat. */

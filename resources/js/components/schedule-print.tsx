@@ -16,15 +16,15 @@ export type ScheduleSheetHead = {
 
 const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
-const day = (date: string): string =>
+export const printDay = (date: string): string =>
     `${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]}, ${formatDate(date)}`;
 
 const range = (from: string, until: string | null): string =>
     until === null || until === from
-        ? day(from)
-        : `${day(from)} bis ${day(until)}`;
+        ? printDay(from)
+        : `${printDay(from)} bis ${printDay(until)}`;
 
-const today = (): string =>
+export const printDate = (): string =>
     new Intl.DateTimeFormat('de-CH', {
         day: '2-digit',
         month: '2-digit',
@@ -32,7 +32,8 @@ const today = (): string =>
         timeZone: 'Europe/Zurich',
     }).format(new Date());
 
-const CELL = 'border-b border-border py-0.5 pr-3 text-left align-top';
+export const PRINT_CELL =
+    'border-b border-border py-0.5 pr-3 text-left align-top';
 
 /**
  * Druckknöpfe und Druckblatt der Terminliste (#574). Ohne Hinweise ist der Normalfall, auch mit Ctrl+P: Die internen
@@ -116,7 +117,7 @@ export default function SchedulePrint({
                     ) : null}
                 </div>
             )}
-            <Sheet {...sheet} notes={notes && internal} />
+            <ScheduleSheet {...sheet} notes={notes && internal} />
         </>
     );
 }
@@ -125,7 +126,7 @@ export default function SchedulePrint({
  * Druckblatt, A4 hoch: nur beim Drucken sichtbar und dann allein. Es hängt direkt an `body`, damit `app.css` alles andere
  * (Menü, Meldungen, Seiteninhalt) ausblenden kann.
  */
-function Sheet({
+export function ScheduleSheet({
     head,
     entries,
     holidays,
@@ -157,26 +158,26 @@ function Sheet({
             <h1 className="text-[16pt] font-semibold">
                 Terminplan Übertritt {head.school_year}
             </h1>
-            <p className="mb-4">Stand: {today()}</p>
+            <p className="mb-4">Stand: {printDate()}</p>
             <table className="w-full border-collapse">
                 <thead>
                     {/* die Kopfzeile wiederholt sich auf jeder Seite */}
                     {notes ? (
                         <tr>
-                            <th colSpan={3} className={CELL}>
+                            <th colSpan={3} className={PRINT_CELL}>
                                 Intern – nicht weitergeben
                             </th>
                         </tr>
                     ) : null}
                     <tr>
-                        <th scope="col" className={CELL}>
+                        <th scope="col" className={PRINT_CELL}>
                             Datum
                         </th>
-                        <th scope="col" className={CELL}>
+                        <th scope="col" className={PRINT_CELL}>
                             Termin
                         </th>
                         {notes ? (
-                            <th scope="col" className={CELL}>
+                            <th scope="col" className={PRINT_CELL}>
                                 Hinweis
                             </th>
                         ) : null}
@@ -185,12 +186,12 @@ function Sheet({
                 <tbody>
                     {entries.map((e) => (
                         <tr key={e.key}>
-                            <td className={`${CELL} whitespace-nowrap`}>
+                            <td className={`${PRINT_CELL} whitespace-nowrap`}>
                                 {range(e.date, e.until)}
                             </td>
-                            <td className={CELL}>{e.label}</td>
+                            <td className={PRINT_CELL}>{e.label}</td>
                             {notes ? (
-                                <td className={`${CELL} break-words`}>
+                                <td className={`${PRINT_CELL} break-words`}>
                                     {e.note}
                                 </td>
                             ) : null}
@@ -206,10 +207,10 @@ function Sheet({
                     <table className="border-collapse">
                         <thead>
                             <tr>
-                                <th scope="col" className={CELL}>
+                                <th scope="col" className={PRINT_CELL}>
                                     Datum
                                 </th>
-                                <th scope="col" className={CELL}>
+                                <th scope="col" className={PRINT_CELL}>
                                     Ferien
                                 </th>
                             </tr>
@@ -217,10 +218,12 @@ function Sheet({
                         <tbody>
                             {holidays.map((h) => (
                                 <tr key={h.from}>
-                                    <td className={`${CELL} whitespace-nowrap`}>
+                                    <td
+                                        className={`${PRINT_CELL} whitespace-nowrap`}
+                                    >
                                         {range(h.from, h.until)}
                                     </td>
-                                    <td className={CELL}>{h.name}</td>
+                                    <td className={PRINT_CELL}>{h.name}</td>
                                 </tr>
                             ))}
                         </tbody>

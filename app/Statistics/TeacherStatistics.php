@@ -8,17 +8,25 @@ use App\Signature\OnsiteSignatures;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\ParentConsent;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Zahlen der Klassenlehrperson (#564, Auflage 1566): nur Summen der eigenen Klasse aus den Ja/Nein-Ständen, welche die
  * Klassenliste je Kind zeigt ({@see TeacherChecklist}, {@see FormSteps}). Unterschrift ohne Rückseite, nichts zur
- * Sonderpädagogik, keine Prozentwerte.
+ * Sonderpädagogik, keine Prozentwerte. Die Zahlen zu den Zuteilungsentscheiden stehen nur im Ablauf der Klassenlehrperson
+ * (#674, Auflage 1830) und in den Aufgaben der Übersicht.
+ *
+ * `decisions`: Kinder mit Übertrittsempfehlung (Abteilung im Zuteilungsentscheid 1 erfasst; die provisorische Zuteilung zählt
+ * nicht, Auflage 1102), mit erledigtem Zuteilungsentscheid 1, mit Uneinigkeit und davon mit erledigtem Zuteilungsentscheid 2.
+ * Bei Uneinigkeit ist der Entscheid 1 mit Abteilung und Erklärung der Eltern erledigt, sonst mit dem Abschluss des Formulars.
+ *
+ * @phpstan-type TeacherNumbers array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
  */
 final class TeacherStatistics
 {
     /**
-     * @return array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return TeacherNumbers
      */
     public static function for(TransitionClass $class, TransitionFormService $forms): array
     {
@@ -49,15 +57,16 @@ final class TeacherStatistics
 
     /**
      * @param  Collection<int, TransitionStudent>  $all
-     * @return array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return TeacherNumbers
      */
     public static function of(Collection $all, TransitionFormService $forms): array
     {
         $entering = $all->whereNull('not_entering_at');
         $checklist = array_fill_keys(array_keys(TeacherChecklist::ITEMS), 0);
         $steps = array_fill_keys(array_keys(FormSteps::ITEMS), 0);
+        $decisions = ['recommended' => 0, 'first' => 0, 'disagreed' => 0, 'second' => 0];
         $queries = 0;
-        $entering->each(function (TransitionStudent $student) use ($forms, &$checklist, &$steps, &$queries): void {
+        $entering->each(function (TransitionStudent $student) use ($forms, &$checklist, &$steps, &$decisions, &$queries): void {
             $done = TeacherChecklist::of($student, $forms);
             $queries += (int) $done['query'];
             // «nicht einzuteilen» braucht keine Unterschrift, wie in der Erinnerung (Auflage 1240)
@@ -68,6 +77,12 @@ final class TeacherStatistics
             foreach (FormSteps::of($student) as $key => $value) {
                 $steps[$key] += (int) $value;
             }
+            $first = $student->placementDecisions->firstWhere('stage', 1);
+            $disagreed = $first?->parent_consent === ParentConsent::Disagreed->value;
+            $decisions['recommended'] += (int) ($first?->division !== null);
+            $decisions['first'] += (int) ($done['submitted'] || ($disagreed && $first->division !== null));
+            $decisions['disagreed'] += (int) $disagreed;
+            $decisions['second'] += (int) ($disagreed && $done['submitted']);
         });
 
         return [
@@ -77,6 +92,7 @@ final class TeacherStatistics
             'queries' => $queries,
             'checklist' => $checklist,
             'steps' => $steps,
+            'decisions' => $decisions,
         ];
     }
 }

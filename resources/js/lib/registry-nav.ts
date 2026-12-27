@@ -739,7 +739,7 @@ export type NavMatch = {
 export function navPath(url: string): string {
     const [path, query] = url.split('?');
 
-    return path.startsWith('/verwaltung/kinder/') &&
+    return path.startsWith('/verwaltung/kinder') &&
         new URLSearchParams(query).has('pruefen')
         ? `${path}/pruefen`
         : path;

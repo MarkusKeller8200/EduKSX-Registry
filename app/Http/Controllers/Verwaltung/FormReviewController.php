@@ -66,11 +66,13 @@ class FormReviewController extends Controller
         $data = $request->validate([
             'result' => ['required', Rule::in(['reviewed', 'unreviewed', 'query'])],
             'reason' => ['required_if:result,query', 'nullable', 'string', Rule::enum(ReopenReason::class)],
-            'version' => ['nullable', 'string', 'max:64'],
+            // angezeigter Stand (Auflage 1904)
+            'version' => ['required_unless:result,unreviewed', 'nullable', 'string', 'max:64'],
             // Prüfmodus (#691): Auswahl der Liste, nur IDs, Status und Sortierung
             'selection' => ['nullable', 'array:gemeinde,schulhaus,klasse,status,sortierung'],
         ], [
             'reason.required_if' => 'Bitte einen Grund auswählen.',
+            'version.required_unless' => 'Bitte die Seite neu laden.',
             'reason.enum' => 'Bitte einen Grund aus der Liste auswählen.',
         ]);
         $user = $request->user();
@@ -78,43 +80,58 @@ class FormReviewController extends Controller
             abort(401);
         }
         $student->loadMissing(['form', 'round']);
+        $version = (string) ($data['version'] ?? '');
+        // vor der Prüfung bestimmt: Danach hätte das Kind in der Reihenfolge schon einen anderen Platz
+        $target = $data['result'] === 'unreviewed' ? null : $this->target($user, $student, $data['selection'] ?? null);
 
         switch ($data['result']) {
             case 'reviewed':
-                $reviews->review($student, $user, $data['version'] ?? null);
+                $reviews->review($student, $user, $version);
 
-                return $this->proceed($user, $student, $data['selection'] ?? null, 'Formular als geprüft markiert.', 'Voriges Formular als geprüft markiert.');
+                return $this->proceed($target, 'Formular als geprüft markiert.', 'Voriges Formular als geprüft markiert.');
             case 'unreviewed':
                 $reviews->withdraw($student);
 
                 return back()->with('status', 'Prüfung zurückgenommen. Das Formular gilt wieder als ungeprüft.');
             default:
-                $reviews->query($student, ReopenReason::from((string) $data['reason']), $user);
+                $reviews->query($student, ReopenReason::from((string) $data['reason']), $user, $version);
 
                 // keine Mail an die Klassenlehrperson (Auflage 240); sie sieht die Rückfrage bei diesem Kind
-                return $this->proceed($user, $student, $data['selection'] ?? null,
+                return $this->proceed($target,
                     'Rückfrage gestellt: Das Formular ist wieder offen. Die Klassenlehrperson sieht die Rückfrage beim Kind.',
                     'Rückfrage zum vorigen Formular gestellt. Die Klassenlehrperson sieht sie beim Kind.');
         }
     }
 
     /**
-     * Im Prüfmodus zum nächsten Formular der Auswahl, nach dem letzten zurück zur Liste; sonst bleibt die Seite. Der
-     * Prüfstand anderer Kinder braucht das Leserecht (Auflage 1903).
+     * Ziel im Prüfmodus: das nächste Formular der Auswahl, nach dem letzten die Liste; null = Seite bleibt. Der Prüfstand
+     * anderer Kinder braucht das Leserecht (Auflage 1903).
      *
      * @param  array<array-key, mixed>|null  $input
+     * @return array{url: string, last: bool}|null
      */
-    private function proceed(User $user, TransitionStudent $student, ?array $input, string $here, string $moved): RedirectResponse
+    private function target(User $user, TransitionStudent $student, ?array $input): ?array
     {
         if ($input === null || ! AccountRights::has($user, 'placement_decisions.read')) {
-            return back()->with('status', $here);
+            return null;
         }
         $queue = new FormReviewQueue($student->round);
         $selection = $queue->selection($input);
         $next = $queue->next($student, $selection);
 
         return $next !== null
-            ? redirect(FormReviewQueue::studentUrl($next, $selection))->with('status', $moved)
-            : redirect($queue->listUrl(['status' => null] + $selection))->with('status', $moved.' In dieser Auswahl ist nichts mehr zu prüfen.');
+            ? ['url' => FormReviewQueue::studentUrl($next, $selection), 'last' => false]
+            : ['url' => $queue->listUrl(['status' => null] + $selection), 'last' => true];
+    }
+
+    /** @param  array{url: string, last: bool}|null  $target */
+    private function proceed(?array $target, string $here, string $moved): RedirectResponse
+    {
+        if ($target === null) {
+            return back()->with('status', $here);
+        }
+
+        return redirect($target['url'])
+            ->with('status', $moved.($target['last'] ? ' In dieser Auswahl ist nichts mehr zu prüfen.' : ''));
     }
 }

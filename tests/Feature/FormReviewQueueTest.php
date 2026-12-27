@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\RoleModel;
 use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
@@ -80,7 +81,12 @@ final class FormReviewQueueTest extends TestCase
     /** @param  array<string, mixed>  $data */
     private function review(string $kid, array $data): TestResponse
     {
-        return $this->post('/verwaltung/kinder/'.$this->kids[$kid]->id.'/pruefung', $data);
+        return $this->post('/verwaltung/kinder/'.$this->kids[$kid]->id.'/pruefung', $data + ['version' => $this->version($kid)]);
+    }
+
+    private function version(string $kid): string
+    {
+        return FormReviewService::version(TransitionStudent::query()->with('form')->findOrFail($this->kids[$kid]->id));
     }
 
     private function student(string $kid, string $query = ''): string
@@ -160,6 +166,16 @@ final class FormReviewQueueTest extends TestCase
             ->assertSessionHas('status', 'Voriges Formular als geprüft markiert. In dieser Auswahl ist nichts mehr zu prüfen.');
     }
 
+    /** Rückfrage und «geprüft» verschieben das Kind in der Reihenfolge; trotzdem folgt das nächste, nicht das übersprungene. */
+    public function test_uebersprungenes_formular_kommt_erst_am_ende_wieder(): void
+    {
+        $this->signIn('editor');
+        // Anna übersprungen
+        $this->review('bea', ['result' => 'query', 'reason' => 'supplement', 'selection' => ['sortierung' => 'eingang']])->assertRedirect($this->student('cora'));
+        $this->form('bea')->forceFill(['submitted_at' => now()->subDays(2), 'review_cause' => null])->save();
+        $this->review('bea', ['result' => 'reviewed', 'selection' => ['sortierung' => 'stand']])->assertRedirect($this->student('cora', '&sortierung=stand'));
+    }
+
     public function test_pruefmodus_bleibt_in_der_auswahl(): void
     {
         $this->signIn('editor');
@@ -191,15 +207,31 @@ final class FormReviewQueueTest extends TestCase
             ->where('review_queue.pending', 1)->where('review_queue.next_url', $this->student('cora')));
     }
 
+    /** Auflage 1903: ohne Leserecht auf die Zuteilungsentscheide kein Weg zu einem anderen Kind. */
+    public function test_ohne_leserecht_fuehrt_der_pruefmodus_nicht_weiter(): void
+    {
+        config()->set('access.today.roles.editor', ['transition_rounds.write', 'administration.access']);
+        RoleModel::apply();
+        $this->signIn('editor');
+        $page = '/verwaltung/kinder/'.$this->kids['anna']->id;
+        $this->from($page)->review('anna', ['result' => 'reviewed', 'selection' => ['sortierung' => 'eingang']])
+            ->assertRedirect($page)->assertSessionHas('status', 'Formular als geprüft markiert.');
+        $this->assertNotNull($this->form('anna')->reviewed_at);
+    }
+
     public function test_geprueft_gilt_nur_fuer_den_angezeigten_stand(): void
     {
         $this->signIn('editor');
-        $version = FormReviewService::version($this->kids['anna']->refresh()->load('form'));
+        $version = $this->version('anna');
         $this->get($this->student('anna'))->assertInertia(fn (AssertableInertia $page) => $page->where('review.version', $version)->where('review.decisions_visible', false));
         $this->kids['anna']->forceFill(['street_address' => 'Musterweg 2'])->save();
         $this->review('anna', ['result' => 'reviewed', 'version' => $version, 'selection' => []])->assertSessionHasErrors('review');
+        // auch eine Rückfrage öffnet nur, was die Person gesehen hat; ohne Stand gilt nichts
+        $this->review('anna', ['result' => 'query', 'reason' => 'supplement', 'version' => $version])->assertSessionHasErrors('review');
+        $this->review('anna', ['result' => 'reviewed', 'version' => ''])->assertSessionHasErrors('version');
+        $this->assertNotNull($this->form('anna')->submitted_at);
         $this->assertNull($this->form('anna')->reviewed_at);
-        $version = FormReviewService::version($this->kids['anna']->refresh()->load('form'));
+        $version = $this->version('anna');
         $this->review('anna', ['result' => 'reviewed', 'version' => $version])->assertSessionHasNoErrors();
         $this->assertNotNull($this->form('anna')->reviewed_at);
         $this->signIn('admin');
@@ -215,6 +247,10 @@ final class FormReviewQueueTest extends TestCase
         }
         $old = TransitionRound::factory()->create(['school_year_start' => (int) now()->year - 1, 'status' => 'closed', 'closed_at' => now()]);
         DB::table('transition_students')->where('id', $this->kids['cora']->id)->update(['transition_round_id' => $old->id, 'transition_class_id' => null]);
+        // offen, aber nach dem Abschluss wieder geöffnet: Der Prüfstand war schon gelöscht
+        $reopened = TransitionRound::factory()->open()->create(['school_year_start' => (int) now()->year - 2, 'reopened_at' => now()]);
+        DB::table('transition_forms')->where('transition_student_id', $this->kids['bea']->id)->update(['reopened_at' => now()->subDay()]);
+        DB::table('transition_students')->where('id', $this->kids['bea']->id)->update(['transition_round_id' => $reopened->id, 'transition_class_id' => null]);
         $migration->up();
         $this->assertSame(['query', null, null], array_map(
             fn (string $kid) => DB::table('transition_forms')->where('transition_student_id', $this->kids[$kid]->id)->value('review_cause'), ['anna', 'bea', 'cora']));

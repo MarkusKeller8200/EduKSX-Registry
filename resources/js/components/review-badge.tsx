@@ -48,6 +48,10 @@ export const REVIEW_STATUS: Record<
 
 export const REVIEW_STATUSES = Object.keys(REVIEW_STATUS) as ReviewStatus[];
 
+/** Hinweis ohne Leserecht auf Zuteilung und Elternerklärung (Auflage 1907) */
+export const REVIEW_SCOPE =
+    'Abteilung und Elternerklärung sehen Sie mit Ihren Rechten nicht. «Geprüft» bestätigt Personalien und Vollständigkeit.';
+
 /** Wartet das Formular auf die Prüfung durch die Verwaltung? */
 export const isPending = (state: ReviewStatus) =>
     state === 'unreviewed' || state === 'answered' || state === 'changed';

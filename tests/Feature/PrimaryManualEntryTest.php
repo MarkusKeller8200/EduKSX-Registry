@@ -461,6 +461,11 @@ final class PrimaryManualEntryTest extends TestCase
             ]))->assertSessionHasNoErrors();
             $this->assertSame($state, ReviewState::of($form->refresh()), $locality);
         }
+        // der Anlass bleibt in der Schulverwaltung Sek (Auflage 1902)
+        $content = (string) $this->get($this->url('/kinder'))->assertOk()->getContent();
+        foreach (['review_cause', 'Erneut prüfen'] as $value) {
+            $this->assertStringNotContainsString($value, $content);
+        }
     }
 
     /** #350, Auflage 755: Eine Person mit Vermerk «kein Elternzugang» bleibt, wie sie ist; aufheben kann ihn nur die Sek. */

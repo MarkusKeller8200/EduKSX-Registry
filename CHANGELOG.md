@@ -22,6 +22,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zuteilungsentscheid 1 als Prüfliste (#691):** «Zuteilung › Zuteilungsentscheid 1» ist die Arbeitsliste für die eingereichten
+  Übertrittsformulare: Kennzahlen als Filter, Suche nach Vor- und Nachname, Filter nach Schulgemeinde, Schulhaus, Klasse und Prüfstatus,
+  Sortierung nach Eingang, Bearbeitungsstand oder Name. Neu gibt es fünf Prüfstatus: «Ungeprüft», «Mit Rückfrage», «Antwort erhalten»,
+  «Erneut prüfen» und «Geprüft». Ändern sich nach der Prüfung das Formular oder die Personalien, ist es erneut zu prüfen. «Geprüft und
+  nächstes Formular» führt in der gewählten Reihenfolge von Kind zu Kind. Bestätigt wird nur, was auf dem Bildschirm stand: Hat sich
+  inzwischen etwas geändert, erscheint eine Meldung. «Klassisch» behält Kopfband und Tabelle mit denselben Funktionen. Rechte bleiben
+  gleich. **Vor dem Update:** eine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die

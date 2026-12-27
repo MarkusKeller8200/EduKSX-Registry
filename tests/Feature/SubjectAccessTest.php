@@ -277,6 +277,8 @@ final class SubjectAccessTest extends TestCase
 
     public function test_auskunft_kind_als_json_fuer_schulleitung(): void
     {
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()
+            ->forceFill(['reviewed_at' => null, 'reviewed_by_id' => null, 'review_cause' => 'change'])->save();
         $this->signInWithSubjectAccess('school_head');
         $response = $this->post($this->url(), $this->valid());
         $response->assertOk()
@@ -311,6 +313,8 @@ final class SubjectAccessTest extends TestCase
         $text = (string) $response->getContent();
         $this->assertStringContainsString('SP-2027-11', $text);
         $this->assertStringContainsString('Entscheid der Schulpflege bestätigt', $text);
+        $this->assertStringContainsString('Anlass der erneuten Prüfung', $text);
+        $this->assertStringContainsString('Nachträgliche Änderung', $text);
         $this->assertStringContainsString('Erfundenweg 7', $text);
         // Freitexte ohne Bestätigung nicht im Klartext (Auflage 951)
         $this->assertStringNotContainsString(self::REMARK, $text);

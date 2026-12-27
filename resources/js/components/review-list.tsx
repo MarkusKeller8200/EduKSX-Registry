@@ -229,9 +229,9 @@ function Choice({
     );
 }
 
-/** Einstieg in den Prüfmodus mit dem ersten zu prüfenden Formular der Liste */
+/** Einstieg in den Prüfmodus. Nicht bei einer Suche: Sie steht nicht in der Adresse, der Prüfmodus folgte ihr nicht. */
 function StartReview({ list, editable }: Props) {
-    if (!editable || list.firstPending === null) {
+    if (!editable || list.firstPending === null || list.search.trim() !== '') {
         return null;
     }
 

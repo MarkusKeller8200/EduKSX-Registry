@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Alert, Button, buttonClasses } from '@eduksx/ui';
 import { ButtonRow } from '@/components/button-row';
 import {
+    REVIEW_SCOPE,
     REVIEW_STATUS,
     ReviewBadge,
     isPending,
@@ -21,6 +22,7 @@ export function ReviewBar({
     decisionsVisible,
     error,
     busy,
+    ready,
     onReviewed,
     onQuery,
 }: {
@@ -32,6 +34,8 @@ export function ReviewBar({
     decisionsVisible: boolean;
     error?: string;
     busy: boolean;
+    /** kurz nach dem Wechsel gesperrt (Doppelklick) */
+    ready: boolean;
     onReviewed: () => void;
     onQuery: () => void;
 }) {
@@ -80,7 +84,11 @@ export function ReviewBar({
                             >
                                 Rückfrage …
                             </Button>
-                            <Button loading={busy} onClick={onReviewed}>
+                            <Button
+                                loading={busy}
+                                disabled={!ready}
+                                onClick={onReviewed}
+                            >
                                 {next !== null
                                     ? 'Geprüft und nächstes Formular'
                                     : 'Geprüft und zur Liste'}
@@ -90,10 +98,7 @@ export function ReviewBar({
                 </ButtonRow>
             </div>
             {review && !decisionsVisible ? (
-                <p className="text-sm text-muted-foreground">
-                    Abteilung und Elternerklärung sehen Sie mit Ihren Rechten
-                    nicht. «Geprüft» bestätigt Personalien und Vollständigkeit.
-                </p>
+                <p className="text-sm text-muted-foreground">{REVIEW_SCOPE}</p>
             ) : (
                 <p className="text-sm text-muted-foreground max-sm:sr-only">
                     {REVIEW_STATUS[state].meaning}

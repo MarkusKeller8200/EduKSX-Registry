@@ -24,7 +24,11 @@ import {
     SigneeList,
 } from '@/components/signature-status';
 import { PageBand, PageSection } from '@/components/page-layout';
-import { REVIEW_STATUS } from '@/components/review-badge';
+import {
+    REVIEW_SCOPE,
+    REVIEW_STATUS,
+    isPending,
+} from '@/components/review-badge';
 import { ReviewBar } from '@/components/review-bar';
 import { FOCUS_RING } from '@/lib/focus';
 import type { ReviewQueue, ReviewStatus } from '@/types/form-review';
@@ -557,7 +561,12 @@ function scanLabel(scan: { label: string; pages: number }): string {
     return `${scan.label} (Scan, ${scan.pages === 1 ? '1 Seite' : `${scan.pages} Seiten`})`;
 }
 
+/** Je Kind neu aufgebaut: Im Prüfmodus (#691) gingen sonst offene Eingaben auf das nächste Kind über. */
 export default function AdminStudentShow(props: Props) {
+    return <StudentPage key={props.student.id} {...props} />;
+}
+
+function StudentPage(props: Props) {
     const { auth, errors, features } = usePage<
         SharedProps & { errors: Record<string, string> }
     >().props;
@@ -609,6 +618,7 @@ export default function AdminStudentShow(props: Props) {
     const query = useForm({
         result: 'query',
         reason: '',
+        version: props.review.version,
         selection: queue?.selection ?? null,
     });
     // Ladezustand gegen Doppelklick
@@ -628,22 +638,19 @@ export default function AdminStudentShow(props: Props) {
                 onFinish: () => setReviewing(false),
             },
         );
-    const openedAt = useRef(0);
+    // Ein Doppelklick bestätigte sonst auch das nächste, noch ungelesene Formular
+    const [ready, setReady] = useState(false);
     const nameRef = useRef<HTMLSpanElement>(null);
     const inQueue = queue !== null;
     useEffect(() => {
-        openedAt.current = Date.now();
         if (inQueue) {
             // Der Name des nächsten Kindes wird vorgelesen
             nameRef.current?.focus({ preventScroll: true });
         }
-    }, [inQueue, student.id]);
-    // Ein Doppelklick bestätigte sonst auch das nächste, noch ungelesene Formular
-    const reviewInQueue = () => {
-        if (Date.now() - openedAt.current > 700) {
-            setReview('reviewed');
-        }
-    };
+        const timer = window.setTimeout(() => setReady(true), 700);
+
+        return () => window.clearTimeout(timer);
+    }, [inQueue]);
     // Schulpflege und Rekurs (#66): eigenes Recht, frischer zweiter Faktor (Server); auch nach Abschluss der Einschulung
     const canBoard =
         auth?.can['placement_decisions.board_write'] === true &&
@@ -1408,6 +1415,14 @@ export default function AdminStudentShow(props: Props) {
                             ? `: ${REVIEW_STATUS[props.review.state].meaning}`
                             : ''}
                     </p>
+                    {canReview &&
+                    queue === null &&
+                    isPending(props.review.state) &&
+                    !props.review.decisions_visible ? (
+                        <p className="text-sm text-muted-foreground">
+                            {REVIEW_SCOPE}
+                        </p>
+                    ) : null}
                     {errors.review && queue === null ? (
                         <Alert variant="destructive" announce>
                             {errors.review}
@@ -1506,7 +1521,8 @@ export default function AdminStudentShow(props: Props) {
                     decisionsVisible={props.review.decisions_visible}
                     error={errors.review}
                     busy={reviewing}
-                    onReviewed={reviewInQueue}
+                    ready={ready}
+                    onReviewed={() => setReview('reviewed')}
                     onQuery={() => setQuerying(true)}
                 />
             ) : null}
@@ -2004,7 +2020,11 @@ export default function AdminStudentShow(props: Props) {
                         </Button>
                         <Button
                             loading={query.processing}
-                            onClick={() =>
+                            onClick={() => {
+                                query.transform((data) => ({
+                                    ...data,
+                                    version: props.review.version,
+                                }));
                                 query.post(
                                     `/verwaltung/kinder/${student.id}/pruefung`,
                                     {
@@ -2014,8 +2034,8 @@ export default function AdminStudentShow(props: Props) {
                                             query.reset();
                                         },
                                     },
-                                )
-                            }
+                                );
+                            }}
                         >
                             Rückfrage stellen
                         </Button>

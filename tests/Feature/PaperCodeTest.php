@@ -305,6 +305,12 @@ final class PaperCodeTest extends TestCase
         $this->withSession(['zuteilung_papier_bestaetigen' => ['row' => DocumentCodeModel::query()->where('document', 'ze2')->sole()->id, 'check' => 'erfunden']])
             ->post(self::URL.'/bestaetigen', ['confirm' => true, 'check' => 'erfunden'])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
         $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
+        // auch ohne Häkchen und mit einer noch vorhandenen Vorschau bleibt das Kind verborgen (Auflage 1948)
+        $id = DocumentCodeModel::query()->where('document', 'ze2')->sole()->id;
+        $this->withSession(['zuteilung_papier_bestaetigen' => ['row' => $id, 'check' => 'erfunden']])
+            ->post(self::URL.'/bestaetigen', ['check' => 'erfunden'])->assertSessionHasErrors(['code' => PaperCodeController::NO_RIGHT]);
+        $this->withSession(['zuteilung_papier_ergebnis' => $id])->get(self::PAGE)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('result', null));
         $this->assertNull(PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->sole()->signed_form_received_on);
     }
 

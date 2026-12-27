@@ -69,7 +69,7 @@ class PaperCodeController extends Controller
             ? DocumentCode::query()->with('student.transitionClass.school', 'student.round', 'student.form')->find($id)
             : null;
 
-        return $row !== null ? $this->describe($request, $row) : null;
+        return $row !== null && $this->mayReadDocument($request, $row) ? $this->describe($request, $row) : null;
     }
 
     /** Code prüfen und die Zuordnung zeigen (ohne etwas zu ändern). */
@@ -93,6 +93,11 @@ class PaperCodeController extends Controller
         if ($row === null || ! is_string($check) || ! hash_equals($check, $request->string('check')->toString())) {
             throw ValidationException::withMessages(['code' => self::CHECK_FIRST]);
         }
+        if (! $this->mayReadDocument($request, $row)) {
+            // auch die Vorschau: Das Recht kann seit der Prüfung weggefallen sein (Auflage 1948)
+            $request->session()->forget([self::SESSION, self::SESSION_CONFIRM]);
+            throw ValidationException::withMessages(['code' => self::NO_RIGHT]);
+        }
         $request->session()->flash(self::SESSION, $row->id);
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass das unterschriebene Blatt auf Papier vorliegt.']);
         $current = $this->isCurrent($row);
@@ -102,11 +107,6 @@ class PaperCodeController extends Controller
             throw ValidationException::withMessages(['code' => self::STALE]);
         }
         $student = $row->student;
-        if ($row->document === DocumentCodes::SECOND_DECISION && ! ($request->user()?->can('placement_decisions.read_sensitive') ?? false)) {
-            // auch die Vorschau: Das Recht kann seit der Prüfung weggefallen sein (Auflage 1948)
-            $request->session()->forget([self::SESSION, self::SESSION_CONFIRM]);
-            throw ValidationException::withMessages(['code' => self::NO_RIGHT]);
-        }
         if (! $this->confirmable($row)) {
             $request->session()->flash(self::SESSION, $row->id);
             throw ValidationException::withMessages(['code' => self::NOT_CONFIRMABLE]);
@@ -141,7 +141,7 @@ class PaperCodeController extends Controller
             throw ValidationException::withMessages(['code' => self::UNKNOWN]);
         }
         // ZE2 verrät eine Nichteinigung: Vorschau und Stand nur mit read_sensitive (Auflagen 600, 604)
-        if ($row->document === DocumentCodes::SECOND_DECISION && ! ($request->user()?->can('placement_decisions.read_sensitive') ?? false)) {
+        if (! $this->mayReadDocument($request, $row)) {
             SecurityLog::record('paper_codes.lookup', Organization::id(), ['step' => 'check', 'result' => 'no_right']);
             throw ValidationException::withMessages(['code' => self::NO_RIGHT]);
         }
@@ -177,6 +177,12 @@ class PaperCodeController extends Controller
     private function confirmable(DocumentCode $row): bool
     {
         return PaperCodeState::confirmable($row);
+    }
+
+    /** ZE2 verrät eine Nichteinigung: nur mit read_sensitive (Auflagen 600, 604, 1948) */
+    private function mayReadDocument(Request $request, DocumentCode $row): bool
+    {
+        return $row->document !== DocumentCodes::SECOND_DECISION || ($request->user()?->can('placement_decisions.read_sensitive') ?? false);
     }
 
     /** Stand der digitalen Unterschrift der Rückseite nur mit dem Recht für die Rückseite (Auflagen 632, 1948) */

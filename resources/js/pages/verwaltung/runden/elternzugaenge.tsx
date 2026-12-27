@@ -114,6 +114,10 @@ export default function ParentAccesses({
                 eyebrow={round.name}
                 title="Elternzugänge"
                 image={parentsImage(todayIso())}
+                back={{
+                    href: `/verwaltung/einschulungen/${round.id}`,
+                    label: 'Vorbereitung und Planung',
+                }}
                 size="low"
             />
             {errors.parent_access ? (

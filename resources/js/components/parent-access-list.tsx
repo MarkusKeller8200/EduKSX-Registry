@@ -56,6 +56,8 @@ export type ParentAccessRow = Pick<
     student: string;
     person: string;
     status: Status;
+    /** Anmeldung jetzt möglich, auch nach dem Zustand der Einschulung */
+    usable: boolean;
 };
 
 export type ParentAccessAction = 'unlock' | 'revoke' | 'allow' | 'deny';
@@ -89,6 +91,9 @@ function detailOf(row: ParentAccessRow): string | null {
         return 'Kein gültiger Link';
     }
 
+    if (row.state === 'ready' && !row.usable) {
+        return 'Einschulung gesperrt oder beendet';
+    }
     if (row.state === 'unconfirmed') {
         return 'E-Mail-Adresse nicht bestätigt';
     }
@@ -135,7 +140,11 @@ export function ParentAccessList({
         matching.filter((r) => r.status === key).length;
     const filtered = words.length > 0 || className !== '' || status !== '';
     const chips = (Object.keys(STATUS) as Status[]).filter(
-        (key) => ALWAYS.includes(key) || rows.some((r) => r.status === key),
+        (key) =>
+            // der gewählte Filter bleibt sichtbar, auch wenn der letzte Zugang wechselt
+            key === status ||
+            ALWAYS.includes(key) ||
+            rows.some((r) => r.status === key),
     );
 
     return (

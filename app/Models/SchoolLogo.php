@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\UploadedPicture;
 use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -78,42 +79,10 @@ class SchoolLogo extends Model
      */
     public static function store(string $upload): self
     {
-        // Art und Abmessungen aus dem Inhalt, nicht aus Name oder Angabe des Browsers; vor dem Dekodieren
-        $info = @getimagesizefromstring($upload);
-        if ($info === false || ! in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
-            throw new InvalidArgumentException('Die Datei ist kein PNG- oder JPEG-Bild.');
-        }
-        if ($info[0] > self::MAX_SIDE || $info[1] > self::MAX_SIDE) {
-            throw new InvalidArgumentException('Das Bild darf höchstens '.self::MAX_SIDE.' × '.self::MAX_SIDE.' Pixel haben.');
-        }
-        $image = @imagecreatefromstring($upload);
-        if ($image === false) {
-            throw new InvalidArgumentException('Das Bild ist beschädigt und kann nicht gelesen werden.');
-        }
-        $png = $info[2] === IMAGETYPE_PNG;
-        ob_start();
-        if ($png) {
-            // Transparenz erhalten, auch bei Palettenbildern
-            imagepalettetotruecolor($image);
-            imagealphablending($image, false);
-            imagesavealpha($image, true);
-            imagepng($image, null, 9);
-        } else {
-            imagejpeg($image, null, 90);
-        }
-        $clean = (string) ob_get_clean();
         // neu geschrieben kann ein Bild grösser sein als die hochgeladene Datei
-        if ($clean === '' || strlen($clean) > 2 * self::MAX_KILOBYTES * 1024) {
-            throw new InvalidArgumentException('Das Bild ist zu gross. Bitte mit kleineren Abmessungen speichern.');
-        }
+        $picture = UploadedPicture::clean($upload, self::MAX_SIDE, 2 * self::MAX_KILOBYTES * 1024);
         $logo = self::current() ?? new self;
-        $logo->fill([
-            'mime' => $png ? 'image/png' : 'image/jpeg',
-            'width' => imagesx($image),
-            'height' => imagesy($image),
-            'sha256' => hash('sha256', $clean),
-            'content' => base64_encode($clean),
-        ])->save();
+        $logo->fill($picture)->save();
 
         return $logo;
     }

@@ -1,31 +1,19 @@
-import { router, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import {
-    AlertDialog,
-    Button,
     Checkbox,
-    Dialog,
     Field,
     FieldRow,
     Input,
     NativeSelect,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { EditSheet, SheetError } from '@/components/edit-sheet';
 import type { Round, School } from '@/components/municipality-classes';
-import { TablePanel } from '@/components/page-layout';
-import { RowActions } from '@/components/row-actions';
-import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
 
-type Teacher = {
+export type Teacher = {
     id: string;
     given_name: string;
     family_name: string;
@@ -41,7 +29,7 @@ type Teacher = {
     delete_blocked: string | null;
 };
 
-type Head = {
+export type Head = {
     id: string;
     given_name: string;
     family_name: string;
@@ -52,31 +40,34 @@ type Head = {
 
 export type People = { teachers: Teacher[]; heads: Head[] };
 
-type Confirm = { title: string; description: string; url: string };
-
 const NOTE_HINT =
     'Nur dienstliche Angaben, z. B. Stellenteilung oder Erreichbarkeit. Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; auch für die Schulgemeinde sichtbar.';
 
+/** Vor- und Nachname, wie sie auf der Seite stehen */
+export const fullName = (person: {
+    given_name: string;
+    family_name: string;
+}): string => `${person.given_name} ${person.family_name}`;
+
 /**
- * Klassenlehrpersonen und Schulleitungen der Schulgemeinde in einer Einschulung (#596): nur mit dem Recht, Einladungen
- * zu versenden. Klassen wählt man bei der Lehrperson, mehrere je Klasse sind möglich (Stellenteilung).
+ * Detailansicht einer Klassenlehrperson (#596): Angaben und Klassen, mehrere Lehrpersonen je Klasse sind möglich
+ * (Stellenteilung). Mit einer vorgewählten Klasse («Zuweisen») lässt sich auch eine schon erfasste Lehrperson wählen.
  */
-export function MunicipalityPeople({
+export function useTeacherSheet({
     base,
     round,
-    schools,
-    people: { teachers, heads },
-    archived,
+    teachers,
 }: {
     base: string;
-    round: Round;
-    schools: School[];
-    people: People;
-    archived: boolean;
-}) {
+    round: Round | null;
+    teachers: Teacher[];
+}): {
+    open: (target: Teacher | 'new', classId?: string) => void;
+    sheet: ReactNode;
+} {
     const [teacher, setTeacher] = useState<Teacher | 'new' | null>(null);
-    const [head, setHead] = useState<Head | 'new' | null>(null);
-    const [confirm, setConfirm] = useState<Confirm | null>(null);
+    /** Klasse, für die eine Lehrperson gesucht wird */
+    const [assignTo, setAssignTo] = useState<string | null>(null);
     const teacherForm = useForm({
         given_name: '',
         family_name: '',
@@ -86,23 +77,13 @@ export function MunicipalityPeople({
         class_ids: [] as string[],
         lock_version: 0 as number,
     });
-    const headForm = useForm({
-        given_name: '',
-        family_name: '',
-        email: '',
-        school_id: '',
-        lock_version: 0 as number,
-    });
     const editing = teacher === 'new' ? null : teacher;
     const foreign = editing !== null && !editing.own;
-    const className = (id: string) => {
-        const found = round.classes.find((c) => c.id === id);
-
-        return found ? `${found.name}, ${found.school}` : '';
-    };
-    const schoolName = (id: string) =>
-        schools.find((s) => s.id === id)?.name ?? '';
-
+    const classes = round?.classes ?? [];
+    const candidates =
+        assignTo === null
+            ? []
+            : teachers.filter((t) => !t.class_ids.includes(assignTo));
     const teacherValues = (target: Teacher | 'new') =>
         target === 'new'
             ? {
@@ -123,16 +104,26 @@ export function MunicipalityPeople({
                   class_ids: target.class_ids,
                   lock_version: target.lock_version,
               };
-    const openTeacher = (target: Teacher | 'new') => {
+    const show = (target: Teacher | 'new', classId: string | null) => {
+        const values = teacherValues(target);
         teacherForm.clearErrors();
-        teacherForm.setData(teacherValues(target));
+        teacherForm.setData({
+            ...values,
+            class_ids:
+                classId === null || values.class_ids.includes(classId)
+                    ? values.class_ids
+                    : [...values.class_ids, classId],
+        });
         setTeacher(target);
     };
-    const saveTeacher = () => {
+    const save = () => {
         const options = {
             preserveScroll: true,
             onSuccess: () => setTeacher(null),
         };
+        if (round === null) {
+            return;
+        }
         if (editing === null) {
             teacherForm.post(
                 `${base}/einschulungen/${round.id}/lehrpersonen`,
@@ -142,240 +133,86 @@ export function MunicipalityPeople({
             teacherForm.put(`${base}/lehrpersonen/${editing.id}`, options);
         }
     };
-    const headValues = (target: Head | 'new') =>
-        target === 'new'
-            ? {
-                  given_name: '',
-                  family_name: '',
-                  email: '',
-                  school_id: schools.length === 1 ? schools[0].id : '',
-                  lock_version: 0,
-              }
-            : {
-                  given_name: target.given_name,
-                  family_name: target.family_name,
-                  email: target.email,
-                  school_id: target.school_id,
-                  lock_version: target.lock_version,
-              };
-    const openHead = (target: Head | 'new') => {
-        headForm.clearErrors();
-        headForm.setData(headValues(target));
-        setHead(target);
-    };
-    const saveHead = () => {
-        const options = {
-            preserveScroll: true,
-            onSuccess: () => setHead(null),
-        };
-        if (head === 'new') {
-            headForm.post(
-                `${base}/einschulungen/${round.id}/schulleitungen`,
-                options,
-            );
-        } else if (head !== null) {
-            headForm.put(`${base}/schulleitungen/${head.id}`, options);
-        }
-    };
+    const sorted = (ids: string[]) => [...ids].sort();
     const teacherErrors = teacherForm.errors as Record<
         string,
         string | undefined
     >;
-    const headErrors = headForm.errors as Record<string, string | undefined>;
+    const target = classes.find((c) => c.id === assignTo);
+    // getippte Angaben: ein Wechsel der Lehrperson würde sie überschreiben
+    const typed = hasChanges(
+        { ...teacherForm.data, class_ids: [] },
+        { ...teacherValues(editing ?? 'new'), class_ids: [] },
+    );
 
-    return (
-        <>
-            <div>
-                <Button
-                    variant="outline"
-                    disabled={archived}
-                    aria-label={`Neue Klassenlehrperson, ${round.name}`}
-                    onClick={() => openTeacher('new')}
-                >
-                    Neue Klassenlehrperson …
-                </Button>
-            </div>
-            <TablePanel>
-                <Table scrollLabel={`Klassenlehrpersonen, ${round.name}`}>
-                    <TableCaption>Klassenlehrpersonen</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Kontakt</TableHead>
-                            <TableHead>Klassen</TableHead>
-                            <TableHead>Aktionen</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {teachers.length === 0 ? (
-                            <TableEmpty colSpan={4}>
-                                Noch keine Klassenlehrperson erfasst.
-                            </TableEmpty>
-                        ) : (
-                            teachers.map((t) => (
-                                <TableRow key={t.id}>
-                                    <TableCell>
-                                        {t.given_name} {t.family_name}
-                                    </TableCell>
-                                    <TableCell>
-                                        <span className="block">{t.email}</span>
-                                        {t.phone !== null ? (
-                                            <span className="block text-sm text-muted-foreground">
-                                                {t.phone}
-                                            </span>
-                                        ) : null}
-                                    </TableCell>
-                                    <TableCell>
-                                        {t.class_ids.length === 0
-                                            ? 'keine'
-                                            : t.class_ids.map((id) => (
-                                                  <span
-                                                      key={id}
-                                                      className="block"
-                                                  >
-                                                      {className(id)}
-                                                  </span>
-                                              ))}
-                                    </TableCell>
-                                    <TableCell>
-                                        <RowActions
-                                            id={t.id}
-                                            name={`${t.given_name} ${t.family_name}`}
-                                            disabled={archived}
-                                            deleteBlocked={t.delete_blocked}
-                                            onEdit={() => openTeacher(t)}
-                                            onDelete={() =>
-                                                setConfirm({
-                                                    title: 'Klassenlehrperson löschen?',
-                                                    description: `${t.given_name} ${t.family_name} wird gelöscht.`,
-                                                    url: `${base}/lehrpersonen/${t.id}`,
-                                                })
-                                            }
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
-
-            <div>
-                <Button
-                    variant="outline"
-                    disabled={archived || schools.length === 0}
-                    aria-label={`Neue Schulleitung, ${round.name}`}
-                    aria-describedby={
-                        schools.length === 0
-                            ? `schulleitung-grund-${round.id}`
-                            : undefined
-                    }
-                    onClick={() => openHead('new')}
-                >
-                    Neue Schulleitung …
-                </Button>
-                {schools.length === 0 ? (
-                    <p
-                        id={`schulleitung-grund-${round.id}`}
-                        className="mt-1 text-sm text-muted-foreground"
-                    >
-                        Zuerst ein Schulhaus erfassen.
-                    </p>
-                ) : null}
-            </div>
-            <TablePanel>
-                <Table scrollLabel={`Schulleitungen, ${round.name}`}>
-                    <TableCaption>Schulleitungen (freiwillig)</TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>E-Mail</TableHead>
-                            <TableHead>Schulhaus</TableHead>
-                            <TableHead>Aktionen</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {heads.length === 0 ? (
-                            <TableEmpty colSpan={4}>
-                                Noch keine Schulleitung erfasst.
-                            </TableEmpty>
-                        ) : (
-                            heads.map((h) => (
-                                <TableRow key={h.id}>
-                                    <TableCell>
-                                        {h.given_name} {h.family_name}
-                                    </TableCell>
-                                    <TableCell>{h.email}</TableCell>
-                                    <TableCell>
-                                        {schoolName(h.school_id)}
-                                    </TableCell>
-                                    <TableCell>
-                                        <RowActions
-                                            id={h.id}
-                                            name={`${h.given_name} ${h.family_name}, ${schoolName(h.school_id)}`}
-                                            disabled={archived}
-                                            deleteBlocked={null}
-                                            onEdit={() => openHead(h)}
-                                            onDelete={() =>
-                                                setConfirm({
-                                                    title: 'Schulleitung löschen?',
-                                                    description: `${h.given_name} ${h.family_name} (${schoolName(h.school_id)}) wird gelöscht.`,
-                                                    url: `${base}/schulleitungen/${h.id}`,
-                                                })
-                                            }
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
-
-            <Dialog
+    return {
+        open: (next, classId) => {
+            setAssignTo(classId ?? null);
+            show(next, classId ?? null);
+        },
+        sheet: (
+            <EditSheet
                 open={teacher !== null}
-                onOpenChange={(o) => (o ? null : setTeacher(null))}
+                onClose={() => setTeacher(null)}
                 title={
-                    teacher === 'new'
-                        ? 'Neue Klassenlehrperson'
-                        : 'Klassenlehrperson bearbeiten'
+                    target !== undefined
+                        ? `Lehrperson für ${target.name}`
+                        : teacher === 'new'
+                          ? 'Neue Klassenlehrperson'
+                          : 'Klassenlehrperson bearbeiten'
                 }
                 description={
                     foreign
                         ? 'Die Angaben pflegt eine andere Schulgemeinde. Hier lassen sich nur die Klassen ändern.'
-                        : round.name
+                        : target !== undefined
+                          ? `${target.school}, ${round?.name}`
+                          : round?.name
                 }
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setTeacher(null)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(
-                                {
-                                    ...teacherForm.data,
-                                    class_ids: [
-                                        ...teacherForm.data.class_ids,
-                                    ].sort(),
-                                },
-                                editing === null
-                                    ? {}
-                                    : {
-                                          ...teacherValues(editing),
-                                          class_ids: [
-                                              ...editing.class_ids,
-                                          ].sort(),
-                                      },
-                            )}
-                            loading={teacherForm.processing}
-                            onClick={saveTeacher}
-                        />
-                    </>
-                }
+                changed={hasChanges(
+                    {
+                        ...teacherForm.data,
+                        class_ids: sorted(teacherForm.data.class_ids),
+                    },
+                    editing === null
+                        ? { class_ids: assignTo === null ? [] : [assignTo] }
+                        : {
+                              ...teacherValues(editing),
+                              class_ids: sorted(editing.class_ids),
+                          },
+                )}
+                loading={teacherForm.processing}
+                onSave={save}
             >
+                {candidates.length > 0 ? (
+                    <Field
+                        label="Lehrperson"
+                        hint={
+                            typed
+                                ? 'Gesperrt, solange unten geänderte Angaben stehen.'
+                                : undefined
+                        }
+                    >
+                        <NativeSelect
+                            disabled={typed}
+                            value={editing?.id ?? ''}
+                            onChange={(e) =>
+                                show(
+                                    teachers.find(
+                                        (t) => t.id === e.target.value,
+                                    ) ?? 'new',
+                                    assignTo,
+                                )
+                            }
+                        >
+                            <option value="">Neu erfassen</option>
+                            {candidates.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {fullName(t)}, {t.email}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                ) : null}
                 <FieldRow>
                     <Field
                         label="Vorname"
@@ -462,13 +299,13 @@ export function MunicipalityPeople({
                     <legend className="mb-2 text-sm font-medium">
                         Klassen
                     </legend>
-                    {round.classes.length === 0 ? (
+                    {classes.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             Noch keine 6. Klasse erfasst. Sie lässt sich später
                             zuordnen.
                         </p>
                     ) : null}
-                    {round.classes.map((c) => {
+                    {classes.map((c) => {
                         const fixed =
                             editing?.fixed_class_ids.includes(c.id) === true;
 
@@ -507,35 +344,96 @@ export function MunicipalityPeople({
                         </p>
                     ) : null}
                 </fieldset>
-                <DialogError errors={teacherErrors} />
-            </Dialog>
+                <SheetError
+                    errors={teacherErrors}
+                    fields={[
+                        'given_name',
+                        'family_name',
+                        'email',
+                        'phone',
+                        'note',
+                        'class_ids',
+                    ]}
+                />
+            </EditSheet>
+        ),
+    };
+}
 
-            <Dialog
+/** Detailansicht einer Schulleitung (#596): freiwillig, nur als Kontakt für Einladungen zu Gesprächen. */
+export function useHeadSheet({
+    base,
+    round,
+    schools,
+}: {
+    base: string;
+    round: Round | null;
+    schools: School[];
+}): { open: (target: Head | 'new') => void; sheet: ReactNode } {
+    const [head, setHead] = useState<Head | 'new' | null>(null);
+    const headForm = useForm({
+        given_name: '',
+        family_name: '',
+        email: '',
+        school_id: '',
+        lock_version: 0 as number,
+    });
+    const headValues = (target: Head | 'new') =>
+        target === 'new'
+            ? {
+                  given_name: '',
+                  family_name: '',
+                  email: '',
+                  school_id: schools.length === 1 ? schools[0].id : '',
+                  lock_version: 0,
+              }
+            : {
+                  given_name: target.given_name,
+                  family_name: target.family_name,
+                  email: target.email,
+                  school_id: target.school_id,
+                  lock_version: target.lock_version,
+              };
+    const save = () => {
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => setHead(null),
+        };
+        if (head === 'new' && round !== null) {
+            headForm.post(
+                `${base}/einschulungen/${round.id}/schulleitungen`,
+                options,
+            );
+        } else if (head !== null && head !== 'new') {
+            headForm.put(`${base}/schulleitungen/${head.id}`, options);
+        }
+    };
+    const headErrors = headForm.errors as Record<string, string | undefined>;
+
+    return {
+        open: (target) => {
+            headForm.clearErrors();
+            headForm.setData(headValues(target));
+            setHead(target);
+        },
+        sheet: (
+            <EditSheet
                 open={head !== null}
-                onOpenChange={(o) => (o ? null : setHead(null))}
+                onClose={() => setHead(null)}
                 title={
                     head === 'new'
                         ? 'Neue Schulleitung'
                         : 'Schulleitung bearbeiten'
                 }
-                description={`${round.name}. Nur als Kontakt für Einladungen zu Gesprächen. Die Schulleitung erhält damit keinen Zugang.`}
-                footer={
-                    <>
-                        <Button variant="outline" onClick={() => setHead(null)}>
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(
-                                headForm.data,
-                                head === null || head === 'new'
-                                    ? {}
-                                    : headValues(head),
-                            )}
-                            loading={headForm.processing}
-                            onClick={saveHead}
-                        />
-                    </>
-                }
+                description={`${round?.name ?? ''}. Nur als Kontakt für Einladungen zu Gesprächen. Die Schulleitung erhält damit keinen Zugang.`}
+                changed={hasChanges(
+                    headForm.data,
+                    head === null || head === 'new'
+                        ? headValues('new')
+                        : headValues(head),
+                )}
+                loading={headForm.processing}
+                onSave={save}
             >
                 <FieldRow>
                     <Field
@@ -591,38 +489,11 @@ export function MunicipalityPeople({
                         ))}
                     </NativeSelect>
                 </Field>
-                <DialogError errors={headErrors} />
-            </Dialog>
-
-            <AlertDialog
-                open={confirm !== null}
-                onOpenChange={(o) => (o ? null : setConfirm(null))}
-                title={confirm?.title ?? ''}
-                description={confirm?.description ?? ''}
-                confirmLabel="Löschen"
-                tone="destructive"
-                onConfirm={() => {
-                    if (confirm !== null) {
-                        router.delete(confirm.url, { preserveScroll: true });
-                    }
-                    setConfirm(null);
-                }}
-            />
-        </>
-    );
-}
-
-/** Meldung ohne eigenes Feld, z. B. bei inzwischen geänderten Angaben. */
-export function DialogError({
-    errors,
-}: {
-    errors: Record<string, string | undefined>;
-}) {
-    const message = errors.school ?? errors.class ?? errors.person;
-
-    return message !== undefined ? (
-        <p role="alert" className="text-sm text-destructive">
-            {message}
-        </p>
-    ) : null;
+                <SheetError
+                    errors={headErrors}
+                    fields={['given_name', 'family_name', 'email', 'school_id']}
+                />
+            </EditSheet>
+        ),
+    };
 }

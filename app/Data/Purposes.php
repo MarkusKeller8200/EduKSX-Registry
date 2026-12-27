@@ -431,6 +431,13 @@ final class Purposes
                 'retention' => 'bis zum Ersetzen oder Entfernen unter Administration › Einstellungen',
                 'proposal' => true,
             ],
+            // Bild einer Primarschulgemeinde (#621, Auflage 1660)
+            'sending_municipality_images' => [
+                'purpose' => 'Bild im Kopf der Seite einer Primarschulgemeinde, nur für Angemeldete mit organizations.write; keine erkennbaren Personen',
+                'legal_basis' => 'keine Personendaten, sofern keine Personen erkennbar sind (Auflage 1660)',
+                'retention' => 'bis zum Ersetzen oder Entfernen, spätestens mit der Schulgemeinde',
+                'proposal' => true,
+            ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Rückseite, ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt)',

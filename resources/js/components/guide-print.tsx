@@ -9,7 +9,8 @@ import type { GuideChapter } from '@/lib/guide-content';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 
 /**
- * Knopf «Drucken» und Druckblatt (#685): das offene Kapitel, auch mit Ctrl+P, oder der ganze Leitfaden. Das Blatt hängt
+ * Knopf «Drucken» und Druckblatt (#685): ein Kapitel oder der ganze Leitfaden. Ctrl+P druckt, was auf der Seite steht:
+ * das offene Kapitel oder ohne `chapter` («Klassisch») alle; dort nennt das Menü jedes Kapitel. Das Blatt hängt
  * direkt an `body`, damit `app.css` alles andere ausblenden kann (wie `schedule-print.tsx`). Haken werden nicht gedruckt.
  */
 export function GuidePrint({
@@ -17,23 +18,25 @@ export function GuidePrint({
     round,
     ...content
 }: {
-    chapter: GuideChapter;
+    chapter?: GuideChapter;
     round: string;
     school: SchoolContact;
     guideUrl: string | null;
     schedule: ScheduleEntry[];
 }) {
-    const [all, setAll] = useState(false);
+    /** aus dem Menü gewählt; null = was auf der Seite steht */
+    const [chosen, setChosen] = useState<GuideChapter[] | null>(null);
+    const shown = chosen ?? (chapter ? [chapter] : GUIDE_CHAPTERS);
 
     useEffect(() => {
-        const reset = () => setAll(false);
+        const reset = () => setChosen(null);
         window.addEventListener('afterprint', reset);
 
         return () => window.removeEventListener('afterprint', reset);
     }, []);
 
-    const print = (whole: boolean) => {
-        flushSync(() => setAll(whole));
+    const print = (chapters: GuideChapter[]) => {
+        flushSync(() => setChosen(chapters));
         window.print();
     };
 
@@ -51,15 +54,15 @@ export function GuidePrint({
                 }
                 items={[
                     {
-                        id: 'kapitel',
-                        label: `Kapitel «${chapter.nav}»`,
-                        onSelect: () => print(false),
-                    },
-                    {
                         id: 'alles',
                         label: 'Ganzer Leitfaden',
-                        onSelect: () => print(true),
+                        onSelect: () => print(GUIDE_CHAPTERS),
                     },
+                    ...(chapter ? [chapter] : GUIDE_CHAPTERS).map((c) => ({
+                        id: c.id,
+                        label: `Kapitel «${c.nav}»`,
+                        onSelect: () => print([c]),
+                    })),
                 ]}
             />
             {createPortal(
@@ -72,7 +75,7 @@ export function GuidePrint({
                     <h1 className="mb-4 text-[16pt] font-semibold">
                         Leitfaden zum Übertritt, {round}
                     </h1>
-                    {(all ? GUIDE_CHAPTERS : [chapter]).map((c) => (
+                    {shown.map((c) => (
                         <section key={c.id} className="mb-6">
                             <h2 className="mb-2 text-[13pt] font-semibold">
                                 {c.title}

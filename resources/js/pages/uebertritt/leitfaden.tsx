@@ -108,6 +108,8 @@ export default function TransitionGuide({
         null,
     );
     const [jumps, setJumps] = useState(0);
+    /** Zeitpunkt des letzten Sprungs, danach folgt die Navigation wieder dem Scrollen */
+    const jumpedAt = useRef(0);
 
     const deferred = useDeferredValue(query);
     const words = useMemo(() => searchWords(deferred), [deferred]);
@@ -126,6 +128,7 @@ export default function TransitionGuide({
 
     const open = (id: GuideChapterId, hit: string | null = null) => {
         jump.current = { id, hit };
+        jumpedAt.current = Date.now();
         setListing(false);
         setCurrent(id);
         setJumps((n) => n + 1);
@@ -182,27 +185,36 @@ export default function TransitionGuide({
         if (!classic || showHits) {
             return;
         }
-        const observer = new IntersectionObserver(
-            (items) => {
-                const seen = items.find((item) => item.isIntersecting);
-                if (seen && isGuideChapter(seen.target.id)) {
-                    setCurrent(seen.target.id);
-                }
-            },
-            // ein schmales Band im oberen Drittel, damit immer nur ein Kapitel gilt
-            { rootMargin: '-25% 0px -70% 0px' },
-        );
-        for (const { id } of GUIDE_CHAPTERS) {
-            const section = document.getElementById(id);
-            if (section) {
-                observer.observe(section);
+        const follow = () => {
+            if (Date.now() - jumpedAt.current < 500) {
+                return; // eben gewählt: gilt, auch wenn das Kapitel nicht bis oben rückt
             }
-        }
+            const { scrollHeight, clientHeight } = document.documentElement;
+            const atEnd =
+                window.scrollY > 0 &&
+                window.scrollY + clientHeight >= scrollHeight - 2;
+            // das letzte Kapitel, das im oberen Drittel begonnen hat; kurze Schlusskapitel rücken nie so weit hinauf
+            const reached = GUIDE_CHAPTERS.filter(({ id }) => {
+                const top = document
+                    .getElementById(id)
+                    ?.getBoundingClientRect().top;
 
-        return () => observer.disconnect();
+                return top !== undefined && (atEnd || top <= clientHeight / 3);
+            });
+            setCurrent((reached.at(-1) ?? GUIDE_CHAPTERS[0]).id);
+        };
+        window.addEventListener('scroll', follow, { passive: true });
+
+        return () => window.removeEventListener('scroll', follow);
     }, [classic, showHits]);
 
-    const print = <GuidePrint chapter={chapter} round={round} {...content} />;
+    const print = (
+        <GuidePrint
+            chapter={classic ? undefined : chapter}
+            round={round}
+            {...content}
+        />
+    );
     const backToHits =
         searching && !showHits ? (
             <TextButton

@@ -601,10 +601,6 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
         title: 'Formulare und Arbeitshilfen',
         blocks: [
             {
-                type: 'text',
-                text: 'In Registry füllen Sie ZE1, ZE2 und das Übertrittsformular online aus; die PDFs entstehen daraus.',
-            },
-            {
                 type: 'documents',
                 title: 'Das Volksschulamt des Kantons Zürich stellt folgende Dokumente zur Verfügung:',
                 items: [
@@ -643,11 +639,14 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
                 ],
             },
             {
+                type: 'text',
+                text: 'In Registry füllen Sie ZE1, ZE2 und das Übertrittsformular online aus; die PDFs entstehen daraus.',
+            },
+            {
                 type: 'link',
                 href: 'https://www.zh.ch/de/bildung/informationen-fuer-schulen/informationen-volksschule/volksschule-schulinfo-unterricht/schulinfo-beurteilung-zeugnis.html',
                 text: 'Offizielle Formulare und Arbeitshilfen des Volksschulamts',
             },
-            { type: 'schoolGuide' },
         ],
         links: [
             {

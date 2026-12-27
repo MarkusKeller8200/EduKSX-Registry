@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Leitfaden der Klassenlehrperson als Nachschlagewerk mit Suche, Druck und Hilfefenster im Formular (#685, U87, Auflagen 1880–1881). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Mail-Erinnerung vor Fristablauf an die verantwortliche Person Administration (#668, AD69, Auflagen 1809, 1810). Eine Migration, Manifest unverändert. Status: Im Test.

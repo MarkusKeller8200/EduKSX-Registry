@@ -10,6 +10,7 @@
 > 2026-12-27: Übertrittskalender der Klassenlehrperson mit Woche, Gesprächen, freien Fenstern, Doppelbelegungen, Gesprächsliste und Präsentationsmodus (#676, AD72, U82, Auflagen 1814–1819). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Ablauf der Klassenlehrperson mit «Meine Aufgaben» und «Alle Schritte» (#674, U81, Auflagen 1568, 1830). Keine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-27: Terminfenster der Klassenlehrperson als Wochenkalender mit Serien, automatischem Vorschlag und «Kalender verbinden» (#679, #680, U85, Auflagen 1840–1847). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
 >

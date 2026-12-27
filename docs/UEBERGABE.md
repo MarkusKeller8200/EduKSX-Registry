@@ -28,6 +28,9 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Mail-Erinnerung vor Fristablauf an die verantwortliche Person (#668, Entscheid vom 27.12.2026, Auflagen 1809, 1810, eine Migration) | Im Test |
 | Übertrittskalender der Klassenlehrperson (#676, AD72, U82, Auflagen 1814–1819, eine Migration). Daten und Überschneidungen aus `TeacherCalendar`, Wochenraster `week-grid.tsx` vorbereitet für «Terminfenster» und «Gespräche planen» (Ziehen und belegte Zeiten dort noch zu prüfen) | Im Test |
 | Kalenderabo für Klassenlehrpersonen (#677, Auflagen 1811–1813) | In Arbeit |
+| Terminfenster als Wochenkalender mit Serien und Vorschlag (#679, #680, U85, Auflagen 1840–1847, eine Migration). Raster `week-grid.tsx` gemeinsam mit dem Terminplan, Rechnen im Browser in `lib/slot-plan.ts`, belegte Zeiten in `hooks/use-own-calendar.ts` | Im Test |
+| Buchung prüft nicht, ob ein Fenster seit der Anzeige verschoben wurde (#688, `triage`) | Offen |
+| Keine automatischen Tests für die Rechenlogik im Browser (#689, `triage`) | Offen |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

@@ -33,6 +33,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
   neun Schritte mit Zuständigkeit (Ich, Eltern, Sekundarschule) und zum gewählten Schritt Termine, Stand der Klasse und den direkten Einstieg.
   «Klassisch» zeigt beides untereinander. Rechte bleiben gleich, keine Migration.
+- **Terminfenster für Klassenlehrpersonen neu gestaltet (#679, #680):** Der Wochenkalender ist die Arbeitsfläche: Fenster hineinziehen,
+  verschieben, antippen und ändern, im Raster von 15 Minuten; dieselben Fenster gibt es als Liste. Oben steht, wie viele Fenster die Klasse
+  braucht und wie viele die Eltern buchen können. Gebucht ist grün, verfügbar gelb, noch nicht freigegeben gestrichelt, im eigenen Kalender
+  belegt schraffiert, eine Kollision rot, immer mit Symbol und Text. Freigegeben wird einzeln oder gemeinsam. «Automatisch erstellen» schlägt
+  aus den verfügbaren Zeiten genügend Fenster für die ganze Klasse vor, «Serie erfassen» zeigt sofort eine Vorschau mit Pausen und weiteren
+  Tagen; eine ganze Serie lässt sich verschieben oder löschen, gebuchte Fenster bleiben. Der eigene Kalender wird mit «Kalender verbinden»
+  einmal verbunden; Registry zeigt daraus nur belegte Zeiten. Für die Eltern bleiben die Regeln gleich. «Klassisch» hat dieselben Funktionen.
+  **Vor dem Update:** eine Migration.
 - **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier
   Zahlen zum Fortschritt und der Checkliste: je Kind Gespräch, Formular, Unterschrift und Abschluss. Jedes Symbol führt zum passenden
   Schritt, neue Rückmeldungen der Eltern sind hervorgehoben, ein Filter zeigt nur die offenen Kinder. «Klassenabschluss prüfen» nennt

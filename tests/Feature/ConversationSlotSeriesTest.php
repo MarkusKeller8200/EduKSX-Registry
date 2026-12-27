@@ -315,15 +315,12 @@ final class ConversationSlotSeriesTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-22 08:00', 'Europe/Zurich'));
         $this->round->forceFill(['submission_due_on' => '2027-04-30'])->save();
         $this->signInTeacher();
-        $this->post(self::URL, $this->payload(['2027-03-25 14:00', '2027-03-25 14:30']))->assertSessionHasNoErrors();
+        $this->post(self::URL, $this->payload(['2027-03-25 01:30', '2027-03-25 03:30']))->assertSessionHasNoErrors();
         $series = $this->series();
-        // zweites Fenster einzeln auf den nächsten Tag gelegt, es gehört weiter zur Serie
-        $second = ConversationSlot::query()->orderByDesc('starts_at')->firstOrFail();
-        $this->put(self::URL."/{$second->id}", ['date' => '2027-03-26', 'time' => '14:00', 'duration' => 30, 'lock_version' => $second->lock_version])->assertSessionHasNoErrors();
 
-        // Samstag Winterzeit, Sonntag Sommerzeit
-        $this->put(self::URL."/serie/{$series}", ['date' => '2027-03-27', 'time' => '14:00', 'slots' => $this->versions($series)])->assertSessionHasNoErrors();
-        $this->assertSame(['2027-03-27 14:00', '2027-03-28 14:00'], $this->starts());
+        // in dieser Nacht beginnt die Sommerzeit: 01:30 liegt davor, 03:30 danach
+        $this->put(self::URL."/serie/{$series}", ['date' => '2027-03-28', 'time' => '01:30', 'slots' => $this->versions($series)])->assertSessionHasNoErrors();
+        $this->assertSame(['2027-03-28 01:30', '2027-03-28 03:30'], $this->starts());
     }
 
     public function test_nach_der_frist_ist_nichts_mehr_aenderbar(): void

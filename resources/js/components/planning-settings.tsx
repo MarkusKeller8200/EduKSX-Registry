@@ -181,17 +181,17 @@ export function PlanningSettings({
                                 className="flex flex-wrap items-center gap-x-3 gap-y-1 wrap-anywhere"
                             >
                                 {/* Namen liefert der Server nur mit Schreibrecht */}
-                                {summary !== null
-                                    ? breakableMail(summary)
-                                    : (missing ? (
-                                        <Badge variant="warning">
-                                            Person fehlt
-                                        </Badge>
-                                    ) : planning.contacts ? (
-                                        'keine Person'
-                                    ) : (
-                                        'Person gewählt'
-                                    ))}
+                                {summary !== null ? (
+                                    breakableMail(summary)
+                                ) : missing ? (
+                                    <Badge variant="warning">
+                                        Person fehlt
+                                    </Badge>
+                                ) : planning.contacts ? (
+                                    'keine Person'
+                                ) : (
+                                    'Person gewählt'
+                                )}
                                 {onEditPlanning ? (
                                     <TextButton
                                         aria-label={`${label}: ${missing ? 'Person wählen' : 'Person ändern'}`}
@@ -363,7 +363,7 @@ function SettingsCard({
     return (
         <Card
             aria-labelledby={headingId}
-            className="flex h-full flex-col gap-4 p-4 last:odd:lg:col-span-2 sm:p-5"
+            className="flex h-full flex-col gap-4 p-4 sm:p-5 last:odd:lg:col-span-2"
         >
             <div className="flex items-center justify-between gap-3">
                 <h2

@@ -71,6 +71,7 @@ final class DataTransfers
 
     public static function revoke(TransitionRound $round): void
     {
+        RoundLock::assertNotHeld($round, 'transfer');
         $deleted = TransitionDataTransfer::query()->where('transition_round_id', $round->id)->where('kind', self::CONFIRMED)->delete();
         if ($deleted > 0) {
             SecurityLog::record('transition_round.transfer_confirmation_revoked', $round->organization_id, ['round_id' => $round->id]);

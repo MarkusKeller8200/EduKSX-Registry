@@ -224,7 +224,9 @@ export function ClosingPanel({
                             {closed
                                 ? formatDate(round.closed_at)
                                 : openPoints.length === 0
-                                  ? 'Alles erledigt'
+                                  ? checklist.some((p) => p.state === 'hidden')
+                                      ? 'Keine offenen Punkte sichtbar'
+                                      : 'Alles erledigt'
                                   : openPoints.length === 1
                                     ? '1 Punkt offen'
                                     : `${openPoints.length} Punkte offen`}
@@ -298,7 +300,7 @@ export function ClosingPanel({
                                         {point.key === 'transfer' &&
                                         transfer.state === 'confirmed' ? (
                                             <TextButton
-                                                disabled={busy}
+                                                disabled={busy || round.held}
                                                 onClick={() =>
                                                     router.delete(
                                                         transferUrl,
@@ -355,8 +357,8 @@ export function ClosingPanel({
                             <Effect title="Später automatisch gelöscht">
                                 <li>
                                     ab {formatDate(effects.work_deleted_on)}:
-                                    Planung, Zuteilungswünsche und
-                                    Versandprotokolle
+                                    Planung, vereinbarte Gesprächstermine,
+                                    Zuteilungswünsche und Versandprotokolle
                                 </li>
                                 <li>
                                     ab{' '}
@@ -375,18 +377,21 @@ export function ClosingPanel({
                         </div>
                         <p className="text-sm text-muted-foreground">
                             Diese Fristen zählen ab Beginn des Sek-Schuljahrs
-                            und gelten auch ohne Abschluss. Ein laufender Rekurs
-                            hält die Löschung zurück, ausser bei der Rückseite.
-                            Bis dahin sind alle übrigen Angaben nur noch lesbar,
-                            und die Dateien oben lassen sich weiter
-                            herunterladen. Die Zahlen der Statistik bleiben.
+                            und gelten auch ohne Abschluss. Ein erfasster Rekurs
+                            oder eine laufende Rekursfrist hält die Löschung der
+                            Angaben dieses Kindes zurück, ausser bei der
+                            Rückseite und den Versandprotokollen. Bis dahin sind
+                            alle übrigen Angaben nur noch lesbar, und die
+                            Dateien oben lassen sich weiter herunterladen. Die
+                            Zahlen der Statistik bleiben.
                         </p>
                     </div>
 
                     {closed ? (
                         <p className="text-sm">
-                            Für Korrekturen lässt sich die Einschulung 30 Tage
-                            lang wieder öffnen; frühere Zugänge bleiben beendet.{' '}
+                            Für Korrekturen lässt sich die Einschulung wieder
+                            öffnen; nach 30 Tagen schliesst sie von selbst.
+                            Frühere Zugänge bleiben beendet.{' '}
                             <TextLink
                                 href={`/verwaltung/einschulungen/${round.id}`}
                             >
@@ -405,8 +410,9 @@ export function ClosingPanel({
                                     }
                                 >
                                     Der Abschluss ist trotzdem möglich. Danach
-                                    lässt sich an der Einschulung nichts mehr
-                                    ändern.
+                                    sind die Angaben nur noch lesbar, ausser die
+                                    Einschulung wird für Korrekturen wieder
+                                    geöffnet.
                                 </Alert>
                             ) : null}
                             <div className="flex flex-wrap items-center gap-3">

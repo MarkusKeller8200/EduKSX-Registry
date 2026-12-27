@@ -42,7 +42,7 @@ export function FileIcon({ kind }: { kind: 'list' | 'import' }) {
                 'flex size-14 shrink-0 items-center justify-center rounded-xl sm:size-20',
                 kind === 'list'
                     ? 'bg-secondary text-secondary-foreground'
-                    : 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200',
+                    : 'bg-(--value-violet-soft) text-(--value-violet-foreground)',
             )}
         >
             <Icon className="size-7 sm:size-10" strokeWidth={1.5} />

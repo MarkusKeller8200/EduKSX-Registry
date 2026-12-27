@@ -88,7 +88,7 @@ final class Purposes
             'transition_data_transfers' => [
                 'purpose' => 'Datenübernahme in die Schulverwaltung (#645): letzter Download je Datei mit Anzahl Kinder und Bestätigung der Übernahme, ohne Person',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'mit der Einschulung',
+                'retention' => 'mit der Einschulung; Einschulungen werden derzeit nicht gelöscht, es bleiben nur Zeit und Anzahl',
                 'proposal' => true,
             ],
             'transition_scopes' => [

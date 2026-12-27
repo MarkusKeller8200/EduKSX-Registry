@@ -101,9 +101,11 @@ export function FileCompare({
             ? 'Noch keine'
             : `${kinder(counts.exportable)} mit massgebender Abteilung`;
     const incomplete =
-        counts.without_house > 0 || counts.without_class > 0
-            ? `${kinder(counts.without_house)} ohne Schulhaus, ${kinder(counts.without_class)} ohne Klasse. Diese Felder bleiben leer.`
-            : 'Alle enthaltenen Kinder haben Schulhaus und Klasse.';
+        counts.exportable === 0
+            ? 'Noch keine Kinder enthalten.'
+            : counts.without_house > 0 || counts.without_class > 0
+              ? `${kinder(counts.without_house)} ohne Schulhaus, ${kinder(counts.without_class)} ohne Klasse. Diese Felder bleiben leer.`
+              : 'Alle enthaltenen Kinder haben Schulhaus und Klasse.';
     const left = [
         counts.not_entering > 0
             ? `${kinder(counts.not_entering)} «nicht eintretend» oder «nicht einzuteilen»`

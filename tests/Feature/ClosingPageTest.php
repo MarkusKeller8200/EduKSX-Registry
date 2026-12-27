@@ -8,7 +8,9 @@ use App\Models\SecondaryClass;
 use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionDataTransfer;
 use App\Models\TransitionForm;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Support\Organization;
 use App\Transition\RestoreHold;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * «Abschluss und Datenübernahme» (#644, #645, Auflagen 1760–1763): letzter Export je Datei, Bestätigung der Übernahme,
+ * «Abschluss und Datenübernahme» (#644, #645, Auflagen 1760–1762): letzter Export je Datei, Bestätigung der Übernahme,
  * Abschlusskontrolle und Auswirkungen. Nur Zahlen und Zeiten, nur erfundene Daten.
  */
 final class ClosingPageTest extends TestCase
@@ -193,6 +195,7 @@ final class ClosingPageTest extends TestCase
     {
         $this->get($this->page())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('closing.open_students_count', 1)
+            ->has('closing.primary_access_ends_on')
             ->where('closing.work_deleted_on', '2027-08-31')
             ->where('closing.special_needs_deleted_on', '2027-10-31')
             ->where('closing.personal_deleted_on', '2027-11-01'));
@@ -215,7 +218,10 @@ final class ClosingPageTest extends TestCase
         $this->get($this->base().'/export/einteilung.csv')->assertOk();
         $row = TransitionDataTransfer::query()->sole();
         $this->assertSame($this->round->organization_id, $row->organization_id);
-        $this->post('/verwaltung/einschulungen/'.Str::uuid7().'/datenuebernahme')->assertNotFound();
+        $other = Organization::run((string) Str::uuid7(), fn (): TransitionRound => TransitionRound::factory()->create(['status' => 'open']));
+        $this->assertNotSame($this->round->organization_id, $other->organization_id);
+        $this->post("/verwaltung/einschulungen/{$other->id}/datenuebernahme")->assertNotFound();
+        $this->delete("/verwaltung/einschulungen/{$other->id}/datenuebernahme")->assertNotFound();
         $this->round->forceDelete();
         $this->assertSame(0, DB::table('transition_data_transfers')->count());
     }

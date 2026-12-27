@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Support\CsvDownload;
 use App\Support\Organization;
+use App\Transition\Closing\DataTransfers;
 use App\Transition\Export\PlacementExport;
 use App\Transition\ReadLog;
 use EduKSX\Core\Security\SecurityLog;
@@ -28,6 +29,7 @@ class PlacementExportController extends Controller
             'round_id' => $round->id,
             'count' => count($rows),
         ]);
+        DataTransfers::recordDownload($round, DataTransfers::LIST, count($rows));
 
         return CsvDownload::stream(
             PlacementExport::fileName($round),

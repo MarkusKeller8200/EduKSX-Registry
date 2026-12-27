@@ -91,7 +91,7 @@ class TransitionRoundController extends Controller
             'round' => $this->roundProps($round) + [
                 'lock_version' => $round->lock_version,
                 // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
-                'open_students_count' => $this->openStudentsCount($round),
+                'open_students_count' => $round->openStudentsCount(),
                 'running_signatures_count' => SignatureWorkflow::runningCount($round),
                 'closed_at' => $round->closed_at?->toIso8601String(),
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
@@ -268,7 +268,10 @@ class TransitionRoundController extends Controller
             throw ValidationException::withMessages(['close' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
 
-        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung abgeschlossen. Alle Links der Klassenlehrpersonen sind ungültig, laufende digitale Unterschriften zurückgezogen.');
+        // von «Abschluss und Datenübernahme» (#645) dorthin zurück
+        $back = $request->boolean('from_transfer') ? redirect()->route('verwaltung.abschluss', ['einschulung' => $round->id]) : redirect()->route('verwaltung.runden.show', $round);
+
+        return $back->with('status', 'Einschulung abgeschlossen. Alle Links der Klassenlehrpersonen sind ungültig, laufende digitale Unterschriften zurückgezogen.');
     }
 
     /** Erinnerung an alle Klassen mit offenen Formularen (G2, #20); höchstens einmal am Tag je Lehrperson. */
@@ -357,13 +360,6 @@ class TransitionRoundController extends Controller
                 'can_configure' => AccountRights::has($user, 'settings.write'),
             ],
         ];
-    }
-
-    /** Kinder ohne abgeschlossenes Formular (nur Zahl, kein Inhalt). */
-    private function openStudentsCount(TransitionRound $round): int
-    {
-        // «nicht eintretend» (#67) zählt nicht als offen
-        return $round->students()->entering()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
     }
 
     /** @return array<string, mixed> */

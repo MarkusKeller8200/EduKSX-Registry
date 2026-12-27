@@ -8,6 +8,8 @@ export const ICON_TONES = {
     violet: 'bg-value-violet-soft text-value-violet-foreground',
     amber: 'bg-value-amber-soft text-value-amber-foreground',
     sky: 'bg-value-sky-soft text-value-sky-foreground',
+    rose: 'bg-value-rose-soft text-value-rose-foreground',
+    emerald: 'bg-value-emerald-soft text-value-emerald-foreground',
 };
 export type IconTone = keyof typeof ICON_TONES;
 

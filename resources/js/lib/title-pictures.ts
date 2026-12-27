@@ -104,6 +104,7 @@ export const TITLE_PICTURES = {
         usedOn: [
             'Meine Klasse',
             'Unterschriften (Klassenlehrperson)',
+            'Zuteilung (Klassenlehrperson)',
             'Elterninfo',
         ],
         layers: layers('sekundarschule', (season) => `gespraech-${season}`),

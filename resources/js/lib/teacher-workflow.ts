@@ -69,7 +69,7 @@ const TALKS: WorkflowLink = {
 };
 const PLACEMENTS: WorkflowLink = {
     href: '/uebertritt/zuteilung',
-    label: 'Voraussichtliche Zuteilung',
+    label: 'Zuteilung',
 };
 
 const FORMS: WorkflowLink = {

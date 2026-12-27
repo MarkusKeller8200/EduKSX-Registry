@@ -1,4 +1,5 @@
-import { Button } from '@eduksx/ui';
+import { Button, DropdownMenu } from '@eduksx/ui';
+import { Printer } from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import type { Holiday } from '@/components/month-calendar';
@@ -39,12 +40,15 @@ const CELL = 'border-b border-border py-0.5 pr-3 text-left align-top';
  */
 export default function SchedulePrint({
     notes = false,
+    menu = false,
     ...sheet
 }: {
     head: ScheduleSheetHead;
     entries: ScheduleEntry[];
     holidays: Holiday[];
     notes?: boolean;
+    /** ein Knopf «Drucken» mit Menü statt zweier Knöpfe (#619) */
+    menu?: boolean;
 }) {
     const [internal, setInternal] = useState(false);
 
@@ -61,16 +65,40 @@ export default function SchedulePrint({
 
     return (
         <>
-            <div className="flex flex-wrap gap-2 print:hidden">
-                <Button variant="outline" onClick={() => print(false)}>
-                    Terminliste drucken
-                </Button>
-                {notes ? (
-                    <Button variant="outline" onClick={() => print(true)}>
-                        Mit Hinweisen drucken (intern)
+            {menu && notes ? (
+                <DropdownMenu
+                    label="Terminliste drucken"
+                    trigger={
+                        <>
+                            <Printer className="size-4" aria-hidden />
+                            Drucken
+                        </>
+                    }
+                    items={[
+                        {
+                            id: 'ohne',
+                            label: 'Ohne interne Hinweise',
+                            onSelect: () => print(false),
+                        },
+                        {
+                            id: 'mit',
+                            label: 'Mit Hinweisen (intern)',
+                            onSelect: () => print(true),
+                        },
+                    ]}
+                />
+            ) : (
+                <div className="flex flex-wrap gap-2 print:hidden">
+                    <Button variant="outline" onClick={() => print(false)}>
+                        Terminliste drucken
                     </Button>
-                ) : null}
-            </div>
+                    {notes ? (
+                        <Button variant="outline" onClick={() => print(true)}>
+                            Mit Hinweisen drucken (intern)
+                        </Button>
+                    ) : null}
+                </div>
+            )}
             <Sheet {...sheet} notes={notes && internal} />
         </>
     );

@@ -1,17 +1,27 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
-    Alert,
     Badge,
     Button,
+    Card,
     Checkbox,
-    Dialog,
     Field,
     Input,
     NativeSelect,
 } from '@eduksx/ui';
-import { useState } from 'react';
-import { PageSection, SectionNote } from '@/components/page-layout';
-import { SaveButton } from '@/components/save-button';
+import {
+    CalendarDays,
+    CircleCheck,
+    Laptop,
+    Layers,
+    Mail,
+    TriangleAlert,
+    Users,
+} from '@eduksx/ui/lucide';
+import type { LucideIcon } from '@eduksx/ui/lucide';
+import type { ReactNode } from 'react';
+import { EditSheet, SheetError } from '@/components/edit-sheet';
+import { TextButton } from '@/components/text-button';
+import { TextLink } from '@/components/text-link';
 import { hasChanges } from '@/lib/form-changes';
 import { formatDate } from '@/types/shared';
 
@@ -22,7 +32,7 @@ type PointKey =
     | 'technology_contact'
     | 'mail_server';
 
-type ContactKey = 'administration_contact' | 'technology_contact';
+export type ContactKey = 'administration_contact' | 'technology_contact';
 
 type Point = {
     key: PointKey;
@@ -85,7 +95,7 @@ function stand(point: Point): string {
         : `Zuletzt bestätigt${text}`;
 }
 
-function modelSummary(model: Planning['model']): string {
+export function modelSummary(model: Planning['model']): string {
     const divisions = `Abteilungen ${model.divisions.split(',').join(', ')}`;
     if (model.subjects.length === 0) {
         return `${divisions}; keine Niveaufächer`;
@@ -95,45 +105,290 @@ function modelSummary(model: Planning['model']): string {
     return `${divisions}; Niveaufächer ${subjects.join(', ')} (Stufen ${model.levels.split(',').join(', ')})`;
 }
 
+/** Was gerade in der seitlichen Detailansicht bearbeitet wird */
+export type PlanningEdit = ContactKey | 'school_model';
+
+const ICONS: Record<PointKey, LucideIcon> = {
+    schedule: CalendarDays,
+    school_model: Layers,
+    administration_contact: Users,
+    technology_contact: Laptop,
+    mail_server: Mail,
+};
+
+/** Kurze Bezeichnungen der Liste; die vollen stehen in den Meldungen. */
+const SHORT: Record<PointKey, string> = {
+    schedule: 'Terminplan',
+    school_model: 'Sekundarstufenmodell',
+    administration_contact: 'Administration',
+    technology_contact: 'Technik',
+    mail_server: 'Mailserver',
+};
+
+/** Name und Kontaktangaben einer verantwortlichen Person in einer Zeile. */
+export function contactSummary(contact: Contact | undefined): string | null {
+    return contact?.name
+        ? [contact.name, contact.function, contact.email, contact.phone]
+              .filter(Boolean)
+              .join(' · ')
+        : null;
+}
+
+function summary(point: Point, planning: Planning): string | null {
+    if (point.key === 'school_model') {
+        return modelSummary(planning.model);
+    }
+    if (isContact(point.key)) {
+        return contactSummary(planning.contacts?.[point.key]);
+    }
+    if (point.missing.length > 0) {
+        return null;
+    }
+    if (point.key === 'mail_server') {
+        return point.simulated
+            ? 'Testmail simuliert, es wurde nichts gesendet.'
+            : 'Standard-Verbindung mit Testmail geprüft';
+    }
+
+    return 'Alle nötigen Termine gesetzt';
+}
+
+/** Was fehlt, in zwei Worten; mit `detail` steht der genaue Grund darunter. */
+function gap(point: Point): { text: string; detail: string | null } {
+    const detail = point.missing.join(', ');
+    if (isContact(point.key)) {
+        return detail === 'Person wählen'
+            ? { text: 'Person fehlt', detail: null }
+            : { text: 'Person neu wählen', detail };
+    }
+    if (point.key === 'mail_server') {
+        return { text: 'Verbindung fehlt', detail };
+    }
+
+    return {
+        text:
+            point.missing.length === 1
+                ? '1 Termin fehlt'
+                : `${point.missing.length} Termine fehlen`,
+        detail,
+    };
+}
+
+/** Karte «Planung prüfen» (#571, #619): fünf Punkte mit Stand und der nächsten Aktion direkt daneben. */
 export function PlanningChecklist({
     roundId,
     lockVersion,
     draft,
-    accessEnded,
     planning,
-    onEditSchedule,
-    onEditDeadlines,
+    onEdit,
+    onOpenSchedule,
+    footer,
 }: {
     roundId: string;
     lockVersion: number;
     draft: boolean;
-    accessEnded: boolean;
     planning: Planning;
-    /** bestehende Dialoge der Einschulung */
-    onEditSchedule: () => void;
-    onEditDeadlines: () => void;
+    onEdit: (edit: PlanningEdit) => void;
+    onOpenSchedule: () => void;
+    /** z. B. «Einschulung eröffnen» */
+    footer?: ReactNode;
 }) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const base = `/verwaltung/einschulungen/${roundId}/planung`;
-    const [contactPoint, setContactPoint] = useState<ContactKey | null>(null);
-    const [editingModel, setEditingModel] = useState(false);
-    const contact = useForm({
-        contact_id: '',
-        function: '',
-        phone: '',
-        lock_version: lockVersion,
-    });
-    const model = useForm({
-        divisions: planning.model.divisions,
-        subjects: planning.model.subjects,
-        levels: planning.model.levels,
-        lock_version: lockVersion,
-    });
-    const open = planning.points.filter((p) => p.state !== 'confirmed');
+    const confirmed = planning.points.filter(
+        (p) => p.state === 'confirmed',
+    ).length;
+    const total = planning.points.length;
 
-    // gespeicherter Stand der Person, deren Dialog offen ist
-    const storedContact = (key: ContactKey | null = contactPoint) => {
-        const current = key ? planning.contacts?.[key] : undefined;
+    return (
+        <Card className="flex flex-col p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2 pb-3">
+                <div>
+                    <h2 id="planung" className="font-title text-2xl font-bold">
+                        Planung prüfen
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        {draft
+                            ? 'Eröffnen lässt sich die Einschulung, wenn alle fünf Punkte bestätigt sind.'
+                            : 'Die Einschulung läuft unabhängig davon weiter.'}
+                    </p>
+                </div>
+                <Badge variant={confirmed === total ? 'success' : 'outline'}>
+                    {`${confirmed} von ${total} bestätigt`}
+                </Badge>
+            </div>
+            <ol className="flex flex-col divide-y divide-border border-t border-border">
+                {planning.points.map((point) => {
+                    const Icon = ICONS[point.key];
+                    const missing = point.missing.length > 0;
+                    const text = summary(point, planning);
+                    const edit = isContact(point.key)
+                        ? () => onEdit(point.key as ContactKey)
+                        : point.key === 'school_model' && draft
+                          ? () => onEdit('school_model')
+                          : point.key === 'schedule'
+                            ? onOpenSchedule
+                            : null;
+                    const editLabel =
+                        point.key === 'schedule'
+                            ? 'Termine ansehen'
+                            : 'Bearbeiten';
+
+                    return (
+                        <li
+                            key={point.key}
+                            className="grid grid-cols-[1.5rem_1fr] items-center gap-x-3 gap-y-2 py-3 text-sm md:grid-cols-[1.5rem_12rem_1fr_auto]"
+                        >
+                            <Icon className="size-5" aria-hidden />
+                            <h3 className="text-base font-semibold">
+                                {SHORT[point.key]}
+                            </h3>
+                            <div className="col-start-2 flex min-w-0 flex-col items-start gap-1 md:col-start-auto">
+                                {missing ? (
+                                    <>
+                                        <Badge variant="warning">
+                                            <TriangleAlert
+                                                className="size-3.5"
+                                                aria-hidden
+                                            />
+                                            {gap(point).text}
+                                        </Badge>
+                                        {gap(point).detail ? (
+                                            <p className="wrap-anywhere text-muted-foreground">
+                                                {gap(point).detail}
+                                            </p>
+                                        ) : null}
+                                    </>
+                                ) : (
+                                    <p className="flex items-start gap-2 wrap-anywhere">
+                                        <CircleCheck
+                                            className="mt-0.5 size-4 shrink-0 text-success"
+                                            aria-hidden
+                                        />
+                                        {text ?? 'Angaben vollständig'}
+                                    </p>
+                                )}
+                                {point.state === 'changed' ? (
+                                    <Badge variant="warning">
+                                        Geändert, bitte neu bestätigen
+                                    </Badge>
+                                ) : null}
+                                {point.state !== 'open' ? (
+                                    <p className="text-muted-foreground">
+                                        {stand(point)}
+                                    </p>
+                                ) : null}
+                            </div>
+                            <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-2 md:col-start-auto md:justify-end">
+                                {planning.editable ? (
+                                    <>
+                                        {edit !== null &&
+                                        !(missing && isContact(point.key)) ? (
+                                            <TextButton
+                                                onClick={edit}
+                                                aria-label={`${editLabel}: ${SHORT[point.key]}`}
+                                            >
+                                                {editLabel}
+                                            </TextButton>
+                                        ) : null}
+                                        {missing && isContact(point.key) ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={edit ?? undefined}
+                                                aria-label={`Person wählen: ${SHORT[point.key]}`}
+                                            >
+                                                Person wählen
+                                            </Button>
+                                        ) : null}
+                                        {point.key === 'mail_server' &&
+                                        planning.mail?.can_configure &&
+                                        !planning.mail.locked ? (
+                                            <TextLink href="/admin/mail/verbindungen">
+                                                {missing
+                                                    ? 'Einrichten'
+                                                    : 'Verbindung und Testmail'}
+                                            </TextLink>
+                                        ) : null}
+                                        {point.key === 'mail_server' &&
+                                        planning.mail?.simulation &&
+                                        point.state !== 'confirmed' ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `${base}/testmail-simulieren`,
+                                                        {
+                                                            lock_version:
+                                                                lockVersion,
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                Testmail simulieren
+                                            </Button>
+                                        ) : null}
+                                        {point.state !== 'confirmed' &&
+                                        !missing ? (
+                                            <Button
+                                                aria-label={`${SHORT[point.key]} bestätigen`}
+                                                onClick={() =>
+                                                    router.post(
+                                                        `${base}/${point.key}/bestaetigen`,
+                                                        {
+                                                            fingerprint:
+                                                                point.fingerprint,
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                Bestätigen
+                                            </Button>
+                                        ) : null}
+                                    </>
+                                ) : null}
+                            </div>
+                        </li>
+                    );
+                })}
+            </ol>
+            {footer ? (
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+                    {footer}
+                </div>
+            ) : null}
+        </Card>
+    );
+}
+
+/**
+ * Seitliche Detailansichten für verantwortliche Personen und Modell. Entstehen beim Öffnen neu (`key`), darum genügt der
+ * geladene Stand als Vorgabe.
+ */
+export function PlanningSheets({
+    roundId,
+    lockVersion,
+    planning,
+    editing,
+    open,
+    onClose,
+}: {
+    roundId: string;
+    lockVersion: number;
+    planning: Planning;
+    editing: PlanningEdit;
+    open: boolean;
+    onClose: () => void;
+}) {
+    const base = `/verwaltung/einschulungen/${roundId}/planung`;
+    const storedContact = () => {
+        const current = isContact(editing)
+            ? planning.contacts?.[editing]
+            : undefined;
 
         return {
             contact_id: current?.contact_id ?? '',
@@ -141,396 +396,181 @@ export function PlanningChecklist({
             phone: current?.phone ?? '',
         };
     };
-    const editContact = (key: ContactKey) => {
-        const data = storedContact(key);
-        contact.setData({
-            ...data,
-            // Vorschlag für die Technik: eine Person mit Administration
-            contact_id:
-                data.contact_id ||
-                (key === 'technology_contact'
-                    ? (planning.technology_suggestion ?? '')
-                    : ''),
-            lock_version: lockVersion,
-        });
-        contact.clearErrors();
-        setContactPoint(key);
-    };
-    const editModel = () => {
-        model.setData({ ...planning.model, lock_version: lockVersion });
-        model.clearErrors();
-        setEditingModel(true);
-    };
-
-    const summary = (point: Point): string | null => {
-        if (point.key === 'school_model') {
-            return modelSummary(planning.model);
-        }
-        if (isContact(point.key)) {
-            const person = planning.contacts?.[point.key];
-
-            return person?.name
-                ? [person.name, person.function, person.email, person.phone]
-                      .filter(Boolean)
-                      .join(' · ')
-                : null;
-        }
-        if (point.key === 'mail_server' && point.missing.length === 0) {
-            return point.simulated
-                ? 'Testmail simuliert, es wurde nichts gesendet.'
-                : 'Standard-Verbindung mit Testmail geprüft.';
-        }
-        if (point.key === 'schedule' && point.missing.length === 0) {
-            return 'Alle nötigen Termine sind gesetzt.';
-        }
-
-        return null;
-    };
+    const contact = useForm({
+        ...storedContact(),
+        // Vorschlag für die Technik: eine Person mit Administration
+        contact_id:
+            storedContact().contact_id ||
+            (editing === 'technology_contact'
+                ? (planning.technology_suggestion ?? '')
+                : ''),
+        lock_version: lockVersion,
+    });
+    const model = useForm({ ...planning.model, lock_version: lockVersion });
 
     return (
-        <PageSection
-            id="planung"
-            title="Planung bestätigen"
-            columns={1}
-            description={
-                <>
-                    <p>
-                        {draft
-                            ? 'Eröffnen lässt sich die Einschulung erst, wenn alle fünf Punkte bestätigt sind.'
-                            : 'Stand der Planung. Die Einschulung läuft unabhängig davon weiter.'}
-                    </p>
-                    {draft && !accessEnded && open.length > 0 ? (
-                        <SectionNote>
-                            Noch nicht bestätigt:{' '}
-                            {open.map((p) => p.label).join(', ')}
-                        </SectionNote>
-                    ) : null}
-                </>
-            }
-        >
-            {errors.planning ? (
-                <Alert variant="destructive" announce>
-                    {errors.planning}
-                </Alert>
-            ) : null}
-            <ol className="flex flex-col divide-y divide-border">
-                {planning.points.map((point) => (
-                    <li
-                        key={point.key}
-                        className="flex flex-col gap-2 py-3 text-sm first:pt-0 last:pb-0"
-                    >
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-medium">{point.label}</h3>
-                            <Badge
-                                variant={
-                                    point.state === 'confirmed'
-                                        ? 'success'
-                                        : point.state === 'changed'
-                                          ? 'warning'
-                                          : 'outline'
-                                }
-                            >
-                                {point.state === 'confirmed'
-                                    ? 'Bestätigt'
-                                    : point.state === 'changed'
-                                      ? 'Geändert, bitte neu bestätigen'
-                                      : 'Offen'}
-                            </Badge>
-                            {point.simulated ? (
-                                <Badge variant="info">simuliert</Badge>
-                            ) : null}
-                        </div>
-                        <p className="text-muted-foreground">{stand(point)}</p>
-                        {summary(point) ? (
-                            <p className="wrap-anywhere">{summary(point)}</p>
-                        ) : null}
-                        {point.missing.length > 0 ? (
-                            <p>Es fehlt: {point.missing.join(', ')}</p>
-                        ) : null}
-                        {planning.editable ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                                {point.key === 'schedule' ? (
-                                    <>
-                                        <Button
-                                            variant="outline"
-                                            onClick={onEditSchedule}
-                                        >
-                                            Termine bearbeiten
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            onClick={onEditDeadlines}
-                                        >
-                                            Fristen bearbeiten
-                                        </Button>
-                                    </>
-                                ) : null}
-                                {point.key === 'school_model' && draft ? (
-                                    <Button
-                                        variant="outline"
-                                        onClick={editModel}
-                                        aria-label="Modell bearbeiten"
-                                    >
-                                        Bearbeiten
-                                    </Button>
-                                ) : null}
-                                {isContact(point.key) ? (
-                                    <Button
-                                        variant="outline"
-                                        onClick={() =>
-                                            editContact(point.key as ContactKey)
-                                        }
-                                        aria-label={`${point.label} bearbeiten`}
-                                    >
-                                        Bearbeiten
-                                    </Button>
-                                ) : null}
-                                {point.key === 'mail_server' &&
-                                planning.mail?.can_configure &&
-                                !planning.mail.locked ? (
-                                    <Link
-                                        href="/admin/mail/verbindungen"
-                                        className="underline underline-offset-4"
-                                    >
-                                        Verbindung und Testmail
-                                    </Link>
-                                ) : null}
-                                {point.key === 'mail_server' &&
-                                planning.mail?.simulation ? (
-                                    <Button
-                                        variant="outline"
-                                        onClick={() =>
-                                            router.post(
-                                                `${base}/testmail-simulieren`,
-                                                { lock_version: lockVersion },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        Testmail simulieren
-                                    </Button>
-                                ) : null}
-                                {point.state !== 'confirmed' ? (
-                                    <Button
-                                        disabled={point.missing.length > 0}
-                                        aria-label={`${point.label} bestätigen`}
-                                        onClick={() =>
-                                            router.post(
-                                                `${base}/${point.key}/bestaetigen`,
-                                                {
-                                                    fingerprint:
-                                                        point.fingerprint,
-                                                },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        Bestätigen
-                                    </Button>
-                                ) : null}
-                            </div>
-                        ) : null}
-                    </li>
-                ))}
-            </ol>
-
-            <Dialog
-                open={contactPoint !== null}
-                onOpenChange={(value) => {
-                    if (!value) {
-                        setContactPoint(null);
-                    }
-                }}
+        <>
+            <EditSheet
+                open={open && isContact(editing)}
+                onClose={onClose}
                 title={
-                    contactPoint === 'technology_contact'
+                    editing === 'technology_contact'
                         ? 'Verantwortliche Person Technik'
                         : 'Verantwortliche Person Administration'
                 }
                 description="Konten der Verwaltung Sek. Name und E-Mail kommen aus dem Konto."
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setContactPoint(null)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(contact.data, storedContact())}
-                            loading={contact.processing}
-                            onClick={() =>
-                                contact.put(`${base}/${contactPoint}/person`, {
-                                    preserveScroll: true,
-                                    onSuccess: () => setContactPoint(null),
-                                })
-                            }
-                        />
-                    </>
+                changed={hasChanges(contact.data, storedContact())}
+                loading={contact.processing}
+                onSave={() =>
+                    contact.put(`${base}/${editing}/person`, {
+                        preserveScroll: true,
+                        onSuccess: onClose,
+                    })
                 }
             >
-                <div className="flex flex-col gap-4">
-                    {contact.errors.lock_version ? (
-                        <Alert variant="destructive" announce>
-                            {contact.errors.lock_version}
-                        </Alert>
-                    ) : null}
-                    <Field
-                        label="Person"
-                        error={contact.errors.contact_id}
-                        required
+                <SheetError
+                    errors={contact.errors}
+                    fields={['contact_id', 'function', 'phone']}
+                />
+                <Field
+                    label="Person"
+                    error={contact.errors.contact_id}
+                    required
+                >
+                    <NativeSelect
+                        placeholder="Bitte wählen"
+                        value={contact.data.contact_id}
+                        onChange={(e) => {
+                            // Funktion und Telefon gehören zur Person
+                            const stored = storedContact();
+                            const same = e.target.value === stored.contact_id;
+                            contact.setData({
+                                ...contact.data,
+                                contact_id: e.target.value,
+                                function: same ? stored.function : '',
+                                phone: same ? stored.phone : '',
+                            });
+                        }}
                     >
-                        <NativeSelect
-                            placeholder="Bitte wählen"
-                            value={contact.data.contact_id}
-                            onChange={(e) => {
-                                // Funktion und Telefon gehören zur Person
-                                const stored = storedContact();
-                                const same =
-                                    e.target.value === stored.contact_id;
-                                contact.setData({
-                                    ...contact.data,
-                                    contact_id: e.target.value,
-                                    function: same ? stored.function : '',
-                                    phone: same ? stored.phone : '',
-                                });
-                            }}
-                        >
-                            {(planning.candidates ?? []).map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    </Field>
-                    <Field
-                        label="Funktion (freiwillig)"
-                        hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
-                        error={contact.errors.function}
-                    >
-                        <Input
-                            maxLength={80}
-                            value={contact.data.function}
-                            onChange={(e) =>
-                                contact.setData('function', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Telefon, geschäftlich (freiwillig)"
-                        hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
-                        error={contact.errors.phone}
-                    >
-                        <Input
-                            type="tel"
-                            maxLength={40}
-                            value={contact.data.phone}
-                            onChange={(e) =>
-                                contact.setData('phone', e.target.value)
-                            }
-                        />
-                    </Field>
-                </div>
-            </Dialog>
-
-            <Dialog
-                open={editingModel}
-                onOpenChange={setEditingModel}
+                        {(planning.candidates ?? []).map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+                <Field
+                    label="Funktion (freiwillig)"
+                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
+                    error={contact.errors.function}
+                >
+                    <Input
+                        maxLength={80}
+                        value={contact.data.function}
+                        onChange={(e) =>
+                            contact.setData('function', e.target.value)
+                        }
+                    />
+                </Field>
+                <Field
+                    label="Telefon, geschäftlich (freiwillig)"
+                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Briefe)."
+                    error={contact.errors.phone}
+                >
+                    <Input
+                        type="tel"
+                        maxLength={40}
+                        value={contact.data.phone}
+                        onChange={(e) =>
+                            contact.setData('phone', e.target.value)
+                        }
+                    />
+                </Field>
+            </EditSheet>
+            <EditSheet
+                open={open && editing === 'school_model'}
+                onClose={onClose}
                 title="Modell der Sekundarstufe"
                 description="Gilt für diese Einschulung. Die Vorgabe für neue Einschulungen steht in den Einstellungen."
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setEditingModel(false)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(model.data, planning.model)}
-                            loading={model.processing}
-                            onClick={() =>
-                                model.put(`${base}/modell`, {
-                                    preserveScroll: true,
-                                    onSuccess: () => setEditingModel(false),
-                                })
-                            }
-                        />
-                    </>
+                changed={hasChanges(model.data, planning.model)}
+                loading={model.processing}
+                onSave={() =>
+                    model.put(`${base}/modell`, {
+                        preserveScroll: true,
+                        onSuccess: onClose,
+                    })
                 }
             >
-                <div className="flex flex-col gap-4">
-                    {model.errors.lock_version ? (
-                        <Alert variant="destructive" announce>
-                            {model.errors.lock_version}
-                        </Alert>
-                    ) : null}
-                    <Field label="Abteilungen" error={model.errors.divisions}>
-                        <NativeSelect
-                            value={model.data.divisions}
-                            onChange={(e) =>
-                                model.setData('divisions', e.target.value)
-                            }
-                        >
-                            {Object.entries(
-                                planning.choices?.divisions ?? {},
-                            ).map(([value, label]) => (
+                <SheetError
+                    errors={model.errors}
+                    fields={['divisions', 'levels']}
+                />
+                <Field label="Abteilungen" error={model.errors.divisions}>
+                    <NativeSelect
+                        value={model.data.divisions}
+                        onChange={(e) =>
+                            model.setData('divisions', e.target.value)
+                        }
+                    >
+                        {Object.entries(planning.choices?.divisions ?? {}).map(
+                            ([value, label]) => (
                                 <option key={value} value={value}>
                                     {label}
                                 </option>
-                            ))}
-                        </NativeSelect>
-                    </Field>
-                    <fieldset className="flex flex-col gap-1">
-                        <legend className="text-sm font-medium">
-                            Niveaufächer
-                        </legend>
-                        {(planning.choices?.subjects ?? []).map((subject) => (
-                            <Checkbox
-                                key={subject.value}
-                                id={`niveau-${subject.value}`}
-                                label={subject.label}
-                                checked={model.data.subjects.includes(
-                                    subject.value,
-                                )}
-                                onChange={(e) =>
-                                    model.setData(
-                                        'subjects',
-                                        (planning.choices?.subjects ?? [])
-                                            .map((s) => s.value)
-                                            .filter((value) =>
-                                                value === subject.value
-                                                    ? e.target.checked
-                                                    : model.data.subjects.includes(
-                                                          value,
-                                                      ),
-                                            ),
-                                    )
-                                }
-                            />
-                        ))}
-                    </fieldset>
-                    <Field
-                        label="Anforderungsstufen"
-                        hint="Stufen der Niveaufächer; ohne Niveaufach ohne Wirkung."
-                        error={model.errors.levels}
-                    >
-                        <NativeSelect
-                            value={model.data.levels}
-                            onChange={(e) =>
-                                model.setData('levels', e.target.value)
-                            }
-                        >
-                            {Object.entries(planning.choices?.levels ?? {}).map(
-                                ([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ),
+                            ),
+                        )}
+                    </NativeSelect>
+                </Field>
+                <fieldset className="flex flex-col gap-1">
+                    <legend className="text-sm font-medium">
+                        Niveaufächer
+                    </legend>
+                    {(planning.choices?.subjects ?? []).map((subject) => (
+                        <Checkbox
+                            key={subject.value}
+                            id={`niveau-${subject.value}`}
+                            label={subject.label}
+                            checked={model.data.subjects.includes(
+                                subject.value,
                             )}
-                        </NativeSelect>
-                    </Field>
-                </div>
-            </Dialog>
-        </PageSection>
+                            onChange={(e) =>
+                                model.setData(
+                                    'subjects',
+                                    (planning.choices?.subjects ?? [])
+                                        .map((s) => s.value)
+                                        .filter((value) =>
+                                            value === subject.value
+                                                ? e.target.checked
+                                                : model.data.subjects.includes(
+                                                      value,
+                                                  ),
+                                        ),
+                                )
+                            }
+                        />
+                    ))}
+                </fieldset>
+                <Field
+                    label="Anforderungsstufen"
+                    hint="Stufen der Niveaufächer; ohne Niveaufach ohne Wirkung."
+                    error={model.errors.levels}
+                >
+                    <NativeSelect
+                        value={model.data.levels}
+                        onChange={(e) =>
+                            model.setData('levels', e.target.value)
+                        }
+                    >
+                        {Object.entries(planning.choices?.levels ?? {}).map(
+                            ([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ),
+                        )}
+                    </NativeSelect>
+                </Field>
+            </EditSheet>
+        </>
     );
 }

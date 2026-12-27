@@ -1,23 +1,33 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
-    Alert,
-    Badge,
     AlertDialog,
-    Button,
+    Badge,
     Checkbox,
-    Dialog,
+    DropdownMenu,
     RadioGroup,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+    buttonClasses,
+    todayIso,
 } from '@eduksx/ui';
+import { CalendarDays } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { EditSheet, SheetError } from '@/components/edit-sheet';
+import type { Holiday } from '@/components/month-calendar';
+import { PageTabs, usePageTab } from '@/components/page-tabs';
+import { PictureHero } from '@/components/picture-hero';
+import {
+    type Planning,
+    type PlanningEdit,
+    PlanningSheets,
+} from '@/components/planning-checklist';
+import { PlanningNotices } from '@/components/planning-notices';
+import { PlanningOverview } from '@/components/planning-overview';
+import {
+    type DataDeletion,
+    PlanningSettings,
+} from '@/components/planning-settings';
 import {
     ApplyDefaultsButton,
+    DEADLINE_NOTE_FIELDS,
     type DefaultDates,
     RoundFields,
     type RoundFormData,
@@ -28,63 +38,21 @@ import {
     withDefaultNotes,
     withDefaults,
 } from '@/components/round-form';
-import SchedulePrint from '@/components/schedule-print';
+import { ScheduleBoard } from '@/components/schedule-board';
+import { ScheduleEntrySheet } from '@/components/schedule-entry-sheet';
+import { ScheduleHints } from '@/components/schedule-hints';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
-import type { Holiday } from '@/components/month-calendar';
-import type { ScheduleEntry } from '@/lib/schedule-format';
-import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
-import {
-    type Planning,
-    PlanningChecklist,
-} from '@/components/planning-checklist';
 import AdminLayout from '@/layouts/admin-layout';
-import { formatDate, type SharedProps } from '@/types/shared';
-import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
-
-type Round = {
-    id: string;
-    name: string;
-    school_year_start: number;
-    school_year: string;
-    submission_due_on: string;
-    second_submission_due_on: string | null;
-    links_valid_until_on: string;
-    placement_requests_due_on: string | null;
-    reminder_days_before: number | null;
-    status: string;
-    status_label: string;
-    /** Zugang der Gemeinden, Lehrpersonen und Eltern (#510) */
-    access_ends_on: string;
-    access_ended: boolean;
-    /** nach dem Abschluss für Korrekturen wieder geöffnet, schliesst selbsttätig */
-    reopened: boolean;
-    /** gesperrt nach dem Zurückspielen einer Sicherung, bis der Stand bestätigt ist */
-    held_since: string | null;
-    held_backup_at: string | null;
-    reopening_ends_on: string | null;
-    last_access_on: string;
-    lock_version: number;
-    open_students_count: number;
-    /** laufende digitale Unterschriften, ohne Rückseite (#513, Auflage 1527) */
-    running_signatures_count: number;
-    closed_at: string | null;
-    schedule: Record<keyof ScheduleFormData, string | null>;
-    schedule_hints: string[];
-    /** interne Hinweise (#573): nur mit `transition_rounds.write` */
-    schedule_notes?: ScheduleNotes;
-    /** alle Termine chronologisch mit Warnung Ferien/Wochenende (#329) */
-    schedule_list?: {
-        key: string;
-        label: string;
-        date: string;
-        warning: string | null;
-        note?: string | null;
-    }[];
-};
+import type { ScheduleEntry } from '@/lib/schedule-format';
+import { seasonImage } from '@/lib/season-image';
+import type { PlanningRound } from '@/types/planning-round';
+import { formatDate, type SharedProps } from '@/types/shared';
 
 /** Formular «Einschulung bearbeiten» aus dem geladenen Stand, auch bei jedem Öffnen des Dialogs. */
-function roundData(round: Round): RoundFormData & { lock_version: number } {
+function roundData(
+    round: PlanningRound,
+): RoundFormData & { lock_version: number } {
     return {
         school_year_start: String(round.school_year_start),
         name: round.name,
@@ -102,7 +70,7 @@ function roundData(round: Round): RoundFormData & { lock_version: number } {
 
 /** Formular «Terminplan bearbeiten» aus dem geladenen Stand, auch bei jedem Öffnen des Dialogs. */
 function scheduleData(
-    round: Round,
+    round: PlanningRound,
 ): ScheduleFormData & { lock_version: number; schedule_notes: ScheduleNotes } {
     return {
         ...(Object.fromEntries(
@@ -116,24 +84,56 @@ function scheduleData(
     };
 }
 
+type Opened<T> = { value: T | null; open: boolean; n: number };
+
+const CLOSED = { value: null, open: false, n: 0 };
+
+const opened =
+    <T,>(value: T) =>
+    (previous: Opened<T>): Opened<T> => ({
+        value,
+        open: true,
+        n: previous.n + 1,
+    });
+
+const shut = <T,>(previous: Opened<T>): Opened<T> => ({
+    ...previous,
+    open: false,
+});
+
+/** Termine und Fristen der Einschulung in einer Liste, für die Bearbeitung einzelner Termine. */
+function allDates(round: PlanningRound): Record<string, string | null> {
+    return {
+        ...round.schedule,
+        placement_requests_due_on: round.placement_requests_due_on,
+        submission_due_on: round.submission_due_on,
+        second_submission_due_on: round.second_submission_due_on,
+        links_valid_until_on: round.links_valid_until_on,
+    };
+}
+
 /**
- * V2 Einschulung, nur die Planung (#572): Angaben und Terminplan (Story B1), Erinnerungen (G2), Abschluss mit
- * Bestätigung (H2) und Löschen. Eröffnen, Abschliessen und Wiederöffnen sind eigene Aktionen (#510). Abgeschlossen: nur
- * lesen. Alles andere steht im Menü.
+ * V2 «Vorbereitung und Planung» einer Einschulung als Planungscockpit (#619, vorher #572): Übersicht (nächster Schritt,
+ * Planung prüfen, nächste Termine), Terminplan und Einstellungen. Eröffnen, Abschliessen und Wiederöffnen sind eigene
+ * Aktionen mit Rückfrage (#510). Abgeschlossen: nur lesen. Alles andere steht im Menü.
  */
 export default function RoundShow({
     round,
+    rounds,
     default_dates: defaultDates,
     default_notes: defaultNotes,
     print_sheet: printSheet,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
-    ident_closed_first: identClosedFirst,
+    ident_shutfirst: identClosedFirst,
     data_deletion: dataDeletion,
     next_step: nextStep,
+    next_step_link: nextStepLink,
     planning,
 }: {
-    round: Round;
+    round: PlanningRound;
+    /** alle Einschulungen, für die Wahl des Schuljahrs */
+    rounds: { id: string; name: string; school_year: string }[];
     /** Standardwerte für das Schuljahr dieser Einschulung (#562) */
     default_dates: DefaultDates;
     default_notes?: ScheduleNotes;
@@ -142,16 +142,11 @@ export default function RoundShow({
         holidays: Holiday[];
     };
     reopen_reasons: { value: string; label: string }[];
-    /** Tag des Abschlusses, solange ihn EduKSX-Ident nicht bestätigt hat */
     ident_closing_pending_since: string | null;
-    /** In EduKSX-Ident abgeschlossen, hier noch offen */
-    ident_closed_first: boolean;
-    data_deletion: {
-        proposed_on: string;
-        due: boolean;
-        count: number;
-    } | null;
+    ident_shutfirst: boolean;
+    data_deletion: DataDeletion | null;
     next_step: string | null;
+    next_step_link: { href: string; label: string } | null;
     /** «Planung bestätigen» (#571) */
     planning: Planning;
 }) {
@@ -161,10 +156,19 @@ export default function RoundShow({
     const canRemind = auth?.can['invitations.write'] === true;
     const closed = round.status === 'closed';
     const draft = round.status === 'draft';
-    const held = round.held_since !== null;
-    const accessible = round.status === 'open' && !round.access_ended && !held;
+    const editable = canWrite && !closed;
+    const [tab, setTab] = usePageTab([
+        'uebersicht',
+        'terminplan',
+        'einstellungen',
+    ]);
     const [confirmingState, setConfirmingState] = useState(false);
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditing] = useState<'year' | 'deadlines' | null>(null);
+    // geschlossene Detailansichten bleiben im DOM, damit der Fokus an den Knopf zurückgeht; `n` baut sie je Öffnen neu auf
+    const [planningEdit, setPlanningEdit] =
+        useState<Opened<PlanningEdit>>(CLOSED);
+    const [entry, setEntry] = useState<Opened<string>>(CLOSED);
+    const [scheduling, setScheduling] = useState(false);
     const [closing, setClosing] = useState(false);
     const [opening, setOpening] = useState(false);
     const [reopening, setReopening] = useState(false);
@@ -174,7 +178,6 @@ export default function RoundShow({
     const [archived, setArchived] = useState(false);
     const [archiveError, setArchiveError] = useState<string | null>(null);
     const [reminding, setReminding] = useState(false);
-    const [scheduling, setScheduling] = useState(false);
     // Terminplan (#66, U28): eigenes Formular, Reihenfolge nur als Hinweis
     const schedule = useForm<
         ScheduleFormData & {
@@ -182,19 +185,19 @@ export default function RoundShow({
             schedule_notes: ScheduleNotes;
         }
     >(scheduleData(round));
-    const showNotes = round.schedule_notes !== undefined;
-    const scheduleList = round.schedule_list ?? [];
-    const scheduleWarnings = scheduleList.filter((e) => e.warning !== null);
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<RoundFormData & { lock_version: number }>(
         roundData(round),
     );
-
+    const dates = allDates(round);
+    const scheduleList = round.schedule_list ?? [];
     const complete = planning.points.every((p) => p.state === 'confirmed');
-    const editRound = () => {
+    const canOpen = canOpenClose && draft && !round.access_ended;
+    const editPlanning = (value: PlanningEdit) =>
+        setPlanningEdit(opened(value));
+    const editRound = (part: 'year' | 'deadlines') => {
         form.setData(roundData(round));
         form.clearErrors();
-        setEditing(true);
+        setEditing(part);
     };
     const editSchedule = () => {
         schedule.setData(scheduleData(round));
@@ -202,529 +205,299 @@ export default function RoundShow({
         setScheduling(true);
     };
 
-    const submit = () => {
-        form.put(`/verwaltung/einschulungen/${round.id}`, {
-            onSuccess: () => setEditing(false),
-        });
-    };
-
     return (
         <AdminLayout>
             <Head title={round.name} />
-            <PageBand
+            <PictureHero
+                size="low"
+                eyebrow="Sekundarschule"
                 title={round.name}
-                back={{
-                    href: '/verwaltung/einschulungen',
-                    label: 'Vorbereitung und Planung',
-                }}
-                badges={
-                    <>
-                        <Badge variant="outline">{round.status_label}</Badge>
-                        <Badge variant="outline">
-                            Schuljahr {round.school_year}
-                        </Badge>
-                    </>
-                }
-                actions={
-                    <>
-                        {canRemind && accessible ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => setReminding(true)}
-                            >
-                                Offene Klassen erinnern
-                            </Button>
-                        ) : null}
-                        {canWrite && !closed ? (
-                            <Button variant="outline" onClick={editRound}>
-                                Bearbeiten
-                            </Button>
-                        ) : null}
-                        {canOpenClose && draft && !round.access_ended ? (
-                            <Button
-                                onClick={() => setOpening(true)}
-                                disabled={!complete}
-                            >
-                                Einschulung eröffnen
-                            </Button>
-                        ) : null}
-                        {canOpenClose && held ? (
-                            <Button onClick={() => setConfirmingState(true)}>
-                                Stand bestätigen …
-                            </Button>
-                        ) : null}
-                        {canOpenClose && closed ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => {
-                                    setReason('');
-                                    setReasonError(null);
-                                    setReopening(true);
-                                }}
-                            >
-                                Wieder öffnen …
-                            </Button>
-                        ) : null}
-                        {canOpenClose && !closed && !draft ? (
-                            <Button
-                                variant="destructive"
-                                onClick={() => setClosing(true)}
-                            >
-                                Einschulung abschliessen
-                            </Button>
-                        ) : null}
-                    </>
-                }
-            >
-                {nextStep ? (
-                    <p>
-                        Nächster Schritt: {nextStep} –{' '}
-                        <Link
-                            href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                            className="underline underline-offset-4"
-                        >
-                            zum Ablauf
-                        </Link>
-                    </p>
-                ) : null}
-            </PageBand>
-            {closed ? (
-                <Alert variant="info">
-                    Die Einschulung ist abgeschlossen
-                    {round.closed_at ? ` (${formatDate(round.closed_at)})` : ''}
-                    . Alle Angaben sind nur noch lesbar, die Links der
-                    Klassenlehrpersonen gelten nicht mehr.
-                </Alert>
-            ) : null}
-            {identClosingPendingSince ? (
-                <Alert variant="warning">
-                    Der Abschluss vom {formatDate(identClosingPendingSince)} ist
-                    in EduKSX-Ident noch nicht bestätigt. In der Registry gibt
-                    es über EduKSX-Ident trotzdem keinen Zugang mehr. Die
-                    Registry wiederholt die Meldung.
-                </Alert>
-            ) : null}
-            {round.reopened ? (
-                <Alert variant="info">
-                    Die Einschulung ist für Korrekturen wieder geöffnet. Sie
-                    schliesst nach dem {formatDate(round.reopening_ends_on)} von
-                    selbst.
-                    {round.access_ended
-                        ? ''
-                        : ' Frühere Zugänge bleiben beendet. Klassenlehrpersonen und Schulgemeinden lassen sich nur einzeln neu einladen, Eltern erhalten keinen Zugang mehr.'}
-                </Alert>
-            ) : null}
-            {held ? (
-                <Alert
-                    variant="warning"
-                    title="Gesperrt nach dem Zurückspielen einer Sicherung"
-                >
-                    <p>
-                        Am {formatDate(round.held_since)} wurde eine Sicherung
-                        zurückgespielt
-                        {round.held_backup_at
-                            ? ` (Stand: ${round.held_backup_at}).`
-                            : '. Ihren Stand kennt der Betrieb.'}{' '}
-                        Was seither geändert wurde, fehlt hier. Schulgemeinden,
-                        Klassenlehrpersonen und Eltern haben keinen Zugang, und
-                        es gehen keine Mails zur Einschulung an sie, bis der
-                        Stand bestätigt ist.
-                    </p>
-                    <p className="mt-2">Bitte vorher prüfen und nachtragen:</p>
-                    <ul className="list-disc pl-5">
-                        <li>
-                            <Link
-                                href={`/verwaltung/einschulungen/${round.id}/klassen`}
-                                className="underline"
-                            >
-                                Klassen und Zugänge
-                            </Link>
-                            : widerrufene Links, geänderte Adressen
-                        </li>
-                        {auth?.can['parent_access.write'] === true ? (
-                            <li>
-                                <Link
-                                    href={`/verwaltung/einschulungen/${round.id}/elternzugaenge`}
-                                    className="underline"
-                                >
-                                    Elternzugänge
-                                </Link>
-                                : widerrufene Zugänge, Vermerke «kein
-                                Elternzugang»
-                            </li>
-                        ) : null}
-                        <li>
-                            bei den Kindern: Vermerke «keine Zustellung», «nicht
-                            eintretend»
-                        </li>
-                        <li>
-                            Schulgemeinden: seither gesperrte Konten der
-                            Primar-Verwaltung wieder sperren
-                        </li>
-                        <li>
-                            Digitale Unterschriften: Beim Dienst laufende
-                            Aufträge laufen weiter; noch nicht versendete bitte
-                            nach dem Bestätigen neu senden
-                        </li>
-                    </ul>
-                    <p className="mt-2">
-                        Der Betrieb gibt eine Liste der seither beendeten
-                        Zugänge. War die Einschulung schon abgeschlossen, bitte
-                        erneut abschliessen, statt den Stand zu bestätigen.
-                        {canOpenClose
-                            ? ''
-                            : ' Bestätigen kann eine Person mit dem Recht «Übertritt eröffnen, abschliessen und wieder öffnen».'}
-                    </p>
-                </Alert>
-            ) : null}
-            {draft && !round.access_ended ? (
-                <Alert variant="info">
-                    Die Einschulung ist vorbereitet. Schulgemeinden und
-                    Klassenlehrpersonen erhalten erst nach dem Eröffnen Zugang.
-                    {canOpenClose
-                        ? ''
-                        : ' Eröffnen kann sie eine Person mit dem Recht «Übertritt eröffnen, abschliessen und wieder öffnen».'}
-                </Alert>
-            ) : null}
-            {identClosedFirst ? (
-                <Alert variant="warning">
-                    In EduKSX-Ident ist dieser Übertritt schon abgeschlossen.
-                    Zugänge über EduKSX-Ident gelten nicht mehr und leben nicht
-                    wieder auf.{' '}
-                    {held
-                        ? 'Vermutlich war die Einschulung auch hier schon abgeschlossen. Bitte prüfen und erneut abschliessen.'
-                        : 'Die Einschulung hier ist weiter offen; andere Zugänge gelten bis zum Abschluss.'}
-                </Alert>
-            ) : null}
-            {!closed && round.access_ended ? (
-                <Alert variant="warning">
-                    {draft
-                        ? `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Die Einschulung lässt sich nicht mehr eröffnen. Bitte das Schuljahr prüfen.`
-                        : `Das Sek-Schuljahr hat am ${formatDate(round.access_ends_on)} begonnen. Schulgemeinden, Klassenlehrpersonen und Eltern haben keinen Zugang mehr. Bitte die Einschulung abschliessen.`}
-                </Alert>
-            ) : null}
-            {errors.close ||
-            errors.open ||
-            errors.reopen ||
-            errors.restored ||
-            errors.reason ||
-            errors.reminder ||
-            errors.round ||
-            errors.archived ||
-            errors.confirm ? (
-                <Alert variant="destructive" announce>
-                    {errors.close ??
-                        errors.open ??
-                        errors.reopen ??
-                        errors.restored ??
-                        errors.reason ??
-                        errors.reminder ??
-                        errors.round ??
-                        errors.archived ??
-                        errors.confirm}
-                </Alert>
-            ) : null}
-            <PlanningChecklist
-                roundId={round.id}
-                lockVersion={round.lock_version}
-                draft={draft}
-                accessEnded={round.access_ended}
-                planning={planning}
-                onEditSchedule={editSchedule}
-                onEditDeadlines={editRound}
-            />
-            <PageSection
-                title="Angaben"
-                columns={1}
-                description={<p>Schuljahr, Status, Fristen und Erinnerung.</p>}
-            >
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                    <dt className="font-medium">Schuljahr</dt>
-                    <dd>{round.school_year}</dd>
-                    <dt className="font-medium">Status</dt>
-                    <dd>{round.status_label}</dd>
-                    <dt className="font-medium">Zugang für andere</dt>
-                    <dd>
-                        {accessible && round.reopened
-                            ? `nur neu eingeladene Personen, spätestens bis ${formatDate(round.last_access_on)}`
-                            : accessible
-                              ? `Schulgemeinden, Klassenlehrpersonen und Eltern: endet mit dem Abschluss, spätestens am ${formatDate(round.access_ends_on)}`
-                              : 'keiner'}
-                    </dd>
-                    <dt className="font-medium">Frist ZE1</dt>
-                    <dd>{formatDate(round.submission_due_on)}</dd>
-                    <dt className="font-medium">Frist ZE2</dt>
-                    <dd>{formatDate(round.second_submission_due_on)}</dd>
-                    <dt className="font-medium">Links gültig bis</dt>
-                    <dd>{formatDate(round.links_valid_until_on)}</dd>
-                    <dt className="font-medium">Frist Einteilungsgesuche</dt>
-                    <dd>{formatDate(round.placement_requests_due_on)}</dd>
-                    <dt className="font-medium">Erinnerung</dt>
-                    <dd>
-                        {round.reminder_days_before === null
-                            ? 'keine automatische'
-                            : `${round.reminder_days_before} Tage vor der Frist`}
-                    </dd>
-                    <dt className="font-medium">Formulare offen</dt>
-                    <dd>{round.open_students_count}</dd>
-                </dl>
-            </PageSection>
-
-            <PageSection
-                title="Terminplan"
-                columns={1}
-                description={
-                    <>
-                        <p>Termine nach der Handreichung der Volksschule.</p>
-                        <div>
-                            {canWrite && !closed ? (
-                                <Button
-                                    variant="outline"
-                                    onClick={editSchedule}
-                                >
-                                    Terminplan bearbeiten
-                                </Button>
-                            ) : null}
-                        </div>
-                    </>
-                }
-            >
-                {round.schedule_hints.length > 0 ? (
-                    <Alert variant="warning" title="Bitte Reihenfolge prüfen">
-                        <ul className="list-disc pl-5">
-                            {round.schedule_hints.map((hint) => (
-                                <li key={hint}>{hint}</li>
-                            ))}
-                        </ul>
-                        <p className="mt-1">
-                            Der Terminplan ist trotzdem gespeichert.
-                        </p>
-                    </Alert>
-                ) : null}
-                {scheduleWarnings.length > 0 ? (
-                    <Alert
-                        variant="warning"
-                        title="Termine in den Ferien oder am Wochenende"
-                    >
-                        <ul className="list-disc pl-5">
-                            {scheduleWarnings.map((e) => (
-                                <li key={e.key}>
-                                    {`«${e.label}» (${formatDate(e.date)}) ${e.warning}.`}
-                                </li>
-                            ))}
-                        </ul>
-                        <p className="mt-1">
-                            Die Ferien pflegt die Administration unter
-                            Einstellungen › Stufenübertritt.
-                        </p>
-                    </Alert>
-                ) : null}
-                {scheduleList.length === 0 ? (
-                    <p className="text-sm">Noch keine Termine erfasst.</p>
-                ) : (
-                    <Table scrollLabel="Termine chronologisch">
-                        <TableCaption className="sr-only">
-                            Termine chronologisch
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Datum</TableHead>
-                                <TableHead>Termin</TableHead>
-                                <TableHead>Hinweis</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {scheduleList.map((e) => (
-                                <TableRow key={e.key}>
-                                    <TableCell className="whitespace-nowrap">
-                                        {formatDate(e.date)}
-                                    </TableCell>
-                                    <TableCell>{e.label}</TableCell>
-                                    <TableCell>
-                                        {e.note}
-                                        {e.warning ? (
-                                            <span className="block">
-                                                {`Achtung: ${e.warning}`}
-                                            </span>
-                                        ) : null}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                )}
-                <SchedulePrint
-                    head={printSheet}
-                    entries={printSheet.entries}
-                    holidays={printSheet.holidays}
-                    notes={showNotes}
-                />
-            </PageSection>
-
-            {dataDeletion !== null ? (
-                <PageSection
-                    title="Übertrittsdaten löschen"
-                    columns={1}
-                    description={
-                        <SectionNote>
-                            Die Schullaufbahn wird nicht über die Registry
-                            geführt. Die Übertrittsdaten dieser Einschulung
-                            löscht die Registry 3 Monate nach Beginn des
-                            Sek-Schuljahrs selbst, auch wenn sie noch nicht
-                            exportiert sind. Bitte vorher exportieren und die
-                            Zuteilungsentscheide im Schülerdossier ablegen. Von
-                            Hand löschen lassen sie sich hier nach dem Abschluss
-                            der Einschulung, frühestens 30 Tage nach Beginn des
-                            Sek-Schuljahrs.
-                        </SectionNote>
-                    }
-                >
-                    {dataDeletion.count === 0 ? (
-                        <p>Zu dieser Einschulung sind keine Kinder erfasst.</p>
-                    ) : dataDeletion.due ? (
-                        <>
-                            <p>
-                                {dataDeletion.count === 1
-                                    ? '1 Kind ist'
-                                    : `${dataDeletion.count} Kinder sind`}{' '}
-                                zum Löschen vorgeschlagen. Kinder mit laufendem
-                                Rekurs bleiben.
-                            </p>
-                            <div>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setArchived(false);
-                                        setArchiveError(null);
-                                        setDeleting(true);
-                                    }}
-                                >
-                                    Übertrittsdaten löschen
-                                </Button>
-                            </div>
-                        </>
-                    ) : (
-                        <p>
-                            Zum Löschen vorgeschlagen ab{' '}
-                            {formatDate(dataDeletion.proposed_on)}.
-                        </p>
-                    )}
-                </PageSection>
-            ) : null}
-
-            <Dialog
-                open={editing}
-                onOpenChange={setEditing}
-                title="Einschulung bearbeiten"
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setEditing(false)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(form.data, roundData(round))}
-                            onClick={submit}
-                            loading={form.processing}
-                        >
-                            Speichern
-                        </SaveButton>
-                    </>
-                }
-            >
-                <div className="flex flex-col gap-4">
-                    {form.errors.lock_version ? (
-                        <Alert variant="destructive" announce>
-                            {form.errors.lock_version}
-                        </Alert>
-                    ) : null}
-                    <RoundFields
-                        data={form.data}
-                        errors={form.errors}
-                        setData={(key, value) => form.setData(key, value)}
-                        yearFixed={!draft}
-                    />
-                    {canWrite ? (
-                        <ApplyDefaultsButton
-                            onClick={() =>
-                                form.setData((data) =>
-                                    withDefaults(data, defaultDates),
-                                )
-                            }
-                        />
-                    ) : null}
-                </div>
-            </Dialog>
-            <Dialog
-                open={scheduling}
-                onOpenChange={setScheduling}
-                title="Terminplan bearbeiten"
-                description="Termine nach der Handreichung der Volksschule. Weicht die Reihenfolge ab, erscheint ein Hinweis; gespeichert wird trotzdem."
-                footer={
-                    <>
-                        <Button
-                            variant="outline"
-                            onClick={() => setScheduling(false)}
-                        >
-                            Abbrechen
-                        </Button>
-                        <SaveButton
-                            changed={hasChanges(
-                                schedule.data,
-                                scheduleData(round),
-                            )}
-                            loading={schedule.processing}
-                            onClick={() =>
-                                schedule.put(
-                                    `/verwaltung/einschulungen/${round.id}/terminplan`,
-                                    {
-                                        preserveScroll: true,
-                                        onSuccess: () => setScheduling(false),
-                                    },
-                                )
-                            }
-                        >
-                            Speichern
-                        </SaveButton>
-                    </>
-                }
-            >
-                <div className="flex flex-col gap-4">
-                    {schedule.errors.lock_version ? (
-                        <Alert variant="destructive" announce>
-                            {schedule.errors.lock_version}
-                        </Alert>
-                    ) : null}
-                    {canWrite ? (
-                        <ApplyDefaultsButton
-                            notes
-                            onClick={() =>
-                                schedule.setData((data) => ({
-                                    ...withDefaults(data, defaultDates),
-                                    schedule_notes: withDefaultNotes(
-                                        data.schedule_notes,
-                                        defaultNotes ?? {},
+                image={seasonImage(todayIso())}
+                badges={<Badge variant="outline">{round.status_label}</Badge>}
+                tools={
+                    <DropdownMenu
+                        label="Schuljahr wählen"
+                        align="end"
+                        triggerClassName={buttonClasses({ variant: 'ghost' })}
+                        trigger={
+                            <>
+                                <CalendarDays className="size-4" aria-hidden />
+                                {
+                                    rounds.find((r) => r.id === round.id)
+                                        ?.school_year
+                                }
+                            </>
+                        }
+                        items={[
+                            ...rounds.map((r) => ({
+                                id: r.id,
+                                label:
+                                    r.id === round.id
+                                        ? `${r.school_year} (gewählt)`
+                                        : r.school_year,
+                                onSelect: () =>
+                                    router.visit(
+                                        `/verwaltung/einschulungen/${r.id}`,
                                     ),
-                                }))
-                            }
-                        />
-                    ) : null}
-                    <ScheduleFields
-                        data={schedule.data}
-                        errors={schedule.errors}
-                        setData={(key, value) => schedule.setData(key, value)}
-                        notes={schedule.data.schedule_notes}
-                        setNote={(key, value) =>
-                            schedule.setData('schedule_notes', {
-                                ...schedule.data.schedule_notes,
-                                [key]: value,
-                            })
+                            })),
+                            {
+                                id: 'alle',
+                                label: 'Alle Schuljahre',
+                                separatorBefore: true,
+                                onSelect: () =>
+                                    router.visit('/verwaltung/einschulungen'),
+                            },
+                            ...(canWrite
+                                ? [
+                                      {
+                                          id: 'neu',
+                                          label: 'Neues Schuljahr anlegen',
+                                          onSelect: () =>
+                                              router.visit(
+                                                  '/verwaltung/einschulungen?neu=1',
+                                              ),
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                    />
+                }
+            />
+            <PlanningNotices
+                round={round}
+                canOpenClose={canOpenClose}
+                identClosingPendingSince={identClosingPendingSince}
+                identClosedFirst={identClosedFirst}
+                onConfirmState={() => setConfirmingState(true)}
+            />
+            <PageTabs
+                label="Bereiche der Planung"
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                    {
+                        id: 'uebersicht',
+                        title: 'Übersicht',
+                        content: (
+                            <PlanningOverview
+                                roundId={round.id}
+                                lockVersion={round.lock_version}
+                                draft={draft}
+                                planning={planning}
+                                nextStep={nextStep}
+                                nextStepLink={nextStepLink}
+                                entries={printSheet.entries}
+                                onEdit={editPlanning}
+                                onOpenSchedule={() => setTab('terminplan')}
+                                onOpen={
+                                    canOpen ? () => setOpening(true) : undefined
+                                }
+                                complete={complete}
+                            />
+                        ),
+                    },
+                    {
+                        id: 'terminplan',
+                        title: 'Terminplan',
+                        content: (
+                            <div className="flex flex-col gap-4">
+                                <ScheduleHints
+                                    hints={round.schedule_hints}
+                                    entries={scheduleList}
+                                />
+                                <ScheduleBoard
+                                    entries={printSheet.entries}
+                                    warnings={Object.fromEntries(
+                                        scheduleList.flatMap((e) =>
+                                            e.warning
+                                                ? [[e.key, e.warning]]
+                                                : [],
+                                        ),
+                                    )}
+                                    holidays={printSheet.holidays}
+                                    sheet={printSheet}
+                                    notes={round.schedule_notes !== undefined}
+                                    missing={Object.keys(dates).filter(
+                                        (key) => !dates[key],
+                                    )}
+                                    onEdit={
+                                        editable
+                                            ? (key) => setEntry(opened(key))
+                                            : undefined
+                                    }
+                                    onEditAll={
+                                        editable ? editSchedule : undefined
+                                    }
+                                />
+                            </div>
+                        ),
+                    },
+                    {
+                        id: 'einstellungen',
+                        title: 'Einstellungen',
+                        content: (
+                            <PlanningSettings
+                                round={round}
+                                planning={planning}
+                                dataDeletion={dataDeletion}
+                                complete={complete}
+                                onEditRound={editable ? editRound : undefined}
+                                onEditPlanning={
+                                    planning.editable ? editPlanning : undefined
+                                }
+                                onRemind={
+                                    canRemind
+                                        ? () => setReminding(true)
+                                        : undefined
+                                }
+                                onOpen={
+                                    canOpen ? () => setOpening(true) : undefined
+                                }
+                                onClose={
+                                    canOpenClose && !closed && !draft
+                                        ? () => setClosing(true)
+                                        : undefined
+                                }
+                                onReopen={
+                                    canOpenClose && closed
+                                        ? () => {
+                                              setReason('');
+                                              setReasonError(null);
+                                              setReopening(true);
+                                          }
+                                        : undefined
+                                }
+                                onDelete={() => {
+                                    setArchived(false);
+                                    setArchiveError(null);
+                                    setDeleting(true);
+                                }}
+                            />
+                        ),
+                    },
+                ]}
+            />
+
+            {planningEdit.value !== null ? (
+                <PlanningSheets
+                    key={planningEdit.n}
+                    open={planningEdit.open}
+                    roundId={round.id}
+                    lockVersion={round.lock_version}
+                    planning={planning}
+                    editing={planningEdit.value}
+                    onClose={() => setPlanningEdit(shut)}
+                />
+            ) : null}
+            {entry.value !== null ? (
+                <ScheduleEntrySheet
+                    key={entry.n}
+                    open={entry.open}
+                    roundId={round.id}
+                    lockVersion={round.lock_version}
+                    entryKey={entry.value}
+                    dates={dates}
+                    notes={round.schedule_notes ?? {}}
+                    onClose={() => setEntry(shut)}
+                />
+            ) : null}
+            <EditSheet
+                open={editing !== null}
+                onClose={() => setEditing(null)}
+                title={
+                    editing === 'year'
+                        ? 'Schuljahr und Bezeichnung'
+                        : 'Fristen und Erinnerung'
+                }
+                changed={hasChanges(form.data, roundData(round))}
+                loading={form.processing}
+                onSave={() =>
+                    form.put(`/verwaltung/einschulungen/${round.id}`, {
+                        preserveScroll: true,
+                        onSuccess: () => setEditing(null),
+                    })
+                }
+            >
+                <SheetError
+                    errors={form.errors}
+                    fields={
+                        editing === 'year'
+                            ? ['school_year_start', 'name']
+                            : [
+                                  'submission_due_on',
+                                  'second_submission_due_on',
+                                  'links_valid_until_on',
+                                  'placement_requests_due_on',
+                                  'reminder_days_before',
+                              ]
+                    }
+                />
+                <RoundFields
+                    part={editing ?? undefined}
+                    data={form.data}
+                    errors={form.errors}
+                    setData={(key, value) => form.setData(key, value)}
+                    yearFixed={!draft}
+                />
+                {editing === 'deadlines' ? (
+                    <ApplyDefaultsButton
+                        onClick={() =>
+                            form.setData((data) =>
+                                withDefaults(data, defaultDates),
+                            )
                         }
                     />
-                </div>
-            </Dialog>
+                ) : null}
+            </EditSheet>
+            <EditSheet
+                open={scheduling}
+                onClose={() => setScheduling(false)}
+                title="Terminplan bearbeiten"
+                description="Termine nach der Handreichung der Volksschule. Weicht die Reihenfolge ab, erscheint ein Hinweis; gespeichert wird trotzdem."
+                changed={hasChanges(schedule.data, scheduleData(round))}
+                loading={schedule.processing}
+                onSave={() =>
+                    schedule.put(
+                        `/verwaltung/einschulungen/${round.id}/terminplan`,
+                        {
+                            preserveScroll: true,
+                            onSuccess: () => setScheduling(false),
+                        },
+                    )
+                }
+            >
+                <SheetError
+                    errors={schedule.errors}
+                    fields={[
+                        ...SCHEDULE_FIELDS,
+                        ...DEADLINE_NOTE_FIELDS,
+                    ].flatMap((f) => [f.key, `schedule_notes.${f.key}`])}
+                />
+                <ApplyDefaultsButton
+                    notes
+                    onClick={() =>
+                        schedule.setData((data) => ({
+                            ...withDefaults(data, defaultDates),
+                            schedule_notes: withDefaultNotes(
+                                data.schedule_notes,
+                                defaultNotes ?? {},
+                            ),
+                        }))
+                    }
+                />
+                <ScheduleFields
+                    data={schedule.data}
+                    errors={schedule.errors}
+                    setData={(key, value) => schedule.setData(key, value)}
+                    notes={schedule.data.schedule_notes}
+                    setNote={(key, value) =>
+                        schedule.setData('schedule_notes', {
+                            ...schedule.data.schedule_notes,
+                            [key]: value,
+                        })
+                    }
+                />
+            </EditSheet>
             <AlertDialog
                 open={deleting}
                 onOpenChange={setDeleting}

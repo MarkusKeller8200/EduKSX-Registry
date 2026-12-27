@@ -57,7 +57,12 @@ export default function RoundsIndex({
 }) {
     const { auth } = usePage<SharedProps>().props;
     const canWrite = auth?.can['transition_rounds.write'] === true;
-    const [open, setOpen] = useState(false);
+    // «Neues Schuljahr anlegen» im Menü des Schuljahrs öffnet das Formular direkt (#619)
+    const [open, setOpen] = useState(
+        () =>
+            canWrite &&
+            new URLSearchParams(window.location.search).get('neu') === '1',
+    );
     const form = useForm<RoundFormData>({
         school_year_start: String(nextSchoolYear),
         name: '',

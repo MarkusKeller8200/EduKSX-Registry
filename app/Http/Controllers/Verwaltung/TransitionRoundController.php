@@ -85,6 +85,7 @@ class TransitionRoundController extends Controller
         // Interne Hinweise je Termin (#573): nur mit dem Recht zum Bearbeiten, auch bei abgeschlossener Einschulung (1572)
         $withNotes = AccountRights::granted($user, 'transition_rounds.write');
         $notes = $withNotes ? RoundSchedule::notes($round) : [];
+        $next = $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null;
 
         return Inertia::render('verwaltung/runden/show', [
             'round' => $this->roundProps($round) + [
@@ -125,7 +126,12 @@ class TransitionRoundController extends Controller
             // Planung vor dem Eröffnen (#571); Namen und Kontaktangaben nur mit transition_rounds.write
             'planning' => $this->planningProps($round, $user instanceof User ? $user : null, $withNotes),
             // Assistent (#110): «Nächster Schritt: …» (nur die Bezeichnung)
-            'next_step' => $user instanceof User ? $assistant->next($assistant->snapshot($round, $user)) : null,
+            'next_step' => $next['label'] ?? null,
+            // Seite dieses Schritts (#619), wie im Ablauf
+            'next_step_link' => $next['link'] ?? null,
+            // Wahl des Schuljahrs im Seitenkopf (#619)
+            'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
+                ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
         ]);
     }
 

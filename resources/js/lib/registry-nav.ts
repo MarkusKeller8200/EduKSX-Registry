@@ -136,7 +136,8 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
             has(can, 'transition_rounds.read') && {
                 id: 'vorbereitung',
                 label: 'Vorbereitung und Planung',
-                href: '/verwaltung/einschulungen',
+                // direkt zur laufenden Einschulung (#619); ohne Einschulung zur Liste der Schuljahre
+                href: '/verwaltung/einschulung/planung',
                 icon: icon(CalendarRange),
             },
             has(can, 'organizations.write') && {
@@ -587,6 +588,7 @@ export function primaryNav(): NavGroup[] {
  * «Kinder einteilen».
  */
 const ALIASES: Record<string, string[]> = {
+    vorbereitung: ['/verwaltung/einschulungen'],
     'zuteilung-klassen': ['/verwaltung/klassen', '/verwaltung/kinder'],
     import: ['/verwaltung/importe'],
     klasseneinteilung: ['/verwaltung/sek-klassen'],

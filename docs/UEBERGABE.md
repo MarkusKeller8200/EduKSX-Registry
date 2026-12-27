@@ -24,7 +24,6 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Terminplan als Monat, Liste und Jahr (#665) und Terminprüfung mit Bestätigung (#666), AD69, Auflagen 1800–1802, eine Migration. Die Prüfung steht in `RoundSchedule::checks()`, die Farben in `lib/schedule-items.ts` | Im Test |
 | Übersicht für Klassenlehrpersonen mit Checkliste (#673, U80, Auflagen 1820–1824): Start nach der Anmeldung ist `/uebertritt/uebersicht`, `/uebertritt/klasse` leitet dorthin. Zahlen aus `TeacherStatistics` und `TeacherCockpit`, Seitenleiste aus `teacherNav()`; neue Seiten der Klassenlehrperson dort eintragen. Weg der Unterschrift nur über `TeacherChecklist::channel()` | Im Test |
 | Zuteilung der Klassenlehrperson als Tabelle mit Stand, Filter, Tasten und Rückgängig (#678, U83, Auflagen 1840, 1841). Speichern je Zeile über `use-placements.ts` (JSON, der Reihe nach), Zeile und Liste in `placement-table.tsx` für beide Fassungen | Im Test |
-| Kalenderabonnement (#667, `triage`) und Erinnerungen vor Fristablauf (#668, `triage`): warten auf Entscheid Projektverantwortliche:r | Offen |
 | Kalenderabo des Terminplans mit persönlicher Adresse (#667, Entscheid vom 27.12.2026, Auflagen 1803–1808, eine Migration). Der Abruf steht in `routes/webhooks.php`, in der Demo gesperrt | Im Test |
 | Mail-Erinnerung vor Fristablauf an die verantwortliche Person (#668, Entscheid vom 27.12.2026, Auflagen 1809, 1810, eine Migration) | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |

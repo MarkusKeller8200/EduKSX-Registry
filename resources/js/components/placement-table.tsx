@@ -32,8 +32,8 @@ import type { PlacementModel, PlacementStudent } from '@/types/placement';
  */
 const LAYOUTS = [
     { table: '@3xl:block', list: '@3xl:hidden' },
-    { table: '@5xl:block', list: '@5xl:hidden' },
-    { table: '@6xl:block', list: '@6xl:hidden' },
+    { table: '@4xl:block', list: '@4xl:hidden' },
+    { table: '@min-[60rem]:block', list: '@min-[60rem]:hidden' },
 ];
 
 type Props = {
@@ -86,19 +86,19 @@ export function PlacementTable(props: Props) {
                                     </TableHead>
                                 ))
                             ) : (
-                                <TableHead className="w-60">
+                                <TableHead className="w-48">
                                     Abteilung
                                 </TableHead>
                             )}
                             {model.subjects.map((s) => (
-                                <TableHead key={s.value} className="w-28">
+                                <TableHead key={s.value} className="w-24">
                                     {s.label}
                                 </TableHead>
                             ))}
-                            <TableHead className="w-12">
+                            <TableHead className="w-10">
                                 <span className="sr-only">Leeren</span>
                             </TableHead>
-                            <TableHead className="w-44">Stand</TableHead>
+                            <TableHead className="w-40">Stand</TableHead>
                             <TableHead className="w-32">Formular</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -155,7 +155,7 @@ export function PlacementTable(props: Props) {
                                         <TableCell>
                                             <PlacementBadge student={student} />
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="whitespace-nowrap">
                                             <TalkLink student={student} />
                                         </TableCell>
                                     </TableRow>

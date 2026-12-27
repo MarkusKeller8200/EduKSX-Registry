@@ -503,7 +503,7 @@ class TransitionClassController extends Controller
      * Abschnitt «Kind tritt nicht in die Sekundarschule ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
      * der Zeitpunkt, wenn das Kind schon markiert ist.
      *
-     * @return array{at: string|null, can_mark: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
+     * @return array{at: string|null, can_mark: bool, ask_others: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
      */
     private function notEnteringProps(User $user, TransitionStudent $student, NotEnteringService $service): array
     {
@@ -515,6 +515,9 @@ class TransitionClassController extends Controller
         return [
             'at' => $student->not_entering_at?->toIso8601String(),
             'can_mark' => $canMark && ! $marked && $student->career_transferred_at === null,
+            // ohne das Recht nur der Hinweis, wer es kann
+            'ask_others' => ! $canMark && ! $marked && $student->career_transferred_at === null
+                && AccountRights::granted($user, 'transition_rounds.write'),
             'preview' => $canMark && ! $marked ? $service->preview($student, $withSpecialNeeds) : null,
             // noch in Escola liegende Dateien: Aufgabe für die Administration (Liste «Escola-Entfernung offen»)
             'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()

@@ -286,6 +286,8 @@ type Props = {
 type NotEntering = {
     at: string | null;
     can_mark: boolean;
+    /** ohne das Recht: Hinweis, wer das Kind markieren kann */
+    ask_others: boolean;
     preview: {
         signatures_running: number;
         signed_documents: number;
@@ -1477,6 +1479,13 @@ function StudentPage(props: Props) {
                     outcome={props.exit_outcome}
                     options={props.exit_outcomes ?? []}
                 />
+            ) : null}
+            {props.not_entering.ask_others ? (
+                <p className="text-sm text-muted-foreground">
+                    Tritt das Kind nicht in die Sekundarschule ein, zum Beispiel
+                    bei Wegzug? Das markiert die Schulleitung der Sekundarschule
+                    oder die Administration auf dieser Seite.
+                </p>
             ) : null}
             {props.not_entering.can_mark ? (
                 <PageSection

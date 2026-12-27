@@ -58,6 +58,7 @@ type Props = {
         bista_incomplete: number;
         can_complete: boolean;
         editable: boolean;
+        schools_without_head: string[];
     };
     students: Student[];
     classes: { id: string; name: string; school: string }[];
@@ -278,6 +279,21 @@ export default function PrimaryStudents({
                 <Alert variant="info">
                     Die Lieferung ist noch offen. Prüfen Sie die Kinder und
                     wählen Sie danach «Lieferung abschliessen».
+                </Alert>
+            ) : null}
+            {open && delivery.schools_without_head.length > 0 ? (
+                <Alert variant="warning">
+                    Noch keine Schulleitung erfasst:{' '}
+                    {delivery.schools_without_head.join(', ')}. Die
+                    Sekundarschule braucht sie für die Einladung zum zweiten
+                    Gespräch. Bitte{' '}
+                    <Link
+                        href={`${base}/klassen#schulleitungen`}
+                        className="underline"
+                    >
+                        Schulleitungen erfassen
+                    </Link>
+                    , bevor Sie die Lieferung abschliessen.
                 </Alert>
             ) : null}
             {errors.delivery !== undefined ? (

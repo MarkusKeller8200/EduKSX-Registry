@@ -223,7 +223,9 @@ final class PrimaryDeliveryTest extends TestCase
         // nicht eintretende Kinder zählen nicht (Entscheid 2); ISR «nein» zählt als gefüllt (Entscheid 1)
         $this->complete($entering);
         $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('delivery.bista_incomplete', 0)->where('delivery.can_complete', true));
+            ->where('delivery.bista_incomplete', 0)->where('delivery.can_complete', true)
+            // Schulleitung fehlt: Hinweis, aber keine Sperre
+            ->where('delivery.schools_without_head', ['Schulhaus Lindenhof']));
         $this->post($this->url('/abschliessen'))->assertRedirect('/primar')->assertSessionHasNoErrors();
 
         $this->delivery->refresh();

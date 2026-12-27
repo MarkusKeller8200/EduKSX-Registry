@@ -1,4 +1,4 @@
-import { Button, TableCell, TableRow } from '@eduksx/ui';
+import { Button, TableCell, TableRow, cn } from '@eduksx/ui';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection, SectionNote } from '@/components/page-layout';
@@ -7,7 +7,8 @@ import {
     DecidedRow,
     ReportedValue,
 } from '@/components/parent-message-parts';
-import { MESSAGE_HEADING } from '@/hooks/use-parent-messages';
+import { MESSAGE_HEADING, messageRowId } from '@/hooks/use-parent-messages';
+import { FOCUS_RING } from '@/lib/focus';
 import { hintsOf } from '@/lib/parent-message';
 import type {
     DecidedMessage,
@@ -17,11 +18,11 @@ import type {
 import { formatDate } from '@/types/shared';
 
 const COLUMNS = [
-    { label: 'Betrifft', width: 'w-[16%]' },
-    { label: 'Änderung', width: 'w-[17%]' },
-    { label: 'Bisher', width: 'w-[17%]' },
+    { label: 'Betrifft', width: 'w-[11%]' },
+    { label: 'Änderung', width: 'w-[12.5%]' },
+    { label: 'Bisher', width: 'w-[16%]' },
     { label: 'Neu gemeldet' },
-    { label: 'Eingang', width: 'w-[7rem]' },
+    { label: 'Eingang', width: 'w-[6.5rem]' },
     { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
 ];
 
@@ -35,16 +36,20 @@ export function ParentMessagesTables({
     decided: DecidedMessage[];
     rules: string[];
 }) {
-    const students = [
-        ...Map.groupBy(inbox.messages, (m) => m.student_id).entries(),
-    ];
+    const students = [...new Set(inbox.messages.map((m) => m.student_id))].map(
+        (id) => inbox.messages.filter((m) => m.student_id === id),
+    );
 
     return (
         <>
             <PageSection
                 number={1}
                 title={
-                    <span id={MESSAGE_HEADING} tabIndex={-1}>
+                    <span
+                        id={MESSAGE_HEADING}
+                        tabIndex={-1}
+                        className={cn('rounded-sm', FOCUS_RING)}
+                    >
                         Offene Rückmeldungen
                     </span>
                 }
@@ -63,9 +68,9 @@ export function ParentMessagesTables({
                 {students.length === 0 ? (
                     <p>Keine offenen Rückmeldungen.</p>
                 ) : (
-                    students.map(([id, messages]) => (
+                    students.map((messages) => (
                         <ClassicTable
-                            key={id}
+                            key={messages[0].student_id}
                             title={messages[0].student}
                             note={`Klasse ${messages[0].class_name}`}
                             columns={COLUMNS}
@@ -74,7 +79,12 @@ export function ParentMessagesTables({
                             actions={
                                 messages.length > 1 ? (
                                     <Button
-                                        disabled={inbox.busy}
+                                        disabled={
+                                            inbox.busy ||
+                                            messages.some(
+                                                (m) => m.blocked !== null,
+                                            )
+                                        }
                                         onClick={() =>
                                             inbox.acceptAll(messages[0])
                                         }
@@ -126,48 +136,64 @@ function OpenRow({
     const hints = message.blocked === null ? hintsOf(message) : [];
 
     return (
-        <TableRow>
-            <TableCell>{message.person ?? 'Kind'}</TableCell>
-            <TableCell>{message.label}</TableCell>
-            <TableCell>
-                {several ? '–' : (message.changes[0].current ?? '–')}
-            </TableCell>
-            <TableCell>
-                {message.changes.map((change) => (
-                    <span key={change.field} className="block">
-                        {several ? `${change.label}: ` : null}
-                        <ReportedValue change={change} />
-                    </span>
-                ))}
-                {hints.map((hint) => (
-                    <span
-                        key={hint}
-                        className="mt-1 block text-sm text-muted-foreground"
+        <>
+            <TableRow className={cn(hints.length > 0 && 'border-b-0')}>
+                <TableCell
+                    id={messageRowId(message.id)}
+                    tabIndex={-1}
+                    className={FOCUS_RING}
+                >
+                    {message.person ?? 'Kind'}
+                    {message.relation !== null ? (
+                        <span className="block text-sm text-muted-foreground">
+                            {message.relation}
+                        </span>
+                    ) : null}
+                </TableCell>
+                <TableCell className="hyphens-auto">{message.label}</TableCell>
+                <TableCell>
+                    {several ? '–' : (message.changes[0].current ?? '–')}
+                </TableCell>
+                <TableCell>
+                    {message.changes.map((change) => (
+                        <span key={change.field} className="block">
+                            {several ? `${change.label}: ` : null}
+                            <ReportedValue change={change} />
+                        </span>
+                    ))}
+                </TableCell>
+                <TableCell>{formatDate(message.reported_on)}</TableCell>
+                <TableCell>
+                    <ClassicActions
+                        id={message.id}
+                        name={`${message.label} von ${message.person ?? message.student}`}
+                        items={[
+                            {
+                                label: 'Ablehnen',
+                                blocked: null,
+                                run: () => inbox.decide(message, false),
+                            },
+                            {
+                                label: 'Übernehmen',
+                                blocked: message.blocked,
+                                run: () => inbox.decide(message, true),
+                                primary: true,
+                            },
+                        ]}
+                    />
+                </TableCell>
+            </TableRow>
+            {hints.length > 0 ? (
+                <TableRow>
+                    {/* Hinweise über die ganze Breite, sonst wird die Spalte «Neu gemeldet» sehr hoch */}
+                    <TableCell
+                        colSpan={COLUMNS.length}
+                        className="pt-0 text-sm text-muted-foreground"
                     >
-                        {hint}
-                    </span>
-                ))}
-            </TableCell>
-            <TableCell>{formatDate(message.reported_on)}</TableCell>
-            <TableCell>
-                <ClassicActions
-                    id={message.id}
-                    name={`${message.label} von ${message.person ?? message.student}`}
-                    items={[
-                        {
-                            label: 'Ablehnen',
-                            blocked: null,
-                            run: () => inbox.decide(message, false),
-                        },
-                        {
-                            label: 'Übernehmen',
-                            blocked: message.blocked,
-                            run: () => inbox.decide(message, true),
-                            primary: true,
-                        },
-                    ]}
-                />
-            </TableCell>
-        </TableRow>
+                        {hints.join(' ')}
+                    </TableCell>
+                </TableRow>
+            ) : null}
+        </>
     );
 }

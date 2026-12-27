@@ -851,7 +851,7 @@ final class SubjectAccessReport
             return $entries;
         });
 
-        $categories[] = $this->category('parent_reports', 'Meldungen der Eltern zu den Personalien', 'transition_students.read_personal', fn (): array => $this->reports(
+        $categories[] = $this->category('parent_reports', 'Rückmeldungen der Eltern zu den Personalien', 'transition_students.read_personal', fn (): array => $this->reports(
             ParentReportItem::query()->with('guardian:id,position')->where('transition_student_id', $s->id)->orderBy('created_at')->get()->all(),
             null,
         ));
@@ -1454,7 +1454,7 @@ final class SubjectAccessReport
                 'Feld' => ParentReports::fields($item->target)[$item->field] ?? $item->field,
                 'Gemeldeter Wert' => $withValue ? $item->new_value : null,
                 'Stand' => match ($item->status) {
-                    ParentReportItem::OPEN => 'offen', ParentReportItem::ACCEPTED => 'übernommen', ParentReportItem::REJECTED => 'verworfen', default => $item->status,
+                    ParentReportItem::OPEN => 'offen', ParentReportItem::ACCEPTED => 'übernommen', ParentReportItem::REJECTED => 'abgelehnt', default => $item->status,
                 },
                 'Gemeldet am' => self::date($item->created_at),
                 'Entschieden am' => self::date($item->decided_at),

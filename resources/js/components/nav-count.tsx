@@ -33,7 +33,7 @@ export function withNavCounts(
 
 function NavCount({ label, count }: { label: string; count: number }) {
     return (
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-1">
             <span className="truncate">{label}</span>
             <span
                 aria-hidden

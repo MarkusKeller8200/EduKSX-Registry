@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Alert, AlertDialog, todayIso } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { RoundPicker } from '@/components/round-picker';
 import { RuleDetails, RuleNote } from '@/components/rule-notes';
 import { useParentMessages } from '@/hooks/use-parent-messages';
 import AdminLayout from '@/layouts/admin-layout';
+import { siblingsOf } from '@/lib/parent-message';
 import { feedbackImage } from '@/lib/season-image';
 import type { DecidedMessage, ParentMessage } from '@/types/parent-reports';
 
@@ -40,10 +41,8 @@ export default function ParentReports({
     const classic = useStil() === 'klassisch';
     const [tab, setTab] = usePageTab(['offen', 'entschieden']);
     const [all, setAll] = useState<ParentMessage | null>(null);
-    const inbox = useParentMessages(messages, setAll);
-    const count = messages.filter(
-        (m) => m.student_id === all?.student_id,
-    ).length;
+    const inbox = useParentMessages(messages);
+    const count = all ? siblingsOf(messages, all).siblings.length : 0;
     const rules = [
         'Erst mit «Übernehmen» ändern sich die Personalien.',
         `Beim Entscheid wird der gemeldete Wert gelöscht. Entschiedene Rückmeldungen verschwinden nach ${retentionDays} Tagen.`,
@@ -78,7 +77,7 @@ export default function ParentReports({
             ) : null}
             {classic ? (
                 <ParentMessagesTables
-                    inbox={inbox}
+                    inbox={{ ...inbox, acceptAll: setAll }}
                     decided={decided}
                     rules={rules}
                 />
@@ -93,7 +92,12 @@ export default function ParentReports({
                                 id: 'offen',
                                 title: 'Offen',
                                 count: messages.length,
-                                content: <ParentMessagesInbox {...inbox} />,
+                                content: (
+                                    <ParentMessagesInbox
+                                        {...inbox}
+                                        acceptAll={setAll}
+                                    />
+                                ),
                             },
                             {
                                 id: 'entschieden',
@@ -123,11 +127,7 @@ export default function ParentReports({
                 confirmLabel="Alle übernehmen"
                 onConfirm={() => {
                     if (all) {
-                        router.post(
-                            `/verwaltung/kinder/${all.student_id}/elternmeldungen/uebernehmen`,
-                            {},
-                            { preserveScroll: true },
-                        );
+                        inbox.acceptAll(all);
                     }
                     setAll(null);
                 }}

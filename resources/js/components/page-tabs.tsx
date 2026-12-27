@@ -63,6 +63,7 @@ export function PageTabs({
                         <>
                             {title}
                             <span
+                                aria-hidden
                                 className={cn(
                                     'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-sm font-semibold tabular-nums',
                                     tab.id === value
@@ -72,6 +73,7 @@ export function PageTabs({
                             >
                                 {count}
                             </span>
+                            <span className="sr-only">, {count}</span>
                         </>
                     ) : attention ? (
                         <>

@@ -207,13 +207,19 @@ final class ParentReports
      */
     public function accept(ParentReportItem $item, ?User $user): void
     {
+        self::assertSingle($item);
         DB::transaction(fn () => $this->acceptLocked($item, $user, now()));
         SecurityLog::record('parent_report.accepted', Organization::id(), self::ids($item));
     }
 
-    /** Meldung ablehnen: Personalien unverändert, Wert geleert. */
+    /**
+     * Meldung ablehnen: Personalien unverändert, Wert geleert.
+     *
+     * @throws ValidationException
+     */
     public function reject(ParentReportItem $item, ?User $user): void
     {
+        self::assertSingle($item);
         DB::transaction(fn () => $this->rejectLocked($item, $user, now()));
         SecurityLog::record('parent_report.rejected', Organization::id(), self::ids($item));
     }
@@ -221,24 +227,25 @@ final class ParentReports
     /**
      * Alle offenen Meldungen eines Kindes übernehmen (Name der zweiten Person zuerst); Anzahl.
      *
+     * @param  list<string>  $shown  IDs der angezeigten Meldungen (Auflage 1783)
+     *
      * @throws ValidationException
      */
-    public function acceptAll(TransitionStudent $student, ?User $user): int
+    public function acceptAll(TransitionStudent $student, array $shown, ?User $user): int
     {
-        return $this->acceptTogether(self::open($student), $user);
+        return $this->acceptTogether(self::asShown(self::open($student), $shown), $user);
     }
 
     /**
      * Gemeldete zweite Person als Ganzes entscheiden (#658): alle offenen Felder übernehmen oder keines.
      *
+     * @param  list<string>  $shown  IDs der angezeigten Meldungen (Auflage 1783)
+     *
      * @throws ValidationException
      */
-    public function decideSecondGuardian(TransitionStudent $student, bool $accept, ?User $user): void
+    public function decideSecondGuardian(TransitionStudent $student, bool $accept, array $shown, ?User $user): void
     {
-        $items = self::open($student)->where('target', self::SECOND_GUARDIAN)->values();
-        if ($items->isEmpty()) {
-            throw ValidationException::withMessages(['report' => 'Diese Meldung ist bereits entschieden.']);
-        }
+        $items = self::asShown(self::open($student)->where('target', self::SECOND_GUARDIAN)->values(), $shown);
         if ($accept) {
             $this->acceptTogether($items, $user);
 
@@ -252,6 +259,33 @@ final class ParentReports
         });
         foreach ($items as $item) {
             SecurityLog::record('parent_report.rejected', Organization::id(), self::ids($item));
+        }
+    }
+
+    /**
+     * Nur entscheiden, was die Person vor sich hatte: Weichen die offenen Meldungen von den angezeigten ab (inzwischen
+     * entschieden, ersetzt oder ergänzt), wird nichts entschieden.
+     *
+     * @param  Collection<int, ParentReportItem>  $items
+     * @param  list<string>  $shown
+     * @return Collection<int, ParentReportItem>
+     *
+     * @throws ValidationException
+     */
+    private static function asShown(Collection $items, array $shown): Collection
+    {
+        if ($items->isEmpty() || $items->pluck('id')->sort()->values()->all() !== collect($shown)->unique()->sort()->values()->all()) {
+            throw ValidationException::withMessages(['report' => 'Die Meldungen haben sich inzwischen geändert. Bitte den aktuellen Stand nochmals prüfen.']);
+        }
+
+        return $items;
+    }
+
+    /** Angaben zur zweiten Person nur als Ganzes, sonst liesse sich der Rest ohne Namen nicht mehr übernehmen (#658). */
+    private static function assertSingle(ParentReportItem $item): void
+    {
+        if ($item->target === self::SECOND_GUARDIAN) {
+            throw ValidationException::withMessages(['report' => 'Eine zweite Person wird mit allen Angaben zusammen entschieden.']);
         }
     }
 

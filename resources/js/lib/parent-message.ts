@@ -12,6 +12,18 @@ export function subjectOf(
         : `${message.person} · ${message.relation} von ${message.student}`;
 }
 
+/** Offene Meldungen zum gleichen Kind und der Grund, warum «Alle übernehmen» nicht geht. */
+export function siblingsOf(messages: ParentMessage[], message: ParentMessage) {
+    const siblings = messages.filter(
+        (m) => m.student_id === message.student_id,
+    );
+
+    return {
+        siblings,
+        blocked: siblings.find((m) => m.blocked !== null)?.blocked ?? null,
+    };
+}
+
 /** Hinweise zum Fall, vor dem Entscheid zu lesen. */
 export function hintsOf(message: ParentMessage): string[] {
     if (message.blocked !== null) {

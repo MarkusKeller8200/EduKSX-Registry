@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  * zusammen eine Meldung. Offene mit bisherigem und gemeldetem Wert, entschiedene ohne Wert (geleert, Auflage 741) und
  * ohne Namen der entscheidenden Person.
  *
- * @phpstan-type Message array{id: string, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
+ * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
  * @phpstan-type Decided array{id: string, student: string, class_name: string, label: string, person: string|null, decision: string, decided_at: string|null, waiting: bool}
  */
 final class ParentReportInbox
@@ -32,13 +32,13 @@ final class ParentReportInbox
         'first_name' => 'Vorname der erziehungsberechtigten Person',
     ];
 
-    /** @return list<Message> älteste zuerst */
+    /** @return list<Message> älteste zuerst, Meldungen zum gleichen Kind nacheinander */
     public static function open(TransitionRound $round): array
     {
         $items = self::items($round)->where('status', ParentReportItem::OPEN)->with('student.guardians')->orderBy('created_at')->orderBy('id')->get()->toBase();
         $addresses = $items->filter(fn (ParentReportItem $i): bool => self::isAddress($i))->groupBy('transition_student_id');
 
-        return array_values(self::grouped($items)->map(function (Collection $group) use ($addresses): array {
+        return array_values(self::grouped($items->groupBy('transition_student_id')->flatten(1))->map(function (Collection $group) use ($addresses): array {
             /** @var ParentReportItem $first */
             $first = $group->first();
             $second = $first->target === ParentReports::SECOND_GUARDIAN;
@@ -49,6 +49,7 @@ final class ParentReportInbox
 
             return [
                 'id' => $second ? 'zweite-person-'.$student->id : $first->id,
+                'items' => array_values($group->map(fn (ParentReportItem $i): string => $i->id)->all()),
                 'kind' => match (true) {
                     $second => 'second_guardian',
                     self::isAddress($first) => 'address',
@@ -69,6 +70,7 @@ final class ParentReportInbox
                         'current' => ParentReports::currentValue($i),
                         'reported' => ParentReports::display($i->field, $i->new_value),
                     ])->all()),
+                'relation' => $first->target === ParentReports::GUARDIAN ? $first->guardian?->relationship_type->label() : null,
             ] + self::subject($first);
         })->all());
     }
@@ -76,7 +78,9 @@ final class ParentReportInbox
     /** @return list<Decided> neueste zuerst */
     public static function decided(TransitionRound $round): array
     {
-        $items = self::items($round)->where('status', '<>', ParentReportItem::OPEN)->orderByDesc('decided_at')->orderBy('id')->get()->toBase();
+        $items = self::items($round)->where('status', '<>', ParentReportItem::OPEN)
+            // auch ohne Lösch-Lauf nicht länger sichtbar (Auflage 1781)
+            ->where('decided_at', '>=', now()->subDays(ParentReports::RETENTION_DAYS))->orderByDesc('decided_at')->orderBy('id')->get()->toBase();
         $emails = $items->filter(fn (ParentReportItem $i): bool => self::isAcceptedEmail($i))->pluck('transition_guardian_id')->unique()->values()->all();
         $accesses = ParentAccess::query()->whereIn('transition_guardian_id', $emails)->get()->keyBy('transition_guardian_id');
 
@@ -115,7 +119,7 @@ final class ParentReportInbox
             : $i->id);
     }
 
-    /** @return array{student: string, class_name: string, label: string, person: string|null, relation: string|null} */
+    /** @return array{student: string, class_name: string, label: string, person: string|null} */
     private static function subject(ParentReportItem $item): array
     {
         $guardian = $item->target === ParentReports::GUARDIAN ? $item->guardian : null;
@@ -125,7 +129,6 @@ final class ParentReportInbox
             'class_name' => $item->student->transitionClass->name ?? '–',
             'label' => self::label($item),
             'person' => $guardian !== null ? trim(($guardian->first_name ?? '').' '.$guardian->last_name) : null,
-            'relation' => $guardian?->relationship_type->label(),
         ];
     }
 

@@ -87,8 +87,8 @@ def briefkasten(winter):
 
 def papierflieger():
     """Papierflieger mit gestrichelter Flugspur am Himmel (#658)."""
-    return ('<path d="M214 78C262 88 300 84 330 66C362 46 352 20 332 24C310 29 318 62 352 62C384 62 402 48 424 38" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="7 5" stroke-linecap="round" opacity=".95"/>'
-            '<g transform="translate(428 38) rotate(-8)" stroke="#8fa3b5" stroke-width=".8" stroke-linejoin="round"><path d="M0 0L64-26L20 9z" fill="#fff"/><path d="M20 9L64-26L36 17z" fill="#e6edf4"/><path d="M20 9L23 23L29 13z" fill="#b9c8d6"/><path d="M0 0L64-26L14 5z" fill="#f6f9fc"/></g>')
+    return ('<path d="M318 80C366 90 400 86 430 68C462 48 452 22 432 26C410 31 418 64 452 64C484 64 500 52 520 42" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="7 5" stroke-linecap="round" opacity=".95"/>'
+            '<g transform="translate(524 42) rotate(-8)" stroke="#8fa3b5" stroke-width=".8" stroke-linejoin="round"><path d="M0 0L64-26L20 9z" fill="#fff"/><path d="M20 9L64-26L36 17z" fill="#e6edf4"/><path d="M20 9L23 23L29 13z" fill="#b9c8d6"/><path d="M0 0L64-26L14 5z" fill="#f6f9fc"/></g>')
 
 
 def eltern_und_kind(name):

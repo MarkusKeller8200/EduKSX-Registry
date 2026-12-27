@@ -1,6 +1,8 @@
 /** Rückmeldung der Eltern im Posteingang (App\Transition\Parents\Reports\ParentReportInbox). */
 export type ParentMessage = {
     id: string;
+    /** IDs der enthaltenen Felder; der Server entscheidet nur, was angezeigt war */
+    items: string[];
     kind: 'person' | 'address' | 'phone' | 'email' | 'second_guardian';
     /** Adresse ohne «/uebernehmen» bzw. «/verwerfen» */
     url: string;
@@ -28,7 +30,7 @@ export type ParentMessage = {
 /** Entschiedene Meldung, ohne gemeldeten Wert */
 export type DecidedMessage = Pick<
     ParentMessage,
-    'id' | 'student' | 'class_name' | 'label' | 'person' | 'relation'
+    'id' | 'student' | 'class_name' | 'label' | 'person'
 > & {
     decision: 'accepted' | 'rejected';
     decided_at: string | null;
@@ -42,7 +44,7 @@ export type ParentMessages = {
     current: ParentMessage | null;
     select: (id: string) => void;
     decide: (message: ParentMessage, accept: boolean) => void;
-    /** «Alle übernehmen» für das Kind dieser Meldung, mit Rückfrage */
+    /** alle Meldungen zum Kind dieser Meldung übernehmen */
     acceptAll: (message: ParentMessage) => void;
     busy: boolean;
 };

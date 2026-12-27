@@ -49,7 +49,7 @@ class ParentReportController extends Controller
 
     public function acceptAll(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse
     {
-        $reports->acceptAll($student, self::user($request));
+        $reports->acceptAll($student, self::shown($request), self::user($request));
 
         return back()->with('status', 'Alle Meldungen zu diesem Kind sind übernommen.');
     }
@@ -57,16 +57,24 @@ class ParentReportController extends Controller
     /** Gemeldete zweite Person mit allen Angaben übernehmen (#658). */
     public function acceptSecond(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse
     {
-        $reports->decideSecondGuardian($student, true, self::user($request));
+        $reports->decideSecondGuardian($student, true, self::shown($request), self::user($request));
 
         return back()->with('status', 'Übernommen. Die zweite Person ist erfasst.');
     }
 
     public function rejectSecond(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse
     {
-        $reports->decideSecondGuardian($student, false, self::user($request));
+        $reports->decideSecondGuardian($student, false, self::shown($request), self::user($request));
 
         return back()->with('status', 'Abgelehnt. Die Personalien bleiben unverändert.');
+    }
+
+    /** @return list<string> IDs der Meldungen, die beim Entscheid angezeigt waren (Auflage 1783) */
+    private static function shown(Request $request): array
+    {
+        $request->validate(['items' => ['required', 'array', 'max:50'], 'items.*' => ['uuid']]);
+
+        return array_values(array_map(strval(...), (array) $request->input('items')));
     }
 
     private static function user(Request $request): ?User

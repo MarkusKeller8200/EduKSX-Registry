@@ -344,8 +344,8 @@ export function ClosingPanel({
                             </Effect>
                             <Effect title="Sofort und endgültig gelöscht">
                                 <li>
-                                    Meldungen der Eltern und ihre Antworten zur
-                                    Vorinformation
+                                    Rückmeldungen der Eltern und ihre Antworten
+                                    zur Vorinformation
                                 </li>
                                 <li>
                                     Gesprächstermine zur Wahl mit Buchungen und

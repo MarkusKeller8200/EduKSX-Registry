@@ -15,7 +15,7 @@ export function closingDescription({
             : signatures === 1
               ? 'Eine digitale Unterschrift zu Formular oder Zuteilungsentscheid läuft noch.'
               : `${signatures} digitale Unterschriften zu Formular oder Zuteilungsentscheid laufen noch.`,
-        'Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Schulgemeinden und Eltern. Meldungen der Eltern, ihre Antworten zur Vorinformation, Zeitfenster für Gespräche mit Buchungen und Verzichten, Elterninformationen und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.',
+        'Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Schulgemeinden und Eltern. Rückmeldungen der Eltern, ihre Antworten zur Vorinformation, Zeitfenster für Gespräche mit Buchungen und Verzichten, Elterninformationen und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.',
     ]
         .filter(Boolean)
         .join(' ');

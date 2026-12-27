@@ -33,7 +33,7 @@ import { ParentMessagesPicture } from '@/components/parent-messages-picture';
 import { TextButton } from '@/components/text-button';
 import { MESSAGE_HEADING } from '@/hooks/use-parent-messages';
 import { FOCUS_RING } from '@/lib/focus';
-import { hintsOf, subjectOf } from '@/lib/parent-message';
+import { hintsOf, siblingsOf, subjectOf } from '@/lib/parent-message';
 import type {
     DecidedMessage,
     ParentMessage,
@@ -174,9 +174,7 @@ function MessageReview({
     acceptAll,
     busy,
 }: ParentMessages & { message: ParentMessage }) {
-    const siblings = messages.filter(
-        (m) => m.student_id === message.student_id,
-    ).length;
+    const { siblings, blocked: allBlocked } = siblingsOf(messages, message);
 
     return (
         <section
@@ -204,14 +202,22 @@ function MessageReview({
                     {hint}
                 </p>
             ))}
-            <p>Erst mit «Übernehmen» ändern sich die Personalien.</p>
+            <p>
+                Erst mit «Übernehmen» ändern sich die Personalien. Mit dem
+                Entscheid wird der gemeldete Wert gelöscht.
+            </p>
+            {allBlocked !== null && message.blocked === null ? (
+                <p className="text-sm text-muted-foreground">
+                    «Alle übernehmen» geht nicht: {allBlocked}
+                </p>
+            ) : null}
             <div className="flex flex-wrap items-center justify-between gap-4">
-                {siblings > 1 ? (
+                {siblings.length > 1 ? (
                     <TextButton
-                        disabled={busy}
+                        disabled={busy || allBlocked !== null}
                         onClick={() => acceptAll(message)}
                     >
-                        {`Alle ${siblings} Meldungen zu ${message.student} übernehmen`}
+                        {`Alle ${siblings.length} Meldungen zu ${message.student} übernehmen`}
                     </TextButton>
                 ) : null}
                 <ButtonRow className="ml-auto max-sm:w-full">

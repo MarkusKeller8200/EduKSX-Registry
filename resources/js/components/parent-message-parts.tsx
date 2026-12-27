@@ -14,7 +14,11 @@ export function ReportedValue({
         return '–';
     }
     const [start, changed, end] = splitChange(current, reported);
-    if (start === '' && end === '') {
+    // ganz neu oder nur gekürzt: den ganzen Wert hervorheben
+    if (
+        (start === '' && end === '') ||
+        (changed === '' && current !== reported)
+    ) {
         return <strong className="font-semibold">{reported}</strong>;
     }
 

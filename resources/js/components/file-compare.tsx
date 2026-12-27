@@ -1,5 +1,8 @@
-import { Badge, Collapsible } from '@eduksx/ui';
+import { Badge, Collapsible, TableCell, TableRow } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
+import { ClassicTable } from '@/components/classic-table';
+import { PageSection } from '@/components/page-layout';
 import {
     FILE_LABELS,
     FileIcon,
@@ -115,6 +118,110 @@ export function FileCompare({
             : null,
     ].filter(Boolean);
 
+    const notIncluded =
+        left.length > 0 ? (
+            <p className="text-sm text-muted-foreground">
+                In keiner Datei enthalten: {left.join(' und ')}.
+            </p>
+        ) : null;
+
+    if (useStil() === 'klassisch') {
+        const importRecords =
+            importFiles?.available === false
+                ? `${records}, verfügbar nach Abschluss der Klasseneinteilung`
+                : records;
+        const all =
+            'Alle Angaben der Gemeindelisten, auch zu den Erziehungsberechtigten';
+        const sensitive =
+            'AHV-Nummer, Konfession, ISR, Gesundheit und Ernährung, dazu Sprache und Herkunft';
+        const rows: [string, string, string, string][] = [
+            [
+                'Felder',
+                `${fields.list.length}`,
+                `${fields.cmi.length}`,
+                `${fields.escola.length}`,
+            ],
+            [
+                'Kennungen',
+                'Registry-ID, Escola-ID',
+                'Registry-ID als letzte Spalte',
+                'Registry-ID als letzte Spalte',
+            ],
+            ['Personalien', 'Nachname, Vorname, Geburtsdatum', all, all],
+            [
+                'Primarstufe',
+                'Primarschule, Klasse Primar',
+                'In den Angaben der Gemeindelisten',
+                'In den Angaben der Gemeindelisten',
+            ],
+            [
+                'Sekundarstufe',
+                classAssignment
+                    ? 'Abteilung, Schulhaus Sek, Klasse Sek'
+                    : 'Abteilung. Schulhaus und Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.',
+                classAssignment
+                    ? 'Abteilung, Schulhaus Sek, Klasse Sek'
+                    : 'Abteilung. Schulhaus und Klasse bleiben leer.',
+                classAssignment ? 'Klasse Sek' : 'Klasse bleibt leer.',
+            ],
+            [
+                'Sensible Daten',
+                fields.list
+                    .filter((field) => field.sensitive)
+                    .map((field) => field.name)
+                    .join(', ') || 'Keine',
+                sensitive,
+                sensitive,
+            ],
+            ['Datensätze', records, importRecords, importRecords],
+            [
+                'Letzter Export',
+                lastExport(transfer, 'list'),
+                lastExport(transfer, 'cmi'),
+                lastExport(transfer, 'escola'),
+            ],
+        ];
+
+        return (
+            <>
+                <PageSection
+                    number={1}
+                    title="CSV-Dateien im Vergleich"
+                    panel={false}
+                    description={classAssignment ? <p>{incomplete}</p> : null}
+                >
+                    <ClassicTable
+                        title="Was in welcher Datei steht"
+                        empty=""
+                        columns={[
+                            { label: 'Merkmal', width: 'w-40' },
+                            { label: FILE_LABELS.list },
+                            { label: FILE_LABELS.cmi },
+                            { label: FILE_LABELS.escola },
+                        ]}
+                    >
+                        {rows.map(([label, ...values]) => (
+                            <TableRow key={label}>
+                                <TableCell className="font-medium">
+                                    {label}
+                                </TableCell>
+                                {values.map((value, index) => (
+                                    <TableCell key={index}>{value}</TableCell>
+                                ))}
+                            </TableRow>
+                        ))}
+                    </ClassicTable>
+                    {notIncluded}
+                </PageSection>
+                <PageSection number={2} title="Alle Felder" columns={1}>
+                    <FieldList kind="list" fields={fields.list} />
+                    <FieldList kind="cmi" fields={fields.cmi} />
+                    <FieldList kind="escola" fields={fields.escola} />
+                </PageSection>
+            </>
+        );
+    }
+
     return (
         <section
             aria-labelledby="vergleich-titel"
@@ -194,11 +301,7 @@ export function FileCompare({
                     </div>
                 </CompareCard>
             </div>
-            {left.length > 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    In keiner Datei enthalten: {left.join(' und ')}.
-                </p>
-            ) : null}
+            {notIncluded}
         </section>
     );
 }

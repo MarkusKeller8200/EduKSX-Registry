@@ -1,3 +1,5 @@
+import type { WorkState } from '@/components/class-state';
+
 /** Einschulung, soweit «Klassen und Zugänge» sie braucht */
 export type AccessRound = {
     id: string;
@@ -38,4 +40,17 @@ export type AccessClass = {
     school: string;
     municipality_id: string;
     deadline_extended_until: string | null;
+};
+
+/** Klasse in der Übersicht «Klassen und Zugänge» */
+export type ListedClass = AccessClass & {
+    school_id: string;
+    municipality: string;
+    /** ohne Kinder «nicht eintretend» (#67) */
+    students: number;
+    submitted: number;
+    not_entering: number;
+    due_on: string;
+    state: WorkState;
+    teachers: AccessTeacher[];
 };

@@ -1,0 +1,198 @@
+import { Link, router } from '@inertiajs/react';
+import { TableCell, TableRow } from '@eduksx/ui';
+import type { ReactNode } from 'react';
+import {
+    ClassicActions,
+    type ClassicAction,
+} from '@/components/classic-actions';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { type AccessTab, LinkStatus } from '@/components/class-access-sheet';
+import { WorkStateBadge } from '@/components/class-state';
+import type { AccessTeacher, ListedClass } from '@/types/class-access';
+import { formatDate } from '@/types/shared';
+
+export type ClassRowActions = {
+    canInvite: boolean;
+    canWrite: boolean;
+    canAssign: boolean;
+    remindable: boolean;
+    onAccess: (
+        klass: ListedClass,
+        teacher: AccessTeacher,
+        tab: AccessTab,
+    ) => void;
+    onDeadline: (klass: ListedClass) => void;
+    onAssign: (klass: ListedClass) => void;
+};
+
+/** Offene Bogen, und mindestens eine Lehrperson hat einen gültigen Link */
+export const canRemind = (klass: ListedClass, actions: ClassRowActions) =>
+    actions.remindable &&
+    klass.submitted < klass.students &&
+    klass.teachers.some((t) => t.link?.state === 'sent');
+
+export const remind = (klass: ListedClass) =>
+    router.post(
+        `/verwaltung/klassen/${klass.id}/erinnerung`,
+        {},
+        { preserveScroll: true },
+    );
+
+function actionsFor(
+    klass: ListedClass,
+    teacher: AccessTeacher | undefined,
+    first: boolean,
+    actions: ClassRowActions,
+): ClassicAction[] {
+    const items: ClassicAction[] = [];
+    const add = (label: string, run: () => void, primary = false) =>
+        items.push({ label, blocked: null, run, primary });
+
+    if (teacher === undefined) {
+        if (actions.canAssign) {
+            add('Lehrperson …', () => actions.onAssign(klass));
+        }
+    } else if (actions.canInvite) {
+        if (teacher.link === null) {
+            add(
+                'Link senden …',
+                () => actions.onAccess(klass, teacher, 'link'),
+                true,
+            );
+        } else {
+            add('Zugang …', () => actions.onAccess(klass, teacher, 'link'));
+        }
+        add('Adresse ändern …', () =>
+            actions.onAccess(klass, teacher, 'adresse'),
+        );
+    }
+    if (first && actions.canWrite) {
+        add('Frist ändern …', () => actions.onDeadline(klass));
+    }
+    if (first && canRemind(klass, actions)) {
+        add('Erinnern', () => remind(klass));
+    }
+
+    return items;
+}
+
+/** Übersicht der Klassen im Stil «Klassisch» (#653): eine Tabelle, je Lehrperson eine Zeile. */
+export function ClassesTable({
+    classes,
+    note,
+    actions,
+}: {
+    classes: ListedClass[];
+    note: ReactNode;
+    actions: ClassRowActions;
+}) {
+    return (
+        <ClassicTable
+            title="Klassen der Einschulung"
+            note={note}
+            empty="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
+            columns={[
+                { label: 'Klasse', width: 'w-20' },
+                { label: 'Schulhaus', width: 'w-44' },
+                { label: 'Abgeschlossen', width: 'w-40' },
+                { label: 'Frist', width: 'w-28' },
+                { label: 'Klassenlehrperson und Zugang' },
+                { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+            ]}
+        >
+            {classes.flatMap((klass) => {
+                const span = Math.max(1, klass.teachers.length);
+
+                return Array.from({ length: span }, (_, index) => {
+                    const teacher = klass.teachers.at(index);
+
+                    return (
+                        <TableRow key={`${klass.id}-${index}`}>
+                            {index === 0 ? (
+                                <>
+                                    <TableCell rowSpan={span}>
+                                        <Link
+                                            href={`/verwaltung/klassen/${klass.id}`}
+                                            className="font-medium underline underline-offset-4"
+                                        >
+                                            <span className="sr-only">
+                                                Klasse{' '}
+                                            </span>
+                                            {klass.name}
+                                        </Link>
+                                    </TableCell>
+                                    <TableCell rowSpan={span}>
+                                        {klass.school}
+                                        <span className="block text-sm text-muted-foreground">
+                                            {klass.municipality}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell rowSpan={span}>
+                                        <span className="flex flex-col items-start gap-1">
+                                            {klass.submitted} von{' '}
+                                            {klass.students}
+                                            <WorkStateBadge
+                                                state={klass.state}
+                                            />
+                                            {klass.not_entering > 0 ? (
+                                                <span className="text-sm text-muted-foreground">
+                                                    {klass.not_entering} nicht
+                                                    eintretend
+                                                </span>
+                                            ) : null}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell rowSpan={span}>
+                                        {formatDate(klass.due_on)}
+                                        {klass.deadline_extended_until ? (
+                                            <span className="block text-sm text-muted-foreground">
+                                                verlängert
+                                            </span>
+                                        ) : null}
+                                    </TableCell>
+                                </>
+                            ) : null}
+                            <TableCell>
+                                {teacher ? (
+                                    <TeacherCell teacher={teacher} />
+                                ) : (
+                                    'Lehrperson fehlt'
+                                )}
+                            </TableCell>
+                            <TableCell>
+                                <ClassicActions
+                                    id={`${klass.id}-${index}`}
+                                    name={
+                                        teacher
+                                            ? `${teacher.name}, Klasse ${klass.name}`
+                                            : `Klasse ${klass.name}`
+                                    }
+                                    items={actionsFor(
+                                        klass,
+                                        teacher,
+                                        index === 0,
+                                        actions,
+                                    )}
+                                />
+                            </TableCell>
+                        </TableRow>
+                    );
+                });
+            })}
+        </ClassicTable>
+    );
+}
+
+export function TeacherCell({ teacher }: { teacher: AccessTeacher }) {
+    return (
+        <span className="flex flex-col items-start gap-1">
+            <span className="font-medium">{teacher.name}</span>
+            {teacher.email ? (
+                <span className="text-sm text-muted-foreground">
+                    {teacher.email}
+                </span>
+            ) : null}
+            <LinkStatus teacher={teacher} />
+        </span>
+    );
+}

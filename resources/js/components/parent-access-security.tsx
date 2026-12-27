@@ -9,6 +9,19 @@ const RULES = [
     'Beim Abschluss der Einschulung werden alle Elternzugänge automatisch gelöscht.',
 ];
 
+/** Regeln im Stil «Klassisch»: immer offen, als Liste im Abschnitt. */
+export function ParentAccessRules() {
+    return (
+        <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">
+            {RULES.map((rule) => (
+                <li key={rule} className="max-w-4xl">
+                    {rule}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 /** Regeln der Elternzugänge (#224, #590), aufklappbar unter der Liste. */
 export function ParentAccessSecurity() {
     return (

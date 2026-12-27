@@ -11,10 +11,12 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    NativeSelect,
     ToggleGroup,
     buttonClasses,
     todayIso,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Check,
@@ -38,6 +40,11 @@ import {
     type WorkState,
     WorkStateBadge,
 } from '@/components/class-state';
+import { ButtonRow } from '@/components/button-row';
+import { ClassicActions } from '@/components/classic-actions';
+import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { TeacherCell } from '@/components/classes-classic';
+import { PageSection } from '@/components/page-layout';
 import { EmptyClassPicture } from '@/components/empty-class';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
@@ -105,11 +112,12 @@ function ClassSwitch({
     current: string;
 }) {
     const index = classes.findIndex((c) => c.id === current);
+    const classic = useStil() === 'klassisch';
     const visit = (id: string) => router.visit(`/verwaltung/klassen/${id}`);
     const step = (target: Sibling | undefined, label: string) => (
         <Button
             variant="outline"
-            size="icon"
+            size={classic ? 'default' : 'icon'}
             disabled={target === undefined}
             aria-label={
                 target
@@ -118,7 +126,9 @@ function ClassSwitch({
             }
             onClick={() => (target ? visit(target.id) : undefined)}
         >
-            {label === 'Vorherige' ? (
+            {classic ? (
+                `${label} Klasse`
+            ) : label === 'Vorherige' ? (
                 <ChevronLeft aria-hidden />
             ) : (
                 <ChevronRight aria-hidden />
@@ -126,22 +136,34 @@ function ClassSwitch({
         </Button>
     );
 
-    return (
+    const menu = (
+        <DropdownMenu
+            label="Klasse wechseln"
+            align="end"
+            triggerClassName={buttonClasses({
+                variant: 'outline',
+                className: classic ? 'size-full' : undefined,
+            })}
+            trigger={<>Klasse wechseln</>}
+            items={classes.map((c, i) => ({
+                id: c.id,
+                label: `${c.name}, ${c.school}${c.id === current ? ' (gewählt)' : ''}`,
+                separatorBefore: i > 0 && classes[i - 1].school !== c.school,
+                onSelect: () => visit(c.id),
+            }))}
+        />
+    );
+
+    return classic ? (
+        <ButtonRow className="ml-auto">
+            {step(classes[index - 1], 'Vorherige')}
+            {menu}
+            {step(classes[index + 1], 'Nächste')}
+        </ButtonRow>
+    ) : (
         <div className="flex items-center gap-2">
             {step(classes[index - 1], 'Vorherige')}
-            <DropdownMenu
-                label="Klasse wechseln"
-                align="end"
-                triggerClassName={buttonClasses({ variant: 'outline' })}
-                trigger={<>Klasse wechseln</>}
-                items={classes.map((c, i) => ({
-                    id: c.id,
-                    label: `${c.name}, ${c.school}${c.id === current ? ' (gewählt)' : ''}`,
-                    separatorBefore:
-                        i > 0 && classes[i - 1].school !== c.school,
-                    onSelect: () => visit(c.id),
-                }))}
-            />
+            {menu}
             {step(classes[index + 1], 'Nächste')}
         </div>
     );
@@ -180,6 +202,7 @@ export default function ClassShow({
     special_needs_page: boolean;
 }) {
     const { auth } = usePage<SharedProps>().props;
+    const classic = useStil() === 'klassisch';
     const closed = round.status === 'closed';
     const canInvite = auth?.can['invitations.write'] === true && !closed;
     const canWrite = auth?.can['transition_rounds.write'] === true && !closed;
@@ -208,6 +231,77 @@ export default function ClassShow({
             : count('overdue') > 0
               ? 'overdue'
               : 'in_progress';
+    const filterOptions = [
+        {
+            value: 'all',
+            label: `Alle ${students.length}`,
+        },
+        ...FILTERS.filter((s) => count(s) > 0).map((s) => ({
+            value: s,
+            label: `${WORK_STATES[s].label} ${count(s)}`,
+        })),
+    ];
+    const rows = shown.map((s) => (
+        <TableRow key={s.id}>
+            <TableCell>
+                <span className="flex items-center gap-3">
+                    {classic ? null : (
+                        <span aria-hidden className="max-sm:hidden">
+                            <Avatar
+                                name={s.name.split(', ').reverse().join(' ')}
+                            />
+                        </span>
+                    )}
+                    <Link
+                        href={`/verwaltung/kinder/${s.id}`}
+                        className="underline underline-offset-4"
+                    >
+                        {s.name}
+                    </Link>
+                </span>
+            </TableCell>
+            <TableCell>
+                <WorkStateBadge state={s.state} />
+                {/* Ergebnis und Schulpflege liefert der Server nur mit dem Recht dafür */}
+                {s.state === 'done' && s.status !== 'submitted' ? (
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                        {s.status_label.replace('Abgeschlossen – ', '')}
+                    </span>
+                ) : null}
+            </TableCell>
+            <TableCell>
+                {s.state === 'not_entering'
+                    ? '–'
+                    : withPlacement
+                      ? (s.placement ?? '–')
+                      : s.placement_recorded
+                        ? 'Erfasst'
+                        : 'Ausstehend'}
+            </TableCell>
+            <TableCell>
+                {s.signatures.length === 0 ? (
+                    '–'
+                ) : (
+                    <ul className="flex flex-col gap-1">
+                        {s.signatures.map((sig) => (
+                            <li
+                                key={sig.label}
+                                className="flex items-start gap-2"
+                            >
+                                <SignatureIcon status={sig.status} />
+                                <span>
+                                    {sig.label}: {sig.status_label}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </TableCell>
+            {specialNeedsPage ? (
+                <TableCell>{s.paper_confirmed ? 'bestätigt' : '–'}</TableCell>
+            ) : null}
+        </TableRow>
+    ));
     const assignBlocked = klass.assign_blocked;
     const assignButton = (variant: 'outline' | 'ghost') => (
         <Button
@@ -220,6 +314,175 @@ export default function ClassShow({
                 ? 'Bereits erfasste Kinder zuweisen'
                 : 'Kinder zuweisen'}
         </Button>
+    );
+
+    const classicBody = (
+        <>
+            <ClassSwitch classes={classes} current={klass.id} />
+            <PageSection
+                number={1}
+                title="Klassenlehrperson und Frist"
+                panel={false}
+            >
+                <ClassicTable
+                    title="Klassenlehrperson"
+                    note={`${klass.deadline_extended_until ? 'Frist verlängert bis' : 'Frist ZE1'} ${formatDate(klass.due_on)}`}
+                    actions={
+                        canWrite ? (
+                            <ButtonRow columns={1}>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => deadline.show(true)}
+                                >
+                                    Frist ändern …
+                                </Button>
+                            </ButtonRow>
+                        ) : null
+                    }
+                    empty=""
+                    minWidth="min-w-[36rem]"
+                    columns={[
+                        { label: 'Klassenlehrperson und Zugang' },
+                        { label: 'Aktion', width: ACTIONS_WIDTH[1] },
+                    ]}
+                >
+                    {teacherNames.length === 0
+                        ? [
+                              <TableRow key="fehlt">
+                                  <TableCell>Lehrperson fehlt</TableCell>
+                                  <TableCell>
+                                      <ClassicActions
+                                          id="lehrperson"
+                                          name={`Klasse ${klass.name}`}
+                                          columns={1}
+                                          items={
+                                              canAssignTeacher
+                                                  ? [
+                                                        {
+                                                            label: 'Lehrperson …',
+                                                            blocked: null,
+                                                            run: () =>
+                                                                assignTeacher.show(
+                                                                    true,
+                                                                ),
+                                                        },
+                                                    ]
+                                                  : []
+                                          }
+                                      />
+                                  </TableCell>
+                              </TableRow>,
+                          ]
+                        : teachers === null
+                          ? teacherNames.map((name) => (
+                                <TableRow key={name}>
+                                    <TableCell className="font-medium">
+                                        {name}
+                                    </TableCell>
+                                    <TableCell>–</TableCell>
+                                </TableRow>
+                            ))
+                          : teachers.map((teacher) => (
+                                <TableRow key={teacher.id}>
+                                    <TableCell>
+                                        <TeacherCell teacher={teacher} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <ClassicActions
+                                            id={teacher.id}
+                                            name={teacher.name}
+                                            columns={1}
+                                            items={
+                                                canInvite
+                                                    ? [
+                                                          {
+                                                              label: 'Zugang …',
+                                                              blocked: null,
+                                                              run: () =>
+                                                                  access.show(
+                                                                      teacher,
+                                                                  ),
+                                                          },
+                                                      ]
+                                                    : []
+                                            }
+                                        />
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                </ClassicTable>
+            </PageSection>
+            <PageSection
+                number={2}
+                title="Stand je Kind"
+                panel={false}
+                description={
+                    <p>
+                        {withPlacement
+                            ? 'Bearbeitungsstand, Unterschriften und Zuteilung. Die Anzeige wird protokolliert.'
+                            : 'Bearbeitungsstand, Unterschriften und ob die Zuteilung erfasst ist.'}
+                    </p>
+                }
+            >
+                {students.length > 0 ? (
+                    <div className="sm:w-72">
+                        <NativeSelect
+                            aria-label="Nach Stand filtern"
+                            value={selected}
+                            onChange={(e) => setFilter(e.target.value)}
+                        >
+                            {filterOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </div>
+                ) : null}
+                {canImport && assignBlocked && !closed ? (
+                    <p className="text-sm text-muted-foreground">
+                        {assignBlocked}
+                    </p>
+                ) : null}
+                <ClassicTable
+                    title={`Kinder der Klasse ${klass.name}`}
+                    note={`${done} von ${entering.length} abgeschlossen`}
+                    actions={
+                        canImport ? (
+                            <ButtonRow
+                                columns={students.length > 0 ? 1 : undefined}
+                            >
+                                {students.length === 0 && !closed ? (
+                                    <Link
+                                        href={`/verwaltung/einschulungen/${round.id}/import`}
+                                        className={buttonClasses()}
+                                    >
+                                        Klassenliste importieren
+                                    </Link>
+                                ) : null}
+                                {assignButton('outline')}
+                            </ButtonRow>
+                        ) : null
+                    }
+                    empty={
+                        closed
+                            ? 'Keine Kinder. Die Einschulung ist abgeschlossen.'
+                            : 'Noch keine Kinder. Sie kommen mit der Klassenliste dazu.'
+                    }
+                    columns={[
+                        { label: 'Kind' },
+                        { label: 'Stand', width: 'w-44' },
+                        { label: 'Zuteilung', width: 'w-40' },
+                        { label: 'Unterschrift', width: 'w-[32%]' },
+                        ...(specialNeedsPage
+                            ? [{ label: 'Rückseite auf Papier', width: 'w-44' }]
+                            : []),
+                    ]}
+                >
+                    {rows}
+                </ClassicTable>
+            </PageSection>
+        </>
     );
 
     return (
@@ -243,277 +506,201 @@ export default function ClassShow({
                     />
                 }
             />
-            <section
-                aria-label="Klassenlehrperson und Frist"
-                className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border border-border bg-card px-4 py-4 text-card-foreground shadow-card sm:px-6"
-            >
-                <div className="flex min-w-64 flex-1 flex-col gap-3">
-                    {teacherNames.length === 0 ? (
-                        <div className="flex flex-wrap items-center gap-3">
-                            <UserRound
-                                className="size-7 text-value-orange-foreground"
-                                aria-hidden
-                            />
-                            <span className="font-semibold">
-                                Lehrperson fehlt
-                            </span>
-                            {canAssignTeacher ? (
-                                <TextButton
-                                    onClick={() => assignTeacher.show(true)}
-                                >
-                                    Lehrperson zuweisen
-                                </TextButton>
-                            ) : null}
-                        </div>
-                    ) : teachers === null ? (
-                        teacherNames.map((name) => (
-                            <div key={name} className="flex items-center gap-3">
-                                <span aria-hidden>
-                                    <Avatar name={name} />
-                                </span>
-                                <span className="font-semibold wrap-anywhere">
-                                    {name}
-                                </span>
-                            </div>
-                        ))
-                    ) : (
-                        teachers.map((teacher) => (
-                            <div
-                                key={teacher.id}
-                                className="flex items-start gap-3"
-                            >
-                                <span aria-hidden>
-                                    <Avatar name={teacher.name} />
-                                </span>
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <p className="font-semibold wrap-anywhere">
-                                        {teacher.name}
-                                    </p>
-                                    <p className="text-sm wrap-anywhere text-muted-foreground">
-                                        {teacher.email}
-                                    </p>
-                                    <LinkStatus teacher={teacher} />
-                                    {canInvite ? (
+            {classic ? (
+                classicBody
+            ) : (
+                <>
+                    <section
+                        aria-label="Klassenlehrperson und Frist"
+                        className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border border-border bg-card px-4 py-4 text-card-foreground shadow-card sm:px-6"
+                    >
+                        <div className="flex min-w-64 flex-1 flex-col gap-3">
+                            {teacherNames.length === 0 ? (
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <UserRound
+                                        className="size-7 text-value-orange-foreground"
+                                        aria-hidden
+                                    />
+                                    <span className="font-semibold">
+                                        Lehrperson fehlt
+                                    </span>
+                                    {canAssignTeacher ? (
                                         <TextButton
-                                            aria-label={`Zugang verwalten, ${teacher.name}`}
-                                            onClick={() => access.show(teacher)}
+                                            onClick={() =>
+                                                assignTeacher.show(true)
+                                            }
                                         >
-                                            Zugang verwalten
+                                            Lehrperson zuweisen
                                         </TextButton>
                                     ) : null}
                                 </div>
-                            </div>
-                        ))
-                    )}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="inline-flex items-center gap-2 font-medium">
-                        <CalendarDays className="size-5" aria-hidden />
-                        {klass.deadline_extended_until
-                            ? 'Frist verlängert bis'
-                            : 'Frist ZE1'}{' '}
-                        {formatDate(klass.due_on)}
-                    </span>
-                    {canWrite ? (
-                        <TextButton
-                            icon={<Pencil aria-hidden />}
-                            onClick={() => deadline.show(true)}
-                        >
-                            Frist ändern
-                        </TextButton>
-                    ) : null}
-                </div>
-                <ClassSwitch classes={classes} current={klass.id} />
-            </section>
-            <section
-                aria-labelledby="stand-je-kind"
-                className="flex flex-col gap-5 rounded-xl border border-border bg-card px-4 py-5 text-card-foreground shadow-card sm:px-6"
-            >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex flex-col gap-1">
-                        <h2
-                            id="stand-je-kind"
-                            className="font-title text-2xl font-bold"
-                        >
-                            Stand je Kind
-                        </h2>
-                        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                            <ShieldCheck
-                                className="mt-0.5 size-4 shrink-0"
-                                aria-hidden
-                            />
-                            {withPlacement
-                                ? 'Bearbeitungsstand, Unterschriften und Zuteilung. Die Anzeige wird protokolliert.'
-                                : 'Bearbeitungsstand, Unterschriften und ob die Zuteilung erfasst ist.'}
-                        </p>
-                    </div>
-                    {students.length > 0 && canImport
-                        ? assignButton('outline')
-                        : null}
-                </div>
-                {canImport && assignBlocked && !closed ? (
-                    <p className="text-sm text-muted-foreground">
-                        {assignBlocked}
-                    </p>
-                ) : null}
-                {students.length === 0 ? (
-                    <div className="flex flex-col items-center gap-4 border-t border-border py-8 text-center">
-                        <EmptyClassPicture />
-                        <h3 className="font-title text-2xl font-bold">
-                            Noch keine Kinder in der Klasse {klass.name}
-                        </h3>
-                        {canImport && !closed ? (
-                            <>
-                                <p className="text-muted-foreground">
-                                    Importieren Sie eine Klassenliste oder
-                                    weisen Sie bereits erfasste Kinder zu.
-                                </p>
-                                <Link
-                                    href={`/verwaltung/einschulungen/${round.id}/import`}
-                                    className={buttonClasses({ size: 'lg' })}
-                                >
-                                    <Upload aria-hidden />
-                                    Klassenliste importieren
-                                </Link>
-                                {assignButton('ghost')}
-                            </>
-                        ) : (
-                            <p className="text-muted-foreground">
-                                {closed
-                                    ? 'Die Einschulung ist abgeschlossen.'
-                                    : 'Kinder kommen mit der Klassenliste dazu.'}
-                            </p>
-                        )}
-                    </div>
-                ) : (
-                    <>
-                        <div className="max-w-xl">
-                            <ClassProgress
-                                done={done}
-                                total={entering.length}
-                                state={overall}
-                            />
-                        </div>
-                        <ToggleGroup
-                            label="Nach Stand filtern"
-                            value={selected}
-                            onChange={setFilter}
-                            options={[
-                                {
-                                    value: 'all',
-                                    label: `Alle ${students.length}`,
-                                },
-                                ...FILTERS.filter((s) => count(s) > 0).map(
-                                    (s) => ({
-                                        value: s,
-                                        label: `${WORK_STATES[s].label} ${count(s)}`,
-                                    }),
-                                ),
-                            ]}
-                        />
-                        <Table scrollLabel="Kinder">
-                            <TableCaption className="sr-only">
-                                Stand je Kind
-                            </TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Kind</TableHead>
-                                    <TableHead>Stand</TableHead>
-                                    <TableHead>Zuteilung</TableHead>
-                                    <TableHead>Unterschrift</TableHead>
-                                    {specialNeedsPage ? (
-                                        <TableHead>
-                                            Rückseite auf Papier
-                                        </TableHead>
-                                    ) : null}
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {shown.map((s) => (
-                                    <TableRow key={s.id}>
-                                        <TableCell>
-                                            <span className="flex items-center gap-3">
-                                                <span
-                                                    aria-hidden
-                                                    className="max-sm:hidden"
+                            ) : teachers === null ? (
+                                teacherNames.map((name) => (
+                                    <div
+                                        key={name}
+                                        className="flex items-center gap-3"
+                                    >
+                                        <span aria-hidden>
+                                            <Avatar name={name} />
+                                        </span>
+                                        <span className="font-semibold wrap-anywhere">
+                                            {name}
+                                        </span>
+                                    </div>
+                                ))
+                            ) : (
+                                teachers.map((teacher) => (
+                                    <div
+                                        key={teacher.id}
+                                        className="flex items-start gap-3"
+                                    >
+                                        <span aria-hidden>
+                                            <Avatar name={teacher.name} />
+                                        </span>
+                                        <div className="flex min-w-0 flex-col gap-1">
+                                            <p className="font-semibold wrap-anywhere">
+                                                {teacher.name}
+                                            </p>
+                                            <p className="text-sm wrap-anywhere text-muted-foreground">
+                                                {teacher.email}
+                                            </p>
+                                            <LinkStatus teacher={teacher} />
+                                            {canInvite ? (
+                                                <TextButton
+                                                    aria-label={`Zugang verwalten, ${teacher.name}`}
+                                                    onClick={() =>
+                                                        access.show(teacher)
+                                                    }
                                                 >
-                                                    <Avatar
-                                                        name={s.name
-                                                            .split(', ')
-                                                            .reverse()
-                                                            .join(' ')}
-                                                    />
-                                                </span>
-                                                <Link
-                                                    href={`/verwaltung/kinder/${s.id}`}
-                                                    className="underline underline-offset-4"
-                                                >
-                                                    {s.name}
-                                                </Link>
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            <WorkStateBadge state={s.state} />
-                                            {/* Ergebnis und Schulpflege liefert der Server nur mit dem Recht dafür */}
-                                            {s.state === 'done' &&
-                                            s.status !== 'submitted' ? (
-                                                <span className="mt-1 block text-sm text-muted-foreground">
-                                                    {s.status_label.replace(
-                                                        'Abgeschlossen – ',
-                                                        '',
-                                                    )}
-                                                </span>
+                                                    Zugang verwalten
+                                                </TextButton>
                                             ) : null}
-                                        </TableCell>
-                                        <TableCell>
-                                            {s.state === 'not_entering'
-                                                ? '–'
-                                                : withPlacement
-                                                  ? (s.placement ?? '–')
-                                                  : s.placement_recorded
-                                                    ? 'Erfasst'
-                                                    : 'Ausstehend'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {s.signatures.length === 0 ? (
-                                                '–'
-                                            ) : (
-                                                <ul className="flex flex-col gap-1">
-                                                    {s.signatures.map((sig) => (
-                                                        <li
-                                                            key={sig.label}
-                                                            className="flex items-start gap-2"
-                                                        >
-                                                            <SignatureIcon
-                                                                status={
-                                                                    sig.status
-                                                                }
-                                                            />
-                                                            <span>
-                                                                {sig.label}:{' '}
-                                                                {
-                                                                    sig.status_label
-                                                                }
-                                                            </span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </TableCell>
-                                        {specialNeedsPage ? (
-                                            <TableCell>
-                                                {s.paper_confirmed
-                                                    ? 'bestätigt'
-                                                    : '–'}
-                                            </TableCell>
-                                        ) : null}
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </>
-                )}
-            </section>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <span className="inline-flex items-center gap-2 font-medium">
+                                <CalendarDays className="size-5" aria-hidden />
+                                {klass.deadline_extended_until
+                                    ? 'Frist verlängert bis'
+                                    : 'Frist ZE1'}{' '}
+                                {formatDate(klass.due_on)}
+                            </span>
+                            {canWrite ? (
+                                <TextButton
+                                    icon={<Pencil aria-hidden />}
+                                    onClick={() => deadline.show(true)}
+                                >
+                                    Frist ändern
+                                </TextButton>
+                            ) : null}
+                        </div>
+                        <ClassSwitch classes={classes} current={klass.id} />
+                    </section>
+                    <section
+                        aria-labelledby="stand-je-kind"
+                        className="flex flex-col gap-5 rounded-xl border border-border bg-card px-4 py-5 text-card-foreground shadow-card sm:px-6"
+                    >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div className="flex flex-col gap-1">
+                                <h2
+                                    id="stand-je-kind"
+                                    className="font-title text-2xl font-bold"
+                                >
+                                    Stand je Kind
+                                </h2>
+                                <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                                    <ShieldCheck
+                                        className="mt-0.5 size-4 shrink-0"
+                                        aria-hidden
+                                    />
+                                    {withPlacement
+                                        ? 'Bearbeitungsstand, Unterschriften und Zuteilung. Die Anzeige wird protokolliert.'
+                                        : 'Bearbeitungsstand, Unterschriften und ob die Zuteilung erfasst ist.'}
+                                </p>
+                            </div>
+                            {students.length > 0 && canImport
+                                ? assignButton('outline')
+                                : null}
+                        </div>
+                        {canImport && assignBlocked && !closed ? (
+                            <p className="text-sm text-muted-foreground">
+                                {assignBlocked}
+                            </p>
+                        ) : null}
+                        {students.length === 0 ? (
+                            <div className="flex flex-col items-center gap-4 border-t border-border py-8 text-center">
+                                <EmptyClassPicture />
+                                <h3 className="font-title text-2xl font-bold">
+                                    Noch keine Kinder in der Klasse {klass.name}
+                                </h3>
+                                {canImport && !closed ? (
+                                    <>
+                                        <p className="text-muted-foreground">
+                                            Importieren Sie eine Klassenliste
+                                            oder weisen Sie bereits erfasste
+                                            Kinder zu.
+                                        </p>
+                                        <Link
+                                            href={`/verwaltung/einschulungen/${round.id}/import`}
+                                            className={buttonClasses({
+                                                size: 'lg',
+                                            })}
+                                        >
+                                            <Upload aria-hidden />
+                                            Klassenliste importieren
+                                        </Link>
+                                        {assignButton('ghost')}
+                                    </>
+                                ) : (
+                                    <p className="text-muted-foreground">
+                                        {closed
+                                            ? 'Die Einschulung ist abgeschlossen.'
+                                            : 'Kinder kommen mit der Klassenliste dazu.'}
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="max-w-xl">
+                                    <ClassProgress
+                                        done={done}
+                                        total={entering.length}
+                                        state={overall}
+                                    />
+                                </div>
+                                <ToggleGroup
+                                    label="Nach Stand filtern"
+                                    value={selected}
+                                    onChange={setFilter}
+                                    options={filterOptions}
+                                />
+                                <Table scrollLabel="Kinder">
+                                    <TableCaption className="sr-only">
+                                        Stand je Kind
+                                    </TableCaption>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Kind</TableHead>
+                                            <TableHead>Stand</TableHead>
+                                            <TableHead>Zuteilung</TableHead>
+                                            <TableHead>Unterschrift</TableHead>
+                                            {specialNeedsPage ? (
+                                                <TableHead>
+                                                    Rückseite auf Papier
+                                                </TableHead>
+                                            ) : null}
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>{rows}</TableBody>
+                                </Table>
+                            </>
+                        )}
+                    </section>
+                </>
+            )}
             {access.value ? (
                 <ClassAccessSheet
                     key={`zugang-${access.key}`}

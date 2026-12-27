@@ -129,15 +129,15 @@ class AllocationController extends Controller
     /**
      * Fehlende Unterschriften je Klasse (#326): Frist, Klasse, Schulhaus, Gemeinde, Zahlen.
      *
-     * @return array{due_on: string|null, classes: list<array{id: string, name: string, school: string, missing: int, total: int}>, missing: int}
+     * @return array{due_on: string|null, classes: list<array{id: string, name: string, school: string, students: int, missing: int, total: int}>, missing: int}
      */
     private function signatureProps(TransitionRound $round, Reminders $reminders): array
     {
         $counts = $reminders->missingSignatures($round);
-        $classes = TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->orderBy('name')->get();
+        $classes = TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->withCount('students')->orderBy('name')->get();
         $rows = [];
         foreach ($classes as $class) {
-            $rows[] = ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name] + $counts[$class->id];
+            $rows[] = ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'students' => (int) $class->getAttribute('students_count')] + $counts[$class->id];
         }
         usort($rows, fn (array $a, array $b): int => [$a['school'], $a['name']] <=> [$b['school'], $b['name']]);
 

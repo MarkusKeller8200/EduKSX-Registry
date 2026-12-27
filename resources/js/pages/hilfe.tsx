@@ -96,8 +96,9 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         kommen dann per E-Mail von Deepsign.
                     </li>
                     <li>
-                        Sind alle Formulare abgeschlossen, wählen Sie bis zur
-                        Frist «Erfassung der Klasse abschliessen».
+                        Sind alle Formulare abgeschlossen, öffnen Sie in der
+                        Übersicht «Klassenabschluss prüfen», bestätigen die
+                        Hinweise und wählen «Klasse abschliessen».
                     </li>
                 </ol>
                 <p>

@@ -140,7 +140,7 @@ final class ParentAccessTest extends TestCase
         foreach (['bestaetigung', 'zugang', 'brief', 'widerruf', 'kein-zugang'] as $action) {
             $this->post('/uebertritt/eltern/'.$this->mother->id.'/'.$action)->assertNotFound();
         }
-        $this->get('/uebertritt/klasse')->assertOk()
+        $this->get('/uebertritt/uebersicht')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->missing('parentAccess'));
         $this->assertSame(0, ParentAccess::query()->count());
         Mail::assertNotSent(ParentConfirmMail::class);
@@ -156,7 +156,7 @@ final class ParentAccessTest extends TestCase
     public function test_schalter_an_menue_fuer_klp_und_verwaltung(): void
     {
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertInertia(fn (AssertableInertia $page) => $page->where('parentAccess', true));
+        $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page->where('parentAccess', true));
         $this->get('/uebertritt/eltern')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('uebertritt/eltern')
             ->where('students.0.family_name', 'Bärtschi')

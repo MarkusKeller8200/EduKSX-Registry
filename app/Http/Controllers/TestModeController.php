@@ -141,7 +141,7 @@ final class TestModeController extends Controller
         $request->session()->put(TestMode::SESSION_TRANSITION, $link->id);
         SecurityLog::record('testmode.transition_access', Organization::id(), ['tester_id' => $tester->id, 'access_link_id' => $link->id, 'class_id' => $class->id], null, new Actor('user', $tester->id));
 
-        return redirect('/uebertritt/klasse')->with('status', 'Testmodus: Sicht der Klassenlehrperson der Klasse '.$class->name.'.');
+        return redirect('/uebertritt/uebersicht')->with('status', 'Testmodus: Sicht der Klassenlehrperson der Klasse '.$class->name.'.');
     }
 
     public function reset(Request $request): RedirectResponse

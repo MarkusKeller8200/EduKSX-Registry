@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
     Alert,
-    Card,
     StatCount,
     StatCountLegend,
     buttonClasses,
@@ -19,12 +18,10 @@ import {
     Send,
     Users,
 } from '@eduksx/ui/lucide';
-import type { LucideIcon } from '@eduksx/ui/lucide';
-import type { ReactNode } from 'react';
 import { ArchivedNotice } from '@/components/archived-notice';
 import { DateTile } from '@/components/date-tile';
-import { ICON_TONES, IconCard } from '@/components/icon-card';
-import type { IconTone } from '@/components/icon-card';
+import { FigureCard } from '@/components/figure-card';
+import { IconCard } from '@/components/icon-card';
 import { RoundProgress } from '@/components/round-progress';
 import StatBars, { visibleMax } from '@/components/stat-bars';
 import { StepStatusBadge } from '@/components/step-status';
@@ -65,15 +62,15 @@ export function DashboardOverview({
     return (
         <div className="flex flex-col gap-5">
             <ul className="grid gap-4 sm:grid-cols-3">
-                <Figure icon={School} tone="teal" label="Schulgemeinden">
+                <FigureCard icon={School} tone="teal" label="Schulgemeinden">
                     {municipalities?.rows.length ?? 0}
-                </Figure>
-                <Figure icon={Layers} tone="violet" label="Klassen">
+                </FigureCard>
+                <FigureCard icon={Layers} tone="violet" label="Klassen">
                     {statistics.classes_count}
-                </Figure>
-                <Figure icon={Users} tone="amber" label="Kinder">
+                </FigureCard>
+                <FigureCard icon={Users} tone="amber" label="Kinder">
                     <StatCount value={statistics.students_total} />
-                </Figure>
+                </FigureCard>
             </ul>
             {closed ? (
                 <Alert variant="info">
@@ -116,37 +113,6 @@ export function DashboardOverview({
             ) : null}
             {empty ? null : <StatCountLegend />}
         </div>
-    );
-}
-
-function Figure({
-    icon: Icon,
-    tone,
-    label,
-    children,
-}: {
-    icon: LucideIcon;
-    tone: IconTone;
-    label: string;
-    children: ReactNode;
-}) {
-    return (
-        <li>
-            <Card className="flex h-full flex-row items-center justify-start gap-4 p-4 sm:p-5">
-                <span
-                    aria-hidden
-                    className={cn(
-                        'flex size-14 shrink-0 items-center justify-center rounded-xl',
-                        ICON_TONES[tone],
-                    )}
-                >
-                    <Icon className="size-7" />
-                </span>
-                <span className="font-title text-2xl font-bold wrap-anywhere">
-                    {children} {label}
-                </span>
-            </Card>
-        </li>
     );
 }
 

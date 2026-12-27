@@ -45,6 +45,9 @@ final class TeacherChecklist
         ];
     }
 
+    /** Wege der Unterschrift, vom verbindlichsten an; bis zur Klärung der Rechtslage gilt in jedem Fall das Papier (U75). */
+    public const CHANNELS = ['paper', 'digital', 'onsite'];
+
     /**
      * Alle nötigen Dokumente ausser der Rückseite (Auflage 248) unterschrieben: Formular bzw. Zuteilungsentscheid 1 und,
      * ohne Formular der Sekundarschule bei Nichteinigung, der Zuteilungsentscheid 2 als eigenes Dokument (#124). Digital
@@ -53,17 +56,35 @@ final class TeacherChecklist
      */
     public static function signed(TransitionStudent $student): bool
     {
+        return self::channel($student) !== null;
+    }
+
+    /**
+     * Weg der Unterschrift eines Kindes (#673): genau einer, damit kein Kind doppelt zählt. Je Dokument gilt der
+     * verbindlichste Weg, für das Kind der schwächste seiner Dokumente: «Papier» heisst, dass jedes Blatt vorliegt.
+     *
+     * @return 'paper'|'digital'|'onsite'|null null = mindestens eine Unterschrift fehlt
+     */
+    public static function channel(TransitionStudent $student): ?string
+    {
         $kinds = array_diff(SignatureWorkflow::kinds($student), [SignatureRequest::KIND_SPECIAL_NEEDS]);
+        $weakest = 0;
         foreach ($kinds as $kind) {
-            $done = $student->signatureRequests->contains(
-                fn (SignatureRequest $r): bool => $r->document_kind === $kind && in_array($r->status, ['completed', 'stored'], true),
-            );
-            if (! $done && ! self::onPaper($student, $kind) && ! OnsiteSignatures::completedKind($student, $kind)) {
-                return false;
+            $rank = match (true) {
+                self::onPaper($student, $kind) => 0,
+                $student->signatureRequests->contains(
+                    fn (SignatureRequest $r): bool => $r->document_kind === $kind && in_array($r->status, ['completed', 'stored'], true),
+                ) => 1,
+                OnsiteSignatures::completedKind($student, $kind) => 2,
+                default => null,
+            };
+            if ($rank === null) {
+                return null;
             }
+            $weakest = max($weakest, $rank);
         }
 
-        return true;
+        return self::CHANNELS[$weakest];
     }
 
     /** Dokument des Auftrags auf Papier bestätigt? «Formular» = Formular der Sekundarschule bzw. sonst ZE1. */

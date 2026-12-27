@@ -258,7 +258,7 @@ export default function Appointments({
     const title = `Gespräche planen – Klasse ${klass.name}`;
 
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title={`${title} – Übertritt`} />
             <PrintHeader
                 title={`Terminliste Zuteilungsgespräche – Klasse ${klass.name}, ${klass.school}`}
@@ -267,7 +267,7 @@ export default function Appointments({
                 <PageBand
                     title={title}
                     back={{
-                        href: '/uebertritt/klasse',
+                        href: '/uebertritt/uebersicht',
                         label: 'Zurück zur Übersicht',
                     }}
                     badges={

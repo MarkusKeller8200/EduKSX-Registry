@@ -184,7 +184,7 @@ export default function ProvisionalPlacements({
     const columns = 2 + model.divisions.length + model.subjects.length;
 
     return (
-        <TransitionLayout signedIn>
+        <TransitionLayout>
             <Head title="Zuteilung – Übertritt" />
             <PageBand
                 title="Zuteilung"

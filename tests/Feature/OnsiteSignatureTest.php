@@ -259,7 +259,7 @@ final class OnsiteSignatureTest extends TestCase
             ->where('signature.documents.0.problems', []));
 
         // Checkliste der Klasse: Unterschrift erledigt (Rückseite zählt nicht, Auflage 248)
-        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.checklist.signature', true));
 
         // Verwaltung: nur das Datum, kein Bild und kein Name
@@ -327,8 +327,8 @@ final class OnsiteSignatureTest extends TestCase
         $this->post('/abmelden')->assertRedirect('/anmelden');
         $this->assertTrue($page($this->get('/anmelden'))['clearHistory'] ?? false);
         $this->signInTeacher();
-        $this->assertTrue($page($this->get('/uebertritt/klasse'))['encryptHistory'] ?? false);
-        $this->assertArrayNotHasKey('clearHistory', $page($this->get('/uebertritt/klasse')));
+        $this->assertTrue($page($this->get('/uebertritt/uebersicht'))['encryptHistory'] ?? false);
+        $this->assertArrayNotHasKey('clearHistory', $page($this->get('/uebertritt/uebersicht')));
         $this->post('/uebertritt/abmelden')->assertRedirect('/uebertritt');
         $start = $page($this->get('/uebertritt'));
         $this->assertTrue($start['encryptHistory'] ?? false);
@@ -402,7 +402,7 @@ final class OnsiteSignatureTest extends TestCase
         $this->assertNotNull(OnsiteSignatures::completedAt($student, 'formular'));
         $plan = app(SignatureWorkflow::class)->plan($student, $this->teacher);
         $this->assertSame([], $plan['form']['problems']);
-        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.checklist.signature', true));
 
         // schon mit Deepsign unterschrieben: vor Ort nicht mehr möglich

@@ -77,7 +77,7 @@ class OverviewController extends Controller
     /**
      * Summen aus den Zuteilungsentscheiden: Leseprotokoll wie auf der Klassenliste (Auflage 14).
      *
-     * @return array{students: int, not_entering: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
      */
     private function numbers(TransitionClass $class, TransitionFormService $forms): array
     {

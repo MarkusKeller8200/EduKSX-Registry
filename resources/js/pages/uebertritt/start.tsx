@@ -33,7 +33,7 @@ export default function TransitionStart({
         if (token) {
             router.post('/uebertritt/einladung', { token });
         } else if (signedIn) {
-            router.visit('/uebertritt/klasse');
+            router.visit('/uebertritt/uebersicht');
         }
     }, [signedIn]);
 

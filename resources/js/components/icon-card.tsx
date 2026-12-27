@@ -7,6 +7,7 @@ export const ICON_TONES = {
     teal: 'bg-value-teal-soft text-value-teal-foreground',
     violet: 'bg-value-violet-soft text-value-violet-foreground',
     amber: 'bg-value-amber-soft text-value-amber-foreground',
+    sky: 'bg-value-sky-soft text-value-sky-foreground',
 };
 export type IconTone = keyof typeof ICON_TONES;
 

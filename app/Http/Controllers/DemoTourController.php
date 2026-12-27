@@ -88,7 +88,7 @@ final class DemoTourController extends Controller
         }
         $student = DemoTour::teacherStudent($class);
 
-        return redirect($student !== null ? '/uebertritt/kinder/'.$student->id : '/uebertritt/klasse')->with('status', $status);
+        return redirect($student !== null ? '/uebertritt/kinder/'.$student->id : '/uebertritt/uebersicht')->with('status', $status);
     }
 
     private function teacherOpen(Request $request): bool

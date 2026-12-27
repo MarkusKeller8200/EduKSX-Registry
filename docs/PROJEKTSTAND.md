@@ -9,6 +9,8 @@
 
 > 2026-12-27: Übertrittskalender der Klassenlehrperson mit Woche, Gesprächen, freien Fenstern, Doppelbelegungen, Gesprächsliste und Präsentationsmodus (#676, AD72, U82, Auflagen 1814–1819). Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Mail-Erinnerung vor Fristablauf an die verantwortliche Person Administration (#668, AD69, Auflagen 1809, 1810). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Kalenderabo des Terminplans mit persönlicher Adresse für die Verwaltung Sek (#667, AD69, Auflagen 1803–1808). Eine Migration, Manifest unverändert. Status: Im Test.

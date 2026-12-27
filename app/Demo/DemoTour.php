@@ -97,11 +97,11 @@ final class DemoTour
             'title' => 'Beurteilung und erstes Übertrittsgespräch (ZE1)',
             'role' => 'Klassenlehrperson Primarschule',
             'persona' => self::PERSONA_TEACHER,
-            'path' => '/uebertritt/klasse',
+            'path' => '/uebertritt/uebersicht',
             'text' => 'Die Klassenlehrperson erfasst je Kind die Beurteilung, führt das Gespräch mit den Eltern und hält den Zuteilungsentscheid 1 (ZE1) mit der Zustimmung der Eltern fest.',
             'try' => [
                 'Öffnen Sie ein Kind mit Entwurf, ergänzen Sie das Formular und schliessen Sie es ab.',
-                'Unter «Gespräche» planen Sie die Termine der Klasse.',
+                'Mit «Gespräche planen» legen Sie die Termine der Klasse.',
             ],
             'examples' => 'teacher',
         ],

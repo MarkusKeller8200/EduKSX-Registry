@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
-use App\Signature\OnsiteSignatures;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
@@ -14,6 +13,7 @@ use App\Transition\ClassStatus;
 use App\Transition\Deadline;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Overview\TeacherCockpit;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
@@ -24,83 +24,125 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Klassenliste der Klassenlehrperson (Bildschirm L3, Stories D1, D4): nur die eigene Klasse, Stand je Kind, Frist.
+ * Startseite der Klassenlehrperson (Bildschirm L3, Stories D1, D4, #673): Checkliste der eigenen Klasse mit Aufgaben und
+ * Fristen, dazu der Stand der Unterschriften. Die Klasse kommt nur aus dem Link der Sitzung; keine Parameter.
  */
 class ClassController extends Controller
 {
     public function index(Request $request, TransitionFormService $forms): Response
     {
-        $link = TransitionSession::link($request);
-        $class = $link->transitionClass;
-        // Unterschriften vor Ort (#201) ohne Inhalt: die Checkliste braucht nur, wer wann unterschrieben hat
-        $students = $class->students()->with(['form', 'placementDecisions', 'signatureRequests', 'guardians',
-            'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])->orderBy('family_name')->orderBy('given_name')->get();
-        // Stand inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67)
-        ReadLog::placementDecisions('list', $students->whereNull('not_entering_at')->pluck('id')->values()->all(), $class->transition_round_id);
+        $class = TransitionSession::link($request)->transitionClass;
+        $cockpit = self::cockpit($class, $forms);
+        $students = $cockpit->students;
         $deadline = Deadline::forClass($class);
         $preinfo = ParentAccessService::enabled();
         $given = $preinfo ? ParentPreliminaryResponse::query()->whereIn('transition_student_id', $students->pluck('id'))
             ->distinct()->pluck('transition_student_id')->flip() : collect();
+        $second = $class->round->second_submission_due_on;
+        $submitted = $class->status === ClassStatus::Submitted;
+        // Geburtsdatum nur, wo zwei Kinder gleich heissen
+        $names = $students->countBy(fn (TransitionStudent $s): string => self::name($s));
 
-        return Inertia::render('uebertritt/klasse', [
+        return Inertia::render('uebertritt/uebersicht', [
             'class' => [
-                'name' => $class->name,
-                'school' => $class->school->name,
+                ...self::classProps($class),
                 'due_on' => $deadline->toDateString(),
-                'second_due_on' => $class->round->second_submission_due_on?->toDateString(),
+                // eine Verlängerung gilt auch für den ZE2, wenn sie später liegt (Deadline::forStudent)
+                'second_due_on' => $second === null ? null : max($second->toDateString(), $class->deadline_extended_until?->toDateString() ?? ''),
                 'extended' => $class->deadline_extended_until !== null && $class->deadline_extended_until->equalTo($deadline),
                 'locked' => Deadline::passed($deadline),
                 'contact' => RegistrySettings::contact(),
-                'submitted' => $class->status === ClassStatus::Submitted,
+                'contact_email' => RegistrySettings::schoolContact()['email'],
+                'submitted' => $submitted,
+                // unterschriebene Blätter, die noch fehlen (nur die Anzahl)
+                'paper_missing' => $cockpit->signatures()['total'] - $cockpit->signatures()['channels']['paper'],
             ],
-            // Checkliste der eigenen Klasse (#110, Auflage 248): nur Ja/Nein je Kind, Zusammenfassung über der Tabelle
+            ...$cockpit->overview(),
+            // Checkliste der eigenen Klasse (#110, Auflage 248): nur Ja/Nein je Kind
             'checklist_items' => TeacherChecklist::ITEMS,
-            // Stand der Schritte je Kind (#193): nur Ja/Nein der eigenen Klasse, keine neuen Leserechte (Auflage 601)
-            'step_items' => FormSteps::ITEMS,
             // Vorinformation der Eltern (#228 E5, Auflage 743, O13): nur «Rückmeldung ja/nein», nie der Inhalt; ohne
             // eingeschalteten Elternzugang keine Spalte
             'parent_preinfo' => $preinfo,
-            'students' => $students->map(function (TransitionStudent $student) use ($class, $forms, $preinfo, $given): array {
-                $student->setRelation('transitionClass', $class);
+            'students' => $students->map(function (TransitionStudent $student) use ($forms, $preinfo, $given, $names, $submitted): array {
+                $base = [
+                    'id' => $student->id,
+                    'name' => self::name($student),
+                    'born_on' => $names[self::name($student)] > 1 ? $student->born_on->toDateString() : null,
+                ];
                 // «nicht eintretend» (#67, U31): Zeile ohne Link, keine Erfassung nötig
                 if ($student->not_entering_at !== null) {
                     return [
-                        'id' => $student->id,
-                        'family_name' => $student->family_name,
-                        'given_name' => $student->given_name,
-                        'born_on' => $student->born_on->toDateString(),
-                        'status' => 'not_entering',
-                        'status_label' => 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig',
-                        'due_on' => null,
+                        ...$base,
+                        'note' => 'Tritt nicht in die Sekundarschule ein – keine Erfassung nötig',
                         'locked' => false,
                         'checklist' => null,
-                        'steps' => null,
+                        'signature_needed' => false,
+                        'data_checked' => null,
                         'preinfo_given' => null,
+                        'ssn_missing' => false,
+                        'ssn_editable' => false,
                     ];
                 }
-                $status = TransitionFormService::status($student);
-                $deadline = Deadline::forStudent($student);
+
+                $ssnMissing = ! $submitted && trim((string) $student->social_security_number) === '';
 
                 return [
-                    'id' => $student->id,
-                    'family_name' => $student->family_name,
-                    'given_name' => $student->given_name,
-                    'born_on' => $student->born_on->toDateString(),
-                    'status' => $status,
-                    'status_label' => TransitionFormService::statusLabel($status),
-                    'due_on' => $deadline->toDateString(),
-                    'locked' => in_array($status, ['open', 'draft'], true) && Deadline::passed($deadline),
+                    ...$base,
+                    'note' => null,
+                    'locked' => $student->form?->submitted_at === null && Deadline::studentLocked($student),
                     'checklist' => TeacherChecklist::of($student, $forms),
-                    'steps' => FormSteps::of($student),
+                    // «nicht einzuteilen» braucht keine Unterschrift (Auflage 1240); nie weshalb (Auflage 1233)
+                    'signature_needed' => ! $student->isNotPlaced(),
+                    // Vermerk «Mit den Eltern geprüft» (#193, Auflage 601)
+                    'data_checked' => FormSteps::of($student)['data'],
                     'preinfo_given' => $preinfo ? $given->has($student->id) : null,
+                    // AHV-Nummer (Auflage 1423): nur ob sie fehlt, und nur bis zum Abschluss der Klasse
+                    'ssn_missing' => $ssnMissing,
+                    // nur wo sie fehlt: die Frist je Kind lässt nach der Klassenfrist auf Uneinigkeit schliessen (Auflage 1820)
+                    'ssn_editable' => $ssnMissing && ! Deadline::studentLocked($student),
                 ];
             })->values()->all(),
         ]);
     }
 
-    /** Erfassung der Klasse abschliessen (D4): nur wenn alle Kinder abgeschlossen sind. */
+    public function signatures(Request $request, TransitionFormService $forms): Response
+    {
+        $class = TransitionSession::link($request)->transitionClass;
+        $cockpit = self::cockpit($class, $forms);
+
+        return Inertia::render('uebertritt/unterschriften', [
+            'class' => self::classProps($class),
+            // Kinder erfasst, aber keines braucht eine Unterschrift?
+            'has_students' => $cockpit->students->isNotEmpty(),
+            'signatures' => $cockpit->signatures(),
+            'unsigned' => $cockpit->unsigned(),
+        ]);
+    }
+
+    /** Stände inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67). */
+    private static function cockpit(TransitionClass $class, TransitionFormService $forms): TeacherCockpit
+    {
+        $cockpit = new TeacherCockpit($class, $forms);
+        ReadLog::placementDecisions('list', $cockpit->studentIds(), $class->transition_round_id);
+
+        return $cockpit;
+    }
+
+    private static function name(TransitionStudent $student): string
+    {
+        return $student->given_name.' '.$student->family_name;
+    }
+
+    /** @return array{name: string, school: string, round: string} */
+    private static function classProps(TransitionClass $class): array
+    {
+        return ['name' => $class->name, 'school' => $class->school->name, 'round' => $class->round->name];
+    }
+
+    /** Erfassung der Klasse abschliessen (D4): nur wenn alle Kinder abgeschlossen sind und nach ausdrücklicher Bestätigung (#673). */
     public function submit(Request $request): RedirectResponse
     {
+        $request->validate(['confirmed' => ['accepted']], ['confirmed.accepted' => 'Bitte bestätigen Sie zuerst, dass Sie die Hinweise geprüft haben.']);
         $id = TransitionSession::link($request)->transition_class_id;
         // unter Sperre, damit niemand dazwischen ein Kind zuweist (#634)
         DB::transaction(function () use ($id): void {
@@ -113,6 +155,6 @@ class ClassController extends Controller
             $class->forceFill(['status' => ClassStatus::Submitted])->save();
         });
 
-        return redirect('/uebertritt/klasse')->with('status', 'Die Erfassung der Klasse ist abgeschlossen. Vielen Dank.');
+        return redirect('/uebertritt/uebersicht')->with('status', 'Die Erfassung der Klasse ist abgeschlossen. Vielen Dank.');
     }
 }

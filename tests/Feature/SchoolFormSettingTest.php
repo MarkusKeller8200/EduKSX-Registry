@@ -420,7 +420,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->assertSame($schoolForm ? ['teacher_ze1', 'parents_conversation'] : ['ze1_teacher', 'ze1_parents'], $fields);
 
         // Checkliste der Klasse mit «Unterschrift» in jeder Variante
-        $this->get('/uebertritt/klasse')->assertInertia(fn (AssertableInertia $page) => $page->has('checklist_items.signature'));
+        $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page->has('checklist_items.signature'));
 
         // Rückseite lässt sich ohne Rückseite auch über die Verwaltung nicht senden (Auflage 338)
         if (! $specialNeedsPage) {
@@ -491,7 +491,7 @@ final class SchoolFormSettingTest extends TestCase
         }
 
         // Checkliste «Unterschrift» erst, wenn beide Zuteilungsentscheide unterschrieben sind
-        $checklist = fn (): bool => $this->get('/uebertritt/klasse')->viewData('page')['props']['students'][0]['checklist']['signature'];
+        $checklist = fn (): bool => $this->get('/uebertritt/uebersicht')->viewData('page')['props']['students'][0]['checklist']['signature'];
         $this->assertFalse($checklist());
         $first->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
         $this->assertFalse($checklist());

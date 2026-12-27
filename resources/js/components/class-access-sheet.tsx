@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -198,8 +198,8 @@ function History({ url }: { url: string }) {
             )}
             <p className="text-sm text-muted-foreground">
                 Zeigt Zugangslinks und Erinnerungen, nicht die Mitteilung bei
-                einer geänderten Adresse. Der Verlauf wird mit den
-                Übertrittsdaten gelöscht.
+                einer geänderten Adresse. Der Verlauf wird nach dem Übertritt
+                gelöscht.
             </p>
         </div>
     );
@@ -228,8 +228,9 @@ export function ClassAccessSheet({
 }) {
     const [tab, setTab] = useState<string>(initialTab);
     const [revoking, setRevoking] = useState(false);
+    const change = useForm({});
     const invite = useForm({ teacher_id: teacher.id });
-    const address = useForm({ email: teacher.email });
+    const address = useForm({ email: teacher.email ?? '' });
     const formId = useId();
     const link = teacher.link;
     const closed = round.status === 'closed';
@@ -237,6 +238,9 @@ export function ClassAccessSheet({
     const active = link !== null && !link.revoked && link.state !== 'expired';
     const newLinks = teacher.new_link_classes;
     const inviteErrors = invite.errors as Record<string, string | undefined>;
+    const changeErrors = change.errors as Record<string, string | undefined>;
+    const busy = invite.processing || address.processing || change.processing;
+    const linkError = inviteErrors.teacher_id ?? changeErrors.link;
 
     const send = () =>
         invite.post(`/verwaltung/klassen/${klass.id}/einladungen`, {
@@ -253,22 +257,22 @@ export function ClassAccessSheet({
         <>
             <Sheet
                 open={open}
-                onOpenChange={(next) =>
-                    next || invite.processing || address.processing
-                        ? undefined
-                        : onClose()
-                }
+                onOpenChange={(next) => (next || busy ? undefined : onClose())}
                 title="Zugang verwalten"
                 description={`Klasse ${klass.name} · ${klass.school}`}
                 size="lg"
                 footer={
                     <>
-                        <Button variant="outline" onClick={onClose}>
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={onClose}
+                        >
                             {tab === 'verlauf' ? 'Schliessen' : 'Abbrechen'}
                         </Button>
                         {tab === 'link' ? (
                             <Button
-                                disabled={blocked !== null}
+                                disabled={blocked !== null || change.processing}
                                 loading={invite.processing}
                                 onClick={send}
                             >
@@ -325,9 +329,9 @@ export function ClassAccessSheet({
                                                 {blocked}
                                             </Alert>
                                         ) : null}
-                                        {inviteErrors.teacher_id ? (
+                                        {linkError ? (
                                             <Alert variant="destructive">
-                                                {inviteErrors.teacher_id}
+                                                {linkError}
                                             </Alert>
                                         ) : null}
                                         <ul className="divide-y divide-border">
@@ -358,10 +362,10 @@ export function ClassAccessSheet({
                                                 {link.locked ? (
                                                     <Button
                                                         variant="outline"
+                                                        disabled={busy}
                                                         onClick={() =>
-                                                            router.post(
+                                                            change.post(
                                                                 `/verwaltung/zugaenge/${link.id}/entsperren`,
-                                                                {},
                                                                 {
                                                                     preserveScroll: true,
                                                                     onSuccess:
@@ -375,6 +379,7 @@ export function ClassAccessSheet({
                                                 ) : null}
                                                 <Button
                                                     variant="outline"
+                                                    disabled={busy}
                                                     onClick={() =>
                                                         setRevoking(true)
                                                     }
@@ -482,11 +487,10 @@ export function ClassAccessSheet({
                 tone="destructive"
                 onConfirm={() => {
                     setRevoking(false);
-                    router.post(
-                        `/verwaltung/zugaenge/${link?.id}/widerrufen`,
-                        {},
-                        { preserveScroll: true, onSuccess: onClose },
-                    );
+                    change.post(`/verwaltung/zugaenge/${link?.id}/widerrufen`, {
+                        preserveScroll: true,
+                        onSuccess: onClose,
+                    });
                 }}
             />
         </>

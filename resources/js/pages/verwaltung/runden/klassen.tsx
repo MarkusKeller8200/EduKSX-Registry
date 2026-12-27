@@ -161,7 +161,7 @@ function ClassRow({ klass, actions }: { klass: Klass; actions: RowActions }) {
                         ) : null}
                         {actions.remindable &&
                         klass.submitted < klass.students &&
-                        klass.teachers.length > 0 ? (
+                        klass.teachers.some((t) => t.link?.state === 'sent') ? (
                             <TextButton
                                 aria-label={`Lehrpersonen der Klasse ${klass.name} erinnern`}
                                 onClick={() =>
@@ -211,9 +211,11 @@ function ClassRow({ klass, actions }: { klass: Klass; actions: RowActions }) {
                                 <p className="font-semibold wrap-anywhere">
                                     {teacher.name}
                                 </p>
-                                <p className="text-sm wrap-anywhere text-muted-foreground">
-                                    {teacher.email}
-                                </p>
+                                {teacher.email ? (
+                                    <p className="text-sm wrap-anywhere text-muted-foreground">
+                                        {teacher.email}
+                                    </p>
+                                ) : null}
                                 <LinkStatus teacher={teacher} />
                             </div>
                             {actions.canInvite ? (

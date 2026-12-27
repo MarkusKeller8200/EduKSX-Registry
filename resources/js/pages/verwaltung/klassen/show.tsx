@@ -344,7 +344,7 @@ export default function ClassShow({
                             />
                             {withPlacement
                                 ? 'Bearbeitungsstand, Unterschriften und Zuteilung. Die Anzeige wird protokolliert.'
-                                : 'Nur Bearbeitungsstand und Unterschriften werden angezeigt.'}
+                                : 'Bearbeitungsstand, Unterschriften und ob die Zuteilung erfasst ist.'}
                         </p>
                     </div>
                     {students.length > 0 && canImport

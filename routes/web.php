@@ -517,9 +517,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Klassen, Einladungen und Stand (Stories C1, C3, G1)
         Route::get('/einschulungen/{round}/klassen', [TransitionClassController::class, 'index'])->middleware('can:placement_decisions.read')->name('klassen.index');
         Route::get('/klassen/{class}', [TransitionClassController::class, 'show'])->middleware('can:placement_decisions.read')->name('klassen.show');
-        // Bereits erfasste Kinder ohne Klasse zuweisen (#634, Auflage 1723)
+        // Bereits erfasste Kinder ohne Klasse zuweisen (#634, Auflage 1722)
         Route::middleware(['can:placement_decisions.read', 'can:imports.write'])->whereUuid('class')->group(function (): void {
-            Route::get('/klassen/{class}/kinder-ohne-klasse', [ClassPeopleController::class, 'unassigned'])->name('klassen.unassigned');
+            Route::get('/klassen/{class}/kinder-ohne-klasse', [ClassPeopleController::class, 'unassigned'])->middleware('throttle:60,1')->name('klassen.unassigned');
             Route::post('/klassen/{class}/kinder', [ClassPeopleController::class, 'assign'])->middleware('throttle:60,1')->name('klassen.students');
         });
         // Lehrperson zur Auswahl (#633, Auflage 1721): Rechte wie das Erfassen (1595, 1596)

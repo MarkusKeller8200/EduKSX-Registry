@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Bereits erfasste Kinder ohne Klasse einer Klasse zuweisen, durch die Sekundarschule (#634). Nur Kinder derselben
  * Schulgemeinde und Einschulung; eine bestehende Zuteilung bleibt unberührt. Alles wird unter Sperre nochmals geprüft,
- * eine unpassende Auswahl lehnt die ganze Anfrage ab (Auflage 1723). Sicherheitsereignisse nur mit IDs und Anzahl.
+ * eine unpassende Auswahl lehnt die ganze Anfrage ab (Auflage 1722). Sicherheitsereignisse nur mit IDs und Anzahl.
  */
 final class ClassStudents
 {
@@ -39,12 +39,15 @@ final class ClassStudents
     }
 
     /**
-     * Kinder ohne Klasse mit Name und Vorname. Das Geburtsdatum steht nur bei gleichem Namen und nur mit `$withBirth`.
+     * Kinder ohne Klasse mit Name und Vorname, keine bei gesperrter Klasse oder Einschulung. Das Geburtsdatum steht nur bei gleichem Namen und nur mit `$withBirth`.
      *
      * @return list<array{id: string, name: string, born_on: string|null, same_name: bool}>
      */
     public function candidates(User $user, TransitionClass $class, bool $withBirth): array
     {
+        if (self::blocked($class) !== null) {
+            return [];
+        }
         $students = $this->query($class)->orderBy('family_name')->orderBy('given_name')->get(['id', 'family_name', 'given_name', 'born_on']);
         $key = fn (TransitionStudent $s): string => NameKey::normalize($s->family_name.' '.$s->given_name);
         $count = $students->countBy($key);

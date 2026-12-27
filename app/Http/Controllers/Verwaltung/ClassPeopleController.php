@@ -47,11 +47,11 @@ class ClassPeopleController extends Controller
     public function assign(Request $request, TransitionClass $class): RedirectResponse
     {
         $data = $request->validate([
-            'student_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'student_ids' => ['required', 'array', 'min:1', 'max:2000'],
             'student_ids.*' => ['string', 'uuid'],
         ], [
             'student_ids.required' => 'Bitte mindestens ein Kind wählen.',
-            'student_ids.max' => 'Bitte höchstens 200 Kinder auf einmal zuweisen.',
+            'student_ids.max' => 'Bitte höchstens 2000 Kinder auf einmal zuweisen.',
         ]);
         $count = $this->students->assign($this->user($request), $class, array_values(array_unique(array_map(strval(...), (array) $data['student_ids']))));
 

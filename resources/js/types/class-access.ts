@@ -14,13 +14,14 @@ export type AccessRound = {
 export type AccessTeacher = {
     id: string;
     name: string;
-    email: string;
+    /** nur mit dem Recht für die Zugänge (Auflage 1721) */
+    email: string | null;
     /** dienstliche Notiz der Primar (#180), nur mit Verwaltungsrecht */
     note: string | null;
     /** Klassen, für die eine neue Adresse sofort einen neuen Link erhält */
     new_link_classes: string[];
     link: {
-        id: string;
+        id: string | null;
         sent_at: string | null;
         expires_at: string;
         revoked: boolean;

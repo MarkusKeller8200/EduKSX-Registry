@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\ParentPreliminaryResponse;
+use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Support\RegistrySettings;
@@ -17,6 +18,7 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -99,13 +101,17 @@ class ClassController extends Controller
     /** Erfassung der Klasse abschliessen (D4): nur wenn alle Kinder abgeschlossen sind. */
     public function submit(Request $request): RedirectResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
-        $open = $class->students()->entering()->with(['form', 'placementDecisions'])->get()
-            ->filter(fn (TransitionStudent $s): bool => in_array(TransitionFormService::status($s), ['open', 'draft'], true));
-        if ($open->isNotEmpty()) {
-            throw ValidationException::withMessages(['class' => 'Noch nicht abgeschlossen: '.$open->map(fn (TransitionStudent $s): string => $s->given_name.' '.$s->family_name)->implode(', ').'.']);
-        }
-        $class->forceFill(['status' => ClassStatus::Submitted])->save();
+        $id = TransitionSession::link($request)->transition_class_id;
+        // unter Sperre, damit niemand dazwischen ein Kind zuweist (#634)
+        DB::transaction(function () use ($id): void {
+            $class = TransitionClass::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            $open = $class->students()->entering()->with(['form', 'placementDecisions'])->get()
+                ->filter(fn (TransitionStudent $s): bool => in_array(TransitionFormService::status($s), ['open', 'draft'], true));
+            if ($open->isNotEmpty()) {
+                throw ValidationException::withMessages(['class' => 'Noch nicht abgeschlossen: '.$open->map(fn (TransitionStudent $s): string => $s->given_name.' '.$s->family_name)->implode(', ').'.']);
+            }
+            $class->forceFill(['status' => ClassStatus::Submitted])->save();
+        });
 
         return redirect('/uebertritt/klasse')->with('status', 'Die Erfassung der Klasse ist abgeschlossen. Vielen Dank.');
     }

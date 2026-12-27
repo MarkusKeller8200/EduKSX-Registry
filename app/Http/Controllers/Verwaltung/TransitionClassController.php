@@ -75,12 +75,12 @@ class TransitionClassController extends Controller
 
     public function index(Request $request, TransitionRound $round): Response
     {
-        // Notiz der Primar zur Lehrperson (#180) nur mit Verwaltungsrecht, nicht mit placement_decisions.read allein (Auflage 506)
-        $withNote = AccountRights::granted($this->user($request), 'invitations.write');
+        // Adresse und Notiz der Primar (#180) nur mit dem Recht für die Zugänge, nicht mit placement_decisions.read allein (Auflagen 506, 1721)
+        $withAccess = AccountRights::granted($this->user($request), 'invitations.write');
         $classes = $round->classes()->with(['school.municipality', 'teachers', 'students.form', 'students.placementDecisions'])
             ->orderBy('name')->get();
         $classes->each(fn (TransitionClass $class) => $class->setRelation('round', $round));
-        $teachers = ClassAccesses::rows($round, $classes, $withNote);
+        $teachers = ClassAccesses::rows($round, $classes, $withAccess);
 
         return Inertia::render('verwaltung/runden/klassen', [
             'round' => self::roundProps($round),
@@ -140,7 +140,7 @@ class TransitionClassController extends Controller
         $round = $class->round;
         $class->load(['teachers', 'school.municipality']);
         $passed = Deadline::passed(Deadline::forClass($class));
-        // E-Mail-Adressen und Zugänge nur mit dem Recht für die Zugänge (Auflage 1722)
+        // E-Mail-Adressen und Zugänge nur mit dem Recht für die Zugänge (Auflage 1721)
         $withAccess = AccountRights::granted($this->user($request), 'invitations.write');
 
         return Inertia::render('verwaltung/klassen/show', [
@@ -172,7 +172,7 @@ class TransitionClassController extends Controller
                     'status' => $stage->value,
                     'status_label' => $stage->label(),
                     'state' => WorkState::ofStudent($student, $passed)->value,
-                    // ohne Ergebnis und erst nach dem Abschluss: Entwürfe der Lehrperson bleiben verborgen (Auflage 1722)
+                    // ohne Ergebnis und erst nach dem Abschluss: Entwürfe der Lehrperson bleiben verborgen (Auflage 1723)
                     'placement_recorded' => $student->form?->submitted_at !== null && $student->placementDecisions->contains('stage', 1),
                     'placement' => $withResult ? EffectivePlacement::of($student)?->label() : null,
                     'paper_confirmed' => $withSpecialNeeds && $student->form?->paper_signature_confirmed_at !== null,

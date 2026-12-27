@@ -19,23 +19,23 @@ final class ClassAccesses
     private const TYPES = ['access_link', 'reminder'];
 
     /**
-     * Lehrpersonen je Klasse mit ihrem Zugang.
+     * Lehrpersonen je Klasse mit ihrem Zugang. Ohne `$withAccess` nur Name und Stand des Links (Auflage 1721).
      *
      * @param  Collection<int, TransitionClass>  $classes  mit geladenen `teachers`
      * @return array<string, list<array<string, mixed>>> Klasse => Lehrpersonen
      */
-    public static function rows(TransitionRound $round, Collection $classes, bool $withNote): array
+    public static function rows(TransitionRound $round, Collection $classes, bool $withAccess): array
     {
         $teacherIds = $classes->flatMap(fn (TransitionClass $c) => $c->teachers->pluck('id'))->unique()->values();
         $links = AccessLink::query()->whereIn('transition_teacher_id', $teacherIds)->orderByDesc('created_at')->orderByDesc('id')->get();
         $byAccess = $links->groupBy(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id);
         $dispatches = EmailDispatch::query()->where('transition_round_id', $round->id)->whereIn('message_type', self::TYPES)
-            ->whereNotNull('access_link_id')->orderByDesc('created_at')->get(['access_link_id', 'message_type', 'status', 'created_at'])
+            ->whereIn('access_link_id', $links->pluck('id'))->orderByDesc('created_at')->get(['access_link_id', 'message_type', 'status', 'created_at'])
             ->groupBy(fn (EmailDispatch $d): string => $d->message_type.'|'.$d->access_link_id);
-        $names = self::newLinkClasses($round, $teacherIds, $links);
+        $names = $withAccess ? self::newLinkClasses($round, $teacherIds, $links) : [];
 
         return $classes->mapWithKeys(fn (TransitionClass $class): array => [
-            $class->id => array_values($class->teachers->map(function (TransitionTeacher $teacher) use ($class, $byAccess, $dispatches, $names, $withNote): array {
+            $class->id => array_values($class->teachers->map(function (TransitionTeacher $teacher) use ($class, $byAccess, $dispatches, $names, $withAccess): array {
                 $own = $byAccess->get($class->id.'|'.$teacher->id, collect());
                 /** @var AccessLink|null $link */
                 $link = $own->first();
@@ -43,12 +43,12 @@ final class ClassAccesses
                 return [
                     'id' => $teacher->id,
                     'name' => self::name($teacher),
-                    'email' => $teacher->email,
-                    'note' => $withNote ? $teacher->note : null,
+                    'email' => $withAccess ? $teacher->email : null,
+                    'note' => $withAccess ? $teacher->note : null,
                     // Klassen, für die eine neue Adresse sofort einen neuen Link erhält (InvitationService::changeEmail)
                     'new_link_classes' => $names[$teacher->id] ?? [],
                     'link' => $link === null ? null : [
-                        'id' => $link->id,
+                        'id' => $withAccess ? $link->id : null,
                         'sent_at' => $link->sent_at?->toIso8601String(),
                         'expires_at' => $link->expires_at->toIso8601String(),
                         'revoked' => $link->revoked_at !== null,

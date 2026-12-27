@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\PlacementDecision;
 use App\Models\TransitionClass;
@@ -97,6 +98,19 @@ final class ClassAccessPageTest extends TestCase
             ->where('teachers.0.email', 'klp.6a@example.org')->where('teachers.0.link', null));
     }
 
+    public function test_uebersicht_zeigt_leserollen_nur_name_und_stand_des_links(): void
+    {
+        $link = AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $this->teacher->id]);
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/klassen';
+        $this->signIn('reader');
+        $this->get($url)->assertOk()->assertDontSee($this->teacher->email)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('classes', fn ($classes): bool => collect($classes)->flatMap(fn ($c) => $c['teachers'])->every(
+                fn ($t): bool => $t['email'] === null && $t['note'] === null && $t['new_link_classes'] === [] && ($t['link']['id'] ?? null) === null)
+                && collect($classes)->flatMap(fn ($c) => $c['teachers'])->contains(fn ($t): bool => $t['link'] !== null)));
+        $this->signIn('editor');
+        $this->get($url)->assertOk()->assertSee($this->teacher->email)->assertSee($link->id);
+    }
+
     public function test_folgen_einer_neuen_adresse_entsprechen_dem_versand(): void
     {
         $second = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'name' => '6d']);
@@ -172,7 +186,7 @@ final class ClassAccessPageTest extends TestCase
             $this->post($url.'/kinder', ['student_ids' => [$c->id]])->assertForbidden();
         }
         $editor = $this->signIn('editor');
-        $response = $this->getJson($url.'/kinder-ohne-klasse')->assertOk()->assertJsonCount(3, 'students')
+        $response = $this->getJson($url.'/kinder-ohne-klasse')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonCount(3, 'students')
             // Geburtsdatum nur bei gleichem Namen
             ->assertJsonPath('students.0.name', 'Beispiel, Noah')->assertJsonPath('students.0.born_on', null)
             ->assertJsonPath('students.1.same_name', true);
@@ -210,6 +224,8 @@ final class ClassAccessPageTest extends TestCase
         $this->class->forceFill(['status' => ClassStatus::Submitted])->save();
         $this->post($url.'/kinder', ['student_ids' => [$free->id]])->assertSessionHasErrors(['student_ids' => ClassStudents::CLASS_SUBMITTED]);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('class.assign_blocked', ClassStudents::CLASS_SUBMITTED));
+
+        $this->getJson($url.'/kinder-ohne-klasse')->assertOk()->assertExactJson(['students' => []]);
 
         $this->class->forceFill(['status' => ClassStatus::Pending])->save();
         $this->round->forceFill(['restored_at' => now()])->save();

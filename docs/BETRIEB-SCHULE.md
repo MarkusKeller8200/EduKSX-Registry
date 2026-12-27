@@ -291,9 +291,9 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03., und Ferien der Schule). Die Vorgaben
    stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
    dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter
-   «Terminplan». Dort und auf der Einschulung druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise. Die internen
-   Hinweise je Termin («Terminplan bearbeiten») sehen und drucken («Mit Hinweisen drucken (intern)») nur Konten, die
-   Einschulungen bearbeiten dürfen.
+   «Terminplan». Dort druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise; unter «Vorbereitung und Planung ›
+   Terminplan» steht dafür das Menü «Drucken». Die internen Hinweise je Termin sehen, bearbeiten und drucken («Mit Hinweisen
+   (intern)») nur Konten, die Einschulungen bearbeiten dürfen.
 6. **Mail - Kommunikation:** Verbindung zum Mailserver der Schule, Testmail (Auflagen 286–289 vor dem Echtbetrieb;
    die Testmail geht an jede eingegebene Adresse). Der Absender kommt dann aus der Verbindung; der Absender für die
    Server-Einstellung gilt nur als Rückfall. Unter «Versand nach Mailart» lassen sich Erinnerungen, Einladungen und
@@ -306,7 +306,7 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 8. **Vereinbarung mit den Primarschulgemeinden** (#585): unter Einstellungen › Kontakt und Anschrift Sekundarschule die «Beigezogenen Dritten»
    erfassen und den Text unter Mail - Kommunikation › Dokumente prüfen lassen (Auflage 1624). Danach je Schulgemeinde unter Übertritt › Schulgemeinde herunterladen oder an die Funktions-E-Mail senden; dafür
    braucht es Strasse, PLZ und Ort der Schulgemeinde. Unterzeichnen, bevor echte Daten fliessen (Auflage 257).
-9. **Planung bestätigen** (je Einschulung, zuoberst auf ihrer Seite): Terminplan, Modell der Sekundarstufe, verantwortliche
+9. **Planung prüfen und bestätigen** (Übertritt › Vorbereitung und Planung › Übersicht): Terminplan, Modell der Sekundarstufe, verantwortliche
    Personen Administration und Technik, Mailserver. Erst dann lässt sie sich eröffnen. Der Punkt «Mailserver» verlangt die
    Standard-Verbindung aus Ziffer 6, also `EDUKSX_MAIL_ENVIRONMENT=false`: Ein fest über die Server-Einstellung vorgegebener
    Versand hat keine Testmail und lässt sich in Produktion nicht bestätigen.
@@ -314,7 +314,7 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
     (Auflage 1583). Herunterladen unter «Übertritt › Briefe» als Word (selbst versenden) oder PDF. Die Ferien kommen aus der Einstellung
     «Ferien der Schule» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
     berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus den Angaben der Schule (freiwillig). Die Verantwortlichen für
-    Administration und Technik kommen aus «Planung bestätigen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den
+    Administration und Technik kommen aus «Planung prüfen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den
     Vermerk «ENTWURF».
 
 ## 8a. Elternzugang (erst nach Freigabe einschalten)

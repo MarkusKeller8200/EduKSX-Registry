@@ -753,6 +753,18 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - Rechte: Erfassen und Bestätigen `transition_rounds.write`, Eröffnen `transition_rounds.open_close`; Namen und Kontaktangaben nur
   mit Schreibrecht (Datenschutz 1575–1579).
 
+## Vorbereitung und Planung als Planungscockpit (#619)
+
+- `/verwaltung/einschulung/planung` leitet auf die laufende Einschulung (Menüpunkt); ohne Einschulung auf die Liste der Schuljahre.
+- Drei Reiter (`?reiter=`): Übersicht (nächster Schritt aus `Assistant::next()` mit Link, Karte «Planung prüfen», nächste drei Termine),
+  Terminplan und Einstellungen. Bearbeitet wird am rechten Rand (`EditSheet`), Eröffnen, Abschliessen und Löschen fragen wie bisher nach.
+- Terminplan: Zeitachse, Tabelle, Kalender. Ein Zeitraum zählt als ein Termin. Als «Frist» gelten Felder auf `_due_on` und
+  «Links gültig bis».
+- Einzelner Termin: `PATCH /verwaltung/einschulungen/{round}/terminplan` (`RoundScheduleController::updateEntry`) ändert nur mitgesendete Termine
+  und Hinweise, auch die Fristen der Einschulung. Pflichtfristen, ZE2 und Links nicht vor ZE1 sowie «bis» nicht vor «von» werden abgelehnt, alles
+  Übrige bleibt ein Hinweis.
+- Bild im Kopf: vier eigene SVG (`scripts/sekundarschule-bilder.py`), gewählt nach Monat (`lib/season-image.ts`).
+
 ## Umsetzungsnotizen Bereich «Zuteilung» (#192, Paket Z1 aus #189)
 
 - Gruppe «Zuteilung» in der Seitenleiste der Verwaltung Sek nach «Übertritt»: Übersicht ·

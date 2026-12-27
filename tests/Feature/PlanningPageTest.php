@@ -8,7 +8,9 @@ use App\Models\TransitionRound;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\RoundLock;
+use EduKSX\Core\Data\DataChanges;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -128,6 +130,11 @@ final class PlanningPageTest extends TestCase
         $this->assertSame('2027-01-22', $round->info_event_on?->toDateString());
         $this->assertSame('2027-08-23', $round->effective_on?->toDateString());
         $this->assertEqualsCanonicalizing(['effective_on' => 'Bleibt.', 'info_event_on' => 'Raum reservieren.'], $round->schedule_notes);
+
+        // die Historie hält die Änderung fest, nie den Text des Hinweises (Auflage 1666)
+        $history = (string) json_encode(DB::table(DataChanges::table())->where('subject_type', 'transition_rounds')->get(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('schedule_notes', $history);
+        $this->assertStringNotContainsString('Raum reservieren', $history);
 
         // leer entfernt den Termin und den Hinweis; ohne «notes» bleiben die Hinweise
         $send(['dates' => ['info_event_on' => null], 'notes' => ['info_event_on' => '']])->assertSessionHasNoErrors();

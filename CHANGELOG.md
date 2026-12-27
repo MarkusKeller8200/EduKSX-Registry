@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Vorbereitung und Planung als Planungscockpit (#619):** Der Menüpunkt öffnet direkt die laufende Einschulung; das Schuljahr lässt sich oben
+  wechseln oder neu anlegen. Der Kopf zeigt die Sekundarschule, passend zur Jahreszeit. «Übersicht» zeigt den nächsten Schritt, die fünf Punkte
+  der Planung mit direkter Aktion bei fehlenden Angaben und die nächsten drei Termine. «Terminplan» gibt es als Zeitachse, Tabelle oder Kalender, mit
+  Suche und gekennzeichneten Fristen; jeder Termin lässt sich einzeln ändern. Gedruckt wird mit oder ohne interne Hinweise. «Einstellungen»
+  fasst Schuljahr, Fristen, Verantwortlichkeiten, Zugänge und Abschluss zusammen. Rechte und Bestätigungen bleiben gleich, keine Migration.
 - **Seite der Schulgemeinde als Dossier (#620):** Kopf mit Bild, darunter die Reiter «Schulhäuser & Klassen», «Kontakte» und «Vereinbarung».
   Jedes Schulhaus ist eine Karte mit seinen 6. Klassen und Klassenlehrpersonen; mehrere lassen sich einzeln aufklappen. Daneben steht der
   Stand der Vereinbarung. Was fehlt, steht dort, wo es ergänzt wird, und ein Punkt am Reiter weist darauf hin. Bearbeitet wird in einem

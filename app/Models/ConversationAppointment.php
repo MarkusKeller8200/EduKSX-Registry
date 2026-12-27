@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Termin des Zuteilungsgesprächs (ZE1) mit Eltern und Kind (#198, Paket Z3): geplant durch die Klassenlehrperson der
- * eigenen Klasse (App\Transition\Process\ConversationAppointments). Nur Datum, Zeit und Ort. Getrennt von der
+ * eigenen Klasse (App\Transition\Process\ConversationAppointments). Nur Datum, Zeit, Dauer und Ort. Getrennt von der
  * ZE2-Planung SecondTalkPlan (Auflage 604). Gelöscht mit dem Kind bzw. sofort bei «nicht eintretend» (Auflage 603).
  *
  * @property string $id
@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $transition_student_id
  * @property Carbon $scheduled_at
  * @property string|null $place
+ * @property int|null $duration_minutes Dauer (#676); ohne Angabe siehe {@see minutes()}
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -34,8 +35,11 @@ class ConversationAppointment extends Model
     /** @use HasFactory<ConversationAppointmentFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
+    /** Dauer ohne Angabe und ohne gebuchtes Fenster */
+    public const DEFAULT_MINUTES = 30;
+
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'scheduled_at', 'place'];
+    protected $fillable = ['transition_student_id', 'scheduled_at', 'duration_minutes', 'place'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0];
@@ -45,8 +49,15 @@ class ConversationAppointment extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'duration_minutes' => 'integer',
             'lock_version' => 'integer',
         ];
+    }
+
+    /** Dauer in Minuten: eigene Angabe, sonst die des gebuchten Fensters, sonst die Vorgabe. */
+    public function minutes(): int
+    {
+        return $this->duration_minutes ?? $this->booking?->slot->duration_minutes ?? self::DEFAULT_MINUTES;
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

@@ -708,7 +708,7 @@ final class SubjectAccessReport
         $categories[] = $this->category('appointment', 'Zuteilungsgespräch (Termin)', 'placement_decisions.read_sensitive', function () use ($s): array {
             $a = ConversationAppointment::query()->where('transition_student_id', $s->id)->first();
 
-            return $a === null ? [] : [$this->fields(['Termin' => self::dateTime($a->scheduled_at), 'Ort' => $a->place])];
+            return $a === null ? [] : [$this->fields(['Termin' => self::dateTime($a->scheduled_at), 'Dauer' => $a->minutes().' Minuten'.($a->duration_minutes === null && $a->booking === null ? ' (Vorgabe)' : ''), 'Ort' => $a->place])];
         });
 
         $categories[] = $this->category('second_talk', 'Zweites Übertrittsgespräch', 'placement_decisions.read_sensitive', function () use ($s): array {

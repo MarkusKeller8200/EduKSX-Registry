@@ -151,7 +151,7 @@ class SlotController extends Controller
     }
 
     /**
-     * Künftige andere Gespräche der Klassenlehrperson, damit ein Fenster nicht darauf fällt; online gebuchte stehen schon als Fenster da.
+     * Künftige andere Gespräche der Klassenlehrperson, damit ein Fenster nicht darauf fällt; Gespräche in einem Fenster stehen schon als Fenster da.
      *
      * @param  list<Conversation>  $conversations
      * @return list<array{name: string|null, date: string, time: string, duration: int}>
@@ -162,7 +162,7 @@ class SlotController extends Controller
 
         return array_map(
             fn (array $talk): array => ['name' => $talk['second'] ? null : $talk['name'], 'date' => $talk['date'], 'time' => $talk['time'], 'duration' => $talk['duration']],
-            array_values(array_filter($conversations, fn (array $talk): bool => $talk['status'] !== 'booked' && $talk['date'] >= $today)),
+            array_values(array_filter($conversations, fn (array $talk): bool => ! $talk['in_slot'] && $talk['date'] >= $today)),
         );
     }
 

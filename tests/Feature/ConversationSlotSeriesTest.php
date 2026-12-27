@@ -223,6 +223,17 @@ final class ConversationSlotSeriesTest extends TestCase
         }
     }
 
+    /** Sonst stünde das Fenster auf der Seite in Kollision mit seinem eigenen Gespräch (#684). */
+    public function test_von_der_lehrperson_belegtes_fenster_steht_nicht_zusaetzlich_als_gespraech(): void
+    {
+        $this->post(self::URL, $this->payload(["{$this->day(10)} 14:00"]))->assertSessionHasNoErrors();
+        app(ConversationAppointments::class)->planInSlot($this->student, ConversationSlot::query()->sole(), null, 0);
+
+        $this->get('/uebertritt/terminfenster')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slots.items.0.booked_by', 'Zoë Bärtschi')
+            ->has('talks', 0));
+    }
+
     /** Der Name würde verraten, dass die Eltern mit dem ersten Entscheid nicht einverstanden sind (Auflage 1850). */
     public function test_zweites_gespraech_nur_als_belegte_zeit(): void
     {

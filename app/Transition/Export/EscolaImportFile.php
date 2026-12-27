@@ -123,6 +123,38 @@ final class EscolaImportFile
         'Sorgeberechtigt' => 'custody', 'Korrespondenzberechtigt' => 'correspondence',
     ];
 
+    /**
+     * Schützenswerte Angaben (Wertschlüssel): AHV-Nummer, besondere Angaben (K5), Sprache und Herkunft. Nur zur Kennzeichnung
+     * im Vergleich der Dateien (#644).
+     */
+    private const SENSITIVE = [
+        'social_security_number', 'isr', 'isr_text', 'religion', 'complaints', 'allergies', 'medication', 'remarks', 'diet', 'no_pork',
+        'food_allergies', 'diet_remarks', 'first_language', 'colloquial_language', 'nationality', 'place_of_origin', 'origin_country',
+    ];
+
+    /**
+     * Spalten der Datei ohne die leeren Trennspalten: schützenswert, und ob die Registry die Spalte nie füllt.
+     *
+     * @return list<array{name: string, sensitive: bool, empty: bool}>
+     */
+    public static function fields(string $format): array
+    {
+        $fields = [];
+        $keys = self::columnMap($format);
+        foreach (self::columns($format) as $i => $name) {
+            if ($name !== '') {
+                $fields[] = [
+                    'name' => $name,
+                    'sensitive' => in_array($keys[$i], self::SENSITIVE, true),
+                    // Aufenthaltsbewilligung wird nicht weitergegeben (RS7, 1427)
+                    'empty' => $keys[$i] === null || $keys[$i] === 'residence_permit',
+                ];
+            }
+        }
+
+        return $fields;
+    }
+
     /** @return list<string> */
     public static function columns(string $format): array
     {

@@ -9,7 +9,7 @@ import {
     ClipboardCheck,
     Code,
     FileCheck,
-    FileDown,
+    FolderSync,
     FileSignature,
     FileText,
     Gavel,
@@ -181,7 +181,7 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 href: '/verwaltung/briefe',
                 icon: icon(Mail),
             },
-            // Exporte einer Einschulung (#572): Rechte wie die Route
+            // Dateien und Abschluss einer Einschulung (#572, #644): Rechte wie die Route
             has(
                 can,
                 'transition_rounds.read',
@@ -189,9 +189,9 @@ export function sekNav(can: Can, features?: Features): NavGroup[] {
                 'placement_decisions.read_sensitive',
             ) && {
                 id: 'abschluss',
-                label: 'Abschluss und Export',
+                label: 'Abschluss und Datenübernahme',
                 href: '/verwaltung/abschluss',
-                icon: icon(FileDown),
+                icon: icon(FolderSync),
             },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);

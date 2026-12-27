@@ -53,8 +53,11 @@ export function PictureHero({
             />
             <div
                 className={cn(
-                    'relative flex min-w-0 flex-col gap-3 px-5 pt-1 pb-5 sm:max-w-[55%]',
-                    size === 'low' ? 'sm:px-8 sm:py-5' : 'sm:p-8',
+                    'relative flex min-w-0 flex-col gap-3 px-5 pt-1 pb-5',
+                    // schmaler Kopf: lange Titel umbrechen, statt über das Bild zu laufen (Kontrast im Dunkeln)
+                    size === 'low'
+                        ? 'sm:max-w-[45%] sm:px-8 sm:py-5'
+                        : 'sm:max-w-[55%] sm:p-8',
                 )}
             >
                 {back ? (

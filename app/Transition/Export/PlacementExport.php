@@ -62,13 +62,14 @@ final class PlacementExport
     }
 
     /**
-     * Zahlen für die Anzeige: exportierbar, «nicht eintretend», eintretend ohne massgebende Abteilung.
+     * Zahlen für die Anzeige: exportierbar (davon ohne Sek-Schulhaus bzw. ohne Sek-Klasse), «nicht eintretend», eintretend
+     * ohne massgebende Abteilung.
      *
-     * @return array{exportable: int, not_entering: int, without_placement: int}
+     * @return array{exportable: int, not_entering: int, without_placement: int, without_house: int, without_class: int}
      */
     public static function count(TransitionRound $round): array
     {
-        $counts = ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0];
+        $counts = ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0, 'without_house' => 0, 'without_class' => 0];
         foreach (self::students($round) as $student) {
             if ($student->isNotPlaced()) {
                 $counts['not_entering']++;
@@ -76,6 +77,8 @@ final class PlacementExport
                 $counts['without_placement']++;
             } else {
                 $counts['exportable']++;
+                $counts['without_house'] += $student->classAssignment === null ? 1 : 0;
+                $counts['without_class'] += $student->classAssignment?->secondary_class_id === null ? 1 : 0;
             }
         }
 

@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\CsvDownload;
 use App\Support\Organization;
+use App\Transition\Closing\DataTransfers;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
@@ -47,6 +48,7 @@ class EscolaImportFileController extends Controller
             'format' => $format,
             'count' => count($rows),
         ]);
+        DataTransfers::recordDownload($round, $format === 'cmi' ? DataTransfers::CMI : DataTransfers::ESCOLA, count($rows));
 
         return CsvDownload::stream(
             EscolaImportFile::fileName($round, $format),

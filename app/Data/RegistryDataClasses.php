@@ -289,6 +289,13 @@ final class RegistryDataClasses
                 'confirmed_at' => self::I,
                 'fingerprint' => self::P,
             ],
+            // Datenübernahme (#645): nur Art, Zeit und Anzahl
+            'transition_data_transfers' => $standard + [
+                'transition_round_id' => self::I,
+                'kind' => self::I,
+                'recorded_at' => self::I,
+                'student_count' => self::I,
+            ],
             'sending_municipalities' => $standard + [
                 'name' => self::I,
                 'platform_id' => self::I,

@@ -211,3 +211,8 @@
         @apply border-input bg-background text-foreground hover:bg-muted;
     }
 }
+
+/* Lange Menüpunkte umbrechen statt abschneiden, z. B. «Abschluss und Datenübernahme» */
+nav li > a > span.truncate {
+    @apply overflow-visible break-words whitespace-normal;
+}

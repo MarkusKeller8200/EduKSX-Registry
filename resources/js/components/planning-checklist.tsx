@@ -258,7 +258,7 @@ export function PlanningChecklist({
                                             </p>
                                         ) : null}
                                     </>
-                                ) : (
+                                ) : point.state === 'confirmed' ? (
                                     <p className="flex items-start gap-2 wrap-anywhere">
                                         <CircleCheck
                                             className="mt-0.5 size-4 shrink-0 text-success"
@@ -266,13 +266,15 @@ export function PlanningChecklist({
                                         />
                                         {text ?? 'Angaben vollständig'}
                                     </p>
-                                )}
+                                ) : text ? (
+                                    <p className="wrap-anywhere">{text}</p>
+                                ) : null}
                                 {point.state === 'changed' ? (
                                     <Badge variant="warning">
                                         Geändert, bitte neu bestätigen
                                     </Badge>
                                 ) : null}
-                                {point.state !== 'open' ? (
+                                {point.state !== 'open' || !missing ? (
                                     <p className="text-muted-foreground">
                                         {stand(point)}
                                     </p>
@@ -309,8 +311,7 @@ export function PlanningChecklist({
                                             </TextLink>
                                         ) : null}
                                         {point.key === 'mail_server' &&
-                                        planning.mail?.simulation &&
-                                        point.state !== 'confirmed' ? (
+                                        planning.mail?.simulation ? (
                                             <Button
                                                 variant="outline"
                                                 onClick={() =>

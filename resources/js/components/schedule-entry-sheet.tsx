@@ -1,7 +1,12 @@
 import { useForm } from '@inertiajs/react';
 import { Field, Input } from '@eduksx/ui';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
-import { fieldsOf } from '@/lib/schedule-dates';
+import {
+    fieldsOf,
+    isRequired,
+    orderRule,
+    rangeLabel,
+} from '@/lib/schedule-dates';
 import { hasChanges } from '@/lib/form-changes';
 
 type EntryForm = {
@@ -44,8 +49,8 @@ export function ScheduleEntrySheet({
         <EditSheet
             open={open}
             onClose={onClose}
-            title={fields.length === 1 ? fields[0].label : 'Zeitraum'}
-            description="Weicht die Reihenfolge ab, erscheint ein Hinweis; gespeichert wird trotzdem."
+            title={rangeLabel(entryKey) ?? fields[0].label}
+            description={orderRule(entryKey)}
             changed={hasChanges(form.data, stored)}
             loading={form.processing}
             onSave={() =>
@@ -67,6 +72,7 @@ export function ScheduleEntrySheet({
                     <Field
                         label={fields.length === 1 ? 'Datum' : field.label}
                         hint={field.hint}
+                        required={isRequired(field.key)}
                         error={errors[`dates.${field.key}`]}
                     >
                         <Input
@@ -86,7 +92,7 @@ export function ScheduleEntrySheet({
                                 ? 'Interner Hinweis'
                                 : `Interner Hinweis: ${field.label}`
                         }
-                        hint="Nur für Personen, die Einschulungen bearbeiten dürfen. Keine Namen, keine Angaben zu Personen oder Gesundheit."
+                        hint="Nur für Personen, die Einschulungen bearbeiten dürfen. Keine Namen und keine Angaben zu Personen, auch nicht zu Eltern, Mitarbeitenden oder Gesundheit."
                         error={errors[`notes.${field.key}`]}
                     >
                         <Input

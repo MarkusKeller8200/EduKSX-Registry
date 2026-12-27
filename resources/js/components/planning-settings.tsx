@@ -190,7 +190,7 @@ export function PlanningSettings({
                                 ) : planning.contacts ? (
                                     'keine Person'
                                 ) : (
-                                    'Person gewählt'
+                                    'nur mit Schreibrecht sichtbar'
                                 )}
                                 {onEditPlanning ? (
                                     <TextButton

@@ -23,13 +23,13 @@ import {
     CalendarDays,
     ChevronLeft,
     ChevronRight,
-    Clock,
     List,
     ListTree,
     Pencil,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { DateTile } from '@/components/date-tile';
+import { DeadlineBadge } from '@/components/deadline-badge';
 import MonthCalendar from '@/components/month-calendar';
 import type { Holiday } from '@/components/month-calendar';
 import SchedulePrint from '@/components/schedule-print';
@@ -41,6 +41,7 @@ import {
     isDeadline,
     isPast,
     monthsOf,
+    endOf,
 } from '@/lib/schedule-dates';
 import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
@@ -52,15 +53,6 @@ const monthName = (month: string): string =>
 
 const monthShort = (month: string): string =>
     `${MONTHS_DE[Number(month.slice(5)) - 1].slice(0, 3)} ${month.slice(2, 4)}`;
-
-export function DeadlineBadge() {
-    return (
-        <Badge variant="warning">
-            <Clock className="size-3" aria-hidden />
-            Frist
-        </Badge>
-    );
-}
 
 /**
  * Terminplan einer Einschulung (#619): Zeitachse mit Monatswahl, Tabelle oder Kalender, Suche und Druck. `onEdit` öffnet
@@ -112,7 +104,16 @@ export function ScheduleBoard({
                       .toLowerCase()
                       .includes(needle),
               );
-    const warningOf = (entry: ScheduleEntry) => warnings[entry.key];
+    // ein Zeitraum steht in einer Zeile: auch die Warnung zum «bis» zeigen
+    const warningOf = (entry: ScheduleEntry) => {
+        const end = endOf(entry.key);
+        const both = [
+            warnings[entry.key],
+            end && entry.until ? warnings[end] : null,
+        ].filter(Boolean);
+
+        return both.length > 0 ? [...new Set(both)].join('; ') : undefined;
+    };
     const open = DATE_FIELDS.filter((field) => missing.includes(field.key));
 
     return (
@@ -267,6 +268,7 @@ export function ScheduleBoard({
                             entries={found}
                             holidays={holidays}
                             onSelect={onEdit}
+                            isDeadline={isDeadline}
                         />
                     </div>
                     <Alert variant="info" className="md:hidden">
@@ -348,7 +350,6 @@ function MonthBar({
                         <button
                             type="button"
                             disabled={!filled.includes(m)}
-                            aria-label={monthName(m)}
                             aria-current={m === month ? 'true' : undefined}
                             onClick={() => onChange(m)}
                             className={cn(

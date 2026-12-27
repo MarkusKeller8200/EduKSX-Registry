@@ -428,7 +428,8 @@ export function ScheduleFields({
                 </div>
             ))}
             <p className="text-sm font-medium">
-                Hinweise zu den Fristen (Datum unter «Einschulung bearbeiten»)
+                Hinweise zu den Fristen (Datum unter Einstellungen › Fristen und
+                Erinnerungen)
             </p>
             {DEADLINE_NOTE_FIELDS.map((field) => (
                 <div key={field.key}>{note(field.key, field.label)}</div>

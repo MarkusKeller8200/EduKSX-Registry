@@ -152,7 +152,8 @@ class TransitionRoundController extends Controller
             throw ValidationException::withMessages(['lock_version' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
         }
 
-        return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung gespeichert.');
+        // zurück in denselben Reiter (?reiter=…)
+        return back(fallback: route('verwaltung.runden.show', $round))->with('status', 'Einschulung gespeichert.');
     }
 
     /**

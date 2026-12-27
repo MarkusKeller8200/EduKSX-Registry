@@ -15,10 +15,42 @@ const RANGES: Record<string, string> = {
     placement_from_on: 'placement_to_on',
 };
 
+const RANGE_LABELS: Record<string, string> = {
+    transfer_talks_from_on: 'Übertrittsgespräche',
+    placement_from_on: 'Einteilung durch die Sekundarschule',
+};
+
+const startOf = (key: string): string =>
+    Object.keys(RANGES).find((k) => k === key || RANGES[k] === key) ?? key;
+
+/** Feld «bis» zu einem Zeitraum, der mit `key` beginnt. */
+export const endOf = (key: string): string | undefined => RANGES[key];
+
+export const rangeLabel = (key: string): string | undefined =>
+    RANGE_LABELS[startOf(key)];
+
+/** Diese zwei Fristen braucht jede Einschulung. */
+export const isRequired = (key: string): boolean =>
+    key === 'submission_due_on' || key === 'links_valid_until_on';
+
+/** Was beim Speichern mit einer abweichenden Reihenfolge geschieht, wie RoundScheduleController::assertDates. */
+export function orderRule(key: string): string {
+    if (rangeLabel(key)) {
+        return '«Bis» darf nicht vor «von» liegen. Weicht sonst etwas vom Ablauf ab, erscheint nur ein Hinweis.';
+    }
+    if (key === 'submission_due_on') {
+        return 'Liegt nicht nach der Frist Zuteilungsentscheid 2 und nicht nach «Links gültig bis».';
+    }
+    if (key === 'second_submission_due_on' || key === 'links_valid_until_on') {
+        return 'Liegt nicht vor der Frist Zuteilungsentscheid 1.';
+    }
+
+    return 'Weicht die Reihenfolge ab, erscheint ein Hinweis; gespeichert wird trotzdem.';
+}
+
 /** Felder, die zusammen bearbeitet werden: bei einem Zeitraum «von» und «bis». */
 export function fieldsOf(key: string): DateField[] {
-    const from =
-        Object.keys(RANGES).find((k) => k === key || RANGES[k] === key) ?? key;
+    const from = startOf(key);
     const keys = RANGES[from] ? [from, RANGES[from]] : [key];
 
     return DATE_FIELDS.filter((field) => keys.includes(field.key));

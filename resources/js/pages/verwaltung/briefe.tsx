@@ -104,7 +104,7 @@ function LetterSection({
                                     Verantwortliche Personen auf der Einschulung
                                     erfassen
                                 </Link>{' '}
-                                (Planung bestätigen).
+                                (Planung prüfen).
                             </p>
                         ) : null}
                         {letter.open.length > 0 ? (

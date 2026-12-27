@@ -1,5 +1,6 @@
 import { Button, cn } from '@eduksx/ui';
 import { useState } from 'react';
+import { DeadlineBadge } from '@/components/deadline-badge';
 import { FOCUS_RING } from '@/lib/focus';
 import { hyphenate } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
@@ -34,11 +35,14 @@ export default function MonthCalendar({
     entries,
     holidays,
     onSelect,
+    isDeadline,
 }: {
     entries: ScheduleEntry[];
     holidays: Holiday[];
     /** Termin antippen, z. B. zum Bearbeiten (#619); ohne Angabe nur lesen */
     onSelect?: (key: string) => void;
+    /** Fristen als «Frist» kennzeichnen (#619) */
+    isDeadline?: (key: string) => boolean;
 }) {
     const [month, setMonth] = useState(() => {
         const today = iso(new Date());
@@ -134,7 +138,6 @@ export default function MonthCalendar({
                                                             <button
                                                                 key={e.key}
                                                                 type="button"
-                                                                aria-label={`${e.label} bearbeiten`}
                                                                 onClick={() =>
                                                                     onSelect(
                                                                         e.key,
@@ -147,9 +150,18 @@ export default function MonthCalendar({
                                                                     'rounded-none',
                                                                 )}
                                                             >
+                                                                {isDeadline?.(
+                                                                    e.key,
+                                                                ) ? (
+                                                                    <DeadlineBadge />
+                                                                ) : null}
                                                                 {hyphenate(
                                                                     e.label,
                                                                 )}
+                                                                <span className="sr-only">
+                                                                    {' '}
+                                                                    bearbeiten
+                                                                </span>
                                                             </button>
                                                         ) : (
                                                             <span
@@ -158,6 +170,11 @@ export default function MonthCalendar({
                                                                     EVENT
                                                                 }
                                                             >
+                                                                {isDeadline?.(
+                                                                    e.key,
+                                                                ) ? (
+                                                                    <DeadlineBadge />
+                                                                ) : null}
                                                                 {hyphenate(
                                                                     e.label,
                                                                 )}

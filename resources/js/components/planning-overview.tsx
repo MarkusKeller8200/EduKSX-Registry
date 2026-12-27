@@ -7,10 +7,11 @@ import {
     PlanningChecklist,
     type PlanningEdit,
 } from '@/components/planning-checklist';
-import { DeadlineBadge } from '@/components/schedule-board';
+import { DeadlineBadge } from '@/components/deadline-badge';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { isDeadline, isPast } from '@/lib/schedule-dates';
+import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 
 function when(entry: ScheduleEntry, today: string): string {
@@ -148,15 +149,15 @@ export function PlanningOverview({
                                         <span className="absolute -inset-y-2 w-0.5 bg-border group-first:top-1/2 group-last:bottom-1/2" />
                                         <span className="relative size-3.5 rounded-full border-2 border-primary-mark bg-card" />
                                     </span>
-                                    <DateTile
-                                        date={entry.date}
-                                        until={entry.until}
-                                    />
+                                    <DateTile date={entry.date} />
                                     <div className="flex min-w-0 flex-col items-start gap-0.5">
                                         <span className="font-semibold wrap-anywhere hyphens-auto">
                                             {entry.label}
                                         </span>
                                         <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                                            {entry.until
+                                                ? `${formatRange(entry.date, entry.until)}, `
+                                                : null}
                                             {when(entry, today)}
                                             {isDeadline(entry.key) ? (
                                                 <DeadlineBadge />

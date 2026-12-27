@@ -125,7 +125,7 @@ export default function RoundShow({
     print_sheet: printSheet,
     reopen_reasons: reopenReasons,
     ident_closing_pending_since: identClosingPendingSince,
-    ident_shutfirst: identClosedFirst,
+    ident_closed_first: identClosedFirst,
     data_deletion: dataDeletion,
     next_step: nextStep,
     next_step_link: nextStepLink,
@@ -143,7 +143,7 @@ export default function RoundShow({
     };
     reopen_reasons: { value: string; label: string }[];
     ident_closing_pending_since: string | null;
-    ident_shutfirst: boolean;
+    ident_closed_first: boolean;
     data_deletion: DataDeletion | null;
     next_step: string | null;
     next_step_link: { href: string; label: string } | null;

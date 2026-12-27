@@ -39,6 +39,7 @@ export function PlanningNotices({
         'planning',
         'schedule',
         'name',
+        'lock_version',
     ]
         .map((key) => errors[key])
         .find(Boolean);

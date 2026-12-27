@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Documents\DocumentTemplates;
+use App\Documents\Letterhead;
 use App\Documents\Letters;
 use App\Documents\TemplateStore;
 use App\Models\DocumentTemplateVersion;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 /** Eigene Korrespondenzvorlagen (#640), Briefpapier (#641) und frühere Fassungen (#642). */
@@ -70,7 +72,7 @@ final class OwnLetterTemplateTest extends TestCase
         $this->assertStringNotContainsString('nfoabend', DB::table('security_events')->get()->toJson());
     }
 
-    public function test_rechte_und_zweiter_faktor(): void
+    public function test_rechte(): void
     {
         $key = $this->own()->key();
         $version = app(TemplateStore::class)->versions($key)->sole()->id;
@@ -83,6 +85,36 @@ final class OwnLetterTemplateTest extends TestCase
         // ansehen und herunterladen wie die mitgelieferten
         TransitionRound::factory()->create(['school_year_start' => 2027]);
         $this->get("/verwaltung/briefe/{$key}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('can_edit_template', false));
+    }
+
+    public function test_aendern_nur_mit_frischem_zweitem_faktor(): void
+    {
+        $key = $this->own()->key();
+        $version = app(TemplateStore::class)->versions($key)->sole()->id;
+        $this->signIn('admin');
+        $this->travel(11)->minutes();
+        $this->postJson(self::URL, ['label' => 'x'])->assertStatus(423);
+        $this->putJson(self::URL."/{$key}", ['body' => 'x'])->assertStatus(423);
+        $this->putJson(self::URL."/{$key}/angaben", ['label' => 'x'])->assertStatus(423);
+        $this->deleteJson(self::URL."/{$key}")->assertStatus(423);
+        $this->deleteJson(self::URL."/{$key}/fassungen/{$version}")->assertStatus(423);
+        $this->putJson(self::URL.'/briefpapier', [])->assertStatus(423);
+        $this->assertSame('Einladung Infoabend', LetterTemplate::query()->sole()->label);
+        // ansehen geht ohne neue Bestätigung
+        $this->getJson(self::URL."/{$key}/fassungen/{$version}")->assertOk();
+    }
+
+    public function test_hoechstzahl_eigener_vorlagen_und_speichern_nach_dem_loeschen(): void
+    {
+        foreach (range(1, TemplateStore::MAX_OWN) as $number) {
+            LetterTemplate::query()->create(['label' => "Vorlage {$number}", 'recipients' => '', 'body' => 'Text']);
+        }
+        $this->signIn('admin');
+        $this->post(self::URL, ['label' => 'Eine zu viel'])->assertSessionHasErrors('label');
+        $own = LetterTemplate::query()->firstOrFail();
+        app(TemplateStore::class)->delete($own);
+        $this->expectException(NotFoundHttpException::class);
+        app(TemplateStore::class)->save($own->key(), 'Neu', null, null);
     }
 
     public function test_fassungen_hoechstens_zehn_und_wiederherstellen(): void
@@ -124,10 +156,17 @@ final class OwnLetterTemplateTest extends TestCase
     {
         $own = $this->own();
         $other = (string) Str::uuid7();
-        DB::table('document_template_versions')->delete();
+        $this->signIn('admin');
+        $this->put(self::URL.'/terminplan', ['body' => 'Erste Fassung'])->assertSessionHasNoErrors();
+        $foreign = app(TemplateStore::class)->versions('terminplan')->firstOrFail()->id;
+        DB::table('document_template_versions')->where('template_key', 'terminplan')->update(['organization_id' => $other]);
+        $this->getJson(self::URL."/terminplan/fassungen/{$foreign}")->assertNotFound();
+        $this->delete(self::URL."/terminplan/fassungen/{$foreign}")->assertNotFound();
+        $this->assertSame(1, DB::table('document_template_versions')->where('id', $foreign)->count());
+
+        DB::table('document_template_versions')->where('letter_template_id', $own->id)->delete();
         DB::table('letter_templates')->where('id', $own->id)->update(['organization_id' => $other]);
         $this->assertNull(LetterTemplate::findByKey($own->key()));
-        $this->signIn('admin');
         $this->get(self::URL.'/'.$own->key())->assertNotFound();
         $this->delete(self::URL.'/'.$own->key())->assertNotFound();
         $this->assertSame(1, DB::table('letter_templates')->count());
@@ -145,6 +184,11 @@ final class OwnLetterTemplateTest extends TestCase
         $this->signIn('admin');
         $valid = ['sender' => '{schule} · {telefon} · {strasse}', 'footer' => "Zeile eins\n{schule}", 'left' => 30, 'right' => 20, 'top' => 40, 'bottom' => 30];
         $this->put(self::URL.'/briefpapier', $valid)->assertSessionHasNoErrors();
+        // Freitext nicht in der Historie der Einstellungen (1755)
+        $history = DB::table(DataChanges::table())->where('subject_type', 'settings')->whereIn('subject_id', [Letterhead::SENDER, Letterhead::FOOTER])->pluck('changes');
+        $this->assertCount(2, $history);
+        $this->assertStringNotContainsString('eins', $history->implode(' '));
+        $this->assertStringNotContainsString('schule', $history->implode(' '));
         $docx = (new Letters)->bytes($round, $key, 'docx');
         // leere Telefonnummer: kein übriger Punkt
         $this->assertStringContainsString('Sekundarschule Musterhausen · Musterweg 1', $docx);

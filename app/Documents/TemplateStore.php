@@ -4,7 +4,6 @@ namespace App\Documents;
 
 use App\Models\DocumentTemplateVersion;
 use App\Models\LetterTemplate;
-use App\Support\Organization;
 use Closure;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Settings\Settings;
@@ -16,8 +15,9 @@ use Throwable;
 
 /**
  * Dokumentvorlagen speichern (#640, #642): Text der mitgelieferten in den Einstellungen, der eigenen in
- * `letter_templates`; jede gespeicherte Änderung wird eine Fassung. Alles unter einer Sperre je Organisation, damit zwei
- * gleichzeitige Speicherungen weder Fassungen verlieren noch die Höchstzahlen übergehen.
+ * `letter_templates`; jede gespeicherte Änderung wird eine Fassung. Alles unter einer Sperre für die ganze Installation (die
+ * Einstellungen gelten für alle Schulen), damit zwei gleichzeitige Speicherungen weder Fassungen verlieren noch die
+ * Höchstzahlen übergehen.
  */
 final class TemplateStore
 {
@@ -43,6 +43,9 @@ final class TemplateStore
     public function save(string $key, string $body, ?string $stamp, ?string $actorId): bool
     {
         return $this->locked(function () use ($key, $body, $stamp, $actorId): bool {
+            $own = LetterTemplate::findByKey($key);
+            // eigene Vorlage inzwischen gelöscht
+            abort_if($own === null && ! array_key_exists($key, DocumentTemplateCatalog::all()), 404);
             $current = DocumentTemplates::text($key);
             if ($stamp !== null && ! hash_equals(self::stamp($current), $stamp)) {
                 throw ValidationException::withMessages(['body' => 'Die Vorlage wurde inzwischen geändert. Kopieren Sie Ihren Text und laden Sie die Seite neu.']);
@@ -50,7 +53,6 @@ final class TemplateStore
             if ($body === $current) {
                 return false;
             }
-            $own = LetterTemplate::findByKey($key);
             // auch wenn der bisherige Text nicht über diesen Weg entstand (vor #642 oder von einer anderen Schule)
             if ($this->versions($key)->first()?->body !== $current) {
                 $this->keep($key, $own, $current);
@@ -59,8 +61,9 @@ final class TemplateStore
                 $own->fill(['body' => $body])->save();
             } else {
                 $setting = DocumentTemplates::key($key);
-                $this->settings->set([$setting => $body], $actorId);
-                self::withoutText($setting);
+                if ($this->settings->set([$setting => $body], $actorId) !== []) {
+                    self::withoutText($setting);
+                }
             }
             $this->keep($key, $own, $body);
             $stale = $this->versions($key)->slice(self::KEEP_VERSIONS)->modelKeys();
@@ -130,10 +133,10 @@ final class TemplateStore
     }
 
     /**
-     * Der Dienst der Einstellungen schreibt alten und neuen Text in die Historie. Die Texte stehen schon in den Fassungen
-     * mit ihrer Höchstzahl; in der Historie bleibt nur, dass sich die Vorlage geändert hat (Auflage 1757).
+     * Der Dienst der Einstellungen schreibt alten und neuen Text in die Historie. Bei Freitext bleibt dort nur, dass er sich
+     * geändert hat (Auflagen 1755, 1757). In derselben Transaktion wie das Speichern aufrufen.
      */
-    private static function withoutText(string $setting): void
+    public static function withoutText(string $setting): void
     {
         $history = DB::table(DataChanges::table());
         $entry = (clone $history)->where('subject_type', 'settings')->where('subject_id', $setting)->orderByDesc('event_id')->value('event_id');
@@ -149,7 +152,7 @@ final class TemplateStore
     private function locked(Closure $callback): mixed
     {
         try {
-            return Cache::lock('document-templates:'.Organization::id(), 15)->block(10, function () use ($callback): mixed {
+            return Cache::lock('document-templates', 15)->block(10, function () use ($callback): mixed {
                 $this->settings->flush();   // Stand nach der Sperre, nicht der beim Laden der Seite
 
                 return DB::transaction($callback);

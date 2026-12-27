@@ -109,7 +109,6 @@ export default function ImportMapping({
         map: initial,
         confirmed: [],
     });
-    const [view, setView] = useState<View>('alle');
     const errors = form.errors as Record<string, string | undefined>;
     const map = form.data.map;
     const used = new Set(Object.values(map).filter((v) => v !== ''));
@@ -141,8 +140,24 @@ export default function ImportMapping({
             map[field.key] !== '' &&
             map[field.key] === initial[field.key],
     );
-    const visible =
-        view === 'offen' ? open : view === 'zugeordnet' ? mapped : fields;
+    const inView = (target: View) =>
+        target === 'offen' ? open : target === 'zugeordnet' ? mapped : fields;
+    // zuerst, was zu klären ist, sonst was gefunden wurde
+    const [view, setView] = useState<View>(
+        open.length > 0 ? 'offen' : 'zugeordnet',
+    );
+    // Zeilen bleiben beim Bearbeiten stehen, bis der Filter gewechselt wird
+    const [kept, setKept] = useState(() =>
+        inView(view).map((field) => field.key),
+    );
+    const current = inView(view);
+    const visible = fields.filter(
+        (field) => kept.includes(field.key) || current.includes(field),
+    );
+    const changeView = (next: View) => {
+        setView(next);
+        setKept(inView(next).map((field) => field.key));
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -266,7 +281,7 @@ export default function ImportMapping({
                     <ToggleGroup<View>
                         label="Angaben filtern"
                         value={view}
-                        onChange={setView}
+                        onChange={changeView}
                         className="self-start"
                         options={[
                             { value: 'alle', label: `Alle ${fields.length}` },
@@ -478,7 +493,8 @@ export default function ImportMapping({
                         <>
                             <p className="text-sm text-muted-foreground">
                                 Diese Spalten werden nach diesem Schritt
-                                verworfen.
+                                verworfen. Gehört eine davon zu einer Angabe,
+                                lässt sie sich unter «Alle» zuordnen.
                             </p>
                             <ul className="flex flex-wrap gap-2">
                                 {ignored.map((column, index) => (

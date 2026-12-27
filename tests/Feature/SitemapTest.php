@@ -66,6 +66,8 @@ final class SitemapTest extends TestCase
         '/verwaltung/schulen/{municipality}/vereinbarung.{format}', '/admin/mail/dokumente/{key}/vorschau.pdf',   // #585
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
         '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',
+        // JSON zum Korrigieren und Vergleichen im Import (#627)
+        '/verwaltung/importe/{run}/vorschau/zeilen/{row}', '/primar/importe/{run}/vorschau/zeilen/{row}',
     ];
 
     /** Ausnahmen für Routen aus eduksx/core, die erst eine neuere Core-Version mitbringt (#381); fehlen sie, ist das kein veralteter Eintrag */

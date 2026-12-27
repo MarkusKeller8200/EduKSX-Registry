@@ -424,7 +424,9 @@ export default function ImportPreview({
                                     <TableHead>Kind</TableHead>
                                     <TableHead>Klasse</TableHead>
                                     <TableHead>Hinweis</TableHead>
-                                    <TableHead>Aktion</TableHead>
+                                    <TableHead className="max-md:hidden">
+                                        Aktion
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -448,8 +450,14 @@ export default function ImportPreview({
                                             </TableCell>
                                             <TableCell>
                                                 <Notice row={row} />
+                                                {/* schmal: Aktion ohne seitliches Rollen erreichbar */}
+                                                <div className="mt-2 pl-8 md:hidden">
+                                                    {action(row)}
+                                                </div>
                                             </TableCell>
-                                            <TableCell>{action(row)}</TableCell>
+                                            <TableCell className="max-md:hidden">
+                                                {action(row)}
+                                            </TableCell>
                                         </TableRow>
                                     ))
                                 )}

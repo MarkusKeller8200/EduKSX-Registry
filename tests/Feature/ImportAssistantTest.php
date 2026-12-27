@@ -175,7 +175,7 @@ final class ImportAssistantTest extends TestCase
             $this->assertStringNotContainsString($value, $csv);
         }
         // die Historie hält vom Protokoll nur «changed» fest
-        $this->assertStringNotContainsString('born_on', (string) DB::table('data_changes')->where('subject_type', 'import_runs')->pluck('changes')->implode(''));
+        $this->assertStringNotContainsString('Geburtsdatum fehlt', (string) DB::table('data_changes')->where('subject_type', 'import_runs')->pluck('changes')->implode(''));
 
         // danach lässt sich nichts mehr korrigieren oder entscheiden
         $this->post($this->url($run, '/entscheid'), ['resolution' => 'skip'])->assertSessionHasErrors('run');

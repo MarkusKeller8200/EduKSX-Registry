@@ -9,7 +9,6 @@ use App\Models\EmailDispatch;
 use App\Models\SecondTalkRequest;
 use App\Models\User;
 use App\Support\MailRouting;
-use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -53,9 +52,7 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
             return;   // inzwischen gelöscht (nicht eintretend, Einschulung gelöscht)
         }
         // Uneinigkeit gilt nicht mehr, oder Auftrag aus einer zurückgespielten Sicherung (#703, Auflage 1916)
-        if (! SecondTalkPlanning::applies($request->student)) {
-            // ohne Modell: gilt sie später wieder, holt SecondTalkRequests::automatic die Mitteilung nach
-            SecondTalkRequest::query()->whereKey($request->id)->toBase()->update(['notified_at' => null]);
+        if (! SecondTalkRequests::stillApplies($request)) {
             $this->skip('not_applicable');
 
             return;

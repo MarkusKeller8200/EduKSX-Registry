@@ -1197,6 +1197,7 @@ final class IdentRolesTest extends TestCase
         $this->createClassWithStudents();
         $this->rolesFromIdent();
         config(['registry.accounts.school_head_email' => 'schulleitung@schule.example']);
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'division' => 'B', 'parent_consent' => 'disagreed']);
         $request = new SecondTalkRequest;
         $request->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'requested_at' => now(), 'message' => 'Bitte melden', 'lock_version' => 1])->save();
 

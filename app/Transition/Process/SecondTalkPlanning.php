@@ -310,12 +310,10 @@ final class SecondTalkPlanning
                     $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1]);
                 }
                 $plan->save();
-                if ($queued) {
-                    // «geändert» entscheidet der Auftrag beim Versand (secondary_notified_at)
-                    foreach ([SendSecondTalkNotice::SECONDARY, ...self::headRecipients($fresh)] as $recipient) {
-                        SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, $recipient, false, $plan->lock_version, true)
-                            ->delay(now()->addMinutes(self::TEACHER_NOTICE_DELAY_MINUTES))->afterCommit();
-                    }
+                // «geändert» entscheidet der Auftrag beim Versand (secondary_notified_at)
+                foreach ([...($queued ? [SendSecondTalkNotice::SECONDARY] : []), ...self::headRecipients($fresh)] as $recipient) {
+                    SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, $recipient, false, $plan->lock_version, true)
+                        ->delay(now()->addMinutes(self::TEACHER_NOTICE_DELAY_MINUTES))->afterCommit();
                 }
 
                 return [$plan, $queued];

@@ -297,14 +297,16 @@ final class SecondTalkRequests
     }
 
     /**
-     * Anfrage dem Stand des ZE1 nachführen, nach jedem Speichern durch die Klassenlehrperson (#703, Auflage 1915).
+     * Anfrage dem Stand des ZE1 nachführen, nach jedem Speichern und Abschliessen durch die Klassenlehrperson (#703,
+     * Auflage 1915). Eigene Klasse und Frist prüft der Aufrufer vor dem Speichern: Nach einer Zustimmung gilt wieder die
+     * frühere Frist ZE1, die Anfrage muss trotzdem entfallen.
      *
      * @return array{change: 'created'|'withdrawn'|null, recipients: int}
      */
     public function automatic(TransitionStudent $student): array
     {
         $none = ['change' => null, 'recipients' => 0];
-        if ($student->round->isClosed() || Deadline::passed(Deadline::forStudent($student))) {
+        if ($student->round->isClosed()) {
             return $none;
         }
         try {
@@ -386,6 +388,26 @@ final class SecondTalkRequests
             'student_id' => $request->transition_student_id,
             'round_id' => $request->transition_round_id,
         ]);
+    }
+
+    /**
+     * Gilt die Uneinigkeit beim Versand noch (#703, Auflage 1916)? Sonst zählt die Mitteilung als nicht gesendet, damit
+     * automatic() sie nachholt, falls sie später wieder gilt. Mit Sperre auf das Kind, weil die Klassenlehrperson
+     * gleichzeitig speichern kann.
+     */
+    public static function stillApplies(SecondTalkRequest $request): bool
+    {
+        return DB::transaction(function () use ($request): bool {
+            /** @var TransitionStudent|null $student */
+            $student = TransitionStudent::query()->whereKey($request->transition_student_id)->lockForUpdate()->first();
+            if ($student !== null && SecondTalkPlanning::applies($student->load('placementDecisions'))) {
+                return true;
+            }
+            // ohne Modell: kein neuer Stand (lock_version) und keine Historie für diesen Vermerk
+            SecondTalkRequest::query()->whereKey($request->id)->toBase()->update(['notified_at' => null]);
+
+            return false;
+        });
     }
 
     /** Mitteilung an die Empfänger:innen in die Warteschlange (ohne Personendaten). */

@@ -444,6 +444,9 @@ function PlanDialog({
             }
         >
             <PlanFields plan={plan} />
+            <p className="mt-4 text-sm">
+                Schulleitung Primar: {primaryHeadText(row)}
+            </p>
         </Dialog>
     );
 }

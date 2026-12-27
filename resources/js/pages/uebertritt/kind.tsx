@@ -1428,13 +1428,18 @@ export default function TransitionStudentForm(props: Props) {
                                             {`Bitte erfassen Sie die Erklärung «nicht einverstanden» bis ${formatDate(student.second_talk_report_due_on)} und informieren Sie Ihre Schulleitung. Die Sekundarschule teilt danach eine Lehrperson für das zweite Gespräch zu.`}
                                         </Alert>
                                     ) : null}
-                                    <p className="text-sm">
-                                        Mit dem Speichern erhält die
-                                        Sekundarschule automatisch eine Anfrage
-                                        für das Zweitgespräch. Eine Nachricht
-                                        dazu können Sie im Schritt
-                                        «Zuteilungsentscheid 2» ergänzen.
-                                    </p>
+                                    {!readOnly &&
+                                    !props.second_talk &&
+                                    (props.second_talk_request?.status ??
+                                        'none') === 'none' ? (
+                                        <p className="text-sm">
+                                            Mit dem Speichern erhält die
+                                            Sekundarschule automatisch eine
+                                            Anfrage für das Zweitgespräch. Eine
+                                            Nachricht dazu können Sie im Schritt
+                                            «Zuteilungsentscheid 2» ergänzen.
+                                        </p>
+                                    ) : null}
                                     <ChoiceGroup
                                         legend="Abteilung gemäss Wunsch der Eltern (freiwillig)"
                                         name="ze1-parent-division"

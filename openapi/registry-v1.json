@@ -2358,7 +2358,7 @@
                     "Stand"
                 ],
                 "summary": "Mitteilung zum zweiten Gespräch senden",
-                "description": "Mitteilung ohne Link an die Lehrperson der Sekundarschule und alle Primar-Klassenlehrpersonen der Klasse (nur Adressen aus erlaubten Domains): Kind als «Vorname N.», Klasse, Schule, Termin, Ort, Lehrperson Sek; kein «ZE2», keine Abteilung, Elternerklärung, Bemerkung oder Elternnamen (Auflage 263). Verlangt einen Termin; erneut möglich nach Änderungen («Geänderte Angaben»). Je Empfänger:in ein Auftrag, der vor dem Versand prüft, ob ZE1 noch «nicht einverstanden» ist und das Kind eintritt (Auflage 262). Sicherheitsprotokoll `second_talk.notified` nur mit IDs und Anzahl.",
+                "description": "Mitteilung ohne Link an die Lehrperson der Sekundarschule, alle Primar-Klassenlehrpersonen der Klasse und, sofern erfasst, die Schulleitung des Primarschulhauses (nur Adressen aus erlaubten Domains): Kind als «Vorname N.», Klasse, Schule, Termin, Ort, Lehrperson Sek; kein «ZE2», keine Abteilung, Elternerklärung, Bemerkung oder Elternnamen (Auflage 263). Verlangt einen Termin; erneut möglich nach Änderungen («Geänderte Angaben»). Je Empfänger:in ein Auftrag, der vor dem Versand prüft, ob ZE1 noch «nicht einverstanden» ist und das Kind eintritt (Auflage 262). Sicherheitsprotokoll `second_talk.notified` nur mit IDs und Anzahl.",
                 "security": [
                     {
                         "oidc": []

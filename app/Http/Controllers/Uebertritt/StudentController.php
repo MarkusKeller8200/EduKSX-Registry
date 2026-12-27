@@ -319,7 +319,7 @@ class StudentController extends Controller
         }
 
         // weiter zur Unterschrift (#16): Empfänger:innen prüfen und versenden (ohne Sek-Formular die ZE, #124 Entscheid A)
-        return redirect('/uebertritt/kinder/'.$student->id)->with('status', 'Formular abgeschlossen. Prüfen Sie die Empfänger:innen und senden Sie es zur Unterschrift.');
+        return redirect('/uebertritt/kinder/'.$student->id)->with('status', 'Formular abgeschlossen. Prüfen Sie die Empfänger:innen und senden Sie es zur Unterschrift.'.$this->talkRequestHint($student));
     }
 
     public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse

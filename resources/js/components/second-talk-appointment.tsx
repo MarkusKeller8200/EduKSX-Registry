@@ -92,8 +92,9 @@ export function SecondTalkAppointment({
                 Vorgespräch und klären Sie mögliche Termine mit Ihrer
                 Schulleitung. Laden Sie danach die Eltern ein und tragen Sie
                 hier den vereinbarten Termin ein. Die Lehrperson der
-                Sekundarschule erhält eine Mitteilung ohne Link. Ihre
-                Schulleitung und die Eltern informieren Sie selbst.
+                Sekundarschule und, sofern erfasst, die Schulleitung Ihres
+                Schulhauses erhalten eine Mitteilung ohne Link. Die Eltern
+                informieren Sie selbst.
             </p>
             {errors.second_talk || errors.lock_version ? (
                 <Alert variant="destructive" announce>

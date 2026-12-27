@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Uebertritt\SecondTalkRequestController;
 use App\Jobs\SendSecondTalkNotice;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Mail\SecondTalkNoticeMail;
@@ -13,16 +14,20 @@ use App\Models\SecondTalkRequest;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchoolHead;
 use App\Models\TransitionForm;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
+use App\Transition\SubjectAccess\SubjectAccessReport;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -128,12 +133,40 @@ final class SecondTalkAutomaticTest extends TestCase
         $this->assertSame(0, SecondTalkRequest::query()->count());
         $this->assertSame(1, DB::table('security_events')->where('action', 'second_talk_request.withdrawn')->count());
 
-        // mit Nachricht bleibt sie als «entfällt» sichtbar, ebenso mit Planung
+        // mit Nachricht bleibt sie als «entfällt» sichtbar
         $this->saveConsent('disagreed');
         SecondTalkRequest::query()->sole()->forceFill(['message' => 'Erfunden'])->save();
         $this->saveConsent('agreed');
         $request = SecondTalkRequest::query()->with('student.placementDecisions')->sole();
         $this->assertSame('cancelled', SecondTalkRequests::status($request));
+    }
+
+    public function test_mit_planung_bleibt_die_anfrage_bestehen(): void
+    {
+        $this->signInTeacher();
+        Queue::fake();
+        $this->saveConsent('disagreed');
+        $this->plan();
+        $this->saveConsent('agreed');
+        $this->assertSame(1, SecondTalkRequest::query()->count());
+    }
+
+    public function test_zustimmung_nach_der_frist_ze1_laesst_die_anfrage_entfallen(): void
+    {
+        $this->signInTeacher();
+        Queue::fake();
+        $this->saveConsent('disagreed');
+        // Für uneinige Eltern gilt die Frist ZE2; mit der Zustimmung wäre die Frist ZE1 schon vorbei
+        $this->round->forceFill(['submission_due_on' => now()->subDays(3)->toDateString(), 'second_submission_due_on' => now()->addMonth()->toDateString()])->save();
+        $this->saveConsent('agreed');
+        $this->assertSame(0, SecondTalkRequest::query()->count());
+    }
+
+    public function test_ohne_zustaendige_wird_die_klassenlehrperson_gewarnt(): void
+    {
+        $this->signInTeacher();
+        $this->assertStringContainsString(SecondTalkRequestController::NO_RECIPIENTS, $this->saveConsent('disagreed'));
+        $this->assertNull(SecondTalkRequest::query()->sole()->notified_at);
     }
 
     public function test_bestehende_planung_braucht_keine_anfrage(): void
@@ -244,8 +277,68 @@ final class SecondTalkAutomaticTest extends TestCase
         $head->forceFill(['sending_school_id' => $this->foreignStudent->transitionClass->sending_school_id])->save();
         $this->assertNotSame($school, $head->sending_school_id);
         $assertBlocked();
-        $head->forceFill(['sending_school_id' => $school])->save();
+        $head->forceFill(['sending_school_id' => $school, 'transition_round_id' => TransitionRound::factory()->create()->id])->save();
+        $assertBlocked();
+        $head->forceFill(['transition_round_id' => $this->round->id])->save();
+        // Einschulung angehalten, Planung seither geändert, Uneinigkeit gilt nicht mehr
+        $this->round->forceFill(['restored_at' => now()])->save();
+        $assertBlocked();
+        $this->round->forceFill(['restored_at' => null])->save();
+        (new SendSecondTalkNotice($plan->id, $plan->organization_id, SendSecondTalkNotice::PRIMARY_HEAD.$head->id, false, $plan->lock_version + 1))->handle();
+        Mail::assertNotSent(SecondTalkNoticeMail::class);
+        $decision = PlacementDecision::query()->where('transition_student_id', $this->student->id)->sole();
+        $decision->forceFill(['parent_consent' => 'agreed'])->save();
+        $assertBlocked();
+        $decision->forceFill(['parent_consent' => 'disagreed'])->save();
         $job->handle();
         Mail::assertSent(SecondTalkNoticeMail::class, 1);
+    }
+
+    public function test_planung_zeigt_fehlende_schulleitung_primar(): void
+    {
+        $this->disagreed();
+        $this->plan();
+        $this->signIn('school_head');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.primary_heads', []));
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-planung/mitteilung')->assertSessionHasNoErrors();
+        $this->assertSame('Mitteilung an 2 Lehrperson(en) versendet.', session('status'));
+    }
+
+    public function test_text_ohne_termin_und_ohne_kontakte(): void
+    {
+        $mail = new SecondTalkNoticeMail('Zoë B.', '6a', 'Schulhaus Beispiel', null, '', 'Erfundene Sek-Lehrperson', true, SecondTalkNoticeMail::FOR_PRIMARY_HEAD);
+        $text = $mail->render();
+        $this->assertStringContainsString('wird von der Klassenlehrperson festgelegt', $text);
+        $this->assertStringNotContainsString('Vorgespräch', $text);
+    }
+
+    public function test_auskunft_nennt_anfrage_und_empfaengerin(): void
+    {
+        $this->signInTeacher();
+        $this->saveConsent('disagreed');
+        $this->plan()->forceFill(['notified_at' => now(), 'notified_version' => 2])->save();
+        $report = json_encode(SubjectAccessReport::forStudent(User::factory()->role('admin')->create(), $this->student->fresh() ?? $this->student, 'guardian_1', 'Erfunden', true), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('Angefragt am', $report);
+        $this->assertStringContainsString('sofern erfasst, Schulleitung der Primarschule', $report);
+    }
+
+    public function test_migration_zurueck_nur_ohne_anfragen_ohne_nachricht(): void
+    {
+        /** @var Migration $migration */
+        $migration = require database_path('migrations/2026_12_27_010100_allow_second_talk_requests_without_message.php');
+        $this->signInTeacher();
+        $this->saveConsent('disagreed');
+        try {
+            $migration->down();
+            $this->fail('Anfrage ohne Nachricht übergangen');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('ohne Nachricht', $e->getMessage());
+        }
+        SecondTalkRequest::query()->sole()->delete();
+        $migration->down();
+        $migration->up();
+        $this->saveConsent('disagreed');
+        $this->assertNull(SecondTalkRequest::query()->sole()->message);
     }
 }

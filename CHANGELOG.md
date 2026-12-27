@@ -37,6 +37,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Klassenlisten prüfen neu gestaltet (#690):** Die Prüfung steht neu unter «Übertritt», gleich nach dem Import. Jede Schulgemeinde lässt sich
+  aufklappen und zeigt ihren Prüfstatus: «Nicht geprüft», «Fehler», «Erneut prüfen» oder «Geprüft». Nach einer Änderung steht da, was sich seit
+  der Bestätigung geändert hat, zum Beispiel «Klasse 6a: E-Mail-Adresse geändert». Adresse, Lehrperson und Kinder ohne Klasse korrigieren Sie direkt
+  auf der Seite. Eine nicht freigegebene Domain steht einmal je Schulgemeinde und lässt sich dort mit dem zweiten Faktor freigeben. Der
+  Sammelversand zeigt vorher, wer eine Einladung erhält und welche Klassen aus welchem Grund fehlen. Neu lässt sich eine Schulgemeinde erst
+  bestätigen, wenn alle Kinder eine Klasse und alle Klassen eine Lehrperson mit gültiger Adresse haben. «Klassisch» behält seinen Aufbau, mit
+  denselben Funktionen. **Vor dem Update:** eine Migration.
 - **Zuteilung für Klassenlehrpersonen (#678):** Die Tabelle zeigt die ganze Klasse auf einen Blick. Die Abteilung wählen Klassenlehrpersonen mit
   einem Klick oder mit den Tasten A, B und C; jede Änderung wird automatisch gespeichert und lässt sich rückgängig machen. Jedes Kind hat einen
   Stand (Offen, Provisorisch, ZE1 erfasst, ZE2 erforderlich, ZE2 erfasst, Abgeschlossen) und einen direkten Link zum Gesprächsformular. Dazu

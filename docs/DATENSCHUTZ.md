@@ -1529,6 +1529,15 @@ verborgen (`$hidden`), durch Tests auf die Seitendaten geprüft. Beim Feld steht
 hineingehören; technisch lässt sich das nicht erzwingen. Gelöscht werden die Hinweise 30 Tage nach dem Stichtag der
 Einschulung (Lösch-Job) bzw. sofort mit «Übertrittsdaten löschen» (§ 2); in Sicherungen bis zum Ende der Rotation.
 
+### Klassenlisten prüfen (#690)
+
+| Nr. | Auflage | Umsetzung | Status |
+| --- | --- | --- | --- |
+| 1890 | Prüfstand je Bestätigung (#690): nur Klassenname, IDs und je Lehrperson ein HMAC zu Name und Adresse (pseudonymisierte Personendaten), nie Klartext. Nicht in Änderungshistorie oder Seitendaten; ersetzt beim erneuten Bestätigen, gelöscht beim Zurücknehmen und mit der Einschulung (Stichtag + 30 Tage) | `ReviewSnapshot`, `MunicipalityReviewService`, `RegistryDataClasses`; `test_aenderungen_seit_der_bestaetigung_werden_genannt` | Umgesetzt – Im Test |
+| 1891 | Domain in der Prüfung freigeben: nur mit `invitations.write`, `organizations.write` und frischem zweitem Faktor; nur eine hier gemeldete Domain, kein Freemail-Anbieter, nur für diese Schulgemeinde, nicht bei abgeschlossener Einschulung oder archivierter Schulgemeinde. Das Sicherheitsereignis hält nur IDs | `ClassReviewController::releaseDomain`; `test_domain_direkt_freigeben` | Umgesetzt – Im Test |
+| 1892 | Namen, Adressen, Zugangsstand und Domains nur mit `invitations.write`, sonst nur Klassen, Anzahl und Art der Änderung. Die Notiz der Primarschule wird nicht ausgeliefert | `ClassReviewController`; `TransitionAssistantTest` | Umgesetzt – Im Test |
+| 1893 | Vorschau des Sammelversands: ausgeschlossene Klassen mit Grund, höchstens der Name der Lehrperson, ohne Adresse und ohne Kinder (ergänzt 244) | `InvitationService::pending`, `bulk-invitations.tsx`; `TransitionAssistantTest` | Umgesetzt – Im Test |
+
 ### Planung bestätigen (#571)
 
 Je Einschulung zwei verantwortliche Personen (Administration, Technik): Verweis auf ein Konto der Verwaltung Sek, freiwillig
@@ -1614,6 +1623,7 @@ Stichtag (§ 2); in Sicherungen bis zum Ende der Rotation.
 | 2026-12-26 | Alle Übertrittsdaten 3 Monate nach dem Stichtag löschen, Vereinbarung je Übertritt (#255, #611, #585) | Prüfung privacy-reviewer «mit Auflagen» → 1628; Text der Vereinbarung, Auskunft, Verzeichnis und Sperre für abgelaufene Schuljahre vor dem Merge ergänzt | Entscheid Projektverantwortliche:r am 26.12.2026 (Chat) |
 | 2026-12-26 | Statistik je Schuljahr behalten, Zugänge der Primarschulen nach dem Übertritt beenden (#615) | Prüfung privacy-reviewer «mit Auflagen» → 1629, 1630; Löschung nur nach Ankündigung, Wiederöffnen, geänderte Funktions-E-Mail, gleiche Unterdrückung wie in der laufenden Statistik, Festhalten nur aus dem vollständigen Bestand und Texte vor dem Merge behoben | Entscheid Projektverantwortliche:r am 26.12.2026 (Chat) |
 | 2026-12-26 | Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596) | Prüfung privacy-reviewer des Plans und der Umsetzung «mit Auflagen» → 1592–1596, 1590 ergänzt; vor dem Merge behoben, Rest in 1595 | Auftrag Projektverantwortliche:r am 26.12.2026 (Chat) |
+| 2026-12-27 | Klassenlisten prüfen: Prüfstatus, Änderungen seit der Bestätigung, Domain freigeben, Versandvorschau (#690) | Prüfung privacy-reviewer «mit Auflagen» → 1890–1893; keine blockierenden Befunde, 246 und 247 bleiben offen | Auftrag Projektverantwortliche:r am 27.12.2026 (Chat) |
 | 2026-12-27 | Ablauf der Klassenlehrperson (#674) | Prüfung privacy-reviewer «mit Auflagen» → 1830, 1567 und 1568 ergänzt; Zählung der provisorischen Zuteilung vor dem Merge entfernt | Auftrag Projektverantwortliche:r am 27.12.2026 (Chat) |
 | 2026-12-27 | Rückmeldungen der Eltern als Posteingang (#658) | Prüfung privacy-reviewer «mit Auflagen» → 1780–1784; keine zusätzlichen Personendaten, Rechte und Löschung unverändert | Auftrag Projektverantwortliche:r am 27.12.2026 (Chat) |
 | 2026-12-27 | Abschluss und Datenübernahme (#644, #645) | Prüfung privacy-reviewer «mit Auflagen» → 1760–1762; Texte zu Rekurs, Wiederöffnen und Gesprächsterminen vor dem Merge an den Code angeglichen, Trennung nach Schule getestet; Rechte und Downloads unverändert, neu nur Zeit und Anzahl je Datei | Auftrag Projektverantwortliche:r am 27.12.2026 (Chat) |

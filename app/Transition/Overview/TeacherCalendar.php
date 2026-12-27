@@ -69,6 +69,30 @@ final class TeacherCalendar
         return ['conversations' => $conversations, 'slots' => $slots];
     }
 
+    /**
+     * Nur die belegten Zeiten, für das Kalenderabo (#677, Auflage 1811). Erste und zweite Gespräche ohne Unterschied, nach
+     * Beginn geordnet. Kein Leseprotokoll: Der Abruf verrät kein zweites Gespräch.
+     *
+     * @return list<array{key: string, start: Carbon, minutes: int}>
+     */
+    public static function times(TransitionClass $class): array
+    {
+        $times = [];
+        foreach ($class->students()->entering()->with(['conversationAppointment.booking.slot', 'secondTalkPlan', 'placementDecisions'])->get() as $student) {
+            $first = $student->conversationAppointment;
+            if ($first !== null) {
+                $times[] = ['key' => $first->id, 'start' => $first->scheduled_at, 'minutes' => $first->minutes()];
+            }
+            $second = $student->secondTalkPlan;
+            if ($second?->scheduled_at !== null && SecondTalkPlanning::applies($student)) {
+                $times[] = ['key' => $second->id, 'start' => $second->scheduled_at, 'minutes' => ConversationAppointment::DEFAULT_MINUTES];
+            }
+        }
+        usort($times, fn (array $a, array $b): int => [$a['start'], $a['key']] <=> [$b['start'], $b['key']]);
+
+        return $times;
+    }
+
     /** @return list<Conversation> */
     private static function conversations(TransitionClass $class): array
     {

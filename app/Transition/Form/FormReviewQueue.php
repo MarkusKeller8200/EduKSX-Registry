@@ -5,6 +5,7 @@ namespace App\Transition\Form;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\HashKey;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
 use Illuminate\Support\Collection;
@@ -59,7 +60,7 @@ final class FormReviewQueue
 
     private static function keyOf(string $list): string
     {
-        return 'l'.substr(hash_hmac('sha256', 'form-review|'.$list.'|'.session()->token(), (string) config('app.key')), 0, 16);
+        return 'l'.substr(hash_hmac('sha256', 'form-review|'.$list.'|'.session()->token(), HashKey::get()), 0, 16);
     }
 
     /** @return list<array<string, mixed>> Zeilen der Prüfliste, ohne Inhalte */

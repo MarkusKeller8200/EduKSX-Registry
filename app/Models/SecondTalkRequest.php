@@ -12,14 +12,14 @@ use Illuminate\Support\Carbon;
 
 /**
  * Anfrage der Klassenlehrperson für ein Zweitgespräch (#229, Kontrollpunkte 22 und 23, Auflagen 715–722): eine je Kind
- * mit ZE1 «nicht einverstanden», mit kurzer Nachricht (verschlüsselt). Nur über App\Transition\Process\SecondTalkRequests.
+ * mit ZE1 «nicht einverstanden», mit freiwilliger kurzer Nachricht (verschlüsselt). Nur über App\Transition\Process\SecondTalkRequests.
  * Gelöscht mit dem Kind bzw. sofort bei «nicht eintretend».
  *
  * @property string $id
  * @property string $organization_id
  * @property string $transition_round_id
  * @property string $transition_student_id
- * @property string $message verschlüsselt
+ * @property string|null $message verschlüsselt; null = automatische Anfrage ohne Nachricht (#703)
  * @property Carbon $requested_at
  * @property Carbon|null $notified_at Mitteilung an Schulleitung bzw. Verwaltung in die Warteschlange gestellt
  * @property Carbon|null $done_at «erledigt»

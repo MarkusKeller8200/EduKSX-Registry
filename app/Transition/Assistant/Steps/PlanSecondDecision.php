@@ -63,7 +63,7 @@ final class PlanSecondDecision extends BaseStep
     public function link(RoundSnapshot $snapshot): ?array
     {
         return $snapshot->sensitive() && $snapshot->can('second_talks.write')
-            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/ze2', 'label' => 'ZE2-Gespräche']
+            ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/ze2', 'label' => 'Zweitgespräche & ZE2']
             : null;
     }
 

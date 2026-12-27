@@ -9,37 +9,36 @@ use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Process\SecondTalkRequests;
-use App\Transition\ReadLog;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Support\Collection;
 
 /**
- * Anfragen für Zweitgespräche (#229, Kontrollpunkte 22 und 23, Auflagen 715–722): Übersicht je Einschulung für die
+ * Anfragen für Zweitgespräche (#229, Kontrollpunkte 22 und 23, Auflagen 715–722): Register «Anfragen» für die
  * zuständige Schulleitung bzw. die Verwaltung Sek, «erledigt» setzen. Routen verlangen second_talks.write und
  * placement_decisions.read_sensitive (eine Anfrage verrät die Uneinigkeit der Eltern); Schulleitungen sehen nur ihr
- * Schulhaus und Anfragen ohne zuständige Schulleitung (Auflage 718). Liste mit Leseprotokoll.
+ * Schulhaus und Anfragen ohne zuständige Schulleitung (Auflage 718). Die Seite zeigt SecondTalkController.
  */
 class SecondTalkRequestController extends Controller
 {
-    public function index(Request $request, TransitionRound $round): Response
+    /** Frühere eigene Seite; Lesezeichen und Mails führen zum Register «Anfragen» (#702). */
+    public function index(TransitionRound $round): RedirectResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-        $context = SecondTalkRequests::context($round);
-        $requests = SecondTalkRequests::forUser($user, $round, $context);
-        ReadLog::placementDecisions('list', $requests->pluck('transition_student_id')->values()->all(), $round->id);
+        return redirect(SecondTalkController::url($round, 'anfragen'));
+    }
 
-        return Inertia::render('verwaltung/runden/ze2-anfragen', [
-            'round' => [
-                'id' => $round->id,
-                'name' => $round->name,
-                'status' => $round->status->value,
-            ],
-            'requests' => $requests->map(fn (SecondTalkRequest $r): array => $this->row($r, $context))->values()->all(),
-        ]);
+    /**
+     * Sichtbare Anfragen für die Seite «Zweitgespräche & ZE2».
+     *
+     * @param  Collection<int, SecondTalkRequest>  $requests
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, EloquentCollection<int, User>>}  $context
+     * @param  array<string, list<array{name: string, reachable: bool}>>  $primaryHeads  Primarschulhaus → Schulleitungen (Auflage 1913)
+     * @return list<array<string, mixed>>
+     */
+    public static function rows(Collection $requests, array $context, array $primaryHeads): array
+    {
+        return array_values($requests->map(fn (SecondTalkRequest $r): array => self::row($r, $context, $primaryHeads))->all());
     }
 
     public function done(Request $request, SecondTalkRequest $secondTalkRequest, SecondTalkRequests $requests): RedirectResponse
@@ -60,10 +59,11 @@ class SecondTalkRequestController extends Controller
     }
 
     /**
-     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}  $context
+     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, EloquentCollection<int, User>>}  $context
+     * @param  array<string, list<array{name: string, reachable: bool}>>  $primaryHeads
      * @return array<string, mixed>
      */
-    private function row(SecondTalkRequest $request, array $context): array
+    private static function row(SecondTalkRequest $request, array $context, array $primaryHeads): array
     {
         $student = $request->student;
         // Schulhaus je Anfrage nur einmal bestimmen
@@ -85,9 +85,11 @@ class SecondTalkRequestController extends Controller
             'status' => SecondTalkRequests::status($request),
             'house' => $house?->name,
             'responsible' => $heads->isNotEmpty() ? $heads->pluck('name')->values()->all() : [],
+            'primary_heads' => array_column($primaryHeads[(string) $student->transitionClass?->sending_school_id] ?? [], 'name'),
             'plan' => $plan === null ? null : [
                 'secondary_teacher_name' => $plan->secondary_teacher_name,
-                'scheduled_at' => $plan->scheduled_at?->toIso8601String(),
+                'date' => $plan->scheduled_at?->format('Y-m-d'),
+                'time' => $plan->scheduled_at?->format('H:i'),
                 'place' => $plan->place,
             ],
         ];

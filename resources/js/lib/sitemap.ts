@@ -175,21 +175,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
     ],
     'zuteilung-ze2': [
-        { path: `${ROUND}/ze2`, label: 'Zuteilungsentscheid 2', reach: 'menu' },
-    ],
-    'zuteilung-ze2-anfragen': [
-        {
-            path: `${ROUND}/ze2-anfragen`,
-            label: 'Anfragen Zweitgespräch',
-            reach: 'menu',
-        },
-    ],
-    'zuteilung-ze2-lehrpersonen': [
-        {
-            path: `${ROUND}/ze2-lehrpersonen`,
-            label: 'Lehrpersonen für Zweitgespräche',
-            reach: 'menu',
-        },
+        { path: `${ROUND}/ze2`, label: 'Zweitgespräche & ZE2', reach: 'menu' },
     ],
     'zuteilung-schulpflege': [
         {

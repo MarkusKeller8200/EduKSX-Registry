@@ -3,51 +3,60 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkTeacher;
 use App\Models\TransitionRound;
+use App\Transition\Division;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkTeachers;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Validation\Rule;
 
 /**
  * Lehrpersonen der Sek für Zweitgespräche (#216, U52): Liste je Einschulung, erfassen, ändern, entfernen. Recht
  * second_talk_teachers.write (Schulleitung, Administration). Ohne Anzahl zugeteilter Gespräche (Auflage 683: verriete
- * ZE2-Fälle ohne read_sensitive). Abgeschlossene Einschulung: nur lesen.
+ * ZE2-Fälle ohne read_sensitive). Abgeschlossene Einschulung: nur lesen. Die Seite zeigt SecondTalkController.
+ *
+ * @phpstan-import-type TeacherData from SecondTalkTeachers
  */
 class SecondTalkTeacherController extends Controller
 {
-    public function index(TransitionRound $round): Response
+    /** Frühere eigene Seite; führt zum Register «Lehrpersonen» (#702). */
+    public function index(TransitionRound $round): RedirectResponse
     {
-        return Inertia::render('verwaltung/runden/ze2-lehrpersonen', [
-            'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value],
-            'teachers' => SecondTalkTeachers::of($round)->map(fn (SecondTalkTeacher $t): array => [
-                'id' => $t->id,
-                'name' => $t->name,
-                'email' => $t->email,
-                'phone' => $t->phone,
-                'availability' => $t->availability,
-                'lock_version' => $t->lock_version,
-            ])->values()->all(),
-            'allowed_domains' => SecondTalkPlanning::allowedDomains(),
-        ]);
+        return redirect(SecondTalkController::url($round, 'lehrpersonen'));
+    }
+
+    /** @return list<array<string, mixed>> Liste für das Register «Lehrpersonen», ohne Anzahl Gespräche (Auflage 683) */
+    public static function rows(TransitionRound $round): array
+    {
+        return array_values(SecondTalkTeachers::of($round)->map(fn (SecondTalkTeacher $t): array => [
+            'id' => $t->id,
+            'name' => $t->name,
+            'email' => $t->email,
+            'phone' => $t->phone,
+            'availability' => $t->availability,
+            'house_id' => $t->secondary_school_house_id,
+            'house' => $t->house?->name,
+            'divisions' => $t->divisionValues(),
+            'takes_first_class' => $t->takes_first_class,
+            'lock_version' => $t->lock_version,
+        ])->all());
     }
 
     public function store(Request $request, TransitionRound $round, SecondTalkTeachers $teachers): RedirectResponse
     {
-        $data = $this->validated($request, false);
-        $teachers->add($round, $data['name'], $data['email'], $data['phone'], $data['availability']);
+        $teachers->add($round, $this->validated($request));
 
         return back()->with('status', 'Lehrperson erfasst.');
     }
 
     public function update(Request $request, SecondTalkTeacher $teacher, SecondTalkTeachers $teachers): RedirectResponse
     {
-        $data = $this->validated($request, true);
-        $teachers->update($teacher, $data['name'], $data['email'], (int) ($data['lock_version'] ?? 0), $data['phone'], $data['availability']);
+        $version = $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
+        $teachers->update($teacher, $this->validated($request), (int) $version);
 
         return back()->with('status', 'Lehrperson geändert.');
     }
@@ -60,8 +69,8 @@ class SecondTalkTeacherController extends Controller
         return back()->with('status', 'Lehrperson entfernt. Bestehende Planungen bleiben unverändert.');
     }
 
-    /** @return array{name: string, email: string, phone: string|null, availability: string|null, lock_version?: int} */
-    private function validated(Request $request, bool $withVersion): array
+    /** @return TeacherData */
+    private function validated(Request $request): array
     {
         $request->merge([
             'name' => trim((string) $request->input('name')),
@@ -69,9 +78,7 @@ class SecondTalkTeacherController extends Controller
             'phone' => self::blankToNull($request->input('phone')),
             'availability' => self::blankToNull($request->input('availability')),
         ]);
-        /** @var array{name: string, email: string, phone: string|null, availability: string|null, lock_version?: int} $data */
         $data = $request->validate([
-            'lock_version' => $withVersion ? ['required', 'integer', 'min:0'] : ['prohibited'],
             'name' => ['required', 'string', 'max:200'],
             'email' => [
                 'required', 'string', 'email', 'max:254',
@@ -88,16 +95,30 @@ class SecondTalkTeacherController extends Controller
             'phone' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_PHONE, 'regex:/^\+?(?:[ ()\/-]*\d){6,}[ ()\/-]*$/'],
             // Erreichbarkeit als Freitext, optional (#222, Auflage 705)
             'availability' => ['nullable', 'string', 'max:'.SecondTalkTeacher::MAX_AVAILABILITY],
+            // Angaben für die Zuteilung, optional (#702, Auflage 1912)
+            'secondary_school_house_id' => ['nullable', 'uuid', Rule::in(SecondarySchoolHouse::query()->pluck('id')->all())],
+            'divisions' => ['nullable', 'array'],
+            'divisions.*' => [Rule::enum(Division::class)],
+            'takes_first_class' => ['nullable', 'boolean'],
         ], [
+            'secondary_school_house_id.in' => 'Bitte ein Schulhaus aus der Liste wählen.',
             'phone.regex' => 'Bitte eine Telefonnummer mit Ziffern eintragen (z. B. 044 000 00 00).',
             'name.required' => 'Bitte den Namen eintragen.',
             'email.required' => 'Bitte die E-Mail-Adresse eintragen.',
         ]);
 
-        $data['phone'] ??= null;
-        $data['availability'] ??= null;
+        $divisions = array_values(array_unique($data['divisions'] ?? []));
+        sort($divisions);
 
-        return $data;
+        return [
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'] ?? null,
+            'availability' => $data['availability'] ?? null,
+            'secondary_school_house_id' => $data['secondary_school_house_id'] ?? null,
+            'divisions' => $divisions === [] ? null : implode(',', $divisions),
+            'takes_first_class' => (bool) ($data['takes_first_class'] ?? false),
+        ];
     }
 
     private static function blankToNull(mixed $value): ?string

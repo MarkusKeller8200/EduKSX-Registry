@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Termin des Zweitgesprächs durch die Klassenlehrperson (#215, U51, Auflagen 676–680): nur Datum, Zeit und Ort auf der
  * Seite des Kindes der eigenen Klasse (BOLA über StudentController::authorizeStudent), nie Lehrperson oder Adresse.
- * Die Sek-Lehrperson erhält danach eine Mitteilung (SecondTalkPlanning::scheduleByTeacher). Nicht in der Terminliste
+ * Die Sek-Lehrperson und die Schulleitung Primar (#703) erhalten danach eine Mitteilung (SecondTalkPlanning::scheduleByTeacher). Nicht in der Terminliste
  * «Gespräche planen» (Auflage 677).
  */
 class SecondTalkAppointmentController extends Controller
@@ -43,6 +43,6 @@ class SecondTalkAppointmentController extends Controller
         $student->loadMissing('round');
         $planning->scheduleByTeacher($student, $scheduledAt, $place !== '' ? $place : null, (int) $data['lock_version']);
 
-        return back()->with('status', 'Termin gespeichert. Die Lehrperson der Sekundarschule erhält eine Mitteilung.');
+        return back()->with('status', 'Termin gespeichert. Die Lehrperson der Sekundarschule und, sofern erfasst, die Schulleitung Ihres Schulhauses erhalten eine Mitteilung.');
     }
 }

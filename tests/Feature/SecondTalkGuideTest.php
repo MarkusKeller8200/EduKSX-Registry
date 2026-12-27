@@ -328,10 +328,10 @@ final class SecondTalkGuideTest extends TestCase
         }
         foreach (['admin', 'school_head'] as $role) {
             $this->signIn($role);
-            $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('verwaltung/runden/ze2-lehrpersonen')
-                // keine Anzahl Gespräche auf der Liste (Auflage 683)
-                ->missing('teachers.0.talks'));
+            // eigene Seite ist jetzt ein Register (#702)
+            $this->get($url)->assertRedirect('/verwaltung/einschulungen/'.$this->round->id.'/ze2?reiter=lehrpersonen');
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('verwaltung/runden/ze2')->has('listed_teachers', 0));
         }
     }
 
@@ -364,7 +364,7 @@ final class SecondTalkGuideTest extends TestCase
             ->where('teachers.0.name', 'Erfundene Person B')
             ->where('teachers.0.listed', true)
             ->where('teachers.0.talks', 1)
-            ->where('can_manage_teachers', true));
+            ->has('listed_teachers', 1));
 
         // entfernen ändert keine Planung (Auflage 684)
         $this->delete('/verwaltung/ze2-lehrpersonen/'.$teacher->id, ['lock_version' => $teacher->refresh()->lock_version])->assertSessionHasNoErrors();
@@ -402,9 +402,11 @@ final class SecondTalkGuideTest extends TestCase
         $events = DB::table('security_events')->where('action', 'like', 'second_talk_teacher.%')->pluck('details')->implode(' ');
         $this->assertStringNotContainsString('044 000 00 00', $events);
         $this->assertStringNotContainsString('Mo und Do', $events);
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('teachers.1.phone', '044 000 00 00')
-            ->where('teachers.1.availability', 'Mo und Do ab 15 Uhr'));
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listed_teachers.1.phone', '044 000 00 00')
+            ->where('listed_teachers.1.availability', 'Mo und Do ab 15 Uhr')
+            // keine Anzahl Gespräche auf der Liste (Auflage 683)
+            ->missing('listed_teachers.1.talks'));
         // leeren
         $this->put('/verwaltung/ze2-lehrpersonen/'.$teacher->id, ['lock_version' => $teacher->lock_version, 'name' => $teacher->name, 'email' => self::SEK_EMAIL, 'phone' => '  ', 'availability' => ''])
             ->assertSessionHasNoErrors();

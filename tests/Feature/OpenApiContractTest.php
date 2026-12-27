@@ -66,6 +66,12 @@ final class OpenApiContractTest extends TestCase
         return (string) preg_replace('/\{[^}]+\}/', '{}', rtrim($path, '/'));
     }
 
+    /**
+     * Seite mit mehreren Registern und je eigenem Recht (#702): Der Controller prüft und liefert die Fälle nur mit dem Recht
+     * der Operation; Nachweis in `SecondTalkPageTest::test_ohne_recht_auf_die_faelle_nur_die_lehrpersonen`.
+     */
+    private const CHECKED_IN_CONTROLLER = ['listSecondTalks'];
+
     public function test_planned_operations_are_listed(): void
     {
         // Verwaltungsoperationen Teil A: 4 Einschulungen, 7 Import, 10 Stand (#65: Zuteilungsentscheid-PDF), dazu die Pakete A, B und C (#66: 3, #67: 1)
@@ -130,7 +136,9 @@ final class OpenApiContractTest extends TestCase
             $this->assertInstanceOf(Route::class, $route, "{$id}: Web-Route {$webRoute} gibt es nicht (Vertrag nachführen).");
 
             $middleware = $route->gatherMiddleware();
-            $this->assertContains('can:'.$ability, $middleware, "{$id}: Web-Route {$webRoute} prüft ein anderes Recht als x-eduksx-ability.");
+            if (! in_array($id, self::CHECKED_IN_CONTROLLER, true)) {
+                $this->assertContains('can:'.$ability, $middleware, "{$id}: Web-Route {$webRoute} prüft ein anderes Recht als x-eduksx-ability.");
+            }
             $this->assertContains('auth', $middleware, "{$id}: Web-Route {$webRoute} ohne Anmeldung.");
             $this->assertContains('two-factor', $middleware, "{$id}: Web-Route {$webRoute} ohne zweiten Faktor.");
         }

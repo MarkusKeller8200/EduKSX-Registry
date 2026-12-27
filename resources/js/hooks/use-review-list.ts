@@ -18,12 +18,13 @@ export function useReviewList(
     roundId: string,
     rows: ReviewRow[],
     selection: ReviewSelection,
+    secondTalk = false,
 ) {
     const [search, setSearch] = useState('');
     const select = (change: Partial<ReviewSelection>) => {
         const next = { ...selection, ...change };
         router.replace({
-            url: reviewListUrl(roundId, next),
+            url: reviewListUrl(roundId, next, secondTalk),
             props: (props) => ({ ...props, selection: next }),
             preserveScroll: true,
             preserveState: true,

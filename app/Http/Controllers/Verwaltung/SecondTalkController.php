@@ -13,13 +13,16 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
-use App\Transition\ParentConsent;
+use App\Transition\Form\FormReviewQueue;
 use App\Transition\Process\ParentDecisionMail;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkInvitation;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
+use App\Transition\Process\SecondTalkState;
 use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\ReadLog;
+use App\Transition\SchoolModel;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -31,23 +34,64 @@ use Inertia\Response;
 /**
  * ZE2-Gespräche planen (#114, Schritt 9): Liste je Einschulung, Zuteilen von Sek-Lehrperson (Auswahl aus der Liste der
  * Schulleitung, #216), Termin und Ort (optional: den Termin legt sonst die Klassenlehrperson fest, #215), Mitteilung
- * ohne Link. Routen verlangen second_talks.write und placement_decisions.read_sensitive, weil die Liste die
+ * ohne Link. Fälle verlangen second_talks.write und placement_decisions.read_sensitive, weil die Liste die
  * Elternerklärung verrät (Auflagen 196, 261); jede Liste mit Leseprotokoll. Abgeschlossene Einschulung: nur lesen.
+ * Seite «Zweitgespräche & ZE2» (#702) mit den Registern Anfragen, Gesprächsplanung, Mitteilungen, Formularprüfung und
+ * Lehrpersonen; der Server liefert nur, was die Rechte des Kontos erlauben (Auflage 1910).
  */
 class SecondTalkController extends Controller
 {
+    /** Adresse der Seite mit gewähltem Register */
+    public static function url(TransitionRound $round, string $tab): string
+    {
+        return route('verwaltung.runden.second_talks', ['round' => $round->id, 'reiter' => $tab], false);
+    }
+
     public function index(Request $request, TransitionRound $round): Response
     {
         /** @var User $user */
         $user = $request->user();
+        // Fälle verraten die Uneinigkeit der Eltern; die Liste der Lehrpersonen hat ein eigenes Recht (Auflage 1910)
+        $cases = AccountRights::granted($user, 'second_talks.write', 'placement_decisions.read_sensitive');
+        $manage = AccountRights::granted($user, 'second_talk_teachers.write');
+        abort_unless($cases || $manage, 403);
+
+        return Inertia::render('verwaltung/runden/ze2', [
+            'round' => [
+                'id' => $round->id,
+                'name' => $round->name,
+                'status' => $round->status->value,
+                // Frist ZE2 verrät für sich keinen Fall; die übrigen Termine der Gespräche ohne Einigung nur mit Fällen (#213)
+                'second_submission_due_on' => $round->second_submission_due_on?->toDateString(),
+                'second_talk_report_due_on' => $cases ? $round->second_talk_report_due_on?->toDateString() : null,
+                'second_talks_from_on' => $cases ? $round->second_talks_from_on?->toDateString() : null,
+            ],
+            'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
+                ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
+            'allowed_domains' => SecondTalkPlanning::allowedDomains(),
+            'listed_teachers' => $manage ? SecondTalkTeacherController::rows($round) : null,
+            'houses' => $manage ? SecondarySchoolHouse::query()->active()->orderBy('sort_order')->orderBy('name')->get()
+                ->map(fn (SecondarySchoolHouse $h): array => ['id' => $h->id, 'name' => $h->name])->values()->all() : [],
+            'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+        ] + ($cases ? $this->cases($request, $user, $round) : [
+            'students' => null, 'requests' => null, 'pending' => 0, 'teachers' => [], 'parent_mail' => false, 'reviews' => null, 'selection' => null,
+        ]));
+    }
+
+    /** @return array<string, mixed> Fälle mit Planung, Anfragen und Prüfliste; mit Leseprotokoll */
+    private function cases(Request $request, User $user, TransitionRound $round): array
+    {
         $students = SecondTalkPlanning::students($round);
         // Einladung der Eltern (#230): Schulhausregel wie bei den Anfragen, vorgeladen
         $context = SecondTalkRequests::context($round);
+        $requests = SecondTalkRequests::forUser($user, $round, $context);
         $parentMail = ParentDecisionMail::enabled();
         if ($parentMail) {
             $students->load('guardians');
         }
-        ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
+        $review = AccountRights::granted($user, 'placement_decisions.read') ? new FormReviewQueue($round, true) : null;
+        ReadLog::placementDecisions('list', $students->pluck('id')->merge($requests->pluck('transition_student_id'))
+            ->merge($review?->students()->pluck('id') ?? [])->unique()->values()->all(), $round->id);
         // Auswahl (#216): gemeldete Lehrpersonen der Einschulung mit Anzahl zugeteilter Gespräche (nur hier, Auflage
         // 683); dazu bereits verwendete, die nicht auf der Liste stehen (von Hand erfasst)
         $plans = $students->map(fn (TransitionStudent $s): ?SecondTalkPlan => $s->secondTalkPlan)->filter();
@@ -58,6 +102,10 @@ class SecondTalkController extends Controller
             // Telefon und Erreichbarkeit (#222)
             'phone' => $t->phone,
             'availability' => $t->availability,
+            // Schulhaus, Abteilungen und 1. Klasse (#702, Auflage 1912)
+            'house' => $t->house?->name,
+            'divisions' => $t->divisionValues(),
+            'takes_first_class' => $t->takes_first_class,
             'listed' => true,
             'talks' => $counts[mb_strtolower($t->email)] ?? 0,
         ]);
@@ -67,29 +115,30 @@ class SecondTalkController extends Controller
             'email' => $p->secondary_teacher_email,
             'phone' => null,
             'availability' => null,
+            'house' => null,
+            'divisions' => [],
+            'takes_first_class' => false,
             'listed' => false,
             'talks' => $counts[mb_strtolower($p->secondary_teacher_email)] ?? 0,
         ])->reject(fn (array $t): bool => in_array(mb_strtolower($t['email']), $known, true))
             ->unique(fn (array $t): string => mb_strtolower($t['name'].'|'.$t['email']))->sortBy('name');
+        $heads = PrimarySchoolHeads::ofRound($round);
+        $requested = $requests->pluck('transition_student_id')->flip();
 
-        return Inertia::render('verwaltung/runden/ze2', [
-            'round' => [
-                'id' => $round->id,
-                'name' => $round->name,
-                'status' => $round->status->value,
-                // Zeitplan Gespräche ohne Einigung (#213)
-                'second_talk_report_due_on' => $round->second_talk_report_due_on?->toDateString(),
-                'second_talks_from_on' => $round->second_talks_from_on?->toDateString(),
-                'second_submission_due_on' => $round->second_submission_due_on?->toDateString(),
-            ],
-            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail))->values()->all(),
+        return [
+            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail) + [
+                // Schulleitung des Primarschulhauses (#703): Name und ob eine Mitteilung möglich ist (Auflage 1913)
+                'primary_heads' => $heads[(string) $student->transitionClass?->sending_school_id] ?? [],
+                'state' => SecondTalkState::of($student, $requested->has($student->id))->value,
+            ])->values()->all(),
+            'requests' => SecondTalkRequestController::rows($requests, $context, $heads),
             'pending' => SecondTalkPlanning::pendingCount($students),
             'teachers' => $listed->concat($used)->values()->all(),
-            'can_manage_teachers' => AccountRights::has(request()->user(), 'second_talk_teachers.write'),
-            'allowed_domains' => SecondTalkPlanning::allowedDomains(),
             // Einladung der Eltern per E-Mail (#230): nur mit eingeschalteter Elternmail (Auflage 725)
             'parent_mail' => $parentMail,
-        ]);
+            'reviews' => $review?->rows(),
+            'selection' => $review?->selection(['liste' => $review->key()] + $request->query()),
+        ];
     }
 
     public function update(Request $request, TransitionStudent $student, SecondTalkPlanning $planning): RedirectResponse
@@ -137,7 +186,7 @@ class SecondTalkController extends Controller
     public function notify(TransitionStudent $student, SecondTalkPlanning $planning): RedirectResponse
     {
         $result = $planning->notify($student);
-        $message = 'Mitteilung an '.$result['recipients'].' Lehrperson(en) versendet.';
+        $message = 'Mitteilung an '.$result['recipients'].' Lehrperson(en)'.self::headsText($result['heads']).' versendet.';
         if ($result['skipped'] > 0) {
             $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
@@ -151,7 +200,7 @@ class SecondTalkController extends Controller
         if ($result['plans'] === 0) {
             return back()->with('status', 'Keine Mitteilung versendet: Es gibt keine Planung ohne Mitteilung.');
         }
-        $message = 'Mitteilungen für '.$result['plans'].' Gespräch(e) an '.$result['recipients'].' Lehrperson(en) versendet.';
+        $message = 'Mitteilungen für '.$result['plans'].' Gespräch(e) an '.$result['recipients'].' Lehrperson(en)'.self::headsText($result['heads']).' versendet.';
         if ($result['skipped'] > 0) {
             $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
@@ -160,6 +209,11 @@ class SecondTalkController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    private static function headsText(int $heads): string
+    {
+        return $heads > 0 ? ' und '.$heads.' Schulleitung(en) Primar' : '';
     }
 
     /**
@@ -172,8 +226,6 @@ class SecondTalkController extends Controller
         $plan = $student->secondTalkPlan;
         /** @var PlacementDecision|null $first */
         $first = $student->placementDecisions->firstWhere('stage', 1);
-        /** @var PlacementDecision|null $second */
-        $second = $student->placementDecisions->firstWhere('stage', 2);
         $class = $student->transitionClass;
 
         return [
@@ -189,12 +241,6 @@ class SecondTalkController extends Controller
             // Antrag und Abteilungswunsch der Eltern (#214, Auflage 674): Seite nur mit read_sensitive, Leseprotokoll
             'division' => $first?->division,
             'parent_division' => SecondTalkPlanning::applies($student) ? $first?->parent_division : null,
-            'second_stage' => match (true) {
-                $second === null => 'open',
-                $second->parent_consent === ParentConsent::Agreed->value => 'agreed',
-                $second->parent_consent === ParentConsent::Disagreed->value => 'disagreed',
-                default => 'recorded',
-            },
             // Einladung der Eltern (#230): nur für Kinder des eigenen Schulhauses (Schulleitung, wie Auflage 718)
             'can_invite' => $canInvite,
             // Auswahl der Empfänger:innen der Elternmail (Auflage 729): nur mit eingeschalteter Elternmail

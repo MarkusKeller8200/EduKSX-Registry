@@ -38,6 +38,9 @@ use Illuminate\Validation\ValidationException;
  *   Primarschulhaus → Sek-Schulhaus (#223). Ohne Schulhaus oder ohne aktive Schulleitung dort: die Verwaltung Sek, das
  *   heisst alle aktiven Konten mit second_talks.write und placement_decisions.read_sensitive (Auflage 717). Die
  *   Zuständigkeit wird bei jeder Anzeige neu bestimmt; gespeichert wird kein Schulhaus.
+ * - Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», entsteht die Anfrage ohne weiteren Klick und ohne
+ *   Nachricht (automatic, #703, Auflage 1915); die Mitteilung geht verzögert und nur, wenn die Uneinigkeit dann noch gilt.
+ *   Stimmen die Eltern danach zu, wird eine Anfrage ohne Nachricht und ohne Planung gelöscht.
  * - Mitteilung nur beim ersten Absenden, ohne Personendaten, mit Link auf die Übersicht der Anfragen (Anmeldung nötig,
  *   kein Zugangslink; Auflage 719), je Konto ein Auftrag (SendSecondTalkRequestNotice), der vor dem Versand erneut prüft.
  * - Sicherheitsprotokoll second_talk_request.* nur mit IDs und Anzahl, nie die Nachricht (Auflage 720).
@@ -45,6 +48,9 @@ use Illuminate\Validation\ValidationException;
 final class SecondTalkRequests
 {
     public const MAX_MESSAGE = 1000;
+
+    /** Verzögerung der Mitteilung einer automatischen Anfrage: Eine Korrektur kurz nach dem Speichern löst keine Mail aus. */
+    public const AUTOMATIC_NOTICE_DELAY_MINUTES = 10;
 
     public const NOT_ELIGIBLE = 'Ein Zweitgespräch lässt sich nur anfragen, wenn die Eltern dem Zuteilungsentscheid 1 nicht zugestimmt haben.';
 
@@ -228,7 +234,7 @@ final class SecondTalkRequests
      *
      * @throws ValidationException nicht zulässig, Frist abgelaufen, erledigt oder veraltet
      */
-    public function submit(TransitionStudent $student, string $message, int $version): array
+    public function submit(TransitionStudent $student, ?string $message, int $version): array
     {
         RoundLock::assertWritable($student->round, 'second_talk_request');
         $deadline = Deadline::forStudent($student);
@@ -291,6 +297,74 @@ final class SecondTalkRequests
     }
 
     /**
+     * Anfrage dem Stand des ZE1 nachführen, nach jedem Speichern und Abschliessen durch die Klassenlehrperson (#703,
+     * Auflage 1915). Eigene Klasse und Frist prüft der Aufrufer vor dem Speichern: Nach einer Zustimmung gilt wieder die
+     * frühere Frist ZE1, die Anfrage muss trotzdem entfallen.
+     *
+     * @return array{change: 'created'|'withdrawn'|null, recipients: int}
+     */
+    public function automatic(TransitionStudent $student): array
+    {
+        $none = ['change' => null, 'recipients' => 0];
+        if ($student->round->isClosed()) {
+            return $none;
+        }
+        try {
+            [$change, $request, $notify] = DB::transaction(function () use ($student): array {
+                /** @var TransitionStudent|null $fresh */
+                $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
+                if ($fresh === null) {
+                    return [null, null, false];
+                }
+                $fresh->load('placementDecisions');
+                $applies = SecondTalkPlanning::applies($fresh);
+                $request = SecondTalkRequest::query()->where('transition_student_id', $fresh->id)->lockForUpdate()->first();
+                $untouched = $request?->done_at === null && ! SecondTalkPlan::query()->where('transition_student_id', $fresh->id)->exists();
+                if ($request === null) {
+                    // bereits geplant: keine Anfrage mehr nötig
+                    if (! $applies || ! $untouched) {
+                        return [null, null, false];
+                    }
+                    $request = new SecondTalkRequest;
+                    $request->forceFill([
+                        'transition_round_id' => $fresh->transition_round_id,
+                        'transition_student_id' => $fresh->id,
+                        'requested_at' => now(),
+                        'lock_version' => 1,
+                    ])->save();
+
+                    return ['created', $request, true];
+                }
+                if (! $applies && $untouched && $request->message === null) {
+                    $request->delete();
+
+                    return ['withdrawn', $request, false];
+                }
+
+                // Mitteilung ging nicht hinaus, weil die Uneinigkeit in der Zwischenzeit nicht galt: jetzt nachholen
+                return [null, $request, $applies && $untouched && $request->notified_at === null];
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $none;   // gleichzeitig von Hand angefragt
+        }
+        if ($request === null) {
+            return $none;
+        }
+        $recipients = $notify ? $this->notify($request, $student, self::AUTOMATIC_NOTICE_DELAY_MINUTES) : 0;
+        if ($change !== null) {
+            SecurityLog::record('second_talk_request.'.$change, Organization::id(), [
+                'request_id' => $request->id,
+                'student_id' => $student->id,
+                'round_id' => $student->transition_round_id,
+                'automatic' => true,
+                'recipients' => $recipients,
+            ]);
+        }
+
+        return ['change' => $change, 'recipients' => $recipients];
+    }
+
+    /**
      * «erledigt» setzen oder zurücknehmen (Schulleitung bzw. Verwaltung Sek). Sichtbarkeit prüft der Aufrufer.
      *
      * @throws ValidationException veraltet oder Einschulung abgeschlossen
@@ -316,19 +390,40 @@ final class SecondTalkRequests
         ]);
     }
 
+    /**
+     * Gilt die Uneinigkeit beim Versand noch (#703, Auflage 1916)? Sonst zählt die Mitteilung als nicht gesendet, damit
+     * automatic() sie nachholt, falls sie später wieder gilt. Mit Sperre auf das Kind, weil die Klassenlehrperson
+     * gleichzeitig speichern kann.
+     */
+    public static function stillApplies(SecondTalkRequest $request): bool
+    {
+        return DB::transaction(function () use ($request): bool {
+            /** @var TransitionStudent|null $student */
+            $student = TransitionStudent::query()->whereKey($request->transition_student_id)->lockForUpdate()->first();
+            if ($student !== null && SecondTalkPlanning::applies($student->load('placementDecisions'))) {
+                return true;
+            }
+            // ohne Modell: kein neuer Stand (lock_version) und keine Historie für diesen Vermerk
+            SecondTalkRequest::query()->whereKey($request->id)->toBase()->update(['notified_at' => null]);
+
+            return false;
+        });
+    }
+
     /** Mitteilung an die Empfänger:innen in die Warteschlange (ohne Personendaten). */
-    private function notify(SecondTalkRequest $request, TransitionStudent $student): int
+    private function notify(SecondTalkRequest $request, TransitionStudent $student, int $delayMinutes = 0): int
     {
         $recipients = self::recipients($student);
+        $delay = $delayMinutes > 0 ? now()->addMinutes($delayMinutes) : null;
         foreach ($recipients as $user) {
-            SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, $user->id);
+            SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, $user->id)->delay($delay);
         }
         // Rollen aus Ident kennt nur die Sitzung der Person: Hat keine Empfänger:in eine bekannte Rolle, geht die Mitteilung auch an die Adresse der Schulleitung (1386)
         $known = $recipients->contains(fn (User $user): bool => ! LocalStanding::isLinked($user->id));
         $address = ! $known && IdentRoles::enabled() ? RoleRequests::schoolHeadAddress() : null;
         $address = $recipients->contains('email', $address) ? null : $address;
         if ($address !== null) {
-            SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, null);
+            SendSecondTalkRequestNotice::dispatch($request->id, $request->organization_id, null)->delay($delay);
         }
         if ($recipients->isNotEmpty() || $address !== null) {
             SecondTalkRequest::query()->whereKey($request->id)->toBase()->update(['notified_at' => now()]);

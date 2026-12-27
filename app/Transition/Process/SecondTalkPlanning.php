@@ -5,6 +5,7 @@ namespace App\Transition\Process;
 use App\Jobs\SendSecondTalkNotice;
 use App\Models\PlacementDecision;
 use App\Models\SecondTalkPlan;
+use App\Models\SendingSchoolHead;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
@@ -33,6 +34,8 @@ use Illuminate\Validation\ValidationException;
  * - Mitteilung ohne Link an die Sek-Lehrperson und alle Primar-Klassenlehrpersonen der Klasse, je Empfänger:in ein
  *   Auftrag in der Warteschlange (SendSecondTalkNotice), der den Zustand vor dem Versand erneut prüft (Auflage 262).
  *   Empfänger:innen nur aus erlaubten Domains (Sek-LP: Domains der Sek-Lehrpersonen; KLP wie TeacherEmailDomains).
+ * - Die Schulleitungen des Primarschulhauses erhalten dieselben Angaben zur Information (#703, Auflagen 1917 und 1918,
+ *   PrimarySchoolHeads); ohne hinterlegte oder anschreibbare Schulleitung geht dorthin nichts.
  * - Termin optional (#215, U51): Die Verwaltung teilt die Lehrperson zu; die Mitteilung geht auch ohne Termin («vorgesehen»,
  *   mit dienstlicher Adresse der jeweils anderen Lehrperson für das Vorgespräch, Auflage 678). Den Termin trägt danach
  *   die Klassenlehrperson ein (scheduleByTeacher); die Sek-Lehrperson erhält dann eine Mitteilung.
@@ -46,6 +49,8 @@ final class SecondTalkPlanning
     public const CANCELLED = 'Die Planung entfällt: Die Eltern haben dem Zuteilungsentscheid 1 inzwischen zugestimmt oder das Kind tritt nicht in die Sekundarschule ein.';
 
     public const STALE = 'Die Planung wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
+
+    public const FIRST_CLASS = 'Diese Lehrperson übernimmt nach den Sommerferien eine 1. Klasse und steht für Zweitgespräche nicht zur Verfügung.';
 
     public const NO_DATE = 'Bitte zuerst den Termin eintragen.';
 
@@ -88,17 +93,7 @@ final class SecondTalkPlanning
     /** Adresse der Sek-Lehrperson nur aus den Domains der Sek-Lehrpersonen (Domain oder Subdomain, Auflage 263, #320). */
     public static function allowsSecondaryEmail(string $email): bool
     {
-        $domain = TeacherEmailDomains::domain($email);
-        if ($domain === '') {
-            return false;
-        }
-        foreach (self::allowedDomains() as $allowed) {
-            if ($domain === $allowed || str_ends_with($domain, '.'.$allowed)) {
-                return true;
-            }
-        }
-
-        return false;
+        return TeacherEmailDomains::matches($email, self::allowedDomains());
     }
 
     /**
@@ -139,6 +134,11 @@ final class SecondTalkPlanning
                 } else {
                     $plan->assertLockVersion($version);
                 }
+                // nur bei neuer oder geänderter Zuteilung: Der Termin einer bestehenden bleibt änderbar (Auflage 1912)
+                if (mb_strtolower((string) $plan->secondary_teacher_email) !== mb_strtolower($data['secondary_teacher_email'])
+                    && SecondTalkTeachers::takesFirstClass($fresh->transition_round_id, $data['secondary_teacher_email'])) {
+                    throw ValidationException::withMessages(['secondary_teacher_email' => self::FIRST_CLASS]);
+                }
                 $dateChanged = ! self::sameMoment($plan->scheduled_at, $data['scheduled_at']) || $plan->place !== $data['place'];
                 $plan->forceFill([
                     'secondary_teacher_name' => $data['secondary_teacher_name'],
@@ -167,7 +167,7 @@ final class SecondTalkPlanning
      * Mitteilung an Sek-LP und Primar-KLP in die Warteschlange stellen (Auflagen 262, 263); ohne Termin als «vorgesehen»
      * mit gegenseitigem Kontakt (#215, Auflage 678).
      *
-     * @return array{recipients: int, skipped: int} Anzahl Aufträge und übersprungene Adressen (Domain nicht erlaubt)
+     * @return array{recipients: int, skipped: int, heads: int} Anzahl Lehrpersonen, übersprungene Adressen (Domain nicht erlaubt), Schulleitungen Primar
      *
      * @throws ValidationException entfällt oder keine erlaubte Adresse
      */
@@ -204,17 +204,18 @@ final class SecondTalkPlanning
                 if ($recipients === []) {
                     throw ValidationException::withMessages(['plan' => 'Keine Adresse aus einer erlaubten Domain. Bitte die Administration informieren.']);
                 }
+                $heads = self::headRecipients($fresh);
                 $repeated = $plan->notified_at !== null;
                 // «Angaben geändert» nur, wenn seit der letzten Mitteilung etwas geändert wurde
                 $changed = $repeated && $plan->changedSinceNotice();
                 // Stand der Mitteilung = Stand nach diesem Speichern (jede Änderung erhöht lock_version)
                 $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1])->save();
-                foreach ($recipients as $recipient) {
+                foreach ([...$recipients, ...$heads] as $recipient) {
                     // Auftrag sendet nur, wenn die Planung beim Ausführen noch diesen Stand hat
                     SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, $recipient, $changed, $plan->lock_version)->afterCommit();
                 }
 
-                return ['plan_id' => $plan->id, 'recipients' => count($recipients), 'skipped' => $skipped, 'repeated' => $repeated];
+                return ['plan_id' => $plan->id, 'recipients' => count($recipients), 'skipped' => $skipped, 'heads' => count($heads), 'repeated' => $repeated];
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => self::STALE]);
@@ -225,22 +226,23 @@ final class SecondTalkPlanning
             'round_id' => $student->transition_round_id,
             'recipients' => $result['recipients'],
             'skipped' => $result['skipped'],
+            'primary_heads' => $result['heads'],
             'repeated' => $result['repeated'],
         ]);
 
-        return ['recipients' => $result['recipients'], 'skipped' => $result['skipped']];
+        return ['recipients' => $result['recipients'], 'skipped' => $result['skipped'], 'heads' => $result['heads']];
     }
 
     /**
      * Alle Planungen ohne bisherige Mitteilung mitteilen (noch zutreffend; Termin optional, #215).
      *
-     * @return array{plans: int, recipients: int, skipped: int, failed: int}
+     * @return array{plans: int, recipients: int, skipped: int, heads: int, failed: int}
      */
     public function notifyPending(TransitionRound $round): array
     {
         RoundLock::assertWritable($round, 'plan');
         RoundLock::assertNotHeld($round, 'plan');
-        $totals = ['plans' => 0, 'recipients' => 0, 'skipped' => 0, 'failed' => 0];
+        $totals = ['plans' => 0, 'recipients' => 0, 'skipped' => 0, 'heads' => 0, 'failed' => 0];
         foreach (self::students($round) as $student) {
             $plan = $student->secondTalkPlan;
             if ($plan === null || $plan->notified_at !== null || ! self::applies($student)) {
@@ -251,6 +253,7 @@ final class SecondTalkPlanning
                 $totals['plans']++;
                 $totals['recipients'] += $result['recipients'];
                 $totals['skipped'] += $result['skipped'];
+                $totals['heads'] += $result['heads'];
             } catch (ValidationException) {
                 $totals['failed']++;
             }
@@ -273,7 +276,7 @@ final class SecondTalkPlanning
     /**
      * Termin und Ort durch die Klassenlehrperson (#215, U51, Auflagen 676–680): nur Datum, Zeit und Ort, nie Lehrperson
      * oder Adresse. Die Prüfung «eigene Klasse» (BOLA) macht der Aufrufer. Nur solange die Planung gilt, vor Ablauf der
-     * Frist und in offener Einschulung. Danach eine Mitteilung an die Sek-Lehrperson, verzögert, damit mehrfaches
+     * Frist und in offener Einschulung. Danach eine Mitteilung an die Sek-Lehrperson und die Schulleitung Primar, verzögert, damit mehrfaches
      * Speichern nur eine Mail ergibt (der Auftrag sendet nur den letzten Stand, Auflage 679).
      *
      * @throws ValidationException keine Planung, entfällt, Frist abgelaufen, Einschulung abgeschlossen, veraltet
@@ -307,9 +310,9 @@ final class SecondTalkPlanning
                     $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1]);
                 }
                 $plan->save();
-                if ($queued) {
-                    // «geändert» entscheidet der Auftrag beim Versand (secondary_notified_at)
-                    SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, SendSecondTalkNotice::SECONDARY, false, $plan->lock_version, true)
+                // «geändert» entscheidet der Auftrag beim Versand (secondary_notified_at)
+                foreach ([...($queued ? [SendSecondTalkNotice::SECONDARY] : []), ...self::headRecipients($fresh)] as $recipient) {
+                    SendSecondTalkNotice::dispatch($plan->id, $plan->organization_id, $recipient, false, $plan->lock_version, true)
                         ->delay(now()->addMinutes(self::TEACHER_NOTICE_DELAY_MINUTES))->afterCommit();
                 }
 
@@ -328,6 +331,13 @@ final class SecondTalkPlanning
         ]);
 
         return $plan;
+    }
+
+    /** @return list<string> Empfänger:innen für SendSecondTalkNotice */
+    private static function headRecipients(TransitionStudent $student): array
+    {
+        return array_values(PrimarySchoolHeads::reachable($student)
+            ->map(fn (SendingSchoolHead $head): string => SendSecondTalkNotice::PRIMARY_HEAD.$head->id)->all());
     }
 
     private static function sameMoment(?Carbon $a, ?Carbon $b): bool

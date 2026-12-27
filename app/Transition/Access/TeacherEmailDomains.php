@@ -98,11 +98,17 @@ final class TeacherEmailDomains
 
     public static function allows(TransitionTeacher $teacher, string $email): bool
     {
+        return self::matches($email, self::for($teacher));
+    }
+
+    /** @param  list<string>  $domains  Domain oder Subdomain davon */
+    public static function matches(string $email, array $domains): bool
+    {
         $domain = self::domain($email);
         if ($domain === '') {
             return false;
         }
-        foreach (self::for($teacher) as $allowed) {
+        foreach ($domains as $allowed) {
             if ($domain === $allowed || str_ends_with($domain, '.'.$allowed)) {
                 return true;
             }

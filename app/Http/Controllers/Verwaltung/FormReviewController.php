@@ -9,7 +9,6 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Form\FormReviewService;
-use App\Transition\Form\ReviewState;
 use App\Transition\ReadLog;
 use App\Transition\ReopenReason;
 use Illuminate\Http\RedirectResponse;
@@ -37,27 +36,8 @@ class FormReviewController extends Controller
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->isClosed()],
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
-            'selection' => $queue->selection($request->query()),
-            'students' => $queue->students()->map(function (TransitionStudent $s) use ($queue): array {
-                $state = ReviewState::of($s->form);
-
-                return [
-                    'id' => $s->id,
-                    'family_name' => $s->family_name,
-                    'given_name' => $s->given_name,
-                    'municipality_id' => $s->sending_municipality_id,
-                    'municipality' => $s->municipality->name,
-                    'school_id' => $s->transitionClass?->sending_school_id,
-                    'school' => $s->schoolName(),
-                    'class_id' => $s->transition_class_id,
-                    'class' => $s->className(),
-                    'submitted_at' => $s->form?->submitted_at?->toIso8601String(),
-                    // ohne Grund: er verrät die Elternerklärung (Auflagen 171, 1902)
-                    'reopened_at' => $state === ReviewState::Query ? $s->form?->reopened_at?->toIso8601String() : null,
-                    'state' => $state->value,
-                    'ranks' => $queue->ranks($s),
-                ];
-            })->values()->all(),
+            'selection' => $queue->selection(['liste' => $queue->key()] + $request->query()),
+            'students' => $queue->rows(),
         ]);
     }
 
@@ -69,7 +49,7 @@ class FormReviewController extends Controller
             // angezeigter Stand (Auflage 1904)
             'version' => ['required_unless:result,unreviewed', 'nullable', 'string', 'max:64'],
             // Prüfmodus (#691): Auswahl der Liste, nur IDs, Status und Sortierung
-            'selection' => ['nullable', 'array:gemeinde,schulhaus,klasse,status,sortierung'],
+            'selection' => ['nullable', 'array:gemeinde,schulhaus,klasse,status,sortierung,liste'],
         ], [
             'reason.required_if' => 'Bitte einen Grund auswählen.',
             'version.required_unless' => 'Bitte die Seite neu laden.',
@@ -115,7 +95,7 @@ class FormReviewController extends Controller
         if ($input === null || ! AccountRights::has($user, 'placement_decisions.read')) {
             return null;
         }
-        $queue = new FormReviewQueue($student->round);
+        $queue = FormReviewQueue::forReview($user, $student->round, $input['liste'] ?? null);
         $selection = $queue->selection($input);
         $next = $queue->next($student, $selection);
 

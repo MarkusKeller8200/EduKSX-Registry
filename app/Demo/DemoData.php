@@ -11,8 +11,11 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkPlan;
+use App\Models\SecondTalkRequest;
+use App\Models\SecondTalkTeacher;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
+use App\Models\SendingSchoolHead;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionForm;
@@ -51,6 +54,9 @@ use Random\Randomizer;
  */
 final class DemoData
 {
+    /** Domain der erfundenen Sek-Lehrpersonen; in der Demo freigegeben (DemoMode) */
+    public const SECONDARY_DOMAIN = 'sek-beispiel.example';
+
     public const DEFAULT_CHILDREN = 75;
 
     public const MIN_CHILDREN = 10;
@@ -95,8 +101,8 @@ final class DemoData
 
     /** Stand der Kinder je Profil einer Klasse: Stand → Gewicht. */
     private const PROFILES = [
-        'submitted' => ['ze1' => 60, 'ze2_planned' => 12, 'ze2' => 14, 'board' => 14],
-        'in_progress' => ['open' => 20, 'draft' => 40, 'ze1' => 30, 'ze2_planned' => 10],
+        'submitted' => ['ze1' => 66, 'ze2' => 18, 'board' => 16],
+        'in_progress' => ['open' => 20, 'draft' => 40, 'ze1' => 40],
         'link_sent' => ['open' => 65, 'draft' => 35],
         'pending' => ['open' => 100],
     ];
@@ -118,6 +124,11 @@ final class DemoData
     private array $used = [];
 
     private int $reviewed = 0;
+
+    private int $talks = 0;
+
+    /** @var list<SecondTalkTeacher> wählbare Lehrpersonen für Zweitgespräche */
+    private array $talkTeachers = [];
 
     private function __construct(?int $seed)
     {
@@ -151,13 +162,16 @@ final class DemoData
             'status' => RoundStatus::Open->value,
             'info_event_on' => $this->date(-60),
             'submission_due_on' => $this->date(21),
+            'second_talk_report_due_on' => $this->date(28),
+            'second_talks_from_on' => $this->date(35),
             'second_submission_due_on' => $this->date(70),
             'links_valid_until_on' => $this->date(150),
             'board_meeting_on' => $this->date(90),
         ])->save();
 
-        $schools = $this->municipalities();
+        $schools = $this->municipalities($round);
         $houses = $this->secondaryHouses($round);
+        $this->secondTalkTeachers($round);
         $this->houseRules($round, $schools);
 
         // Kinder auf die Klassen verteilen (gleichmässig, Rest auf die ersten Klassen)
@@ -233,7 +247,7 @@ final class DemoData
     }
 
     /** @return array<string, list<SendingSchool>> */
-    private function municipalities(): array
+    private function municipalities(TransitionRound $round): array
     {
         $schools = [];
         $order = 10;
@@ -248,7 +262,12 @@ final class DemoData
             ])->save();
             $order += 10;
             foreach ($houses as $house) {
-                $schools[$name][] = SendingSchool::query()->create(['sending_municipality_id' => $municipality->id, 'name' => $house]);
+                $schools[$name][] = $school = SendingSchool::query()->create(['sending_municipality_id' => $municipality->id, 'name' => $house]);
+                [$given, $family] = $this->name();
+                SendingSchoolHead::query()->create([
+                    'transition_round_id' => $round->id, 'sending_school_id' => $school->id,
+                    'given_name' => $given, 'family_name' => $family, 'email' => self::mailLocal($given, $family).'@'.$domain,
+                ]);
             }
         }
 
@@ -327,6 +346,10 @@ final class DemoData
             if ($profile === 'submitted' && $i === $size - 1 && $name === '6a' && $school->municipality->name === 'Primarschule Ahorn') {
                 $stage = 'not_entering';
             }
+            // Zweitgespräche in jedem Stand vor dem ZE2 (#702): Das Formular ist noch in Arbeit
+            if ($profile === 'in_progress' && $size >= 10 && $i < 6) {
+                $stage = 'second_talk';
+            }
             $this->student($round, $class, $stage, $secondary, $profile === 'submitted');
         }
     }
@@ -382,23 +405,21 @@ final class DemoData
 
             return;
         }
+        if ($stage === 'second_talk') {
+            $form->save();
+            $this->decision($student, 1, $division, ParentConsent::Disagreed, $talk, false);
+            $this->secondTalk($round, $student);
+
+            return;
+        }
         $form->forceFill(['submitted_at' => $this->dateTime(-$this->random->getInt(1, 20)), 'data_checked_at' => $this->dateTime(-21)])->save();
 
         $agreedFirst = $stage === 'ze1';
         $this->decision($student, 1, $division, $agreedFirst ? ParentConsent::Agreed : ParentConsent::Disagreed, $talk, true);
         $final = $agreedFirst ? $division : null;
 
-        if ($stage === 'ze2_planned') {
-            [$tGiven, $tFamily] = $this->name();
-            SecondTalkPlan::query()->create([
-                'transition_student_id' => $student->id,
-                'secondary_teacher_name' => $tGiven.' '.$tFamily,
-                'secondary_teacher_email' => self::mailLocal($tGiven, $tFamily).'@sek-beispiel.example',
-                'scheduled_at' => $this->dateTime($this->random->getInt(3, 30), $this->random->getInt(13, 17)),
-                'place' => array_key_first(self::SECONDARY_HOUSES).', Zimmer '.$this->random->getInt(1, 30),
-            ]);
-        }
         if ($stage === 'ze2' || $stage === 'board') {
+            $this->talkPlan($student, $this->talkTeachers[$this->talks++ % count($this->talkTeachers)], true, -$this->random->getInt(5, 9));
             $second = $division === 'C' ? 'B' : ($division === 'B' ? $this->pick(['A' => 1, 'C' => 1]) : 'B');
             $agreedSecond = $stage === 'ze2';
             $this->decision($student, 2, $second, $agreedSecond ? ParentConsent::Agreed : ParentConsent::Disagreed, $this->date(-$this->random->getInt(1, 4)), true);
@@ -448,6 +469,65 @@ final class DemoData
                 'division_at_assignment' => $final,
                 'assigned_at' => $this->dateTime(-1),
             ])->save();
+        }
+    }
+
+    /** Lehrpersonen der Sek für Zweitgespräche; die letzte übernimmt eine 1. Klasse und ist nicht wählbar (#702). */
+    private function secondTalkTeachers(TransitionRound $round): void
+    {
+        $houses = SecondarySchoolHouse::query()->orderBy('sort_order')->pluck('id')->all();
+        foreach ([['A,B', 'Mo und Do ab 15 Uhr'], ['B,C', 'Mi ab 14 Uhr'], ['A', null], ['B', null]] as $index => [$divisions, $availability]) {
+            [$given, $family] = $this->name();
+            $email = self::mailLocal($given, $family).'@'.self::SECONDARY_DOMAIN;
+            $teacher = new SecondTalkTeacher;
+            $teacher->forceFill([
+                'transition_round_id' => $round->id,
+                'name' => $given.' '.$family,
+                'email' => $email,
+                'email_hash' => SecondTalkTeacher::emailHash($email),
+                'availability' => $availability,
+                'secondary_school_house_id' => $houses[$index % count($houses)],
+                'divisions' => $divisions,
+                'takes_first_class' => $index === 3,
+            ])->save();
+            if ($index < 3) {
+                $this->talkTeachers[] = $teacher;
+            }
+        }
+    }
+
+    /** Zweitgespräch der Reihe nach: nur erfasst, angefragt, Lehrperson zugewiesen, mitgeteilt, Termin geplant. */
+    private function secondTalk(TransitionRound $round, TransitionStudent $student): void
+    {
+        $turn = $this->talks++ % 6;
+        if ($turn > 0) {
+            (new SecondTalkRequest)->forceFill([
+                'transition_round_id' => $round->id,
+                'transition_student_id' => $student->id,
+                'message' => 'Die Eltern sind mit dem Zuteilungsentscheid 1 nicht einverstanden. Bitte eine Lehrperson der Sekundarschule zuweisen.',
+                'requested_at' => $this->dateTime(-$turn - 7),
+            ])->save();
+        }
+        if ($turn < 3) {
+            return;
+        }
+        $this->talkPlan($student, $this->talkTeachers[$turn % count($this->talkTeachers)], $turn > 3, $turn === 5 ? $this->random->getInt(36, 50) : null);
+    }
+
+    private function talkPlan(TransitionStudent $student, SecondTalkTeacher $teacher, bool $notified, ?int $day): void
+    {
+        $plan = SecondTalkPlan::query()->create([
+            'transition_student_id' => $student->id,
+            'secondary_teacher_name' => $teacher->name,
+            'secondary_teacher_email' => $teacher->email,
+            'scheduled_at' => $day === null ? null : $this->dateTime($day, $this->random->getInt(13, 17)),
+            'place' => $day === null ? null : array_key_first(self::SECONDARY_HOUSES).', Zimmer '.$this->random->getInt(1, 30),
+        ]);
+        if ($notified) {
+            // ohne Modell: Der Stand der Mitteilung zählt nicht als Änderung
+            DB::table('second_talk_plans')->where('id', $plan->id)->update([
+                'notified_at' => $this->dateTime(min(-1, ($day ?? 0) - 7)), 'notified_version' => $plan->refresh()->lock_version,
+            ]);
         }
     }
 

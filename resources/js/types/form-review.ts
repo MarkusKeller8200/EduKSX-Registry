@@ -15,6 +15,8 @@ export type ReviewSelection = {
     klasse: string | null;
     status: ReviewStatus | null;
     sortierung: ReviewSort;
+    /** Kennung der Liste für den Prüfmodus; was sie bedeutet, weiss nur der Server (Auflage 1914) */
+    liste: string | null;
 };
 
 export type ReviewRow = {

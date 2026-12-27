@@ -424,11 +424,11 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
                         id: 'zweites',
                         title: 'Checkliste zweites Gespräch',
                         items: [
-                            'Nach einem Gespräch ohne Einigung sofort die eigene Schulleitung informieren und die Erklärung «nicht einverstanden» im Formular erfassen, auf Wunsch mit der Abteilung, welche die Eltern wünschen',
+                            'Nach einem Gespräch ohne Einigung sofort die eigene Schulleitung informieren und die Erklärung «nicht einverstanden» im Formular erfassen, auf Wunsch mit der Abteilung, welche die Eltern wünschen; die Sekundarschule erhält damit automatisch eine Anfrage',
                             'Haltung und Ziel mit der Schulleitung abstimmen',
                             'Die Sekundarschule teilt eine Lehrperson zu; Sie erhalten deren dienstliche Adresse per Mail',
                             'Vorgespräch mit der Lehrperson der Sekundarschule: Gesamtbeurteilung und Zeugnis persönlich oder über die dienstliche Adresse übergeben, nie über private Mail; mögliche Termine suchen',
-                            'Termine mit der Schulleitung klären, die Eltern einladen und den festgelegten Termin auf der Seite des Kindes eintragen; die Lehrperson der Sekundarschule erhält dann eine Mitteilung, Schulleitung und Eltern informieren Sie selbst',
+                            'Termine mit der Schulleitung klären, die Eltern einladen und den festgelegten Termin auf der Seite des Kindes eintragen; die Lehrperson der Sekundarschule und, sofern erfasst, Ihre Schulleitung erhalten dann eine Mitteilung, die Eltern informieren Sie selbst',
                             'Geeignete Unterlagen für das Gespräch vorbereiten',
                             'Im Gespräch: Begrüssung und Ablauf, Sicht der Primarschule, Sicht der Eltern, Ergänzung durch die Lehrperson der Sekundarschule, erneut die Eltern, Schulleitung, Abschluss',
                             'Alle Beteiligten unterschreiben den Zuteilungsentscheid 2, auch vor Ort am Gerät. Können die Eltern nicht sofort unterschreiben, geht es später auf Papier.',

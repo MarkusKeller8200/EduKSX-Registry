@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule
+  ohne weiteren Klick eine Anfrage. Eine Nachricht dazu ist freiwillig. Die E-Mail an die zuständige Stelle geht nach zehn Minuten und nur,
+  wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit
+  den Lehrpersonen eine knappe Mitteilung ohne Link: Vorname mit Initiale, Klasse, Termin, Ort und Lehrperson der Sekundarschule. Ist sie
+  beim Schulhaus nicht erfasst, geht nichts, und die Planung zeigt es an. **Vor dem Update:** eine Migration.
 - **Schulhausregeln mit Prognose und Plätzen (#709):** Der Menüpunkt heisst neu «Schulhausregeln» und erscheint ab zwei aktiven Schulhäusern der
   Sekundarschule. Die Seite zeigt je Standort, wie viele Kinder voraussichtlich kommen, ob die geplanten Klassen reichen und wie sich die
   Primarschulhäuser verteilen; jede Änderung wirkt sofort, gespeichert wird erst mit «Regeln speichern». Regeln der letzten Einschulung lassen sich
@@ -81,6 +86,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   nächstes Formular» führt in der gewählten Reihenfolge von Kind zu Kind. Bestätigt wird nur, was auf dem Bildschirm stand: Hat sich
   inzwischen etwas geändert, erscheint eine Meldung. «Klassisch» behält Kopfband und Tabelle mit denselben Funktionen. Rechte bleiben
   gleich. **Vor dem Update:** eine Migration.
+- **Zweitgespräche und ZE2 auf einer Seite (#702):** «Zuteilung › Zweitgespräche & ZE2» ersetzt drei Menüpunkte und führt durch fünf Register:
+  Anfragen mit allen Teilnehmenden (auch der Schulleitung Primar, sofern beim Schulhaus erfasst), Gesprächsplanung, Mitteilungen mit
+  Versandstand, Formularprüfung wie beim Zuteilungsentscheid 1 und Lehrpersonen. Jeder Fall zeigt seinen Stand von «Erfasst» bis «ZE2
+  geprüft» oder «Keine Einigung», Kennzahlen filtern die Liste. Bei den Lehrpersonen der Sek stehen neu Schulhaus, Abteilungen und
+  Verfügbarkeit, bei der Auswahl zudem die Zahl ihrer Zweitgespräche. Wer nach den Sommerferien eine 1. Klasse übernimmt, ist nicht wählbar.
+  Alte Adressen leiten weiter, Rechte bleiben gleich. **Vor dem Update:** eine Migration.
 - **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
   Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die

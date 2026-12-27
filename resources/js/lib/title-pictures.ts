@@ -80,6 +80,7 @@ export const TITLE_PICTURES = {
             'Statistik',
             'Schulhausregeln',
             'Zuteilungsentscheid 1',
+            'Zweitgespräche & ZE2',
             'Schulhäuser und Sek-Klassen',
             'Dokumenteneingang',
             'Leitfaden (Klassenlehrperson)',

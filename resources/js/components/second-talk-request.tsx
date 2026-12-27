@@ -27,8 +27,8 @@ const STATUS: Record<SecondTalkRequestProps['status'], string> = {
 };
 
 /**
- * Anfrage für ein Zweitgespräch (#229, Kontrollpunkte 22 und 23) auf der Seite des Kindes: Die Klassenlehrperson
- * schreibt eine kurze Nachricht; die zuständige Schulleitung der Sekundarschule erhält eine Mitteilung ohne
+ * Anfrage für ein Zweitgespräch (#229, Kontrollpunkte 22 und 23) auf der Seite des Kindes. Sie entsteht beim Speichern
+ * von «nicht einverstanden» im ZE1 (#703); die Klassenlehrperson ergänzt freiwillig eine kurze Nachricht. Die zuständige Schulleitung der Sekundarschule erhält eine Mitteilung ohne
  * Personendaten. Die Nachricht lässt sich ändern, solange die Anfrage offen ist.
  */
 export function SecondTalkRequest({
@@ -54,7 +54,7 @@ export function SecondTalkRequest({
         >
             <div className="flex flex-wrap items-center gap-2">
                 <h4 id="second-talk-request-heading" className="font-semibold">
-                    Zweitgespräch anfragen
+                    Anfrage für das Zweitgespräch
                 </h4>
                 <Badge variant={request.status === 'none' ? 'outline' : 'info'}>
                     {STATUS[request.status]}
@@ -73,10 +73,9 @@ export function SecondTalkRequest({
             {changeable ? (
                 <>
                     <Field
-                        label="Nachricht an die Sekundarschule"
+                        label="Nachricht an die Sekundarschule (freiwillig)"
                         hint={`Nur was für die Planung nötig ist, z. B. mögliche Zeiten oder Sprache. Keine Gründe, keine Angaben zur Gesundheit oder Familie. Höchstens ${MAX} Zeichen.`}
                         error={errors.message}
-                        required
                     >
                         <Textarea
                             rows={3}
@@ -89,11 +88,7 @@ export function SecondTalkRequest({
                     </Field>
                     <div>
                         <SaveButton
-                            changed={
-                                form.isDirty ||
-                                (request.lock_version === 0 &&
-                                    request.message.trim() !== '')
-                            }
+                            changed={form.isDirty || request.lock_version === 0}
                             loading={form.processing}
                             onClick={() =>
                                 form.post(

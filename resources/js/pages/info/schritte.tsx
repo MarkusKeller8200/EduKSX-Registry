@@ -165,8 +165,7 @@ const STEPS: Step[] = [
                     'Zuteilungsentscheid 2 (ZE2) erstellen',
                     'Einigkeit oder Uneinigkeit festhalten',
                 ],
-                registry:
-                    'Zuteilungsentscheid 2, Anfragen Zweitgespräch, Lehrpersonen für Zweitgespräche',
+                registry: 'Zweitgespräche & ZE2',
             },
             {
                 number: '4.3',

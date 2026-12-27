@@ -131,7 +131,6 @@ final class SecondTalkPlanTest extends TestCase
             ->where('students.0.id', $this->student->id)
             ->where('students.0.draft', true)
             ->where('students.0.cancelled', false)
-            ->where('students.0.second_stage', 'open')
             ->where('students.0.class', '6a')
             ->where('students.0.class_teachers', ['Klara Lehrperson'])
             ->where('students.0.plan', null)

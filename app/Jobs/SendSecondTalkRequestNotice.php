@@ -19,7 +19,7 @@ use Throwable;
 
 /**
  * Mitteilung über eine neue Anfrage für ein Zweitgespräch an ein Konto (#229, Auflagen 717, 719). Der Auftrag trägt nur
- * IDs. Vor dem Versand prüft er: Anfrage besteht und ist nicht erledigt, Konto aktiv und noch zuständig bzw. berechtigt
+ * IDs. Vor dem Versand prüft er: Anfrage besteht und ist nicht erledigt, die Uneinigkeit im ZE1 gilt noch, Konto aktiv und noch zuständig bzw. berechtigt
  * (SecondTalkRequests::notifies) – sonst wird nichts gesendet (second_talk_request.notice_skipped, nur IDs).
  * Versandprotokoll email_dispatches «second_talk_request»: dienstliche Adresse, Zeit, Status, Versandweg, ohne Bezug
  * zum Kind.
@@ -50,6 +50,17 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
         $request = SecondTalkRequest::query()->with(['student.placementDecisions', 'student.round'])->find($this->requestId);
         if ($request === null) {
             return;   // inzwischen gelöscht (nicht eintretend, Einschulung gelöscht)
+        }
+        // Uneinigkeit gilt nicht mehr, oder Auftrag aus einer zurückgespielten Sicherung (#703, Auflage 1916)
+        if (! SecondTalkRequests::stillApplies($request)) {
+            $this->skip('not_applicable');
+
+            return;
+        }
+        if ($request->student->round->isHeld()) {
+            $this->skip('round_held');
+
+            return;
         }
         $user = $this->userId !== null ? User::query()->find($this->userId) : null;
         $email = $this->userId === null ? RoleRequests::schoolHeadAddress()

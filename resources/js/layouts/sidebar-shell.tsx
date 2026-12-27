@@ -74,7 +74,7 @@ export default function SidebarShell({
     const [view, setView] = useViewWidth();
     const [align] = useViewAlign();
     const path = page.url.split('?')[0];
-    const match = matchNav(groups, navPath(page.url));
+    const match = matchNav(groups, navPath(page));
     const searchPages = useMemo(
         () => [
             ...pagesFromNav(groups),

@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Schulleitung eines Primarschulhauses in einer Einschulung (#596, Auflage 1595): Kontakt für Einladungen zu Gesprächen,
- * freiwillig. Kein Konto, kein Zugang, kein Versand; die Adresse erweitert keine Berechtigung und keine Domain.
+ * freiwillig. Kein Konto, kein Zugang; die Adresse erweitert keine Berechtigung und keine Domain. Einziger Versand: die
+ * knappe Mitteilung zum Zweitgespräch (#703, Auflagen 1917 und 1918, App\Transition\Process\PrimarySchoolHeads).
  *
  * @property string $id
  * @property string $organization_id

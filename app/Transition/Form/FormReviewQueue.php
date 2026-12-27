@@ -4,6 +4,10 @@ namespace App\Transition\Form;
 
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
+use App\Support\HashKey;
+use App\Transition\Process\SecondTalkPlanning;
+use App\Transition\Process\SecondTalkRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -12,7 +16,9 @@ use Illuminate\Support\Str;
  * Formular im Prüfmodus. Liste und Prüfmodus verwenden dieselbe Reihenfolge (`ranks`). Die Auswahl enthält nur IDs,
  * Status und Sortierung, nie einen Namen oder Suchtext (Auflage 1903); was nicht zur Einschulung gehört, fällt weg.
  *
- * @phpstan-type Selection array{gemeinde: string|null, schulhaus: string|null, klasse: string|null, status: string|null, sortierung: string}
+ * `liste` ist die Kennung der geöffneten Liste (Auflage 1914).
+ *
+ * @phpstan-type Selection array{gemeinde: string|null, schulhaus: string|null, klasse: string|null, status: string|null, sortierung: string, liste: string|null}
  */
 final class FormReviewQueue
 {
@@ -25,12 +31,61 @@ final class FormReviewQueue
     /** @var array<string, array<string, int>> Sortierung → Kind → Platz */
     private array $ranks = [];
 
-    public function __construct(private readonly TransitionRound $round)
+    /** @param  bool  $secondTalk  nur Kinder mit «nicht einverstanden» im ZE1 (#702); nur mit placement_decisions.read_sensitive */
+    public function __construct(private readonly TransitionRound $round, private readonly bool $secondTalk = false)
     {
-        $this->students = TransitionStudent::query()->where('transition_students.transition_round_id', $round->id)->entering()
+        $students = TransitionStudent::query()->where('transition_students.transition_round_id', $round->id)->entering()
             ->whereHas('form', fn ($q) => $q->where(fn ($w) => $w->whereNotNull('submitted_at')->orWhereNotNull('reopened_at')))
-            ->with(['form', 'transitionClass.school', 'municipality'])
+            ->with(['form', 'transitionClass.school', 'municipality', ...($secondTalk ? ['placementDecisions'] : [])])
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+        // Elternerklärung ist verschlüsselt: Filter in PHP
+        $this->students = $secondTalk ? $students->filter(SecondTalkPlanning::applies(...))->values() : $students;
+    }
+
+    /**
+     * Kennung dieser Liste für den Prüfmodus: Die Adresse des Kindes enthält für beide Listen eine gleich aussehende und
+     * verrät so die Uneinigkeit der Eltern nicht (Auflage 1914). Sie gilt nur in dieser Sitzung und wird berechnet statt
+     * gespeichert, damit sich zwei Listen in zwei Fenstern nicht stören.
+     */
+    public function key(): string
+    {
+        return self::keyOf($this->secondTalk ? $this->round->id : 'ze1');
+    }
+
+    /** Liste zur Kennung aus der Adresse; unbekannt oder ohne Recht auf die Zweitgespräche: Zuteilungsentscheid 1 */
+    public static function forReview(User $user, TransitionRound $round, mixed $key): self
+    {
+        return new self($round, $key === self::keyOf($round->id) && SecondTalkRequests::canHandle($user));
+    }
+
+    private static function keyOf(string $list): string
+    {
+        return 'l'.substr(hash_hmac('sha256', 'form-review|'.$list.'|'.session()->token(), HashKey::get()), 0, 16);
+    }
+
+    /** @return list<array<string, mixed>> Zeilen der Prüfliste, ohne Inhalte */
+    public function rows(): array
+    {
+        return array_values($this->students->map(function (TransitionStudent $s): array {
+            $state = ReviewState::of($s->form);
+
+            return [
+                'id' => $s->id,
+                'family_name' => $s->family_name,
+                'given_name' => $s->given_name,
+                'municipality_id' => $s->sending_municipality_id,
+                'municipality' => $s->municipality->name,
+                'school_id' => $s->transitionClass?->sending_school_id,
+                'school' => $s->schoolName(),
+                'class_id' => $s->transition_class_id,
+                'class' => $s->className(),
+                'submitted_at' => $s->form?->submitted_at?->toIso8601String(),
+                // ohne Grund: er verrät die Elternerklärung (Auflagen 171, 1902)
+                'reopened_at' => $state === ReviewState::Query ? $s->form?->reopened_at?->toIso8601String() : null,
+                'state' => $state->value,
+                'ranks' => $this->ranks($s),
+            ];
+        })->all());
     }
 
     /** @return Collection<int, TransitionStudent> */
@@ -74,6 +129,7 @@ final class FormReviewQueue
             'klasse' => $known('klasse', fn (TransitionStudent $s): ?string => $s->transition_class_id),
             'status' => $status === null || $status === ReviewState::None ? null : $status->value,
             'sortierung' => is_string($sort) && in_array($sort, self::SORTS, true) ? $sort : self::SORTS[0],
+            'liste' => in_array($input['liste'] ?? null, [self::keyOf('ze1'), self::keyOf($this->round->id)], true) ? $input['liste'] : null,
         ];
     }
 
@@ -118,7 +174,11 @@ final class FormReviewQueue
     /** @param  Selection  $selection */
     public function listUrl(array $selection): string
     {
-        return route('verwaltung.runden.pruefstand', ['round' => $this->round->id] + self::query($selection), false);
+        $selection['liste'] = null;
+
+        return $this->secondTalk
+            ? route('verwaltung.runden.second_talks', ['round' => $this->round->id, 'reiter' => 'pruefung'] + self::query($selection), false)
+            : route('verwaltung.runden.pruefstand', ['round' => $this->round->id] + self::query($selection), false);
     }
 
     /** @param  Selection  $selection */

@@ -25,13 +25,12 @@ class SecondTalkRequestController extends Controller
         $request->merge(['message' => is_string($message) ? trim($message) : $message]);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
-            'message' => ['required', 'string', 'max:'.SecondTalkRequests::MAX_MESSAGE],
+            'message' => ['nullable', 'string', 'max:'.SecondTalkRequests::MAX_MESSAGE],
         ], [
-            'message.required' => 'Bitte eine kurze Nachricht an die Sekundarschule eintragen.',
             'message.max' => 'Die Nachricht darf höchstens '.SecondTalkRequests::MAX_MESSAGE.' Zeichen lang sein.',
         ]);
         $student->loadMissing('round');
-        $result = $requests->submit($student, (string) $data['message'], (int) $data['lock_version']);
+        $result = $requests->submit($student, (string) ($data['message'] ?? '') !== '' ? (string) $data['message'] : null, (int) $data['lock_version']);
 
         if (! $result['created']) {
             return back()->with('status', 'Nachricht der Anfrage gespeichert.');

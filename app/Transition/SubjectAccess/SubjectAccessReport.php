@@ -1542,9 +1542,12 @@ final class SubjectAccessReport
         if (ParentMailRequest::query()->where('transition_student_id', $s->id)->whereNotNull('last_sent_at')->exists()) {
             $list[] = 'Erziehungsberechtigte: PDF des Zuteilungsentscheids per E-Mail (mit Passwort).';
         }
-        if (SecondTalkPlan::query()->where('transition_student_id', $s->id)->whereNotNull('notified_at')->exists()
-            || BoardHearing::query()->where('transition_student_id', $s->id)->whereNotNull('notified_at')->exists()) {
-            $list[] = 'Lehrperson der Sekundarschule bzw. Schulleitung: Mitteilung zu Zweitgespräch bzw. Anhörung (ohne Link).';
+        // «sofern»: Das Versandprotokoll hat bewusst keinen Bezug zum Kind (Auflage 1919)
+        if (SecondTalkPlan::query()->where('transition_student_id', $s->id)->whereNotNull('notified_at')->exists()) {
+            $list[] = 'Lehrperson der Sekundarschule, Klassenlehrpersonen und, sofern erfasst, Schulleitung der Primarschule: Mitteilung zum Zweitgespräch (ohne Link).';
+        }
+        if (BoardHearing::query()->where('transition_student_id', $s->id)->whereNotNull('notified_at')->exists()) {
+            $list[] = 'Lehrperson der Sekundarschule bzw. Schulleitung: Mitteilung zur Anhörung (ohne Link).';
         }
 
         return $list === [] ? ['Keine Stellen ausserhalb der Registry.'] : $list;

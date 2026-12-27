@@ -26,10 +26,14 @@ use Illuminate\Support\Carbon;
  * @property string $email_hash
  * @property string|null $phone verschlüsselt, dienstlich, optional (#222)
  * @property string|null $availability Erreichbarkeit als Freitext, optional (#222, Auflage 705)
+ * @property string|null $secondary_school_house_id Schulhaus der Sek, optional (#702)
+ * @property string|null $divisions unterrichtete Abteilungen, z. B. «A,B», optional (#702)
+ * @property bool $takes_first_class übernimmt nach den Sommerferien eine 1. Klasse: nicht wählbar (#702)
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionRound $round
+ * @property-read SecondarySchoolHouse|null $house
  */
 class SecondTalkTeacher extends Model
 {
@@ -46,7 +50,7 @@ class SecondTalkTeacher extends Model
     protected $hidden = ['email', 'email_hash', 'phone'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['takes_first_class' => false, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -54,6 +58,7 @@ class SecondTalkTeacher extends Model
         return [
             'email' => 'encrypted',
             'phone' => 'encrypted',
+            'takes_first_class' => 'boolean',
             'lock_version' => 'integer',
         ];
     }
@@ -68,5 +73,17 @@ class SecondTalkTeacher extends Model
     public function round(): BelongsTo
     {
         return $this->belongsTo(TransitionRound::class, 'transition_round_id');
+    }
+
+    /** @return BelongsTo<SecondarySchoolHouse, $this> */
+    public function house(): BelongsTo
+    {
+        return $this->belongsTo(SecondarySchoolHouse::class, 'secondary_school_house_id');
+    }
+
+    /** @return list<string> */
+    public function divisionValues(): array
+    {
+        return $this->divisions === null ? [] : explode(',', $this->divisions);
     }
 }

@@ -290,4 +290,59 @@ final class ImportAssistantTest extends TestCase
         $this->get($this->url($run, '/vorschau'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('validRows.0.bista_missing', fn ($missing): bool => collect($missing)->contains('AHV-Nummer') && ! str_contains(collect($missing)->implode(' '), 'ISR')));
     }
+
+    public function test_zwei_offene_importe_derselben_liste_erfassen_jedes_kind_einmal(): void
+    {
+        $rows = ['Dorf;6a;Muster;Lia;12.03.2015;Muster;;;', 'Dorf;6a;Beispiel;Noa;01.07.2015;Beispiel;;;'];
+        $first = $this->prepare(...$rows);
+        $second = $this->prepare(...$rows, ...['Dorf;6a;Neu;Eli;02.08.2015;Neu;;;']);
+        $this->assertSame([null, null, null], $second->rows()->orderBy('line_number')->pluck('duplicate_kind')->all());
+        $this->post($this->url($first, '/uebernehmen'))->assertRedirect($this->url($first, '/ergebnis'));
+
+        // zurück zu «Daten prüfen» mit Grund, noch nichts importiert
+        $this->post($this->url($second, '/uebernehmen'))->assertRedirect($this->url($second, '/vorschau'))
+            ->assertSessionHasErrors(['recheck' => 'Noch nichts importiert. 2 Zeilen dieser Liste betreffen Kinder, die inzwischen schon erfasst sind, zum Beispiel durch einen anderen Import. Bitte die Zeilen nochmals prüfen und danach importieren.']);
+        $this->assertSame(2, TransitionStudent::query()->count());
+        $this->assertSame(['preview', 2], [$second->refresh()->status->value, $second->duplicate_count]);
+        $this->assertSame(0, DB::table('security_events')->where('action', 'imports.applied')->where('details', 'like', '%'.$second->id.'%')->count());
+        $this->get($this->url($second, '/vorschau'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.existing', 2)->where('summary.importing', 1)->where('summary.open', 0));
+
+        // der zweite Versuch importiert nur das neue Kind
+        $this->post($this->url($second, '/uebernehmen'))->assertSessionHasNoErrors()->assertRedirect($this->url($second, '/ergebnis'));
+        $this->assertSame(['Beispiel', 'Muster', 'Neu'], TransitionStudent::query()->get()->pluck('family_name')->sort()->values()->all());
+        $this->assertSame(1, $second->refresh()->created_count);
+    }
+
+    public function test_entscheid_eigenes_kind_verfaellt_wenn_das_kind_inzwischen_erfasst_ist(): void
+    {
+        $rows = ['Dorf;6a;Muster;Lia;12.03.2015;Muster;;;', 'Dorf;6b;Muster;Lia;12.03.2015;Muster;;;'];
+        $first = $this->prepare($rows[0]);
+        $second = $this->prepare(...$rows);
+        $this->post($this->url($second, '/entscheid'), ['row' => $this->line($second, 3)->id, 'resolution' => 'include'])->assertSessionHasNoErrors();
+        $this->post($this->url($first, '/uebernehmen'))->assertSessionHasNoErrors();
+
+        $this->post($this->url($second, '/uebernehmen'))->assertSessionHasErrors('recheck');
+        $this->assertNull($this->line($second, 3)->resolution);
+        $this->get($this->url($second, '/vorschau'))->assertInertia(fn (AssertableInertia $page) => $page->where('summary.open', 1)->where('summary.importing', 0));
+        $this->post($this->url($second, '/uebernehmen'))->assertSessionHasNoErrors();
+        $this->assertSame(1, TransitionStudent::query()->count());
+    }
+
+    public function test_neues_schulhaus_allein_fuehrt_nicht_zurueck_ein_aehnliches_schon(): void
+    {
+        $same = $this->prepare('Schulhaus Lindenhof;6a;Beispiel;Noa;01.07.2015;Beispiel;;;');
+        $similar = $this->prepare('Lindenhof;6a;Neu;Eli;02.08.2015;Neu;;;');
+        $first = $this->prepare('Schulhaus Lindenhof;6a;Muster;Lia;12.03.2015;Muster;;;');
+        $this->post($this->url($first, '/uebernehmen'))->assertSessionHasNoErrors();
+
+        // gleiches Schulhaus: die Übernahme verknüpft es selbst
+        $this->post($this->url($same, '/uebernehmen'))->assertSessionHasNoErrors()->assertRedirect($this->url($same, '/ergebnis'));
+        // ähnliches Schulhaus: zuerst entscheiden, sonst entsteht still ein zweites
+        $this->post($this->url($similar, '/uebernehmen'))
+            ->assertSessionHasErrors(['recheck' => 'Noch nichts importiert. Die erfassten Angaben dieser Schulgemeinde haben sich seit der Prüfung geändert. Bitte die Zeilen nochmals prüfen und danach importieren.']);
+        $this->get($this->url($similar, '/vorschau'))->assertInertia(fn (AssertableInertia $page) => $page->has('suggestions', 1));
+        $this->post($this->url($similar, '/uebernehmen'))->assertSessionHasNoErrors();
+        $this->assertSame(3, TransitionStudent::query()->count());
+    }
 }

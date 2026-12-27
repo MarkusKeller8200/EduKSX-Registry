@@ -4,6 +4,7 @@ namespace App\Transition\Manual;
 
 use App\Models\AccessLink;
 use App\Models\MunicipalityDelivery;
+use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
@@ -94,6 +95,9 @@ final class ManualEntry
                 if ($locked->isClosed()) {
                     throw ValidationException::withMessages(['delivery' => self::closedMessage($locked)]);
                 }
+
+                // die Prüfung auf Dubletten wartet auf einen laufenden Import der Sek (#630)
+                SendingMunicipality::lockForNewStudents($locked->sending_municipality_id);
 
                 return [DeliveryFields::record(fn (): mixed => $callback($locked)), $deliver && $locked->delivered_at === null ? $locked : null];
             });

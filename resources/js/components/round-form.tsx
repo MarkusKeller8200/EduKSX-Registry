@@ -168,7 +168,7 @@ export function RoundFields({
                     </Field>
                     <Field
                         label="Erinnerung (Tage vor der Frist)"
-                        hint="Klassenlehrpersonen mit offenen Formularen erhalten so viele Tage vor ihrer Frist eine E-Mail, einmal je Frist. Leer: keine automatische Erinnerung."
+                        hint="Klassenlehrpersonen mit offenen Formularen erhalten so viele Tage vor ihrer Frist eine E-Mail, einmal je Frist. Die verantwortliche Person Administration wird ebenso an nahe Fristen erinnert, deren Schritt noch offen ist. Leer: keine automatische Erinnerung."
                         error={errors.reminder_days_before}
                     >
                         <Input

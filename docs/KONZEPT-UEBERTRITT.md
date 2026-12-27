@@ -102,6 +102,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U77 | Briefe der Einschulung (#579) | Vorinformation an die Schulverwaltungen Primar und an die Klassenlehrpersonen sowie der Terminplan entstehen aus Vorlagen mit den Terminen der Einschulung (je kurz, mit Wochentag, ausgeschrieben), den Ferien der Schule und den Angaben der Schule, unter «Übertritt › Korrespondenzvorlagen» (`transition_rounds.write`) als Word oder PDF. Registry versendet sie nicht; fehlende Angaben und offene Punkte ergeben den Vermerk «ENTWURF». Auflagen 1581–1585 | BESCHLOSSEN 2026-12-26 (Auftrag Projektverantwortliche:r); umgesetzt #579 |
 | U78 | Statistik je Schuljahr nach der Löschung (#615) | Vor der ersten Löschung werden nur diese Zahlen festgehalten: Kinder; Mädchen, Knaben; Kinder je Schulgemeinde, Schulhaus und Klasse (ohne Namen der Lehrperson); Privatschule, Gymnasium angemeldet, Gymiprüfung bestanden; Kinder mit sonderpädagogischen Massnahmen (Total, ergänzt U15); Zuteilungen je Abteilung und je Niveau. Anzeige mit Kleinzahlregel (U33), kein Export. Auflage 1629 | BESCHLOSSEN 2026-12-26 (Projektverantwortliche:r); Im Test |
 | U79 | Zugänge der Primarschulen nach dem Übertritt (ergänzt U39) | Ende 3 Monate nach dem Stichtag, 30 Tage vorher angekündigt. Persönliche Konten werden gelöscht. Der Zugang der Schulgemeinde (Konto mit der Funktions-E-Mail) wird ohne Angaben zur Person ausgesetzt, 12 Monate wieder nutzbar über die nächste Einladung. Auflage 1630 | BESCHLOSSEN 2026-12-26 (Projektverantwortliche:r); Zuordnung über die Funktions-E-Mail und 30 Tage: Vorschlag, umgesetzt; Im Test |
+| U82 | Übertrittskalender der Klassenlehrperson (#676, ergänzt U28) | Der Terminplan führt Termine, Fristen, Ferien, die Gespräche der eigenen Klasse und freie Fenster zusammen: Monat und Jahr je Tag gezählt und ohne Namen, Woche mit Uhrzeiten, Liste nach Tagen. Liegt in den nächsten 14 Tagen ein Gespräch oder Fenster, öffnet die Woche. Gespräche haben eine Dauer (Vorgabe 30 Minuten, aus einem gebuchten Fenster dessen Länge). Überschneidungen sind Hinweise und sperren nichts. Ändern und Absagen aus dem Kalender benachrichtigen die Eltern nicht. Zweite Gespräche stehen neutral als Gespräch da (Entscheid Projektverantwortliche:r am 27.12.2026) |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -653,6 +654,11 @@ Plan freigegeben von Markus am 11.12.2026 (Entscheid D1); Datenschutz-Auflagen 6
   bzw. in einer abgeschlossenen Einschulung nur lesen. Druckansicht als Terminliste (Name, Vorname, Termin, Ort) über
   die Druckfunktion des Browsers. Link auf der Klassenseite; der Termin erscheint im Formular des Kindes in den
   Schritten «Gespräch» und «Zuteilungsentscheid 1». Protokoll `conversation_appointment.saved|deleted` nur mit IDs.
+- **Dauer (#676):** `duration_minutes` (5–240, leer = Länge des gebuchten Fensters, sonst 30 Minuten; `ConversationAppointment::minutes()`).
+  Eine unveränderte Dauer wird nicht geschrieben, damit eine gesendete Bestätigung gültig bleibt.
+- **Terminplan (#676, U82):** `TeacherCalendar::for()` liefert Gespräche und freie, künftige Fenster der Klasse samt Überschneidungen
+  (gleichzeitige Gespräche, freies Fenster, Ferien, Wochenende). Die Namen der Erziehungsberechtigten lädt
+  `GET /uebertritt/gespraeche/{student}/personen` erst beim Öffnen der Detailansicht.
 - **Verwaltung Sek:** Übersicht «Zuteilung» zeigt «N Gespräche geplant» (Prop `planned_talks`, nur die Zahl, Recht
   `transition_rounds.read` der Seite). Kein neues Recht, keine API-Operation.
 - Kein Versand an die Eltern (Auflage 605); Terminbestätigung erst mit Z6.

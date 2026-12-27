@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Gespräche planen (#198, Paket Z3 aus #189; Entscheid D1: die KLP führt ZE1/ZE2): Termin des Zuteilungsgesprächs
- * (ZE1) je Kind der eigenen Klasse, nur Datum, Zeit und Ort. Die Prüfung «eigene Klasse» macht der Aufrufer (BOLA wie
+ * (ZE1) je Kind der eigenen Klasse, nur Datum, Zeit, Dauer und Ort. Die Prüfung «eigene Klasse» macht der Aufrufer (BOLA wie
  * Uebertritt\StudentController::authorizeStudent). Kein Versand an Eltern (Auflage 605, erst mit Z6). Die
  * ZE2-Planung der Sekundarschule (SecondTalkPlanning) bleibt getrennt (Auflage 604).
  *
@@ -41,15 +41,15 @@ final class ConversationAppointments
     public const APPOINTMENT_TAKEN = 'Inzwischen ist für Ihr Kind ein Termin eingetragen. Bitte laden Sie die Seite neu.';
 
     /**
-     * Termin speichern (anlegen oder ändern).
+     * Termin speichern (anlegen oder ändern); ohne $minutes bleibt die Dauer.
      *
      * @throws ValidationException Frist abgelaufen, Einschulung abgeschlossen oder veralteter Stand
      */
-    public function save(TransitionStudent $student, Carbon $scheduledAt, ?string $place, int $version): ConversationAppointment
+    public function save(TransitionStudent $student, Carbon $scheduledAt, ?string $place, int $version, ?int $minutes = null): ConversationAppointment
     {
         self::assertWritable($student);
         try {
-            $appointment = DB::transaction(function () use ($student, $scheduledAt, $place, $version): ConversationAppointment {
+            $appointment = DB::transaction(function () use ($student, $scheduledAt, $place, $version, $minutes): ConversationAppointment {
                 $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
                 if ($appointment === null) {
                     if ($version !== 0) {
@@ -61,11 +61,17 @@ final class ConversationAppointments
                 } else {
                     $appointment->assertLockVersion($version);
                 }
-                $appointment->forceFill(['scheduled_at' => $scheduledAt, 'place' => $place])->save();
                 // gebuchtes Fenster (#227): andere Zeit → Buchung gilt nicht mehr, das Fenster ist wieder frei
-                $booking = ConversationSlotBooking::query()->where('conversation_appointment_id', $appointment->id)->with('slot')->first();
-                if ($booking !== null && ! $booking->slot->starts_at->equalTo($scheduledAt)) {
-                    $booking->delete();
+                $slot = $appointment->booking?->slot;
+                $released = $slot !== null && ! $slot->starts_at->equalTo($scheduledAt);
+                // unveränderte Dauer nicht eintragen: Sonst gälte eine gesendete Bestätigung als veraltet
+                if ($minutes === null || $minutes === $appointment->minutes()) {
+                    $minutes = $appointment->duration_minutes ?? ($released ? $slot->duration_minutes : null);
+                }
+                $appointment->forceFill(['scheduled_at' => $scheduledAt, 'duration_minutes' => $minutes, 'place' => $place])->save();
+                if ($released) {
+                    $appointment->booking?->delete();
+                    $appointment->unsetRelation('booking');
                 }
 
                 return $appointment;
@@ -153,7 +159,7 @@ final class ConversationAppointments
                     $appointment = new ConversationAppointment;
                     $appointment->forceFill(['transition_student_id' => $student->id, 'lock_version' => 1]);
                 }
-                $appointment->forceFill(['scheduled_at' => $fresh->starts_at, 'place' => $fresh->place])->save();
+                $appointment->forceFill(['scheduled_at' => $fresh->starts_at, 'duration_minutes' => $fresh->duration_minutes, 'place' => $fresh->place])->save();
                 $booking = new ConversationSlotBooking;
                 $booking->forceFill(['conversation_slot_id' => $fresh->id, 'conversation_appointment_id' => $appointment->id])->save();
 

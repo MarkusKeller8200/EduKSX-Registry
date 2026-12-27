@@ -396,6 +396,7 @@ final class DemoData
         ConversationAppointment::query()->create([
             'transition_student_id' => $student->id,
             'scheduled_at' => $this->dateTime($this->random->getInt(1, 20), $this->random->getInt(13, 18)),
+            'duration_minutes' => 30,
             'place' => 'Schulzimmer '.$class->name,
         ]);
     }

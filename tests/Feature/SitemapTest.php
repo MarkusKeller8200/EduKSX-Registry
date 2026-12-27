@@ -33,6 +33,7 @@ final class SitemapTest extends TestCase
      * GET-Routen ohne eigene Seite: Weiterleitungen, Downloads, JSON und Technik. Neue Einträge nur mit Grund.
      */
     private const NOT_PAGES = [
+        '/uebertritt/gespraeche/{student}/personen',
         // Text einer früheren Fassung als JSON (#642)
         '/admin/mail/dokumente/{key}/fassungen/{version}',
         // Kalenderabo des Terminplans für Outlook und Apple Kalender (#667)

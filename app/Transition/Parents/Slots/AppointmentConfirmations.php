@@ -108,13 +108,16 @@ final class AppointmentConfirmations
     /** Dauer des Termins: aus dem gebuchten Fenster, sonst die Vorgabe. */
     public static function minutes(TransitionStudent $student): int
     {
-        return ConversationSlots::bookingOf($student)?->slot->duration_minutes ?? AppointmentIcs::DEFAULT_MINUTES;
+        return $student->conversationAppointment?->minutes() ?? ConversationAppointment::DEFAULT_MINUTES;
     }
 
     /** HMAC über Zeit und Ort: erkennt geänderte Zeit und geänderten Ort, ohne den Ort zu speichern. */
     public static function key(ConversationAppointment $appointment): string
     {
-        return hash_hmac('sha256', $appointment->scheduled_at->copy()->setTimezone('UTC')->toIso8601String().'|'.trim((string) $appointment->place), HashKey::get());
+        return hash_hmac('sha256', $appointment->scheduled_at->copy()->setTimezone('UTC')->toIso8601String()
+            .'|'.trim((string) $appointment->place)
+            // nur eine eingetragene Dauer (#676): Bestätigungen von früher bleiben gültig
+            .($appointment->duration_minutes !== null ? '|'.$appointment->duration_minutes : ''), HashKey::get());
     }
 
     /** Gleichbleibende UID je Zugang, ohne IDs (HMAC), damit eine neue Bestätigung den Kalendereintrag ersetzt. */

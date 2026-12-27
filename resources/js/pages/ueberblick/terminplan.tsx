@@ -38,6 +38,7 @@ import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 import {
     CATEGORIES,
+    OFFICE_CATEGORIES,
     endDate,
     inCategory,
     inMonth,
@@ -51,10 +52,9 @@ import type {
     ScheduleStep,
 } from '@/lib/schedule-items';
 
-const URLS: Record<OverviewArea, string> = {
+const URLS = {
     sek: '/verwaltung/terminplan',
     primary: '/primar/terminplan',
-    teacher: '/uebertritt/terminplan',
 };
 
 type View = 'month' | 'list' | 'year';
@@ -66,7 +66,8 @@ type Editing = {
 };
 
 type ScheduleProps = {
-    area: OverviewArea;
+    /** die Klassenlehrperson hat eine eigene Seite (#676) */
+    area: Exclude<OverviewArea, 'teacher'>;
     rounds: OverviewRound[];
     round: OverviewRound | null;
     entries: ScheduleEntry[];
@@ -170,7 +171,7 @@ function Plan({
     const everyMonth = view === 'year' || (view === 'list' && all) || classic;
     const here = everyMonth ? open : open.filter((c) => inMonth(c, month));
     const elsewhere = open.filter((c) => !here.includes(c));
-    const categories = (Object.keys(CATEGORIES) as ScheduleCategory[]).filter(
+    const categories = OFFICE_CATEGORIES.filter(
         (c) => c !== 'ueberfaellig' || area === 'sek',
     );
 

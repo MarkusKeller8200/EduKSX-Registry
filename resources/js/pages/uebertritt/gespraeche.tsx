@@ -30,6 +30,8 @@ type Student = {
     /** Datum (Y-m-d) und Zeit (H:i) in Europe/Zurich; null ohne Termin */
     date: string | null;
     time: string | null;
+    /** Minuten; ohne Termin die Vorgabe */
+    duration: number;
     place: string | null;
     /** 0 = noch kein Termin */
     lock_version: number;
@@ -71,6 +73,7 @@ function AppointmentRow({
     const shown = active ? errors : {};
     const [date, setDate] = useState(student.date ?? '');
     const [time, setTime] = useState(student.time ?? '');
+    const [duration, setDuration] = useState(String(student.duration));
     const [place, setPlace] = useState(student.place ?? '');
     const [busy, setBusy] = useState(false);
     const name = `${student.given_name} ${student.family_name}`;
@@ -136,13 +139,14 @@ function AppointmentRow({
                                 lock_version: student.lock_version,
                                 date,
                                 time,
+                                duration,
                                 place,
                             },
                             options,
                         );
                     }}
                 >
-                    <div className="grid gap-4 sm:grid-cols-[max-content_max-content_1fr]">
+                    <div className="grid gap-4 sm:grid-cols-[max-content_max-content_8rem_1fr]">
                         <Field label="Datum" error={shown.date}>
                             <Input
                                 type="date"
@@ -155,6 +159,15 @@ function AppointmentRow({
                                 type="time"
                                 value={time}
                                 onChange={(e) => setTime(e.target.value)}
+                            />
+                        </Field>
+                        <Field label="Dauer (Min.)" error={shown.duration}>
+                            <Input
+                                type="number"
+                                min={5}
+                                max={240}
+                                value={duration}
+                                onChange={(e) => setDuration(e.target.value)}
                             />
                         </Field>
                         <Field
@@ -172,10 +185,11 @@ function AppointmentRow({
                     <div className="flex flex-wrap gap-2">
                         <SaveButton
                             changed={hasChanges(
-                                { date, time, place },
+                                { date, time, duration, place },
                                 {
                                     date: student.date,
                                     time: student.time,
+                                    duration: String(student.duration),
                                     place: student.place,
                                 },
                             )}
@@ -346,18 +360,22 @@ export default function Appointments({
                             <TableHead scope="col">Name</TableHead>
                             <TableHead scope="col">Vorname</TableHead>
                             <TableHead scope="col">Termin</TableHead>
+                            <TableHead scope="col">Dauer</TableHead>
                             <TableHead scope="col">Ort</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {students.length === 0 ? (
-                            <TableEmpty colSpan={4}>Keine Kinder.</TableEmpty>
+                            <TableEmpty colSpan={5}>Keine Kinder.</TableEmpty>
                         ) : (
                             students.map((s) => (
                                 <TableRow key={s.id}>
                                     <TableCell>{s.family_name}</TableCell>
                                     <TableCell>{s.given_name}</TableCell>
                                     <TableCell>{when(s)}</TableCell>
+                                    <TableCell>
+                                        {s.date ? `${s.duration} Min.` : '–'}
+                                    </TableCell>
                                     <TableCell>{s.place ?? '–'}</TableCell>
                                 </TableRow>
                             ))

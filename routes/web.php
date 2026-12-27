@@ -992,6 +992,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/zuteilung', [ProvisionalPlacementController::class, 'index'])->name('uebertritt.placements');
         Route::put('/zuteilung/{student}', [ProvisionalPlacementController::class, 'update'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.placements.update');
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
+        Route::get('/gespraeche/{student}/personen', [AppointmentController::class, 'guardians'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.appointments.guardians');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
         // Terminbestätigung mit ICS an alle Eltern der Klasse (#292 L6, Auflagen 1130, 1131)

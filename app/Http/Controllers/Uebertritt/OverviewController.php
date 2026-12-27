@@ -11,6 +11,8 @@ use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\OwnWorkflow;
 use App\Transition\Overview\ScheduleView;
+use App\Transition\Overview\TeacherCalendar;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -54,16 +56,21 @@ class OverviewController extends Controller
         ]);
     }
 
+    /** Übertrittskalender: Terminplan mit Gesprächen und freien Fenstern der eigenen Klasse (#564, #676). */
     public function schedule(Request $request): Response
     {
         $class = $this->class($request);
 
-        return Inertia::render('ueberblick/terminplan', [
-            ...$this->props($class),
+        return Inertia::render('uebertritt/terminplan', [
+            'round' => ['id' => $class->round->id, 'name' => $class->round->name],
+            'class' => ['name' => $class->name, 'school' => $class->school->name],
+            // Terminfenster gibt es nur mit eingeschaltetem Elternzugang
+            'parents' => ParentAccessService::enabled(),
             'entries' => ScheduleView::teacher($class),
             'holidays' => ScheduleView::holidays(),
             'sheet' => ScheduleView::sheet($class->round),
-            'edit_url' => null,
+            // eigene Gespräche und freie Fenster (#676)
+            ...TeacherCalendar::for($class),
         ]);
     }
 

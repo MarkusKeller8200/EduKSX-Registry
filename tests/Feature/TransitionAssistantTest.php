@@ -275,7 +275,7 @@ final class TransitionAssistantTest extends TestCase
         $this->assertNull($this->step('appeals_and_requests', 'editor')['progress']);
         // Sekretariat: nur Wünsche, nichts zu Schulpflege und Rekurs (Auflage 266)
         $this->assertSame('0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'secretariat')['progress']);
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 0 Lehrperson zugeteilt, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
+        $this->assertSame('1 ZE2-Fall (Eltern im ZE1 nicht einverstanden), 0 mit Lehrperson, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
         $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
     }
 
@@ -286,7 +286,7 @@ final class TransitionAssistantTest extends TestCase
 
         $ze2 = $this->step('plan_second_decision', 'admin');
         $this->assertSame('open', $ze2['state']);
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 1 Lehrperson zugeteilt, 0 mitgeteilt', $ze2['progress']);
+        $this->assertSame('1 ZE2-Fall (Eltern im ZE1 nicht einverstanden), 1 mit Lehrperson, 0 mitgeteilt', $ze2['progress']);
         $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/ze2', $ze2['link']['href']);
 
         // mitgeteilt und seither unverändert (ohne Ereignisse: Stand bleibt gleich)
@@ -693,6 +693,19 @@ final class TransitionAssistantTest extends TestCase
         $this->assertSame(0, TransitionMunicipalityReview::query()->withoutGlobalScopes()->count());
         $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('reviewed_at'));
         Mail::assertNothingSent();
+    }
+
+    public function test_nach_dem_abschluss_ist_kein_schritt_mehr_der_naechste(): void
+    {
+        $current = function (): array {
+            $steps = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->viewData('page')['props']['steps'];
+
+            return array_values(array_filter($steps, fn (array $s): bool => $s['current']));
+        };
+        $this->signIn('admin');
+        $this->assertCount(1, $current());
+        $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->assertSame([], $current());
     }
 
     public function test_quittung_gesperrt_nach_abschluss_der_einschulung(): void

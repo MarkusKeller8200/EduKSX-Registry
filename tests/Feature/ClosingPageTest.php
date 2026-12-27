@@ -146,8 +146,17 @@ final class ClosingPageTest extends TestCase
             ->where('transfer.downloads.cmi.count', 1)->where('transfer.downloads.escola', null)->where('transfer.downloads.list', null)
             ->where('transfer.state', 'open'));
 
+        // Schritt im Ablauf, wenn die direkte Übertragung ruht: folgt der Bestätigung
+        config(['registry.features.escola_transfer' => false]);
+        $step = function (): array {
+            $steps = $this->get($this->base().'/ablauf')->viewData('page')['props']['steps'];
+
+            return collect($steps)->firstWhere('key', 'escola_import');
+        };
+        $this->assertSame(['running', 'Importdatei heruntergeladen, Übernahme noch nicht bestätigt'], [$step()['state'], $step()['progress']]);
         $this->post($url)->assertSessionHasNoErrors();
         $this->assertSame('done', $this->checklist()['transfer']['state']);
+        $this->assertSame(['done', 'Datenübernahme bestätigt'], [$step()['state'], $step()['progress']]);
         // die Lernendenliste ändert nichts, eine neue Importdatei verlangt eine neue Bestätigung
         $this->travel(1)->minutes();
         $this->get($this->base().'/export/einteilung.csv')->assertOk();

@@ -181,7 +181,7 @@ final class FeatureSwitchTest extends TestCase
             ->assertInertia(function (AssertableInertia $page): void {
                 $props = $page->toArray()['props'];
                 $this->assertFalse($props['auth']['can']['escola_transfers.write']);
-                $step = collect($props['steps'])->firstWhere('label', 'Escola-Import mit Formularen');
+                $step = collect($props['steps'])->firstWhere('label', 'Daten an die Schulverwaltung übergeben');
                 $this->assertSame('open', $step['state']);
                 $this->assertSame('/verwaltung/abschluss?einschulung='.$this->round->id, $step['link']['href']);
                 $this->assertStringNotContainsString('Sammellauf', json_encode($step, JSON_UNESCAPED_UNICODE));

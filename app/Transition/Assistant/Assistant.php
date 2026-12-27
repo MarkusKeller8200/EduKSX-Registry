@@ -61,7 +61,8 @@ final class Assistant
             $actionable = $state === StepState::Open || $state === StepState::Running;
             // nach dem Abschluss der Einschulung mahnt keine Frist mehr
             $pressing = $actionable && $deadline !== null && ! $snapshot->round->isClosed();
-            $current = ! $currentFound && $actionable;
+            // und kein Schritt ist mehr der nächste
+            $current = ! $currentFound && $actionable && ! $snapshot->round->isClosed();
             $currentFound = $currentFound || $current;
             $result[] = ['step' => $step, 'base' => [
                 'number' => $index + 1,

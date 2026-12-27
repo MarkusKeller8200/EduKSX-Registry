@@ -48,7 +48,7 @@ final class PlanSecondDecision extends BaseStep
         $counts = self::counts($snapshot);
 
         return $counts === null ? null
-            : $counts['cases'].' ZE2-Fälle (Eltern im ZE1 nicht einverstanden), '.$counts['planned'].' Lehrperson zugeteilt, '.$counts['notified'].' mitgeteilt';
+            : $counts['cases'].($counts['cases'] === 1 ? ' ZE2-Fall (Eltern' : ' ZE2-Fälle (Eltern').' im ZE1 nicht einverstanden), '.$counts['planned'].' mit Lehrperson, '.$counts['notified'].' mitgeteilt';
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon

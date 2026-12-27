@@ -164,6 +164,7 @@ function AppointmentRow({
                         <Field label="Dauer (Min.)" error={shown.duration}>
                             <Input
                                 type="number"
+                                required
                                 min={5}
                                 max={240}
                                 value={duration}

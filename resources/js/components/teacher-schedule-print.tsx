@@ -41,9 +41,12 @@ export function TeacherSchedulePrint({
 
     useEffect(() => {
         const reset = () => setPrinting('terminplan');
-        window.addEventListener('afterprint', reset);
+        // «focus», falls ein Browser `afterprint` auslässt: Ctrl+P druckt nie Namen
+        const events = ['afterprint', 'focus'];
+        events.forEach((e) => window.addEventListener(e, reset));
 
-        return () => window.removeEventListener('afterprint', reset);
+        return () =>
+            events.forEach((e) => window.removeEventListener(e, reset));
     }, []);
 
     const item = (id: Print, label: string) => ({

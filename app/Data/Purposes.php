@@ -289,7 +289,7 @@ final class Purposes
             ],
             // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
             'second_talk_plans' => [
-                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215) und Mitteilung ohne Link an die Lehrpersonen (#114)',
+                'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215; Anzeige im Terminplan der eigenen Klasse, #676) und Mitteilung ohne Link an die Lehrpersonen (#114)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,

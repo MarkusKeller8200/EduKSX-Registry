@@ -38,6 +38,7 @@ export function ConversationSheet({
     open,
     onClose,
     onMoved,
+    onCancelled,
 }: {
     entry: Conversation | FreeSlot;
     presentation: boolean;
@@ -47,6 +48,7 @@ export function ConversationSheet({
     onClose: () => void;
     /** neues Datum nach dem Verschieben */
     onMoved: (date: string) => void;
+    onCancelled: () => void;
 }) {
     const [moving, setMoving] = useState(false);
     const [asking, setAsking] = useState(false);
@@ -69,7 +71,7 @@ export function ConversationSheet({
             },
             onFinish: () => setSaving(false),
             onError: (errors) => setError(Object.values(errors)[0]),
-            onSuccess: onClose,
+            onSuccess: onCancelled,
         });
     };
 
@@ -190,7 +192,7 @@ export function ConversationSheet({
                                 <p className="text-sm text-muted-foreground">
                                     {conversation.second
                                         ? 'Diesen Termin ändern Sie auf der Seite des Kindes.'
-                                        : 'Die Frist ist abgelaufen. Der Termin ist nur noch lesbar.'}
+                                        : 'Die Frist ist abgelaufen oder die Einschulung abgeschlossen. Der Termin ist nur noch lesbar.'}
                                 </p>
                             )}
                             <TextLink
@@ -237,6 +239,8 @@ function MoveForm({
         duration: String(conversation.duration),
         place: conversation.place ?? '',
     });
+    // Stand beim Öffnen: Nach «inzwischen geändert» überschreibt ein zweites Speichern nichts
+    const [version] = useState(conversation.lock_version);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const field = (name: keyof typeof data) => ({
@@ -254,7 +258,7 @@ function MoveForm({
                 event.preventDefault();
                 router.put(
                     url,
-                    { ...data, lock_version: conversation.lock_version },
+                    { ...data, lock_version: version },
                     {
                         preserveScroll: true,
                         preserveState: true,

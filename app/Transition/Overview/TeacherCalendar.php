@@ -73,7 +73,7 @@ final class TeacherCalendar
     private static function conversations(TransitionClass $class): array
     {
         $students = $class->students()->entering()
-            ->with(['conversationAppointment.booking.slot', 'secondTalkPlan', 'placementDecisions', 'round', 'guardians'])
+            ->with(['conversationAppointment.booking.slot', 'secondTalkPlan', 'placementDecisions', 'round', 'transitionClass', 'guardians'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         /** @var Collection<string, ParentAccess>|null $accesses */
         $accesses = ParentAccessService::enabled()
@@ -98,7 +98,8 @@ final class TeacherCalendar
                     'key' => 'zweites-'.$student->id, 'student_id' => $student->id, 'second' => true, 'name' => $name,
                     ...self::time($plan->scheduled_at), 'duration' => ConversationAppointment::DEFAULT_MINUTES, 'place' => $plan->place,
                     // Termin und Ort ändert die Lehrperson auf der Seite des Kindes (#215)
-                    'status' => null, 'locked' => true, 'lock_version' => 0, 'conflicts' => [],
+                    // Registry sendet dazu keine Bestätigung. Ein fehlender Stand verriete das zweite Gespräch in der Liste (1815)
+                    'status' => $accesses === null ? null : 'letter', 'locked' => true, 'lock_version' => 0, 'conflicts' => [],
                 ];
             }
         }

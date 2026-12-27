@@ -39,7 +39,7 @@ export type WeekGridEntry = {
     content: ReactNode;
     /** Farben und Rahmen */
     className?: string;
-    /** voller Text für Bildschirmleser und Tooltip */
+    /** voller Text mit Tag und Uhrzeit für Bildschirmleser und Tooltip */
     label: string;
     onSelect?: () => void;
     draggable?: boolean;
@@ -88,7 +88,7 @@ export function placeEntries(entries: WeekGridEntry[]): Placed[] {
 }
 
 /**
- * Wochenraster mit Uhrzeiten (#676), gemeinsam für «Terminplan» und «Terminfenster»: ganztägige Einträge oben, darunter
+ * Wochenraster mit Uhrzeiten (#676), für «Terminplan», vorbereitet für «Terminfenster» und «Gespräche planen»: ganztägige Einträge oben, darunter
  * die Stunden von 7 bis 19 Uhr, erweitert um Einträge ausserhalb. Samstag und Sonntag erscheinen nur, wenn dort etwas
  * steht. Klick in eine freie Stelle (`onPick`) und Drag & Drop (`onDrop`) rasten auf 15 Minuten ein.
  *
@@ -311,7 +311,18 @@ export function WeekGrid({
                                 : undefined
                         }
                         onDragLeave={
-                            onDrop ? () => setPreview(null) : undefined
+                            onDrop
+                                ? (event) => {
+                                      // nicht beim Wechsel auf einen Eintrag derselben Spalte
+                                      if (
+                                          !event.currentTarget.contains(
+                                              event.relatedTarget as Node | null,
+                                          )
+                                      ) {
+                                          setPreview(null);
+                                      }
+                                  }
+                                : undefined
                         }
                         onDrop={
                             onDrop
@@ -414,8 +425,8 @@ function Block({
         ),
         style: {
             top: top + 1,
-            // auch kurze Einträge bleiben lesbar und gut zu treffen
-            height: Math.max(duration * PX - 2, 24),
+            // 15 Minuten sind 16 px hoch, damit direkt folgende Einträge sich nicht überdecken
+            height: Math.max(duration * PX - 2, 16),
             left: `calc(${(column / columns) * 100}% + 2px)`,
             width: `calc(${100 / columns}% - 4px)`,
         },

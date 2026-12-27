@@ -13,7 +13,7 @@ export type Conversation = {
     /** Minuten */
     duration: number;
     place: string | null;
-    /** null ohne Elternzugang und beim zweiten Gespräch */
+    /** null ohne Elternzugang */
     status: 'booked' | 'sent' | 'open' | 'changed' | 'letter' | null;
     locked: boolean;
     lock_version: number;
@@ -50,7 +50,8 @@ export const STATUS: Record<
     sent: { label: 'Bestätigung gesendet', variant: 'success' },
     open: { label: 'Bestätigung offen', variant: 'warning' },
     changed: { label: 'Geändert seit Bestätigung', variant: 'warning' },
-    letter: { label: 'Per Brief bestätigen', variant: 'secondary' },
+    // ohne bestätigte Adresse und beim zweiten Gespräch: Registry sendet nichts
+    letter: { label: 'Selbst bestätigen', variant: 'secondary' },
 };
 
 export const slotLabel = (slot: FreeSlot): string =>

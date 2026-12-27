@@ -9,6 +9,7 @@ use App\Models\SecondTalkPlan;
 use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\Overview\ScheduleView;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -99,6 +100,13 @@ final class TeacherCalendarTest extends TestCase
         $this->assertSame([['Gleichzeitig mit einem anderen Gespräch'], ['Gleichzeitig mit einem anderen Gespräch', 'Gleichzeitig mit einem freien Gesprächsfenster']], $conflicts());
         $this->assertSame(['Gleichzeitig mit einem Gespräch'], $this->calendar()['slots'][0]['conflicts']);
 
+        // Ferien
+        $holiday = ScheduleView::holidays()[0] ?? null;
+        if ($holiday !== null && $holiday['from'] > '2027-01-11') {
+            $first->forceFill(['scheduled_at' => Carbon::parse($holiday['from'].' 10:00', 'Europe/Zurich')])->save();
+            $this->assertContains('In den Ferien: '.$holiday['name'], array_merge(...$conflicts()));
+        }
+
         // Wochenende; Vergangenes wird nicht mehr gemeldet
         $first->forceFill(['scheduled_at' => Carbon::parse('2027-01-23 10:00', 'Europe/Zurich')])->save();
         $this->assertSame(['Am Wochenende'], $conflicts()[1]);
@@ -123,6 +131,37 @@ final class TeacherCalendarTest extends TestCase
         $this->assertSame('2027-02-02', $entry['date']);
         $this->assertSame($before + 1, $reads());
         $this->assertStringNotContainsString('Erfundene Sek-Lehrperson', (string) json_encode($entry));
+        // derselbe Stand wie ein erstes Gespräch ohne Versand, sonst verrät ihn die Liste
+        $this->assertSame('letter', $entry['status']);
+
+        $details = fn (TransitionStudent $student): int => DB::table('security_events')->where('action', 'placement_decisions.read')
+            ->where('details', 'like', '%"detail"%')->where('details', 'like', '%'.$student->id.'%')->count();
+        $this->getJson('/uebertritt/gespraeche/'.$this->student->id.'/personen')->assertOk();
+        $this->getJson('/uebertritt/gespraeche/'.$this->lea->id.'/personen')->assertOk();
+        $this->assertSame(1, $details($this->student));
+        $this->assertSame(0, $details($this->lea));
+    }
+
+    public function test_nach_der_frist_nur_lesbar_und_abfragen_unabhaengig_von_der_anzahl(): void
+    {
+        $this->appointment($this->student, '2027-01-20 16:30');
+        $this->signInTeacher();
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->calendar();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $count();
+        $one = $count();
+        $this->appointment($this->lea, '2027-01-21 16:30');
+        $this->assertSame($one, $count());
+
+        $this->assertFalse($this->calendar()['conversations'][0]['locked']);
+        $this->round->forceFill(['submission_due_on' => now()->subDay()->toDateString()])->save();
+        $this->assertTrue($this->calendar()['conversations'][0]['locked']);
     }
 
     public function test_erziehungsberechtigte_erst_beim_oeffnen_und_nur_namen(): void

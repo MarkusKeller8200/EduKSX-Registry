@@ -30,7 +30,7 @@ import {
     TriangleAlert,
     User,
 } from '@eduksx/ui/lucide';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import {
@@ -142,6 +142,7 @@ export default function TeacherSchedule({
     const [presentation, setPresentation] = useState(readPresentation);
     // die geschlossene Detailansicht bleibt im DOM, damit der Fokus zurückgeht; `n` baut sie je Öffnen neu auf
     const [detail, setDetail] = useState({ key: '', open: false, n: 0 });
+    const heading = useRef<HTMLDivElement>(null);
     const month = day.slice(0, 7);
     const monday = mondayOf(day);
     useShownMonth(month);
@@ -254,7 +255,7 @@ export default function TeacherSchedule({
                         <p>
                             Namen, Orte und Bestätigungen sind ausgeblendet. Nur
                             Anzeige, kein Zugriffsschutz: Vor dem Teilen des
-                            Bildschirms einschalten.
+                            Bildschirms einschalten. Gilt nur auf dieser Seite.
                         </p>
                         <TextButton onClick={() => present(false)}>
                             Beenden
@@ -339,7 +340,11 @@ export default function TeacherSchedule({
                     classic ? 'rounded-lg shadow-none' : 'sm:p-5',
                 )}
             >
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <div
+                    ref={heading}
+                    tabIndex={-1}
+                    className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 outline-none"
+                >
                     {view === 'week' ? (
                         <WeekNav
                             monday={monday}
@@ -374,7 +379,12 @@ export default function TeacherSchedule({
                         <p className="min-w-0 flex-1 basis-60">
                             {`Bitte prüfen: ${conflicts.length === 1 ? '1 Gespräch' : `${conflicts.length} Gespräche`} mit Überschneidung oder an einem freien Tag.`}
                         </p>
-                        <TextButton onClick={() => openWeek(conflicts[0].date)}>
+                        <TextButton
+                            onClick={() => {
+                                setCategory('');
+                                openWeek(conflicts[0].date);
+                            }}
+                        >
                             {conflicts.length === 1
                                 ? 'Anzeigen'
                                 : 'Erstes anzeigen'}
@@ -468,6 +478,11 @@ export default function TeacherSchedule({
                     open={detail.open}
                     onClose={close}
                     onMoved={setDay}
+                    onCancelled={() => {
+                        close();
+                        // den Eintrag gibt es nicht mehr, der Fokus geht an den Kalender
+                        setTimeout(() => heading.current?.focus());
+                    }}
                 />
             ) : (
                 <ScheduleDetailSheet
@@ -605,6 +620,7 @@ function Week({
                     start: minutesOf(row.time),
                     duration: row.duration,
                     label: [
+                        `${weekday(row.date)}, ${formatDate(row.date)}`,
                         `${timeRange(row)} ${label}`,
                         place,
                         ...row.conflicts,

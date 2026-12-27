@@ -7,7 +7,6 @@ import {
     ValueBadge,
     buttonClasses,
     normalizeSearch,
-    todayIso,
 } from '@eduksx/ui';
 import { Download, Eye, FileText, ListTodo, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
@@ -24,7 +23,6 @@ import {
 import { PictureHero } from '@/components/picture-hero';
 import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
-import { lettersImage } from '@/lib/season-image';
 
 type Letter = {
     key: string;
@@ -95,7 +93,7 @@ export default function Letters({
             <PictureHero
                 eyebrow={round?.name}
                 title="Korrespondenzvorlagen"
-                image={lettersImage(todayIso())}
+                picture="letters"
                 tools={
                     round !== null ? (
                         <LetterYearMenu

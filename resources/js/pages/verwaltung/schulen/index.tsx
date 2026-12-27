@@ -21,7 +21,6 @@ import {
     Plus,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import standardImage from '@/../images/schulgemeinde.svg';
 import { DirectPrimaryAccount } from '@/components/direct-primary-account';
 import { MunicipalityAccountsSheet } from '@/components/municipality-accounts';
 import {
@@ -227,7 +226,7 @@ export default function PrimaryOffices({
             <PictureHero
                 eyebrow={shownRound?.name ?? 'Übertritt'}
                 title="Schulgemeinden"
-                image={standardImage}
+                picture="municipality"
                 tools={
                     lists !== null && lists.rounds.length > 1 ? (
                         <DropdownMenu

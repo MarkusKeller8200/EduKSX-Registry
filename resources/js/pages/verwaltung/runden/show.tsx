@@ -6,7 +6,6 @@ import {
     DropdownMenu,
     RadioGroup,
     buttonClasses,
-    todayIso,
 } from '@eduksx/ui';
 import { CalendarDays } from '@eduksx/ui/lucide';
 import { useState } from 'react';
@@ -46,7 +45,6 @@ import type { ScheduleSheetHead } from '@/components/schedule-print';
 import AdminLayout from '@/layouts/admin-layout';
 import { hasChanges } from '@/lib/form-changes';
 import type { ScheduleEntry } from '@/lib/schedule-format';
-import { seasonImage } from '@/lib/season-image';
 import type { PlanningRound } from '@/types/planning-round';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -212,7 +210,7 @@ export default function RoundShow({
             <PictureHero
                 eyebrow="Sekundarschule"
                 title={round.name}
-                image={seasonImage(todayIso())}
+                picture="school"
                 badges={<Badge variant="outline">{round.status_label}</Badge>}
                 tools={
                     <DropdownMenu

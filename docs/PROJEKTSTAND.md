@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Titelbilder in Ebenen mit animierter Jahreszeit, Wechsel von Hand bis zum Neuladen, Seite Administration › Titelbilder (#654, #655, AD66). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Titelkacheln (`PictureHero`) auf allen Seiten gleich hoch, unsichtbare Platzhalter für fehlende Angaben (#656). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Abschluss und Datenübernahme mit Dateivergleich, letztem Export, Abschlusskontrolle und bestätigter Übernahme (#644, #645, AD61, Auflagen 1760–1762). Eine Migration, Manifest unverändert. Status: Im Test.

@@ -101,6 +101,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
         recht: 'roles.confirm',
         ready: true,
     },
+    // Titelbilder (#655): erzeugte Bilder der Seitenköpfe, ohne Personendaten, darum nur «Administration öffnen»
+    {
+        href: '/admin/titelbilder',
+        label: 'Titelbilder',
+        recht: null,
+        ready: true,
+    },
     // Sitemap (#238, #304) auch unter Administration: dieselbe Seite wie im Personenmenü (/sitemap, für alle Angemeldeten)
     { href: '/sitemap', label: 'Sitemap', recht: null, ready: true },
 ];

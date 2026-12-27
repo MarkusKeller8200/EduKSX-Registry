@@ -13,7 +13,6 @@ import {
     TableRow,
     ToggleGroup,
     buttonClasses,
-    todayIso,
 } from '@eduksx/ui';
 import {
     CalendarDays,
@@ -44,7 +43,6 @@ import { RoundPicker } from '@/components/round-picker';
 import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
-import { seasonImage } from '@/lib/season-image';
 import type {
     AccessClass,
     AccessRound,
@@ -229,7 +227,7 @@ export default function ClassShow({
                 eyebrow={klass.school}
                 badges={<Badge variant="outline">{klass.municipality}</Badge>}
                 title={`Klasse ${klass.name}`}
-                image={seasonImage(todayIso())}
+                picture="school"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}/klassen`,
                     label: 'Klassen und Zugänge',

@@ -1,28 +1,34 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
-    Badge,
     Button,
     Table,
     TableBody,
     TableCaption,
     TableCell,
-    TableEmpty,
     TableHead,
     TableHeader,
     TableRow,
+    buttonClasses,
+    todayIso,
 } from '@eduksx/ui';
+import { ArrowRight } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { PageSection, TablePanel } from '@/components/page-layout';
 import {
-    PageBand,
-    PageSection,
-    SectionNote,
-    TablePanel,
-} from '@/components/page-layout';
+    type ParentAccessAction,
+    ParentAccessList,
+    type ParentAccessRow,
+} from '@/components/parent-access-list';
+import {
+    ParentAccessSecurity,
+    ParentAccessSecurityNote,
+} from '@/components/parent-access-security';
+import { ParentsKeyPicture } from '@/components/parents-key-picture';
+import { PictureHero } from '@/components/picture-hero';
 import AdminLayout from '@/layouts/admin-layout';
-import type { ParentAccessStatus } from '@/types/parent-access';
-import { formatDate } from '@/types/shared';
+import { parentsImage } from '@/lib/season-image';
 
 type Person = {
     guardian_id: string;
@@ -31,20 +37,9 @@ type Person = {
     person: string;
 };
 
-type Access = ParentAccessStatus & {
-    id: string;
-    guardian_id: string;
-    class_name: string;
-    student: string;
-    person: string;
-    position: number;
-    failed_attempts: number;
-    revoked: boolean;
-};
-
 /** Rückfrage je Aktion; den Vermerk «kein Elternzugang» entfernt nur die Verwaltung (Auflage 755). */
 const DIALOG: Record<
-    'unlock' | 'revoke' | 'allow' | 'deny',
+    ParentAccessAction,
     {
         title: string;
         confirm: string;
@@ -83,7 +78,7 @@ const DIALOG: Record<
 };
 
 /**
- * Elternzugänge einer Einschulung (#224 E1c, O7): Stand je Zugang; Entsperren und Entfernen des Vermerks
+ * Elternzugänge einer Einschulung (#224 E1c, O7, neu gestaltet #635): Stand je Zugang; Entsperren und Entfernen des Vermerks
  * «kein Elternzugang» nur hier, Setzen und Widerrufen auch hier. Recht
  * parent_access.write (Sekretariat, Administration), Aktionen verlangen einen frischen zweiten Faktor (Server). Keine
  * Adressen.
@@ -100,39 +95,26 @@ export default function ParentAccesses({
         held: boolean;
         reopened: boolean;
     };
-    accesses: Access[];
+    accesses: ParentAccessRow[];
     /** nur während der Sperre nach dem Zurückspielen einer Sicherung */
     without_access: Person[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [pending, setPending] = useState<{
-        kind: 'unlock' | 'revoke' | 'allow' | 'deny';
+        kind: ParentAccessAction;
         id: string;
         person: string;
     } | null>(null);
-    const locked = accesses.filter((a) => a.locked).length;
+    const canDeny = round.status === 'open' && !round.reopened;
 
     return (
         <AdminLayout>
             <Head title={`Elternzugänge – ${round.name}`} />
-            <PageBand
+            <PictureHero
+                eyebrow={round.name}
                 title="Elternzugänge"
-                back={{
-                    href: `/verwaltung/einschulungen/${round.id}`,
-                    label: round.name,
-                }}
-                badges={
-                    <>
-                        <Badge variant="outline">
-                            {accesses.length === 1
-                                ? '1 Zugang'
-                                : `${accesses.length} Zugänge`}
-                        </Badge>
-                        {locked > 0 ? (
-                            <Badge variant="warning">{`${locked} gesperrt`}</Badge>
-                        ) : null}
-                    </>
-                }
+                image={parentsImage(todayIso())}
+                size="low"
             />
             {errors.parent_access ? (
                 <Alert variant="destructive" announce>
@@ -147,146 +129,47 @@ export default function ParentAccesses({
                     nachtragen, bevor der Stand bestätigt wird.
                 </Alert>
             ) : null}
-            <PageSection
-                number={1}
-                title="Zugänge"
-                panel={false}
-                description={
-                    <>
-                        <p>
-                            Zugänge der Eltern, die eine Klassenlehrperson
-                            angelegt hat. Nach 10 falschen Codes ist ein Zugang
-                            gesperrt; entsperren kann nur die Verwaltung.
-                        </p>
-                        <SectionNote>
-                            Entsperren und Widerrufen verlangen den Code des
-                            zweiten Faktors, wenn die letzte Bestätigung mehr
-                            als 60 Minuten zurückliegt. Beim Abschluss der
-                            Einschulung werden alle Zugänge gelöscht.
-                        </SectionNote>
-                    </>
-                }
-            >
-                <TablePanel>
-                    <Table scrollLabel="Elternzugänge">
-                        <TableCaption>{`Elternzugänge – ${round.name}`}</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead scope="col">Klasse</TableHead>
-                                <TableHead scope="col">Kind</TableHead>
-                                <TableHead scope="col">Person</TableHead>
-                                <TableHead scope="col">Stand</TableHead>
-                                <TableHead scope="col">
-                                    Zuletzt angemeldet
-                                </TableHead>
-                                <TableHead scope="col">Aktionen</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {accesses.length === 0 ? (
-                                <TableEmpty colSpan={6}>
-                                    Noch keine Elternzugänge.
-                                </TableEmpty>
-                            ) : (
-                                accesses.map((a) => (
-                                    <TableRow key={a.id}>
-                                        <TableCell>{a.class_name}</TableCell>
-                                        <TableCell>{a.student}</TableCell>
-                                        <TableCell>{a.person}</TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant={
-                                                    a.locked
-                                                        ? 'warning'
-                                                        : 'secondary'
-                                                }
-                                            >
-                                                {a.label}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(a.last_used_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-2">
-                                                {a.locked ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        aria-label={`Zugang von ${a.person} entsperren`}
-                                                        onClick={() =>
-                                                            setPending({
-                                                                kind: 'unlock',
-                                                                id: a.id,
-                                                                person: a.person,
-                                                            })
-                                                        }
-                                                    >
-                                                        Entsperren
-                                                    </Button>
-                                                ) : null}
-                                                {a.no_access && !round.held ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        aria-label={`Vermerk «kein Elternzugang» für ${a.person} entfernen`}
-                                                        onClick={() =>
-                                                            setPending({
-                                                                kind: 'allow',
-                                                                id: a.id,
-                                                                person: a.person,
-                                                            })
-                                                        }
-                                                    >
-                                                        Vermerk entfernen
-                                                    </Button>
-                                                ) : null}
-                                                {!a.no_access &&
-                                                round.status === 'open' &&
-                                                !round.reopened ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        aria-label={`«Kein Elternzugang» für ${a.person} vermerken`}
-                                                        onClick={() =>
-                                                            setPending({
-                                                                kind: 'deny',
-                                                                id: a.guardian_id,
-                                                                person: a.person,
-                                                            })
-                                                        }
-                                                    >
-                                                        Kein Elternzugang
-                                                    </Button>
-                                                ) : null}
-                                                {a.link_active || a.has_code ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        aria-label={`Zugang von ${a.person} widerrufen`}
-                                                        onClick={() =>
-                                                            setPending({
-                                                                kind: 'revoke',
-                                                                id: a.id,
-                                                                person: a.person,
-                                                            })
-                                                        }
-                                                    >
-                                                        Widerrufen
-                                                    </Button>
-                                                ) : null}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
+            {accesses.length === 0 ? (
+                <section
+                    aria-labelledby="leer-titel"
+                    className="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-5 py-8 text-center text-card-foreground shadow-card"
+                >
+                    <ParentsKeyPicture className="w-72 max-w-full text-primary-mark" />
+                    <h2
+                        id="leer-titel"
+                        className="font-title text-3xl font-bold"
+                    >
+                        Noch keine Elternzugänge
+                    </h2>
+                    <p className="max-w-xl text-balance">
+                        Die Klassenlehrpersonen erstellen die Zugänge für die
+                        Eltern. Sobald ein Zugang besteht, erscheint er hier.
+                    </p>
+                    <Link
+                        href={`/verwaltung/einschulungen/${round.id}/klassen`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        Zu den Klassen
+                        <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                </section>
+            ) : (
+                <ParentAccessList
+                    title={round.name}
+                    rows={accesses}
+                    held={round.held}
+                    canDeny={canDeny}
+                    onAction={(kind, row) =>
+                        setPending({
+                            kind,
+                            id: kind === 'deny' ? row.guardian_id : row.id,
+                            person: row.person,
+                        })
+                    }
+                />
+            )}
             {withoutAccess.length > 0 ? (
                 <PageSection
-                    number={2}
                     title="Personen ohne Zugang"
                     panel={false}
                     description={
@@ -337,6 +220,11 @@ export default function ParentAccesses({
                     </TablePanel>
                 </PageSection>
             ) : null}
+            {accesses.length === 0 ? (
+                <ParentAccessSecurityNote />
+            ) : (
+                <ParentAccessSecurity />
+            )}
             <AlertDialog
                 open={pending !== null}
                 onOpenChange={(open) => (open ? null : setPending(null))}

@@ -40,16 +40,7 @@ class ParentAccessController extends Controller
 
         return Inertia::render('verwaltung/runden/elternzugaenge', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'status' => $round->status->value, 'held' => $round->isHeld(), 'reopened' => $round->isReopened()],
-            'accesses' => $accesses->map(fn (ParentAccess $access): array => [
-                'id' => $access->id,
-                'guardian_id' => $access->transition_guardian_id,
-                'class_name' => $access->student->transitionClass->name ?? '–',
-                'student' => trim($access->student->family_name.' '.$access->student->given_name),
-                'person' => trim(($access->guardian->first_name ?? '').' '.$access->guardian->last_name),
-                'position' => $access->guardian->position,
-                'failed_attempts' => $access->failed_attempts,
-                'revoked' => $access->revoked_at !== null,
-            ] + ParentAccessService::status($access, $access->guardian))->all(),
+            'accesses' => $accesses->map(fn (ParentAccess $access): array => self::overview($access))->all(),
             'without_access' => $others->map(fn (TransitionGuardian $guardian): array => [
                 'guardian_id' => $guardian->id,
                 'class_name' => $guardian->student->transitionClass->name ?? '–',
@@ -87,6 +78,27 @@ class ParentAccessController extends Controller
         $accesses->setNoAccess($access->guardian, false, self::actor($request));
 
         return back()->with('status', 'Vermerk «kein Elternzugang» entfernt.');
+    }
+
+    /** @return array<string, mixed> Zeile der Liste */
+    private static function overview(ParentAccess $access): array
+    {
+        $status = ParentAccessService::status($access, $access->guardian);
+
+        return [
+            'id' => $access->id,
+            'guardian_id' => $access->transition_guardian_id,
+            'class_name' => $access->student->transitionClass->name ?? '–',
+            'student' => trim($access->student->family_name.' '.$access->student->given_name),
+            'person' => trim(($access->guardian->first_name ?? '').' '.$access->guardian->last_name),
+            // Stand für die Verwaltung (#635): «aktiv» nur, wenn die Anmeldung mit Link und Code jetzt möglich ist
+            'status' => match (true) {
+                in_array($status['state'], ['no_access', 'locked', 'revoked'], true) => $status['state'],
+                $access->last_used_at === null => 'never',
+                $status['state'] === 'ready' => 'active',
+                default => 'unusable',
+            },
+        ] + array_intersect_key($status, array_flip(['state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on']));
     }
 
     /** Angemeldete Person der Verwaltung als Handelnde in Protokoll und Historie (wie ParentReportController::user()). */

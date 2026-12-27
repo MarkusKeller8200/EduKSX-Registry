@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Elternzugänge neu gestaltet (#635):** Kopf mit der Landschaft der Sekundarschule und einem Elternteil mit Kind. Ohne Zugänge erklärt die
+  Seite, wer sie erstellt, und führt zu den Klassen. Bestehende Zugänge lassen sich nach Kind oder erziehungsberechtigter Person suchen und nach
+  Klasse und Status filtern: Aktiv, Noch nie angemeldet, Gesperrt, Widerrufen, dazu bei Bedarf «Kein Elternzugang» und «Nicht nutzbar».
+  «Entsperren» steht direkt in der Zeile, Widerrufen und der Vermerk im Menü «…». Die Regeln stehen unter «Sicherheit und Löschung». Rechte,
+  Sperre, zweiter Faktor und Löschung bleiben gleich, keine Migration.
 - **Klassenlisten importieren als Assistent (#626):** «Kinder importieren» heisst jetzt «Klassenlisten importieren» und führt in vier Schritten
   durch den Import: Datei wählen, Spalten zuordnen, Daten prüfen, Importieren. Gemerkte Zuordnungen der Schulgemeinde sind gekennzeichnet.
   Importiert wird erst, wenn alle Zeilen geklärt und die Angaben bestätigt sind. Die Primarschulgemeinde sieht denselben Ablauf und ihre

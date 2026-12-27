@@ -328,6 +328,34 @@ final class ParentAccessTest extends TestCase
         $this->login($token, $code)->assertRedirect('/eltern/uebersicht');
     }
 
+    /** Stand in der Liste der Verwaltung (#635): «aktiv» nur, wenn die Anmeldung jetzt möglich ist; nur nötige Felder. */
+    public function test_liste_der_verwaltung_zeigt_den_stand_ohne_adresse(): void
+    {
+        $this->prepare();
+        $access = ParentAccess::query()->sole();
+        $this->signIn('secretariat');
+        $status = function (array $values) use ($access): string {
+            $access->refresh()->forceFill($values)->save();
+            $seen = '';
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternzugaenge')->assertOk()
+                ->assertInertia(function (AssertableInertia $page) use (&$seen): void {
+                    $row = $page->toArray()['props']['accesses'][0];
+                    $this->assertEqualsCanonicalizing(['id', 'guardian_id', 'class_name', 'student', 'person', 'status', 'state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on'], array_keys($row));
+                    $seen = $row['status'];
+                });
+
+            return $seen;
+        };
+
+        $this->assertSame('never', $status([]));
+        $this->assertSame('active', $status(['last_used_at' => now()]));
+        // Link abgelaufen: eine frühere Anmeldung allein macht den Zugang nicht aktiv
+        $this->assertSame('unusable', $status(['link_expires_at' => now()->subMinute()]));
+        $this->assertSame('locked', $status(['link_expires_at' => now()->addDay(), 'locked_at' => now()]));
+        $this->assertSame('revoked', $status(['locked_at' => null, 'revoked_at' => now(), 'link_token_hash' => null, 'code_hash' => null]));
+        $this->assertSame('no_access', $status(['no_access_at' => now()]));
+    }
+
     public function test_neu_senden_macht_alten_link_ungueltig(): void
     {
         ['token' => $old, 'code' => $code] = $this->prepare();

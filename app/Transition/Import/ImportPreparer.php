@@ -66,6 +66,54 @@ final class ImportPreparer
     }
 
     /**
+     * Unmittelbar vor der Übernahme nochmals mit dem Bestand abgleichen (#630): Seit «Daten prüfen» kann ein anderer Import
+     * oder eine Erfassung von Hand dieselben Kinder angelegt haben. Speichert den neuen Befund an den Zeilen.
+     *
+     * Ein neu vorhandenes Schulhaus, eine Klasse oder LP zählt nicht als Änderung, solange die Zeile ohne neuen Hinweis und
+     * ohne neuen Vorschlag zugeordnet wird; der Übernahme genügt dafür der eigene Abgleich.
+     *
+     * @return int|null Zeilen, deren Kind inzwischen erfasst ist; null = nichts Wesentliches geändert, die Übernahme darf laufen
+     */
+    public function recheck(ImportRun $run): ?int
+    {
+        $rows = $run->rows()->orderBy('line_number')->get();
+        $before = [];
+        foreach ($rows as $row) {
+            $before[$row->id] = self::finding($row);
+        }
+        $this->evaluate($run, $rows);
+
+        $changed = false;
+        $recorded = 0;
+        foreach ($rows as $row) {
+            $old = $before[$row->id];
+            $new = self::finding($row);
+            $changed = $changed || $old['duplicate'] !== $new['duplicate'] || array_diff($new['notices'], $old['notices']) !== [];
+            if ($row->duplicate_kind === 'existing' && $old['duplicate'][0] !== 'existing') {
+                $recorded++;
+            }
+        }
+
+        return $changed ? $recorded : null;
+    }
+
+    /**
+     * Befund einer Zeile, soweit er sich mit dem Bestand ändern kann.
+     *
+     * @return array{duplicate: array{0: string|null, 1: string|null, 2: list<string>}, notices: list<string>}
+     */
+    private static function finding(ImportRow $row): array
+    {
+        return [
+            'duplicate' => [$row->duplicate_kind, $row->existing_student_id, $row->difference_codes ?? []],
+            'notices' => [
+                ...array_values(array_intersect($row->warning_codes ?? [], ImportMatcher::WARNINGS)),
+                ...array_values(array_filter(array_map(fn (array $match): ?string => $match['token'] ?? null, $row->matches ?? []))),
+            ],
+        ];
+    }
+
+    /**
      * Dubletten in der Liste und im Bestand, Abweichungen und Abgleich von Schulhaus, Klasse und KLP für alle Zeilen;
      * speichert Zeilen und Zähler. Läuft nach dem Zuordnen und nach jeder Korrektur, weil eine Zeile andere betreffen kann.
      *
@@ -627,6 +675,8 @@ final class ImportPreparer
             // Gemeinde direkt am Kind: auch Kinder ohne Klasse (Paket I2)
             ->where('sending_municipality_id', $run->sending_municipality_id)
             ->with(['transitionClass.school'])
+            // feste Reihenfolge: Bei schon doppelt erfassten Kindern trifft jede Prüfung dasselbe (#630)
+            ->orderBy('id')
             ->get()
             ->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,

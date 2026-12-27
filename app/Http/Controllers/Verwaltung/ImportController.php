@@ -539,7 +539,7 @@ class ImportController extends Controller
         RoundLock::assertWritable(TransitionRound::query()->whereKey($run->transition_round_id)->sharedLock()->firstOrFail(), 'run');
     }
 
-    public function apply(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
+    public function apply(Request $request, ImportRun $run, ImportApplier $applier, ImportPreparer $preparer): RedirectResponse
     {
         $this->authorizeRun($request, $run);
         if ($run->status !== ImportStatus::Preview) {
@@ -555,10 +555,17 @@ class ImportController extends Controller
         $accepted = array_values(array_filter((array) ($data['accept_suggestions'] ?? []), is_string(...)));
         $this->authorizeWrite($request, $run);
         // Übernahme und Eintrag gemeinsam oder gar nicht (Auflage 1430): wer welche Feldgruppe geschrieben hat, ohne Werte
-        $counts = DB::transaction(function () use ($applier, $run, $accepted, $request): array {
+        $counts = DB::transaction(function () use ($applier, $preparer, $run, $accepted, $request): array|int {
             $this->lockRound($run);
+            // zwei Importe derselben Schulgemeinde nacheinander, damit der zweite die Kinder des ersten sieht (#630)
+            SendingMunicipality::query()->whereKey($run->sending_municipality_id)->lockForUpdate()->first();
             // unter derselben Sperre wie Korrektur und Entscheid (#627)
-            $counts = $applier->apply($this->lockPreview($run), $accepted);
+            $locked = $this->lockPreview($run);
+            $recorded = $preparer->recheck($locked);
+            if ($recorded !== null) {
+                return $recorded;   // nichts übernehmen, aber den neuen Befund speichern
+            }
+            $counts = $applier->apply($locked, $accepted);
             SecurityLog::record('imports.applied', $run->organization_id, [
                 'import_run_id' => $run->id, 'students' => $counts['students'] ?? 0,
                 'written_groups' => ImportGroups::mapped($run), 'denied_groups' => $run->denied_groups ?? [],
@@ -566,6 +573,9 @@ class ImportController extends Controller
 
             return $counts;
         });
+        if (is_int($counts)) {
+            return redirect()->route($this->route('preview'), $run)->withErrors(['recheck' => self::recheckMessage($counts)]);
+        }
         $run->refresh();
         $this->afterApply($request, $run);
 
@@ -574,6 +584,18 @@ class ImportController extends Controller
             $counts['students'] ?? 0, $counts['unassigned'] ?? 0, $counts['bista_incomplete'] ?? 0, $counts['guardians'] ?? 0,
             $counts['schools'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0, $counts['skipped'] ?? 0,
         ));
+    }
+
+    /** Warum der Assistent zu «Daten prüfen» zurückführt (#630), ohne Namen. */
+    private static function recheckMessage(int $recorded): string
+    {
+        $reason = match ($recorded) {
+            0 => 'Die erfassten Angaben dieser Schulgemeinde haben sich seit der Prüfung geändert.',
+            1 => '1 Kind dieser Liste ist inzwischen schon erfasst, zum Beispiel durch einen anderen Import.',
+            default => $recorded.' Zeilen dieser Liste betreffen Kinder, die inzwischen schon erfasst sind, zum Beispiel durch einen anderen Import.',
+        };
+
+        return 'Noch nichts importiert. '.$reason.' Bitte die Zeilen nochmals prüfen und danach importieren.';
     }
 
     public function discard(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse

@@ -11,6 +11,7 @@ use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportFileException;
+use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\RoundLock;
@@ -147,10 +148,10 @@ class DeliveryImportController extends ImportController
         $this->ownRun($request, $run);
     }
 
-    public function apply(Request $request, ImportRun $run, ImportApplier $applier): RedirectResponse
+    public function apply(Request $request, ImportRun $run, ImportApplier $applier, ImportPreparer $preparer): RedirectResponse
     {
         // übernommene Werte gelten als selbst erfasst (RS9, Auflage 1421)
-        return DeliveryFields::record(fn (): RedirectResponse => parent::apply($request, $run, $applier));
+        return DeliveryFields::record(fn (): RedirectResponse => parent::apply($request, $run, $applier, $preparer));
     }
 
     /** Nach Ablauf der Frist nimmt die Lieferung keine Liste mehr an; nach einem Abschluss öffnet eine neue Liste sie wieder. */

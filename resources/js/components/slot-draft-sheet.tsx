@@ -36,7 +36,7 @@ const windows = (count: number) =>
 /**
  * Mehrere Terminfenster entwerfen (#680): links die Angaben, rechts sofort die Vorschau. Fenster mit einer Kollision sind abgewählt;
  * überschneidende lassen sich nicht anlegen, bei den übrigen entscheidet die Lehrperson. Angelegt wird erst auf Knopfdruck,
- * freigegeben nur, was hier entsteht (Auflage 1841).
+ * freigegeben nur, was hier entsteht (Auflage 1851).
  */
 export function SlotDraftSheet({
     title,

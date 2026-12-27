@@ -553,7 +553,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-21: U76 Einmalcode je Anmeldung im Elternzugang (#322, RO21 b), umgesetzt (Umsetzungsnotizen Elternzugang).
 - 2026-12-27: U81 Ablauf der Klassenlehrperson (#674); Datenschutz-Auflagen 1568 (geändert), 1830.
 - 2026-12-27: U80 Übersicht der Klassenlehrperson mit Checkliste (#673); Datenschutz-Auflagen 1820–1824.
-- 2026-12-27: U85 Terminfenster als Wochenkalender (#679, #680); Datenschutz-Auflagen 1840–1847.
+- 2026-12-27: U85 Terminfenster als Wochenkalender (#679, #680); Datenschutz-Auflagen 1850–1857.
 
 ## Datenschutz-Erweiterung
 

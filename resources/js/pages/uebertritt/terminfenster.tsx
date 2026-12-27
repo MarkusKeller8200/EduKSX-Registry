@@ -80,7 +80,7 @@ const later = (a: string, b: string) => (a > b ? a : b);
 
 /**
  * Terminfenster der Klassenlehrperson (#679, #680): Wochenkalender als Arbeitsfläche, alles Umfangreiche in Detailansichten. Serie,
- * Vorschlag und Abgleich mit dem eigenen Kalender rechnet der Browser (Auflage 1843).
+ * Vorschlag und Abgleich mit dem eigenen Kalender rechnet der Browser (Auflage 1853).
  */
 export default function SlotPlanning({
     class: klass,

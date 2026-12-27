@@ -24,7 +24,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Terminfenster als Serie (#679, #680, Auflagen 1840–1844): anlegen alles oder nichts, nur Genanntes freigeben, freie Fenster einer
+ * Terminfenster als Serie (#679, #680, Auflagen 1850–1854): anlegen alles oder nichts, nur Genanntes freigeben, freie Fenster einer
  * Serie verschieben oder löschen, gebuchte bleiben; fremde Klasse 404; Seite ohne unnötige Angaben zu den Gesprächen.
  */
 final class ConversationSlotSeriesTest extends TestCase
@@ -223,7 +223,7 @@ final class ConversationSlotSeriesTest extends TestCase
         }
     }
 
-    /** Der Name würde verraten, dass die Eltern mit dem ersten Entscheid nicht einverstanden sind (Auflage 1840). */
+    /** Der Name würde verraten, dass die Eltern mit dem ersten Entscheid nicht einverstanden sind (Auflage 1850). */
     public function test_zweites_gespraech_nur_als_belegte_zeit(): void
     {
         SecondTalkPlan::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => now()->addDays(9), 'place' => 'Geheimort']);
@@ -346,7 +346,7 @@ final class ConversationSlotSeriesTest extends TestCase
         $series = $this->series();
         $versions = array_column($this->versions($series), 'lock_version', 'id');
         $this->assertNotEmpty($versions);
-        // Stand der laufenden Anfrage: noch offen; gleichzeitig wird abgeschlossen (Auflage 1842)
+        // Stand der laufenden Anfrage: noch offen; gleichzeitig wird abgeschlossen (Auflage 1852)
         $open = TransitionClass::query()->with('round')->findOrFail($this->class->id);
         $this->round->forceFill(['status' => RoundStatus::Closed])->save();
         $closed = TransitionClass::query()->with('round')->findOrFail($this->class->id);

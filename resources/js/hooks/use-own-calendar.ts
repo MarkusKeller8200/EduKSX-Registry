@@ -24,7 +24,7 @@ export type OwnCalendar = {
 const FAILED = 'Der Kalender liess sich nicht abholen.';
 
 /**
- * Belegte Zeiten des eigenen Kalenders (#290, Entscheid F2, Auflagen 1140, 1142, 1843): aus dem Abo beim Öffnen der Seite (der Server
+ * Belegte Zeiten des eigenen Kalenders (#290, Entscheid F2, Auflagen 1140, 1142, 1853): aus dem Abo beim Öffnen der Seite (der Server
  * reicht nur Zeitangaben weiter) oder aus einer Datei, die nur der Browser liest. Nur im Speicher der Seite, nie im Browser
  * gespeichert und nie an den Server gesendet.
  */

@@ -23,7 +23,7 @@ use Inertia\Response;
 /**
  * Zeitfenster für Eltern auf «Terminfenster» (#227, Paket E4; Kalender #289; Wochenkalender und Serien #679, #680): anlegen,
  * freigeben, freie Fenster einzeln oder als Serie ändern oder löschen. Vorschlag und Abgleich mit dem eigenen Kalender rechnet nur
- * der Browser, hier kommen bestätigte Zeitpunkte an (Auflage 1843). Nur Fenster der eigenen Klasse (BOLA, sonst 404), nur mit eingeschaltetem Elternzugang (Route, sonst 404).
+ * der Browser, hier kommen bestätigte Zeitpunkte an (Auflage 1853). Nur Fenster der eigenen Klasse (BOLA, sonst 404), nur mit eingeschaltetem Elternzugang (Route, sonst 404).
  *
  * @phpstan-import-type Conversation from TeacherCalendar
  */
@@ -54,7 +54,7 @@ class SlotController extends Controller
 
     /**
      * Seite «Terminfenster»: Wochenkalender und Liste mit den nötigen Fenstern der Klasse. Kindnamen nur bei gebuchten Fenstern und
-     * beim eigenen Zuteilungsgespräch (Auflage 1141); ein zweites Gespräch belegt nur die Zeit, ohne Namen (Auflage 1840).
+     * beim eigenen Zuteilungsgespräch (Auflage 1141); ein zweites Gespräch belegt nur die Zeit, ohne Namen (Auflage 1850).
      */
     public function index(Request $request): Response
     {
@@ -104,7 +104,7 @@ class SlotController extends Controller
 
     public function release(Request $request, ConversationSlots $slots): RedirectResponse
     {
-        // immer die angezeigten Fenster nennen, nie stillschweigend alle (Auflage 1841)
+        // immer die angezeigten Fenster nennen, nie stillschweigend alle (Auflage 1851)
         $ids = $request->validate(['ids' => ['required', 'array', 'list', 'max:500'], 'ids.*' => ['required', 'uuid']])['ids'];
         $count = $slots->release(TransitionSession::link($request)->transitionClass, $ids);
 

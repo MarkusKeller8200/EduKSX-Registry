@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  *
  * - Fenster anlegen (Zeitpunkte, Dauer, Ort ≤ 200 Zeichen), freigeben, einzeln oder als ganze Serie (#680) ändern oder
  *   löschen – gebuchte Fenster nur über den Termin (die KLP löscht bzw. ändert den Termin unter «Gespräche planen»).
- * - Jedes Schreiben prüft zuerst unter Sperre, ob die Einschulung noch offen ist (Auflagen 1506, 1842).
+ * - Jedes Schreiben prüft zuerst unter Sperre, ob die Einschulung noch offen ist (Auflagen 1506, 1852).
  * - Eltern sehen nur freie, freigegebene Fenster ihrer Klasse, die mehr als 48 Stunden in der Zukunft liegen; nie,
  *   welches Kind ein anderes Fenster gebucht hat. Gebucht wird über ConversationAppointments::book.
  * - Bestätigung der Buchung bzw. Absage per Mail (`parent_booking`) an die bestätigten Personen des Kindes, ohne Kind,
@@ -57,7 +57,7 @@ final class ConversationSlots
 
     /**
      * Fenster anlegen, alle oder keines; mehrere am selben Tag bilden eine Serie (#680). Freigegeben wird nur auf Wunsch und
-     * nur, was hier entsteht (Auflage 1841).
+     * nur, was hier entsteht (Auflage 1851).
      *
      * @param  list<Carbon>  $starts
      *
@@ -101,7 +101,7 @@ final class ConversationSlots
 
     /**
      * Genannte freie Fenster der Klasse freigeben; Anzahl der neu freigegebenen. Ein unbekanntes oder fremdes Fenster: 404, nichts
-     * wird freigegeben (Auflage 1841).
+     * wird freigegeben (Auflage 1851).
      *
      * @param  non-empty-list<string>  $ids
      *
@@ -114,7 +114,7 @@ final class ConversationSlots
             RoundLock::assertAccessible($class->transition_round_id, 'slot');
             $slots = ConversationSlot::query()->where('transition_class_id', $class->id)->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
             abort_if($slots->count() !== count(array_unique($ids)), 404);
-            // Ein belegtes Fenster bleibt verborgen: Sonst wäre es nach dem Löschen des Termins sofort buchbar (Auflage 1846)
+            // Ein belegtes Fenster bleibt verborgen: Sonst wäre es nach dem Löschen des Termins sofort buchbar (Auflage 1856)
             $booked = ConversationSlotBooking::query()->whereIn('conversation_slot_id', $slots->modelKeys())->pluck('conversation_slot_id');
             $hidden = $slots->whereNull('released_at')->whereNotIn('id', $booked);
             foreach ($hidden as $slot) {

@@ -12,7 +12,7 @@ const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
 
 /**
  * «Terminfenster automatisch erstellen» (#680): Aus Zeitraum, Wochentagen, Dauer und Pause entstehen genügend kollisionsfreie Fenster
- * für die Klasse. Die Verfügbarkeit bleibt im Speicher der Seite (Auflage 1843); angelegt wird erst nach der Bestätigung.
+ * für die Klasse. Die Verfügbarkeit bleibt im Speicher der Seite (Auflage 1853); angelegt wird erst nach der Bestätigung.
  */
 export function SlotSuggestionForm({
     initial,

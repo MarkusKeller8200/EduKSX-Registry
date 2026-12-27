@@ -4,7 +4,7 @@ import { SNAP_MINUTES, minutesOf, nowMinutes, today } from '@/lib/day-time';
 
 /**
  * Terminfenster planen (#679, #680): Kollisionen, Serie und automatischer Vorschlag. Alles rechnet der Browser aus dem, was die Seite
- * schon zeigt; belegte Zeiten des eigenen Kalenders verlassen ihn nicht (Auflagen 1140, 1843).
+ * schon zeigt; belegte Zeiten des eigenen Kalenders verlassen ihn nicht (Auflagen 1140, 1853).
  */
 
 /** Gesprächsfenster vom Server */

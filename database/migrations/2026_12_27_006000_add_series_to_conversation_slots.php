@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Serie eines Gesprächsfensters (#680, Auflage 1844): Die Fenster eines Tages, die in einem Schritt entstanden sind, tragen
+| Serie eines Gesprächsfensters (#680, Auflage 1854): Die Fenster eines Tages, die in einem Schritt entstanden sind, tragen
 | dieselbe zufällige UUID und lassen sich gemeinsam verschieben oder löschen. Ohne Personenbezug, nie für Eltern sichtbar.
 | Additiv und nullable: bestehende und einzelne Fenster gehören zu keiner Serie.
 */

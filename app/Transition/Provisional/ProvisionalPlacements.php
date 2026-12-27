@@ -41,13 +41,13 @@ final class ProvisionalPlacements
     }
 
     /**
-     * Vorschlag speichern; leere Werte löschen die Zeile.
+     * Vorschlag speichern; leere Werte löschen die Zeile (Rückgabe null).
      *
      * @param  array<string, string|null>  $levels
      *
      * @throws ValidationException
      */
-    public function save(TransitionStudent $student, ?string $division, array $levels, int $lockVersion): void
+    public function save(TransitionStudent $student, ?string $division, array $levels, int $lockVersion): ?ProvisionalPlacement
     {
         $model = SchoolModel::fromRound($student->round);
         if ($division !== null && ! in_array($division, $model->divisionValues(), true)) {
@@ -68,7 +68,7 @@ final class ProvisionalPlacements
             throw ValidationException::withMessages(['division' => 'Die Zuteilung lässt sich nicht mehr ändern: Der ZE1 ist erfasst, das Formular abgeschlossen oder die Frist abgelaufen.']);
         }
 
-        $write = fn () => DB::transaction(function () use ($student, $division, $clean, $lockVersion): void {
+        $write = fn () => DB::transaction(function () use ($student, $division, $clean, $lockVersion): ?ProvisionalPlacement {
             RoundLock::assertAccessible($student->transition_round_id, 'division');
             $row = ProvisionalPlacement::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
             if ($row !== null && $row->lock_version !== $lockVersion) {
@@ -77,23 +77,28 @@ final class ProvisionalPlacements
             if ($division === null && $clean === []) {
                 $row?->delete();
 
-                return;
+                return null;
             }
-            ($row ?? new ProvisionalPlacement)->forceFill([
+            $row ??= new ProvisionalPlacement;
+            $row->forceFill([
                 'transition_round_id' => $student->transition_round_id,
                 'transition_student_id' => $student->id,
                 'division' => $division,
                 'levels' => $clean === [] ? null : $clean,
             ])->save();
+
+            return $row;
         });
         try {
-            $write();
+            $saved = $write();
         } catch (UniqueConstraintViolationException) {
             // gleichzeitig zweimal angelegt: Zeile besteht jetzt
             throw self::conflict();
         }
         // ohne Inhalt (Auflage 1101)
         SecurityLog::record('provisional_placement.saved', Organization::id(), ['student_id' => $student->id]);
+
+        return $saved;
     }
 
     private static function conflict(): ValidationException

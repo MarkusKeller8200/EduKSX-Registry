@@ -11,6 +11,7 @@ use App\Mail\ParentConfirmMail;
 use App\Models\ConversationAppointment;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
+use App\Models\SendingSchool;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
@@ -19,6 +20,7 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentCode;
 use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\RestoreHold;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -326,6 +328,58 @@ final class ParentAccessTest extends TestCase
 
         $this->flushSession();
         $this->login($token, $code)->assertRedirect('/eltern/uebersicht');
+    }
+
+    /** Stand in der Liste der Verwaltung (#635): «aktiv» nur, wenn die Anmeldung jetzt möglich ist; nur nötige Felder. */
+    public function test_liste_der_verwaltung_zeigt_den_stand_ohne_adresse(): void
+    {
+        $this->prepare();
+        $access = ParentAccess::query()->sole();
+        $this->signIn('secretariat');
+        $status = function (array $values) use ($access): string {
+            $access->refresh()->forceFill($values)->save();
+            $seen = '';
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternzugaenge')->assertOk()
+                ->assertInertia(function (AssertableInertia $page) use (&$seen): void {
+                    $row = $page->toArray()['props']['accesses'][0];
+                    $this->assertEqualsCanonicalizing(['id', 'guardian_id', 'class_name', 'student', 'person', 'status', 'state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on', 'usable'], array_keys($row));
+                    $seen = $row['status'];
+                });
+
+            return $seen;
+        };
+
+        $this->assertSame('never', $status([]));
+        $this->assertSame('active', $status(['last_used_at' => now()]));
+        // Einschulung gesperrt nach dem Zurückspielen einer Sicherung: niemand kann sich anmelden
+        RestoreHold::hold();
+        $this->assertSame('unusable', $status([]));
+        RestoreHold::confirm($this->round->refresh());
+        $this->assertSame('active', $status([]));
+        // Link abgelaufen: eine frühere Anmeldung allein macht den Zugang nicht aktiv
+        $this->assertSame('unusable', $status(['link_expires_at' => now()->subMinute()]));
+        $this->assertSame('locked', $status(['link_expires_at' => now()->addDay(), 'locked_at' => now()]));
+        $this->assertSame('revoked', $status(['locked_at' => null, 'revoked_at' => now(), 'link_token_hash' => null, 'code_hash' => null]));
+        $this->assertSame('no_access', $status(['no_access_at' => now()]));
+    }
+
+    public function test_liste_nennt_bei_gleichem_klassennamen_das_schulhaus(): void
+    {
+        $this->prepare();
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/elternzugaenge';
+        $this->signIn('secretariat');
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('accesses.0.class_name', $this->class->name));
+
+        app(ParentAccessService::class)->accessFor($this->foreignGuardian);
+        $other = $this->foreignStudent->transitionClass;
+        $this->assertNotNull($other);
+        $school = SendingSchool::factory()->create(['name' => 'Schulhaus Beispiel', 'sending_municipality_id' => $other->sending_municipality_id]);
+        $other->forceFill(['sending_school_id' => $school->id, 'name' => $this->class->name])->save();
+        $names = [];
+        $this->get($url)->assertInertia(function (AssertableInertia $page) use (&$names): void {
+            $names = array_column($page->toArray()['props']['accesses'], 'class_name');
+        });
+        $this->assertEqualsCanonicalizing([$this->class->name.', '.$this->class->school->name, $this->class->name.', Schulhaus Beispiel'], $names);
     }
 
     public function test_neu_senden_macht_alten_link_ungueltig(): void

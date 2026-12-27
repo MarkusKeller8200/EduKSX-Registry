@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Transition\Bista;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Form\FormReviewService;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
@@ -232,8 +233,13 @@ class StudentsController extends Controller
             }
             $plain = array_diff_key($studentValues, array_flip(['gender', 'isr']));
             $student->forceFill($plain);
+            // die AHV-Nummer steht nicht auf dem Formular (RS11)
+            $onForm = array_diff(array_keys($student->getDirty()), ['social_security_number']) !== [];
             // speichert auch ohne geänderte Spalte, damit die Ampel neu berechnet wird
             $student->isDirty() ? $student->save() : Bista::refresh($student->id);
+            if ($onForm) {
+                FormReviewService::outdated($student->id);
+            }
         });
         SecurityLog::record('delivery.bista_completed', $round->organization_id, [
             'delivery_id' => $delivery->id, 'student_id' => $student->id, 'fields' => array_keys($values),
@@ -323,6 +329,9 @@ class StudentsController extends Controller
             }
             if ($this->saveGuardians($fresh, $input['guardians'])) {
                 $fields[] = 'guardians';
+            }
+            if ($fields !== []) {
+                FormReviewService::outdated($fresh->id);
             }
 
             return $fields;

@@ -481,6 +481,8 @@ final class RegistryDataClasses
                 // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
                 'reviewed_at' => self::I,
                 'reviewed_by_id' => self::I,
+                // Anlass der erneuten Prüfung (#691): feste Kategorie ohne Quelle
+                'review_cause' => self::I,
                 // Vermerk «Mit den Eltern geprüft» der Klassenlehrperson (#193, Auflage 602): nur Zeitpunkt
                 'data_checked_at' => self::I,
                 'lock_version' => self::I,
@@ -873,6 +875,7 @@ final class RegistryDataClasses
             'conversation_slot_bookings' => $standard + [
                 'conversation_slot_id' => self::I,
                 'conversation_appointment_id' => self::I,
+                'by_teacher' => self::I,
             ],
             // Vorinformation der Eltern (#228, Paket E5): Antwort verschlüsselt (S, Historie nur «changed»); Zeitpunkte P
             'parent_preliminary_responses' => $standard + [

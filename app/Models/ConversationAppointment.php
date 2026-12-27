@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TransitionStudent $student
- * @property-read ConversationSlotBooking|null $booking Buchung eines Gesprächsfensters durch die Eltern (#227)
+ * @property-read ConversationSlotBooking|null $booking belegtes Gesprächsfenster (#227, #684)
  */
 class ConversationAppointment extends Model
 {
@@ -58,6 +58,12 @@ class ConversationAppointment extends Model
     public function minutes(): int
     {
         return $this->duration_minutes ?? $this->booking?->slot->duration_minutes ?? self::DEFAULT_MINUTES;
+    }
+
+    /** Von den Eltern online gebucht (#227), also nicht von der Klassenlehrperson festgelegt (#684) */
+    public function bookedOnline(): bool
+    {
+        return $this->booking !== null && ! $this->booking->by_teacher;
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

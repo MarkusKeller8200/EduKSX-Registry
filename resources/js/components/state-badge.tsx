@@ -2,7 +2,14 @@ import { ValueBadge } from '@eduksx/ui';
 import type { ValueColor } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 
-export type StateTone = 'green' | 'orange' | 'gray' | 'red' | 'blue' | 'yellow';
+export type StateTone =
+    | 'green'
+    | 'orange'
+    | 'gray'
+    | 'red'
+    | 'blue'
+    | 'yellow'
+    | 'violet';
 
 const COLORS: Record<StateTone, ValueColor> = {
     green: 'emerald',
@@ -11,6 +18,7 @@ const COLORS: Record<StateTone, ValueColor> = {
     red: 'rose',
     blue: 'sky',
     yellow: 'amber',
+    violet: 'violet',
 };
 
 /** Stand als Farbe, Symbol und Text; die Farbe allein sagt nie etwas aus. */

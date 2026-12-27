@@ -20,6 +20,9 @@ final class ParentInvitationMail extends Mailable
 
     public const SUBJECT = 'Einladung zum Gespräch Übertritt';
 
+    /** Einleitung ohne eigenen Text der KLP */
+    public const INTRO = 'Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.';
+
     public function __construct(
         public readonly ?string $firstName,
         public readonly string $link,
@@ -57,7 +60,7 @@ final class ParentInvitationMail extends Mailable
         return [
             'anrede' => ParentAccessMail::greeting($this->firstName),
             'hinweis_aenderung' => $this->changed ? "Der Termin hat sich geändert.\n\n" : '',
-            'einladungstext' => $intro !== '' ? $intro : 'Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.',
+            'einladungstext' => $intro !== '' ? $intro : self::INTRO,
             'termin_hinweis' => match (true) {
                 $this->appointment !== null && $this->appointment !== '' => 'Termin: '.$this->appointment,
                 $this->canChoose => 'Bitte wählen Sie online einen Termin.',

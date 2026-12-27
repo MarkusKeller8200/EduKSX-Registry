@@ -53,12 +53,19 @@ class ParentAccessController extends Controller
             'free_slots' => ConversationSlots::freeCount($class),
             // Text der Einladung und Freigabe der provisorischen Zuteilung (#291 L5, #294 L8)
             'info' => ParentInfoController::props($class),
+            // «Alle anfragen» (#682): Personen, bei denen die Anfrage zur Bestätigung noch fehlt
+            'confirmable' => $students->sum(fn (TransitionStudent $student): int => $student->guardians
+                ->filter(fn (TransitionGuardian $g): bool => EmailConfirmations::requestable($accesses->get($g->id), $g))->count()),
             // Vorschau «Alle einladen» (#226 E3): nur Zahlen
             'preview' => [
                 'children' => $invitations->filter(fn (array $i): bool => $i['mails'] > 0)->count(),
                 'mails' => $invitations->sum('mails'),
                 'letters' => $invitations->sum('letters'),
-                'codes_printed' => $accesses->filter(fn (ParentAccess $a): bool => $a->code_hash !== null)->count(),
+                'code_letters' => $invitations->sum('code_letters'),
+                // Briefe, deren Code «Neue Codes» ersetzt
+                'codes_printed' => $students->sum(fn (TransitionStudent $student): int => $student->guardians
+                    ->filter(fn (TransitionGuardian $g): bool => $accesses->get($g->id)?->code_hash !== null
+                        && ParentInvitations::classLetter($accesses->get($g->id), $g, true) === 'code')->count()),
             ],
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
@@ -88,6 +95,23 @@ class ParentAccessController extends Controller
         return back()->with('status', 'Die Bestätigung ist an die E-Mail-Adresse unterwegs.');
     }
 
+    /** Bestätigung bei allen noch nicht angefragten Personen der Klasse anfordern (#682, nach der Vorschau mit der Anzahl). */
+    public function confirmAll(Request $request, EmailConfirmations $confirmations): RedirectResponse
+    {
+        $class = TransitionSession::link($request)->transitionClass;
+        $students = $class->students()->entering()->with(['guardians', 'round'])->get();
+        $accesses = ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id')->toBase();
+        ['mails' => $mails, 'skipped' => $skipped] = $confirmations->requestMany($students, $accesses, $this->actor($request));
+        if ($mails === 0) {
+            throw ValidationException::withMessages(['parent_access' => $skipped === 0
+                ? 'In der Klasse ist keine Anfrage mehr offen: Alle E-Mail-Adressen sind bestätigt oder angefragt.'
+                : 'Es wurde keine Anfrage gesendet. Bitte versuchen Sie es später noch einmal.']);
+        }
+
+        return back()->with('status', ($mails === 1 ? 'Die Anfrage ist unterwegs (1 E-Mail).' : "Die Anfragen sind unterwegs ({$mails} E-Mails).")
+            .($skipped > 0 ? " Übersprungen: {$skipped}. Bitte später bei diesen Personen einzeln anfordern." : ''));
+    }
+
     public function send(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
     {
         $this->authorizeGuardian($request, $guardian);
@@ -106,6 +130,10 @@ class ParentAccessController extends Controller
     {
         $this->authorizeGuardian($request, $guardian);
         $data = $request->validate(['new_code' => ['sometimes', 'boolean']]);
+        // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1861): auch kein Brief über die Klassenlehrperson
+        if ($guardian->no_delivery_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        }
         $access = ParentAccessService::find($guardian);
         $withCode = $access !== null && $access->no_access_at === null && ParentAccessService::confirmed($access, $guardian);
         $replace = (bool) ($data['new_code'] ?? false);
@@ -145,14 +173,15 @@ class ParentAccessController extends Controller
             throw ValidationException::withMessages(['parent_access' => 'In der Klasse ist keine E-Mail-Adresse bestätigt. Bitte Briefe drucken.']);
         }
 
-        return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie heute schon genug Mails ausgelöst wurden." : ''));
+        return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie eben oder heute schon genug Mails ausgelöst wurden." : ''));
     }
 
     /**
      * Sammelbrief der Klasse als PDF (#226 E3): eine Seite je Person. Personen mit bestätigter Adresse erhalten einen
      * Brief mit Code; wer schon einen Brief hat, nur mit `new_code` (der alte Brief gilt dann nicht mehr). Personen ohne
-     * bestätigte Adresse erhalten einen Brief ohne Code. Vermerk «kein Elternzugang»: kein Brief. Neue Codes und PDF in
-     * einer Transaktion, die Antwort erst nach dem Commit (scheitert das PDF, bleiben die bisherigen Codes gültig).
+     * bestätigte Adresse erhalten einen Brief ohne Code. Vermerk «kein Elternzugang» oder «keine Zustellung»: kein Brief
+     * (`ParentInvitations::classLetter`, gleiche Regel wie die Vorschau). Neue Codes und PDF in einer Transaktion, die
+     * Antwort erst nach dem Commit (scheitert das PDF, bleiben die bisherigen Codes gültig).
      */
     public function letters(Request $request, ParentAccessService $accesses, ParentLetterPdf $letter): Response
     {
@@ -171,20 +200,17 @@ class ParentAccessController extends Controller
                     $guardian->setRelation('student', $student);
                     /** @var ParentAccess|null $access */
                     $access = $known->get($guardian->id);
-                    if ($access?->no_access_at !== null) {
+                    $kind = ParentInvitations::classLetter($access, $guardian, $replace);
+                    if ($kind === null) {
                         continue;
                     }
-                    $confirmed = $access !== null && ParentAccessService::confirmed($access, $guardian);
-                    if ($confirmed && $access->code_hash !== null && ! $replace) {
-                        continue;
-                    }
-                    $code = $confirmed ? $accesses->issueCode($guardian, $replace, $actor, $access) : null;
+                    $code = $kind === 'code' ? $accesses->issueCode($guardian, $replace, $actor, $access) : null;
                     $withCode += $code !== null ? 1 : 0;
                     $letters[] = ['student' => $student, 'guardian' => $guardian, 'access' => $access, 'code' => $code];
                 }
             }
             if ($letters === []) {
-                throw ValidationException::withMessages(['parent_access' => 'Alle Briefe sind schon gedruckt. Für einen Nachdruck «Neue Codes» wählen; die bisherigen Briefe gelten dann nicht mehr.']);
+                throw ValidationException::withMessages(['parent_access' => 'Es ist kein Brief zu drucken. Für einen Nachdruck «Alle Briefe mit neuem Code» wählen; die bisherigen Briefe gelten dann nicht mehr.']);
             }
 
             return [$letter->classBytes($letters), count($letters), $withCode];

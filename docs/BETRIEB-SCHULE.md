@@ -206,7 +206,7 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
 - **Vorschau** (löscht und protokolliert nichts, nur Zahlen ohne Namen):
   `docker compose exec app php artisan registry:loeschfristen --vorschau` – je Einschulung und Kategorie «fällig
   jetzt», «in 30 Tagen» (anderer Zeitraum mit `--tage=60`) und «zurückgestellt» (Rekurs, Signaturdienst,
-  andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Historie) stehen mit «–»
+  andere Frist). Kategorien ohne Einschulung (Primar-Konten, Warteschlange, Texte alter Dokumentvorlagen, Historie) stehen mit «–»
   (in Administration › System: «keine (gilt für die Schule)»). Bei Zugängen und Konten heisst «fällig jetzt» je nach
   Zeile: wird angekündigt, ausgesetzt oder gesperrt, nicht gelöscht.
 - **Alle Übertrittsdaten (Auflage 1628):** 3 Monate nach dem Stichtag (Vorgabe: 1. November) löscht der Job jedes Kind mit Formular,

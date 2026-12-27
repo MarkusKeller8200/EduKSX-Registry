@@ -40,7 +40,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Klassen und LP-Zugänge neu gestaltet: Übersicht je Schulhaus, Zugang am rechten Rand mit Verlauf (#633), Klassenseite mit Stand in vier Farben und Kinder zuweisen (#634, AD58, Auflagen 1720–1723). Keine Migration | Im Test |
 | Korrespondenzvorlagen (vorher «Briefe»): Status je Vorlage, fehlende Angaben gesammelt (#638), Vorschau und offene Punkte nebeneinander (#639, AD60, Auflagen 1750, 1751). Keine Migration | Im Test |
 | Eigene Korrespondenzvorlagen (#640), Briefpapier (#641), frühere Fassungen (#642), AD62–AD64, Auflagen 1752–1758, Migration `2026_12_27_001000` | Im Test |
-| Ältere Vorlagentexte in der Historie der Einstellungen (Auflage 1757): leeren nach 30 Tagen? Entscheid Projektverantwortliche:r (#649) | Offen |
+| Ältere Vorlagentexte in der Historie der Einstellungen: der Lösch-Job leert sie 30 Tage nach der Änderung (#649, Auflage 1757, Entscheid 27.12.2026) | Im Test |
 | Übersicht der Schulgemeinden: eine Karte je Schulgemeinde oder Kompaktansicht, Stand der Klassenliste, Konten am rechten Rand (#632, AD56). Keine Migration | Im Test |
 | Klassenlisten importieren als Assistent in vier Schritten (#626), Zeilen korrigieren, Dubletten vergleichen, Importprotokoll (#627, AD55, Auflagen 1680–1684). Eine Migration (`2026_12_27_000500`) | Im Test |
 | Zwei offene Importe derselben Liste erfassen Kinder nicht mehr doppelt: Abgleich beim Importieren, sonst zurück zu «Daten prüfen» (#630). Keine Migration | Im Test |

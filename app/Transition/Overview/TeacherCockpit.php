@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /**
- * Klassen-Cockpit (#673): Kennzahlen, Aufgaben und Unterschriften der eigenen Klasse aus denselben Ständen wie die
+ * Übersicht der Klassenlehrperson (#673): Kennzahlen, Aufgaben und Unterschriften der eigenen Klasse aus denselben Ständen wie die
  * Checkliste ({@see TeacherStatistics}). Nur Summen; einzige Ausnahme ist die Liste der Kinder ohne Unterschrift.
  *
  * @phpstan-import-type ScheduleEntry from ScheduleView
@@ -94,7 +94,7 @@ final class TeacherCockpit
         return array_values($this->placed()->reject(fn (TransitionStudent $s): bool => TeacherChecklist::signed($s))
             ->map(fn (TransitionStudent $s): array => [
                 'id' => $s->id,
-                'name' => $s->family_name.' '.$s->given_name,
+                'name' => $s->given_name.' '.$s->family_name,
                 // unterschrieben wird erst nach dem Abschluss des Formulars
                 'submitted' => $s->form?->submitted_at !== null,
             ])->all());

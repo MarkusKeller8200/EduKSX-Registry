@@ -228,9 +228,7 @@ function Campus(props: CockpitPage) {
                 </Badge>
             </div>
             {empty ? (
-                <Card className="p-4 sm:p-6">
-                    <EmptyClass class={klass} />
-                </Card>
+                <EmptyClass class={klass} />
             ) : (
                 <>
                     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -432,7 +430,7 @@ function Classic(props: CockpitPage) {
             <PageSection
                 number={empty ? 2 : 3}
                 title="Klassenabschluss"
-                columns={1}
+                panel={false}
             >
                 <Collapsible
                     title="Klassenabschluss prüfen"

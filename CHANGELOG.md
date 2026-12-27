@@ -20,12 +20,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
   neun Schritte mit Zuständigkeit (Ich, Eltern, Sekundarschule) und zum gewählten Schritt Termine, Stand der Klasse und den direkten Einstieg.
   «Klassisch» zeigt beides untereinander. Rechte bleiben gleich, keine Migration.
-- **Klassen-Cockpit für Klassenlehrpersonen (#673):** Nach der Anmeldung sehen Klassenlehrpersonen zuerst «Meine Klasse» mit vier Zahlen und
-  direktem Link: Kinder, geplante Gespräche, abgeschlossene Zuteilungsentscheide, ausstehende Unterschriften. «Meine Aufgaben» zeigt je
-  Aufgabe Frist, Fortschritt und Stand, daneben steht der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort,
-  digital), führt zu den Kindern ohne Unterschrift und erklärt das Vorgehen bei Uneinigkeit. Statt der Menüleiste oben gibt es eine
-  Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine Kinder erfasst» statt «alle unterschrieben»,
-  auch in der Verwaltung. Die Klassenliste bleibt unter «Klassenliste prüfen». Rechte bleiben gleich, keine Migration.
+- **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier
+  Zahlen zum Fortschritt und der Checkliste: je Kind Gespräch, Formular, Unterschrift und Abschluss. Jedes Symbol führt zum passenden
+  Schritt, neue Rückmeldungen der Eltern sind hervorgehoben, ein Filter zeigt nur die offenen Kinder. «Klassenabschluss prüfen» nennt
+  fehlende AHV-Nummern und Blätter; abgeschlossen wird erst nach einer ausdrücklichen Bestätigung. Darunter stehen die Aufgaben mit Frist
+  und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
+  Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
+  Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
 - **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
   Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
   die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder

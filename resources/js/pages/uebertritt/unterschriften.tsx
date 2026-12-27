@@ -78,7 +78,7 @@ function DueBadge({ due }: { due: string | null }) {
 function SignatureProgress({ signatures }: Pick<Parts, 'signatures'>) {
     return (
         <Progress
-            label={`${signatures.signed} von ${kindern(signatures.total)} vollständig unterschrieben`}
+            label={`Bei ${signatures.signed} von ${kindern(signatures.total)} vollständig`}
             value={signatures.signed}
             max={signatures.total}
             showValue={false}

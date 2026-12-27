@@ -305,6 +305,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::post('/importe/{run}/zuordnung', [DeliveryImportController::class, 'saveMapping'])->whereUuid('run')->name('import.mapping.save');
         Route::get('/importe/{run}/vorschau', [DeliveryImportController::class, 'preview'])->whereUuid('run')->name('import.preview');
         Route::get('/importe/{run}/fehler.csv', [DeliveryImportController::class, 'errors'])->whereUuid('run')->name('import.errors');
+        // Eine Zeile korrigieren, vergleichen oder auslassen; Ergebnis und Protokoll (#626, #627)
+        Route::get('/importe/{run}/vorschau/zeilen/{row}', [DeliveryImportController::class, 'row'])->whereUuid(['run', 'row'])->name('import.row');
+        Route::post('/importe/{run}/vorschau/zeilen/{row}', [DeliveryImportController::class, 'correct'])->whereUuid(['run', 'row'])->name('import.correct');
+        Route::post('/importe/{run}/entscheid', [DeliveryImportController::class, 'decide'])->whereUuid('run')->name('import.decide');
+        Route::get('/importe/{run}/ergebnis', [DeliveryImportController::class, 'result'])->whereUuid('run')->name('import.result');
+        Route::get('/importe/{run}/protokoll.csv', [DeliveryImportController::class, 'report'])->whereUuid('run')->name('import.report');
         Route::post('/importe/{run}/uebernehmen', [DeliveryImportController::class, 'apply'])->whereUuid('run')->name('import.apply');
         Route::post('/importe/{run}/verwerfen', [DeliveryImportController::class, 'discard'])->whereUuid('run')->name('import.discard');
         // Kinder der Gemeinde nach dem Hochladen (#159 Teil B): «ohne Klasse» zuteilen, BISTA nachtragen, abschliessen
@@ -438,6 +444,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/importe/{run}/zuordnung', [ImportController::class, 'saveMapping'])->name('import.mapping.save');
             Route::get('/importe/{run}/vorschau', [ImportController::class, 'preview'])->name('import.preview');
             Route::get('/importe/{run}/fehler.csv', [ImportController::class, 'errors'])->name('import.errors');
+            // Eine Zeile korrigieren, vergleichen oder auslassen; Ergebnis und Protokoll (#626, #627)
+            Route::get('/importe/{run}/vorschau/zeilen/{row}', [ImportController::class, 'row'])->whereUuid(['run', 'row'])->name('import.row');
+            Route::post('/importe/{run}/vorschau/zeilen/{row}', [ImportController::class, 'correct'])->whereUuid(['run', 'row'])->name('import.correct');
+            Route::post('/importe/{run}/entscheid', [ImportController::class, 'decide'])->whereUuid('run')->name('import.decide');
+            Route::get('/importe/{run}/ergebnis', [ImportController::class, 'result'])->whereUuid('run')->name('import.result');
+            Route::get('/importe/{run}/protokoll.csv', [ImportController::class, 'report'])->whereUuid('run')->name('import.report');
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
         });

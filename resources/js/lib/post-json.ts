@@ -41,3 +41,21 @@ export async function postJson<T>(
 
     return { status: response.status, ok: response.ok, data };
 }
+
+/** GET mit JSON-Antwort, z. B. Einzelheiten beim Öffnen einer Detailansicht; nie aus dem Zwischenspeicher. */
+export async function getJson<T>(url: string): Promise<T | null> {
+    try {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        return response.ok ? ((await response.json()) as T) : null;
+    } catch {
+        return null;
+    }
+}

@@ -119,7 +119,7 @@ final class ImportTest extends TestCase
             ->where('summary.errors', 0)
             ->has('validRows', 3));
 
-        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/einschulungen/'.$this->round->id.'/import');
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect('/verwaltung/importe/'.$run->id.'/ergebnis');
 
         $this->assertSame(3, TransitionStudent::query()->count());
         $zoe = TransitionStudent::query()->where('family_name', 'Bärtschi')->where('given_name', 'Zoë')->firstOrFail();
@@ -262,7 +262,8 @@ final class ImportTest extends TestCase
         ]));
         $duplicate = ImportRow::query()->where('import_run_id', $run->id)->where('duplicate_kind', 'in_file')->firstOrFail();
 
-        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen', ['include_duplicates' => [$duplicate->id]])->assertRedirect();
+        $this->post('/verwaltung/importe/'.$run->id.'/entscheid', ['row' => $duplicate->id, 'resolution' => 'include'])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
         $this->assertSame(2, TransitionStudent::query()->where('family_name', 'Bärtschi')->count());
     }
 

@@ -92,7 +92,7 @@ const STEPS: Step[] = [
             'Übertrittsdossier eröffnen',
         ],
         registry:
-            'Schulverwaltung Primarschule: Liste hochladen, Schulhäuser und Klassen, Kinder; Sekundarschule: Kinder importieren, Klassenlisten prüfen',
+            'Schulverwaltung Primarschule: Klassenlisten importieren, Schulhäuser und Klassen, Kinder; Sekundarschule: Klassenlisten importieren, Klassenlisten prüfen',
     },
     {
         id: 'beurteilung',

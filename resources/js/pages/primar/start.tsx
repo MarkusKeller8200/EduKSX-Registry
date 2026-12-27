@@ -59,7 +59,7 @@ function status(d: Delivery): string {
 
 /**
  * Startseite der Schulverwaltung einer Primarschulgemeinde (#111): Lieferaufträge der eigenen Gemeinde mit Frist und
- * Stand, «Liste hochladen» und nach dem Hochladen «Kinder prüfen» (#159 Teil B). Vor dem Hochladen «Von Hand
+ * Stand, «Klassenliste importieren» und nach dem Hochladen «Kinder prüfen» (#159 Teil B). Vor dem Hochladen «Von Hand
  * erfassen», immer «Schulhäuser und Klassen» (#180). Stand immer als Text (WCAG 1.4.1).
  */
 export default function PrimaryStart({
@@ -171,11 +171,11 @@ export default function PrimaryStart({
                                                                         : 'default',
                                                             },
                                                         )}
-                                                        aria-label={`${d.delivered_on !== null ? 'Liste erneut hochladen' : 'Liste hochladen'}: ${d.round.name}`}
+                                                        aria-label={`${d.delivered_on !== null ? 'Klassenliste erneut importieren' : 'Klassenliste importieren'}: ${d.round.name}`}
                                                     >
                                                         {d.delivered_on !== null
-                                                            ? 'Liste erneut hochladen'
-                                                            : 'Liste hochladen'}
+                                                            ? 'Klassenliste erneut importieren'
+                                                            : 'Klassenliste importieren'}
                                                     </Link>
                                                 )}
                                             </div>

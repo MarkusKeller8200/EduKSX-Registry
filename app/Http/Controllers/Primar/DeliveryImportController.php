@@ -35,7 +35,7 @@ class DeliveryImportController extends ImportController
 {
     public function createDelivery(Request $request, TransitionRound $round): Response
     {
-        $this->delivery($request, $round);
+        $delivery = $this->delivery($request, $round);
 
         return Inertia::render('verwaltung/import/create', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => false],
@@ -45,6 +45,12 @@ class DeliveryImportController extends ImportController
             'layout' => 'primary',
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),
+            // nur Importe von Konten der eigenen Gemeinde, nicht die der Sekundarschule (Auflage 250)
+            'imports' => ImportRun::query()->where('transition_round_id', $round->id)
+                ->where('sending_municipality_id', $delivery->sending_municipality_id)
+                ->whereIn('started_by_id', User::query()->where('sending_municipality_id', $delivery->sending_municipality_id)->get()
+                    ->filter(fn (User $person): bool => $person->isPrimaryOffice())->modelKeys())
+                ->with('municipality')->latest()->limit(20)->get()->map($this->historyProps(...))->values()->all(),
         ]);
     }
 
@@ -91,6 +97,21 @@ class DeliveryImportController extends ImportController
     protected function authorizeRun(Request $request, ImportRun $run): void
     {
         $this->denyExpired($this->ownRun($request, $run));
+    }
+
+    protected function authorizeFinished(Request $request, ImportRun $run): void
+    {
+        $this->ownRun($request, $run);
+    }
+
+    protected function startUrl(ImportRun $run): string
+    {
+        return route('primar.import.create', $run->transition_round_id, false);
+    }
+
+    protected function nextUrl(Request $request, ImportRun $run): ?string
+    {
+        return route('primar.kinder', $run->transition_round_id, false);
     }
 
     /** Lauf der eigenen Gemeinde (Auflage 250), sonst 404. */

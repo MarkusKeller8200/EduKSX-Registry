@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Documents\DocumentTemplates;
+use App\Documents\Letterhead;
 use App\Mail\MailGroup;
 use App\Mail\Templates\MailTemplates;
 use App\Transition\Access\TeacherEmailDomains;
@@ -452,6 +453,7 @@ final class RegistrySettings
         MailTemplates::define($settings);
         // Dokumentvorlagen (#585): ebenfalls dort, Reiter «Dokumente»
         DocumentTemplates::define($settings);
+        Letterhead::define($settings);
     }
 
     /**

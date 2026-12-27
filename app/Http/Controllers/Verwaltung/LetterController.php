@@ -6,8 +6,10 @@ use App\Access\AccountRights;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Documents\LetterGaps;
+use App\Documents\Letterhead;
 use App\Documents\Letters;
 use App\Http\Controllers\Controller;
+use App\Models\LetterTemplate;
 use App\Models\SchoolLogo;
 use App\Models\TransitionRound;
 use App\Transition\CurrentRound;
@@ -32,10 +34,17 @@ class LetterController extends Controller
         $values = $round === null ? [] : Letters::values($round);
         $letters = [];
         $missing = [];
-        foreach ($round === null ? [] : array_keys(DocumentTemplateCatalog::LETTERS) as $key) {
-            $review = Letters::review($key, $values);
+        $entries = [];
+        foreach (DocumentTemplateCatalog::LETTERS as $key => [$label, $recipients]) {
+            $entries[$key] = [$label, $recipients, null];
+        }
+        foreach (LetterTemplate::query()->orderBy('label')->get() as $own) {
+            $entries[$own->key()] = [$own->label, $own->recipients, $own->body];
+        }
+        foreach ($round === null ? [] : $entries as $key => [$label, $recipients, $text]) {
+            $review = Letters::review($key, $values, $text);
             $gaps = LetterGaps::group($round, $review['missing'], $settings);
-            $letters[] = self::head($key) + [
+            $letters[] = ['key' => $key, 'label' => $label, 'recipients' => $recipients] + [
                 'status' => $review['status'],
                 'missing' => array_sum(array_map(fn (array $gap): int => count($gap['items']), $gaps)),
                 'open' => count($review['open']),
@@ -49,30 +58,35 @@ class LetterController extends Controller
             'letters' => $letters,
             // jede fehlende Angabe nur einmal, auch wenn sie in mehreren Vorlagen vorkommt
             'gaps' => $round === null ? [] : LetterGaps::group($round, array_values(array_unique($missing)), $settings),
+            'can_edit_template' => $settings,
         ]);
     }
 
     /** Vorschau mit den Angaben der Einschulung und die offenen Punkte daneben (#639). */
     public function show(Request $request, string $key): Response
     {
+        $template = self::letter($key);
         $rounds = $this->rounds();
         $round = $this->selected($request, $rounds) ?? abort(404);
         $settings = AccountRights::granted($request->user(), 'settings.write');
         $values = Letters::values($round);
         $review = Letters::review($key, $values);
+        $paper = Letterhead::current();
 
         return Inertia::render('verwaltung/briefe/show', [
             ...$this->frame($rounds, $round),
-            'letter' => self::head($key) + ['status' => $review['status'], 'customized' => $review['customized'], 'open' => $review['open']],
+            'letter' => ['key' => $key, 'label' => $template['label'], 'recipients' => $template['recipients']] + ['status' => $review['status'], 'customized' => $review['customized'], 'open' => $review['open']],
             'gaps' => LetterGaps::group($round, $review['missing'], $settings),
             'blocks' => DocumentTemplates::blocks(DocumentTemplates::text($key), $values, false),
-            'sender' => ['name' => $values['schule'], 'logo' => SchoolLogo::url()],
+            'sender' => ['name' => $values['schule'], 'logo' => SchoolLogo::url(), 'line' => $paper['sender'], 'footer' => $paper['footer']],
             'can_edit_template' => $settings,
         ]);
     }
 
     public function download(Letters $letters, TransitionRound $round, string $key, string $format): HttpResponse
     {
+        self::letter($key);
+
         return response($letters->bytes($round, $key, $format), 200, [
             'Content-Type' => Letters::FORMATS[$format],
             'Content-Disposition' => 'attachment; filename="'.Letters::filename($round, $key, $format).'"',
@@ -112,11 +126,14 @@ class LetterController extends Controller
         return ['id' => $round->id, 'name' => $round->name, 'school_year' => $round->schoolYearLabel('lang')];
     }
 
-    /** @return array{key: string, label: string, recipients: string} */
-    private static function head(string $key): array
+    /** @return array{label: string, recipients: string} Brief, mitgeliefert oder eigen (#640); die Vereinbarung nicht */
+    private static function letter(string $key): array
     {
-        [$label, $recipients] = DocumentTemplateCatalog::LETTERS[$key];
+        $template = DocumentTemplateCatalog::get($key);
+        if ($template === null || $template['signatures']) {
+            abort(404);
+        }
 
-        return ['key' => $key, 'label' => $label, 'recipients' => $recipients];
+        return ['label' => $template['label'], 'recipients' => $template['recipients']];
     }
 }

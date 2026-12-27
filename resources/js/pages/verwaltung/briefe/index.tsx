@@ -9,7 +9,7 @@ import {
     normalizeSearch,
     todayIso,
 } from '@eduksx/ui';
-import { Download, Eye, FileText, ListTodo } from '@eduksx/ui/lucide';
+import { Download, Eye, FileText, ListTodo, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import {
     type LetterGap,
@@ -71,11 +71,14 @@ export default function Letters({
     round,
     letters,
     gaps,
+    can_edit_template: canEdit,
 }: {
     rounds: LetterRound[];
     round: LetterRound | null;
     letters: Letter[];
     gaps: LetterGap[];
+    /** darf eigene Vorlagen anlegen (#640) */
+    can_edit_template: boolean;
 }) {
     const [search, setSearch] = useState('');
     const words = normalizeSearch(search).split(' ').filter(Boolean);
@@ -138,6 +141,17 @@ export default function Letters({
                                     aria-label="Vorlage suchen"
                                 />
                             </div>
+                            {canEdit ? (
+                                <Link
+                                    href="/admin/mail/dokumente?neu=1"
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    <Plus className="size-4" aria-hidden />
+                                    Neue Vorlage
+                                </Link>
+                            ) : null}
                         </div>
                         {shown.length === 0 ? (
                             <p className="p-6 text-sm" role="status">

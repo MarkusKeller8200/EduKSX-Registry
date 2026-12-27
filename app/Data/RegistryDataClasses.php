@@ -994,6 +994,10 @@ final class RegistryDataClasses
                 'sha256' => self::I,
                 'content' => self::S,
             ],
+            // Eigene Korrespondenzvorlagen und Fassungen (#640, #642, Auflagen 1754, 1756): Freitext, kann entgegen dem Hinweis
+            // Namen enthalten; die Historie hält nur «changed» fest
+            'letter_templates' => $standard + ['label' => self::P, 'recipients' => self::P, 'body' => self::P],
+            'document_template_versions' => ['id' => self::I, 'organization_id' => self::I, 'created_at' => self::I, 'template_key' => self::I, 'letter_template_id' => self::I, 'body' => self::P],
             // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
             'paper_scans' => $standard + [
                 'transition_student_id' => self::I,

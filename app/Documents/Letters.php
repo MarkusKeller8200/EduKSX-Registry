@@ -46,11 +46,12 @@ final class Letters
      * Text «angepasst».
      *
      * @param  array<string, string>  $values  aus `values()`
+     * @param  string|null  $text  schon geladener Text einer eigenen Vorlage (Liste)
      * @return array{status: string, customized: bool, missing: list<string>, open: list<string>} `missing`: Platzhalter ohne Wert
      */
-    public static function review(string $key, array $values): array
+    public static function review(string $key, array $values, ?string $text = null): array
     {
-        $text = DocumentTemplates::text($key);
+        $text ??= DocumentTemplates::text($key);
         $missing = DocumentTemplates::missing($text, $values, false);
         $open = DocumentTemplates::openPoints($text);
         $customized = DocumentTemplates::customized($key);
@@ -99,6 +100,7 @@ final class Letters
             'draft' => $draft,
             'parties' => [],
             'logo' => $example ? null : DocumentLogo::current(),
+            'paper' => Letterhead::current($example ? $values : null),
         ];
 
         return $format === 'docx' ? $this->docx->render($blocks, $meta) : $this->pdf->render($blocks, $meta);

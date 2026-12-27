@@ -113,7 +113,7 @@ export default function MailPlaceholders({
                 tabIndex={0}
                 role="group"
                 aria-label="Liste der Platzhalter"
-                className="flex max-h-96 flex-col gap-3 overflow-y-auto p-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:max-h-[36rem]"
+                className="relative flex max-h-96 flex-col gap-3 overflow-y-auto p-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:max-h-[36rem]"
             >
                 {groups.map((group) => (
                     <section key={group}>

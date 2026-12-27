@@ -65,6 +65,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Eigene Korrespondenzvorlagen (#640):** Unter «Mail - Kommunikation › Dokumente» lassen sich eigene Vorlagen anlegen, kopieren, umbenennen und
+  löschen, auch über «Neue Vorlage» in «Korrespondenzvorlagen». Es gelten dieselben Platzhalter wie in den mitgelieferten Briefen, ohne Angaben
+  zu Kindern oder Eltern. Mitgelieferte Vorlagen lassen sich nicht löschen.
+- **Briefpapier (#641):** Absenderzeile, Fusszeile und Ränder stehen an einer Stelle und gelten für alle Vorlagen in Word und PDF. Ohne Eingabe
+  bleibt das Aussehen wie bisher.
+- **Frühere Fassungen von Vorlagen (#642):** Die letzten 10 Fassungen je Vorlage lassen sich ansehen und in den Editor übernehmen, ältere fallen
+  weg. Hat inzwischen jemand anderes gespeichert, meldet das die Seite, statt den Text zu überschreiben. Neue Tabellen, additiv.
 - **Listen direkt im Import korrigieren (#627):** Zeilen mit Fehlern lassen sich im Assistenten korrigieren, mögliche Dubletten stehen
   nebeneinander und werden einzeln entschieden. Nach dem Import gibt es ein Importprotokoll als CSV, ohne Namen und Werte. Eine Migration
   (`2026_12_27_000500`). Offene Importe in der Vorschau bleiben gültig, doppelte Zeilen brauchen neu einen Entscheid. Auflagen 1680–1684.

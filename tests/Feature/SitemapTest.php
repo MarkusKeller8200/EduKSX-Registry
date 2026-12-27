@@ -33,6 +33,8 @@ final class SitemapTest extends TestCase
      * GET-Routen ohne eigene Seite: Weiterleitungen, Downloads, JSON und Technik. Neue Einträge nur mit Grund.
      */
     private const NOT_PAGES = [
+        // Text einer früheren Fassung als JSON (#642)
+        '/admin/mail/dokumente/{key}/fassungen/{version}',
         // Technik und Steckbrief; Suchmaschinen (S5/S6)
         '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
         // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381); siehe CORE_ROUTES

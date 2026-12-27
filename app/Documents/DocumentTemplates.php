@@ -3,6 +3,7 @@
 namespace App\Documents;
 
 use App\Mail\Templates\MailTemplates;
+use App\Models\LetterTemplate;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
 use Illuminate\Support\Facades\Log;
@@ -44,6 +45,9 @@ final class DocumentTemplates
     public static function text(string $key): string
     {
         $template = DocumentTemplateCatalog::get($key) ?? throw new InvalidArgumentException("Unbekannte Dokumentvorlage «{$key}».");
+        if (str_starts_with($key, LetterTemplate::PREFIX)) {
+            return $template['body'];
+        }
         try {
             $text = trim(app(Settings::class)->string(self::key($key)));
         } catch (Throwable $e) {
@@ -156,9 +160,12 @@ final class DocumentTemplates
         return $filled;
     }
 
-    /** Hat die Administration den Text geändert? */
+    /** Hat die Administration den mitgelieferten Text geändert? Eine eigene Vorlage hat keinen. */
     public static function customized(string $key): bool
     {
+        if (str_starts_with($key, LetterTemplate::PREFIX)) {
+            return false;
+        }
         try {
             return app(Settings::class)->source(self::key($key)) === SettingSource::Administration;
         } catch (Throwable) {

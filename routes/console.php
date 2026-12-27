@@ -66,8 +66,8 @@ $perSchool('registry:scans-aufraeumen')->dailyAt('03:44')->name('registry-paper-
 // Escola (#17): abgelaufene Anmeldungen bei Escola abmelden (Auflage 156); Protokoll nach Frist löschen (vorläufig)
 $perSchool('registry:escola-abmelden')->everyMinute()->name('registry-escola-logout')->withoutOverlapping();
 $perSchool('registry:escola-protokoll-aufraeumen')->dailyAt('03:53')->name('registry-escola-transfers-prune')->withoutOverlapping();
-// Erinnerungen an Klassenlehrpersonen vor der Frist (#20, Story G2); Zeitpunkt je Einschulung
-$perSchool('registry:erinnerungen')->dailyAt('07:10')->name('registry-reminders')->withoutOverlapping();
+// Erinnerungen vor der Frist an Klassenlehrpersonen (#20, Story G2) und verantwortliche Personen (#668); Zeitpunkt je Einschulung
+$perSchool('registry:erinnerungen', true)->dailyAt('07:10')->name('registry-reminders')->withoutOverlapping();
 
 // Ereignisse registry.* an connect (#82): Zustellung jede Minute, Outbox nach Frist löschen
 $perSchool('registry:ereignisse-zustellen')->everyMinute()->name('registry-outbox-deliver')->withoutOverlapping()->onOneServer();

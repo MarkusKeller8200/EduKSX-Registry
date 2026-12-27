@@ -42,6 +42,12 @@ final class ScheduleSteps
      */
     private const DUE = ['data_delivery_due_on', 'preliminary_talk_due_on', 'submission_due_on'];
 
+    /** Schritt, der bis zu diesem Termin erledigt sein muss; null bei allen anderen Terminen (auch für die Erinnerung, #668). */
+    public static function dueStep(string $field): ?string
+    {
+        return in_array($field, self::DUE, true) ? self::STEPS[$field] : null;
+    }
+
     /**
      * @param  list<array{key: string, label: string, state: string, state_label: string, deadline: string|null, link: array{href: string, label: string}|null, ...}>  $steps  aus {@see Assistant::steps()}
      * @return array<string, array{label: string, state_label: string|null, overdue: bool, link: array{href: string, label: string}|null}>

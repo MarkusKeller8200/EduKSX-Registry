@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Erinnerung vor Fristablauf (#668):** Die verantwortliche Person Administration einer Einschulung erhält eine E-Mail, wenn Datenlieferung,
+  Vorgespräche oder Abgabe bald fällig und noch offen sind, einmal je Frist. Der Vorlauf ist derselbe wie bei den Klassenlehrpersonen
+  («Erinnerung (Tage vor der Frist)»). Der Text lässt sich unter Administration › Mail - Kommunikation anpassen. **Vor dem Update:** eine Migration.
 - **Terminplan abonnieren (#667):** Unter «Überblick › Terminplan» erstellt jede Person der Schulverwaltung mit «Abonnieren» eine persönliche
   Adresse für Outlook oder Apple Kalender. Termine, Ferien und spätere Änderungen erscheinen dort von selbst, interne Hinweise nie. Die
   Adresse steht nur einmal da, lässt sich ersetzen und beenden und pausiert, wenn sich die Person 90 Tage nicht anmeldet. In der Demo

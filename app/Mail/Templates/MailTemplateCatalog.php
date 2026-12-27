@@ -70,6 +70,7 @@ final class MailTemplateCatalog
         'klasse' => ['Klasse', '6a'],
         'schulhaus' => ['Schulhaus der Primarschule', 'Schulhaus Lindenhof'],
         'eingeladen_am' => ['Datum der ersten Mail', '01.03.2027'],
+        'fristen' => ['Nahe Fristen, je Zeile Datum und Bezeichnung', "- 27.01.2027: Datenlieferung der Primarschulen\n- 12.02.2027: Gespräch voraussichtliche Zuteilung"],
         'geliefert_am' => ['Lieferdatum', '12.02.2027'],
         'klassen' => ['Anzahl Klassen', '3'],
         'kinder' => ['Anzahl Kinder', '58'],
@@ -286,6 +287,11 @@ final class MailTemplateCatalog
             'erinnerung-unterschriften' => self::entry(MailGroup::Reminders, 'Erinnerung fehlende Unterschriften', 'Klassenlehrperson', 'Vor der Frist «Unterschriften der Eltern», wenn in einer Klasse noch Unterschriften fehlen.', 'municipality', ['name', 'klasse', 'schulhaus', 'frist', 'kinder', 'eingeladen_am'], $one(
                 'Erinnerung: Unterschriften der Eltern bis {frist}, Klasse {klasse}',
                 "Guten Tag {name}\n\nBis am {frist} sollen die Unterschriften der Eltern zum Übertritt vorliegen. In Ihrer Klasse {klasse} ({schulhaus}) fehlen noch Unterschriften (Anzahl Kinder: {kinder}).\n\nWelche Kinder es sind, sehen Sie in der Checkliste Ihrer Klasse: Bitte öffnen Sie den persönlichen Link aus unserer E-Mail vom {eingeladen_am} und fordern Sie einen Code an. Die Eltern können digital, vor Ort oder auf Papier unterschreiben. Lassen Sie bitte in jedem Fall zusätzlich den Papierausdruck unterschreiben.\n\nSind die Eltern mit dem Zuteilungsentscheid nicht mehr einverstanden, gilt das Verfahren bei Uneinigkeit (Zweitgespräch, Zuteilungsentscheid 2).\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            // Verwaltung Sek (#668, Auflage 1809): nur Bezeichnung und Datum
+            'erinnerung-fristen' => self::entry(MailGroup::Reminders, 'Erinnerung Fristen des Terminplans', 'Verantwortliche Person Administration', 'So viele Tage vor einer Frist wie bei der Einschulung eingestellt, wenn der Schritt im Ablauf noch offen ist; einmal je Frist.', 'secondary', ['name', 'einschulung', 'fristen', 'link'], $one(
+                'Erinnerung: Nahe Fristen im Terminplan',
+                "Guten Tag {name}\n\nFür «{einschulung}» laufen bald Fristen ab, deren Schritt im Ablauf noch offen ist:\n\n{fristen}\n\nZum Terminplan (Anmeldung mit Ihrem Konto): {link}\n\nSie erhalten diese E-Mail, weil Sie bei dieser Einschulung als verantwortliche Person Administration eingetragen sind.\n\nFreundliche Grüsse\n{signatur}",
             )),
             'erinnerung-liste' => self::entry(MailGroup::Reminders, 'Erinnerung Liste der 6. Klassen', 'Schulverwaltung Primar', 'Wenn die Verwaltung an eine fehlende Liste erinnert.', 'secondary', ['name', 'gemeinde', 'einschulung', 'frist', 'link'], $one(
                 'Erinnerung: Liste der 6. Klassen bis {frist} ({gemeinde})',

@@ -51,7 +51,7 @@ final class UploadLists extends BaseStep
     /** Nächste Frist eines noch offenen Lieferauftrags. */
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
-        return DeliveryCounts::for($snapshot)['next_due'];
+        return DeliveryCounts::for($snapshot)['next_due'] ?? $snapshot->round->data_delivery_due_on;
     }
 
     public function link(RoundSnapshot $snapshot): ?array

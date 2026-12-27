@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Mail\InvitationMail;
 use App\Mail\OneTimeCodeMail;
 use App\Models\AccessLink;
@@ -239,6 +240,19 @@ final class TransitionAccessTest extends TestCase
         }
         $this->post('/uebertritt/code/senden')->assertSessionHasErrors('code');
         Mail::assertSent(OneTimeCodeMail::class, 10);
+    }
+
+    /** Seitenwechsel von Inertia ohne Referrer: back() führt zur gezeigten Seite, nicht zur zuletzt ganz geladenen. */
+    public function test_nach_dem_code_bleibt_das_feld_fuer_den_code_offen(): void
+    {
+        $token = $this->inviteTeacher();
+        $this->get('/uebertritt')->assertOk();
+        $inertia = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'];
+        $this->post('/uebertritt/einladung', ['token' => $token], $inertia)->assertRedirect('/uebertritt/code');
+        $version = (string) app(HandleInertiaRequests::class)->version(request());
+        $this->get('/uebertritt/code', [...$inertia, 'X-Inertia-Version' => $version])->assertOk();
+
+        $this->post('/uebertritt/code/senden', [], $inertia)->assertSessionHasNoErrors()->assertRedirect('/uebertritt/code');
     }
 
     public function test_neuer_code_fruehestens_nach_einer_minute(): void

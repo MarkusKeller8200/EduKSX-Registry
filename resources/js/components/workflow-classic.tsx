@@ -199,7 +199,7 @@ export function WorkflowClassic({
                                             {step.link.label}
                                         </Link>
                                     ) : (
-                                        'keine'
+                                        `Bearbeitet: ${step.office}`
                                     )}
                                 </dd>
                             </dl>

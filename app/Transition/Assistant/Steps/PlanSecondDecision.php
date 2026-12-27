@@ -33,7 +33,7 @@ final class PlanSecondDecision extends BaseStep
 
     public function office(): string
     {
-        return 'Verwaltung Sek, Sek-Lehrpersonen';
+        return 'Schulleitung Sek, Sek-Lehrpersonen';
     }
 
     public function state(RoundSnapshot $snapshot): StepState

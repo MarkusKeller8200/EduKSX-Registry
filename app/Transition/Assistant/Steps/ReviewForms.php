@@ -5,6 +5,7 @@ namespace App\Transition\Assistant\Steps;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
+use Illuminate\Support\Carbon;
 
 /** Schritt 8: Formulare prüfen – Prüfstand «geprüft» / «Rückfrage» (#113). */
 final class ReviewForms extends BaseStep
@@ -45,6 +46,12 @@ final class ReviewForms extends BaseStep
 
         return $students['reviewed'].' von '.$students['submitted'].' abgeschlossenen Formularen geprüft, '
             .$students['query'].' Rückfragen offen';
+    }
+
+    /** Geprüft sein müssen die Formulare, bevor die Einteilung beginnt. */
+    public function deadline(RoundSnapshot $snapshot): ?Carbon
+    {
+        return $snapshot->round->placement_from_on;
     }
 
     public function link(RoundSnapshot $snapshot): ?array

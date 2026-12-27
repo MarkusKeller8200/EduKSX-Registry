@@ -7,6 +7,7 @@ use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
+use Illuminate\Support\Carbon;
 
 /**
  * Schritt 11: Schulhaus- und Klasseneinteilung (#31, K5, Entscheide F8, F9). «abgeschlossen» = Abschlussvermerk gesetzt,
@@ -35,7 +36,7 @@ final class SchoolAssignment extends BaseStep
 
     public function office(): string
     {
-        return 'Verwaltung Sek';
+        return 'Schulleitung Sek';
     }
 
     /** Ruht die Klasseneinteilung (#344), fehlt der Schritt im Ablauf; sonst bliebe er für immer «in Bearbeitung». */
@@ -46,7 +47,20 @@ final class SchoolAssignment extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
-        return $snapshot->round->placement_completed_at !== null ? StepState::Done : StepState::Running;
+        return $snapshot->round->placement_completed_at !== null ? StepState::Done : ($this->started($snapshot) ? StepState::Running : StepState::Open);
+    }
+
+    /** Erst mit dem ersten eingeteilten Kind «in Bearbeitung». */
+    private function started(RoundSnapshot $snapshot): bool
+    {
+        $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round));
+
+        return $basic['with_class'] + $basic['house_only'] > 0;
+    }
+
+    public function deadline(RoundSnapshot $snapshot): ?Carbon
+    {
+        return $snapshot->round->placement_to_on;
     }
 
     public function progress(RoundSnapshot $snapshot): string

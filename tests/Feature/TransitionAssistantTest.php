@@ -134,7 +134,7 @@ final class TransitionAssistantTest extends TestCase
             ->has('steps', 12)
             ->where('steps.0.number', 1)->where('steps.0.total', 12)->where('steps.0.office', 'Verwaltung Sek')
             ->where('steps.1.state', 'open')->where('steps.1.link', null)
-            ->where('steps.10.state', 'running')->where('steps.10.label', 'Schulhäuser und Klassen einteilen')->where('steps.10.link', null)
+            ->where('steps.10.state', 'open')->where('steps.10.label', 'Schulhäuser und Klassen einteilen')->where('steps.10.link', null)
             // Escola nur mit escola_transfers.write verlinkt
             ->where('steps.11.link', null));
         $content = (string) $response->getContent();
@@ -158,6 +158,32 @@ final class TransitionAssistantTest extends TestCase
         $step = $this->step('open_school_year');
         $this->assertSame('done', $step['state']);
         $this->assertStringContainsString('5 von 5 Terminen', $step['progress']);
+    }
+
+    public function test_fristen_kommen_aus_dem_terminplan(): void
+    {
+        // Schlusstest: Schritte mit Termin im Terminplan standen auf «Frist: keine» oder nannten einen fremden Termin
+        $this->round->forceFill([
+            'data_delivery_due_on' => '2027-01-27', 'preliminary_talk_due_on' => '2027-02-12', 'transfer_talks_to_on' => '2027-03-24',
+            'placement_from_on' => '2027-04-26', 'placement_to_on' => '2027-05-07',
+        ])->save();
+        $this->assertSame('2027-01-27', $this->step('upload_lists')['deadline']);
+        $this->assertSame('2027-03-24', $this->step('parent_conversations')['deadline']);
+        $this->assertSame('2027-04-26', $this->step('review_forms')['deadline']);
+        $this->assertSame('2027-05-07', $this->step('school_assignment')['deadline']);
+        // ohne Übertrittsgespräche im Terminplan gilt wie bisher das Gespräch zur voraussichtlichen Zuteilung
+        $this->round->forceFill(['transfer_talks_to_on' => null])->save();
+        $this->assertSame('2027-02-12', $this->step('parent_conversations')['deadline']);
+    }
+
+    public function test_ohne_wuensche_ist_die_pruefung_nach_der_frist_erledigt(): void
+    {
+        $this->round->forceFill(['placement_requests_due_on' => today()->addDays(3)])->save();
+        $this->assertSame('open', $this->step('appeals_and_requests')['state']);
+        $this->round->forceFill(['placement_requests_due_on' => today()->subDay()])->save();
+        $step = $this->step('appeals_and_requests');
+        $this->assertSame('done', $step['state']);
+        $this->assertFalse($step['overdue']);
     }
 
     public function test_ablauf_nur_angemeldet(): void

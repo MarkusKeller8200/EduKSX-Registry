@@ -87,16 +87,16 @@ final class ImportPreparer
                 /** @var array<string, string|null> $values */
                 $values = $row->values;
                 $keys = $this->keys($values);
-                if (array_intersect_key($seen, array_flip($keys)) !== []) {
-                    $duplicateKind = 'in_file';
-                }
-                $seen += array_fill_keys($keys, true);
-                $student = $duplicateKind === null ? $this->match($existing, $keys) : null;
+                // der Bestand geht vor: ein schon erfasstes Kind lässt sich nie «als eigenes Kind» importieren
+                $student = $this->match($existing, $keys);
                 if ($student !== null) {
                     $duplicateKind = 'existing';
                     $existingId = $student['id'];
                     $differences = $this->differences($student, $values);
+                } elseif (array_intersect_key($seen, array_flip($keys)) !== []) {
+                    $duplicateKind = 'in_file';
                 }
+                $seen += array_fill_keys($keys, true);
                 $matched = $matcher->match($values);
                 $warnings = array_values(array_unique([...$warnings, ...$matched['warnings']]));
             }

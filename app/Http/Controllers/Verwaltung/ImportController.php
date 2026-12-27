@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
@@ -20,6 +21,7 @@ use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportReport;
 use App\Transition\Import\ImportStarter;
 use App\Transition\ImportStatus;
+use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
@@ -289,7 +291,8 @@ class ImportController extends Controller
         }
         $rows = $run->rows()->orderBy('line_number')->get();
         $hidden = false;
-        if ($this->blind($request)) {
+        $blind = $this->blind($request);
+        if ($blind) {
             // Hinweise zu besonderen Angaben nie je Kind, nur dass es solche gibt (1432)
             foreach ($rows as $row) {
                 $codes = $row->warning_codes ?? [];
@@ -298,6 +301,9 @@ class ImportController extends Controller
             }
         }
         $valid = $rows->filter(fn (ImportRow $row): bool => ! $row->hasErrors() && $row->duplicate_kind === null);
+        // Zahlen und Vorschläge zu dem, was wirklich importiert wird, auch Dubletten «als eigenes Kind» (#627)
+        $importing = $rows->filter(fn (ImportRow $row): bool => $row->willImport());
+        $this->logPreview($request, $run);
 
         return Inertia::render('verwaltung/import/preview', [
             'run' => $this->runProps($run),
@@ -308,29 +314,29 @@ class ImportController extends Controller
                 'valid' => $valid->count(),
                 // Klärungsbedarf ohne Entscheid und Zeilen, die importiert werden (#627)
                 'open' => $rows->filter(fn (ImportRow $row): bool => $row->needsDecision() && $row->resolution === null)->count(),
-                'importing' => $rows->filter(fn (ImportRow $row): bool => $row->willImport())->count(),
+                'importing' => $importing->count(),
                 'errors' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())->count(),
                 'duplicates_in_file' => $rows->where('duplicate_kind', 'in_file')->count(),
                 'existing' => $rows->where('duplicate_kind', 'existing')->count(),
                 'differences' => $rows->filter(fn (ImportRow $row): bool => ($row->difference_codes ?? []) !== [])->count(),
                 // Primar-Verwaltung: kein Abgleich mit Kindern, die die Sek schon erfasst hat (Hinweis Datenschutz H1, #111)
                 'missing' => $this->layout() === 'primary' ? 0 : $preparer->missingCount($run),
-                'warnings' => $rows->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
+                'warnings' => $importing->filter(fn (ImportRow $row): bool => ($row->warning_codes ?? []) !== [])->count(),
                 // BISTA (#159 Teil B): Zeilen ohne alle Pflichtfelder werden übernommen, aber markiert
-                'bista_incomplete' => $valid->filter(fn (ImportRow $row): bool => ImportPreparer::bistaMissing($row->values) !== [])->count(),
+                'bista_incomplete' => $importing->filter(fn (ImportRow $row): bool => ImportPreparer::bistaMissing($row->values) !== [])->count(),
                 // Paket I2: Kinder, die ohne Klasse übernommen werden (Zuteilung danach von Hand)
-                'unassigned' => $valid->filter(fn (ImportRow $row): bool => ! self::withClass($row))->count(),
+                'unassigned' => $importing->filter(fn (ImportRow $row): bool => ! self::withClass($row))->count(),
             ],
             'hiddenWarnings' => $hidden,
             // ähnliche Namen («!») mit Vorschlag: nur bestätigte Vorschläge werden übernommen (Paket I2)
-            'suggestions' => $this->suggestions($run, $valid),
+            'suggestions' => $this->suggestions($run, $importing),
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
             'ignoredColumns' => [...($run->dropped_columns ?? []), ...ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? [])],
             'errorRows' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())
-                ->map(fn (ImportRow $row): array => $this->rowProps($row))->values()->all(),
+                ->map(fn (ImportRow $row): array => $this->rowProps($row, $blind))->values()->all(),
             'duplicateRows' => $rows->filter(fn (ImportRow $row): bool => $row->duplicate_kind !== null)
-                ->map(fn (ImportRow $row): array => $this->rowProps($row))->values()->all(),
-            'validRows' => $valid->map(fn (ImportRow $row): array => $this->rowProps($row))->values()->all(),
+                ->map(fn (ImportRow $row): array => $this->rowProps($row, $blind))->values()->all(),
+            'validRows' => $valid->map(fn (ImportRow $row): array => $this->rowProps($row, $blind))->values()->all(),
         ]);
     }
 
@@ -344,21 +350,64 @@ class ImportController extends Controller
         abort_unless($run->status === ImportStatus::Preview, 409);
         $target = $this->findRow($run, $row);
         $codes = [...($target->error_codes ?? []), ...($target->warning_codes ?? [])];
-        SecurityLog::record('imports.row_read', $run->organization_id, ['import_run_id' => $run->id, 'line' => $target->line_number],
-            actor: new Actor('user', (string) $request->user()?->getAuthIdentifier()));
+        $fields = $preparer->correctable($run, $target);
+        $hidden = ['social_security_number', ...$this->unreadable($request, $run, $fields)];
+        SecurityLog::record('imports.row_read', $run->organization_id, [
+            'import_run_id' => $run->id, 'line' => $target->line_number, 'fields' => array_values(array_diff($fields, $hidden)),
+        ], actor: new Actor('user', (string) $request->user()?->getAuthIdentifier()));
 
         return response()->json([
             'fields' => array_map(fn (string $field): array => [
                 'key' => $field,
                 'label' => ImportFields::label($field),
                 'type' => ImportFields::all()[$field]['type'],
+                'options' => self::options(ImportFields::all()[$field]['type']),
                 'required' => ImportFields::all()[$field]['required'],
-                'value' => $field === 'social_security_number' ? '' : (string) ($target->values[$field] ?? $target->values[$field.'_text'] ?? ''),
-                'hidden' => $field === 'social_security_number',
+                'value' => in_array($field, $hidden, true) ? '' : (string) ($target->values[$field] ?? $target->values[$field.'_text'] ?? ''),
+                'hidden' => in_array($field, $hidden, true),
                 'problem' => collect($codes)->filter(fn (string $code): bool => explode('.', $code)[0] === $field)->map(ImportErrors::message(...))->first(),
-            ], $preparer->correctable($run, $target)),
+            ], $fields),
             'comparison' => $preparer->comparison($run, $target),
         ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Sprache und Herkunft zeigt die Verwaltung der Sek nur mit dem Leserecht dieser Gruppe, mit Eintrag im Zugriffsprotokoll
+     * (Auflagen 1354, 1680).
+     *
+     * @param  list<string>  $fields
+     * @return list<string> Felder, deren Wert verborgen bleibt
+     */
+    protected function unreadable(Request $request, ImportRun $run, array $fields): array
+    {
+        $user = $request->user();
+        $hidden = [];
+        foreach (['languages' => 'student_languages.read_protected', 'origins' => 'student_origins.read_protected'] as $group => $ability) {
+            $shown = array_values(array_intersect($fields, ImportGroups::fields([$group])));
+            if ($shown !== [] && ! ($user instanceof User && AccountRights::grantedOrFail($user, $ability, [$run->id]))) {
+                $hidden = [...$hidden, ...$shown];
+            }
+        }
+
+        return $hidden;
+    }
+
+    /** Leseprotokoll der Vorschau: nur IDs und Anzahl (Auflage 1680). */
+    protected function logPreview(Request $request, ImportRun $run): void
+    {
+        SecurityLog::record('imports.preview_read', $run->organization_id, ['import_run_id' => $run->id, 'rows' => $run->row_count],
+            actor: new Actor('user', (string) $request->user()?->getAuthIdentifier()));
+    }
+
+    /** @return list<array{value: string, label: string}>|null Auswahl statt Freitext */
+    private static function options(string $type): ?array
+    {
+        return match ($type) {
+            'relationship' => array_map(fn (RelationshipType $case): array => ['value' => $case->value, 'label' => $case->label()], RelationshipType::cases()),
+            'gender' => [['value' => 'female', 'label' => 'weiblich'], ['value' => 'male', 'label' => 'männlich']],
+            'yesno' => [['value' => 'yes', 'label' => 'Ja'], ['value' => 'no', 'label' => 'Nein']],
+            default => null,
+        };
     }
 
     /** Zeile korrigieren (#627): nur im Zwischenstand; die Datei der Schulgemeinde bleibt, wie sie ist. */
@@ -465,7 +514,7 @@ class ImportController extends Controller
         return $this->csv($lines, 'import-fehlerliste.csv');
     }
 
-    /** @param  list<list<string>>  $lines */
+    /** @param  array<int, array<int, string>>  $lines */
     private function csv(array $lines, string $name): StreamedResponse
     {
         return response()->streamDownload(function () use ($lines): void {
@@ -667,7 +716,7 @@ class ImportController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function rowProps(ImportRow $row): array
+    private function rowProps(ImportRow $row, bool $blind): array
     {
         $v = $row->values;
 
@@ -681,7 +730,6 @@ class ImportController extends Controller
             'class' => $v['class'] ?? null,
             'school' => $v['school'] ?? null,
             'teacher' => self::teacherText($v),
-            'teacher_email' => $v['teacher_email'] ?? null,
             // Abgleich (Paket I2): nur Art je Feld (bestehend, neu, ähnlich …), keine Namen aus dem Bestand
             'matches' => [
                 'school' => $row->matches['school']['kind'] ?? null,
@@ -695,7 +743,7 @@ class ImportController extends Controller
             'corrected' => ($row->corrected_fields ?? []) !== [],
             'differences' => array_map(fn (string $code): string => ImportErrors::message($code), $row->difference_codes ?? []),
             'warnings' => array_map(fn (string $code): string => ImportErrors::message($code), $row->warning_codes ?? []),
-            'bista_missing' => array_map(ImportFields::label(...), ImportPreparer::bistaMissing($v)),
+            'bista_missing' => array_map(ImportFields::label(...), array_values(array_diff(ImportPreparer::bistaMissing($v), $blind ? ImportGroups::fields(['special_details']) : []))),
         ];
     }
 

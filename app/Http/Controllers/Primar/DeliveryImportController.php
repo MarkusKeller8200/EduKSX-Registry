@@ -11,7 +11,6 @@ use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportFileException;
-use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportStarter;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\RoundLock;
@@ -81,17 +80,18 @@ class DeliveryImportController extends ImportController
         return redirect()->route('primar.import.mapping', $run);
     }
 
-    public function preview(Request $request, ImportRun $run, ImportPreparer $preparer): Response|RedirectResponse
+    /** Leseprotokoll (Auflage 255): nur IDs und Anzahl. */
+    protected function logPreview(Request $request, ImportRun $run): void
     {
-        $response = parent::preview($request, $run, $preparer);
-        if ($response instanceof Response) {
-            // Leseprotokoll (Auflage 255): nur IDs und Anzahl
-            SecurityLog::record('delivery.preview_read', $run->organization_id, [
-                'import_run_id' => $run->id, 'rows' => $run->row_count,
-            ], actor: new Actor('user', $this->user($request)->id));
-        }
+        SecurityLog::record('delivery.preview_read', $run->organization_id, [
+            'import_run_id' => $run->id, 'rows' => $run->row_count,
+        ], actor: new Actor('user', $this->user($request)->id));
+    }
 
-        return $response;
+    /** Die liefernde Stelle sieht ihre eigene Datei (Ausnahme RS9). */
+    protected function unreadable(Request $request, ImportRun $run, array $fields): array
+    {
+        return [];
     }
 
     protected function authorizeRun(Request $request, ImportRun $run): void

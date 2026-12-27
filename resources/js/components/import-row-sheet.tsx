@@ -5,6 +5,7 @@ import {
     Button,
     Field,
     Input,
+    NativeSelect,
     Sheet,
     Table,
     TableBody,
@@ -23,9 +24,11 @@ type RowField = {
     key: string;
     label: string;
     type: string;
+    /** Auswahl statt Freitext, z. B. Beziehung */
+    options: { value: string; label: string }[] | null;
     required: boolean;
     value: string;
-    /** AHV-Nummer: ersetzen, aber nie anzeigen (Auflage 39) */
+    /** ersetzen, aber nie anzeigen: AHV-Nummer (Auflage 39), Angaben ohne Leserecht (Auflage 1680) */
     hidden: boolean;
     problem: string | null;
 };
@@ -96,6 +99,10 @@ export function CorrectRow({
                 value !== fields.find((field) => field.key === key)?.value,
         ),
     );
+    const change = (field: RowField, value: string) => {
+        form.clearErrors(`values.${field.key}` as never);
+        form.setData('values', { ...form.data.values, [field.key]: value });
+    };
 
     return (
         <EditSheet
@@ -138,18 +145,26 @@ export function CorrectRow({
                             : (field.problem ?? undefined))
                     }
                 >
-                    <Input
-                        type={inputType(field)}
-                        autoComplete="off"
-                        value={form.data.values[field.key] ?? field.value}
-                        onChange={(e) => {
-                            form.clearErrors(`values.${field.key}` as never);
-                            form.setData('values', {
-                                ...form.data.values,
-                                [field.key]: e.target.value,
-                            });
-                        }}
-                    />
+                    {field.options ? (
+                        <NativeSelect
+                            value={form.data.values[field.key] ?? field.value}
+                            onChange={(e) => change(field, e.target.value)}
+                        >
+                            <option value="">Keine Angabe</option>
+                            {field.options.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    ) : (
+                        <Input
+                            type={inputType(field)}
+                            autoComplete="off"
+                            value={form.data.values[field.key] ?? field.value}
+                            onChange={(e) => change(field, e.target.value)}
+                        />
+                    )}
                 </Field>
             ))}
         </EditSheet>
@@ -172,6 +187,7 @@ export function CompareRow({
 }) {
     const detail = useRowDetail(url);
     const [saving, setSaving] = useState(false);
+    const [failed, setFailed] = useState<string | null>(null);
     const comparison = detail?.comparison ?? null;
     const inFile = comparison !== null && comparison.line !== null;
     const decide = (resolution: 'skip' | 'include') =>
@@ -182,6 +198,7 @@ export function CompareRow({
                 preserveScroll: true,
                 preserveState: true,
                 onStart: () => setSaving(true),
+                onError: (errors) => setFailed(Object.values(errors)[0]),
                 onFinish: () => setSaving(false),
                 onSuccess: onClose,
             },
@@ -226,6 +243,11 @@ export function CompareRow({
         >
             {detail === undefined ? (
                 <p role="status">Angaben werden geladen …</p>
+            ) : null}
+            {failed !== null ? (
+                <Alert variant="destructive" className="mb-4">
+                    {failed}
+                </Alert>
             ) : null}
             {detail === null || (detail && comparison === null) ? (
                 <Alert variant="destructive">{NOT_LOADED}</Alert>

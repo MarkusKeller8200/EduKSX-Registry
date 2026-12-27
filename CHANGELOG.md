@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Klassenlisten importieren als Assistent (#626):** «Kinder importieren» heisst jetzt «Klassenlisten importieren» und führt in vier Schritten
+  durch den Import: Datei wählen, Spalten zuordnen, Daten prüfen, Importieren. Gemerkte Zuordnungen der Schulgemeinde sind gekennzeichnet.
+  Importiert wird erst, wenn alle Zeilen geklärt und die Angaben bestätigt sind. Die Primarschulgemeinde sieht denselben Ablauf und ihre
+  eigenen bisherigen Importe. Rechte bleiben gleich.
 - **Vorbereitung und Planung als Planungscockpit (#619):** Der Menüpunkt öffnet direkt die laufende Einschulung; das Schuljahr lässt sich oben
   wechseln oder neu anlegen. Der Kopf zeigt die Sekundarschule, passend zur Jahreszeit. «Übersicht» zeigt den nächsten Schritt, die fünf Punkte
   der Planung mit direkter Aktion bei fehlenden Angaben und die nächsten drei Termine. «Terminplan» gibt es als Zeitachse, Tabelle oder Kalender, mit
@@ -42,6 +46,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Listen direkt im Import korrigieren (#627):** Zeilen mit Fehlern lassen sich im Assistenten korrigieren, mögliche Dubletten stehen
+  nebeneinander und werden einzeln entschieden. Nach dem Import gibt es ein Importprotokoll als CSV, ohne Namen und Werte. Eine Migration
+  (`2026_12_27_000500`). Offene Importe in der Vorschau bleiben gültig, doppelte Zeilen brauchen neu einen Entscheid. Auflagen 1680–1684.
 - **Eigenes Bild je Schulgemeinde (#621):** Im Kopf der Seite «Schulgemeinde» lässt sich ein eigenes Bild hinterlegen (PNG oder JPEG, höchstens
   2 MB); ohne eigenes Bild erscheint eine gezeichnete Landschaft. Der Server schreibt das Bild neu und entfernt dabei Metadaten wie den
   Aufnahmeort. Bitte keine Bilder mit erkennbaren Personen. Eine Migration (Tabelle `sending_municipality_images`). Auflagen 1660, 1661.

@@ -215,15 +215,79 @@ final class ImportAssistantTest extends TestCase
             $this->get('/primar/importe/'.$sek->id.$path)->assertNotFound();
         }
 
-        $this->post($list, ['file' => UploadedFile::fake()->createWithContent('liste.csv', self::HEADER."\r\nDorf;6b;Beispiel;Noa;;Beispiel;;;\r\n")]);
+        $this->post($list, ['file' => UploadedFile::fake()->createWithContent('liste.csv', self::HEADER."\r\nDorf;6b;Beispiel;Noa;;Beispiel;;;\r\nDorf;6b;Muster;Lia;12.03.2015;Muster;;;\r\n")]);
         $run = ImportRun::query()->where('status', 'mapping')->sole();
         $base = '/primar/importe/'.$run->id;
         $this->post($base.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertSessionHasNoErrors();
-        $row = $run->rows()->sole();
+        $row = $this->line($run, 2);
+        // Vergleich mit dem erfassten Kind der eigenen Schulgemeinde: nur fünf Grundangaben (Auflage 1681)
+        $comparison = (array) $this->getJson($base.'/vorschau/zeilen/'.$this->line($run, 3)->id)->assertOk()->json('comparison');
+        $this->assertSame(['family_name', 'given_name', 'born_on', 'school', 'class'], array_column($comparison['fields'], 'key'));
         $this->getJson($base.'/vorschau/zeilen/'.$row->id)->assertOk();
         $this->post($base.'/vorschau/zeilen/'.$row->id, ['values' => ['born_on' => '2015-07-01']])->assertSessionHasNoErrors()->assertRedirect($base.'/vorschau');
+        $this->getJson($base.'/vorschau/zeilen/'.ImportRow::factory()->create()->id)->assertNotFound();
         $this->post($base.'/uebernehmen')->assertRedirect($base.'/ergebnis');
         $this->get($base.'/ergebnis')->assertInertia(fn (AssertableInertia $page) => $page->where('layout', 'primary')->where('urls.next', '/primar/einschulungen/'.$this->round->id.'/kinder'));
         $this->get($list)->assertInertia(fn (AssertableInertia $page) => $page->has('imports', 1)->where('imports.0.report_url', $base.'/protokoll.csv'));
+    }
+
+    public function test_eingaben_der_korrektur_kommen_nie_in_die_sitzung(): void
+    {
+        $run = $this->prepare('Dorf;6a;Muster;Lia;12.03.2015;Muster;;756.1234.5678.90;');
+
+        $this->post($this->url($run, '/vorschau/zeilen/'.$this->line($run, 2)->id), ['values' => ['social_security_number' => '756.12', 'guardian1_email' => 'e.muster@familie.example']])
+            ->assertSessionHasErrors('values.social_security_number');
+        $this->assertArrayNotHasKey('values', (array) session()->getOldInput());
+    }
+
+    public function test_leseprotokoll_ohne_werte_und_herkunft_nur_mit_leserecht(): void
+    {
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', [
+            'file' => UploadedFile::fake()->createWithContent('liste.csv', "Name;Vorname;Geburtsdatum;Name Mutter;Beziehung 1;Nationalität\r\nMuster;Lia;12.03.2015;Muster;Grosstante;Musterland\r\n"),
+            'sending_municipality_id' => $this->municipality->id,
+        ])->assertSessionHasNoErrors();
+        $run = ImportRun::query()->sole();
+        $this->post($this->url($run, '/zuordnung'), ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertSessionHasNoErrors();
+        $this->get($this->url($run, '/vorschau'))->assertOk();
+        $this->assertSame(1, DB::table('security_events')->where('action', 'imports.preview_read')->count());
+
+        $fields = collect((array) $this->getJson($this->url($run, '/vorschau/zeilen/'.$this->line($run, 2)->id))->assertOk()->json('fields'))->keyBy('key');
+        $this->assertSame('Musterland', $fields['nationality_code']['value']);
+        $this->assertSame(['mother', 'father', 'guardian'], array_column($fields['guardian1_relationship']['options'], 'value'));
+        $event = (string) DB::table('security_events')->where('action', 'imports.row_read')->value('details');
+        $this->assertStringContainsString('nationality_code', $event);
+        foreach (['Lia', 'Muster', '2015'] as $value) {
+            $this->assertStringNotContainsString($value, $event);
+        }
+    }
+
+    public function test_schon_erfasst_geht_vor_doppelt_in_der_liste(): void
+    {
+        $first = $this->prepare('Dorf;6a;Muster;Lia;12.03.2015;Muster;;;');
+        $this->post($this->url($first, '/uebernehmen'))->assertSessionHasNoErrors();
+        $run = $this->prepare('Dorf;6a;Muster;Lia;12.03.2015;Muster;;;', 'Dorf;6b;Muster;Lia;12.03.2015;Muster;;;');
+
+        $this->assertSame(['existing', 'existing'], $run->rows()->orderBy('line_number')->pluck('duplicate_kind')->all());
+        $this->post($this->url($run, '/entscheid'), ['row' => $this->line($run, 3)->id, 'resolution' => 'include'])->assertSessionHasErrors('row');
+    }
+
+    public function test_eigenes_kind_zaehlt_mit_und_steht_im_protokoll(): void
+    {
+        $run = $this->prepare('Dorf;6a;Muster;Lia;12.03.2015;Muster;;;', ';;Muster;Lia;12.03.2015;Muster;;;');
+        $this->post($this->url($run, '/entscheid'), ['row' => $this->line($run, 3)->id, 'resolution' => 'include'])->assertSessionHasNoErrors();
+
+        $this->get($this->url($run, '/vorschau'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.importing', 2)->where('summary.unassigned', 1)->where('summary.bista_incomplete', 2));
+        $this->post($this->url($run, '/uebernehmen'))->assertSessionHasNoErrors();
+        $this->assertStringContainsString('Importiert als eigenes Kind', $this->get($this->url($run, '/protokoll.csv'))->streamedContent());
+    }
+
+    public function test_administration_sieht_fehlende_besondere_angaben_nicht_je_kind(): void
+    {
+        $this->signIn('admin');
+        $run = $this->prepare('Dorf;6a;Muster;Lia;12.03.2015;Muster;;;');
+
+        $this->get($this->url($run, '/vorschau'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('validRows.0.bista_missing', fn ($missing): bool => collect($missing)->contains('AHV-Nummer') && ! str_contains(collect($missing)->implode(' '), 'ISR')));
     }
 }

@@ -51,7 +51,7 @@ export default function ImportResult({ run, layout, urls }: Props) {
                             >
                                 {layout === 'primary'
                                     ? 'Kinder prüfen'
-                                    : 'Zu Klassen und Zugänge'}
+                                    : 'Zu Klassen und Zugängen'}
                                 <ArrowRight aria-hidden />
                             </Link>
                         ) : null}

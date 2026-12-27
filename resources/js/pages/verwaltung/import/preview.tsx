@@ -46,7 +46,6 @@ type Row = {
     class: string | null;
     school: string | null;
     teacher: string;
-    teacher_email: string | null;
     errors: { code: string; message: string }[];
     duplicate: 'in_file' | 'existing' | null;
     /** Fehler, doppelt in der Liste oder Abweichung zum erfassten Kind */
@@ -221,6 +220,8 @@ export default function ImportPreview({
         row: Row;
     } | null>(null);
     const [skipping, setSkipping] = useState(false);
+    const [failed, setFailed] = useState<string | null>(null);
+    const listRef = useRef<HTMLHeadingElement>(null);
     const form = useForm<{ accept_suggestions: string[] }>({
         accept_suggestions: [],
     });
@@ -239,10 +240,23 @@ export default function ImportPreview({
         topRef.current?.scrollIntoView({ block: 'start' });
     }, [confirming]);
 
+    // Knopf mit der Zeile verschwunden: bei der Überschrift der Liste weiterfahren statt am Seitenanfang
+    const keepFocus = () =>
+        window.setTimeout(() => {
+            if (
+                document.activeElement === null ||
+                document.activeElement === document.body
+            ) {
+                listRef.current?.focus({ preventScroll: true });
+            }
+        }, 400);
     const byLine = (a: Row, b: Row) => a.line - b.line;
     const all = [...errorRows, ...duplicateRows, ...validRows].sort(byLine);
     const clarify = all.filter((row) => row.needs_decision);
-    const ready = all.filter((row) => !row.needs_decision);
+    // Bereit und Klärungsbedarf ergeben zusammen alle Zeilen
+    const ready = all.filter(
+        (row) => !row.needs_decision || row.resolution !== null,
+    );
     const listed = view === 'bereit' ? ready : all;
     const shownClarify = clarify.filter(
         (row) => kind === 'alle' || kindOf(row) === kind,
@@ -259,10 +273,21 @@ export default function ImportPreview({
             {
                 preserveScroll: true,
                 preserveState: true,
-                onStart: () => setSkipping(true),
-                onFinish: () => setSkipping(false),
+                onStart: () => {
+                    setSkipping(true);
+                    setFailed(null);
+                },
+                onError: (errors) => setFailed(Object.values(errors)[0]),
+                onFinish: () => {
+                    setSkipping(false);
+                    keepFocus();
+                },
             },
         );
+    const closeSheet = () => {
+        setSheet(null);
+        keepFocus();
+    };
     const toggleSuggestion = (token: string, checked: boolean) => {
         const current = form.data.accept_suggestions.filter((x) => x !== token);
         form.setData(
@@ -333,13 +358,16 @@ export default function ImportPreview({
                     <>
                         <ImportBack discardUrl={urls.discard} />
                         <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                            {summary.open > 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    {summary.open === 1
-                                        ? 'Noch 1 Zeile klären'
-                                        : `Noch ${summary.open} Zeilen klären`}
-                                </p>
-                            ) : null}
+                            <p
+                                role="status"
+                                className="text-sm text-muted-foreground"
+                            >
+                                {summary.open === 0
+                                    ? 'Alle Zeilen sind geklärt'
+                                    : summary.open === 1
+                                      ? 'Noch 1 Zeile klären'
+                                      : `Noch ${summary.open} Zeilen klären`}
+                            </p>
                             <Button
                                 disabled={summary.open > 0}
                                 onClick={() => setConfirming(true)}
@@ -368,10 +396,17 @@ export default function ImportPreview({
                         },
                     ]}
                 />
+                {failed !== null ? (
+                    <Alert variant="destructive">{failed}</Alert>
+                ) : null}
                 {view === 'klaeren' ? (
                     <>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h3 className="text-lg font-semibold">
+                            <h3
+                                ref={listRef}
+                                tabIndex={-1}
+                                className="text-lg font-semibold outline-none"
+                            >
                                 Klärungsbedarf
                             </h3>
                             <div className="flex flex-wrap items-center gap-3">
@@ -422,7 +457,9 @@ export default function ImportPreview({
                                 <TableRow>
                                     <TableHead numeric>Zeile</TableHead>
                                     <TableHead>Kind</TableHead>
-                                    <TableHead>Klasse</TableHead>
+                                    <TableHead className="max-md:hidden">
+                                        Klasse
+                                    </TableHead>
                                     <TableHead>Hinweis</TableHead>
                                     <TableHead className="max-md:hidden">
                                         Aktion
@@ -444,8 +481,13 @@ export default function ImportPreview({
                                             </TableCell>
                                             <TableCell>
                                                 {childName(row)}
+                                                {row.class ? (
+                                                    <span className="block text-sm text-muted-foreground md:hidden">
+                                                        {row.class}
+                                                    </span>
+                                                ) : null}
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="max-md:hidden">
                                                 {row.class ?? '–'}
                                             </TableCell>
                                             <TableCell>
@@ -690,7 +732,7 @@ export default function ImportPreview({
                     key={sheet.row.id}
                     url={`${urls.rows}/${sheet.row.id}`}
                     line={sheet.row.line}
-                    onClose={() => setSheet(null)}
+                    onClose={closeSheet}
                 />
             ) : null}
             {sheet?.mode === 'compare' ? (
@@ -700,7 +742,7 @@ export default function ImportPreview({
                     decideUrl={urls.decide}
                     row={sheet.row.id}
                     line={sheet.row.line}
-                    onClose={() => setSheet(null)}
+                    onClose={closeSheet}
                 />
             ) : null}
         </ImportWizard>

@@ -196,12 +196,16 @@ export default function ImportMapping({
                     </span>
                     <TextButton
                         aria-label={`Zuordnung «${field.label}» bestätigen`}
-                        onClick={() =>
+                        onClick={() => {
+                            // der Knopf verschwindet: in derselben Zeile weiterfahren
+                            document
+                                .getElementById(`spalte-${field.key}`)
+                                ?.focus();
                             form.setData('confirmed', [
                                 ...form.data.confirmed,
                                 field.key,
-                            ])
-                        }
+                            ]);
+                        }}
                     >
                         Bestätigen
                     </TextButton>
@@ -247,13 +251,16 @@ export default function ImportMapping({
                         <>
                             <ImportBack discardUrl={urls.discard} />
                             <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                                {open.length > 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {open.length === 1
-                                            ? 'Noch 1 Zuordnung offen'
-                                            : `Noch ${open.length} Zuordnungen offen`}
-                                    </p>
-                                ) : null}
+                                <p
+                                    role="status"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {open.length === 0
+                                        ? null
+                                        : open.length === 1
+                                          ? 'Noch 1 Zuordnung offen'
+                                          : `Noch ${open.length} Zuordnungen offen`}
+                                </p>
                                 <Button
                                     type="submit"
                                     loading={form.processing}

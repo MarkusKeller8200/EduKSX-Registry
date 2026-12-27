@@ -1,9 +1,10 @@
 import { Head } from '@inertiajs/react';
-import { Alert, Stepper, cn } from '@eduksx/ui';
+import { Alert, Stepper, cn, todayIso } from '@eduksx/ui';
 import type { ReactNode } from 'react';
 import primaryImage from '@/../images/schulgemeinde.svg';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
 import { PictureHero } from '@/components/picture-hero';
+import { seasonImage } from '@/lib/season-image';
 
 export type ImportUrls = {
     mapping: string;
@@ -54,7 +55,11 @@ export function ImportWizard({
                 <PictureHero
                     eyebrow={round}
                     title="Klassenlisten importieren"
-                    image={primaryImage}
+                    image={
+                        layout === 'primary'
+                            ? primaryImage
+                            : seasonImage(todayIso())
+                    }
                     size="low"
                 />
                 {tools}

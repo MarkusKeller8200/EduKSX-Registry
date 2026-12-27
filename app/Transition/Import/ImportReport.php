@@ -14,6 +14,7 @@ final class ImportReport
 {
     private const RESULTS = [
         'imported' => 'Importiert',
+        'included' => 'Importiert als eigenes Kind (Entscheid trotz möglicher Dublette)',
         'existing' => 'Schon vorhanden, unverändert',
         'duplicate' => 'Doppelt in der Liste, nicht importiert',
         'error' => 'Nicht importiert (Fehler)',
@@ -23,7 +24,7 @@ final class ImportReport
     public static function line(ImportRow $row, bool $imported): array
     {
         $result = match (true) {
-            $imported => 'imported',
+            $imported => $row->duplicate_kind === null ? 'imported' : 'included',
             $row->hasErrors() => 'error',
             $row->duplicate_kind === 'existing' => 'existing',
             default => 'duplicate',
@@ -38,7 +39,7 @@ final class ImportReport
         ];
     }
 
-    /** @return list<list<string>> Zeilen für die CSV-Datei */
+    /** @return array<int, array<int, string>> Zeilen für die CSV-Datei */
     public static function csv(ImportRun $run): array
     {
         $report = $run->report ?? ['lines' => []];

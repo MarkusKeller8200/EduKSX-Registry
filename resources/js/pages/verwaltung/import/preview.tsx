@@ -390,7 +390,10 @@ export default function ImportPreview({
                             </p>
                             <Button
                                 disabled={summary.open > 0}
-                                onClick={() => setConfirming(true)}
+                                onClick={() => {
+                                    form.clearErrors();
+                                    setConfirming(true);
+                                }}
                             >
                                 Weiter zum Import
                                 <ArrowRight aria-hidden />

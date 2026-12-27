@@ -558,7 +558,7 @@ class ImportController extends Controller
         $counts = DB::transaction(function () use ($applier, $preparer, $run, $accepted, $request): array|int {
             $this->lockRound($run);
             // zwei Importe derselben Schulgemeinde nacheinander, damit der zweite die Kinder des ersten sieht (#630)
-            SendingMunicipality::query()->whereKey($run->sending_municipality_id)->lockForUpdate()->first();
+            SendingMunicipality::lockForNewStudents($run->sending_municipality_id);
             // unter derselben Sperre wie Korrektur und Entscheid (#627)
             $locked = $this->lockPreview($run);
             $recorded = $preparer->recheck($locked);

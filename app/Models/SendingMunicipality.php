@@ -77,4 +77,14 @@ class SendingMunicipality extends Model
     {
         return $this->hasMany(ImportRun::class);
     }
+
+    /**
+     * Kinder derselben Schulgemeinde nacheinander anlegen (#630), damit die Prüfung auf Dubletten alle sieht; nur in einer
+     * Transaktion, nach Einschulung und Lieferung. «no key update» hält Fremdschlüssel auf die Schulgemeinde nicht auf, sonst
+     * könnten sich Import und Einladung gegenseitig sperren. SQLite kennt keine Zeilensperren und lässt sie weg.
+     */
+    public static function lockForNewStudents(string $id): void
+    {
+        self::query()->whereKey($id)->lock('for no key update')->first(['id']);
+    }
 }

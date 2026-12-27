@@ -96,9 +96,11 @@ final class InfoPagesTest extends TestCase
             $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
             $this->assertStringNotContainsString('Bülach', (string) $response->getContent(), $url);
         }
-        foreach (['pages/hilfe', 'pages/rechtliches', 'components/school-address', 'pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide'] as $file) {
+        foreach (['pages/hilfe', 'pages/rechtliches', 'components/school-address', 'pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide', 'components/guide-blocks'] as $file) {
             $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/'.$file.'.tsx')), $file);
         }
+        // Text des Leitfadens (#685)
+        $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/lib/guide-content.ts')));
     }
 
     public function test_info_primarschulverwaltung_mit_kontakt_aus_einstellungen(): void

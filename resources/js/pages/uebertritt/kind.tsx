@@ -47,6 +47,7 @@ import {
     type SignatureSignee,
     SigneeList,
 } from '@/components/signature-status';
+import { GuideHelp } from '@/components/guide-help';
 import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
@@ -368,10 +369,13 @@ function AppointmentHint({
 function StepPart({
     title,
     headingId,
+    help,
     children,
 }: {
     title: string;
     headingId?: string;
+    /** Hilfesymbol neben dem Titel */
+    help?: ReactNode;
     children: ReactNode;
 }) {
     const generatedId = useId();
@@ -382,9 +386,12 @@ function StepPart({
             aria-labelledby={id}
             className="flex flex-col gap-3 border-b border-border pb-6"
         >
-            <h3 id={id} className="font-semibold">
-                {title}
-            </h3>
+            <div className="flex items-center gap-1">
+                <h3 id={id} className="font-semibold">
+                    {title}
+                </h3>
+                {help}
+            </div>
             <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
                 {children}
             </div>
@@ -1132,7 +1139,15 @@ export default function TransitionStudentForm(props: Props) {
 
                 {step === 'gespraech' ? (
                     <>
-                        <StepPart title="Gespräch voraussichtliche Zuteilung">
+                        <StepPart
+                            title="Gespräch voraussichtliche Zuteilung"
+                            help={
+                                <GuideHelp
+                                    chapter="gespraeche"
+                                    label="Gesprächsvorbereitung anzeigen"
+                                />
+                            }
+                        >
                             <p className="text-sm">
                                 Gespräch mit den Eltern über die
                                 voraussichtliche Zuteilung
@@ -1172,7 +1187,15 @@ export default function TransitionStudentForm(props: Props) {
 
                 {step === 'ze1' ? (
                     <>
-                        <StepPart title="Zuteilungsentscheid 1">
+                        <StepPart
+                            title="Zuteilungsentscheid 1"
+                            help={
+                                <GuideHelp
+                                    chapter="gesamtbeurteilung"
+                                    label="Beurteilungskriterien anzeigen"
+                                />
+                            }
+                        >
                             <AppointmentHint
                                 appointment={props.conversation_appointment}
                             />
@@ -1483,6 +1506,12 @@ export default function TransitionStudentForm(props: Props) {
                         <StepPart
                             title="Elterngespräch bei Uneinigkeit und Zuteilungsentscheid 2"
                             headingId="ze2-heading"
+                            help={
+                                <GuideHelp
+                                    chapter="uneinigkeit"
+                                    label="Vorgehen bei Uneinigkeit anzeigen"
+                                />
+                            }
                         >
                             {props.second_talk_request ? (
                                 <SecondTalkRequest

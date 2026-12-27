@@ -10,27 +10,36 @@ import {
 } from '@eduksx/ui';
 import { CalendarSync } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate } from '@/types/shared';
 
 /** Kalenderabo der angemeldeten Person, vom Server (ScheduleController). */
 export type Subscription = {
-    /** false in der Demo */
+    /** false in der Demo und in der Sicht aus dem Testmodus */
     offered: boolean;
     created_at: string | null;
     /** nur direkt nach dem Erstellen */
     url: string | null;
-    pause_days: number;
+    /** Pause ohne Anmeldung; nur bei Konten der Verwaltung */
+    pause_days?: number;
 };
-
-const URL = '/verwaltung/terminplan/abo';
 
 /** Terminplan in Outlook oder Apple Kalender abonnieren (#667): Knopf mit Fenster am rechten Rand. */
 export function ScheduleSubscription({
     subscription,
+    url: action = '/verwaltung/terminplan/abo',
+    children,
+    owner = 'Sie gehört zu Ihrem Konto: Wer sie kennt, sieht den Terminplan.',
 }: {
     subscription: Subscription;
+    /** Adresse zum Erstellen (POST) und Beenden (DELETE) */
+    url?: string;
+    /** was der Kalender zeigt und was nicht */
+    children: ReactNode;
+    /** Hinweis zur persönlichen Adresse */
+    owner?: string;
 }) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState<'create' | 'end' | null>(null);
@@ -85,11 +94,12 @@ export function ScheduleSubscription({
                         Outlook und Apple Kalender zeigen den Terminplan und die
                         Ferien neben Ihren eigenen Terminen. Änderungen
                         erscheinen dort von selbst, je nach Programm nach
-                        einigen Stunden. Interne Hinweise sind nicht dabei.
+                        einigen Stunden. {children}
                     </p>
                     {!offered ? (
                         <Alert variant="info">
-                            In der Demo gibt es kein Kalenderabo.
+                            Hier gibt es kein Kalenderabo, weil die Seite in der
+                            Demo oder im Testmodus offen ist.
                         </Alert>
                     ) : null}
                     {url !== null ? (
@@ -99,8 +109,7 @@ export function ScheduleSubscription({
                         >
                             <Alert variant="warning">
                                 Bitte jetzt kopieren. Die Adresse erscheint nur
-                                dieses eine Mal. Sie gehört zu Ihrem Konto: Wer
-                                sie kennt, sieht den Terminplan. Bitte nicht
+                                dieses eine Mal. {owner} Bitte nicht
                                 weitergeben.
                             </Alert>
                             <Field label="Persönliche Adresse">
@@ -160,9 +169,12 @@ export function ScheduleSubscription({
                             </h3>
                             <p className="text-sm text-muted-foreground">
                                 Mit einer neuen Adresse gilt die bisherige
-                                sofort nicht mehr. Melden Sie sich{' '}
-                                {subscription.pause_days} Tage lang nicht an,
-                                pausiert das Abo bis zur nächsten Anmeldung.
+                                sofort nicht mehr. Nach dem Beenden bitte den
+                                Kalender auch in Outlook oder Apple Kalender
+                                entfernen.{' '}
+                                {subscription.pause_days === undefined
+                                    ? 'Mit dem Zugang zur Klasse endet auch das Abo. Erhalten Sie einen neuen Zugang, erstellen Sie hier eine neue Adresse.'
+                                    : `Melden Sie sich ${subscription.pause_days} Tage lang nicht an, pausiert das Abo bis zur nächsten Anmeldung.`}
                             </p>
                             <ButtonRow>
                                 <Button
@@ -189,7 +201,7 @@ export function ScheduleSubscription({
                                 loading={loading === 'create'}
                                 disabled={!offered}
                                 onClick={() =>
-                                    router.post(URL, {}, options('create'))
+                                    router.post(action, {}, options('create'))
                                 }
                             >
                                 Adresse erstellen
@@ -216,13 +228,13 @@ export function ScheduleSubscription({
                 onConfirm={() => {
                     setAsking(null);
                     if (asking === 'end') {
-                        router.delete(URL, {
+                        router.delete(action, {
                             ...options('end'),
                             // die Meldung steht auf der Seite
                             onSuccess: () => setOpen(false),
                         });
                     } else {
-                        router.post(URL, {}, options('create'));
+                        router.post(action, {}, options('create'));
                     }
                 }}
             />

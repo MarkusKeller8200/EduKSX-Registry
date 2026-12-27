@@ -52,6 +52,7 @@ use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAc
 use App\Http\Controllers\Uebertritt\ParentInfoController;
 use App\Http\Controllers\Uebertritt\ParentMailController;
 use App\Http\Controllers\Uebertritt\ProvisionalPlacementController;
+use App\Http\Controllers\Uebertritt\ScheduleSubscriptionController as TeacherSubscriptionController;
 use App\Http\Controllers\Uebertritt\SecondTalkAppointmentController;
 use App\Http\Controllers\Uebertritt\SecondTalkRequestController as UebertrittSecondTalkRequestController;
 use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureController;
@@ -998,6 +999,11 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/zuteilung', [ProvisionalPlacementController::class, 'index'])->name('uebertritt.placements');
         Route::put('/zuteilung/{student}', [ProvisionalPlacementController::class, 'update'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.placements.update');
         Route::get('/gespraeche', [AppointmentController::class, 'index'])->name('uebertritt.appointments');
+        // Kalenderabo der Klassenlehrperson (#677); der Abruf steht in routes/webhooks.php
+        Route::middleware(['no-demo', 'throttle:20,1,calendar-subscription'])->group(function (): void {
+            Route::post('/terminplan/abo', [TeacherSubscriptionController::class, 'store'])->name('uebertritt.schedule.subscribe');
+            Route::delete('/terminplan/abo', [TeacherSubscriptionController::class, 'destroy'])->name('uebertritt.schedule.unsubscribe');
+        });
         Route::get('/gespraeche/{student}/personen', [AppointmentController::class, 'guardians'])->whereUuid('student')->middleware('throttle:120,1')->name('uebertritt.appointments.guardians');
         Route::put('/gespraeche/{student}', [AppointmentController::class, 'update'])->name('uebertritt.appointments.update');
         Route::delete('/gespraeche/{student}', [AppointmentController::class, 'destroy'])->name('uebertritt.appointments.destroy');
@@ -1052,6 +1058,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
+                // Bestätigung bei der ganzen Klasse anfordern (#682)
+                Route::post('/bestaetigungen', [TransitionParentAccessController::class, 'confirmAll'])->middleware('throttle:5,1')->name('uebertritt.parents.confirm-all');
                 // Einladungen zum Gespräch (#226 E3): je Kind, ganze Klasse, Sammelbrief der Klasse
                 Route::post('/kinder/{student}/einladen', [TransitionParentAccessController::class, 'invite'])->whereUuid('student')->name('uebertritt.parents.invite');
                 Route::post('/einladen', [TransitionParentAccessController::class, 'inviteAll'])->middleware('throttle:5,1')->name('uebertritt.parents.invite-all');

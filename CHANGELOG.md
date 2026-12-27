@@ -14,6 +14,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   übernehmen und prüfen. Offene Schulhauswünsche der Eltern, die vom Vorschlag abweichen, stehen als Anzahl da. Jedes Schulhaus hat eine
   wählbare Farbe, die in der ganzen Verwaltung neben seinem Namen steht. Mit nur einem Schulhaus schlägt «Kinder einteilen» dieses immer vor.
   Regeln bleiben Vorschläge, bestehende Einteilungen ändern sich nie. **Vor dem Update:** zwei Migrationen.
+- **Terminplan abonnieren für Klassenlehrpersonen (#677):** «Abonnieren» im Terminplan erstellt eine persönliche Adresse für Outlook oder Apple
+  Kalender. Gespräche stehen dort nur als «Übertrittsgespräch» mit der Uhrzeit, ohne Namen, Ort und Klasse; Änderungen erscheinen von
+  selbst. Das Abo endet mit dem Zugang zur Klasse. In der Demo nicht verfügbar. **Vor dem Update:** eine Migration.
 - **Übertrittskalender für Klassenlehrpersonen (#676):** Der Terminplan zeigt neben Terminen, Fristen und Ferien auch die Gespräche der
   eigenen Klasse und, mit Elternzugang, die freien Gesprächsfenster, als Monat, Woche mit Uhrzeiten, Liste oder Jahr. Stehen Gespräche
   bevor, öffnet die Woche. Ein Klick auf ein Gespräch zeigt Kind, Erziehungsberechtigte, Zeit, Dauer, Ort und Bestätigung; dort lässt es
@@ -59,6 +62,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und der nächste Termin. «Unterschriften» zählt jedes Kind einmal (Papier, vor Ort, digital) und erklärt das Vorgehen bei Uneinigkeit.
   Statt der Menüleiste oben gibt es eine Seitenleiste nur mit den Seiten der Klassenlehrperson. Eine leere Klasse meldet «Noch keine
   Kinder» statt «alle unterschrieben», auch in der Verwaltung. Rechte bleiben gleich, keine Migration.
+- **Elterninfo in drei Registern (#682):** «Elternzugänge» zeigt, welche Eltern der Klasse schon erreichbar sind: bestätigt, angefragt oder noch nicht
+  bestätigt, je Kind gruppiert und nach Stand filterbar. Je Person steht der nächste Schritt als Knopf, alles Weitere im Menü. Neu lässt sich die
+  Bestätigung der E-Mail-Adresse bei der ganzen Klasse auf einmal anfordern. «Einladungstext» zeigt neben der Eingabe die E-Mail, wie sie die Schule
+  versendet. «Einladungen» nennt vor dem Versand die Anzahl E-Mails und Briefe; die Zahl der Briefe entspricht dem PDF. Der Stil «Klassisch» behält
+  seinen Aufbau, mit denselben Funktionen. Rechte bleiben gleich, keine Migration.
 - **Dashboard, Statistik und Ablauf neu gestaltet (#662, #663, #664):** Das Dashboard zeigt Kennzahlen, den nächsten Schritt, die Verteilung der
   Kinder, den Bearbeitungsstand mit Anteil sowie offene Arbeiten und Fristen mit direktem Einstieg. Ohne Kinder stehen statt leerer Diagramme
   die nächsten Schritte da. Die Statistik vergleicht die Schulgemeinden in einer Tabelle mit Abteilungen und Total. Im Ablauf lässt sich jeder

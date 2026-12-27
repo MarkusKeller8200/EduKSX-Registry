@@ -3,11 +3,13 @@ import { ButtonRow } from '@/components/button-row';
 
 export type ClassicAction = {
     label: string;
-    /** Grund, warum die Aktion nicht geht; null = verfügbar */
+    /** Grund, warum die Aktion nicht geht; null = verfügbar, '' = kurz gesperrt, solange gespeichert wird */
     blocked: string | null;
     run: () => void;
     /** Hauptaktion der Zeile, z. B. «Bestätigen» */
     primary?: boolean;
+    /** Bezug, wenn er vom `name` der Zeile abweicht */
+    subject?: string;
 };
 
 /**
@@ -27,7 +29,7 @@ export function ClassicActions({
     columns?: 1 | 2 | 3;
 }) {
     const reasons = [...new Set(items.map((i) => i.blocked))].filter(
-        (reason) => reason !== null,
+        (reason): reason is string => reason !== null && reason !== '',
     );
     const reasonId = (reason: string) =>
         `aktion-grund-${id}-${reasons.indexOf(reason)}`;
@@ -39,13 +41,15 @@ export function ClassicActions({
     return (
         <div className="flex flex-col gap-1.5">
             <ButtonRow columns={columns}>
-                {items.map(({ label, blocked, run, primary }) => (
+                {items.map(({ label, blocked, run, primary, subject }) => (
                     <Button
                         key={label}
                         variant={primary ? 'default' : 'outline'}
-                        aria-label={`${label.replace(' …', '')}, ${name}`}
+                        aria-label={`${label.replace(' …', '')}, ${subject ?? name}`}
                         aria-describedby={
-                            blocked === null ? undefined : reasonId(blocked)
+                            blocked === null || blocked === ''
+                                ? undefined
+                                : reasonId(blocked)
                         }
                         disabled={blocked !== null}
                         onClick={run}

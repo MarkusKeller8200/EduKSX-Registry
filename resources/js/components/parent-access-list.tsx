@@ -29,6 +29,7 @@ import {
 import { useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { ClassicActions } from '@/components/classic-actions';
+import { EmptyResult } from '@/components/empty-result';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { ActionMenu, menuItem } from '@/components/school-card';
 import { FOCUS_RING } from '@/lib/focus';
@@ -143,6 +144,11 @@ export function ParentAccessList({
     const [className, setClassName] = useState('');
     const [status, setStatus] = useState<Status | ''>('');
 
+    const reset = () => {
+        setSearch('');
+        setClassName('');
+        setStatus('');
+    };
     const classes = [...new Set(rows.map((r) => r.class_name))];
     const words = normalizeSearch(search).split(' ').filter(Boolean);
     // Anzahl je Status passend zu Suche und Klasse, damit sie zur Liste darunter passt
@@ -218,9 +224,14 @@ export function ParentAccessList({
                     }
                     actions={actions}
                     empty={
-                        rows.length === 0
-                            ? 'Noch keine Elternzugänge. Die Klassenlehrpersonen erstellen sie für die Eltern.'
-                            : 'Kein Zugang passt zu Suche und Filter.'
+                        rows.length === 0 ? (
+                            'Noch keine Elternzugänge. Die Klassenlehrpersonen erstellen sie für die Eltern.'
+                        ) : (
+                            <EmptyResult
+                                text="Kein Zugang passt zu Suche und Filter."
+                                onReset={reset}
+                            />
+                        )
                     }
                     columns={[
                         { label: 'Klasse', width: 'w-16' },
@@ -340,14 +351,7 @@ export function ParentAccessList({
                             <TableEmpty colSpan={6}>
                                 <span className="flex flex-col items-center gap-3">
                                     Kein Zugang passt zu Suche und Filter.
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => {
-                                            setSearch('');
-                                            setClassName('');
-                                            setStatus('');
-                                        }}
-                                    >
+                                    <Button variant="outline" onClick={reset}>
                                         Alle Zugänge zeigen
                                     </Button>
                                 </span>

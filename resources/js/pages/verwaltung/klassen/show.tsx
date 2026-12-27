@@ -14,7 +14,6 @@ import {
     NativeSelect,
     ToggleGroup,
     buttonClasses,
-    todayIso,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
@@ -51,7 +50,6 @@ import { RoundPicker } from '@/components/round-picker';
 import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
-import { seasonImage } from '@/lib/season-image';
 import type {
     AccessClass,
     AccessRound,
@@ -448,7 +446,8 @@ export default function ClassShow({
                     title={`Kinder der Klasse ${klass.name}`}
                     note={`${done} von ${entering.length} abgeschlossen`}
                     actions={
-                        canImport ? (
+                        // abgeschlossen und leer: nichts zuzuweisen, wie in «Campus»
+                        canImport && (students.length > 0 || !closed) ? (
                             <ButtonRow
                                 columns={students.length > 0 ? 1 : undefined}
                             >
@@ -492,7 +491,7 @@ export default function ClassShow({
                 eyebrow={klass.school}
                 badges={<Badge variant="outline">{klass.municipality}</Badge>}
                 title={`Klasse ${klass.name}`}
-                image={seasonImage(todayIso())}
+                picture="school"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}/klassen`,
                     label: 'Klassen und Zugänge',

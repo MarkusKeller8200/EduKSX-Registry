@@ -5,6 +5,7 @@ import {
     ClassicActions,
     type ClassicAction,
 } from '@/components/classic-actions';
+import { EmptyResult } from '@/components/empty-result';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { type AccessTab, LinkStatus } from '@/components/class-access-sheet';
 import { WorkStateBadge } from '@/components/class-state';
@@ -45,8 +46,13 @@ function actionsFor(
     actions: ClassRowActions,
 ): ClassicAction[] {
     const items: ClassicAction[] = [];
-    const add = (label: string, run: () => void, primary = false) =>
-        items.push({ label, blocked: null, run, primary });
+    const add = (
+        label: string,
+        run: () => void,
+        more?: Pick<ClassicAction, 'primary' | 'subject'>,
+    ) => items.push({ label, blocked: null, run, ...more });
+    // gilt für die ganze Klasse, auch wenn der Knopf bei der ersten Lehrperson steht
+    const whole = { subject: `alle Lehrpersonen der Klasse ${klass.name}` };
 
     if (teacher === undefined) {
         if (actions.canAssign) {
@@ -57,7 +63,7 @@ function actionsFor(
             add(
                 'Link senden …',
                 () => actions.onAccess(klass, teacher, 'link'),
-                true,
+                { primary: true },
             );
         } else {
             add('Zugang …', () => actions.onAccess(klass, teacher, 'link'));
@@ -67,10 +73,10 @@ function actionsFor(
         );
     }
     if (first && actions.canWrite) {
-        add('Frist ändern …', () => actions.onDeadline(klass));
+        add('Frist ändern …', () => actions.onDeadline(klass), whole);
     }
     if (first && canRemind(klass, actions)) {
-        add('Erinnern', () => remind(klass));
+        add('Klasse erinnern', () => remind(klass), whole);
     }
 
     return items;
@@ -81,16 +87,24 @@ export function ClassesTable({
     classes,
     note,
     actions,
+    onReset,
 }: {
     classes: ListedClass[];
     note: ReactNode;
     actions: ClassRowActions;
+    /** Suche und Filter zurücksetzen */
+    onReset: () => void;
 }) {
     return (
         <ClassicTable
             title="Klassen der Einschulung"
             note={note}
-            empty="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
+            empty={
+                <EmptyResult
+                    text="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
+                    onReset={onReset}
+                />
+            }
             columns={[
                 { label: 'Klasse', width: 'w-16' },
                 { label: 'Schulhaus', width: 'w-40' },

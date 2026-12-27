@@ -15,6 +15,7 @@ import {
     type Agreement,
 } from '@/components/agreement-actions';
 import { ClassicTable, ACTIONS_WIDTH } from '@/components/classic-table';
+import { SheetError } from '@/components/edit-sheet';
 import { MissingPoints } from '@/components/missing-points';
 import type {
     Klass,
@@ -119,6 +120,23 @@ export function MunicipalityClassic({
         />
     );
 
+    /** Klassen eines Schulhauses; bei mehreren Einschulungen mit deren Namen */
+    const classesOf = (school: string) =>
+        rounds
+            .map((round) => ({
+                name: round.name,
+                classes: round.classes
+                    .filter((c) => c.school_id === school)
+                    .map((c) => c.name)
+                    .join(', '),
+            }))
+            .filter((round) => round.classes !== '')
+            .map((round) =>
+                rounds.length > 1
+                    ? `${round.classes} (${round.name})`
+                    : round.classes,
+            )
+            .join('; ') || 'keine';
     const withoutAddress = schools.filter(
         (s) => s.postal_street === '' || s.postal_locality === '',
     ).length;
@@ -175,8 +193,8 @@ export function MunicipalityClassic({
                 noValidate
                 onSubmit={(e) => {
                     e.preventDefault();
-                    // Archivieren sperrt Konten: zuerst nachfragen
-                    if (form.data.archived && !archived) {
+                    // Archivieren sperrt Konten, Aufheben entsperrt sie nicht: zuerst nachfragen
+                    if (form.data.archived !== archived) {
                         setConfirmArchive(true);
                         return;
                     }
@@ -235,6 +253,16 @@ export function MunicipalityClassic({
                     />
                     {fields('vereinbarung')}
                 </PageSection>
+                {/* ohne eigenes Feld, z. B. eine Änderung durch eine andere Person */}
+                <SheetError
+                    errors={form.errors}
+                    fields={Object.keys(form.data).filter(
+                        (key) =>
+                            !['archived', 'lock_version'].includes(key) &&
+                            (showDetails ||
+                                !['platform_id', 'sort_order'].includes(key)),
+                    )}
+                />
                 <div className="flex justify-end">
                     <SaveButton
                         changed={form.isDirty}
@@ -295,12 +323,7 @@ export function MunicipalityClassic({
                                     </TextButton>
                                 ) : null}
                             </TableCell>
-                            <TableCell>
-                                {rounds[0]?.classes
-                                    .filter((c) => c.school_id === s.id)
-                                    .map((c) => c.name)
-                                    .join(', ') || 'keine'}
-                            </TableCell>
+                            <TableCell>{classesOf(s.id)}</TableCell>
                             <TableCell>
                                 <RowActions
                                     id={s.id}
@@ -358,10 +381,14 @@ export function MunicipalityClassic({
             <AlertDialog
                 open={confirmArchive}
                 onOpenChange={setConfirmArchive}
-                title="Schulgemeinde archivieren?"
-                description="Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich. Die übrigen Änderungen werden mitgespeichert."
-                confirmLabel="Archivieren"
-                tone="destructive"
+                title={
+                    archived
+                        ? 'Archivierung aufheben?'
+                        : 'Schulgemeinde archivieren?'
+                }
+                description={`${archived ? 'Importe sind wieder möglich. Gesperrte Konten der Schulverwaltung bleiben gesperrt.' : 'Die Konten der Schulverwaltung dieser Schulgemeinde werden gesperrt, neue Importe sind nicht mehr möglich.'} Die übrigen Änderungen werden mitgespeichert.`}
+                confirmLabel={archived ? 'Aufheben' : 'Archivieren'}
+                tone={archived ? 'default' : 'destructive'}
                 onConfirm={() => {
                     setConfirmArchive(false);
                     save();

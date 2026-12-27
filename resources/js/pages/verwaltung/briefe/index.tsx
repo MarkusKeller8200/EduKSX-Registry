@@ -7,7 +7,6 @@ import {
     ValueBadge,
     buttonClasses,
     normalizeSearch,
-    todayIso,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { Download, Eye, FileText, ListTodo, Plus } from '@eduksx/ui/lucide';
@@ -29,7 +28,6 @@ import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
-import { lettersImage } from '@/lib/season-image';
 
 /** Welche Vorlagen die fehlende Angabe betrifft. */
 function affected(gap: LetterGap, letters: Letter[]): string {
@@ -76,7 +74,7 @@ export default function Letters({
             <PictureHero
                 eyebrow={round?.name}
                 title="Korrespondenzvorlagen"
-                image={lettersImage(todayIso())}
+                picture="letters"
                 tools={
                     round !== null ? (
                         <LetterYearMenu
@@ -105,7 +103,13 @@ export default function Letters({
                         <LettersTable
                             letters={shown}
                             roundId={round.id}
-                            note={`${ready} von ${letters.length} bereit`}
+                            note={
+                                <span role="status">
+                                    {words.length > 0
+                                        ? `${shown.length} von ${letters.length} gefunden`
+                                        : `${ready} von ${letters.length} bereit`}
+                                </span>
+                            }
                             empty={`Keine Vorlage passt zu «${search}».`}
                             actions={
                                 <div className="flex flex-wrap items-center gap-2">

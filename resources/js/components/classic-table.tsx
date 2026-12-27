@@ -38,7 +38,7 @@ export function ClassicTable({
     actions?: ReactNode;
     columns: { label: string; width?: string; numeric?: boolean }[];
     /** Text ohne Einträge */
-    empty: string;
+    empty: ReactNode;
     minWidth?: string;
     /** `TableRow` je Eintrag; leer zeigt `empty` */
     children: ReactNode[];

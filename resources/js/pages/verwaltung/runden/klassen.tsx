@@ -8,7 +8,6 @@ import {
     NativeSelect,
     SearchField,
     cn,
-    todayIso,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
@@ -45,7 +44,6 @@ import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import { FOCUS_RING } from '@/lib/focus';
-import { seasonImage } from '@/lib/season-image';
 import type {
     AccessRound,
     AccessTeacher,
@@ -337,6 +335,11 @@ export default function RoundClasses({
             ].some((text) => text.toLocaleLowerCase('de').includes(query)),
     );
     const filtered = query !== '' || school !== '' || state !== '';
+    const reset = () => {
+        setSearch('');
+        setSchool('');
+        setState('');
+    };
     const blocked = sendBlocked(round);
     const count = (n: number) => (n === 1 ? '1 Klasse' : `${n} Klassen`);
 
@@ -356,7 +359,7 @@ export default function RoundClasses({
             <PictureHero
                 eyebrow={round.name}
                 title="Klassen und LP-Zugänge"
-                image={seasonImage(todayIso())}
+                picture="school"
                 badges={
                     <>
                         <Badge variant="outline">{count(classes.length)}</Badge>
@@ -460,20 +463,14 @@ export default function RoundClasses({
                                     : undefined
                             }
                             actions={actions}
+                            onReset={reset}
                         />
                     ) : shown.length === 0 ? (
                         <EmptyState
                             title="Keine Klasse gefunden"
                             description="Zu dieser Suche und diesen Filtern gibt es keine Klasse."
                             action={
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setSearch('');
-                                        setSchool('');
-                                        setState('');
-                                    }}
-                                >
+                                <Button variant="outline" onClick={reset}>
                                     Suche und Filter zurücksetzen
                                 </Button>
                             }

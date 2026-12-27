@@ -661,7 +661,13 @@ export function MunicipalityClassicTables({
                 {toolbar}
                 <ClassicTable
                     title="Schulgemeinden"
-                    note={round}
+                    note={
+                        <span role="status">
+                            {entries.length === 1
+                                ? '1 Schulgemeinde'
+                                : `${entries.length} Schulgemeinden`}
+                        </span>
+                    }
                     empty="Keine Schulgemeinde gefunden."
                     columns={[
                         { label: 'Schulgemeinde' },

@@ -317,9 +317,9 @@ export default function ImportPreview({
     }, [recheckError]);
 
     const classic = useStil() === 'klassisch';
-    const action = (row: Row) => {
+    const action = (row: Row, narrow = false) => {
         if (classic) {
-            const busy = skipping ? 'Wird gespeichert …' : null;
+            const busy = skipping ? '' : null;
 
             return (
                 <div className="flex flex-col gap-1.5">
@@ -333,7 +333,8 @@ export default function ImportPreview({
                         </span>
                     ) : null}
                     <ClassicActions
-                        id={row.id}
+                        id={narrow ? `${row.id}-schmal` : row.id}
+                        columns={narrow ? 1 : 2}
                         name={`Zeile ${row.line}`}
                         items={
                             row.resolution !== null
@@ -587,7 +588,7 @@ export default function ImportPreview({
                                                 <Notice row={row} />
                                                 {/* schmal: Aktion ohne seitliches Rollen erreichbar */}
                                                 <div className="mt-2 pl-8 md:hidden">
-                                                    {action(row)}
+                                                    {action(row, true)}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="max-md:hidden">

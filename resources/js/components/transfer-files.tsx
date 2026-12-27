@@ -305,10 +305,12 @@ export function TransferFiles({
                 description={
                     <>
                         {importFiles !== null || round.held ? (
-                            <SectionNote>
-                                Die Importdateien für CMI und Escola enthalten
-                                sensible Personendaten.
-                            </SectionNote>
+                            <div id={`${id}-sensibel`}>
+                                <SectionNote>
+                                    Die Importdateien für CMI und Escola
+                                    enthalten sensible Personendaten.
+                                </SectionNote>
+                            </div>
                         ) : null}
                         {protection}
                     </>
@@ -362,7 +364,7 @@ export function TransferFiles({
                                         kind={kind}
                                         label={FILE_BUTTONS[kind]}
                                         ready={ready}
-                                        describedBy={`${id}-${kind} ${id}-schutz`}
+                                        describedBy={`${id}-${kind}${kind === 'list' ? '' : ` ${id}-sensibel`} ${id}-schutz`}
                                         className="col-start-2"
                                     />
                                 </ButtonRow>

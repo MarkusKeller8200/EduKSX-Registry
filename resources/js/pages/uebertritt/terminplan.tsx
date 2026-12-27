@@ -48,6 +48,8 @@ import type { OverviewRound } from '@/components/overview-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { ScheduleDetailSheet } from '@/components/schedule-detail-sheet';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
+import { ScheduleSubscription } from '@/components/schedule-subscription';
+import type { Subscription } from '@/components/schedule-subscription';
 import { TeacherSchedulePrint } from '@/components/teacher-schedule-print';
 import { TextButton } from '@/components/text-button';
 import { WeekGrid } from '@/components/week-grid';
@@ -102,6 +104,8 @@ type Props = {
     sheet: ScheduleSheetHead;
     conversations: Conversation[];
     slots: FreeSlot[];
+    /** Kalenderabo (#677) */
+    subscription: Subscription;
 };
 
 /**
@@ -118,6 +122,7 @@ export default function TeacherSchedule({
     sheet,
     conversations,
     slots,
+    subscription,
 }: Props) {
     const classic = useStil() === 'klassisch';
     const today = todayOf();
@@ -316,6 +321,15 @@ export default function TeacherSchedule({
                     </NativeSelect>
                 </div>
                 <ButtonRow className="sm:ml-auto">
+                    <ScheduleSubscription
+                        subscription={subscription}
+                        url="/uebertritt/terminplan/abo"
+                        owner="Sie gehört zu Ihrem Zugang: Wer sie kennt, sieht den Terminplan und wann Gespräche stattfinden."
+                    >
+                        Gespräche stehen dort nur als «Übertrittsgespräch» mit
+                        der Uhrzeit, ohne Namen und Ort. Freie Fenster sind
+                        nicht dabei. Teilen Sie den Kalender nicht mit anderen.
+                    </ScheduleSubscription>
                     <TeacherSchedulePrint
                         head={sheet}
                         className={klass.name}

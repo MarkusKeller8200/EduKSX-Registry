@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Uebertritt;
 
+use App\Demo\DemoMode;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Statistics\TeacherStatistics;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
+use App\Transition\Calendar\TeacherSubscriptions;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\ScheduleView;
@@ -76,6 +78,12 @@ class OverviewController extends Controller
             'sheet' => ScheduleView::sheet($class->round),
             // eigene Gespräche und freie Fenster (#676)
             ...TeacherCalendar::for($class),
+            // Kalenderabo dieses Zugangs (#677); die Adresse nur direkt nach dem Erstellen
+            'subscription' => [
+                'offered' => ! DemoMode::enabled() && ! ScheduleSubscriptionController::testing($request),
+                'created_at' => TeacherSubscriptions::of(TransitionSession::link($request))?->created_at->toIso8601String(),
+                'url' => $request->session()->get(ScheduleSubscriptionController::FLASH),
+            ],
         ]);
     }
 

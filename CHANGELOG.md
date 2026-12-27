@@ -13,6 +13,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klasse und Status filtern: Aktiv, Noch nie angemeldet, Gesperrt, Widerrufen, dazu bei Bedarf «Kein Elternzugang» und «Nicht nutzbar».
   «Entsperren» steht direkt in der Zeile, Widerrufen und der Vermerk im Menü «…». Die Regeln stehen unter «Sicherheit und Löschung». Rechte,
   Sperre, zweiter Faktor und Löschung bleiben gleich, keine Migration.
+- **Übersicht der Schulgemeinden (#632):** Die zwei Tabellen sind zusammengeführt. Jede Schulgemeinde ist eine Karte mit Kontakt, Konten der
+  Schulverwaltung und Stand der Klassenliste (noch nicht eingeladen, Einladung versendet, in Bearbeitung, eingereicht, Frist überschritten).
+  Für den Vergleich vieler Schulgemeinden gibt es die Ansicht «Kompakt», dazu Suche und Filter nach Stand. «Konten verwalten» öffnet die
+  Konten am rechten Rand; Einladen, Erinnern und Frist ändern stehen auf der Karte und im Menü «…». Rechte bleiben gleich, keine Migration.
 - **Klassenlisten importieren als Assistent (#626):** «Kinder importieren» heisst jetzt «Klassenlisten importieren» und führt in vier Schritten
   durch den Import: Datei wählen, Spalten zuordnen, Daten prüfen, Importieren. Gemerkte Zuordnungen der Schulgemeinde sind gekennzeichnet.
   Importiert wird erst, wenn alle Zeilen geklärt und die Angaben bestätigt sind. Die Primarschulgemeinde sieht denselben Ablauf und ihre

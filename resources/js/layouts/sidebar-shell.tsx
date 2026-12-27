@@ -44,6 +44,7 @@ export default function SidebarShell({
     homeHref,
     storageKey,
     flashVariant = 'success',
+    guest,
     children,
 }: {
     groups: NavGroup[];
@@ -51,10 +52,23 @@ export default function SidebarShell({
     /** Schlüssel für offen/zu der Menüs (`eduksx:nav:<storageKey>`) */
     storageKey: string;
     flashVariant?: AlertProps['variant'];
+    /**
+     * Zugang ohne Konto (#673): Person und Name im Kopf kommen von hier. Das Konto, das im Testmodus dahinter angemeldet
+     * ist, bleibt aussen vor.
+     */
+    guest?: {
+        name: string;
+        detail: string;
+        organization: string;
+        logoutHref: string;
+    };
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { auth, flash, footer, shell, mailNotice, navCounts } = page.props;
+    const { flash, footer, navCounts } = page.props;
+    const { auth, shell, mailNotice } = guest
+        ? { auth: null, shell: null, mailNotice: null }
+        : page.props;
     // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
     const stabil = footer.stage === 'stabil';
     const [view, setView] = useViewWidth();
@@ -94,7 +108,11 @@ export default function SidebarShell({
                                 />
                             }
                             module="registry"
-                            organization={shell?.organization || undefined}
+                            organization={
+                                guest?.organization ||
+                                shell?.organization ||
+                                undefined
+                            }
                             homeHref={homeHref}
                         />
                     </InertiaLinks>
@@ -127,6 +145,26 @@ export default function SidebarShell({
                                 '/hilfe'
                             }
                         />
+                        {guest ? (
+                            <SideNavUser
+                                name={guest.name}
+                                detail={guest.detail}
+                                items={[
+                                    {
+                                        id: 'hilfe',
+                                        label: 'Hilfe',
+                                        onSelect: () => router.visit('/hilfe'),
+                                    },
+                                    {
+                                        id: 'abmelden',
+                                        label: 'Abmelden',
+                                        separatorBefore: true,
+                                        onSelect: () =>
+                                            router.post(guest.logoutHref),
+                                    },
+                                ]}
+                            />
+                        ) : null}
                         {auth ? (
                             <SideNavUser
                                 name={auth.user.name}

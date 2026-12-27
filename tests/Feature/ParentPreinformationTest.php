@@ -160,7 +160,7 @@ final class ParentPreinformationTest extends TestCase
 
         $this->flushSession();
         $this->signInTeacher();
-        $klasse = $this->get('/uebertritt/klasse')->assertInertia(fn (AssertableInertia $page) => $page
+        $klasse = $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('parent_preinfo', true)
             ->where('students', fn ($students): bool => collect($students)->firstWhere('id', $this->student->id)['preinfo_given'] === true
                 && collect($students)->where('id', '!=', $this->student->id)->every(fn (array $s): bool => $s['preinfo_given'] === false)));
@@ -244,7 +244,7 @@ final class ParentPreinformationTest extends TestCase
         $this->put('/eltern/rueckmeldung', ['response' => 'discuss'])->assertNotFound();
         $this->flushSession();
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('parent_preinfo', false)
             ->where('students.0.preinfo_given', null));
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('parent_preinfo', null));

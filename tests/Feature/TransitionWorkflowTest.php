@@ -294,7 +294,7 @@ final class TransitionWorkflowTest extends TestCase
         $this->put($url, $this->payload())->assertSessionHasErrors('form');
         $this->get($url.'/rueckseite')->assertRedirect($url);
         $this->get($url.'/rueckseite.pdf')->assertRedirect($url);
-        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('class.locked', true));
+        $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('class.locked', true));
 
         $this->signIn('reader');
         $this->post('/verwaltung/klassen/'.$this->class->id.'/frist', ['deadline_extended_until' => now()->addWeek()->toDateString()])->assertForbidden();

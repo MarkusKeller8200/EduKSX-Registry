@@ -2,6 +2,7 @@ import type { NavGroup, NavLink } from '@eduksx/ui';
 import {
     Archive,
     ArrowRightLeft,
+    BookOpen,
     Building2,
     CalendarDays,
     CalendarRange,
@@ -25,6 +26,7 @@ import {
     ListChecks,
     MessageSquareText,
     MessageSquareHeart,
+    MessagesSquare,
     Network,
     Plug,
     QrCode,
@@ -589,6 +591,81 @@ export function primaryNav(): NavGroup[] {
     ];
 }
 
+/**
+ * Seitenleiste der Klassenlehrperson (#673): nur ihre Aufgaben in der Reihenfolge der Arbeit, keine Seite der Verwaltung.
+ * Terminfenster und Elterninfo nur mit eingeschaltetem Elternzugang.
+ */
+export function teacherNav(parents: boolean): NavGroup[] {
+    const parentPages: NavLink[] = [
+        {
+            id: 'klp-terminfenster',
+            label: 'Terminfenster',
+            href: '/uebertritt/terminfenster',
+            icon: icon(CalendarRange),
+        },
+        {
+            id: 'klp-eltern',
+            label: 'Elterninfo',
+            href: '/uebertritt/eltern',
+            icon: icon(Mail),
+        },
+    ];
+
+    return [
+        {
+            id: 'klp-uebertritt',
+            label: 'Übertritt',
+            icon: icon(ClipboardCheck),
+            color: 'var(--chart-1)',
+            items: [
+                {
+                    id: 'klp-start',
+                    label: 'Übersicht',
+                    href: '/uebertritt/uebersicht',
+                    icon: icon(LayoutDashboard),
+                },
+                {
+                    id: 'klp-statistik',
+                    label: 'Statistik',
+                    href: '/uebertritt/statistik',
+                    icon: icon(ChartColumn),
+                },
+                {
+                    id: 'klp-ablauf',
+                    label: 'Ablauf',
+                    href: '/uebertritt/ablauf',
+                    icon: icon(Workflow),
+                },
+                {
+                    id: 'klp-terminplan',
+                    label: 'Terminplan',
+                    href: '/uebertritt/terminplan',
+                    icon: icon(CalendarDays),
+                },
+                {
+                    id: 'klp-zuteilung',
+                    label: 'Zuteilung',
+                    href: '/uebertritt/zuteilung',
+                    icon: icon(ListChecks),
+                },
+                ...(parents ? parentPages : []),
+                {
+                    id: 'klp-gespraeche',
+                    label: 'Gespräche planen',
+                    href: '/uebertritt/gespraeche',
+                    icon: icon(MessagesSquare),
+                },
+                {
+                    id: 'klp-leitfaden',
+                    label: 'Leitfaden',
+                    href: '/uebertritt/leitfaden',
+                    icon: icon(BookOpen),
+                },
+            ],
+        },
+    ];
+}
+
 /** Treffer für die aktuelle Seite: Eintrag und Pfad von der Gruppe bis zum Eintrag. */
 /**
  * Seiten ohne eigenen Menüeintrag, die fachlich unter einem Eintrag liegen (Pfad und markierter Eintrag, §2.17):
@@ -602,6 +679,7 @@ const ALIASES: Record<string, string[]> = {
     klasseneinteilung: ['/verwaltung/sek-klassen'],
     'primar-start': ['/primar/einschulungen'],
     'primar-liste': ['/primar/importe'],
+    'klp-start': ['/uebertritt/kinder', '/uebertritt/unterschriften'],
 };
 
 /**

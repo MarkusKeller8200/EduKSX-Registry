@@ -94,11 +94,10 @@ final class TransitionFormStepsTest extends TestCase
     public function test_klassenseite_zeigt_stand_der_schritte(): void
     {
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('uebertritt/klasse')
-            ->where('step_items.data', 'Daten geprüft')
-            ->where('students.0.family_name', 'Bärtschi')
-            ->where('students.0.steps', ['data' => false, 'allocation' => false, 'submitted' => false]));
+        $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('uebertritt/uebersicht')
+            ->where('students.0.name', fn (string $name): bool => str_ends_with($name, ' Bärtschi'))
+            ->where('students.0.data_checked', false)->where('students.0.checklist.submitted', false));
 
         $this->put('/uebertritt/kinder/'.$this->student->id, $this->payload([
             'data_checked' => true,
@@ -106,11 +105,11 @@ final class TransitionFormStepsTest extends TestCase
             'ze1' => ['parent_consent' => 'disagreed'],
         ]))->assertSessionHasNoErrors();
 
-        $this->get('/uebertritt/klasse')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.steps', ['data' => true, 'allocation' => false, 'submitted' => false])
+        $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.data_checked', true)->where('students.0.checklist.submitted', false)
             // nur die eigene Klasse (Auflage 601)
             ->has('students', 2)
-            ->where('students', fn ($students): bool => collect($students)->every(fn (array $s): bool => $s['family_name'] !== 'Fremdklasse')));
+            ->where('students', fn ($students): bool => collect($students)->every(fn (array $s): bool => ! str_contains($s['name'], 'Fremdklasse'))));
     }
 
     public function test_vermerk_nur_fuer_kinder_der_eigenen_klasse(): void

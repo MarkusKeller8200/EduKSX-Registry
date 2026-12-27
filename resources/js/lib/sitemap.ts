@@ -628,9 +628,15 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'nach dem Link aus der Mail; erneut vor der Unterschrift der Rückseite',
             },
             {
-                path: '/uebertritt/klasse',
-                label: 'Übersicht (Klassenliste)',
+                path: '/uebertritt/uebersicht',
+                label: 'Übersicht (Checkliste der Klasse)',
                 reach: 'menu',
+            },
+            {
+                path: '/uebertritt/unterschriften',
+                label: 'Unterschriften',
+                reach: 'link',
+                via: 'Übersicht › Unterschriften',
             },
             {
                 path: '/uebertritt/statistik',
@@ -649,7 +655,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/zuteilung',
-                label: 'Zuteilung (provisorisch)',
+                label: 'Zuteilung',
                 reach: 'menu',
             },
             {
@@ -689,7 +695,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             id: 'klassenlehrperson',
             label: 'Klassenlehrperson (Zugang ohne Konto)',
             description:
-                'Menüleiste oben. Zugang über den Link aus der Einladungsmail und einen Code; hier nur zur Orientierung, ohne Links.',
+                'Seitenleiste. Zugang über den Link aus der Einladungsmail und einen Code; hier nur zur Orientierung, ohne Links.',
             nodes: klp.map((page) => pageNode(page, false)),
         });
     }

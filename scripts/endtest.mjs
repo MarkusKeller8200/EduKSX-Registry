@@ -662,25 +662,16 @@ async function firstLink(listPath, pattern) {
     return hrefs.find((h) => pattern.test(h)) ?? null;
 }
 
-/** KLP (#303, #285): im Schritt des Rundgangs, «Voll» über die ganze Breite, Menüleiste bündig zum Inhalt */
+/** KLP (#303, #285): im Schritt des Rundgangs, «Voll» über die ganze Breite, Inhalt neben der Seitenleiste */
 async function checkTransitionLayout(stepPath) {
     where = `Seitenbreite KLP ${stepPath.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '…')}`;
     await page.setViewportSize(WIDE_VIEWPORT);
     for (const view of ['optimized', 'full']) {
         const main = await measure(stepPath, view);
-        const bar = await page
-            .locator('nav[aria-label="Menü"] ul')
-            .first()
-            .evaluate((ul) => {
-                const r = ul.getBoundingClientRect();
-                return { left: r.left, right: r.right };
-            })
-            .catch(() => null);
+        // Seitenleiste statt Menüleiste (#673): der Inhalt beginnt neben ihr
         expectLayout(
-            bar !== null &&
-                near(bar.left, main.left) &&
-                near(bar.right, main.right),
-            `Menüleiste bei «${view}» nicht bündig zum Inhalt`,
+            main.frameLeft > 0 && near(main.left, main.frameLeft),
+            `bei «${view}» beginnt der Inhalt nicht neben der Seitenleiste`,
         );
         if (view === 'full') {
             expectLayout(
@@ -993,7 +984,7 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
             await page.goto(BASE + href, { waitUntil: 'networkidle' }),
         );
     }
-    // Oberfläche der KLP (#303, #285): einmal in einem Schritt mit Menüleiste
+    // Oberfläche der KLP (#303, #285): einmal in einem Schritt mit Seitenleiste
     const klpLayout =
         !klpLayoutChecked &&
         stepPath.startsWith('/uebertritt/') &&
@@ -1060,7 +1051,7 @@ if (csvFiles < 2) {
 }
 if (!klpLayoutChecked) {
     problems.push(
-        'Oberfläche der KLP nicht geprüft (kein Schritt mit Menüleiste).',
+        'Oberfläche der KLP nicht geprüft (kein Schritt mit Seitenleiste).',
     );
 }
 await browser.close();

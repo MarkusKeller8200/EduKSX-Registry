@@ -36,6 +36,8 @@ export type SharedProps = {
     } | null;
     /** Ruhende Bereiche (#344, App\Support\Features): Stand der Schalter, nur angemeldet */
     features?: Record<string, boolean> | null;
+    /** Klassenlehrperson nach dem Code (#673): eigener Name und eigenes Schulhaus für die Seitenleiste */
+    teacher?: { name: string; school: string } | null;
     /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */
     parentAccess?: boolean;
     /** Demo-Modus (#162): nur auf der Demo-Instanz */

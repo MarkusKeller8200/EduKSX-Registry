@@ -677,7 +677,7 @@ final class TransitionAssistantTest extends TestCase
         $this->signInTeacher();
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('student.query_reason', 'Angaben ergänzen'));
-        $this->get('/uebertritt/klasse')->assertOk()
+        $this->get('/uebertritt/uebersicht')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.checklist.query', true)
                 ->where('students.0.checklist.submitted', false));
     }
@@ -690,7 +690,7 @@ final class TransitionAssistantTest extends TestCase
         // KLP von 6a: fremdes Kind nicht erreichbar (BOLA, Auflagen 240, 248)
         $this->signInTeacher();
         $this->get('/uebertritt/kinder/'.$this->foreignStudent->id)->assertNotFound();
-        $response = $this->get('/uebertritt/klasse')->assertOk();
+        $response = $this->get('/uebertritt/uebersicht')->assertOk();
         $this->assertStringNotContainsString('Fremdklasse', (string) $response->getContent());
         $this->assertStringNotContainsString('Unterschrift fehlt oder neu nötig', (string) $response->getContent());
     }
@@ -729,10 +729,10 @@ final class TransitionAssistantTest extends TestCase
     {
         $this->submitted($this->student);
         $this->signInTeacher();
-        $this->get('/uebertritt/klasse')->assertOk()
+        $this->get('/uebertritt/uebersicht')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->has('students', 2)
                 ->where('checklist_items.conversation', 'Gespräch')
-                ->where('students.0.family_name', 'Bärtschi')
+                ->where('students.0.name', fn (string $name): bool => str_ends_with($name, ' Bärtschi'))
                 ->where('students.0.checklist', [
                     'conversation' => true, 'form' => true, 'signature' => false, 'submitted' => true, 'query' => false,
                 ])

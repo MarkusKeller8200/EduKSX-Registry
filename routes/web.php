@@ -981,7 +981,11 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
     Route::post('/abmelden', [AccessController::class, 'logout'])->name('uebertritt.logout');
 
     Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
-        Route::get('/klasse', [ClassController::class, 'index'])->name('uebertritt.class');
+        // Startseite mit der Checkliste der eigenen Klasse und Stand der Unterschriften (#673)
+        Route::get('/uebersicht', [ClassController::class, 'index'])->name('uebertritt.class');
+        Route::get('/unterschriften', [ClassController::class, 'signatures'])->name('uebertritt.signatures');
+        // frühere Adresse der Klassenliste, z. B. in Lesezeichen
+        Route::redirect('/klasse', '/uebertritt/uebersicht');
         // Überblick (#564): nur die eigene Klasse
         Route::get('/statistik', [UebertrittOverviewController::class, 'statistics'])->name('uebertritt.statistics');
         Route::get('/ablauf', [UebertrittOverviewController::class, 'workflow'])->name('uebertritt.workflow');

@@ -348,7 +348,7 @@ export default function AppealsWishes({
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
-                                                        aria-label={`Ergebnis für Wunsch «${w.kind_label}» von ${w.student} setzen`}
+                                                        aria-label={`Ergebnis setzen, Wunsch «${w.kind_label}» für ${w.student}`}
                                                         onClick={() =>
                                                             setDeciding(w)
                                                         }
@@ -490,7 +490,7 @@ function HearingCell({
                     <Button
                         variant="outline"
                         size="sm"
-                        aria-label={`Anhörungstermin für ${row.name} ${hearing ? 'ändern' : 'erfassen'}`}
+                        aria-label={`${hearing ? 'Ändern' : 'Termin erfassen'}, Anhörung für ${row.name}`}
                         onClick={() => onEdit(row)}
                     >
                         {hearing ? 'Ändern' : 'Termin erfassen'}

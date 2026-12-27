@@ -40,8 +40,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Eigenes Bild je Schulgemeinde (#621):** Im Kopf der Seite «Schulgemeinde» lässt sich ein eigenes Bild hinterlegen (PNG oder JPEG, höchstens
   2 MB); ohne eigenes Bild erscheint eine gezeichnete Landschaft. Der Server schreibt das Bild neu und entfernt dabei Metadaten wie den
   Aufnahmeort. Bitte keine Bilder mit erkennbaren Personen. Eine Migration (Tabelle `sending_municipality_images`). Auflagen 1660, 1661.
-- **Gerätevorschau für Entwickler (#550):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
-  anzeigen, hoch und quer. Nicht in Produktion.
+- **Gerätevorschau für Entwickler (#550, #618):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
+  anzeigen, hoch und quer. Nicht in Produktion. Die Bezeichnung des Rechts nennt die Vorschau.
 - **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,
   Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
   sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration

@@ -189,7 +189,7 @@ export default function SecondaryClasses({
                 picture="school"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
-                    label: round.name,
+                    label: 'Zur Einschulung',
                 }}
             />
             {pageError ? (

@@ -173,7 +173,7 @@ export function HouseCard({
                 </div>
                 <div className="flex flex-1 flex-col gap-4 pt-4">
                     <div>
-                        <h3 className="font-semibold">{`Sek-Klassen ${year}`}</h3>
+                        <h3 className="font-semibold">{`Sek-Klassen, ${year}`}</h3>
                         {house.classes.length > 0 ? (
                             <HouseCounts house={house} />
                         ) : null}

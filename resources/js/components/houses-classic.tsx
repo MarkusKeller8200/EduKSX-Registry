@@ -1,5 +1,4 @@
 import { Badge, TableCell, TableHead, TableRow } from '@eduksx/ui';
-import { router } from '@inertiajs/react';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import {
@@ -7,7 +6,7 @@ import {
     SourceBadge,
     headName,
 } from '@/components/house-class-parts';
-import { classDeleteBlocked } from '@/components/house-detail';
+import { ClassName, classDeleteBlocked } from '@/components/house-detail';
 import { HouseLabel } from '@/components/house-label';
 import { type HouseActions, HouseCounts } from '@/components/house-overview';
 import { PageSection } from '@/components/page-layout';
@@ -121,16 +120,16 @@ export function HousesClassic({
                         { label: 'Auslastung', width: 'w-[11rem]' },
                         {
                             label: 'Aktionen',
-                            width: ACTIONS_WIDTH[listed ? 3 : 2],
+                            width: ACTIONS_WIDTH[2],
                         },
                     ]}
-                    minWidth={listed ? 'min-w-[78rem]' : 'min-w-[68rem]'}
+                    minWidth="min-w-[66rem]"
                     empty="Noch keine Klasse in dieser Einschulung."
                 >
                     {house.classes.map((c) => (
                         <TableRow key={c.id}>
                             <TableHead scope="row">
-                                {c.name}{' '}
+                                <ClassName sekClass={c} listed={listed} />{' '}
                                 {c.source === 'connect' ? (
                                     <SourceBadge source={c.source} />
                                 ) : null}
@@ -150,7 +149,7 @@ export function HousesClassic({
                                 <ClassicActions
                                     id={c.id}
                                     name={`Klasse ${c.name}`}
-                                    columns={listed ? 3 : 2}
+                                    columns={2}
                                     items={[
                                         {
                                             label: 'Bearbeiten …',
@@ -158,18 +157,6 @@ export function HousesClassic({
                                             run: () =>
                                                 actions.editClass(house, c),
                                         },
-                                        ...(listed
-                                            ? [
-                                                  {
-                                                      label: 'Klassenliste',
-                                                      blocked: null,
-                                                      run: () =>
-                                                          router.visit(
-                                                              `/verwaltung/sek-klassen/${c.id}/liste`,
-                                                          ),
-                                                  },
-                                              ]
-                                            : []),
                                         {
                                             label: 'Löschen …',
                                             blocked: classDeleteBlocked(c),

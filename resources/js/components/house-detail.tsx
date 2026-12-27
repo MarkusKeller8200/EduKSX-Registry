@@ -12,7 +12,7 @@ import {
     cn,
 } from '@eduksx/ui';
 import { Plus, UserRound, X } from '@eduksx/ui/lucide';
-import { router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { useEffect, useId, useRef } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import {
@@ -38,7 +38,32 @@ import {
     houseSeats,
     withoutClass,
 } from '@/lib/house-seats';
+import { FOCUS_RING } from '@/lib/focus';
 import { kinder } from '@/lib/kinder';
+
+/** Bezeichnung, mit eingeschalteter Klasseneinteilung als Link auf die Klassenliste */
+export function ClassName({
+    sekClass,
+    listed,
+}: {
+    sekClass: SekClass;
+    listed: boolean;
+}) {
+    return listed ? (
+        <Link
+            href={`/verwaltung/sek-klassen/${sekClass.id}/liste`}
+            className={cn(
+                'rounded-sm font-semibold underline decoration-1 underline-offset-4',
+                FOCUS_RING,
+            )}
+        >
+            {sekClass.name}
+            <span className="sr-only">, Klassenliste öffnen</span>
+        </Link>
+    ) : (
+        <>{sekClass.name}</>
+    );
+}
 
 /** Grund, warum eine Klasse nicht löschbar ist */
 export const classDeleteBlocked = (c: SekClass): string | null =>
@@ -134,9 +159,13 @@ function ClassesTable({
                     <TableHead className="max-md:hidden">
                         Klassenlehrperson
                     </TableHead>
-                    <TableHead numeric>Belegung</TableHead>
-                    <TableHead numeric>Kapazität</TableHead>
-                    <TableHead className="w-40">Auslastung</TableHead>
+                    <TableHead numeric className="max-md:hidden">
+                        Belegung
+                    </TableHead>
+                    <TableHead numeric className="max-md:hidden">
+                        Kapazität
+                    </TableHead>
+                    <TableHead className="w-28 md:w-40">Auslastung</TableHead>
                     <TableHead className="w-12">
                         <span className="sr-only">Aktionen</span>
                     </TableHead>
@@ -145,9 +174,12 @@ function ClassesTable({
             <TableBody>
                 {house.classes.map((c) => (
                     <TableRow key={c.id}>
-                        <TableHead scope="row">
+                        <TableHead
+                            scope="row"
+                            className="max-md:whitespace-normal"
+                        >
                             <span className="text-base font-semibold wrap-anywhere text-foreground">
-                                {c.name}
+                                <ClassName sekClass={c} listed={listed} />
                             </span>
                             {/* schmal: Abteilung und Lehrperson unter dem Namen statt in eigenen Spalten */}
                             <span className="block text-sm font-normal text-muted-foreground md:hidden">
@@ -169,9 +201,19 @@ function ClassesTable({
                                 </span>
                             )}
                         </TableCell>
-                        <TableCell numeric>{c.assigned}</TableCell>
-                        <TableCell numeric>{c.seats ?? '–'}</TableCell>
+                        <TableCell numeric className="max-md:hidden">
+                            {c.assigned}
+                        </TableCell>
+                        <TableCell numeric className="max-md:hidden">
+                            {c.seats ?? '–'}
+                        </TableCell>
                         <TableCell>
+                            {/* schmal: Belegung und Kapazität über dem Balken statt in eigenen Spalten */}
+                            <span className="mb-1 block text-sm tabular-nums md:hidden">
+                                {c.seats === null
+                                    ? kinder(c.assigned)
+                                    : `${c.assigned} von ${c.seats}`}
+                            </span>
                             <SeatsBar
                                 assigned={c.assigned}
                                 seats={c.seats}
@@ -185,19 +227,6 @@ function ClassesTable({
                                     menuItem('edit', 'Bearbeiten …', null, () =>
                                         actions.editClass(house, c),
                                     ),
-                                    ...(listed
-                                        ? [
-                                              menuItem(
-                                                  'list',
-                                                  'Klassenliste öffnen',
-                                                  null,
-                                                  () =>
-                                                      router.visit(
-                                                          `/verwaltung/sek-klassen/${c.id}/liste`,
-                                                      ),
-                                              ),
-                                          ]
-                                        : []),
                                     menuItem(
                                         'delete',
                                         'Löschen …',

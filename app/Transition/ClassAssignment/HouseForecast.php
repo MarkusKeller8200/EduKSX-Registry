@@ -25,6 +25,8 @@ final class HouseForecast
     /** Schlüssel der Klassengrösse für Klassen ohne Abteilung */
     public const MIXED = 'mixed';
 
+    public const NO_CLASSES = ['count' => 0, 'own_seats' => 0, 'by_size' => []];
+
     /**
      * Je Primarschulhaus: Kinder ohne Einteilung (`open`), eingeteilte je Sek-Schulhaus (`assigned`) und offene
      * Schulhauswünsche der Kinder ohne Einteilung je gewünschtem Sek-Schulhaus (`wishes`).
@@ -70,16 +72,24 @@ final class HouseForecast
     }
 
     /**
-     * Geplante Klassen je Sek-Schulhaus und Abteilung; ohne Abteilung unter MIXED.
+     * Geplante Klassen je Sek-Schulhaus: Anzahl, Summe der eigenen Kapazitäten (#710) und Klassen ohne eigene Kapazität je
+     * Abteilung (ohne Abteilung unter MIXED); für diese gilt die geplante Klassengrösse.
      *
-     * @return array<string, array<string, int>>
+     * @return array<string, array{count: int, own_seats: int, by_size: array<string, int>}>
      */
     public static function classes(TransitionRound $round): array
     {
         $result = [];
-        foreach (SecondaryClass::query()->where('transition_round_id', $round->id)->get(['secondary_school_house_id', 'division']) as $class) {
-            $division = $class->division ?? self::MIXED;
-            $result[$class->secondary_school_house_id][$division] = ($result[$class->secondary_school_house_id][$division] ?? 0) + 1;
+        foreach (SecondaryClass::query()->where('transition_round_id', $round->id)->get(['secondary_school_house_id', 'division', 'capacity']) as $class) {
+            $house = $class->secondary_school_house_id;
+            $result[$house] ??= self::NO_CLASSES;
+            $result[$house]['count']++;
+            if ($class->capacity !== null) {
+                $result[$house]['own_seats'] += $class->capacity;
+            } else {
+                $division = $class->division ?? self::MIXED;
+                $result[$house]['by_size'][$division] = ($result[$house]['by_size'][$division] ?? 0) + 1;
+            }
         }
 
         return $result;

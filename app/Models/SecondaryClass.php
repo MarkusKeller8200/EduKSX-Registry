@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\NameKey;
 use Database\Factories\SecondaryClassFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string $name_key
  * @property string|null $division A, B oder C
  * @property string|null $teacher_name vorgesehene Klassenlehrperson (#705), verschlüsselt
+ * @property int|null $capacity Plätze (#710), ohne Angabe die geplante Klassengrösse der Abteilung
  * @property int $sort_order
  * @property string|null $platform_id
  * @property int $lock_version
@@ -44,8 +46,10 @@ class SecondaryClass extends Model
 
     public const MAX_TEACHER_NAME = 100;
 
+    public const MAX_CAPACITY = 40;
+
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'secondary_school_house_id', 'name', 'division', 'teacher_name', 'sort_order'];
+    protected $fillable = ['transition_round_id', 'secondary_school_house_id', 'name', 'division', 'teacher_name', 'capacity', 'sort_order'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['sort_order' => 0, 'lock_version' => 0];
@@ -63,9 +67,21 @@ class SecondaryClass extends Model
     {
         return [
             'teacher_name' => 'encrypted',
+            'capacity' => 'integer',
             'sort_order' => 'integer',
             'lock_version' => 'integer',
         ];
+    }
+
+    /**
+     * Plätze (#710): eigener Wert, sonst die geplante Klassengrösse der Abteilung bzw. gemischter Klassen (#709); null, wenn
+     * beides fehlt.
+     *
+     * @param  array<string, int>|null  $plannedSizes  transition_rounds.planned_class_sizes
+     */
+    public function seats(?array $plannedSizes): ?int
+    {
+        return $this->capacity ?? $plannedSizes[$this->division ?? HouseForecast::MIXED] ?? null;
     }
 
     /** @param  Builder<SecondaryClass>  $query */

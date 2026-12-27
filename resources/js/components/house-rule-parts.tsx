@@ -255,7 +255,7 @@ export function ColorDialog({
     house,
     onClose,
 }: {
-    house: RuleHouse;
+    house: Pick<RuleHouse, 'id' | 'name' | 'color' | 'lock_version'>;
     onClose: () => void;
 }) {
     const form = useForm<{ color: HouseColor; lock_version: number }>({

@@ -2881,7 +2881,7 @@
                     "Klasseneinteilung"
                 ],
                 "summary": "Sek-Klassen aus der letzten Einschulung übernehmen",
-                "description": "Übernimmt Bezeichnung, Abteilung und Reihenfolge der Klassen der letzten früheren Einschulung mit Klassen, ohne Kinder; bestehende Namen und archivierte Schulhäuser werden übersprungen (K1.5).",
+                "description": "Übernimmt Bezeichnung, Abteilung, Kapazität und Reihenfolge der Klassen der letzten früheren Einschulung mit Klassen, ohne Kinder; bestehende Namen und archivierte Schulhäuser werden übersprungen (K1.5).",
                 "security": [
                     {
                         "oidc": []
@@ -6324,6 +6324,16 @@
                         "description": "Vorgesehene Klassenlehrperson (optional, #705), verschlüsselt; für den Abgleich mit dem Wunsch «Bei Lehrperson».",
                         "example": "Erika Muster"
                     },
+                    "capacity": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "Höchstzahl der Kinder (optional, #710); leer gilt die geplante Klassengrösse der Abteilung. Überbelegung sperrt nichts.",
+                        "example": 24
+                    },
                     "lock_version": {
                         "type": "integer",
                         "minimum": 0,
@@ -6743,6 +6753,24 @@
                                 "archived": {
                                     "type": "boolean"
                                 },
+                                "source": {
+                                    "type": "string",
+                                    "enum": [
+                                        "manual",
+                                        "connect"
+                                    ],
+                                    "description": "Datenherkunft (#710): `connect` erst mit der Synchronisation."
+                                },
+                                "color": {
+                                    "type": "string",
+                                    "enum": [
+                                        "teal",
+                                        "violet",
+                                        "amber",
+                                        "blue",
+                                        "rose"
+                                    ]
+                                },
                                 "assigned": {
                                     "type": "integer"
                                 },
@@ -6769,6 +6797,28 @@
                                                     "string",
                                                     "null"
                                                 ]
+                                            },
+                                            "source": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "manual",
+                                                    "connect"
+                                                ],
+                                                "description": "Datenherkunft (#710): `connect` erst mit der Synchronisation."
+                                            },
+                                            "capacity": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Eigene Kapazität der Klasse."
+                                            },
+                                            "seats": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Geltende Plätze: eigene Kapazität, sonst geplante Klassengrösse der Abteilung; null, wenn beides fehlt."
                                             },
                                             "assigned": {
                                                 "type": "integer"

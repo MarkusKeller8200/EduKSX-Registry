@@ -55,7 +55,7 @@ class SecondaryHouseRuleController extends Controller
                 'archived' => $house->archived_at !== null,
                 'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
                 'lock_version' => $house->lock_version,
-                'classes' => (object) ($classes[$house->id] ?? []),
+                'classes' => self::classCounts($classes[$house->id] ?? HouseForecast::NO_CLASSES),
             ])->values()->all(),
             'divisions' => self::divisions($round, $classes),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
@@ -151,5 +151,14 @@ class SecondaryHouseRuleController extends Controller
         $changed = $service->save($round, $rules);
 
         return back()->with('status', $changed === 0 ? 'Keine Änderung.' : ($changed === 1 ? '1 Regel geändert.' : $changed.' Regeln geändert.'));
+    }
+
+    /**
+     * @param  array{count: int, own_seats: int, by_size: array<string, int>}  $classes
+     * @return array{count: int, own_seats: int, by_size: object}
+     */
+    private static function classCounts(array $classes): array
+    {
+        return ['by_size' => (object) $classes['by_size']] + $classes;
     }
 }

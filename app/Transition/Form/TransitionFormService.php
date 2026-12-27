@@ -329,7 +329,7 @@ final class TransitionFormService
      * Der Grund ist eine feste Kategorie (ReopenReason, #86, Auflage 139), kein Freitext; im Sicherheitsprotokoll stehen
      * nur IDs (ohne Grund, Auflage 171), die handelnde Person hält SecurityLog fest (Auflage 140).
      */
-    public function reopen(TransitionStudent $student, ReopenReason $reason): void
+    public function reopen(TransitionStudent $student, ReopenReason $reason, ReviewCause $cause = ReviewCause::Change): void
     {
         $form = $student->form;
         if ($form === null || $form->submitted_at === null) {
@@ -339,7 +339,7 @@ final class TransitionFormService
         if (BoardDecisionService::exists($student)) {
             throw new InvalidArgumentException(self::REOPEN_BOARD);
         }
-        DB::transaction(function () use ($student, $form, $reason): void {
+        DB::transaction(function () use ($student, $form, $reason, $cause): void {
             $form->forceFill([
                 'submitted_at' => null,
                 'paper_signature_confirmed_at' => null,
@@ -349,6 +349,7 @@ final class TransitionFormService
                 // Prüfstand (#113): eine Prüfung gilt nur für den geprüften Abschluss
                 'reviewed_at' => null,
                 'reviewed_by_id' => null,
+                'review_cause' => $cause,
             ])->save();
             PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null, 'signed_form_received_on' => null])->save());

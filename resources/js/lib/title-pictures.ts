@@ -77,6 +77,7 @@ export const TITLE_PICTURES = {
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',
             'Statistik',
+            'Zuteilungsentscheid 1',
         ],
         layers: layers('sekundarschule'),
     },

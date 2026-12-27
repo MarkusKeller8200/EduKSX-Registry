@@ -171,9 +171,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Anmeldung Sportschule (#324, U67)',
+                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Prüfstand der Verwaltung mit Anlass der erneuten Prüfung (#691); Anmeldung Sportschule (#324, U67)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by) Stichtag + 30 Tage (Vorschlag – Bestätigung Markus vor Echtbetrieb); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by, review_cause) Stichtag + 30 Tage (Vorschlag – Bestätigung Markus vor Echtbetrieb); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'transition_measures' => [

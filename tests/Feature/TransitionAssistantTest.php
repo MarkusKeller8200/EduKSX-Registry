@@ -619,7 +619,7 @@ final class TransitionAssistantTest extends TestCase
         TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->forceFill(['submitted_at' => now()])->save();
 
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'unreviewed'));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'answered'));
     }
 
     /** Wiederöffnen leert die Prüfung in derselben Transaktion; erneuter Abschluss in derselben Sekunde ist ungeprüft. */
@@ -635,7 +635,7 @@ final class TransitionAssistantTest extends TestCase
             $this->assertNull($form->reviewed_by_id);
             $form->forceFill(['submitted_at' => now()])->save();
             $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
-                ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'unreviewed')->where('review.reviewed_at', null));
+                ->assertInertia(fn (AssertableInertia $page) => $page->where('review.state', 'changed')->where('review.reviewed_at', null));
         });
     }
 

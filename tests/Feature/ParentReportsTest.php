@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
+use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\ReviewState;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
@@ -187,8 +189,13 @@ final class ParentReportsTest extends TestCase
             ->where('navCounts.elternmeldungen', 2));
         $name = ParentReportItem::query()->where('field', 'family_name')->sole();
         $phone = ParentReportItem::query()->where('field', 'mobile_phone')->sole();
-        $this->post('/verwaltung/elternmeldungen/'.$name->id.'/uebernehmen')->assertSessionHasNoErrors();
+        // geprüftes Formular (#691, Auflage 1905): verworfen bleibt es geprüft, übernommen ist es erneut zu prüfen
+        $form = TransitionForm::query()->firstOrNew(['transition_student_id' => $this->student->id]);
+        $form->forceFill(['submitted_at' => now(), 'reviewed_at' => now()])->save();
         $this->post('/verwaltung/elternmeldungen/'.$phone->id.'/verwerfen')->assertSessionHasNoErrors();
+        $this->assertSame(ReviewState::Reviewed, ReviewState::of($form->refresh()));
+        $this->post('/verwaltung/elternmeldungen/'.$name->id.'/uebernehmen')->assertSessionHasNoErrors();
+        $this->assertSame(ReviewState::Changed, ReviewState::of($form->refresh()));
         $this->assertSame('Bärtschi-Neu', $this->student->refresh()->family_name);
         $this->assertSame('+41 79 000 00 01', $this->mother->refresh()->mobile_phone);
         foreach ([$name, $phone] as $item) {

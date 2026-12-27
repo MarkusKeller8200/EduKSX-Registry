@@ -90,8 +90,8 @@ final class RetentionCatalog
                 'source' => 'A8, Auflagen 155, 198, Entscheid 26.12.2026',
             ],
             'access_links' => [
-                'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes',
-                'tables' => ['access_links', 'one_time_codes'],
+                'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes und Kalenderabo',
+                'tables' => ['access_links', 'one_time_codes', 'teacher_calendar_subscriptions'],
                 'retention' => '30 Tage nach Ablauf bzw. Widerruf',
                 'status' => 'vorschlag',
                 'source' => 'Story 22-9, Auflagen 962, 963',

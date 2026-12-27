@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Transition\Calendar\ScheduleIcs;
 use App\Transition\Calendar\ScheduleSubscriptions;
+use App\Transition\Calendar\TeacherSubscriptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,11 +35,18 @@ class ScheduleSubscriptionController extends Controller
     }
 
     /** Abruf durch das Kalenderprogramm, ohne Sitzung; ungültig, beendet und pausiert sehen gleich aus. */
-    public function feed(string $token): Response
+    public function feed(#[\SensitiveParameter] string $token): Response
     {
-        abort_unless(ScheduleSubscriptions::allows($token), 404);
+        if (ScheduleSubscriptions::allows($token)) {
+            $calendar = ScheduleIcs::build();
+        } else {
+            // Klassenlehrperson (#677): dieselbe Adresse, damit der Webserver nur einen Pfad vom Protokoll ausnimmt (1807)
+            $class = TeacherSubscriptions::classFor($token);
+            abort_if($class === null, 404);
+            $calendar = ScheduleIcs::forClass($class);
+        }
 
-        return response(ScheduleIcs::build(), 200, [
+        return response($calendar, 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'inline; filename="terminplan.ics"',
             'Cache-Control' => 'private, no-store',

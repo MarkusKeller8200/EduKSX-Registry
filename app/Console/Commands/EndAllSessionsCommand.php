@@ -39,7 +39,7 @@ class EndAllSessionsCommand extends Command
             $links = count(PasswordLinks::open());
             $this->line("{$total} Sitzungen, davon {$signedIn} mit Konto angemeldet (Klassenlehrpersonen und Eltern haben kein Konto).");
             $this->line("{$links} Konten mit offenem Link zum Setzen des Passworts.");
-            $this->line(DB::table('calendar_subscriptions')->count().' Kalenderabos des Terminplans.');
+            $this->line((DB::table('calendar_subscriptions')->count() + DB::table('teacher_calendar_subscriptions')->count()).' Kalenderabos des Terminplans.');
             $this->line('Vorschau ohne Änderung. Ausführen mit --ausfuehren --grund="…".');
 
             return self::SUCCESS;
@@ -71,6 +71,7 @@ class EndAllSessionsCommand extends Command
         try {
             // auch eine Wiederherstellung bringt so keine beendete Adresse zurück
             $calendars = DB::table('calendar_subscriptions')->delete();
+            $calendars += DB::table('teacher_calendar_subscriptions')->delete();
         } catch (Throwable) {
             $failed[] = 'calendar_subscriptions';
         }

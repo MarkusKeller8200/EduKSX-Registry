@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Kalenderabo für Klassenlehrpersonen, Gespräche nur als belegte Zeit (#677, AD72, Auflagen 1811–1813). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Zuteilung der Klassenlehrperson als direkt bearbeitbare Tabelle (#678, U83, Auflagen 1840, 1841). Keine Migration. Status: Im Test.
 >
 > 2026-12-27: Übertrittskalender der Klassenlehrperson mit Woche, Gesprächen, freien Fenstern, Doppelbelegungen, Gesprächsliste und Präsentationsmodus (#676, AD72, U82, Auflagen 1814–1819). Eine Migration, Manifest unverändert. Status: Im Test.

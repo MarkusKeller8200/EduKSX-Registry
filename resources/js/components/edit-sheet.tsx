@@ -1,0 +1,114 @@
+import { AlertDialog, Button, Sheet } from '@eduksx/ui';
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
+import { SaveButton } from '@/components/save-button';
+
+/**
+ * Bearbeiten in einer seitlich einfahrenden Detailansicht: Die Seite bleibt dahinter sichtbar. Speichern per Knopf oder
+ * Eingabetaste; wer mit Änderungen schliesst (Esc, Klick daneben, «Abbrechen»), wird gefragt, ob sie verworfen werden.
+ */
+export function EditSheet({
+    open,
+    onClose,
+    title,
+    description,
+    changed,
+    loading,
+    onSave,
+    children,
+}: {
+    open: boolean;
+    onClose: () => void;
+    title: string;
+    description?: ReactNode;
+    changed: boolean;
+    loading: boolean;
+    onSave: () => void;
+    children: ReactNode;
+}) {
+    const formId = useId();
+    const [discard, setDiscard] = useState(false);
+    const close = () => {
+        if (loading) {
+            return;
+        }
+        if (changed) {
+            setDiscard(true);
+        } else {
+            onClose();
+        }
+    };
+
+    return (
+        <>
+            <Sheet
+                open={open}
+                onOpenChange={(next) => (next ? undefined : close())}
+                title={title}
+                description={description}
+                size="lg"
+                footer={
+                    <>
+                        <Button variant="outline" onClick={close}>
+                            Abbrechen
+                        </Button>
+                        <SaveButton
+                            form={formId}
+                            changed={changed}
+                            loading={loading}
+                        />
+                    </>
+                }
+            >
+                <form
+                    id={formId}
+                    noValidate
+                    className="flex flex-col gap-5"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (changed && !loading) {
+                            onSave();
+                        }
+                    }}
+                >
+                    {children}
+                </form>
+            </Sheet>
+            <AlertDialog
+                open={discard}
+                onOpenChange={setDiscard}
+                title="Änderungen verwerfen?"
+                description="Die Eingaben sind noch nicht gespeichert."
+                confirmLabel="Verwerfen"
+                cancelLabel="Weiter bearbeiten"
+                tone="destructive"
+                onConfirm={() => {
+                    setDiscard(false);
+                    onClose();
+                }}
+            />
+        </>
+    );
+}
+
+/** Meldungen, die in der Detailansicht kein eigenes Feld haben, z. B. bei inzwischen geänderten Angaben. */
+export function SheetError({
+    errors,
+    fields,
+}: {
+    errors: Record<string, string | undefined>;
+    /** Felder, die ihre Meldung selbst zeigen */
+    fields: readonly string[];
+}) {
+    const messages = Object.entries(errors).filter(
+        ([key, message]) => message !== undefined && !fields.includes(key),
+    );
+
+    return messages.length > 0 ? (
+        <div role="alert" className="text-sm text-destructive-foreground">
+            {messages.map(([key, message]) => (
+                <p key={key}>{message}</p>
+            ))}
+        </div>
+    ) : null;
+}

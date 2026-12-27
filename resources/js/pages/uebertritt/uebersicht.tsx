@@ -109,7 +109,7 @@ function Deadlines({ class: klass }: Pick<CockpitPage, 'class'>) {
                         {klass.extended ? ' (verlängert)' : ''}
                     </Badge>
                 </li>
-                {klass.second_due_on && !klass.extended ? (
+                {klass.second_due_on ? (
                     <li>
                         <Badge variant="info" className="gap-1.5 text-sm">
                             <CalendarDays className="size-4" aria-hidden />

@@ -21,8 +21,8 @@ export type CockpitStudent = {
     name: string;
     /** nur bei gleichem Namen */
     born_on: string | null;
-    status: string;
-    status_label: string;
+    /** Text bei «nicht eintretend», sonst null */
+    note: string | null;
     /** Frist abgelaufen, nur noch lesbar */
     locked: boolean;
     /** nur Ja/Nein; null bei «nicht eintretend» (#67) */
@@ -31,7 +31,9 @@ export type CockpitStudent = {
     data_checked: boolean | null;
     /** Vorinformation der Eltern liegt vor (#228 E5); null ohne Elternzugang. Mit der Erklärung im ZE1 wird sie gelöscht. */
     preinfo_given: boolean | null;
+    /** AHV-Nummer fehlt (nie der Wert) und lässt sich vor Ablauf der Frist nachtragen */
     ssn_missing: boolean;
+    ssn_editable: boolean;
 };
 
 export type CockpitPage = {

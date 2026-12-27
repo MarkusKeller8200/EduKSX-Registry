@@ -63,7 +63,7 @@ final class AppointmentIcs
     }
 
     /** Zeilen über 75 Byte falten, ohne UTF-8-Zeichen zu trennen. */
-    private static function fold(string $line): string
+    public static function fold(string $line): string
     {
         if (strlen($line) <= 75) {
             return $line;

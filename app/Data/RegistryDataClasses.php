@@ -942,6 +942,12 @@ final class RegistryDataClasses
                 'platform_id' => self::I,
                 'lock_version' => self::I,
             ],
+            // Kalenderabo des Terminplans (#667): nur der Prüfwert der Adresse
+            'calendar_subscriptions' => $standard + [
+                'user_id' => self::I,
+                'token_hash' => self::X,
+                'last_seen_on' => self::I,
+            ],
             // Schulleitung je Sek-Schulhaus (#221, Auflage 700): Bezug Konto ↔ Schulhaus, dienstlich (I)
             'secondary_school_house_heads' => $standard + [
                 'secondary_school_house_id' => self::I,

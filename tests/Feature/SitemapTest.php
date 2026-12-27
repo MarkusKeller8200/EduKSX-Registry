@@ -35,6 +35,8 @@ final class SitemapTest extends TestCase
     private const NOT_PAGES = [
         // Text einer früheren Fassung als JSON (#642)
         '/admin/mail/dokumente/{key}/fassungen/{version}',
+        // Kalenderabo des Terminplans für Outlook und Apple Kalender (#667)
+        '/kalender/{token}.ics',
         // Technik und Steckbrief; Suchmaschinen (S5/S6)
         '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
         // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381); siehe CORE_ROUTES
@@ -59,6 +61,7 @@ final class SitemapTest extends TestCase
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung
         '/admin/statistik',   // seit #564 /verwaltung/statistik
+        '/uebertritt/klasse',   // seit #673 /uebertritt/uebersicht
         '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
         '/primar/aktuell/{part}', '/admin/organisationen/{path?}', '/admin/primarschulgemeinden/{path?}',
         '/admin/einstellungen/zweiter-faktor', '/admin/mail', '/admin/mail/zweiter-faktor', '/verwaltung/escola/kinder/{student}/suche',

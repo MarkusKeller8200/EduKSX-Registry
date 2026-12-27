@@ -15,6 +15,7 @@ use App\Models\RoleRequest;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Transition\Calendar\ScheduleSubscriptions;
 use App\Transition\Planning\PlanningChecklist;
 use DateTimeInterface;
 use EduKSX\Core\Access\Assignment;
@@ -138,6 +139,7 @@ final class AccountDisclosure
             'Letzte Anmeldung am' => self::date($user->last_login_on) ?? 'noch nie',
             'Passwort' => $user->isIdentOnly() ? 'keines, Anmeldung nur über EduKSX-Ident' : 'gesetzt (nur als Prüfwert gespeichert)',
             'Zweiter Faktor eingerichtet am' => self::time($user->two_factor_confirmed_at),
+            'Kalenderabo des Terminplans seit' => self::time(ScheduleSubscriptions::of($user)?->created_at),
             'Offene Sitzungen' => (string) DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->count(),
         ];
     }

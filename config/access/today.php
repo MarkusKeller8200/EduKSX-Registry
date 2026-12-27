@@ -81,8 +81,8 @@ return [
         'transition_statistics.read' => ['scope_action' => 'admin', 'label' => 'Übersicht des Übertritts: Dashboard und Statistik (Aggregate, ohne Abteilungen und Zuteilungsentscheide)'],
         // Einstellungen › Entwickler (KONZEPT-ADMIN AD12, Entscheid 2026-12-07): admin, in Produktion für niemanden
         'developer.read' => ['scope_action' => 'admin', 'label' => 'Technische Angaben ansehen (Entwickler, nicht in Produktion)'],
-        // Entwicklermodus (#537, EduKSX-Architektur KONZEPT-ROLLEN §4): zeigt Namen von Bausteinen der Oberfläche, keine Daten
-        'system.develop' => ['scope_action' => 'admin', 'label' => 'Entwicklermodus: Bausteine der Oberfläche zeigen (nicht in Produktion)'],
+        // Entwicklermodus (#537, EduKSX-Architektur KONZEPT-ROLLEN §4): zeigt Namen von Bausteinen und die Gerätevorschau, kein Zugriff auf zusätzliche Daten
+        'system.develop' => ['scope_action' => 'admin', 'label' => 'Entwicklermodus: Bausteine der Oberfläche und Gerätevorschau zeigen (nicht in Produktion)'],
         // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
         // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
         // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)

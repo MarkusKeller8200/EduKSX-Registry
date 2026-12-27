@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Vorbereitung und Planung als Planungscockpit (#619):** Der Menüpunkt öffnet direkt die laufende Einschulung; das Schuljahr lässt sich oben
+  wechseln oder neu anlegen. Der Kopf zeigt die Sekundarschule, passend zur Jahreszeit. «Übersicht» zeigt den nächsten Schritt, die fünf Punkte
+  der Planung mit direkter Aktion bei fehlenden Angaben und die nächsten drei Termine. «Terminplan» gibt es als Zeitachse, Tabelle oder Kalender, mit
+  Suche und gekennzeichneten Fristen; jeder Termin lässt sich einzeln ändern. Gedruckt wird mit oder ohne interne Hinweise. «Einstellungen»
+  fasst Schuljahr, Fristen, Verantwortlichkeiten, Zugänge und Abschluss zusammen. Rechte und Bestätigungen bleiben gleich, keine Migration.
 - **Seite der Schulgemeinde als Dossier (#620):** Kopf mit Bild, darunter die Reiter «Schulhäuser & Klassen», «Kontakte» und «Vereinbarung».
   Jedes Schulhaus ist eine Karte mit seinen 6. Klassen und Klassenlehrpersonen; mehrere lassen sich einzeln aufklappen. Daneben steht der
   Stand der Vereinbarung. Was fehlt, steht dort, wo es ergänzt wird, und ein Punkt am Reiter weist darauf hin. Bearbeitet wird in einem
@@ -40,8 +45,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Eigenes Bild je Schulgemeinde (#621):** Im Kopf der Seite «Schulgemeinde» lässt sich ein eigenes Bild hinterlegen (PNG oder JPEG, höchstens
   2 MB); ohne eigenes Bild erscheint eine gezeichnete Landschaft. Der Server schreibt das Bild neu und entfernt dabei Metadaten wie den
   Aufnahmeort. Bitte keine Bilder mit erkennbaren Personen. Eine Migration (Tabelle `sending_municipality_images`). Auflagen 1660, 1661.
-- **Gerätevorschau für Entwickler (#550):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
-  anzeigen, hoch und quer. Nicht in Produktion.
+- **Gerätevorschau für Entwickler (#550, #618):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
+  anzeigen, hoch und quer. Nicht in Produktion. Die Bezeichnung des Rechts nennt die Vorschau.
 - **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,
   Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
   sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration

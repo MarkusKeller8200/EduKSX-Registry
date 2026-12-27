@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Vorbereitung und Planung als Planungscockpit mit drei Reitern, einzelne Termine direkt bearbeiten (#619, Auflagen 1665, 1666). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Seite der Schulgemeinde als Dossier (#620, AD51), eigenes Bild je Schulgemeinde (#621, Auflagen 1660, 1661). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: `@eduksx/ui` 0.17.0 mit Gerätevorschau für Entwickler (#550, AD34, Auflage 860), Ansicht ohne «Mobil». Keine Migration, Manifest unverändert. Status: Im Test.

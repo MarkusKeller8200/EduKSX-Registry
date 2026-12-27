@@ -125,12 +125,13 @@ final class TeacherCockpitTest extends TestCase
         $signatures = $this->props('/uebertritt/unterschriften');
         $this->assertSame(1, $signatures['signatures']['total']);
         $this->assertNotContains($this->student->id, array_column($signatures['unsigned'], 'id'));
-        $this->assertContains('Unterschrieben: 0 von 1', array_column($this->props('/uebertritt/ablauf')['steps'], 'status'));
+        $signature = fn (): array => collect($this->props('/uebertritt/ablauf')['tasks'])->firstWhere('key', 'signature');
+        $this->assertSame(['done' => 0, 'total' => 1], $signature()['progress']);
 
         // alle weg: «keine nötig» statt «noch keine Kinder erfasst»
         $this->class->students()->update(['exit_outcome' => 'private_school', 'exit_outcome_at' => now()]);
         $this->assertTrue($this->props('/uebertritt/unterschriften')['has_students']);
-        $this->assertContains('Keine Unterschriften nötig', array_column($this->props('/uebertritt/ablauf')['steps'], 'status'));
+        $this->assertSame([['done' => 0, 'total' => 0], null], [$signature()['progress'], $signature()['state']]);
     }
 
     public function test_klasse_abschliessen_nur_mit_bestaetigung(): void
@@ -162,7 +163,11 @@ final class TeacherCockpitTest extends TestCase
                 fn (array $t): bool => $t['total'] === 0 && $t['state'] === 'open' && ! $t['overdue'] && ! $t['due_soon'])));
         $this->get('/uebertritt/unterschriften')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('signatures.total', 0)->has('unsigned', 0));
-        $this->assertStringContainsString('Noch keine Kinder erfasst', (string) json_encode($this->props('/uebertritt/ablauf')['steps'], JSON_UNESCAPED_UNICODE));
+        $workflow = $this->props('/uebertritt/ablauf');
+        $this->assertSame([0, 0], [$workflow['class']['students'], $workflow['class']['not_entering']]);
+        foreach ($workflow['tasks'] as $task) {
+            $this->assertSame([null, false, false], [$task['state'], $task['overdue'], $task['due_soon']], $task['key']);
+        }
     }
 
     public function test_aufgaben_mit_frist_naehert_sich_und_ueberfaellig(): void
@@ -185,7 +190,17 @@ final class TeacherCockpitTest extends TestCase
         $this->assertSame(['done', false], [$tasks()['signatures']['state'], $tasks()['signatures']['due_soon']]);
     }
 
-    public function test_frist_zuteilungsentscheid_folgt_den_noch_offenen_kindern(): void
+    public function test_gespraeche_ohne_enddatum_haben_keine_frist(): void
+    {
+        $this->createClassWithStudents();
+        $this->round->forceFill(['preliminary_talk_due_on' => now()->subDay(), 'transfer_talks_to_on' => null])->save();
+        $this->signInTeacher();
+
+        $task = collect($this->props('/uebertritt/uebersicht')['tasks'])->firstWhere('key', 'talks');
+        $this->assertSame([null, false, false], [$task['deadline'], $task['overdue'], $task['due_soon']]);
+    }
+
+    public function test_uneinigkeit_zaehlt_beim_zuteilungsentscheid_2(): void
     {
         $this->createClassWithStudents();
         $second = now()->addMonth()->toDateString();
@@ -195,8 +210,10 @@ final class TeacherCockpitTest extends TestCase
         PlacementDecision::factory()->create(['transition_student_id' => $disagreed->id, 'stage' => 1, 'parent_consent' => 'disagreed']);
         $this->signInTeacher();
 
-        $task = collect($this->props('/uebertritt/uebersicht')['tasks'])->firstWhere('key', 'decision');
-        $this->assertSame([$second, false], [$task['deadline'], $task['overdue']]);
+        $tasks = collect($this->props('/uebertritt/uebersicht')['tasks'])->keyBy('key');
+        $this->assertSame([2, 2, 'done', false], [$tasks['decision']['done'], $tasks['decision']['total'], $tasks['decision']['state'], $tasks['decision']['overdue']]);
+        $this->assertSame([0, 1, $second, false],
+            [$tasks['second_decision']['done'], $tasks['second_decision']['total'], $tasks['second_decision']['deadline'], $tasks['second_decision']['overdue']]);
     }
 
     public function test_jedes_kind_zaehlt_bei_den_unterschriften_einmal(): void

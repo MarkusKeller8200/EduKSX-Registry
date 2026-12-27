@@ -11,6 +11,16 @@
 >
 > 2026-12-27: «Zweitgespräche & ZE2» als eine Seite mit fünf Registern, neun Bearbeitungsständen, Angaben zu den Lehrpersonen der Sek und Prüfliste für den ZE2 (#702, U90, Auflagen 1910–1914). Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-27: «Schulhäuser und Sek-Klassen» mit Standortübersicht, Standortansicht und Kapazität je Klasse (#710, U95, Auflagen 1960–1964). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-27: Dokumenteneingang: Papier zuordnen und Scan einlesen als Register einer Seite, mit Stapelbetrieb und Kamera (#707, U93, Auflagen 1940–1949). Keine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-27: Schulhausregeln mit Verteilungsprognose, Plätzen, Farben und Verteilungsansicht (#709, U94, Auflagen 1950–1952). Zwei Migrationen, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-27: Zuteilungswünsche als eigene Seite und Prüfung beim Einteilen (#704, #705, U91, Auflagen 1920–1926). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-27: Schulpflege und Rekurse als Verfahrensverlauf je Kind (#706, U92, Auflagen 1930–1936). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Klassenlisten prüfen neu gestaltet: Prüfstatus je Schulgemeinde, Änderungen seit der Bestätigung, direkte Korrektur, Versandvorschau (#690, U88, Auflagen 1890–1893). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Zuteilungsentscheid 1 als Prüfliste mit fünf Prüfstatus und fortlaufendem Prüfmodus (#691, U89, Auflagen 1900–1907). Eine Migration, Manifest unverändert. Status: Im Test.

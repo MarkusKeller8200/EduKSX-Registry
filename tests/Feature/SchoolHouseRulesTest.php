@@ -133,8 +133,8 @@ final class SchoolHouseRulesTest extends TestCase
             ->where('schools.0.assigned', [$this->houseA->id => 1])
             ->where('schools.0.wishes', [$this->houseA->id => 1])
             ->where('without_school.open', 0)
-            ->where('houses.0.classes', ['A' => 1, 'mixed' => 1])
-            ->where('houses.1.classes', ['mixed' => 1]));
+            ->where('houses.0.classes', ['count' => 2, 'own_seats' => 0, 'by_size' => ['A' => 1, 'mixed' => 1]])
+            ->where('houses.1.classes', ['count' => 1, 'own_seats' => 0, 'by_size' => ['mixed' => 1]]));
         foreach (['Erfundenkind', 'Offenzuteilung', 'Dario', $anna->id] as $personal) {
             $response->assertDontSee($personal);
         }

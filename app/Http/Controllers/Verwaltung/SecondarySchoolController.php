@@ -11,6 +11,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\NameKey;
 use App\Transition\SchoolModel;
@@ -36,6 +37,7 @@ use Inertia\Response;
  * - «Aus letzter Einschulung übernehmen»: Klassen der letzten Einschulung mit Klassen, ohne Kinder; bestehende Namen
  *   werden übersprungen, Klassen archivierter Schulhäuser ebenso (mit Namen in der Meldung).
  * - Umbenennen führt die Abschrift in der Schullaufbahn übernommener Kinder in derselben Transaktion nach (Auflage 534).
+ * - Kapazität je Klasse freiwillig (#710), Überbelegung sperrt nichts. Datenherkunft «manual» oder «connect».
  * - Hinweis am Feld: keine Abteilung im Klassennamen (Auflage 526). Sicherheitsprotokoll nur mit IDs (Auflage 532).
  */
 class SecondarySchoolController extends Controller
@@ -60,6 +62,7 @@ class SecondarySchoolController extends Controller
         }
         $classesInRounds = SecondaryClass::query()->selectRaw('secondary_school_house_id, count(*) as n')->groupBy('secondary_school_house_id')
             ->toBase()->pluck('n', 'secondary_school_house_id');
+        $housesWithChildren = SecondaryClassAssignment::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
 
         $houses = SecondarySchoolHouse::query()->ordered()->get();
         // Schulleitung je Schulhaus (#221): nur Konten mit Rolle Schulleitung, gesperrte bzw. ohne Rolle markiert
@@ -68,15 +71,17 @@ class SecondarySchoolController extends Controller
         $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->ordered()->get()->groupBy('secondary_school_house_id');
 
         return Inertia::render('verwaltung/runden/sek-klassen', [
-            'round' => ['id' => $round->id, 'name' => $round->name],
+            'round' => ['id' => $round->id, 'name' => $round->name, 'lock_version' => $round->lock_version],
             'houses' => $houses->map(fn (SecondarySchoolHouse $house): array => [
                 'id' => $house->id,
                 'name' => $house->name,
                 'archived' => $house->archived_at !== null,
+                'source' => self::source($house),
+                'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
                 'lock_version' => $house->lock_version,
                 'assigned' => $byHouse[$house->id] ?? 0,
-                // Klassen in allen Einschulungen: mit Klassen nur archivieren
-                'has_classes' => (int) ($classesInRounds[$house->id] ?? 0) > 0,
+                // Klassen oder eingeteilte Kinder in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
+                'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id),
                 'heads' => $heads->get($house->id, collect())->map(fn (SecondarySchoolHouseHead $head): array => [
                     'id' => $head->user_id,
                     'name' => $head->user->name,
@@ -88,11 +93,18 @@ class SecondarySchoolController extends Controller
                     'name' => $class->name,
                     'division' => $class->division,
                     'teacher_name' => $class->teacher_name,
+                    'source' => self::source($class),
+                    // eigener Wert und geltende Plätze (ohne eigenen Wert die Klassengrösse der Abteilung, #709)
+                    'capacity' => $class->capacity,
+                    'seats' => $class->seats($round->planned_class_sizes),
                     'lock_version' => $class->lock_version,
                     'assigned' => $byClass[$class->id] ?? 0,
                 ])->values()->all(),
             ])->values()->all(),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+            // auch Abteilungen übernommener Klassen, gleich wie bei den Schulhausregeln (#709)
+            'size_divisions' => HouseForecast::divisions($round, HouseForecast::classes($round)),
+            'class_sizes' => (object) ($round->planned_class_sizes ?? []),
             'previous_round' => $this->previousRound($round)?->only(['id', 'name']),
             'class_name_hint' => self::CLASS_NAME_HINT,
             'head_candidates' => $candidates->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->values()->all(),
@@ -198,6 +210,7 @@ class SecondarySchoolController extends Controller
             'name' => (string) $data['name'],
             'division' => $data['division'] ?? null,
             'teacher_name' => self::teacherName($data),
+            'capacity' => $data['capacity'] ?? null,
             'sort_order' => (int) SecondaryClass::query()->where('transition_round_id', $round->id)->where('secondary_school_house_id', $house->id)->count(),
         ]);
         $this->saveUnique($class, 'name', 'Diese Klasse gibt es in diesem Schulhaus schon.');
@@ -211,7 +224,7 @@ class SecondarySchoolController extends Controller
         $data = $request->validate($this->classRules($class->round) + ['lock_version' => ['required', 'integer', 'min:0']]);
         $this->guarded(fn () => DB::transaction(function () use ($class, $data): void {
             $class->assertLockVersion($data['lock_version']);
-            $class->forceFill(['name' => (string) $data['name'], 'division' => $data['division'] ?? null, 'teacher_name' => self::teacherName($data)]);
+            $class->forceFill(['name' => (string) $data['name'], 'division' => $data['division'] ?? null, 'teacher_name' => self::teacherName($data), 'capacity' => $data['capacity'] ?? null]);
             $this->saveUnique($class, 'name', 'Diese Klasse gibt es in diesem Schulhaus schon.');
             // Abschrift in der Schullaufbahn übernommener Kinder nachführen (gleiche Transaktion)
             ClassAssignmentService::renameCareer($class->house, $class);
@@ -244,7 +257,7 @@ class SecondarySchoolController extends Controller
         return back()->with('status', 'Klasse gelöscht.');
     }
 
-    /** Klassen der letzten Einschulung übernehmen (K1.5): Namen, Abteilung, Reihenfolge; ohne Kinder und ohne Klassenlehrperson. */
+    /** Klassen der letzten Einschulung übernehmen (K1.5): Namen, Abteilung, Kapazität, Reihenfolge; ohne Kinder und ohne Klassenlehrperson. */
     public function copyFromPrevious(TransitionRound $round): RedirectResponse
     {
         $previous = $this->previousRound($round);
@@ -277,6 +290,7 @@ class SecondarySchoolController extends Controller
                         'secondary_school_house_id' => $source->secondary_school_house_id,
                         'name' => $source->name,
                         'division' => $source->division,
+                        'capacity' => $source->capacity,
                         'sort_order' => $source->sort_order,
                     ])->save();
                     $created++;
@@ -321,7 +335,17 @@ class SecondarySchoolController extends Controller
             'name' => ['required', 'string', 'max:'.SecondaryClass::MAX_NAME, 'not_regex:/^\s*$/'],
             'division' => ['nullable', Rule::in(SchoolModel::fromRound($round)->divisionValues())],
             'teacher_name' => ['nullable', 'string', 'max:'.SecondaryClass::MAX_TEACHER_NAME],
+            'capacity' => ['nullable', 'integer', 'between:1,'.SecondaryClass::MAX_CAPACITY],
         ];
+    }
+
+    /**
+     * Datenherkunft (#710): Einen Verweis auf die Plattform (`platform_id`) gibt es erst mit der Synchronisation aus
+     * connect, bis dahin ist alles von Hand erfasst.
+     */
+    private static function source(SecondarySchoolHouse|SecondaryClass $model): string
+    {
+        return $model->platform_id !== null ? 'connect' : 'manual';
     }
 
     /** @param  array<string, mixed>  $data */

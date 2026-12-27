@@ -87,6 +87,7 @@ class SecondarySchoolController extends Controller
                     'id' => $class->id,
                     'name' => $class->name,
                     'division' => $class->division,
+                    'teacher_name' => $class->teacher_name,
                     'lock_version' => $class->lock_version,
                     'assigned' => $byClass[$class->id] ?? 0,
                 ])->values()->all(),
@@ -196,6 +197,7 @@ class SecondarySchoolController extends Controller
             'secondary_school_house_id' => $house->id,
             'name' => (string) $data['name'],
             'division' => $data['division'] ?? null,
+            'teacher_name' => self::teacherName($data),
             'sort_order' => (int) SecondaryClass::query()->where('transition_round_id', $round->id)->where('secondary_school_house_id', $house->id)->count(),
         ]);
         $this->saveUnique($class, 'name', 'Diese Klasse gibt es in diesem Schulhaus schon.');
@@ -209,7 +211,7 @@ class SecondarySchoolController extends Controller
         $data = $request->validate($this->classRules($class->round) + ['lock_version' => ['required', 'integer', 'min:0']]);
         $this->guarded(fn () => DB::transaction(function () use ($class, $data): void {
             $class->assertLockVersion($data['lock_version']);
-            $class->forceFill(['name' => (string) $data['name'], 'division' => $data['division'] ?? null]);
+            $class->forceFill(['name' => (string) $data['name'], 'division' => $data['division'] ?? null, 'teacher_name' => self::teacherName($data)]);
             $this->saveUnique($class, 'name', 'Diese Klasse gibt es in diesem Schulhaus schon.');
             // Abschrift in der Schullaufbahn übernommener Kinder nachführen (gleiche Transaktion)
             ClassAssignmentService::renameCareer($class->house, $class);
@@ -242,7 +244,7 @@ class SecondarySchoolController extends Controller
         return back()->with('status', 'Klasse gelöscht.');
     }
 
-    /** Klassen der letzten Einschulung übernehmen (K1.5): Namen, Abteilung, Reihenfolge; ohne Kinder. */
+    /** Klassen der letzten Einschulung übernehmen (K1.5): Namen, Abteilung, Reihenfolge; ohne Kinder und ohne Klassenlehrperson. */
     public function copyFromPrevious(TransitionRound $round): RedirectResponse
     {
         $previous = $this->previousRound($round);
@@ -318,7 +320,16 @@ class SecondarySchoolController extends Controller
         return [
             'name' => ['required', 'string', 'max:'.SecondaryClass::MAX_NAME, 'not_regex:/^\s*$/'],
             'division' => ['nullable', Rule::in(SchoolModel::fromRound($round)->divisionValues())],
+            'teacher_name' => ['nullable', 'string', 'max:'.SecondaryClass::MAX_TEACHER_NAME],
         ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function teacherName(array $data): ?string
+    {
+        $name = trim((string) ($data['teacher_name'] ?? ''));
+
+        return $name !== '' ? $name : null;
     }
 
     private function nextHouseOrder(): int

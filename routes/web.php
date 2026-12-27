@@ -779,13 +779,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/schulpflege', [BoardCaseController::class, 'index'])->whereUuid('round')
             ->middleware('can:placement_decisions.read_sensitive')->name('runden.board_cases');
         /*
-        | Rekurse und Ein-/Umteilungswünsche (#115, Schritt 10). Für die Seite genügt placement_wishes.write (auch
-        | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund; der Abschnitt
-        | Schulpflege/Rekurs (verrät Elternerklärung und Abteilung) wird im Controller erst mit read_sensitive geladen
-        | (mit Leseprotokoll). Ergebnis setzen und Grund nur mit read_sensitive (Auflagen 196, 266).
+        | Zuteilungswünsche der Eltern (#115, #704, Schritt 10). Für die Seite genügt placement_wishes.write (auch
+        | Sekretariat): Ohne read_sensitive enthält sie nur Wünsche, Art, Eingang und Ergebnis ohne Grund. Ergebnis setzen
+        | und Grund nur mit read_sensitive (Auflagen 196, 266). Die Adresse rekurse-wuensche leitet nur noch weiter.
         */
         Route::middleware('can:placement_wishes.write')->group(function (): void {
             Route::get('/einschulungen/{round}/rekurse-wuensche', [PlacementWishController::class, 'index'])->whereUuid('round')->name('runden.appeals_wishes');
+            Route::get('/einschulungen/{round}/zuteilungswuensche', [PlacementWishController::class, 'wishes'])->whereUuid('round')->name('runden.wishes');
             Route::post('/kinder/{student}/wuensche', [PlacementWishController::class, 'store'])->whereUuid('student')->name('kinder.wishes.store');
             Route::put('/wuensche/{wish}', [PlacementWishController::class, 'update'])->whereUuid('wish')->name('wuensche.update');
             Route::put('/wuensche/{wish}/ergebnis', [PlacementWishController::class, 'outcome'])->whereUuid('wish')->middleware('can:placement_decisions.read_sensitive')->name('wuensche.outcome');

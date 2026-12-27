@@ -64,6 +64,7 @@ final class SitemapTest extends TestCase
         '/admin/statistik',   // seit #564 /verwaltung/statistik
         '/uebertritt/klasse',   // seit #673 /uebertritt/uebersicht
         '/verwaltung', '/verwaltung/runden/{pfad?}', '/verwaltung/einschulung/{part}', '/verwaltung/zuteilung/{part}',
+        '/verwaltung/einschulungen/{round}/rekurse-wuensche',   // seit #704/#706 zwei Seiten
         '/primar/aktuell/{part}', '/admin/organisationen/{path?}', '/admin/primarschulgemeinden/{path?}',
         '/admin/einstellungen/zweiter-faktor', '/admin/mail', '/admin/mail/zweiter-faktor', '/verwaltung/escola/kinder/{student}/suche',
         '/verwaltung/escola/kinder/{student}/probelauf', '/uebertritt/kinder/{student}/unterschrift-vor-ort/code',

@@ -984,6 +984,7 @@ final class RegistryDataClasses
                 'name' => self::I,
                 'name_key' => self::I,
                 'division' => self::P,
+                'teacher_name' => self::P,
                 'sort_order' => self::I,
                 'platform_id' => self::I,
                 'lock_version' => self::I,

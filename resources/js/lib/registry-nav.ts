@@ -713,7 +713,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
         new RegExp(`${ROUND_PAGE}ze2-lehrpersonen(/|$)`),
     ],
     'zuteilung-schulpflege': [new RegExp(`${ROUND_PAGE}schulpflege(/|$)`)],
-    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}rekurse-wuensche(/|$)`)],
+    'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}zuteilungswuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
     'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
     // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt

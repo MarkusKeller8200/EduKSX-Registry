@@ -5,6 +5,7 @@ namespace App\Demo;
 use App\Models\BoardHearing;
 use App\Models\ConversationAppointment;
 use App\Models\PlacementDecision;
+use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
@@ -26,6 +27,8 @@ use App\Transition\ClassStatus;
 use App\Transition\Form\ReviewCause;
 use App\Transition\ParentConsent;
 use App\Transition\Planning\PlanningChecklist;
+use App\Transition\Process\WishKind;
+use App\Transition\Process\WishOutcome;
 use App\Transition\ReopenReason;
 use App\Transition\RoundStatus;
 use Illuminate\Support\Carbon;
@@ -164,10 +167,50 @@ final class DemoData
             $this->transitionClass($round, $schools[$municipality][$schoolIndex], $name, $profile, $size, $houses);
         }
 
+        $this->wishes($round);
         TestMode::personas();
         $this->planning($round);
 
         return $round;
+    }
+
+    /**
+     * Klassenlehrpersonen der Sek und einige Wünsche (#704, #705), am Schluss, damit die Zufallsfolge der Kinder gleich bleibt:
+     * ein gegenseitiger Wunsch, ein Widerspruch, dazu Schulhaus und Lehrperson. Eingeteilte Kinder zuerst, damit die
+     * Erfüllung etwas zeigt.
+     */
+    private function wishes(TransitionRound $round): void
+    {
+        $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->orderBy('name')->get();
+        foreach ($classes as $class) {
+            [$given, $family] = $this->name();
+            $class->update(['teacher_name' => $given.' '.$family]);
+        }
+        $children = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()->with('classAssignment')->orderBy('id')->get()
+            ->sortBy(fn (TransitionStudent $s): int => $s->classAssignment !== null ? 0 : 1)->values();
+        $assigned = $children->first()?->classAssignment;
+        $wishes = [
+            [0, WishKind::SchoolHouse, ['secondary_school_house_id' => ($assigned ?? $classes->first())?->secondary_school_house_id], WishOutcome::Considered],
+            [1, WishKind::WithStudent, ['target_student_id' => $children->get(2)?->id], WishOutcome::Open],
+            [2, WishKind::WithStudent, ['target_student_id' => $children->get(1)?->id], WishOutcome::Open],
+            [3, WishKind::WithStudent, ['target_student_id' => $children->get(4)?->id], WishOutcome::Open],
+            [4, WishKind::NotWithStudent, ['target_student_id' => $children->get(3)?->id], WishOutcome::Open],
+            [5, WishKind::WithTeacher, ['teacher_name' => $classes->first()?->teacher_name], WishOutcome::Open],
+        ];
+        foreach ($wishes as [$index, $kind, $values, $outcome]) {
+            $child = $children->get($index);
+            if ($child === null || in_array(null, $values, true)) {
+                continue;
+            }
+            $wish = new PlacementWish;
+            $wish->forceFill($values + [
+                'transition_student_id' => $child->id,
+                'kind' => $kind->value,
+                'received_on' => $this->date(-$this->random->getInt(3, 30)),
+                'source' => PlacementWish::SOURCE_SCHOOL,
+                'outcome' => $outcome->value,
+            ])->save();
+        }
     }
 
     /** Die eröffnete Demo-Einschulung hat eine bestätigte Planung (#571), soweit das ohne Testmail geht. */

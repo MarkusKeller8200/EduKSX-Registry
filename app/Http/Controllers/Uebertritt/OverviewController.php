@@ -9,8 +9,10 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
-use App\Transition\Overview\OwnWorkflow;
 use App\Transition\Overview\ScheduleView;
+use App\Transition\Overview\TeacherCalendar;
+use App\Transition\Overview\TeacherWorkflow;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,6 +21,8 @@ use Inertia\Response;
 /**
  * Überblick der Klassenlehrperson (#564): Statistik, Ablauf und Terminplan der eigenen Klasse. Die Klasse kommt nur aus
  * dem Link der Sitzung; keine Parameter.
+ *
+ * @phpstan-import-type TeacherNumbers from TeacherStatistics
  */
 class OverviewController extends Controller
 {
@@ -47,30 +51,38 @@ class OverviewController extends Controller
     public function workflow(Request $request, TransitionFormService $forms): Response
     {
         $class = $this->class($request);
+        $own = $this->numbers($class, $forms);
 
-        return Inertia::render('ueberblick/ablauf', [
-            ...$this->props($class),
-            'steps' => OwnWorkflow::teacher(ScheduleView::teacher($class), $this->numbers($class, $forms)),
+        return Inertia::render('uebertritt/ablauf', [
+            'round' => $class->round->name,
+            'class' => ['name' => $class->name, 'students' => $own['students'], 'not_entering' => $own['not_entering']],
+            'tasks' => TeacherWorkflow::tasks($class, $own),
+            'steps' => TeacherWorkflow::steps($class),
         ]);
     }
 
+    /** Übertrittskalender: Terminplan mit Gesprächen und freien Fenstern der eigenen Klasse (#564, #676). */
     public function schedule(Request $request): Response
     {
         $class = $this->class($request);
 
-        return Inertia::render('ueberblick/terminplan', [
-            ...$this->props($class),
+        return Inertia::render('uebertritt/terminplan', [
+            'round' => ['id' => $class->round->id, 'name' => $class->round->name],
+            'class' => ['name' => $class->name, 'school' => $class->school->name],
+            // Terminfenster gibt es nur mit eingeschaltetem Elternzugang
+            'parents' => ParentAccessService::enabled(),
             'entries' => ScheduleView::teacher($class),
             'holidays' => ScheduleView::holidays(),
             'sheet' => ScheduleView::sheet($class->round),
-            'edit_url' => null,
+            // eigene Gespräche und freie Fenster (#676)
+            ...TeacherCalendar::for($class),
         ]);
     }
 
     /**
      * Summen aus den Zuteilungsentscheiden: Leseprotokoll wie auf der Klassenliste (Auflage 14).
      *
-     * @return array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>}
+     * @return TeacherNumbers
      */
     private function numbers(TransitionClass $class, TransitionFormService $forms): array
     {

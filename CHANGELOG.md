@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Übertrittskalender für Klassenlehrpersonen (#676):** Der Terminplan zeigt neben Terminen, Fristen und Ferien auch die Gespräche der
+  eigenen Klasse und, mit Elternzugang, die freien Gesprächsfenster, als Monat, Woche mit Uhrzeiten, Liste oder Jahr. Stehen Gespräche
+  bevor, öffnet die Woche. Ein Klick auf ein Gespräch zeigt Kind, Erziehungsberechtigte, Zeit, Dauer, Ort und Bestätigung; dort lässt es
+  sich ändern oder absagen. Die Eltern erhalten dabei keine Nachricht. Doppelbelegungen sind rot markiert, sperren aber nichts. Neu haben
+  Gespräche eine Dauer (Vorgabe 30 Minuten). Dazu kommen eine druckbare Gesprächsliste mit oder ohne Namen und ein Präsentationsmodus ohne
+  Namen. **Vor dem Update:** eine Migration.
 - **Erinnerung vor Fristablauf (#668):** Die verantwortliche Person Administration einer Einschulung erhält eine E-Mail, wenn Datenlieferung,
   Vorgespräche oder Abgabe bald fällig und noch offen sind, einmal je Frist. Der Vorlauf ist derselbe wie bei den Klassenlehrpersonen
   («Erinnerung (Tage vor der Frist)»). Der Text lässt sich unter Administration › Mail - Kommunikation anpassen. **Vor dem Update:** eine Migration.
@@ -22,6 +28,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Ablauf für Klassenlehrpersonen (#674):** «Ablauf» öffnet mit «Meine Aufgaben»: die eigenen Aufgaben nach Datum, mit Frist oder Zeitraum,
+  Stand und Fortschritt, zum Beispiel «18 von 24». Die Zahlen entstehen aus den erfassten Daten, es gibt nichts zusätzlich zu bestätigen. Der
+  Zuteilungsentscheid 2 zählt nur Kinder, deren Eltern nicht einverstanden sind, auch in den Aufgaben der Übersicht. «Alle Schritte» zeigt die
+  neun Schritte mit Zuständigkeit (Ich, Eltern, Sekundarschule) und zum gewählten Schritt Termine, Stand der Klasse und den direkten Einstieg.
+  «Klassisch» zeigt beides untereinander. Rechte bleiben gleich, keine Migration.
 - **Übersicht für Klassenlehrpersonen mit Checkliste (#673):** Nach der Anmeldung steht zuerst «Meine Klasse» mit den Fristen für ZE1 und ZE2, vier
   Zahlen zum Fortschritt und der Checkliste: je Kind Gespräch, Formular, Unterschrift und Abschluss. Jedes Symbol führt zum passenden
   Schritt, neue Rückmeldungen der Eltern sind hervorgehoben, ein Filter zeigt nur die offenen Kinder. «Klassenabschluss prüfen» nennt

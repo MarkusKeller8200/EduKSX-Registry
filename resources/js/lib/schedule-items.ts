@@ -9,7 +9,11 @@ export type ScheduleCategory =
     | 'frist'
     | 'zeitraum'
     | 'ferien'
-    | 'ueberfaellig';
+    | 'ueberfaellig'
+    | 'gespraech'
+    | 'fenster'
+    | 'schulferien'
+    | 'kollision';
 
 export const CATEGORIES: Record<
     ScheduleCategory,
@@ -28,7 +32,33 @@ export const CATEGORIES: Record<
         filter: 'Überfällige Aufgaben',
         color: 'rose',
     },
+    // nur im Terminplan der Klassenlehrperson (#676); Violett gehört dort den Gesprächen, die Ferien sind grau
+    gespraech: {
+        label: 'Gespräch',
+        filter: 'Meine Gespräche',
+        color: 'violet',
+    },
+    fenster: {
+        label: 'Freies Fenster',
+        filter: 'Freie Gesprächsfenster',
+        color: 'amber',
+    },
+    schulferien: { label: 'Ferien', filter: 'Schulferien', color: 'slate' },
+    kollision: {
+        label: 'Kollision',
+        filter: 'Terminkollisionen',
+        color: 'rose',
+    },
 };
+
+/** Kategorien im Terminplan der Verwaltungen. */
+export const OFFICE_CATEGORIES: ScheduleCategory[] = [
+    'termin',
+    'frist',
+    'zeitraum',
+    'ferien',
+    'ueberfaellig',
+];
 
 /** Schritt im Ablauf zu einem Termin, vom Server (App\Transition\Overview\ScheduleSteps). */
 export type ScheduleStep = {

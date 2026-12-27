@@ -144,8 +144,8 @@ return [
         'system.write' => $right('System bedienen (Warteschlange, Wartung)', 'technical', 'privileged'),
         'service_accounts.manage' => $right('Servicekonten und Token verwalten', 'technical', 'privileged'),
         'developer.read' => $right('Technische Angaben ansehen (Entwickler, nicht in Produktion)', 'technical', 'privileged'),
-        // Entwicklermodus (#537, KONZEPT-ROLLEN §4): zeigt keine Daten und öffnet die Administration nicht
-        'system.develop' => $right('Entwicklermodus: Bausteine der Oberfläche zeigen (nicht in Produktion)', 'technical', 'privileged'),
+        // Entwicklermodus (#537, KONZEPT-ROLLEN §4): gibt keinen Zugriff auf zusätzliche Daten und öffnet die Administration nicht
+        'system.develop' => $right('Entwicklermodus: Bausteine der Oberfläche und Gerätevorschau zeigen (nicht in Produktion)', 'technical', 'privileged'),
 
         // Einziges Recht der Notfallkonten (App\Access\EmergencyAccounts): keine Daten der Schule
         'ident_connection.read' => $right('Zustand der Anbindung an EduKSX-Ident ansehen und prüfen', 'technical', 'privileged', [

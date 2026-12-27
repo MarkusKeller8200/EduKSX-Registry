@@ -33,8 +33,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
-- **Gerätevorschau für Entwickler (#550):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
-  anzeigen, hoch und quer. Nicht in Produktion.
+- **Gerätevorschau für Entwickler (#550, #618):** Mit dem Recht `system.develop` lässt sich die aktuelle Seite in der Kopfzeile als Handy oder Tablet
+  anzeigen, hoch und quer. Nicht in Produktion. Die Bezeichnung des Rechts nennt die Vorschau.
 - **Statistik bleibt nach der Löschung (#615):** Bevor die Daten der Kinder gelöscht werden, hält Registry je Schuljahr die Zahlen fest: Kinder,
   Mädchen und Knaben, Kinder je Schulgemeinde, Schulhaus und Klasse, Privatschule, Gymnasium und bestandene Prüfungen, Kinder mit
   sonderpädagogischen Massnahmen, Zuteilungen je Abteilung und Niveau. Keine Namen. Zu sehen unter Überblick › Statistik. Eine Migration

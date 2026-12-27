@@ -225,6 +225,18 @@ final class ConversationSlotsTest extends TestCase
         $this->delete('/eltern/termin')->assertSessionHasErrors('slot');
     }
 
+    public function test_von_der_klp_belegtes_fenster_ist_fuer_eltern_keine_eigene_buchung(): void
+    {
+        $slot = $this->slot(now()->addDays(8)->toDateTimeString());
+        $other = $this->slot(now()->addDays(9)->toDateTimeString());
+        app(ConversationAppointments::class)->planInSlot($this->student, $slot, 'Schulzimmer 12', 0);
+        $this->signInParent();
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $page) => $page->where('booking.online', false)->has('slots', 0));
+        $this->post('/eltern/termin', ['slot' => $other->id])->assertSessionHasErrors('slot');
+        $this->delete('/eltern/termin')->assertSessionHasErrors('slot');
+        $this->assertSame($slot->id, ConversationSlotBooking::query()->sole()->conversation_slot_id);
+    }
+
     public function test_klp_loescht_oder_verschiebt_termin_fenster_wird_frei(): void
     {
         $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
@@ -261,7 +273,7 @@ final class ConversationSlotsTest extends TestCase
         $this->post('/uebertritt/gespraeche/fenster/freigeben')->assertNotFound();
         $this->delete('/uebertritt/gespraeche/fenster/'.$slot->id)->assertNotFound();
         $this->get('/uebertritt/terminfenster')->assertNotFound();
-        $this->get('/uebertritt/gespraeche')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->missing('slots'));
+        $this->get('/uebertritt/gespraeche')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('slots', 0));
         $this->get('/eltern/termin')->assertNotFound();
         $this->post('/eltern/termin', ['slot' => $slot->id])->assertNotFound();
         $this->delete('/eltern/termin')->assertNotFound();

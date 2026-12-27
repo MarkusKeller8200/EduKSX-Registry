@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Gespräche planen neu gestaltet (#684):** Die Klasse steht als Liste mit Fortschritt und Filter (alle, offen, geplant), daneben der
+  Bearbeitungsbereich für ein Kind, auf dem Handy als eigenes Fenster. Die Klassenlehrperson wählt ein freies Terminfenster direkt beim
+  Termin; es ist damit für andere vergeben. Überschneidungen mit Gesprächen, Fenstern und Ferien zeigt die Seite vor dem Speichern, ohne
+  zu sperren. Ort und Dauer gelten auf Wunsch für die weiteren Gespräche, und nach dem Speichern folgt das nächste offene Kind. Je Kind
+  steht, ob die Bestätigung offen, gesendet oder überholt ist und wie viele Briefe es braucht. Die Woche zeigt Gespräche, freie Fenster und
+  Lücken. Haben die Eltern inzwischen gebucht, überschreibt die Seite das nicht. **Vor dem Update:** eine Migration.
 - **Terminplan abonnieren für Klassenlehrpersonen (#677):** «Abonnieren» im Terminplan erstellt eine persönliche Adresse für Outlook oder Apple
   Kalender. Gespräche stehen dort nur als «Übertrittsgespräch» mit der Uhrzeit, ohne Namen, Ort und Klasse; Änderungen erscheinen von
   selbst. Das Abo endet mit dem Zugang zur Klasse. In der Demo nicht verfügbar. **Vor dem Update:** eine Migration.

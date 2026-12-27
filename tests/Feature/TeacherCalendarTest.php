@@ -97,7 +97,7 @@ final class TeacherCalendarTest extends TestCase
         $this->assertSame([[], []], $conflicts());
 
         $second->forceFill(['scheduled_at' => Carbon::parse('2027-01-20 16:20', 'Europe/Zurich'), 'duration_minutes' => 60])->save();
-        $this->assertSame([['Gleichzeitig mit einem anderen Gespräch'], ['Gleichzeitig mit einem anderen Gespräch', 'Gleichzeitig mit einem freien Gesprächsfenster']], $conflicts());
+        $this->assertSame([['Gleichzeitig mit einem anderen Gespräch'], ['Gleichzeitig mit einem anderen Gespräch', 'Gleichzeitig mit einem freien Terminfenster']], $conflicts());
         $this->assertSame(['Gleichzeitig mit einem Gespräch'], $this->calendar()['slots'][0]['conflicts']);
 
         // Ferien

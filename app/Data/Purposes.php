@@ -344,7 +344,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'conversation_slot_bookings' => [
-                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern: Verbindung Fenster ↔ Termin des Kindes (#227)',
+                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern oder die Klassenlehrperson: Verbindung Fenster ↔ Termin des Kindes und wer gebucht hat (#227, #684)',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
                 'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
                 'proposal' => true,

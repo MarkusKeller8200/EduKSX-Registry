@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Elternzugänge mit Leerzustand, Suche, Filtern und farbigen Status (#635, AD59, Auflage 1740). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Übersicht der Schulgemeinden mit Karten, Kompaktansicht und Stand der Klassenliste (#632, AD56). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Beim Importieren wird nochmals mit den erfassten Kindern abgeglichen, damit zwei offene Importe derselben Liste kein Kind doppelt erfassen (#630). Keine Migration, Manifest unverändert. Status: Im Test.

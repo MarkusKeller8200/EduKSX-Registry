@@ -13,6 +13,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   verwalten» öffnet am rechten Rand: Link senden oder erneuern, Adresse ändern, Verlauf des Versands, jeweils mit den Folgen. Die Klassenseite
   zeigt den Stand je Kind in vier Farben und wechselt direkt zur nächsten Klasse; eine leere Klasse führt zum Import. Neu weist die Schulverwaltung
   bereits erfasste Kinder ohne Klasse zu. E-Mail-Adressen der Lehrpersonen sieht nur noch, wer Zugänge verwalten darf. Keine Migration.
+- **Elternzugänge neu gestaltet (#635):** Kopf mit der Landschaft der Sekundarschule und einem Elternteil mit Kind. Ohne Zugänge erklärt die
+  Seite, wer sie erstellt, und führt zu den Klassen. Bestehende Zugänge lassen sich nach Kind oder erziehungsberechtigter Person suchen und nach
+  Klasse und Status filtern: Aktiv, Noch nie angemeldet, Gesperrt, Widerrufen, dazu bei Bedarf «Kein Elternzugang» und «Nicht nutzbar».
+  «Entsperren» steht direkt in der Zeile, Widerrufen und der Vermerk im Menü «…». Die Regeln stehen unter «Sicherheit und Löschung». Rechte,
+  Sperre, zweiter Faktor und Löschung bleiben gleich, keine Migration.
 - **Übersicht der Schulgemeinden (#632):** Die zwei Tabellen sind zusammengeführt. Jede Schulgemeinde ist eine Karte mit Kontakt, Konten der
   Schulverwaltung und Stand der Klassenliste (noch nicht eingeladen, Einladung versendet, in Bearbeitung, eingereicht, Frist überschritten).
   Für den Vergleich vieler Schulgemeinden gibt es die Ansicht «Kompakt», dazu Suche und Filter nach Stand. «Konten verwalten» öffnet die

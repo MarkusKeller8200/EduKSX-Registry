@@ -24,14 +24,14 @@ final class EmailConfirmations
 {
     public function __construct(private readonly ParentAccessService $accesses) {}
 
-    /** Fehlt bei dieser Person noch die Anfrage (gültige Adresse, nicht bestätigt, kein offener Bestätigungslink, kein Vermerk)? */
+    /** Fehlt bei dieser Person noch die Anfrage (gültige Adresse, nicht bestätigt, kein offener Bestätigungslink, kein Vermerk, Zugang weder gesperrt noch widerrufen)? */
     public static function requestable(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
         if (! ParentAccessService::validEmail($guardian->email) || $guardian->no_delivery_at !== null) {
             return false;
         }
 
-        return $access === null || ($access->no_access_at === null && ! ParentAccessService::confirmed($access, $guardian)
+        return $access === null || ($access->no_access_at === null && $access->locked_at === null && $access->revoked_at === null && ! ParentAccessService::confirmed($access, $guardian)
             && ! ($access->confirm_token_hash !== null && $access->confirm_expires_at !== null && $access->confirm_expires_at->isFuture()));
     }
 
@@ -91,6 +91,10 @@ final class EmailConfirmations
         $access = $this->accesses->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
+        }
+        // Widerrufen: `SendParentMail` sendet nichts, die Anfrage gälte sonst fälschlich als unterwegs
+        if ($access->revoked_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Der Zugang dieser Person ist widerrufen. Es geht keine E-Mail an sie.']);
         }
         if (ParentAccessService::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Die E-Mail-Adresse ist bereits bestätigt.']);

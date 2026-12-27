@@ -154,6 +154,38 @@ final class ParentCockpitTest extends TestCase
             $this->get('/uebertritt/eltern')->viewData('page')['props']['info']['preview'], JSON_UNESCAPED_UNICODE));
     }
 
+    public function test_widerrufen_mit_neuer_adresse_weder_anfrage_noch_brief(): void
+    {
+        $this->confirmAddress($this->mother);
+        app(ParentAccessService::class)->revoke(ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole());
+        $this->mother->forceFill(['email' => 'erika.neu@eltern.example'])->save();
+        $this->travel(2)->minutes();
+        Mail::fake();
+        $this->signInTeacher();
+        // Vater und Tina
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('confirmable', 2)
+            ->where('preview.letters', 2));
+        $this->post('/uebertritt/eltern/bestaetigungen')->assertSessionHasNoErrors();
+        $this->post('/uebertritt/eltern/'.$this->mother->id.'/bestaetigung')->assertSessionHasErrors('parent_access');
+        Mail::assertSent(ParentConfirmMail::class, 2);
+        Mail::assertNotSent(ParentConfirmMail::class, fn (ParentConfirmMail $m): bool => $m->hasTo('erika.neu@eltern.example'));
+        $this->assertDatabaseMissing('parent_accesses', ['transition_guardian_id' => $this->mother->id, 'email_hash' => ParentAccessService::emailHash('erika.neu@eltern.example')]);
+    }
+
+    public function test_keine_zustellung_kein_einzelbrief_und_nicht_als_gedruckter_code_gezaehlt(): void
+    {
+        $this->confirmAddress($this->mother);
+        $this->signInTeacher();
+        $this->postJson('/uebertritt/eltern/'.$this->mother->id.'/brief')->assertOk();
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page->where('preview.codes_printed', 1));
+
+        TransitionGuardian::query()->whereKey([$this->mother->id, $this->father->id])->update(['no_delivery_at' => now()]);
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $page) => $page->where('preview.codes_printed', 0));
+        $this->postJson('/uebertritt/eltern/'.$this->mother->id.'/brief', ['new_code' => true])->assertJsonValidationErrors('parent_access');
+        $this->postJson('/uebertritt/eltern/'.$this->father->id.'/brief')->assertJsonValidationErrors('parent_access');
+    }
+
     private function lockVersion(): int
     {
         return (int) $this->get('/uebertritt/eltern')->viewData('page')['props']['info']['lock_version'];

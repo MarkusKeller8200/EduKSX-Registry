@@ -7,6 +7,7 @@ export type Reach =
     | 'requested'
     | 'confirmed'
     | 'no_email'
+    | 'no_delivery'
     | 'excluded';
 
 export const REACH: Record<Reach, { label: string; tone: StateTone }> = {
@@ -14,6 +15,7 @@ export const REACH: Record<Reach, { label: string; tone: StateTone }> = {
     requested: { label: 'angefragt', tone: 'blue' },
     confirmed: { label: 'bestätigt', tone: 'green' },
     no_email: { label: 'ohne E-Mail', tone: 'gray' },
+    no_delivery: { label: 'keine Zustellung', tone: 'gray' },
     excluded: { label: 'kein Elternzugang', tone: 'gray' },
 };
 
@@ -23,6 +25,9 @@ const ALWAYS: Reach[] = ['open', 'requested', 'confirmed'];
 export function reachOf(guardian: Guardian): Reach {
     if (guardian.no_access) {
         return 'excluded';
+    }
+    if (guardian.no_delivery) {
+        return 'no_delivery';
     }
     if (!guardian.has_email) {
         return 'no_email';
@@ -48,7 +53,7 @@ export function reachCounts(
 /** Stand der drei Schritte; ohne E-Mail-Adresse oder mit Vermerk gibt es keinen Zugang */
 export function accessSteps(guardians: Guardian[]) {
     const eligible = guardians.filter(
-        (g) => !['no_email', 'excluded'].includes(reachOf(g)),
+        (g) => !['no_email', 'no_delivery', 'excluded'].includes(reachOf(g)),
     );
     const done = (test: (g: Guardian) => boolean) =>
         eligible.filter(test).length;
@@ -85,14 +90,15 @@ export type ContactActionItem = {
 };
 
 /**
- * Was bei dieser Person möglich ist; höchstens ein nächster Schritt. Bei gesperrtem oder widerrufenem Zugang gibt es keinen:
- * Dort entscheidet die Lehrperson selbst. «…» am Ende: Es folgt eine Rückfrage.
+ * Was bei dieser Person möglich ist; höchstens ein nächster Schritt. Bei gesperrtem oder widerrufenem Zugang
+ * und bei «keine Zustellung» gibt es keinen: Dort entscheidet die Lehrperson selbst. «…» am Ende: Es folgt eine Rückfrage.
  */
 export function contactActions(g: Guardian): ContactActionItem[] {
     if (g.no_access) {
         return [];
     }
-    const settled = g.locked || g.state === 'revoked';
+    const revoked = g.state === 'revoked';
+    const settled = g.locked || revoked || g.no_delivery;
     const next: ContactAction | null = settled
         ? null
         : g.has_email && !g.confirmed
@@ -108,19 +114,20 @@ export function contactActions(g: Guardian): ContactActionItem[] {
             g.confirmation_pending
                 ? 'Erneut anfordern'
                 : 'Bestätigung anfordern',
-            g.has_email && !g.confirmed,
+            // widerrufen: es ginge keine E-Mail an diese Person
+            g.has_email && !g.confirmed && !revoked,
         ],
         [
             'letter',
             g.confirmed ? 'Codebrief drucken' : 'Brief ohne Code',
-            !g.has_code,
+            !g.has_code && !g.no_delivery,
         ],
         [
             'send',
-            g.link_active ? 'Neuen Link senden' : 'Link senden',
-            g.confirmed && !g.locked,
+            g.link_active ? 'Neuen Link senden …' : 'Link senden',
+            g.confirmed && !g.locked && !g.no_delivery,
         ],
-        ['new_code', 'Neuer Code …', g.has_code],
+        ['new_code', 'Neuer Code …', g.has_code && !g.no_delivery],
         ['revoke', 'Zugang widerrufen …', g.link_active || g.has_code],
         ['no_access', 'Kein Zugang …', true],
     ];
@@ -140,6 +147,10 @@ export function contactActions(g: Guardian): ContactActionItem[] {
 export function contactNote(g: Guardian): string | null {
     if (g.no_access) {
         return 'Den Vermerk entfernt die Schulverwaltung.';
+    }
+
+    if (g.no_delivery) {
+        return 'Weder E-Mail noch Brief, so vermerkt von der Verwaltung.';
     }
 
     return g.locked

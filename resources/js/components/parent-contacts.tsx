@@ -58,6 +58,7 @@ const ICONS: Record<Reach, LucideIcon> = {
     requested: Clock,
     confirmed: Check,
     no_email: FileText,
+    no_delivery: Ban,
     excluded: CircleSlash,
 };
 
@@ -342,8 +343,8 @@ function Classic({ view, ...props }: ViewProps) {
                         </li>
                     </ol>
                     <SectionNote>
-                        {NO_CODE_NOTE} Mit «Kein Elternzugang» schliessen Sie
-                        eine Person aus, ohne einen Grund zu erfassen.
+                        {NO_CODE_NOTE} Mit «Kein Zugang …» schliessen Sie eine
+                        Person aus, ohne einen Grund zu erfassen.
                     </SectionNote>
                 </>
             }
@@ -587,7 +588,10 @@ function Person({ guardian: g }: { guardian: Guardian }) {
         <span className="flex flex-col">
             <span className="font-semibold">{g.name}</span>
             <span className="text-sm wrap-anywhere text-muted-foreground">
-                {g.masked_email ?? 'keine E-Mail-Adresse'}
+                {g.masked_email ??
+                    (g.no_delivery
+                        ? 'keine Zustellung'
+                        : 'keine E-Mail-Adresse')}
             </span>
         </span>
     );

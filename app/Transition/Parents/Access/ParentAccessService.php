@@ -98,7 +98,7 @@ final class ParentAccessService
      * Stand eines Zugangs für die Seiten der KLP und der Verwaltung: nur Zustände und Daten, nie Hashes. Die Adresse
      * nur gekürzt.
      *
-     * @return array{state: string, label: string, has_email: bool, masked_email: string|null, confirmed: bool, confirmation_pending: bool, link_active: bool, link_valid_until: string|null, has_code: bool, code_issued_on: string|null, locked: bool, no_access: bool, last_used_on: string|null}
+     * @return array{state: string, label: string, has_email: bool, masked_email: string|null, confirmed: bool, confirmation_pending: bool, link_active: bool, link_valid_until: string|null, has_code: bool, code_issued_on: string|null, locked: bool, no_access: bool, no_delivery: bool, last_used_on: string|null}
      */
     public static function status(?ParentAccess $access, TransitionGuardian $guardian): array
     {
@@ -137,6 +137,7 @@ final class ParentAccessService
             'code_issued_on' => $date($access?->code_issued_at),
             'locked' => $access?->locked_at !== null,
             'no_access' => $access?->no_access_at !== null,
+            'no_delivery' => $guardian->no_delivery_at !== null,
             'last_used_on' => $date($access?->last_used_at),
         ];
     }

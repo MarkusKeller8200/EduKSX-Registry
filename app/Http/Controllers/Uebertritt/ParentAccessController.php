@@ -62,7 +62,10 @@ class ParentAccessController extends Controller
                 'mails' => $invitations->sum('mails'),
                 'letters' => $invitations->sum('letters'),
                 'code_letters' => $invitations->sum('code_letters'),
-                'codes_printed' => $accesses->filter(fn (ParentAccess $a): bool => $a->code_hash !== null)->count(),
+                // Briefe, deren Code «Neue Codes» ersetzt
+                'codes_printed' => $students->sum(fn (TransitionStudent $student): int => $student->guardians
+                    ->filter(fn (TransitionGuardian $g): bool => $accesses->get($g->id)?->code_hash !== null
+                        && ParentInvitations::classLetter($accesses->get($g->id), $g, true) === 'code')->count()),
             ],
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
@@ -127,6 +130,10 @@ class ParentAccessController extends Controller
     {
         $this->authorizeGuardian($request, $guardian);
         $data = $request->validate(['new_code' => ['sometimes', 'boolean']]);
+        // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1861): auch kein Brief über die Klassenlehrperson
+        if ($guardian->no_delivery_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        }
         $access = ParentAccessService::find($guardian);
         $withCode = $access !== null && $access->no_access_at === null && ParentAccessService::confirmed($access, $guardian);
         $replace = (bool) ($data['new_code'] ?? false);

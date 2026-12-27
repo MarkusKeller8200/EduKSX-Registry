@@ -189,6 +189,11 @@ export function InvitationDispatch({
                     </Table>
                 </div>
                 <ul className="divide-y divide-border rounded-lg border border-border md:hidden">
+                    {students.length === 0 ? (
+                        <li className="px-4 py-3 text-sm text-muted-foreground">
+                            Keine Kinder.
+                        </li>
+                    ) : null}
                     {students.map((student) => (
                         <li
                             key={student.id}
@@ -244,7 +249,8 @@ function Readiness({
     if (mails === 0 && letters > 0 && codeLetters === 0) {
         return (
             <Alert variant="warning" action={action}>
-                Noch keine E-Mail-Adresse bestätigt. Alle Briefe sind ohne Code.
+                Zurzeit geht keine Einladung per E-Mail. Alle Briefe sind ohne
+                Code.
             </Alert>
         );
     }
@@ -300,7 +306,7 @@ function Buttons({
                 disabled={preview.mails === 0}
                 title={
                     preview.mails === 0
-                        ? 'Noch keine E-Mail-Adresse bestätigt.'
+                        ? 'Keine Person mit bestätigter E-Mail-Adresse und offenem Zugang.'
                         : undefined
                 }
                 onClick={onInviteAll}

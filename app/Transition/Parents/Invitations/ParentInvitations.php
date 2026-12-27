@@ -43,11 +43,11 @@ final class ParentInvitations
             && ParentAccessService::confirmed($access, $guardian);
     }
 
-    /** Braucht diese Person einen Brief ohne Code (keine bestätigte Adresse, kein Vermerk)? */
+    /** Braucht diese Person einen Brief ohne Code (keine bestätigte Adresse, kein Vermerk, nicht widerrufen)? */
     public static function needsLetter(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
         // «keine Zustellung» (#327): auch kein Brief über die Klassenlehrperson
-        return $guardian->no_delivery_at === null && $access?->no_access_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
+        return $guardian->no_delivery_at === null && $access?->no_access_at === null && $access?->revoked_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
     }
 
     /**

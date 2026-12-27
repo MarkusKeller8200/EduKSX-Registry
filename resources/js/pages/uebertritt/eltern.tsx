@@ -28,7 +28,10 @@ const TABS = ['zugaenge', 'text', 'einladungen'] as const;
 /** Rückfrage vor einer Aktion, die Mails auslöst oder einen Zugang bzw. Brief ungültig macht */
 type Question =
     | { kind: 'confirm_all' | 'invite_all' | 'new_codes' }
-    | { kind: 'new_code' | 'revoke' | 'no_access'; guardian: Guardian };
+    | {
+          kind: 'send' | 'new_code' | 'revoke' | 'no_access';
+          guardian: Guardian;
+      };
 
 /**
  * «Elterninfo» der eigenen Klasse (#224 E1, #226 E3, #291 L5, #682) in drei Registern: Elternzugänge (wer ist erreichbar),
@@ -99,7 +102,7 @@ export default function TransitionParents({
     const onAction = (kind: ContactAction, guardian: Guardian) => {
         if (kind === 'confirm') {
             post(`${guardian.id}/bestaetigung`, guardian.id);
-        } else if (kind === 'send') {
+        } else if (kind === 'send' && !guardian.link_active) {
             post(`${guardian.id}/zugang`, guardian.id);
         } else if (kind === 'letter') {
             void print(guardian, false);
@@ -116,6 +119,8 @@ export default function TransitionParents({
                 return post('einladen');
             case 'new_codes':
                 return void print(null, true);
+            case 'send':
+                return post(`${asked.guardian.id}/zugang`, asked.guardian.id);
             case 'new_code':
                 return void print(asked.guardian, true);
             case 'revoke':
@@ -293,6 +298,13 @@ function questionText(
                 title: 'Alle Briefe mit neuem Code drucken?',
                 description: `Für alle Personen mit bestätigter Adresse entsteht ein neuer Code. ${preview.codes_printed === 1 ? 'Der bisherige Brief gilt' : `Die ${preview.codes_printed} bisherigen Briefe gelten`} danach nicht mehr.`,
                 confirmLabel: 'Neue Codes drucken',
+                tone: 'default',
+            };
+        case 'send':
+            return {
+                title: 'Neuen Link senden?',
+                description: `${question.guardian.name} erhält eine E-Mail mit einem neuen Link. Der bisherige Link gilt danach nicht mehr.`,
+                confirmLabel: 'Neuen Link senden',
                 tone: 'default',
             };
         case 'new_code':

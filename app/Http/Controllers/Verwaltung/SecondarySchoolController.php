@@ -61,6 +61,7 @@ class SecondarySchoolController extends Controller
         }
         $classesInRounds = SecondaryClass::query()->selectRaw('secondary_school_house_id, count(*) as n')->groupBy('secondary_school_house_id')
             ->toBase()->pluck('n', 'secondary_school_house_id');
+        $housesWithChildren = SecondaryClassAssignment::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
 
         $houses = SecondarySchoolHouse::query()->ordered()->get();
         // Schulleitung je Schulhaus (#221): nur Konten mit Rolle Schulleitung, gesperrte bzw. ohne Rolle markiert
@@ -78,8 +79,8 @@ class SecondarySchoolController extends Controller
                 'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
                 'lock_version' => $house->lock_version,
                 'assigned' => $byHouse[$house->id] ?? 0,
-                // Klassen in allen Einschulungen: mit Klassen nur archivieren
-                'has_classes' => (int) ($classesInRounds[$house->id] ?? 0) > 0,
+                // Klassen oder eingeteilte Kinder in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
+                'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id),
                 'heads' => $heads->get($house->id, collect())->map(fn (SecondarySchoolHouseHead $head): array => [
                     'id' => $head->user_id,
                     'name' => $head->user->name,

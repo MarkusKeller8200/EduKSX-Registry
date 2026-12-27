@@ -195,11 +195,7 @@ function ClassesTable({
                             {divisionLabel(c.division)}
                         </TableCell>
                         <TableCell className="wrap-anywhere max-md:hidden">
-                            {c.teacher_name ?? (
-                                <span className="text-muted-foreground">
-                                    Noch offen
-                                </span>
-                            )}
+                            {c.teacher_name ?? '–'}
                         </TableCell>
                         <TableCell numeric className="max-md:hidden">
                             {c.assigned}
@@ -251,6 +247,7 @@ export function HouseDetail({
     candidates,
     listed,
     panel,
+    discards,
     actions,
     onPanel,
     onDirty,
@@ -261,6 +258,8 @@ export function HouseDetail({
     /** Klassenlisten sind eingeschaltet */
     listed: boolean;
     panel: 'open' | 'focus' | 'closed';
+    /** zählt verworfene Eingaben: setzt die Auswahl zurück */
+    discards: number;
     actions: HouseActions;
     onPanel: (open: boolean) => void;
     onDirty: (dirty: boolean) => void;
@@ -388,7 +387,7 @@ export function HouseDetail({
             </section>
             {open ? (
                 <HeadsPanel
-                    key={house.id}
+                    key={`${house.id}-${discards}`}
                     house={house}
                     candidates={candidates}
                     focus={panel === 'focus'}

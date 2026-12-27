@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
@@ -208,6 +209,18 @@ final class SecondaryClassesTest extends TestCase
         $next = TransitionRound::factory()->open()->create(['school_year_start' => 2028]);
         $this->post('/verwaltung/einschulungen/'.$next->id.'/sek-klassen/uebernehmen')->assertSessionHasNoErrors();
         $this->assertSame(20, SecondaryClass::query()->where('transition_round_id', $next->id)->where('name', '1a')->value('capacity'));
+    }
+
+    public function test_schulhaus_nur_mit_kindern_gilt_als_benutzt(): void
+    {
+        $this->signIn('admin');
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Zeder', 'sort_order' => 99]);
+        $inUse = fn (bool $expected): TestResponse => $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses', fn ($houses): bool => collect($houses)->firstWhere('id', $house->id)['in_use'] === $expected));
+        $inUse(false);
+
+        $this->post($this->assignmentUrl(), ['versions' => [$this->kids['Anna']->id => null], 'house_id' => $house->id, 'class_id' => null])->assertSessionHasNoErrors();
+        $inUse(true);
     }
 
     public function test_datenherkunft_folgt_dem_verweis_auf_die_plattform(): void

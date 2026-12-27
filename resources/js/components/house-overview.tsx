@@ -60,10 +60,10 @@ export function HouseMenu({
                           ),
                           menuItem(
                               'remove',
-                              house.has_classes ? 'Archivieren …' : 'Löschen …',
+                              house.in_use ? 'Archivieren …' : 'Löschen …',
                               null,
                               () => actions.remove(house),
-                              !house.has_classes,
+                              !house.in_use,
                           ),
                       ]
             }
@@ -128,6 +128,7 @@ export function HouseCard({
                             className="font-title text-xl font-bold wrap-anywhere"
                         >
                             <Link
+                                id={`schulhaus-${house.id}`}
                                 href={href}
                                 className={cn(
                                     'rounded-sm hover:underline',

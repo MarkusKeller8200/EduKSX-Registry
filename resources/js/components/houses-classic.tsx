@@ -86,7 +86,7 @@ export function HousesClassic({
                                               run: () => actions.color(house),
                                           },
                                           {
-                                              label: house.has_classes
+                                              label: house.in_use
                                                   ? 'Archivieren …'
                                                   : 'Löschen …',
                                               blocked: null,

@@ -30,7 +30,8 @@ export type House = {
     lock_version: number;
     /** eingeteilte Kinder, auch solche noch ohne Klasse */
     assigned: number;
-    has_classes: boolean;
+    /** Klassen oder eingeteilte Kinder in irgendeiner Einschulung: nur archivieren */
+    in_use: boolean;
     heads: HouseHead[];
     classes: SekClass[];
 };

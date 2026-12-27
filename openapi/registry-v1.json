@@ -6737,6 +6737,7 @@
             },
             "SecondaryClassList": {
                 "type": "object",
+                "description": "Ohne Namen der Schulleitung und der wählbaren Konten: Die Seite zeigt sie, die API liefert sie bewusst nicht (Auflage 1964).",
                 "properties": {
                     "houses": {
                         "type": "array",

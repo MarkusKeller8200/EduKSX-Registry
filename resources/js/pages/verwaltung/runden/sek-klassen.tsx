@@ -1,5 +1,12 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Alert, AlertDialog, Button, EmptyState, MoreMenu } from '@eduksx/ui';
+import {
+    Alert,
+    AlertDialog,
+    Button,
+    EmptyState,
+    MoreMenu,
+    buttonClasses,
+} from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { ChevronLeft, Plus, School } from '@eduksx/ui/lucide';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -111,6 +118,45 @@ export default function SecondaryClasses({
     const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
     const leave = (go: () => void) =>
         dirty.current ? setLeaving({ go }) : go();
+    // Verworfen: Bereich neu aufbauen, damit wieder die gespeicherte Schulleitung gewählt ist
+    const [discards, setDiscards] = useState(0);
+
+    // Auch Links, Seitenmenü und Neuladen fragen nach. Grenze: «Zurück» im Browser lässt sich nicht abfangen.
+    useEffect(() => {
+        const warn = (event: BeforeUnloadEvent) => {
+            if (dirty.current) {
+                event.preventDefault();
+            }
+        };
+        window.addEventListener('beforeunload', warn);
+        const off = router.on('before', (event) => {
+            const { visit } = event.detail;
+            if (
+                dirty.current &&
+                visit.method === 'get' &&
+                !visit.prefetch &&
+                visit.url.pathname !== window.location.pathname
+            ) {
+                event.preventDefault();
+                setLeaving({ go: () => router.visit(visit.url) });
+            }
+        });
+
+        return () => {
+            window.removeEventListener('beforeunload', warn);
+            off();
+        };
+    }, []);
+
+    // Zurück in der Übersicht: Fokus auf die Karte, aus der man kam
+    const cameFrom = useRef<string | null>(null);
+    const selectedId = selected?.id ?? null;
+    useEffect(() => {
+        if (selectedId === null && cameFrom.current !== null) {
+            document.getElementById(`schulhaus-${cameFrom.current}`)?.focus();
+        }
+        cameFrom.current = selectedId;
+    }, [selectedId]);
 
     useEffect(() => {
         if (wentBack) {
@@ -158,7 +204,10 @@ export default function SecondaryClasses({
     const addHouse = (
         <Button
             variant={houses.length === 0 ? 'default' : 'outline'}
-            onClick={() => setHouseDialog('new')}
+            onClick={() =>
+                // Mit dem zweiten Schulhaus wechselt die Seite zur Übersicht
+                leave(() => setHouseDialog('new'))
+            }
         >
             <Plus aria-hidden />
             Schulhaus hinzufügen
@@ -172,6 +221,7 @@ export default function SecondaryClasses({
             candidates={candidates}
             listed={listed}
             panel={panel}
+            discards={discards}
             actions={actions}
             onPanel={(next) =>
                 next ? setPanel('focus') : leave(() => setPanel('closed'))
@@ -209,6 +259,16 @@ export default function SecondaryClasses({
                 <div className="flex items-center gap-2 max-sm:w-full">
                     {classic ? (
                         <ButtonRow>
+                            {listed ? (
+                                <Link
+                                    href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    Kinder einteilen
+                                </Link>
+                            ) : null}
                             {previous ? (
                                 <Button
                                     variant="outline"
@@ -413,6 +473,8 @@ export default function SecondaryClasses({
                 cancelLabel="Weiter bearbeiten"
                 tone="destructive"
                 onConfirm={() => {
+                    dirty.current = false;
+                    setDiscards((n) => n + 1);
                     leaving?.go();
                     setLeaving(null);
                 }}
@@ -421,17 +483,17 @@ export default function SecondaryClasses({
                 open={removing !== null}
                 onOpenChange={(next) => (next ? null : setRemoving(null))}
                 title={
-                    removing?.has_classes
+                    removing?.in_use
                         ? 'Schulhaus archivieren?'
                         : 'Schulhaus löschen?'
                 }
                 description={
-                    removing?.has_classes
-                        ? `${removing.name} hat Klassen und wird deshalb archiviert: Es nimmt keine neuen Kinder auf, bestehende Einteilungen bleiben.`
+                    removing?.in_use
+                        ? `${removing.name} hat Klassen oder eingeteilte Kinder und wird deshalb archiviert: Es nimmt keine neuen Kinder auf, bestehende Einteilungen bleiben.`
                         : `${removing?.name ?? ''} wird endgültig gelöscht.`
                 }
-                confirmLabel={removing?.has_classes ? 'Archivieren' : 'Löschen'}
-                tone={removing?.has_classes ? 'default' : 'destructive'}
+                confirmLabel={removing?.in_use ? 'Archivieren' : 'Löschen'}
+                tone={removing?.in_use ? 'default' : 'destructive'}
                 onConfirm={() => {
                     if (removing) {
                         router.delete(

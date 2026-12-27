@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-27: Ablauf der Klassenlehrperson mit «Meine Aufgaben» und «Alle Schritte» (#674, U81, Auflagen 1568, 1830). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Leitfaden der Klassenlehrperson als Nachschlagewerk mit Suche, Druck und Hilfefenster im Formular (#685, U87, Auflagen 1880–1881). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Übersicht für Klassenlehrpersonen mit Checkliste, Klassenabschluss, Seitenleiste und Seite «Unterschriften» (#673, U80, Auflagen 1820–1824). Keine Migration, Manifest unverändert. Status: Im Test.

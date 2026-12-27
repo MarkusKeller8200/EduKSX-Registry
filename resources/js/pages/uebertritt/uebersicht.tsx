@@ -53,6 +53,7 @@ const TASK_ICONS: Record<
     list: { icon: Users, tone: 'violet' },
     talks: { icon: MessagesSquare, tone: 'teal' },
     decision: { icon: FileCheck, tone: 'sky' },
+    second_decision: { icon: FileCheck, tone: 'violet' },
     signatures: { icon: Signature, tone: 'amber' },
 };
 

@@ -90,7 +90,7 @@ export const TITLE_PICTURES = {
     signpost: {
         ...LANDSCAPE,
         title: 'Wegweiser',
-        usedOn: ['Ablauf'],
+        usedOn: ['Ablauf', 'Ablauf (Klassenlehrperson)'],
         layers: layers('sekundarschule', winterly('wegweiser')),
     },
     parents: {

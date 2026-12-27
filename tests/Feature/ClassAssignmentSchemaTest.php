@@ -264,6 +264,10 @@ final class ClassAssignmentSchemaTest extends TestCase
         $heads = require base_path('database/migrations/2026_12_16_010100_create_secondary_school_house_heads.php');
         /** @var Migration $rules */
         $rules = require base_path('database/migrations/2026_12_16_010300_create_secondary_house_rules.php');
+        // Lehrpersonen für Zweitgespräche mit Schulhaus (#702) ebenso
+        /** @var Migration $talkTeachers */
+        $talkTeachers = require base_path('database/migrations/2026_12_27_010000_add_assignment_details_to_second_talk_teachers.php');
+        $talkTeachers->down();
         $rules->down();
         $heads->down();
 
@@ -289,6 +293,7 @@ final class ClassAssignmentSchemaTest extends TestCase
         $wishes->up();
         $heads->up();
         $rules->up();
+        $talkTeachers->up();
 
         // nach dem Aufbau wieder nutzbar, Fremdschlüssel greifen
         $round = TransitionRound::factory()->create();

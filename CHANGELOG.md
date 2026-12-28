@@ -33,6 +33,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     nicht mehr verloren.
   - Betrieb: Sicherungen vor einem Update werden nach 30 Tagen gelöscht. Mit SQLite warten gleichzeitige Speichervorgänge, statt abzubrechen.
     Grenzen zählen je Aktion und Zugang statt je Schulhausnetz; erfolgreiche Anmeldungen mit Code zählen bei Klassenlehrpersonen nicht mehr mit. **Vor dem Update:** eine Migration.
+- **Zuteilung als Cockpit (#758):** «Zuteilung › Übersicht» beginnt mit der aktuellen Aufgabe: Zuständigkeit, Fortschritt, Frist und Knopf zur
+  Funktion. Die weiteren Aufgaben stehen darunter als kompakte Übersicht, nach Frist oder Ablauf sortiert und nach Zuständigkeit filterbar, mit
+  Fortschrittsbalken und aufklappbaren Einzelheiten. Ein einheitlicher Stand zeigt, was aussteht, läuft, Handlung braucht (mit Grund), überfällig
+  oder abgeschlossen ist. Die Unterschriften der Eltern stehen je Klasse mit Fortschritt. «Ausstehende Unterschriften erinnern» zeigt vor dem
+  Versand, welche Klassenlehrpersonen die E-Mail erhalten, wer ausgelassen wird und warum, und den Text. Drei Schritte heissen auch im Ablauf
+  kürzer: «ZE1 übermitteln», «ZE2 planen» und «Lernende einteilen».
 - **Entscheide aus dem Schlusstest, erster Teil (#733–#738, #743, #747):**
   - Das Sekretariat sieht beim Prüfen eines Formulars Abteilung und Elternerklärung, nur lesend. «Geprüft» bestätigt damit das ganze Formular.
     Schulpflege, Rekurs und Notizen bleiben Schulleitung und Administration vorbehalten.

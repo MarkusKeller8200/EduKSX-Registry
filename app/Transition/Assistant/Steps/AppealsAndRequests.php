@@ -69,6 +69,28 @@ final class AppealsAndRequests extends BaseStep
             : null;
     }
 
+    public function measure(RoundSnapshot $snapshot): ?array
+    {
+        if (! $snapshot->granted('placement_wishes.write')) {
+            return null;
+        }
+        $wishes = self::wishes($snapshot);
+        $done = $wishes['total'] - $wishes['open'];
+
+        return ['done' => $done, 'total' => $wishes['total'], 'text' => $wishes['total'] === 0 ? '0 Wünsche' : $done.' von '.$wishes['total'].' Wünschen bearbeitet'];
+    }
+
+    /** Wünsche und Schulpflege haben je eine eigene Seite (#704, #706). */
+    public function links(RoundSnapshot $snapshot): array
+    {
+        $links = parent::links($snapshot);
+        if ($snapshot->can('placement_decisions.read_sensitive')) {
+            $links[] = ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/schulpflege', 'label' => 'Schulpflege und Rekurse'];
+        }
+
+        return $links;
+    }
+
     /**
      * Wünsche der eintretenden Kinder der Einschulung, gesamt und offen (eine Abfrage). Ohne
      * placement_decisions.read_sensitive ohne «nicht mit Kind» (#204, Auflagen 642, 643): Zahl und Stand verraten sonst,

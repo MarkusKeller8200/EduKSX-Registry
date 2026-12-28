@@ -12,12 +12,14 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Support\HashKey;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\ReviewState;
 use App\Transition\Process\RoundSchedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Erinnerungen an Klassenlehrpersonen mit offenen Formularen (Story G2, #20).
@@ -108,7 +110,12 @@ final class Reminders
             return 0;
         }
 
-        return $this->remindSignatures($round, null, $windowStart);
+        // dieselbe Sperre wie beim Versand von Hand, sonst gingen gleichzeitig zwei Erinnerungen hinaus (Auflage 2001)
+        return DB::transaction(function () use ($round, $windowStart): int {
+            TransitionRound::query()->whereKey($round->id)->lockForUpdate()->first();
+
+            return $this->remindSignatures($round, null, $windowStart);
+        });
     }
 
     /** Sofort an fehlende Unterschriften erinnern (Verwaltung), höchstens einmal am selben Tag je Klasse und Lehrperson. */
@@ -121,6 +128,83 @@ final class Reminders
         }
 
         return $this->remindSignatures($round, $only, $now->copy()->startOfDay());
+    }
+
+    /**
+     * Sofort erinnern nach der Vorschau (#758, Auflage 2001): nur, wenn noch genau die gezeigten Zugänge an der Reihe sind, sonst geht
+     * nichts hinaus. Die Einschulung ist dabei gesperrt, ein Doppelklick versendet nicht zweimal.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function sendSignaturesExpected(TransitionRound $round, string $expected): int
+    {
+        return DB::transaction(function () use ($round, $expected): int {
+            /** @var TransitionRound $locked */
+            $locked = TransitionRound::query()->lockForUpdate()->findOrFail($round->id);
+            $blocked = $this->signaturesBlocked($locked);
+            if ($blocked !== null) {
+                throw new InvalidArgumentException($blocked);
+            }
+            if (! hash_equals($this->signaturePreview($locked)['key'], $expected)) {
+                throw new InvalidArgumentException('Seit der Vorschau hat sich etwas geändert. Es wurde nichts versendet. Bitte die Vorschau erneut öffnen.');
+            }
+
+            return $this->sendSignaturesNow($locked);
+        });
+    }
+
+    /** Warum zurzeit keine Erinnerung an fehlende Unterschriften möglich ist; null = möglich. */
+    public function signaturesBlocked(TransitionRound $round, ?Carbon $now = null): ?string
+    {
+        return match (true) {
+            ! $round->isAccessible() => 'Erinnerungen gehen nur bei offener Einschulung.',
+            $round->signatures_due_on === null => 'Bitte zuerst im Terminplan «Unterschriften der Eltern bis» setzen.',
+            Deadline::passed($round->signatures_due_on, $now) => 'Die Frist für die Unterschriften ist vorbei. Setzen Sie im Terminplan eine neue Frist, um erneut zu erinnern.',
+            default => null,
+        };
+    }
+
+    /**
+     * Vorschau der Erinnerung an fehlende Unterschriften (#758, Auflagen 2000, 2001): wer sie erhält, wer nicht und warum, und
+     * die E-Mail an die erste Lehrperson. Keine Namen von Kindern, nur die Zahl je Klasse. `key` steht für genau diesen Stand.
+     *
+     * @return array{key: string, recipients: list<array{key: string, class: string, school: string, name: string, email: string, missing: int}>, excluded: list<array{key: string, class: string, school: string, name: string|null, missing: int, reason: 'no_link'|'reminded'}>, mail: array{subject: string, body: string}|null}
+     */
+    public function signaturePreview(TransitionRound $round): array
+    {
+        $recipients = [];
+        $excluded = [];
+        $state = [];
+        $mail = null;
+        // ohne möglichen Versand keine Namen und Adressen
+        $classes = $this->signaturesBlocked($round) === null ? $this->signatureClasses($round) : [];
+        foreach ($classes as $class) {
+            $missing = $this->missingCount($class);
+            if ($missing === 0) {
+                continue;
+            }
+            $base = ['class' => $class->name, 'school' => $class->school->name, 'missing' => $missing];
+            $links = $this->links($class, now()->startOfDay(), 'signature_reminder');
+            if ($links['send'] === [] && $links['reminded'] === []) {
+                $excluded[] = $base + ['key' => $class->id, 'name' => null, 'reason' => 'no_link'];
+            }
+            foreach ($links['reminded'] as $link) {
+                $excluded[] = $base + ['key' => $link->id, 'name' => self::teacherName($link), 'reason' => 'reminded'];
+            }
+            foreach ($links['send'] as $link) {
+                $recipients[] = $base + ['key' => $link->id, 'name' => self::teacherName($link), 'email' => $link->teacher->email];
+                $state[] = $link->id.'|'.$link->teacher->email.'|'.$missing;
+                $mail ??= $this->signatureMail($class, $link, $round->signatures_due_on ?? now(), $missing);
+            }
+        }
+        sort($state);
+
+        return [
+            'key' => hash_hmac('sha256', 'signature-reminder|'.$round->signatures_due_on?->toDateString()."\n".implode("\n", $state), HashKey::get()),
+            'recipients' => $recipients,
+            'excluded' => $excluded,
+            'mail' => $mail === null ? null : ['subject' => (string) $mail->envelope()->subject, 'body' => (string) ($mail->content()->with['body'] ?? '')],
+        ];
     }
 
     /**
@@ -259,19 +343,8 @@ final class Reminders
      */
     private function remind(TransitionClass $class, Carbon $deadline, Carbon $since, ?int $missing = null, string $type = 'reminder', string $tasks = ''): int
     {
-        $links = AccessLink::query()->where('transition_class_id', $class->id)
-            ->whereNull('revoked_at')->whereNull('locked_at')->where('expires_at', '>', now())
-            ->with('teacher')->get();
         $sent = 0;
-        foreach ($links as $link) {
-            // gleiche Klasse und Lehrperson, auch über einen früheren Link (neu senden)
-            $already = EmailDispatch::query()->where('message_type', $type)->where('created_at', '>=', $since)
-                ->whereIn('access_link_id', AccessLink::query()->where('transition_class_id', $class->id)
-                    ->where('transition_teacher_id', $link->transition_teacher_id)->select('id'))
-                ->exists();
-            if ($already) {
-                continue;
-            }
+        foreach ($this->links($class, $since, $type)['send'] as $link) {
             $teacher = $link->teacher;
             DB::transaction(function () use ($class, $link, $teacher, $deadline, $type, $missing, $tasks): void {
                 $dispatch = EmailDispatch::query()->create([
@@ -281,13 +354,12 @@ final class Reminders
                     'recipient_email' => $teacher->email,
                     'status' => 'queued',
                 ]);
-                $name = trim($teacher->given_name.' '.$teacher->family_name);
-                $invitedOn = ($link->sent_at ?? $link->created_at ?? now())->format('d.m.Y');
-                // fehlende Unterschriften (#326): nur die Zahl, keine Namen von Kindern (Auflage 1239)
+                $name = self::teacherName($link);
+                $invitedOn = self::invitedOn($link);
                 $mail = match ($type) {
                     'query_notice' => new QueryNoticeMail($name, $invitedOn),
                     'task_reminder' => new TaskReminderMail($name, $class->name, $class->school->name, $tasks, $invitedOn),
-                    'signature_reminder' => new SignatureReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), (int) $missing, $invitedOn),
+                    'signature_reminder' => $this->signatureMail($class, $link, $deadline, (int) $missing),
                     default => new ReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $invitedOn),
                 };
                 SendTransitionMail::dispatch($dispatch->id, $dispatch->organization_id, $mail->signedBy($class->sending_municipality_id))->afterCommit();
@@ -296,5 +368,45 @@ final class Reminders
         }
 
         return $sent;
+    }
+
+    /**
+     * Gültige Zugänge der Klasse: noch zu erinnern oder seit `$since` schon mit derselben Art erinnert.
+     *
+     * @return array{send: list<AccessLink>, reminded: list<AccessLink>}
+     */
+    private function links(TransitionClass $class, Carbon $since, string $type): array
+    {
+        $result = ['send' => [], 'reminded' => []];
+        $links = AccessLink::query()->where('transition_class_id', $class->id)
+            ->whereNull('revoked_at')->whereNull('locked_at')->where('expires_at', '>', now())
+            ->with('teacher')->get();
+        foreach ($links as $link) {
+            // gleiche Klasse und Lehrperson, auch über einen früheren Link (neu senden)
+            $already = EmailDispatch::query()->where('message_type', $type)->where('created_at', '>=', $since)
+                ->whereIn('access_link_id', AccessLink::query()->where('transition_class_id', $class->id)
+                    ->where('transition_teacher_id', $link->transition_teacher_id)->select('id'))
+                ->exists();
+            $result[$already ? 'reminded' : 'send'][] = $link;
+        }
+
+        return $result;
+    }
+
+    /** Fehlende Unterschriften (#326): nur die Zahl, keine Namen von Kindern (Auflage 1239). */
+    private function signatureMail(TransitionClass $class, AccessLink $link, Carbon $deadline, int $missing): SignatureReminderMail
+    {
+        return (new SignatureReminderMail(self::teacherName($link), $class->name, $class->school->name, $deadline->format('d.m.Y'), $missing, self::invitedOn($link)))
+            ->signedBy($class->sending_municipality_id);
+    }
+
+    private static function teacherName(AccessLink $link): string
+    {
+        return trim($link->teacher->given_name.' '.$link->teacher->family_name);
+    }
+
+    private static function invitedOn(AccessLink $link): string
+    {
+        return ($link->sent_at ?? $link->created_at ?? now())->format('d.m.Y');
     }
 }

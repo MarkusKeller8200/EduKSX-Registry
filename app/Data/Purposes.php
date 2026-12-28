@@ -159,7 +159,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_student_details' => [
-                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); K5 besondere Angaben: Ansicht nur Sekretariat, Import auch Administration',
+                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); das Geschlecht zusätzlich für gemischte Klassen im Vorschlag der Klasseneinteilung (#742, Entscheid 28.12.2026, Auflage 2050), nur zur Berechnung; K5 besondere Angaben: Ansicht nur Sekretariat, Import auch Administration',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 450–457)',
                 'retention' => 'Stichtag + 3 Monate wie K2, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); früher nach dem Escola-Export ZU PRÜFEN (Auflage 456); sofort bei Nicht-Eintritt',
                 'proposal' => true,
@@ -385,7 +385,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_wishes' => [
-                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
+                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709), alle Arten im automatischen Vorschlag (#742); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
                 'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644)',
                 'proposal' => true,
@@ -424,7 +424,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'secondary_classes' => [
-                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert; freiwillig die vorgesehene Klassenlehrperson, um den Wunsch «Bei Lehrperson» zu prüfen (#705) und die Klassen zu planen; Plätze je Klasse und Übersicht der Auslastung (#710)',
+                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert; freiwillig die vorgesehene Klassenlehrperson, um den Wunsch «Bei Lehrperson» zu prüfen (#705), auch im automatischen Vorschlag (#742), und die Klassen zu planen; Plätze je Klasse und Übersicht der Auslastung (#710)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der Einschulung (Übertrittsdaten); die Klassenlehrperson Stichtag + 30 Tage (registry:loeschfristen), früher mit «Übertrittsdaten löschen» (Auflage 1923); die Schullaufbahn behält eine Abschrift des Klassennamens',
                 'proposal' => true,
@@ -433,6 +433,18 @@ final class Purposes
                 'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
                 'retention' => 'mit dem Kind bzw. den Übertrittsdaten der Einschulung (Stichtag + 3 Monate, Auflage 1628); sofort bei «nicht eintretend» (U31, Auflage 535)',
+                'proposal' => true,
+            ],
+            'class_assignment_variants' => [
+                'purpose' => 'Varianten der Klasseneinteilung (#757): Entwürfe zum Vergleichen, von Hand oder als automatischer Vorschlag (#742), ohne Wirkung bis zur Übernahme durch eine berechtigte Person',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 537, 2066)',
+                'retention' => 'mit «Einteilung abschliessen», spätestens Stichtag + 30 Tage (registry:loeschfristen; Vorschlag, Auflage 2056); früher mit «Übertrittsdaten löschen»',
+                'proposal' => true,
+            ],
+            'class_assignment_variant_places' => [
+                'purpose' => 'Schulhaus oder Klasse je Kind in einer Variante der Klasseneinteilung (#757)',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 537, 2066)',
+                'retention' => 'mit der Variante (registry:loeschfristen); mit dem Kind; sofort bei «nicht eintretend» und bei Eintritt an eine andere Schule (Auflage 2054)',
                 'proposal' => true,
             ],
             // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)

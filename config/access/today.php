@@ -116,7 +116,7 @@ return [
         'placement_wishes.write' => ['scope_action' => 'write', 'label' => 'Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'],
         // Klasseneinteilung (#31, Entscheid F2, Auflagen 520–522): nur admin und school_head; Seiten und Schreibrouten
         // verlangen zusätzlich placement_decisions.read_sensitive. «sensitive»: nicht für Super-Admin (verrät die Abteilung)
-        'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Sek-Schulhäuser und Sek-Klassen erfassen, Kinder einteilen und die Einteilung abschliessen', 'sensitive' => true],
+        'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Sek-Schulhäuser und Sek-Klassen erfassen, Lernende einteilen und die Einteilung abschliessen', 'sensitive' => true],
         // Elternzugang (#224 E1c, O7, Auflage 742): Stand der Elternzugänge sehen, entsperren, widerrufen und den Vermerk
         // «kein Elternzugang» entfernen (Auflage 755); nur
         // Sekretariat und Administration (nicht editor), Aktionen mit frischem zweitem Faktor (Route)

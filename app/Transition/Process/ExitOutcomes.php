@@ -7,6 +7,7 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ExitOutcome;
 use App\Transition\ReadLog;
 use EduKSX\Core\Security\SecurityLog;
@@ -103,6 +104,7 @@ final class ExitOutcomes
                     $assignment->delete();
                     $removed++;
                 }
+                ClassAssignmentVariants::forget($fresh);
             }
             SecurityLog::record('student.exit_outcome', Organization::id(), [
                 'student_id' => $fresh->id,

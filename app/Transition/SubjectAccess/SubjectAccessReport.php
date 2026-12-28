@@ -10,6 +10,8 @@ use App\Models\BoardHearing;
 use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
+use App\Models\ClassAssignmentVariant;
+use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationWaiver;
 use App\Models\EscolaTransfer;
@@ -835,10 +837,27 @@ final class SubjectAccessReport
 
         $categories[] = $this->category('class_assignment', 'Klasseneinteilung Sek', 'placement_decisions.read_sensitive', function () use ($s): array {
             $a = SecondaryClassAssignment::query()->with(['house', 'secondaryClass'])->where('transition_student_id', $s->id)->first();
-            if ($a === null) {
+            // Entwürfe ohne Wirkung, solange es sie gibt (#757, Auflage 2061)
+            $drafts = ClassAssignmentVariantPlace::query()->with(['house', 'secondaryClass.house', 'variant'])->where('transition_student_id', $s->id)->get()
+                ->map(fn (ClassAssignmentVariantPlace $p): array => $this->fields([
+                    'Stand' => 'Entwurf, nicht gültig',
+                    'Sek-Schulhaus' => $p->secondaryClass->house->name ?? $p->house?->name,
+                    'Sek-Klasse' => $p->secondaryClass?->name,
+                    'Entstanden aus' => match ($p->variant->origin) {
+                        ClassAssignmentVariant::FROM_SUGGESTION => 'automatischem Vorschlag, von der Schule bearbeitbar',
+                        ClassAssignmentVariant::FROM_CURRENT => 'Kopie der Einteilung',
+                        default => 'Eingabe der Schule',
+                    },
+                    'Erstellt am' => self::date($p->variant->created_at),
+                    'Löschung' => 'Mit dem Abschluss der Einteilung, spätestens '.RetentionDates::int('round_days_after_cutoff', 30).' Tage nach Beginn der Sekundarschule',
+                ]))->values()->all();
+            if ($a === null && $drafts === []) {
                 return [];
             }
             $this->reads['class_assignment'] = true;
+            if ($a === null) {
+                return $drafts;
+            }
 
             return [$this->fields([
                 'Sek-Schulhaus' => $a->house->name,
@@ -846,7 +865,7 @@ final class SubjectAccessReport
                 'Abteilung beim Einteilen' => $a->division_at_assignment,
                 'Eingeteilt am' => self::date($a->assigned_at),
                 'Nach dem Abschluss geändert am' => self::date($a->changed_after_completion_at),
-            ])];
+            ]), ...$drafts];
         });
 
         $categories[] = $this->category('parent_access', 'Elternzugang', 'transition_students.read_personal', function () use ($s): array {

@@ -65,6 +65,7 @@ final class FeatureSwitchTest extends TestCase
         $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$anna])])->assertNotFound();
         $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => 0])->assertNotFound();
         $this->get('/verwaltung/einschulung/klasseneinteilung')->assertNotFound();
+        $this->get('/verwaltung/einschulung/klassenplaner')->assertNotFound();
         $this->get('/verwaltung/einschulung/einteilung-stand')->assertNotFound();
         // die Übersicht genügte sonst dem Leserecht
         $this->flushSession();

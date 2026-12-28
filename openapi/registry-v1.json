@@ -3426,7 +3426,7 @@
                 "tags": [
                     "Klasseneinteilung"
                 ],
-                "summary": "Kinder einteilen",
+                "summary": "Lernende einteilen",
                 "description": "Ein oder mehrere Kinder einem Schulhaus und optional einer Klasse zuteilen (F5); ganzer Auftrag in einer Transaktion, abgelehnt bei veraltetem Stand. Warnung, wenn die Abteilung nicht zur Klasse passt (F6); nach dem Abschluss markiert (F8); bei übernommenen Kindern Nachtrag in der Schullaufbahn (K8). Sicherheitsprotokoll `class_assignment.assigned` nur mit IDs und Anzahl.",
                 "security": [
                     {

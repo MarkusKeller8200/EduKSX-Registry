@@ -6,6 +6,8 @@ use App\Casts\SpecialNeedsEncrypted;
 use App\Data\Purposes;
 use App\Data\RegistryDataClasses;
 use App\Models\AccessLink;
+use App\Models\ClassAssignmentVariant;
+use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationAppointment;
 use App\Models\EmailDispatch;
 use App\Models\ImportRow;
@@ -13,6 +15,7 @@ use App\Models\ImportRun;
 use App\Models\OneTimeCode;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SecondTalkPlan;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
@@ -193,6 +196,11 @@ final class TransitionDataModelTest extends TestCase
         PlacementWish::factory()->create(['transition_student_id' => $student->id]);
         // Termin Zuteilungsgespräch (#198, Auflage 603)
         ConversationAppointment::factory()->create(['transition_student_id' => $student->id]);
+        // Variante der Klasseneinteilung (#757, Auflage 2054)
+        $variant = new ClassAssignmentVariant;
+        $variant->forceFill(['transition_round_id' => $round->id, 'label' => 'A', 'origin' => ClassAssignmentVariant::FROM_EMPTY])->save();
+        (new ClassAssignmentVariantPlace)->forceFill(['transition_round_id' => $round->id, 'class_assignment_variant_id' => $variant->id, 'transition_student_id' => $student->id,
+            'secondary_school_house_id' => SecondarySchoolHouse::factory()->create()->id])->save();
         // andere Einschulung bleibt
         $otherStudent = TransitionStudent::factory()->create();
 
@@ -201,7 +209,7 @@ final class TransitionDataModelTest extends TestCase
         foreach (['transition_teachers', 'transition_classes', 'transition_students', 'import_runs', 'email_dispatches'] as $table) {
             $this->assertSame(0, DB::table($table)->where('transition_round_id', $round->id)->count(), "Tabelle {$table}");
         }
-        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures', 'second_talk_plans', 'placement_wishes', 'conversation_appointments'] as $table) {
+        foreach (['import_rows', 'placement_decisions', 'access_links', 'one_time_codes', 'transition_class_teachers', 'transition_guardians', 'transition_forms', 'transition_measures', 'second_talk_plans', 'placement_wishes', 'conversation_appointments', 'class_assignment_variants', 'class_assignment_variant_places'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "Tabelle {$table}");
         }
         $this->assertSame(0, DB::table('transition_rounds')->where('id', $round->id)->count());

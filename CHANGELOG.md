@@ -8,6 +8,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
+  - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
+    Hinweisen, bevor gespeichert wird.
+  - Visuelle Einteilung: Lernende als Karten in die Klassen ziehen, auch mehrere zusammen oder mit der Tastatur. Jede Klasse zeigt sofort,
+    ob Abteilung, Wünsche, Schulhausregel und Plätze passen und ob ein Verfahren offen ist. Gespeichert wird erst mit «Speichern».
+  - Varianten: bis fünf Entwürfe anlegen, vergleichen und eine davon verbindlich übernehmen. Auf Wunsch erstellt Registry einen Vorschlag
+    mit gleich grossen, gemischten Klassen; er gilt erst, wenn die Schule ihn prüft und übernimmt.
+  - «Stand der Einteilung» zeigt den Fortschritt und je Schulhaus eine Karte mit freien Plätzen und lässt sich drucken.
+  - Wird eine Einteilung entfernt und neu erfasst, überschreibt eine noch offene ältere Seite sie nicht mehr. **Vor dem Update:** eine Migration.
 - **Korrekturen aus dem Schlusstest über alle Rollen (#721):** Ein ganzes Übertrittsjahr wurde aus Sicht von zehn Rollen durchgespielt.
   - Schulverwaltung Sek: Der Ablauf zeigt die Fristen aus dem Terminplan und beendet nach dem Abschluss alle Schritte ausser der Übergabe an die
     Schulverwaltung. Die Klasseneinteilung zeigt Belegung und fehlende Plätze vor dem Speichern. Die Abschlusskontrolle nennt hängige Verfahren

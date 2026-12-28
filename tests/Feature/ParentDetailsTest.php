@@ -41,6 +41,9 @@ final class ParentDetailsTest extends TestCase
     /** nie im Elternzugang */
     private const NEVER = ['Glutenmuster', 'Konfessionsmuster', 'Niveaumuster', 'Titelmuster', 'BISTAMUSTER', 'EXTERN-77'];
 
+    /** AHV-Nummer der Tests, mit und ohne Punkte; vier Ziffern allein kommen auch in zufälligen Kennungen vor */
+    private const NUMBER = '/756\.?9217|0769\.?85/';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -266,7 +269,7 @@ final class ParentDetailsTest extends TestCase
         $props = $this->details();
         $row = self::row($props, 'AHV-Nummer');
         $this->assertSame([null, true, null], [$row['value'], $row['pending'], $row['reported']]);
-        $this->assertStringNotContainsString('9217', self::text($props));
+        $this->assertDoesNotMatchRegularExpression(self::NUMBER, self::text($props));
         $item = ParentReportItem::query()->sole();
         $url = '/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen';
 
@@ -274,7 +277,7 @@ final class ParentDetailsTest extends TestCase
         $this->flushSession();
         $admin = $this->signIn('admin');
         if (! AccountRights::has($admin, 'transition_students.write_ahv_sensitive')) {
-            $this->assertStringNotContainsString('9217', self::text($this->get($url)->assertOk()->viewData('page')['props']));
+            $this->assertDoesNotMatchRegularExpression(self::NUMBER, self::text($this->get($url)->assertOk()->viewData('page')['props']));
             $this->post('/verwaltung/elternmeldungen/'.$item->id.'/uebernehmen')->assertSessionHasErrors('report');
         }
         $this->assertNull($this->student->refresh()->social_security_number);
@@ -290,7 +293,7 @@ final class ParentDetailsTest extends TestCase
         $this->assertSame($before + 1, DB::table('security_events')->where('action', 'social_security_numbers.read')->count());
         $this->post('/verwaltung/elternmeldungen/'.$item->id.'/uebernehmen')->assertSessionHasNoErrors();
         $this->assertSame('756.9217.0769.85', $this->student->refresh()->social_security_number);
-        $this->assertStringNotContainsString('9217', (string) DB::table('security_events')->pluck('details')->implode(' '));
+        $this->assertDoesNotMatchRegularExpression(self::NUMBER, (string) DB::table('security_events')->pluck('details')->implode(' '));
     }
 
     public function test_kontaktschutz_setzen_nur_verwaltung_ohne_wert_im_protokoll(): void
@@ -423,7 +426,7 @@ final class ParentDetailsTest extends TestCase
         $this->assertSame(ParentReports::NO_RIGHT, $number['blocked']);
         $this->assertSame([null, 'gemeldet'], [$number['changes'][0]['current'], $number['changes'][0]['reported']]);
         $this->assertSame([null, null], [$messages['nationality_code']['blocked'], $messages['call_name']['blocked']]);
-        $this->assertStringNotContainsString('9217', self::text($props));
+        $this->assertDoesNotMatchRegularExpression(self::NUMBER, self::text($props));
         $this->assertSame($reads, DB::table('security_events')->where('action', 'social_security_numbers.read')->count(), 'nichts gelesen, nichts protokolliert');
 
         // «Alle übernehmen» scheitert ganz, einzeln geht der Rest

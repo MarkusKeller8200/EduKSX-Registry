@@ -2,14 +2,24 @@
 
 namespace App\Access;
 
+use App\Access\Ident\IdentRoles;
 use App\Mail\AccountNoticeMail;
 use App\Models\PrimaryOfficeProfile;
+use App\Models\TransitionLeadBinding;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\RetentionDates;
+use App\Support\Organization;
+use App\Transition\Access\TransitionCodes;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\Assignment;
+use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -18,10 +28,14 @@ use Illuminate\Support\Str;
  * Ende der Zugänge der Primarschulen nach einem Übertritt (Entscheid 26.12.2026, Auflage 1630):
  *
  * - Zugang der Schulgemeinde: das Konto mit der Funktions-E-Mail der Schulgemeinde. Es wird am angekündigten Tag ausgesetzt
- *   (gesperrt; Name, Angaben zur Person, Passwort, zweiter Faktor und Verknüpfung mit Ident gelöscht). Die Einladung zum nächsten
- *   Lieferauftrag öffnet es wieder, längstens 12 Monate lang; danach wird es gelöscht.
+ *   (gesperrt; Name, Angaben zur Person, Passwort, zweiter Faktor und Verknüpfung mit Ident gelöscht, Zuweisungen beendet). Die
+ *   Einladung zum nächsten Lieferauftrag ersetzt es durch ein neues Konto mit derselben Adresse, damit nichts auf die nächste Person
+ *   übergeht (#616); ohne Einladung wird es nach 12 Monaten gelöscht.
  * - persönliches Konto: jedes andere, auch ein gesperrtes. Es wird am angekündigten Tag gelöscht, weil im neuen Schuljahr
  *   andere Personen zuständig sein können.
+ *
+ * Führt EduKSX-Ident die Schule, kommen neue Leitungen nur noch über eine Einladung mit Ident. Darum enden die Zugänge dann erst,
+ * wenn dieser Weg offen ist ({@see blockedByIdent()}), und werden immer gelöscht, nie ausgesetzt.
  *
  * Ein Konto gehört zum Übertritt, wenn es vor dessen Stichtag entstand und für keinen neueren eingeladen ist. Gleich endet ein
  * Konto nach 12 Monaten ohne Anmeldung. Jedes Ende wird 30 Tage vorher angekündigt.
@@ -50,14 +64,44 @@ final class PrimaryAccessEnd
             ->first(fn (TransitionRound $round): bool => $asOf->gte(self::endsOn($round)->subDays(self::noticeDays())));
     }
 
-    /** Eingeladen für einen Übertritt, dessen Zugänge noch nicht enden. */
+    /** Eingeladen für einen Übertritt, dessen Zugänge noch nicht enden, oder mit laufendem Zugang über EduKSX-Ident, auch einem angehaltenen (#510). */
     public static function invitedForNewer(User $user, CarbonImmutable $asOf): bool
     {
+        if (TransitionLeadBinding::query()->where('user_id', $user->id)->where('ends_on', '>=', $asOf->toDateString())->exists()) {
+            return true;
+        }
         $rounds = DB::table('municipality_deliveries')->where('organization_id', $user->organization_id)
             ->where('invited_user_id', $user->id)->pluck('transition_round_id');
 
         return TransitionRound::query()->whereIn('id', $rounds)->get()
             ->contains(fn (TransitionRound $round): bool => $asOf->lt(self::endsOn($round)->subDays(self::noticeDays())));
+    }
+
+    /** Führt Ident die Schule ohne Weg für neue Leitungen, endet kein laufender Zugang: Die Schulgemeinde käme nicht mehr hinein. */
+    public static function blockedByIdent(): bool
+    {
+        return IdentRoles::leads() && ! TransitionCodes::active();
+    }
+
+    /**
+     * Zeile unter Administration › System (#616): Zusage in § 11 der Vereinbarung, dass die Zugänge enden.
+     *
+     * @return array{status: 'ok'|'warning', text: string}|null
+     */
+    public static function check(): ?array
+    {
+        if (! IdentRoles::leads()) {
+            return null;
+        }
+        $count = AccountRights::primaryOffices()->where('organization_id', Organization::id())->where('is_test_persona', false)->whereNull('transition_linked_on')
+            ->when(self::blockedByIdent(), fn (Builder $q) => $q->whereNull('disabled_at'))->count();   // gesperrte löscht der Lauf auch dann
+        if ($count === 0) {
+            return null;
+        }
+
+        return self::blockedByIdent()
+            ? ['status' => 'warning', 'text' => "Bisherige Konten der Primarschulen: {$count}. Ihre Zugänge enden nicht von selbst, solange Leitungen nicht über EduKSX-Ident eingeladen werden können (REGISTRY_IDENT_TRANSITION_ACCESS). Nach dem Übertritt von Hand sperren."]
+            : ['status' => 'ok', 'text' => "Bisherige Konten der Primarschulen: {$count}. Sie werden nach dem Übertritt angekündigt und gelöscht."];
     }
 
     /** Konto mit der Funktions-E-Mail der Schulgemeinde; gesperrte und Konten ohne eigenes Passwort gelten als persönlich. */
@@ -88,7 +132,7 @@ final class PrimaryAccessEnd
         if ($round !== null) {
             $day = $day->max(self::endsOn($round));
         }
-        $end = self::isMunicipalityAccess($user) ? self::PAUSE : self::DELETE;
+        $end = self::endOf($user);
         $user->forceFill(['primary_access_ends_on' => $day->toDateString(), 'primary_access_end' => $end])->save();
         AccountLog::record('account.end_announced', $user->organization_id, ['user_id' => $user->id, 'end' => $end, 'ends_on' => $day->toDateString()]);
         if ($user->isActive() && ! $user->isUnconfirmed()) {
@@ -106,12 +150,19 @@ final class PrimaryAccessEnd
     /** Gilt noch, was angekündigt wurde? Nein, wenn die Funktions-E-Mail der Schulgemeinde seither geändert hat. */
     public static function stillAnnounced(User $user): bool
     {
-        return ($user->primary_access_end === self::PAUSE) === self::isMunicipalityAccess($user);
+        return $user->primary_access_end === self::endOf($user);
+    }
+
+    /** @return self::PAUSE|self::DELETE */
+    private static function endOf(User $user): string
+    {
+        return self::isMunicipalityAccess($user) && ! IdentRoles::leads() ? self::PAUSE : self::DELETE;
     }
 
     public static function pause(User $user): void
     {
         IdentityLinks::forgetAccount($user->id);
+        self::endAssignments($user);
         AccountManagement::forgetAccount($user->id);   // der Faktor entsteht mit der nächsten Einladung neu (#532)
         $user->forceFill([
             'name' => Str::limit('Schulverwaltung '.$user->municipality?->name, 100, ''),
@@ -128,5 +179,28 @@ final class PrimaryAccessEnd
         ])->save();
         $user->primaryProfile?->forceFill(array_fill_keys(PrimaryOfficeProfile::EDITABLE, null))->save();
         AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention', 'paused' => true]);
+    }
+
+    /**
+     * Offene Zuweisungen im neuen Rollenmodell beenden (#616), wie der Core eine ruhende beendet. Kein Entzug durch eine Person:
+     * Der Grund ist die abgelaufene Frist, darum handelt das System.
+     */
+    private static function endAssignments(User $user): void
+    {
+        $rows = DB::table('access_assignments')->where('actor', Assignment::PERSON)->where('subject', $user->id)
+            ->whereIn('state', [Assignments::REQUESTED, Assignments::ACTIVE, Assignments::SUSPENDED])->orderBy('id')->lockForUpdate()->get(['id', 'organization_id', 'state']);
+        $now = now()->utc()->startOfSecond();
+        foreach ($rows as $row) {
+            $open = $row->state === Assignments::REQUESTED;
+            DB::table('access_assignments')->where('id', $row->id)->update([
+                ...($open ? ['state' => Assignments::REJECTED, 'decided_by_id' => 'system', 'decided_at' => $now] : ['state' => Assignments::REVOKED, 'ended_by_id' => 'system', 'ended_at' => $now]),
+                'updated_at' => $now, 'updated_by_id' => 'system', 'lock_version' => DB::raw('lock_version + 1'),
+            ]);
+            if (AccessState::enabled() && AccessState::local()) {
+                AccessState::record((string) $row->organization_id, AccessState::ASSIGNMENT, 'revoked', (string) $row->id);
+            }
+            SecurityLog::step($open ? 'access.assignment.rejected' : 'access.assignment.revoked', ['type' => 'assignment', 'id' => (string) $row->id], 'ok',
+                (string) $row->organization_id, ['via' => 'retention'], null, Actor::system());
+        }
     }
 }

@@ -95,11 +95,11 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Seite der Schulgemeinde als Dossier mit Reitern, Karten je Schulhaus und Bearbeiten am rechten Rand (#620, AD51), eigenes Bild je Schulgemeinde (#621, Auflagen 1660, 1661). Eine Migration (`2026_12_27_000100`) | Im Test |
 | Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48). Einladungen an Schulleitungen verschickt die Registry noch nicht; davor neue Datenschutz-Prüfung (1595) | Im Test |
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
-| Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Offen für den Entscheid: Neubestätigung bei geänderter Adresse, Löschung nach 30 Tagen. Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
+| Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Nach einer Adressänderung setzen den zweiten Faktor nur zwei Personen zurück (#606, Entscheid dazu offen; Löschung nach 30 Tagen beschlossen). Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46); eine Vereinbarung je Übertritt | Im Test |
 | Alle Übertrittsdaten 3 Monate nach Beginn des Sek-Schuljahrs löschen (#255, #611, Auflage 1628); Archivpflicht durch die zuständige Stelle bestätigen | Im Test |
 | Statistik je Schuljahr bleibt nach der Löschung, Zugänge der Primarschulen angekündigt beenden (#615, Auflagen 1629, 1630) | Im Test |
-| Ausgesetzte Zugänge der Primarschulen: nichts geht auf die nächste Person über (#616, `triage`, 0.7.0), vor neuem Rollenmodell und Ident | Offen |
+| Ausgesetzte Zugänge der Primarschulen: nichts geht auf die nächste Person über (#616, Auflagen 2163, 2164, eine Migration). Die Einladung legt ein neues Konto an; unter Ident enden Zugänge erst mit `REGISTRY_IDENT_TRANSITION_ACCESS` | Im Test |
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; Entscheide in EduKSX-Architektur #459 | Im Test |
@@ -161,7 +161,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Einheitlicher Einstieg `docker/lokal.sh` für lokales Docker (#551): Der Entwicklungsrechner baut neue Stände von `main` von selbst; erster Build dort mit bisherigem Port und Datenbestand geprüft | Erledigt (26.12.2026) |
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
-| Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |
+| Konto nur für den Halt: vier Folgefragen entschieden (EduKSX-Architektur #426) und umgesetzt (#727, Auflage 2165). Offen bleibt die Höchstdauer (EduKSX-Architektur #22) | Im Test |
 | Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E4 offen), Pakete 1 bis 8. Pakete 1 bis 5 und die Sperre nach dem Zurückspielen einer Sicherung (1516, 1534–1536) im Test; Paket 6 ist vom Konzept her frei (EduKSX-Architektur #439, UT14, IA13), [Detailplan](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md) geprüft, Entscheide P1 bis P4 getroffen (25.12.2026; Leitung über Ident: Abschnitt 3a; Klärungen UT16 eingearbeitet, offen nur die Frist für die Rolle der Leitung (ZU PRÜFEN)), Auflagen 1537–1546; gebaut wird nach EduKSX-Ident #37; die Grenze für das Schuljahr beim Eröffnen (UT15) ist im Test; Gesamttest von 4 und 5, sobald EduKSX-Ident #37 den Endpunkt hat; 5 und 6 ändern das Manifest (neue Freigabe der Rechte nötig). | In Arbeit |
 | Umstieg auf Core 0.13.0-beta.1 (#529): «Rollen vergeben» bleibt zu, `assignable_roles` und `overview_roles` kommen erst ins Manifest, wenn EduKSX-Ident auf Core 0.13.0 läuft; danach die fertige 0.13.0. Projektverantwortliche:r gab den Stand am 25.12.2026 für registry-test frei; weil sich das Rechte-Manifest geändert hat, unter «Freigabe» die Rechte neu beantragen und durch eine zweite Person bestätigen, danach `eduksx:rollen-uebernehmen` ([DEPLOY.md](../DEPLOY.md), #322). `REGISTRY_…`-Schalter lesen `off` seit #534 als aus (Im Test). Rechteübersicht #530, Notfallkonten #531, Benutzerverwaltung #532 (`triage`) | Im Test |
 | Entwicklermodus (#537, AD34): Im heutigen Rollenmodell hat ihn die Administration. Mit `REGISTRY_ACCESS_CORE=vorbereiten` oder `ein` das geänderte Rechte-Manifest unter «Freigabe» neu bestätigen; danach die Rolle `developer` auf «Zuordnung» einer Funktion geben, sonst fehlt der Modus, auch den Testpersonen. Allein begründet sie kein Konto aus EduKSX-Ident | Im Test |
@@ -502,9 +502,9 @@ Rest von #322. Plan in `docs/plan/plan-322-eltern-einmalcode.md`, Konzept U76, R
   `AccessLinkCategory`, `TeacherCategory`, `ImportRunCategory` (je Einschulung, Basis `RecordCategory`),
   `PrimaryAccountCategory` (`primary_accounts` löschen, `primary_lock` sperren) und `QueueCategory` (ohne Einschulung,
   `OrganizationRetentionCategory`). Neuer Zähler «zurückgestellt: andere Frist» (`deferred_dependency`).
-- Fristen in `config/registry.php` › `retention` (Vorschlag A7 – Bestätigung Markus vor Echtbetrieb), Auflagen 960–966,
+- Fristen in `config/registry.php` › `retention` (A7), Auflagen 960–966,
   DATENSCHUTZ § 2 Tabelle nachgeführt; 146 umgesetzt, 136/172/258 teilweise.
-- Offen: Bestätigung der Fristen (#45), Rezertifizierung der Primar-Konten (258), Einmalcodes gültiger Links (963),
+- Fristen bestätigt und Einmalcodes gültiger Links gelöst (28.12.2026, #22). Offen: Rezertifizierung der Primar-Konten (258),
   Mitteilung an die Person beim automatischen Sperren (bewusst keine Mail).
 
 ## Nachtrag 2026-12-12: Export für CMI und Escola (#142 Teil 2)

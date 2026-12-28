@@ -44,6 +44,8 @@ export type AccountAccess = {
     /** Zurücksetzen geht nur auf dem Server */
     on_server: boolean;
     second_person: boolean;
+    /** Zu zweit, weil die Kontoverwaltung die E-Mail-Adresse geändert hat */
+    address_changed: boolean;
     /** Die Person weist sich beim Link nur mit einem Code aus */
     code_required: boolean;
     contact_missing: boolean;

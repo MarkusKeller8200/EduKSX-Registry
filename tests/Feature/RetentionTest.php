@@ -641,6 +641,15 @@ final class RetentionTest extends TestCase
         $link = AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $plain->id, 'expires_at' => '2027-06-30 12:00:00']);
         $dispatch = EmailDispatch::factory()->create(['transition_round_id' => $this->round->id, 'access_link_id' => $link->id, 'message_type' => 'access_link', 'sent_at' => '2027-05-01 08:00:00']);
         OneTimeCode::query()->create(['access_link_id' => $link->id, 'code_hash' => str_repeat('c', 64), 'expires_at' => '2027-05-02 08:00:00']);
+        // Einmalcodes noch gültiger Links nach 24 Stunden (963); neuere zählt die Tagesgrenze
+        $this->at('2027-05-02 07:00:00');
+        OneTimeCode::query()->toBase()->update(['created_at' => '2027-05-01 07:01:00']);
+        $this->run_();
+        $this->assertSame(1, OneTimeCode::query()->count());
+        OneTimeCode::query()->toBase()->update(['created_at' => '2027-05-01 06:59:00']);
+        $this->run_();
+        $this->assertSame(0, OneTimeCode::query()->count());
+        OneTimeCode::query()->create(['access_link_id' => $link->id, 'code_hash' => str_repeat('d', 64), 'expires_at' => '2027-05-02 07:10:00']);
         // widerrufener Link ohne Verweise
         $revoked = AccessLink::factory()->create(['transition_class_id' => $this->class->id, 'transition_teacher_id' => $signing->id, 'expires_at' => '2027-07-31 00:00:00']);
         $revoked->forceFill(['revoked_at' => '2027-05-15 10:00:00'])->save();

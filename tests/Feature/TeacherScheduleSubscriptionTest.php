@@ -91,8 +91,17 @@ final class TeacherScheduleSubscriptionTest extends TestCase
         $this->assertStringContainsString('DTSTART:20270121T090000Z', $moved);
         $this->assertNotSame('', $before);
         $this->assertSame($before, $uid($moved));
+        // am Tag selbst noch im Abo, danach nicht mehr (#708)
+        $this->travelTo(Carbon::parse('2027-01-21 23:30', 'Europe/Zurich'));
+        $this->assertStringContainsString('DTSTART:20270121T090000Z', $this->ics($path));
+        $this->travelTo(Carbon::parse('2027-01-22 00:10', 'Europe/Zurich'));
+        $this->assertStringNotContainsString('DTSTART:20270121', $this->ics($path));
+        $this->assertSame(1, substr_count($this->ics($path), 'SUMMARY:Übertrittsgespräch'));
+        $this->travelTo(Carbon::parse('2027-01-11 08:00', 'Europe/Zurich'));
         $first->delete();
         $this->assertSame(1, substr_count($this->ics($path), 'SUMMARY:Übertrittsgespräch'));
+        $this->travelTo(Carbon::parse('2027-02-03 08:00', 'Europe/Zurich'));
+        $this->assertStringNotContainsString('SUMMARY:Übertrittsgespräch', $this->ics($path));
     }
 
     public function test_neue_adresse_ersetzt_die_alte_und_beenden_wirkt_sofort(): void

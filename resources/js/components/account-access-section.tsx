@@ -210,7 +210,7 @@ export default function AccountAccessSection({
                 <div className="flex flex-col gap-4">
                     <p>
                         {access.second_person
-                            ? 'Dieses Konto ist geschützt: Eine zweite Person der Benutzerverwaltung muss innert 7 Tagen bestätigen und erhält den Code für die Person. Bis dahin ändert sich nichts.'
+                            ? `${access.address_changed ? 'Die E-Mail-Adresse dieses Kontos wurde geändert' : 'Dieses Konto ist geschützt'}: Eine zweite Person der Benutzerverwaltung muss innert 7 Tagen bestätigen und erhält den Code für die Person. Bis dahin ändert sich nichts. Gibt es keine zweite Person, hilft der Betrieb.`
                             : `Alle Sitzungen enden sofort. Die Person erhält einen Link, der 60 Minuten gilt, und richtet damit den zweiten Faktor neu ein. Bis dahin kann sie sich nicht anmelden.${identNote}`}
                     </p>
                     {access.second_person ? null : access.code_required ? (

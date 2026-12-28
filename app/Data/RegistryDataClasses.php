@@ -427,6 +427,7 @@ final class RegistryDataClasses
                 'school_name' => self::I,
                 'class_name' => self::I,
                 'students_count' => self::I,
+                'published_as' => self::I,
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             'sending_school_heads' => $standard + [

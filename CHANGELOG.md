@@ -35,6 +35,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eigene Leser, weil der Core Datumszellen und die Wahl des Tabellenblatts noch nicht abdeckt.
 - **Notfallkonten (#575):** Der bisherige Befehl `registry:notfallkonto` und die Variable `REGISTRY_EMERGENCY_NOTICE` sind entfernt. **Vor dem Update:**
   `EDUKSX_EMERGENCY_CONTACTS` setzen (siehe `DEPLOY.md`).
+- **Zugänge der Primarschulen (#616):** Die Einladung zum nächsten Lieferauftrag legt für die Schulgemeinde ein neues Konto mit derselben Adresse an, statt das
+  ausgesetzte zu öffnen. Rechte, Protokoll und Verweise der früheren Person gehen so nicht auf die nächste über. Führt EduKSX-Ident die Schule, enden
+  bisherige Zugänge, sobald Leitungen darüber eingeladen werden können; sonst warnt Administration › System. Auflage 2164.
+- **Statistik je Schuljahr (#616):** Totale je Abteilung und Stufe bleiben nach der Löschung so gezeigt oder verborgen wie vorher. Auflage 2163.
+  **Vor dem Update:** eine Migration.
+- **Konten ohne Anmeldung (#727):** Nach 12 Monaten sperrt Registry auch Konten, die mit EduKSX-Ident verknüpft sind (nur im neuen Rollenmodell). Eine Sperre
+  der Schule begründet kein weiteres Öffnen, wenn das Konto schon von selbst gesperrt oder fällig war. Auflage 2165.
+- **Zweiter Faktor nach neuer E-Mail-Adresse (#606):** Hat die Benutzerverwaltung die Adresse eines Kontos geändert, setzen den zweiten Faktor nur noch zwei
+  Personen zurück, bis die Person ihn neu eingerichtet hat. Auflage 1643.
+- **Löschfristen beschlossen (#22):** Die bisher vorgeschlagenen Fristen gelten. Neu löscht der tägliche Lauf auch Einmalcodes noch gültiger Links nach 24 Stunden.
+- **Kalenderabo der Klassenlehrpersonen (#708):** Es enthält nur noch Gespräche ab heute. Auflage 1811.
 - **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
   - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
     Hinweisen, bevor gespeichert wird.

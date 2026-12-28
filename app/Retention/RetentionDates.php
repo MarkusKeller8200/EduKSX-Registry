@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
  * Fälligkeiten der Löschfristen (#22). Stichtag C ist für alle Kategorien der Beginn des Sek-Schuljahrs der
  * Einschulung (school_year_start und Stichtag aus SchoolYear::cutoff, Vorgabe 1. August, 00:00 Europe/Zurich), nie
  * closed_at: Wiederöffnen und erneuter Abschluss verschieben keine Frist (Auflagen 144, 901, 914). Dauern aus
- * config/registry.php › retention («Vorschlag – Bestätigung Markus vor Echtbetrieb», A1–A8).
+ * config/registry.php › retention (A1–A8, beschlossen am 26. und 28.12.2026).
  */
 final class RetentionDates
 {

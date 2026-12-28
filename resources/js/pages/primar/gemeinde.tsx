@@ -66,7 +66,7 @@ const STATUS: Record<Person['status'], string> = {
     invited: 'eingeladen, noch nicht angemeldet',
     unconfirmed: 'E-Mail noch nicht bestätigt',
     disabled: 'gesperrt',
-    paused: 'ausgesetzt, öffnet mit der nächsten Einladung',
+    paused: 'ausgesetzt, neues Konto mit der nächsten Einladung',
     pending: 'wartet auf Bestätigung durch die Sekundarschule',
 };
 

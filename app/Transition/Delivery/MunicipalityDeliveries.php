@@ -64,7 +64,7 @@ final class MunicipalityDeliveries
         return DB::transaction(function () use ($actor, $round, $municipality, $name, $email, $dueOn, $subject, $text): MunicipalityDelivery {
             $round = $this->lockedRound($round->id);
             $this->denyBeyondReopening($round, $dueOn);
-            [$user, $created] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
+            [$user, $created, $replaced] = $this->accounts->primaryOffice($actor, $municipality, $name, $email);
             // UT8 (#510): In EduKSX-Ident bleibt der Übertritt abgeschlossen
             if ($round->isReopened() && AccountRights::managedInIdent($user)) {
                 $this->deny('email', 'Dieses Konto hat seine Rollen aus EduKSX-Ident. Nach dem Wiederöffnen erhält es keinen Zugang mehr.');
@@ -93,6 +93,9 @@ final class MunicipalityDeliveries
                 'delivery_id' => $delivery->id, 'round_id' => $round->id, 'municipality_id' => $municipality->id,
                 'user_id' => $user->id, 'account_created' => $created, 'password_link' => $withLink, 'custom_text' => $text !== null,
             ], actor: new Actor('user', $actor->id));
+            if ($replaced !== null) {
+                $this->accounts->eraseReplaced($actor, $replaced);   // zuletzt
+            }
 
             return $delivery;
         });

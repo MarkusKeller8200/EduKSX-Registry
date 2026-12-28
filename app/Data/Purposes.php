@@ -3,12 +3,12 @@
 namespace App\Data;
 
 /**
- * Zweck, Rechtsgrundlage und Löschfrist je Tabelle (DB-Standard B2/B9, IDG Kanton Zürich). Die Fristen sind ein
- * VORSCHLAG aus dem Datenmodell- und Architekturplan vom 2026-12-04 (ZU PRÜFEN, Konzept registry R9). Der Lösch-Job
+ * Zweck, Rechtsgrundlage und Löschfrist je Tabelle (DB-Standard B2/B9, IDG Kanton Zürich). Fristen ausserhalb des
+ * Lösch-Jobs sind ein VORSCHLAG aus dem Datenmodell- und Architekturplan vom 2026-12-04 (ZU PRÜFEN, Konzept registry R9). Der Lösch-Job
  * registry:loeschfristen (#22, App\Retention) setzt die Fristen der Übertrittsdaten um; Kategorien und Status in
  * App\Retention\RetentionCatalog und DATENSCHUTZ § 2 «Frist je Datenkategorie». Stichtag ist der Beginn des
- * Sek-Schuljahrs (nie closed_at, Auflage 144). Mit «Vorschlag – Bestätigung Markus vor Echtbetrieb» bezeichnete
- * Fristen sind vorläufig angewendet (proposal: true).
+ * Sek-Schuljahrs (nie closed_at, Auflage 144). Die Fristen des Lösch-Jobs sind am 26. und 28.12.2026 beschlossen,
+ * Einzelheiten nach DATENSCHUTZ § 2 noch offen.
  */
 final class Purposes
 {
@@ -29,7 +29,7 @@ final class Purposes
             'users' => [
                 'purpose' => 'Anmeldung der Verwaltung Sek (Notfall- und Verwaltungskonten, Entscheid U6) und der Schulverwaltungen der Primarschulgemeinden für die Lieferung der Listen (#111, an eine Schulgemeinde gebunden); Name und dienstliche Adresse neuer Konten aus EduKSX-Ident, nur einmal beim Anlegen und nach eigener Bestätigung der Person (#432, ab Werk aus); Grund der Sperre (Funktion entfallen, ungenutzt, nach dem Öffnen nicht angemeldet), Beginn des Ruhens davor und letzte Meldung aus Ident dazu, für die Frist zur Prüfung und das Wecken, wenn Ident die Person wieder nennt; danach das Datum, bis zu dem sie sich anmelden muss, die Zahl der Öffnungen von Hand in Folge und ob es das letzte war (#481) oder nach einer Prüfung zu zweit erfolgte, dafür Grund aus fester Liste und antragstellendes Konto; wann und aus welchem Grund (feste Liste) die Schule es nach einer Löschmeldung behielt, ob ein Antrag auf Löschung ein Konto einer lernenden Person betrifft (#488) und wie viele Tage die Frist wegen eines Ausfalls der Anmeldung ruhte (#484); seit wann sich die Person nur noch mit einer Funktion für den Halt anmeldet, damit allein dessen Seiten offen bleiben (#508); seit wann die Bestätigung der E-Mail-Adresse aussteht, damit ein Konto erst danach aktiv ist (#593), nach einer Änderung die letzte bestätigte Adresse für Mitteilungen bis zur Bestätigung der neuen und das Datum der Änderung (Auflagen 1643, 1647); wann das Passwort zuletzt über einen Link oder von einer anderen Person gesetzt wurde, damit das Postfach nie der einzige Faktor ist, Grund einer Sperre aus fester Liste, seit wann EduKSX-Ident das Konto sperrt, und, nur bei geschützten Konten nach einem Sicherheitsvorfall, das Konto, das gesperrt hat, damit eine andere Person entsperrt (#532, Auflagen 2110–2117); Anmeldung abgebender Klassenlehrpersonen mit bestätigtem Zugang aus EduKSX-Ident zu den Formularen ihrer Klasse und der Leitungen abgebender Schulgemeinden zur Liste ihrer Gemeinde, und seit wann, damit ein Konto ohne Zugang gleich verschwindet (#510, ab Werk aus); dazu zwei Notfallkonten ohne Bezug zu einer Person für den Ausfall von EduKSX-Ident (#432, bis sie auf dem Server entfernt werden)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit); für Name und Adresse § 8 IDG, gesetzliche Aufgabe der Schule (Übertritt, § 32 VSG, § 39 VSV) – ZU PRÜFEN',
-                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; direkt angelegte Konten ohne bestätigte Adresse gelöscht nach 30 Tagen (#593, Auflage 1646, Frist ZU PRÜFEN); ungenutzte Konten der Verwaltung Sek ohne Verknüpfung und Zuweisung sowie Konten ohne eigenes Passwort, die EduKSX-Ident angelegt hat, gesperrt nach 12 Monaten ohne Anmeldung (#432, Auflagen 1314, 1448); Konten aus Ident auch gesperrt, wenn ihre Funktion wegfällt, Prüfung innert 90 Tagen (Auflage 1452, Frist ZU PRÜFEN); Datum für die Anmeldung nach dem Öffnen bis zur Anmeldung mit passender Funktion, längstens bis zur erneuten Sperre am Tag nach Ablauf oder, nur für den Halt, bis zum Ablauf (90 Tage, Auflage 1469, ZU PRÜFEN); Zahl der Öffnungen von Hand und das Merkmal «letztes Öffnen» bis zur nächsten Anmeldung mit passender Funktion oder mit dem Konto, wie die Ruhetage spätestens 12 Monate nach dem Ende der Zuordnung zu EduKSX-Ident, wenn keine neue besteht (Auflage 1472, Dauer ZU PRÜFEN); Beginn der Anmeldungen nur für den Halt bis zur nächsten Anmeldung mit passender Funktion, zum Sperren oder zum Ende der Zuordnung (Auflage 1505); Antrag und Grund bis zum Entscheid, längstens 7 Tage, «Behalten» bis zum Öffnen (nach 12 Monaten erneut geprüft, Auflage 1495, Frist ZU PRÜFEN), Ruhen bis zum Ende der Frist, nach dem letzten Öffnen bis zum nächsten Öffnen, zur nächsten Anmeldung mit passender Funktion oder mit dem Konto (Auflagen 1482, 1491, 1493); gesperrte Konten der Verwaltung Sek löscht die Schule nach Prüfung frühestens 30 Tage nach der Sperre (#436, Auflage 1296), Konten lernender Personen aus EduKSX-Ident ohne Wartezeit, zu zweit (#488, Auflage 1453); Anträge auf Löschung höchstens 7 Tage; Grund der Sperre und sperrendes Konto bis zum Entsperren, Sperre aus EduKSX-Ident bis zur nächsten Anmeldung darüber (#532); Konten abgebender Klassenlehrpersonen gelöscht 30 Tage nach der letzten Anmeldung, wenn kein Zugang mehr besteht, ohne passenden Zugang bei der Anmeldung, spätestens am Folgetag (#510, Auflagen 2135, 2139); Konten der Leitungen, die mit einem Zugang aus EduKSX-Ident entstanden sind, gelöscht 30 Tage nach der letzten Anmeldung, wenn kein Zugang mehr besteht, ein dabei ersetztes Konto 30 Tage nach der Sperre (#510, Auflagen 2143, 2145, Frist ZU PRÜFEN); Konten der Primar-Verwaltung gesperrt mit der Archivierung der Schulgemeinde; nach dem Übertritt (Stichtag + 3 Monate) oder nach 12 Monaten ohne Anmeldung, je 30 Tage vorher angekündigt: persönliche Konten gelöscht, Zugang der Schulgemeinde ausgesetzt und nach weiteren 12 Monaten gelöscht (Löschjob registry:loeschfristen (#257, täglich), Auflagen 960, 961, 1630; Entscheid 26.12.2026)',
+                'retention' => 'bis zur Umstellung auf Entra-OIDC bzw. Austritt der Person; direkt angelegte Konten ohne bestätigte Adresse gelöscht nach 30 Tagen (#593, Auflage 1646); ungenutzte Konten der Verwaltung Sek ohne wirksame Zuweisung, auch verknüpfte, gesperrt nach 12 Monaten ohne Anmeldung (#432, Auflagen 1314, 1448, 2165); Konten aus Ident auch gesperrt, wenn ihre Funktion wegfällt, Prüfung innert 90 Tagen (Auflage 1452, Frist ZU PRÜFEN); Datum für die Anmeldung nach dem Öffnen bis zur Anmeldung mit passender Funktion, längstens bis zur erneuten Sperre am Tag nach Ablauf oder, nur für den Halt, bis zum Ablauf (90 Tage, Auflage 1469, ZU PRÜFEN); Zahl der Öffnungen von Hand und das Merkmal «letztes Öffnen» bis zur nächsten Anmeldung mit passender Funktion oder mit dem Konto, wie die Ruhetage spätestens 12 Monate nach dem Ende der Zuordnung zu EduKSX-Ident, wenn keine neue besteht (Auflage 1472, Dauer ZU PRÜFEN); Beginn der Anmeldungen nur für den Halt bis zur nächsten Anmeldung mit passender Funktion, zum Sperren oder zum Ende der Zuordnung (Auflage 1505); Antrag und Grund bis zum Entscheid, längstens 7 Tage, «Behalten» bis zum Öffnen (nach 12 Monaten erneut geprüft, Auflage 1495, Frist ZU PRÜFEN), Ruhen bis zum Ende der Frist, nach dem letzten Öffnen bis zum nächsten Öffnen, zur nächsten Anmeldung mit passender Funktion oder mit dem Konto (Auflagen 1482, 1491, 1493); gesperrte Konten der Verwaltung Sek löscht die Schule nach Prüfung frühestens 30 Tage nach der Sperre (#436, Auflage 1296), Konten lernender Personen aus EduKSX-Ident ohne Wartezeit, zu zweit (#488, Auflage 1453); Anträge auf Löschung höchstens 7 Tage; Grund der Sperre und sperrendes Konto bis zum Entsperren, Sperre aus EduKSX-Ident bis zur nächsten Anmeldung darüber (#532); Konten abgebender Klassenlehrpersonen gelöscht 30 Tage nach der letzten Anmeldung, wenn kein Zugang mehr besteht, ohne passenden Zugang bei der Anmeldung, spätestens am Folgetag (#510, Auflagen 2135, 2139); Konten der Leitungen, die mit einem Zugang aus EduKSX-Ident entstanden sind, gelöscht 30 Tage nach der letzten Anmeldung, wenn kein Zugang mehr besteht, ein dabei ersetztes Konto 30 Tage nach der Sperre (#510, Auflagen 2143, 2145, Frist ZU PRÜFEN); Konten der Primar-Verwaltung gesperrt mit der Archivierung der Schulgemeinde; nach dem Übertritt (Stichtag + 3 Monate) oder nach 12 Monaten ohne Anmeldung, je 30 Tage vorher angekündigt: persönliche Konten gelöscht, Zugang der Schulgemeinde ausgesetzt und mit der nächsten Einladung oder nach weiteren 12 Monaten gelöscht (Löschjob registry:loeschfristen (#257, täglich), Auflagen 960, 961, 1630; Entscheid 26.12.2026)',
                 'proposal' => true,
             ],
             // Anmeldung mit EduKSX-Ident (#430, Auflage 1303)
@@ -83,7 +83,7 @@ final class Purposes
             'transition_rounds' => [
                 'purpose' => self::TRANSITION,
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666) und Fristen, an die erinnert ist (schedule_reminders, #668), und die geplante Klassengrösse je Abteilung (planned_class_sizes, #709); Hinweise je Termin (schedule_notes) sowie Zeit und Ort der Infoveranstaltung (info_event_place, #724) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Vorschlag – Bestätigung Markus vor Echtbetrieb), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
+                'retention' => 'Einschulung selbst ohne Kinderdaten, bleibt, ebenso bestätigte Überschneidungen im Terminplan (schedule_confirmations, #666) und Fristen, an die erinnert ist (schedule_reminders, #668), und die geplante Klassengrösse je Abteilung (planned_class_sizes, #709); Hinweise je Termin (schedule_notes) sowie Zeit und Ort der Infoveranstaltung (info_event_place, #724) Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich), Auflage 1570; Entscheid Projektverantwortliche:r 28.12.2026), sofort mit «Übertrittsdaten löschen»; verantwortliche Personen samt Funktion und Telefon ebenso (#571), bei Löschung des Kontos sofort',
                 'proposal' => true,
             ],
             'transition_planning_confirmations' => [
@@ -168,13 +168,13 @@ final class Purposes
             'sending_school_heads' => [
                 'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang); Name bei den Teilnehmenden des Zweitgesprächs (#702) und knappe Mitteilung über Termin, Ort und Lehrperson Sek (#703)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN)',
-                'retention' => 'Stichtag + 3 Monate wie die Klassenlehrpersonen, spätestens mit der Einschulung; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'Stichtag + 3 Monate wie die Klassenlehrpersonen, spätestens mit der Einschulung; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             'transition_teachers' => [
                 'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs); zurückgestellt bei Rekurs-Sperre, solange Unterzeichnende, ein gültiger Link oder Versandprotokoll bzw. Unterschriftsauftrag zu ihren Links darauf verweisen; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 146, 962, 964; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs); zurückgestellt bei Rekurs-Sperre, solange Unterzeichnende, ein gültiger Link oder Versandprotokoll bzw. Unterschriftsauftrag zu ihren Links darauf verweisen; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 146, 962, 964; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             'transition_classes' => [
@@ -210,7 +210,7 @@ final class Purposes
             'transition_forms' => [
                 'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Prüfstand der Verwaltung mit Anlass der erneuten Prüfung (#691); Anmeldung Sportschule (#324, U67); geplantes Datum des Standortgesprächs, mit Freigabe im Elternzugang (#744, U103)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by, review_cause) und geplantes Datum des Standortgesprächs (sonst leer, sobald das Gespräch stattgefunden hat) Stichtag + 30 Tage (Vorschlag – Bestätigung Markus vor Echtbetrieb); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung (geplant und durchgeführt) sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by, review_cause) und geplantes Datum des Standortgesprächs (sonst leer, sobald das Gespräch stattgefunden hat) Stichtag + 30 Tage (Entscheid Projektverantwortliche:r 28.12.2026); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung (geplant und durchgeführt) sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'transition_measures' => [
@@ -222,7 +222,7 @@ final class Purposes
             'import_runs' => [
                 'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt), Importprotokoll je Zeile ohne Namen und Werte',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Stichtag + 30 Tage, zurückgestellt bis der Lieferauftrag der Schulgemeinde abgeschlossen ist; spätestens mit der Einschulung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 136, 965; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'Stichtag + 30 Tage, zurückgestellt bis der Lieferauftrag der Schulgemeinde abgeschlossen ist; spätestens mit der Einschulung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 136, 965; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             'import_rows' => [
@@ -234,13 +234,13 @@ final class Purposes
             'access_links' => [
                 'purpose' => 'Zugang der Klassenlehrperson zu ihrer Klasse',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Ablauf bzw. Widerruf; zurückgestellt, solange Versandprotokoll oder Unterschriftsauftrag darauf verweisen (Löschjob registry:loeschfristen (#257, täglich), Auflagen 962, 963; Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => '30 Tage nach Ablauf bzw. Widerruf; zurückgestellt, solange Versandprotokoll oder Unterschriftsauftrag darauf verweisen (Löschjob registry:loeschfristen (#257, täglich), Auflagen 962, 963; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             'one_time_codes' => [
                 'purpose' => 'Zweiter Schritt beim Zugang (Einmalcode)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => '24 Stunden gültig; gelöscht mit dem Zugangslink (Löschjob registry:loeschfristen (#257, täglich), Auflage 963)',
+                'retention' => 'Code 10 Minuten gültig, gelöscht nach 24 Stunden, spätestens mit dem Zugangslink (Löschjob registry:loeschfristen (#257, täglich), Auflage 963)',
                 'proposal' => true,
             ],
             'placement_decisions' => [
@@ -289,7 +289,7 @@ final class Purposes
             'email_dispatches' => [
                 'purpose' => 'Nachweis des Versands von Zugang, Code, Erinnerung und Lieferaufträgen an die Primarschulgemeinden sowie des PDF an die Eltern (#205: nur gekürzte Adresse; ohne Inhalt, ohne Passwort)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'Stichtag + 30 Tage, inkl. Erinnerungen; PDF an die Eltern und Einladung zur Anhörung 30 Tage nach Versand (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'Stichtag + 30 Tage, inkl. Erinnerungen; PDF an die Eltern und Einladung zur Anhörung 30 Tage nach Versand (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             // Digitale Unterschrift über Deepsign (#16, U18–U23, Auflagen 147–166)
@@ -321,14 +321,14 @@ final class Purposes
             'transition_municipality_reviews' => [
                 'purpose' => 'Bestätigung der Sek-Verwaltung, dass Klassen und Klassenlehrpersonen einer Schulgemeinde geprüft sind (Voraussetzung Sammelversand), nur IDs, Zeitpunkt, Prüfsumme des Klassenbestands und Prüfstand mit Klassennamen und Prüfwerten (HMAC) zu Name und Adresse der Lehrpersonen, um Änderungen seit der Bestätigung zu zeigen (#690)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb)',
+                'retention' => 'Stichtag + 30 Tage (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             // Paket P3 (#114, #115, Datenschutz-Auflagen 260–269); Rechtsgrundlage ZU PRÜFEN (Auflage 260, #45)
             'second_talk_plans' => [
                 'purpose' => 'Planung des zweiten Übertrittsgesprächs mit einer Lehrperson der Sekundarschule (Termin, Ort; Termin auch durch die Klassenlehrperson, #215; Anzeige im Terminplan der eigenen Klasse, #676) und Mitteilung ohne Link an die Lehrpersonen (#114) und zur Information an die Schulleitung des Primarschulhauses (#703)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Lehrpersonen für Zweitgespräche (#216, U52, Auflagen 682–684, 691); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
@@ -342,14 +342,14 @@ final class Purposes
             'second_talk_requests' => [
                 'purpose' => 'Anfrage für ein Zweitgespräch, automatisch beim Speichern der Uneinigkeit im ZE1 (#703), mit freiwilliger kurzer Nachricht der Klassenlehrperson und Weiterleitung an die zuständige Schulleitung bzw. die Verwaltung Sek (#229); Stand offen, geplant, erledigt',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
+                'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'conversation_appointments' => [
                 'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Anhörung vor der Schulpflege (#203, Paket Z8, Entscheid U45, Auflage 637); Rechtsgrundlage wie die Stufe 3 (U29)
@@ -424,7 +424,7 @@ final class Purposes
             'placement_wishes' => [
                 'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709), alle Arten im automatischen Vorschlag (#742); erfasst durch die Verwaltung Sek, die Klassenlehrperson im Gespräch (U46) und die Eltern im Elternzugang, mit Grund aus fester Liste (#746, U102)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
-                'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644); sofort, wenn die Eltern ihr Gesuch zurückziehen; nicht zugeordnete Namen spätestens 30 Tage nach der Frist «Einteilungsgesuche bis» (Auflage 1998)',
+                'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644); sofort, wenn die Eltern ihr Gesuch zurückziehen; nicht zugeordnete Namen spätestens 30 Tage nach der Frist «Einteilungsgesuche bis» (Auflage 1998)',
                 'proposal' => true,
             ],
             // Klasseneinteilung (#31, F13, Auflage 536): Fristen mit den Übertrittsdaten bzw. mit der Person

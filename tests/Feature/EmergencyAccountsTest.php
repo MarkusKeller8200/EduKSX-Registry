@@ -21,6 +21,7 @@ use EduKSX\Core\Federation\Identity;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -317,38 +318,23 @@ final class EmergencyAccountsTest extends TestCase
         }
     }
 
-    /** Mit 0.5.0 angelegte Konten: `emergency_account.*` im Protokoll, sonst gleich; sie gelten ohne Zutun weiter. */
-    public function test_bisheriger_befehl_reicht_weiter(): void
+    /** #575: Befehl und Variable aus 0.5.0 sind entfernt; fehlt die neue Variable, sagt es der Stand unter «System». */
+    public function test_bisherige_namen_gelten_nicht_mehr(): void
     {
+        $this->assertArrayNotHasKey('registry:notfallkonto', Artisan::all());
+        $_ENV['REGISTRY_EMERGENCY_NOTICE'] = $_SERVER['REGISTRY_EMERGENCY_NOTICE'] = 'alt@schule.example';
+        try {
+            $this->assertEmpty((require config_path('eduksx.php'))['federation']['emergency_contacts']);
+        } finally {
+            unset($_ENV['REGISTRY_EMERGENCY_NOTICE'], $_SERVER['REGISTRY_EMERGENCY_NOTICE']);
+        }
         $this->switchOn();
         $this->emergency(1);
-        $this->artisan('registry:notfallkonto', ['aktion' => 'status'])->expectsOutputToContain('eduksx:notfallkonto')->expectsOutputToContain('Notfallkonto 1: bereit')->assertFailed();
-        $this->artisan('registry:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER])->assertSuccessful();
-        $this->assertFalse(EmergencyAccounts::find(1)?->isActive());
-        $this->assertSame('gesperrt', EmergencyAccounts::problem(1));
-    }
-
-    /** Der bisherige Name gilt weiter, der neue geht vor (bis 0.7.0). */
-    public function test_funktionsadressen_auch_unter_dem_bisherigen_namen(): void
-    {
-        $read = function (?string $new, ?string $old): mixed {
-            foreach (['EDUKSX_EMERGENCY_CONTACTS' => $new, 'REGISTRY_EMERGENCY_NOTICE' => $old] as $name => $value) {
-                if ($value === null) {
-                    unset($_ENV[$name], $_SERVER[$name]);
-                } else {
-                    $_ENV[$name] = $_SERVER[$name] = $value;
-                }
-            }
-
-            return (require config_path('eduksx.php'))['federation']['emergency_contacts'];
-        };
-        try {
-            $this->assertSame('alt@schule.example', $read(null, 'alt@schule.example'));
-            $this->assertSame('alt@schule.example', $read('', 'alt@schule.example'));
-            $this->assertSame('neu@schule.example', $read('neu@schule.example', 'alt@schule.example'));
-        } finally {
-            $read(null, null);
-        }
+        $this->emergency(2);
+        config(['eduksx.federation.emergency_contacts' => null]);
+        $check = EmergencyAccounts::check();
+        $this->assertSame('warning', $check['status'] ?? null);
+        $this->assertStringContainsString('EDUKSX_EMERGENCY_CONTACTS', $check['text']);
     }
 
     /** Der Core kennt nur das Konto; ob die Rolle wirkt, prüft die Registry. */

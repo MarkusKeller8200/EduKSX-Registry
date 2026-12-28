@@ -145,7 +145,7 @@ class TwoFactorController extends Controller
         TwoFactorThrottle::clear($user, $request->ip());
         $this->twoFactor->forgetPending($request);
         Auth::login($user);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2178)
         $request->session()->put(TwoFactor::SESSION_CONFIRMED, now()->getTimestamp());
         IdentReturn::loggedIn($user);
         // über EduKSX-Ident hat der Core `login.succeeded` schon geschrieben; hier folgt der Abschluss (#430)

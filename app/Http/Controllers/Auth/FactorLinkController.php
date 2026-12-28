@@ -66,7 +66,7 @@ class FactorLinkController extends Controller
             $codes = $twoFactor->replace(User::query()->lockForUpdate()->findOrFail($accountId), $secret, $step);
         });
         $request->session()->forget(self::SESSION);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2178)
 
         return redirect()->route('factor-link.codes')->with('recovery_codes', $codes);
     }

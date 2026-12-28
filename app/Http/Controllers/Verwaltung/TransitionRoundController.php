@@ -18,6 +18,7 @@ use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\LevelSubject;
 use App\Transition\Overview\ScheduleSteps;
 use App\Transition\Overview\ScheduleView;
+use App\Transition\Parents\ParentDates;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Reminders;
@@ -111,6 +112,12 @@ class TransitionRoundController extends Controller
                 'schedule_checks' => RoundSchedule::checks($round),
                 // Schritt im Ablauf je Termin (#665), wie unter «Überblick › Terminplan»
                 'schedule_steps' => (object) ScheduleSteps::for($steps, $round),
+                // Termine auf der öffentlichen Seite für Eltern (#724, U106), Stand auch vor der Freigabe
+                'parent_dates' => [
+                    'place' => $round->info_event_place,
+                    'published_on' => $round->parent_dates_published_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                    'dates' => ParentDates::of($round),
+                ],
                 ...($withNotes ? ['schedule_notes' => (object) $notes] : []),
             ],
             // Druckblatt der Terminliste (#574): wie unter «Überblick › Terminplan»

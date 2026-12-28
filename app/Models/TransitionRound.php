@@ -67,6 +67,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $board_decision_due_on Terminplan (#580): Entscheid der Behörde bei Uneinigkeit bis
  * @property Carbon|null $first_regrading_on Terminplan (#580): erster Umstufungstermin
  * @property Carbon|null $class_announcement_on Klassenzuteilung im Elternzugang ab (#739, U105)
+ * @property string|null $info_event_place Zeit und Ort der Infoveranstaltung, öffentlich nach der Freigabe (#724)
+ * @property Carbon|null $parent_dates_published_at Termine auf der öffentlichen Seite für Eltern freigegeben (#724, U106)
  * @property string|null $administration_contact_id verantwortliche Person Administration (#571)
  * @property string|null $administration_contact_function
  * @property string|null $administration_contact_phone
@@ -168,6 +170,7 @@ class TransitionRound extends Model
             'board_decision_due_on' => 'date',
             'first_regrading_on' => 'date',
             'class_announcement_on' => 'date',
+            'parent_dates_published_at' => 'datetime',
             'schedule_notes' => 'array',
             'schedule_confirmations' => 'array',
             'planned_class_sizes' => 'array',

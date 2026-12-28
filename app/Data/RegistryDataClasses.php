@@ -349,6 +349,10 @@ final class RegistryDataClasses
                 'first_regrading_on' => self::I,
                 // Klassenzuteilung im Elternzugang (#739): nur Termin
                 'class_announcement_on' => self::I,
+                // Termine auf der öffentlichen Seite für Eltern (#724, U106)
+                // Freitext, die Historie hält nur «changed» fest (Auflage 2157)
+                'info_event_place' => self::P,
+                'parent_dates_published_at' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
                 // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person

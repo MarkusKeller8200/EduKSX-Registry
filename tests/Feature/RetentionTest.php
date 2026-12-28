@@ -547,7 +547,7 @@ final class RetentionTest extends TestCase
     public function test_hinweise_je_termin_nach_dreissig_tagen(): void
     {
         $notes = ['info_event_on' => 'Raum reservieren.'];
-        $this->round->forceFill(['schedule_notes' => $notes])->save();
+        $this->round->forceFill(['schedule_notes' => $notes, 'info_event_place' => '19.00 Uhr, Aula Musterhausen'])->save();
         $open = TransitionRound::factory()->open()->create(['school_year_start' => 2026, 'schedule_notes' => $notes]);
         $deleted = TransitionRound::factory()->create(['school_year_start' => 2025, 'schedule_notes' => $notes]);
         $deleted->delete();
@@ -565,6 +565,7 @@ final class RetentionTest extends TestCase
         foreach ([$this->round, $open, $deleted] as $round) {
             $this->assertNull($stored($round));
         }
+        $this->assertNull($this->round->refresh()->info_event_place);
         $this->assertSame($notes, $stored($later));
         $this->assertSame(1, $this->event('round_work')['deleted']);
     }

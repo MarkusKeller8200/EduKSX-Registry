@@ -138,6 +138,7 @@ use App\Support\HomeRoute;
 use App\Support\RegistrySettings;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Parents\Info\SignatureInfo;
+use App\Transition\Parents\ParentDates;
 use App\Transition\Planning\PlanningChecklist;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -184,6 +185,8 @@ Route::get('/info/eltern', fn () => Inertia::render('info/eltern', [
     // Abschnitt «Unterschrift» und Kurzinformation als PDF (#330, Auflage 1242): ohne Personendaten
     'signature' => SignatureInfo::props(),
     'signaturePdf' => route('info.eltern.signature-pdf'),
+    // Termine aus dem Terminplan, nur nach der Freigabe (#724, U106)
+    'dates' => ParentDates::published(),
 ]))->name('info.eltern');
 Route::get('/info/eltern/unterschrift.pdf', fn () => response((new SignatureInfo)->bytes(), 200, [
     'Content-Type' => 'application/pdf',
@@ -702,6 +705,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::put('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'update'])->middleware('can:transition_rounds.write')->name('runden.schedule');
         Route::patch('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'updateEntry'])->middleware('can:transition_rounds.write')->name('runden.schedule.entry');
         Route::patch('/einschulungen/{round}/terminplan/pruefung', [RoundScheduleController::class, 'confirmCheck'])->middleware('can:transition_rounds.write')->name('runden.schedule.check');
+        Route::put('/einschulungen/{round}/terminplan/eltern', [RoundScheduleController::class, 'publish'])->middleware('can:transition_rounds.write')->name('runden.schedule.publish');
         Route::middleware(['can:placement_decisions.board_write', 'two-factor.fresh:extended'])->group(function (): void {
             Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
             Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');

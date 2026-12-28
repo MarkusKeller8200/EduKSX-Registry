@@ -368,6 +368,8 @@ final class TransitionTeacherAccountTest extends TestCase
         $student = $this->student;
         app(TransitionFormService::class)->form($student)->forceFill(['special_needs_required' => true])->save();
         $this->get(self::HOME)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('students', fn ($rows): bool => collect($rows)->every(fn ($row): bool => ! $row['ssn_missing'] && ! $row['ssn_editable'])));
+        // Blätter der Klasse (#723): kein Hinweis auf die Rückseite
+        $this->get('/uebertritt/unterschriften')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('special_needs_page', false));
         $url = '/uebertritt/kinder/'.$student->id;
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('social_security_number', null)->where('protected_elsewhere', true)
             ->where('special_needs_page', false)->where('special_needs_required', false)->where('special_needs_has_data', false)->where('student.special_needs_completed', false)

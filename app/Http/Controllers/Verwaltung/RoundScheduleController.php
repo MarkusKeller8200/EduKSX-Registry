@@ -148,6 +148,32 @@ class RoundScheduleController extends Controller
         return back()->with('status', $data['confirmed'] ? 'Überschneidung bestätigt.' : 'Bestätigung zurückgenommen.');
     }
 
+    /** Termine auf der öffentlichen Seite für Eltern freigeben oder zurücknehmen, mit Zeit und Ort der Infoveranstaltung (#724, U106). */
+    public function publish(Request $request, TransitionRound $round): RedirectResponse
+    {
+        RoundLock::assertWritable($round, 'published');
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer'],
+            'info_event_place' => ['nullable', 'string', 'max:200', 'not_regex:/[\x00-\x1F\x7F]/'],
+            'published' => ['required', 'boolean'],
+        ], [
+            'info_event_place.max' => 'Zeit und Ort dürfen zusammen höchstens 200 Zeichen haben.',
+            'info_event_place.not_regex' => 'Bitte Zeit und Ort auf einer Zeile eingeben.',
+        ]);
+        $published = (bool) $data['published'];
+        try {
+            $round->assertLockVersion($data['lock_version']);
+            $round->forceFill([
+                'info_event_place' => $data['info_event_place'] ?? null,
+                'parent_dates_published_at' => $published ? ($round->parent_dates_published_at ?? now()) : null,
+            ])->save();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['lock_version' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
+        }
+
+        return back()->with('status', $published ? 'Termine für die Eltern gespeichert und freigegeben.' : 'Gespeichert. Die Termine sind nicht öffentlich.');
+    }
+
     /**
      * @param  array<string, string|null>  $dates
      * @param  array<string, string|null>|null  $notes  null = Hinweise unverändert

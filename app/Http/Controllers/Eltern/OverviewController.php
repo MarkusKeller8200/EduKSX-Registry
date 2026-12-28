@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
@@ -94,18 +95,11 @@ class OverviewController extends Controller
      */
     private static function dates(TransitionRound $round): array
     {
-        $dates = [
-            ['Infoveranstaltung', $round->info_event_on, null, null],
-            ['Einteilungsgesuche bis', $round->placement_requests_due_on, null, RegistrySettings::parentWishes()
-                ? 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, geben Sie bis dann hier unter «Einteilungsgesuch» ein. Sie können sie auch der Klassenlehrperson im Gespräch melden.'
-                : 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.'],
-            ['Übertrittsgespräche', $round->transfer_talks_from_on, $round->transfer_talks_to_on, null],
-            ['Unterschrift der Eltern bis', $round->signatures_due_on, null, null],
-        ];
+        $wishes = RegistrySettings::parentWishes()
+            ? 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, geben Sie bis dann hier unter «Einteilungsgesuch» ein. Sie können sie auch der Klassenlehrperson im Gespräch melden.'
+            : 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.';
 
-        return array_values(array_map(
-            fn (array $d): array => ['label' => $d[0], 'from' => $d[1]->toDateString(), 'to' => $d[2]?->toDateString(), 'note' => $d[3]],
-            array_filter($dates, fn (array $d): bool => $d[1] !== null),
-        ));
+        return array_map(fn (array $d): array => ['label' => $d['label'], 'from' => $d['from'], 'to' => $d['to'],
+            'note' => $d['key'] === 'placement_requests_due_on' ? $wishes : $d['place']], ParentDates::of($round));
     }
 }

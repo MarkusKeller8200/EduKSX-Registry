@@ -787,6 +787,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - Das Papierformular druckt Personen ohne erfasste Rolle nicht mehr unter «Vater» oder «Mutter».
   - Übernimmt die Schulverwaltung eine neue E-Mail-Adresse von Eltern, erhält die Klassenlehrperson am nächsten Morgen einen Hinweis. Neue
     E-Mail-Vorlage «Neue E-Mail-Adresse von Eltern». **Vor dem Update:** eine Migration.
+- **Weniger Umwege für die Schulverwaltung (#724):**
+  - Sek-Klassen lassen sich nacheinander anlegen: «Speichern und weitere erfassen» lässt das Fenster offen und behält Abteilung und Kapazität.
+  - Die öffentliche Seite für Eltern nennt Zeit und Ort der Infoveranstaltung und die Termine aus dem Terminplan, sobald die Schulverwaltung sie unter
+    «Vorbereitung und Planung» › «Terminplan» freigibt. **Vor dem Update:** eine Migration.
+  - Nach dem Abschluss der Lieferung sagt die Seite der Schulgemeinde, wie sie ein neu zugezogenes Kind meldet.
 - **Zugang verwalten fragt nach (#651):** Wer eine neue E-Mail-Adresse eingetippt und noch nicht gespeichert hat, wird vor dem Schliessen gefragt.
 - **Ablauf nach der Löschung (#669):** Sind die Angaben der Kinder gelöscht, zeigen Ablauf, Zuteilung, Terminplan und
   Einschulung keinen Stand mehr aus dem Rest.

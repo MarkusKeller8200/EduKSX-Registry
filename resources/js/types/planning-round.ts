@@ -1,6 +1,15 @@
 import type { ScheduleCheck, ScheduleStep } from '@/lib/schedule-items';
 import type { ScheduleFormData, ScheduleNotes } from '@/components/round-form';
 
+/** Termin für Eltern (App\Transition\Parents\ParentDates) */
+export type ParentDate = {
+    key: string;
+    label: string;
+    from: string;
+    to: string | null;
+    place: string | null;
+};
+
 /** Einschulung auf der Seite «Vorbereitung und Planung» (TransitionRoundController::show). */
 export type PlanningRound = {
     id: string;
@@ -38,4 +47,10 @@ export type PlanningRound = {
     schedule_checks: ScheduleCheck[];
     /** Schritt im Ablauf je Termin (#665) */
     schedule_steps: Record<string, ScheduleStep>;
+    /** Termine auf der öffentlichen Seite für Eltern (#724) */
+    parent_dates: {
+        place: string | null;
+        published_on: string | null;
+        dates: ParentDate[];
+    };
 };

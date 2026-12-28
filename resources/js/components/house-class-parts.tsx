@@ -12,7 +12,7 @@ import {
     cn,
 } from '@eduksx/ui';
 import { TriangleAlert } from '@eduksx/ui/lucide';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import { sizeLabel } from '@/components/house-rule-parts';
@@ -332,14 +332,28 @@ export function ClassSheet({
     });
     const key = form.data.division === '' ? 'mixed' : form.data.division;
     const planned = sizes[key];
-    const save = () => {
+    const nameRef = useRef<HTMLInputElement>(null);
+    const [added, setAdded] = useState<string[]>([]);
+    /** nächste Klasse: Abteilung und Kapazität bleiben, Bezeichnung und Lehrperson sind leer (#724) */
+    const next = () => {
+        setAdded((names) => [...names, form.data.name.trim()]);
+        const values = { ...form.data, name: '', teacher_name: '' };
+        form.setDefaults(values);
+        form.setData(values);
+        form.clearErrors();
+        nameRef.current?.focus();
+    };
+    const save = (more = false) => {
         form.transform((data) => ({
             ...data,
             division: data.division || null,
             teacher_name: data.teacher_name || null,
             capacity: data.capacity || null,
         }));
-        const options = { preserveScroll: true, onSuccess: onClose };
+        const options = {
+            preserveScroll: true,
+            onSuccess: more ? next : onClose,
+        };
         if (sekClass) {
             form.put(`/verwaltung/sek-klassen/${sekClass.id}`, options);
         } else {
@@ -362,9 +376,13 @@ export function ClassSheet({
             description={house.name}
             changed={form.isDirty}
             loading={form.processing}
-            onSave={save}
+            onSave={() => save()}
+            onSaveMore={sekClass ? undefined : () => save(true)}
         >
             <SheetError errors={form.errors} fields={CLASS_FIELDS} />
+            <p role="status" className="text-sm empty:hidden">
+                {added.length > 0 ? `Angelegt: ${added.join(', ')}` : ''}
+            </p>
             <Field
                 label="Bezeichnung"
                 hint={`${hint} Höchstens 40 Zeichen.`}
@@ -372,6 +390,7 @@ export function ClassSheet({
                 required
             >
                 <Input
+                    ref={nameRef}
                     maxLength={40}
                     value={form.data.name}
                     onChange={(e) => form.setData('name', e.target.value)}

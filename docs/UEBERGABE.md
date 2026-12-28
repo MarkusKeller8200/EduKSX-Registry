@@ -1,6 +1,6 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-28 (Version 0.6.0)** – Release 0.6.0 vom 28.12.2026, nächste Version 0.7.0 (Meilenstein Nr. 12), danach 0.8.0 (Nr. 13),
+Stand: **2026-12-28 (Version 0.7.0)** – Release 0.7.0 vom 28.12.2026, nächste Version 0.8.0 (Meilenstein Nr. 13),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
 aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
@@ -16,13 +16,24 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | «Angaben» nach der Vorlage V8 mit Berechtigung je Feld, zweite Person sehen und einladen (#841, `triage`): zuerst Plan und Prüfung Datenschutz | Offen |
 | Mehrsprachigkeit (#842, `triage`): Sprachen und wer die Übersetzungen prüft | Offen |
 
+## Nachtrag 2026-12-28: Release 0.7.0
+
+Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0.7.0 sind geschlossen; «Im Test» in den Nachträgen unten gilt für sie als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Vor dem Update: `EDUKSX_EMERGENCY_CONTACTS` setzen, Datenbank sichern (`DEPLOY.md`) | Offen |
+| Nach dem Update: Schulleitungen den Schulhäusern zuordnen, mit dem neuen Rollenmodell das Manifest erneut freigeben, vorliegende Bestätigungen erfassen (#780) | Offen |
+| Schlusstest über alle Rollen, ein Durchgang an der veröffentlichten Version. Beginn erst auf ausdrückliches Wort der Projektverantwortlichen | Offen |
+| Update `tecnickcom/tcpdf` 7.0.34 (PR 515) in 0.8.0; danach die Formulare als PDF ansehen | Offen |
+
 ## Nachtrag 2026-12-28: Formulare V8 und Vorschau
 
 | Punkt | Status |
 | --- | --- |
 | Vier Formulare V8 (#825, U114, Auflagen 2190–2201, eine Migration). Neue Einschulungen: `form_version` 8, Werte in `FormsV8`, Layouts `resources/forms/v8-*`. Weiche für ältere Einschulungen: `SchoolModel::v8For` | Im Test |
 | Vorschau vor jedem Versand und Druck (#837). Neue Mail, neuer Brief oder neues Formular: immer `MailPreview` bzw. `PdfPreviewLink` einbauen; löst sie eine Klassenlehrperson oder die Schulverwaltung Primar aus, den Schlüssel in `MailPreviewController` ergänzen | Im Test |
-| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt) | Offen |
+| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt), #844, `triage`, 0.8.0 | Offen |
 | Platzhalter der digitalen Unterschrift erst nach Klärung von Vertrag, Ablage und Löschung einschalten (2196); DSFA um das Blatt «Personaldaten» ergänzen (#45) | Offen |
 | Zweck der besonderen Angaben (K5) auf dem Blatt «Personaldaten» (2193) und Umfang bei abweichender Adresse (2192) klären | Offen |
 

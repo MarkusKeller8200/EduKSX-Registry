@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Eingabefenster beim Klick oder in der Mitte statt ganz rechts, drei Listen mit verschiebbarer Trennlinie (#810, AD88). Keine Migration. Status: Im Test.
+
 > 2026-12-28: Sitemap: Seiten ohne feste Adresse verlinken auf die letzte Einstiegsseite davor (#796). Keine Migration. Status: Im Test.
 
 > 2026-12-28: Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2178). Keine Migration. Status: Im Test.

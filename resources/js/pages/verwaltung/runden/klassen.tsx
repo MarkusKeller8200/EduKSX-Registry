@@ -292,7 +292,7 @@ function SchoolGroup({
 
 /**
  * V6 Klassen und Zugänge der Einschulung (Stories C1, C3, G1) als Übersicht je Schulhaus (#633): Fortschritt, Frist (H1),
- * Klassenlehrperson und Stand ihres Links. Bearbeitet wird am rechten Rand. Abgeschlossen: nur lesen (H2).
+ * Klassenlehrperson und Stand ihres Links. Bearbeitet wird in einem Fenster. Abgeschlossen: nur lesen (H2).
  */
 export default function RoundClasses({
     round,

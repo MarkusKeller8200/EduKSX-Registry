@@ -112,7 +112,7 @@ export function modelSummary(model: Planning['model']): string {
     return `${divisions}; Niveaufächer ${subjects.join(', ')} (Stufen ${model.levels.split(',').join(', ')})`;
 }
 
-/** Was gerade in der seitlichen Detailansicht bearbeitet wird */
+/** Was gerade im Fenster bearbeitet wird */
 export type PlanningEdit = ContactKey | 'school_model';
 
 const ICONS: Record<PointKey, LucideIcon> = {
@@ -516,7 +516,7 @@ export function PlanningTable({
 }
 
 /**
- * Seitliche Detailansichten für verantwortliche Personen und Modell. Entstehen beim Öffnen neu (`key`), darum genügt der
+ * Fenster für verantwortliche Personen und Modell. Entstehen beim Öffnen neu (`key`), darum genügt der
  * geladene Stand als Vorgabe.
  */
 export function PlanningSheets({

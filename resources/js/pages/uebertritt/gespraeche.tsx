@@ -11,7 +11,6 @@ import {
     IconButton,
     NativeSelect,
     PrintHeader,
-    Sheet,
     Table,
     TableBody,
     TableCaption,
@@ -48,8 +47,10 @@ import { AppointmentForm } from '@/components/appointment-form';
 import { AppointmentWeek, firstWeek } from '@/components/appointment-week';
 import { ButtonRow } from '@/components/button-row';
 import { EmptyResult } from '@/components/empty-result';
+import { InputWindow } from '@/components/input-window';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
+import { SplitPane } from '@/components/split-pane';
 import { StateBadge } from '@/components/state-badge';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { TextLink } from '@/components/text-link';
@@ -193,7 +194,7 @@ export default function Appointments(props: Props) {
             show();
         });
     };
-    /** Bearbeitungsbereich leeren bzw. Fenster schliessen; der Fokus geht zurück zum Kind. */
+    /** Bearbeitungsbereich bzw. Fenster schliessen; der Fokus geht zurück zum Kind. */
     const leave = () => {
         setSheetOpen(false);
         setSelectedId(null);
@@ -488,80 +489,76 @@ export default function Appointments(props: Props) {
                                 </div>
                             </PageSection>
                         ) : (
-                            <div
-                                className={cn(
-                                    'grid items-start gap-5',
-                                    beside && 'grid-cols-[minmax(0,1fr)_24rem]',
-                                )}
-                            >
-                                <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <h2
-                                            ref={listRef}
-                                            tabIndex={-1}
-                                            className={cn(
-                                                'rounded-sm font-title text-xl font-bold',
-                                                FOCUS_RING,
-                                            )}
-                                        >
-                                            Meine Klasse
-                                        </h2>
-                                        {viewToggle}
-                                    </div>
-                                    {view === 'liste' ? filters : null}
-                                    {view === 'woche' ? (
-                                        week
-                                    ) : shown.length === 0 ? (
-                                        noMatch
-                                    ) : (
-                                        <StudentList
-                                            students={shown}
-                                            selectedId={
-                                                beside ? selectedId : null
-                                            }
-                                            onSelect={open}
-                                        />
-                                    )}
-                                    <div className="text-sm text-muted-foreground">
-                                        <Intro parents={parents} />
-                                    </div>
-                                </Card>
-                                {beside ? (
-                                    <Card className="sticky top-20 flex max-h-[calc(100dvh-6rem)] flex-col gap-4 overflow-y-auto p-5">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <h2 className="font-title text-xl font-bold">
-                                                Gespräch planen
+                            <SplitPane
+                                name="gespraeche"
+                                defaultSize={33.3}
+                                // die Woche braucht mehr Platz als die Liste
+                                minStart={view === 'woche' ? 760 : 520}
+                                start={
+                                    <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <h2
+                                                ref={listRef}
+                                                tabIndex={-1}
+                                                className={cn(
+                                                    'rounded-sm font-title text-xl font-bold',
+                                                    FOCUS_RING,
+                                                )}
+                                            >
+                                                Meine Klasse
                                             </h2>
-                                            {selected ? (
+                                            {viewToggle}
+                                        </div>
+                                        {view === 'liste' ? filters : null}
+                                        {view === 'woche' ? (
+                                            week
+                                        ) : shown.length === 0 ? (
+                                            noMatch
+                                        ) : (
+                                            <StudentList
+                                                students={shown}
+                                                selectedId={
+                                                    beside ? selectedId : null
+                                                }
+                                                onSelect={open}
+                                            />
+                                        )}
+                                        <div className="text-sm text-muted-foreground">
+                                            <Intro parents={parents} />
+                                        </div>
+                                    </Card>
+                                }
+                                end={
+                                    beside && form ? (
+                                        <Card className="sticky top-20 flex max-h-[calc(100dvh-6rem)] scrollbar-quiet flex-col gap-4 overflow-y-auto p-5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <h2 className="font-title text-xl font-bold">
+                                                    Gespräch planen
+                                                </h2>
                                                 <IconButton
                                                     variant="ghost"
-                                                    label="Bearbeitungsbereich leeren"
+                                                    label="Bearbeitungsbereich schliessen"
                                                     onClick={close}
                                                     icon={<X />}
                                                 />
-                                            ) : null}
-                                        </div>
-                                        {form ?? (
-                                            <p className="text-muted-foreground">
-                                                Wählen Sie ein Kind aus der
-                                                Liste.
-                                            </p>
-                                        )}
-                                    </Card>
-                                ) : null}
-                            </div>
+                                            </div>
+                                            {form}
+                                        </Card>
+                                    ) : null
+                                }
+                            />
                         )}
                     </>
                 )}
                 {!beside && !(classic && view === 'liste') ? (
-                    <Sheet
+                    <InputWindow
                         open={sheetOpen && selected !== null}
                         onOpenChange={(next) => (next ? undefined : close())}
                         title="Gespräch planen"
                         size="lg"
                     >
                         {form}
-                    </Sheet>
+                    </InputWindow>
                 ) : null}
                 <AlertDialog
                     open={pending !== null}

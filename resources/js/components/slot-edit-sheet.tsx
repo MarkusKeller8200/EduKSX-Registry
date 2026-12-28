@@ -6,13 +6,13 @@ import {
     Field,
     FieldRow,
     Input,
-    Sheet,
     buttonClasses,
 } from '@eduksx/ui';
 import { CalendarClock, Eye, Trash2 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
+import { InputWindow } from '@/components/input-window';
 import { SlotBadge } from '@/components/slot-look';
 import { clock, minutesOf } from '@/lib/day-time';
 import { hasChanges } from '@/lib/form-changes';
@@ -419,7 +419,7 @@ export function SlotViewSheet({
     onClose: () => void;
 }) {
     return (
-        <Sheet
+        <InputWindow
             open
             onOpenChange={(next) => (next ? undefined : onClose())}
             title={slot.booked_by ?? 'Terminfenster'}
@@ -464,6 +464,6 @@ export function SlotViewSheet({
                     </p>
                 ) : null}
             </div>
-        </Sheet>
+        </InputWindow>
     );
 }

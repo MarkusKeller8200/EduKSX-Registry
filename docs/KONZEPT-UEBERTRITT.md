@@ -842,7 +842,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 
 - `/verwaltung/einschulung/planung` leitet auf die laufende Einschulung (Menüpunkt); ohne Einschulung auf die Liste der Schuljahre.
 - Drei Reiter (`?reiter=`): Übersicht (nächster Schritt aus `Assistant::next()` mit Link, Karte «Planung prüfen», nächste drei Termine),
-  Terminplan und Einstellungen. Bearbeitet wird am rechten Rand (`EditSheet`), Eröffnen, Abschliessen und Löschen fragen wie bisher nach.
+  Terminplan und Einstellungen. Bearbeitet wird in einem Fenster (`EditSheet`, KONZEPT-ADMIN AD88), Eröffnen, Abschliessen und Löschen fragen wie bisher nach.
 - Terminplan: Zeitachse, Tabelle, Kalender. Ein Zeitraum zählt als ein Termin. Als «Frist» gelten Felder auf `_due_on` und
   «Zugänge gültig bis».
 - Einzelner Termin: `PATCH /verwaltung/einschulungen/{round}/terminplan` (`RoundScheduleController::updateEntry`) ändert nur mitgesendete Termine

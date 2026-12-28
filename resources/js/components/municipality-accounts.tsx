@@ -1,15 +1,8 @@
 import { router } from '@inertiajs/react';
-import {
-    Alert,
-    AlertDialog,
-    Avatar,
-    Badge,
-    Button,
-    Sheet,
-    cn,
-} from '@eduksx/ui';
+import { Alert, AlertDialog, Avatar, Badge, Button, cn } from '@eduksx/ui';
 import { Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { InputWindow } from '@/components/input-window';
 
 export type Account = {
     id: string;
@@ -148,7 +141,7 @@ export function AccountSummary({ account }: { account: Account }) {
     );
 }
 
-/** Konten der Schulverwaltung einer Schulgemeinde (#157, #159, #593) am rechten Rand, jede Aktion mit Rückfrage. */
+/** Konten der Schulverwaltung einer Schulgemeinde (#157, #159, #593) in einem Fenster, jede Aktion mit Rückfrage. */
 export function MunicipalityAccountsSheet({
     municipality,
     open,
@@ -202,7 +195,7 @@ export function MunicipalityAccountsSheet({
 
     return (
         <>
-            <Sheet
+            <InputWindow
                 open={open}
                 onOpenChange={(next) => (next ? undefined : onClose())}
                 title={`Konten von ${municipality?.name ?? ''}`}
@@ -291,7 +284,7 @@ export function MunicipalityAccountsSheet({
                         ) : null}
                     </div>
                 </div>
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={action !== null}
                 onOpenChange={(value) => (value ? undefined : setAction(null))}

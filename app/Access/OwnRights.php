@@ -20,7 +20,7 @@ final class OwnRights
         if (! RoleModel::active()) {
             return ['data' => self::today($user), 'misfit' => false];
         }
-        $data = RoleModel::overview();
+        $data = self::withoutImpossible(RoleModel::overview(), RoleModel::impossibleRoles($user));
         $fitting = RoleModel::fittingRoles($user);
         if ($fitting === null) {
             return ['data' => $data, 'misfit' => false];
@@ -39,6 +39,22 @@ final class OwnRights
 
         // ausgesetzte und weitere Rollen kennen die Regel zum Konto auch nicht: hier lieber keine nennen
         return ['data' => ['roles' => $roles, 'suspended' => [], 'available' => [], 'assigned_by' => null] + $data, 'misfit' => true];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $roles  gibt es aus der Quelle dieser Sitzung nie; die Übersicht des Core kennt diese Regel nicht
+     * @return array<string, mixed>
+     */
+    private static function withoutImpossible(array $data, array $roles): array
+    {
+        $texts = new AccessTexts;
+        $names = array_map(fn (string $role): string => $texts->describeRole($role)['name'] ?? '', $roles);
+        foreach (['roles', 'inactive', 'suspended', 'available'] as $part) {
+            $data[$part] = array_values(array_filter((array) $data[$part], fn (mixed $role): bool => ! is_array($role) || ! in_array($role['name'] ?? null, $names, true)));
+        }
+
+        return $data;
     }
 
     /** @return array<string, mixed> */

@@ -112,6 +112,13 @@ return [
         // Personen der eigenen Primarschulgemeinde (#159 Teil A): neue Person (wartet auf Bestätigung der Sek),
         // bearbeiten ohne E-Mail, Passwort zurücksetzen; frischer zweiter Faktor an der Route (Auflagen 432, 433)
         'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
+        // Zugänge über EduKSX-Ident (#510 Paket 6c, UT5, UT6, UT14): Vorschlagen und die eigene Klasse gibt es nur mit einer Zuweisung aus
+        // Ident und einer Bindung in der Registry, darum in keiner bisherigen Rolle. Übergeben geht nur in einer Sitzung über Ident
+        'transition_proposals.write' => ['scope_action' => 'write', 'label' => 'Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vorschlagen'],
+        'transition_proposals.decide' => ['scope_action' => 'write', 'label' => 'Vorschläge der Primarschulgemeinden prüfen und den Code zum Einlösen senden'],
+        'primary_leads.invite' => ['scope_action' => 'write', 'label' => 'Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen'],
+        'transition_assignments.grant' => ['scope_action' => 'admin', 'label' => 'Zugänge des Übertritts an EduKSX-Ident übergeben und beenden'],
+        'transition_classes.write_own' => ['scope_action' => 'write', 'label' => 'Übertrittsformulare der eigenen Klasse bearbeiten, ohne Rückseite und AHV-Nummer'],
         // ZE2-Gespräche planen (#114): Seite verlangt zusätzlich placement_decisions.read_sensitive (Auflage 261)
         'second_talks.write' => ['scope_action' => 'write', 'label' => 'Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'],
         // Lehrpersonen der Sek für Zweitgespräche melden (#216, U52, Auflage 684): Schulleitung und Administration
@@ -143,7 +150,7 @@ return [
         // (eigene Rolle subject_access, Auflage 949)
         'admin' => [
             'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write',
-            'administration.access', 'users.manage', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
+            'administration.access', 'users.manage', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'roles.confirm', 'transition_proposals.decide', 'primary_leads.invite', 'transition_assignments.grant', 'organizations.write', 'service_accounts.manage', 'settings.write',
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read', 'system.develop',
             'transition_students.mark_not_entering',
@@ -170,7 +177,7 @@ return [
         // Sekretariat / Fachabteilung Lernende (#27): Arbeit wie editor, dazu als einzige Rolle die AHV-Nummer (K3);
         // nie die Rückseite K4 (U15). Personen der Schullaufbahn löschen wie admin (#256, Auflage 970, bestätigt
         // Markus 14.12.2026)
-        'secretariat' => ['editor', 'transition_rounds.open_close', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
+        'secretariat' => ['editor', 'transition_rounds.open_close', 'transition_proposals.decide', 'primary_leads.invite', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
             'learners.delete',
             // prüft das ganze Formular (#747, Entscheid Markus 28.12.2026)
             'placement_decisions.read_form_sensitive',

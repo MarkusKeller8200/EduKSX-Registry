@@ -23,6 +23,9 @@ return [
         'enabled' => filter_var(env('REGISTRY_IDENT_TRANSITIONS', false), FILTER_VALIDATE_BOOL),
         'url' => env('EDUKSX_IDENT_URL'),
         'token' => env('EDUKSX_IDENT_TRANSITIONS_TOKEN'),   // eigenes Dienst-Token nur mit Scope ident:transitions.report
+        // Zugänge für Leitungen und Lehrpersonen abgebender Schulgemeinden (#510 Paket 6, App\Transition\Access\TransitionCodes): ab Werk aus
+        'access' => filter_var(env('REGISTRY_IDENT_TRANSITION_ACCESS', false), FILTER_VALIDATE_BOOL),
+        'assign_token' => env('EDUKSX_IDENT_ASSIGNMENTS_TOKEN'),   // eigenes Dienst-Token nur mit Scope ident:transitions.assign
     ],
 
     /*

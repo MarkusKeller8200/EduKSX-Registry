@@ -12,7 +12,6 @@ use App\Demo\DemoMode;
 use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
-use App\Models\AccessLink;
 use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
@@ -22,6 +21,7 @@ use App\Support\AppVersion;
 use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
@@ -166,14 +166,14 @@ class HandleInertiaRequests extends Middleware
     /** @return array{name: string, school: string}|null */
     private static function teacher(Request $request): ?array
     {
-        $link = $request->attributes->get(TransitionSession::ATTRIBUTE);
-        if (! $link instanceof AccessLink) {
+        $access = $request->attributes->get(TransitionSession::ATTRIBUTE);
+        if (! $access instanceof TeacherAccess) {
             return null;
         }
 
         return [
-            'name' => trim($link->teacher->given_name.' '.$link->teacher->family_name),
-            'school' => $link->transitionClass->school->name,
+            'name' => trim($access->teacher()->given_name.' '.$access->teacher()->family_name),
+            'school' => $access->transitionClass()->school->name,
         ];
     }
 

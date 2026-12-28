@@ -228,13 +228,13 @@ class TransitionClassController extends Controller
         } catch (StaleModel) {
             throw ValidationException::withMessages(['email' => 'Die Lehrperson wurde gerade geändert. Bitte die Seite neu laden und erneut versuchen.']);
         } catch (InvalidArgumentException) {
-            // Einschulung im selben Moment abgeschlossen: Adresse gespeichert, neue Links nicht
-            throw ValidationException::withMessages(['email' => 'Die Adresse ist gespeichert. Neue Links gibt es nicht, weil die Einschulung nicht mehr offen ist.']);
+            // Ändern und neue Links gehören zusammen: Geht ein Link nicht hinaus, ist auch die Adresse unverändert
+            throw ValidationException::withMessages(['email' => 'Es wurde nichts geändert. Bitte die Seite neu laden und erneut versuchen.']);
         }
 
         return back()->with('status', $sent > 0
             ? 'Adresse geändert. Frühere Links gelten nicht mehr; ein neuer Link ging an '.$teacher->email.'.'
-            : 'Adresse geändert. Frühere Links gelten nicht mehr.'.($round->isHeld() ? ' Neue Links bitte nach dem Bestätigen des Standes senden.' : ''));
+            : 'Adresse geändert. Frühere Links gelten nicht mehr.'.($teacher->round->isHeld() ? ' Neue Links bitte nach dem Bestätigen des Standes senden.' : ''));
     }
 
     /** Frist einer Klasse verlängern oder zurücksetzen (H1, #21). Recht transition_rounds.write. */

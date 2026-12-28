@@ -23,7 +23,7 @@ class ParentMailController extends Controller
     public function store(Request $request, TransitionStudent $student, string $document): RedirectResponse
     {
         $student = $this->authorize($request, $student);
-        $this->mail->request($student, TransitionSession::link($request), $document);
+        $this->mail->request($student, TransitionSession::access($request), $document);
 
         return back()->with('status', 'Wunsch der Eltern vermerkt.');
     }

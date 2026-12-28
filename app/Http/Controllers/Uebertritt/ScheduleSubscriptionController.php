@@ -20,13 +20,13 @@ class ScheduleSubscriptionController extends Controller
         // Die Sicht aus dem Testmodus gehört nicht der Lehrperson (Auflage 1813)
         abort_if(self::testing($request), 404);
 
-        return back()->with(self::FLASH, route('terminplan.kalender', TeacherSubscriptions::create(TransitionSession::link($request))));
+        return back()->with(self::FLASH, route('terminplan.kalender', TeacherSubscriptions::create(TransitionSession::access($request)->link())));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
         abort_if(self::testing($request), 404);
-        TeacherSubscriptions::end(TransitionSession::link($request));
+        TeacherSubscriptions::end(TransitionSession::access($request)->link());
 
         return back()->with('status', 'Kalenderabo beendet.');
     }

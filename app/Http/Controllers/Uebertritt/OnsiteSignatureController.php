@@ -51,7 +51,7 @@ class OnsiteSignatureController extends Controller
                 throw ValidationException::withMessages(['typed_name' => 'Bitte den Namen eintippen.']);
             }
         }
-        $signatures->sign($student, TransitionSession::link($request), $document, (string) $data['role'], $png, $typed,
+        $signatures->sign($student, TransitionSession::access($request), $document, (string) $data['role'], $png, $typed,
             isset($data['lock_version']) ? (int) $data['lock_version'] : null);
 
         return back()->with('status', OnsiteSignatures::DONE);

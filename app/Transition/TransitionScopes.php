@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
 use App\Models\TransitionScopeMunicipality;
+use App\Transition\Access\TransitionAccesses;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -83,8 +84,25 @@ final class TransitionScopes
             'state' => TransitionScope::CLOSED, 'closed_at' => now(), 'sequence' => $scope->sequence + 1,
             'final_report' => $scope->reported_at !== null ? TransitionReporting::references($scope) : null,
         ] + self::FRESH)->save();
-        TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->delete();
-        TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->delete();
+        // einzeln, damit jedes Ende eines Zugangs über Ident im Protokoll steht (Auflage 1541)
+        TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->get()->each(function (TransitionScopeClass $row): void {
+            TransitionAccesses::classEnded($row, TransitionAccesses::CLOSED);
+            $row->delete();
+        });
+        TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->get()->each(function (TransitionScopeMunicipality $row): void {
+            TransitionAccesses::municipalityEnded($row, TransitionAccesses::CLOSED);
+            $row->delete();
+        });
+    }
+
+    /** Klasse wird gelöscht: zuerst der Übertritt, dann ihre Zugänge, wie beim Abschluss. Die Nummer steigt danach mit {@see sync()}. */
+    public static function classDeleting(TransitionClass $class): void
+    {
+        DB::transaction(function () use ($class): void {
+            self::locked($class->transition_round_id);
+            TransitionScopeClass::query()->where('transition_class_id', $class->id)->get()
+                ->each(fn (TransitionScopeClass $row) => TransitionAccesses::classEnded($row, TransitionAccesses::REMOVED));
+        });
     }
 
     private static function locked(string $roundId): ?TransitionScope
@@ -106,6 +124,7 @@ final class TransitionScopes
                 unset($classes[$row->transition_class_id]);
             } else {
                 // weg oder in einer anderen Gemeinde: Die alte Kennung gilt nie wieder
+                TransitionAccesses::classEnded($row, TransitionAccesses::REMOVED);
                 $row->delete();
                 $changed = true;
             }
@@ -120,6 +139,7 @@ final class TransitionScopes
 
         $known = TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->get();
         foreach ($known->whereNotIn('sending_municipality_id', $municipalities) as $row) {
+            TransitionAccesses::municipalityEnded($row, TransitionAccesses::REMOVED);
             $row->delete();
             $changed = true;
         }

@@ -99,7 +99,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_scopes' => [
-                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand, Nummer, bestätigter Stand und Versand; Meldung ab Werk aus, nur ohne echte Daten einschaltbar',
+                'purpose' => 'Übertritt für EduKSX-Ident (#510): zufällige Kennung, Schuljahr, Zustand, Nummer, bestätigter Stand und Versand sowie letzter Abgleich der Zugänge (Zeitpunkt, Ursache, Anzahl); Meldung ab Werk aus, nur ohne echte Daten einschaltbar',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
                 'retention' => 'mit der Einschulung, bei gemeldeten Übertritten frühestens 30 Tage nach dem bestätigten Abschluss; letzter Stand (nur Kennungen) 30 Tage nach der Bestätigung (Dauer ZU PRÜFEN)',
                 'proposal' => true,
@@ -114,6 +114,36 @@ final class Purposes
                 'purpose' => 'Zufällige Kennung der Klasse in einem Übertritt (#510)',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
                 'retention' => 'bis zum Abschluss der Einschulung, mit der Klasse',
+                'proposal' => true,
+            ],
+            'transition_claims' => [
+                'purpose' => 'Codes und Zuweisungen, die EduKSX-Ident kennen kann (#510): nur Kennungen, damit dort nichts vergessen geht; der Code selbst steht nirgends',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis EduKSX-Ident das Löschen oder den Abschluss bestätigt hat',
+                'proposal' => true,
+            ],
+            'transition_lead_invitations' => [
+                'purpose' => 'Einladung der Leitung einer abgebenden Schulgemeinde an EduKSX-Ident (#510): Adresse verschlüsselt, Stand, wer eingeladen und das Prüfkennzeichen abgeglichen hat',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis zur Übernahme, zum Rückzug oder Abschluss, höchstens 14 Tage',
+                'proposal' => true,
+            ],
+            'transition_lead_bindings' => [
+                'purpose' => 'Zugang der Leitung einer abgebenden Schulgemeinde über EduKSX-Ident (#510): Gemeinde, Konto, Enddatum',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis die Zuweisung endet, längstens bis zum Enddatum oder Abschluss der Einschulung',
+                'proposal' => true,
+            ],
+            'transition_assignment_proposals' => [
+                'purpose' => 'Vorschlag der Leitung, einer Lehrperson ihrer Gemeinde den Zugang über EduKSX-Ident zu geben (#510): nur Verweise und Stand',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis zum Entscheid oder Abschluss, höchstens 14 Tage',
+                'proposal' => true,
+            ],
+            'transition_assignment_bindings' => [
+                'purpose' => 'Zugang einer Lehrperson zu ihrer Klasse über EduKSX-Ident (#510): Klasse, Konto, Enddatum',
+                'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
+                'retention' => 'bis die Zuweisung endet, längstens bis zum Enddatum oder Abschluss der Einschulung',
                 'proposal' => true,
             ],
             'sending_municipalities' => [

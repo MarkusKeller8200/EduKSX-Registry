@@ -700,7 +700,7 @@ final class IdentRolesTest extends TestCase
     {
         $until ??= AccessFunctions::schoolYearEnd()->addDay()->utc()->format('Y-m-d\TH:i:s\Z');
         $this->ident->roles = ['registry' => array_map(fn (string $role): array => ['role' => $role, 'scopes' => $scopes, 'inherited' => false, 'assignment' => (string) Str::uuid7(),
-            'source_role' => 'transition.administration_head'] + ($until !== '' ? ['valid_until' => $until] : []), $roles ?: ['primary_office', 'primary_staff_manager'])];
+            'source_role' => 'transition.administration_head'] + ($until !== '' ? ['valid_until' => $until] : []), $roles ?: ['primary_office', 'primary_staff_manager', 'primary_proposer'])];
     }
 
     /** #433 P1, P2, P6: Anmeldung über Ident, Rechte nur in der eigenen Gemeinde. */
@@ -714,14 +714,29 @@ final class IdentRolesTest extends TestCase
         $this->get(route('login.target'))->assertRedirect(route('primar.index'));
 
         $this->get('/primar')->assertOk();
-        $this->get('/primar/gemeinde')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('can_manage', true)->where('people.0.ident', false));
-        $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], array_keys(array_filter(RoleModel::map($user))));
+        $this->get('/primar/gemeinde')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('can_manage', false)->where('people.0.ident', false));
+        // Personen der Gemeinde verwaltet nie eine Rolle aus Ident (Auflage 1544), auch mit frischem zweitem Faktor nicht
+        $this->assertFalse(Gate::forUser($user)->allows('primary_staff.manage'));
+        $this->assertFalse(AccountRights::isPrimaryAdministrator($user));
+        $this->assertTrue(Gate::forUser($user)->allows('primary_deliveries.write'));
+        $this->assertSame(['primary_deliveries.write', 'transition_proposals.write'], array_keys(array_filter(RoleModel::map($user))));
         $this->get('/verwaltung/einschulungen')->assertForbidden();
         // mit dem Passwort angemeldet gilt nichts davon
         $this->flushSession();
         $this->login($user);
         $this->get('/primar')->assertRedirect(route('ident.required'));
         $this->assertNotContains(true, RoleModel::map($user));
+    }
+
+    /** Auflage 1544: Die Personenverwaltung aus Ident gibt es nie; das ist kein Fehler der Zuweisung und darum kein Hinweis. */
+    public function test_eigene_rechte_der_leitung_ohne_hinweis(): void
+    {
+        $this->rolesFromIdent();
+        $this->office();
+        $this->primaryRole($this->bound());
+        $this->viaIdent();
+        $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', false)
+            ->where('data.roles', fn (mixed $roles): bool => collect($roles)->pluck('name')->sort()->values()->all() === ['Schulverwaltung Primarschule', 'Zugänge vorschlagen']));
     }
 
     /** #530: Die Übersicht zeigt nur Rollen, die zum Konto passen, mit der Herkunft EduKSX-Ident. */
@@ -808,6 +823,8 @@ final class IdentRolesTest extends TestCase
             'nur eine Klasse' => ['nur eine Klasse', null],
             'zu spät' => ['eigen', '2099-07-31T22:00:00Z'],
             'unbefristet' => ['eigen', ''],
+            'Abgebende Lehrperson' => ['eigen', null, 'transition_teacher'],
+            'nur Personen verwalten' => ['eigen', null, 'primary_staff_manager'],
             'Funktionen der Sek' => ['eigen', null, 'school_head', 'manager', 'approver'],
         ];
     }

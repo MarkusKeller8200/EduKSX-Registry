@@ -141,6 +141,15 @@ return [
         'roles.confirm' => $right('Als zweite Person genehmigen', 'access', 'privileged', ['approval' => true]),
         'primary_offices.invite' => $right('Schulverwaltung einer Primarschulgemeinde einladen und erinnern', 'access', 'privileged'),
         'primary_staff.manage' => $right('Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen', 'access', 'privileged', ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
+        // Zugänge über EduKSX-Ident (#510 Paket 6c, KONZEPT-IDENT UT5, UT6, UT14, IA13). Was Leitung und Lehrperson dürfen, führt auch den
+        // Bereich ihrer Zuweisung und braucht nie eine zweite Person; dazu gehört immer eine Bindung in der Registry
+        'transition_proposals.write' => $right('Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vorschlagen', 'access', 'privileged', ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
+        'transition_proposals.decide' => $right('Vorschläge der Primarschulgemeinden prüfen und den Code zum Einlösen senden', 'access', 'privileged'),
+        'primary_leads.invite' => $right('Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen', 'access', 'privileged'),
+        // wie das Vergeben von Funktionen: nur in einer Sitzung über Ident, bestätigt dort mit Passkey (UT14)
+        'transition_assignments.grant' => $right('Zugänge des Übertritts an EduKSX-Ident übergeben und beenden', 'access', 'privileged', ['approval' => true]),
+        // abgebende Lehrperson: höchstens, was der Link erlaubt, ohne Rückseite und AHV-Nummer (P2, Auflage 1540)
+        'transition_classes.write_own' => $right('Übertrittsformulare der eigenen Klasse bearbeiten, ohne Rückseite und AHV-Nummer', more: ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'transition_class']]),
 
         // Technik: keine Daten und keine Anzahl von Lernenden (Auflage 1330)
         'settings.write' => $right('Einstellungen ändern', 'technical', 'privileged'),
@@ -183,7 +192,7 @@ return [
         'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],
         // nur der Entwicklermodus, ohne die Rechte der Technik (KONZEPT-ADMIN AD34); ohne Vorgabe in der Zuordnung
         'developer' => ['system.develop'],
-        'account_manager' => ['users.manage', 'accounts.view', 'accounts.lock', 'accounts.reset_factor'],
+        'account_manager' => ['users.manage', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'transition_assignments.grant'],
         'school_head' => [
             ...$reader,
             'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'transition_students.read_special_needs',
@@ -203,14 +212,19 @@ return [
         'audit_hold' => [],
         'subject_access' => ['subject_access.export'],
         'primary_office_inviter' => ['primary_offices.invite'],
+        // eigene Rolle: Rechte der Verwaltung von Zugängen stehen nie bei Fachrechten (E21, R6)
+        'transition_access_reviewer' => ['transition_proposals.decide', 'primary_leads.invite'],
         'primary_office' => ['primary_deliveries.write'],
         'primary_staff_manager' => ['primary_staff.manage'],
+        // nur aus EduKSX-Ident (RoleModel::fitting): Leitung der Gemeinde und abgebende Lehrperson
+        'primary_proposer' => ['transition_proposals.write'],
+        'transition_teacher' => ['transition_classes.write_own'],
     ],
     // Vorlage; die Schule passt sie auf der Seite «Zuordnung» an. «reader» und «developer» haben keine Vorgabe
     'function_roles' => [
         'administration.clerk' => ['editor', 'primary_office_inviter'],
-        'administration.pupils' => ['secretariat', 'primary_office_inviter'],
-        'administration.pupils_head' => ['manager', 'primary_office_inviter'],
+        'administration.pupils' => ['secretariat', 'primary_office_inviter', 'transition_access_reviewer'],
+        'administration.pupils_head' => ['manager', 'primary_office_inviter', 'transition_access_reviewer'],
         'ict.system_admin' => ['technician'],
         'org_admin' => ['account_manager'],
         'board.president' => ['approver'],
@@ -222,6 +236,8 @@ return [
         'pedagogy.special_needs_teacher' => ['special_needs'],
         'governance.subject_access' => ['subject_access'],
         'transition.administration' => ['primary_office'],
-        'transition.administration_head' => ['primary_office', 'primary_staff_manager'],
+        // «primary_staff_manager» gilt nur bei Konten der Registry, «primary_proposer» nur aus EduKSX-Ident (Auflagen 1544, 1545)
+        'transition.administration_head' => ['primary_office', 'primary_staff_manager', 'primary_proposer'],
+        'transition.teacher' => ['transition_teacher'],
     ],
 ];

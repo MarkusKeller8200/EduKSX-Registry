@@ -8,6 +8,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Zugänge für abgebende Schulgemeinden über EduKSX-Ident, Grundlage (#510):** Vorbereitet ist, dass die Leitung einer Primarschulgemeinde
+  ihre Lehrpersonen für einen eigenen Zugang vorschlägt. Es gibt noch keine Seiten dafür, und alles ist ab Werk aus.
+  - Die Seiten der Klassenlehrperson hängen nicht mehr am persönlichen Link; am Verhalten ändert sich nichts.
+  - Dieselbe Person hat für dieselbe Klasse nie einen Link und einen Zugang über Ident zugleich. Mit dem Abschluss, mit einer neuen
+    E-Mail-Adresse oder mit dem Ende der Rolle enden Vorschläge und Zugänge sofort.
+  - Neue Rechte und Rollen zum Vorschlagen, Prüfen und Vergeben. Rollen, die nur aus EduKSX-Ident kommen, lassen sich in der Registry nicht zuteilen.
+  - Codes zum Einlösen lassen sich bei EduKSX-Ident hinterlegen und löschen; ein täglicher Abgleich beendet Zugänge, die Ident nicht mehr führt.
+    Nach dem Zurückspielen einer Sicherung wird vor dem Bestätigen abgeglichen. Mit echten Daten bleibt alles gesperrt, bis die Rechtsfragen geklärt sind.
+  - **Vor dem Update:** eine Migration. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
 - **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
   - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
     Hinweisen, bevor gespeichert wird.
@@ -33,6 +42,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     nicht mehr verloren.
   - Betrieb: Sicherungen vor einem Update werden nach 30 Tagen gelöscht. Mit SQLite warten gleichzeitige Speichervorgänge, statt abzubrechen.
     Grenzen zählen je Aktion und Zugang statt je Schulhausnetz; erfolgreiche Anmeldungen mit Code zählen bei Klassenlehrpersonen nicht mehr mit. **Vor dem Update:** eine Migration.
+- **Zugänge abgebender Schulgemeinden über EduKSX-Ident, Vorbereitung (#510):** Tabellen, Fristen und die Regel, dass eine Person für eine Klasse
+  nie zugleich einen Link und einen Zugang über EduKSX-Ident hat. Noch ohne Oberfläche und ohne Wirkung. **Vor dem Update:** eine Migration.
 - **Konten sperren und zweiten Faktor zurücksetzen über den Core (#532):**
   - Sperren verlangt einen Grund (Austritt, nicht mehr benutzt, auf Wunsch, Sicherheitsvorfall). In der Mitteilung an die Person steht er nicht.
     Nach einem Sicherheitsvorfall entsperrt ein geschütztes Konto nur eine andere Person.

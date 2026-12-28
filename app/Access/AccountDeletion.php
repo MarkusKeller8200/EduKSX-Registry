@@ -3,6 +3,7 @@
 namespace App\Access;
 
 use App\Models\User;
+use App\Support\Organization;
 use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
@@ -75,7 +76,8 @@ final class AccountDeletion
                 if (! $user instanceof User) {
                     return 0;
                 }
-                self::purge($user);
+                // jede Schule für sich: Zugänge und Protokoll gehören zur Schule des Kontos
+                Organization::run($user->organization_id, fn () => self::purge($user));
 
                 return 1;
             });

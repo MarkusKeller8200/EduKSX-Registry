@@ -7,6 +7,7 @@ use App\Access\AccountRights;
 use App\Access\EmergencyAccounts;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Access\TransitionCodes;
 use App\Transition\TransitionReporting;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
@@ -72,6 +73,9 @@ final class IdentStatus
 
         if (($transitions = TransitionReporting::check()) !== null) {
             $checks[] = ['name' => 'Übertritt', ...$transitions];
+        }
+        if (($accesses = TransitionCodes::check()) !== null) {
+            $checks[] = ['name' => 'Zugänge im Übertritt', ...$accesses];
         }
         if (($reconciliation = self::reconciliation()) !== null) {
             $checks[] = ['name' => 'Bestandsabgleich', ...$reconciliation];

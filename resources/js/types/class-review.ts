@@ -69,7 +69,8 @@ export type ExclusionReason =
 
 export type BulkInvitations = {
     count: number;
-    skipped: Record<ExclusionReason, number>;
+    /** `via_ident`: Vorschlag oder Zugang über EduKSX-Ident, nur als Zahl */
+    skipped: Record<ExclusionReason | 'via_ident', number>;
     recipients: {
         key: string;
         name: string;

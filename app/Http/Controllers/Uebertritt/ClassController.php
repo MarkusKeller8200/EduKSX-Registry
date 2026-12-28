@@ -31,7 +31,7 @@ class ClassController extends Controller
 {
     public function index(Request $request, TransitionFormService $forms): Response
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $cockpit = self::cockpit($class, $forms);
         $students = $cockpit->students;
         $deadline = Deadline::forClass($class);
@@ -107,7 +107,7 @@ class ClassController extends Controller
 
     public function signatures(Request $request, TransitionFormService $forms): Response
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $cockpit = self::cockpit($class, $forms);
 
         return Inertia::render('uebertritt/unterschriften', [
@@ -143,7 +143,7 @@ class ClassController extends Controller
     public function submit(Request $request): RedirectResponse
     {
         $request->validate(['confirmed' => ['accepted']], ['confirmed.accepted' => 'Bitte bestätigen Sie zuerst, dass Sie die Hinweise geprüft haben.']);
-        $id = TransitionSession::link($request)->transition_class_id;
+        $id = TransitionSession::access($request)->classId();
         // unter Sperre, damit niemand dazwischen ein Kind zuweist (#634)
         DB::transaction(function () use ($id): void {
             $class = TransitionClass::query()->whereKey($id)->lockForUpdate()->firstOrFail();

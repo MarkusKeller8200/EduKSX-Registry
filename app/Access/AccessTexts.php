@@ -30,8 +30,11 @@ final class AccessTexts implements DescribesRights
         'audit_hold' => ['Halt im Sicherheitsprotokoll', 'Setzt oder bestätigt einen Halt beim Löschen des Sicherheitsprotokolls.'],
         'subject_access' => ['Auskunft', 'Erstellt Auskünfte an betroffene Personen, soweit die eigenen Leserechte reichen.'],
         'primary_office_inviter' => ['Schulgemeinden einladen', 'Lädt die Schulverwaltungen der Primarschulgemeinden ein.'],
+        'transition_access_reviewer' => ['Zugänge der abgebenden Schulen', 'Prüft Vorschläge für Zugänge über EduKSX-Ident und lädt die Leitungen der Primarschulgemeinden ein.'],
         'primary_office' => ['Schulverwaltung Primarschule', 'Liefert die Liste der eigenen Schulgemeinde.'],
         'primary_staff_manager' => ['Personen der eigenen Schulgemeinde', 'Erfasst Personen der eigenen Primarschulgemeinde.'],
+        'primary_proposer' => ['Zugänge vorschlagen', 'Schlägt Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vor.'],
+        'transition_teacher' => ['Abgebende Lehrperson', 'Bearbeitet die Übertrittsformulare der eigenen Klasse.'],
     ];
 
     public function describeRole(string $role): ?array

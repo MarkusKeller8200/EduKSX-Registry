@@ -82,7 +82,7 @@ class OverviewController extends Controller
             // Kalenderabo dieses Zugangs (#677); die Adresse nur direkt nach dem Erstellen
             'subscription' => [
                 'offered' => ! DemoMode::enabled() && ! ScheduleSubscriptionController::testing($request),
-                'created_at' => TeacherSubscriptions::of(TransitionSession::link($request))?->created_at->toIso8601String(),
+                'created_at' => TeacherSubscriptions::of(TransitionSession::access($request)->link())?->created_at->toIso8601String(),
                 'url' => $request->session()->get(ScheduleSubscriptionController::FLASH),
             ],
         ]);
@@ -115,7 +115,7 @@ class OverviewController extends Controller
 
     private function class(Request $request): TransitionClass
     {
-        return TransitionSession::link($request)->transitionClass;
+        return TransitionSession::access($request)->transitionClass();
     }
 
     /** @return array<string, mixed> */

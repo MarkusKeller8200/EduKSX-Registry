@@ -21,14 +21,14 @@ class CalendarFeedController extends Controller
         $data = $request->validate(['calendar_feed_url' => ['required', 'string', 'max:2000']], [
             'calendar_feed_url.required' => 'Bitte die Adresse des veröffentlichten Kalenders eintragen.',
         ]);
-        CalendarFeed::save(TransitionSession::link($request)->teacher, $data['calendar_feed_url']);
+        CalendarFeed::save(TransitionSession::access($request)->teacher(), $data['calendar_feed_url']);
 
         return back()->with('status', 'Kalender hinterlegt.');
     }
 
     public function destroy(Request $request): RedirectResponse
     {
-        CalendarFeed::forget(TransitionSession::link($request)->teacher);
+        CalendarFeed::forget(TransitionSession::access($request)->teacher());
 
         return back()->with('status', 'Kalender entfernt.');
     }
@@ -36,7 +36,7 @@ class CalendarFeedController extends Controller
     /** Gekürzter Kalender als Text; nie zwischengespeichert. */
     public function show(Request $request, CalendarFeed $feed): Response
     {
-        $ics = $feed->fetch(TransitionSession::link($request)->teacher);
+        $ics = $feed->fetch(TransitionSession::access($request)->teacher());
 
         return response($ics, 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',

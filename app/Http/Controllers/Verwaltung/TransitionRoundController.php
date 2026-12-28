@@ -237,6 +237,10 @@ class TransitionRoundController extends Controller
         ], ['confirm.accepted' => 'Bitte bestätigen Sie den Stand.']);
         try {
             $round->assertLockVersion($request->input('lock_version'));
+            $problem = $round->isHeld() ? RestoreHold::identProblem($round) : null;
+            if ($problem !== null) {
+                throw ValidationException::withMessages(['restored' => $problem]);
+            }
             $confirmed = RestoreHold::confirm($round);
         } catch (StaleModel) {
             throw ValidationException::withMessages(['restored' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);

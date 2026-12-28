@@ -7,6 +7,9 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Übertritt an EduKSX-Ident, Teile 6a und 6b (#510): Seiten der Lehrperson unabhängig vom Link, Tabellen und Löschregeln für Zugänge
+> abgebender Schulgemeinden, nie Link und Zuweisung zugleich. Noch ohne Oberfläche und ohne Wirkung. Eine Migration. Status: Im Test.
+>
 > 2026-12-28: Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117): Link statt neuem Einrichten beim
 > Anmelden, geschützte Konten zu zweit, Administration nur auf dem Server. Zwei Migrationen. Status: Im Test.
 >

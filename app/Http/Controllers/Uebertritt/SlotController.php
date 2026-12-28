@@ -58,15 +58,15 @@ class SlotController extends Controller
      */
     public function index(Request $request): Response
     {
-        $link = TransitionSession::link($request);
-        $class = $link->transitionClass;
+        $access = TransitionSession::access($request);
+        $class = $access->transitionClass();
         $calendar = TeacherCalendar::for($class);
 
         return Inertia::render('uebertritt/terminfenster', [
             // Kalender-Abo (#290): nur der Anbieter, nie die geheime Adresse; aus, wenn keine Anbieter erlaubt sind
             'calendar_feed' => [
                 'enabled' => config('registry.calendar_feed.hosts', []) !== [],
-                'provider' => CalendarFeed::provider($link->teacher->calendar_feed_url),
+                'provider' => CalendarFeed::provider($access->teacher()->calendar_feed_url),
             ],
             'class' => ['name' => $class->name, 'school' => $class->school->name, 'round' => $class->round->name],
             // Kinder, die noch einen Termin brauchen: ohne Gespräch und ohne Verzicht der Eltern
@@ -96,7 +96,7 @@ class SlotController extends Controller
             'release' => ['required', 'boolean'],
         ], self::MESSAGES);
         $release = (bool) $data['release'];
-        $count = $slots->create(TransitionSession::link($request)->transitionClass, array_values(array_map(self::moment(...), $data['starts'])), (int) $data['duration'], self::place($data), $release);
+        $count = $slots->create(TransitionSession::access($request)->transitionClass(), array_values(array_map(self::moment(...), $data['starts'])), (int) $data['duration'], self::place($data), $release);
         $created = $count === 1 ? '1 Fenster angelegt' : "{$count} Fenster angelegt";
 
         return back()->with('status', $release ? "{$created} und für die Eltern freigegeben." : "{$created}, für die Eltern noch nicht sichtbar.");
@@ -106,7 +106,7 @@ class SlotController extends Controller
     {
         // immer die angezeigten Fenster nennen, nie stillschweigend alle (Auflage 1851)
         $ids = $request->validate(['ids' => ['required', 'array', 'list', 'max:500'], 'ids.*' => ['required', 'uuid']])['ids'];
-        $count = $slots->release(TransitionSession::link($request)->transitionClass, $ids);
+        $count = $slots->release(TransitionSession::access($request)->transitionClass(), $ids);
 
         return back()->with('status', $count === 1 ? '1 Fenster freigegeben.' : "{$count} Fenster freigegeben.");
     }
@@ -114,14 +114,14 @@ class SlotController extends Controller
     public function moveSeries(Request $request, string $series, ConversationSlots $slots): RedirectResponse
     {
         $data = $request->validate(['date' => self::dateRules(), 'time' => ['required', 'date_format:H:i']] + self::VERSION_RULES, self::MESSAGES);
-        $count = $slots->moveSeries(TransitionSession::link($request)->transitionClass, $series, self::moment($data), self::versions($data));
+        $count = $slots->moveSeries(TransitionSession::access($request)->transitionClass(), $series, self::moment($data), self::versions($data));
 
         return back()->with('status', $count === 1 ? '1 Fenster verschoben.' : "{$count} Fenster verschoben.");
     }
 
     public function destroySeries(Request $request, string $series, ConversationSlots $slots): RedirectResponse
     {
-        $count = $slots->deleteSeries(TransitionSession::link($request)->transitionClass, $series, self::versions($request->validate(self::VERSION_RULES)));
+        $count = $slots->deleteSeries(TransitionSession::access($request)->transitionClass(), $series, self::versions($request->validate(self::VERSION_RULES)));
 
         return back()->with('status', $count === 1 ? '1 Fenster gelöscht.' : "{$count} Fenster gelöscht.");
     }
@@ -230,6 +230,6 @@ class SlotController extends Controller
     /** Nur Fenster der eigenen Klasse (BOLA); sonst 404. */
     private function authorizeSlot(Request $request, ConversationSlot $slot): void
     {
-        abort_if($slot->transition_class_id !== TransitionSession::link($request)->transition_class_id, 404);
+        abort_if($slot->transition_class_id !== TransitionSession::access($request)->classId(), 404);
     }
 }

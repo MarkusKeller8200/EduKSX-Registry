@@ -35,13 +35,13 @@ final class AccountRank
     public const DAYS = 7;
 
     /** Rechte der Konten- und der Rechteverwaltung */
-    private const ADMINISTRATIVE = ['users.manage', 'roles.confirm', 'accounts.view', 'accounts.lock', 'accounts.reset_factor'];
+    private const ADMINISTRATIVE = ['users.manage', 'roles.confirm', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'transition_assignments.grant'];
 
     /** Bisherige Rolle → Rollen im Manifest, wenn sie dort nicht gleich heissen */
     private const SUCCESSORS = [
         User::PRIMARY_OFFICE_ADMIN => ['primary_office', 'primary_staff_manager'],
         'editor' => ['editor', 'primary_office_inviter'],
-        'secretariat' => ['secretariat', 'primary_office_inviter'],
+        'secretariat' => ['secretariat', 'primary_office_inviter', 'transition_access_reviewer'],
     ];
 
     public static function of(User $user): int

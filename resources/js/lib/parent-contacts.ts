@@ -70,6 +70,7 @@ const SHORT: Record<string, string> = {
     'Neuen Link senden …': 'Neuer Link …',
     'Bestätigung anfordern': 'Anfrage senden',
     'Zugang widerrufen …': 'Widerrufen …',
+    'Widerruf aufheben …': 'Aufheben …',
 };
 
 export type ContactAction =
@@ -78,6 +79,7 @@ export type ContactAction =
     | 'letter'
     | 'new_code'
     | 'revoke'
+    | 'restore'
     | 'no_access';
 
 export type ContactActionItem = {
@@ -115,21 +117,22 @@ export function contactActions(g: Guardian): ContactActionItem[] {
             g.confirmation_pending
                 ? 'Erneut anfordern'
                 : 'Bestätigung anfordern',
-            // widerrufen: es ginge keine E-Mail an diese Person
+            // widerrufen: zuerst den Widerruf aufheben (#694)
             g.has_email && !g.confirmed && !revoked,
         ],
         [
             'letter',
             g.confirmed ? 'Codebrief drucken' : 'Brief ohne Code',
-            !g.has_code && !g.no_delivery,
+            !g.has_code && !g.no_delivery && !revoked,
         ],
         [
             'send',
             g.link_active ? 'Neuen Link senden …' : 'Link senden',
-            g.confirmed && !g.locked && !g.no_delivery,
+            g.confirmed && !g.locked && !g.no_delivery && !revoked,
         ],
-        ['new_code', 'Neuer Code …', g.has_code && !g.no_delivery],
+        ['new_code', 'Neuer Code …', g.has_code && !g.no_delivery && !revoked],
         ['revoke', 'Zugang widerrufen …', g.link_active || g.has_code],
+        ['restore', 'Widerruf aufheben …', revoked],
         ['no_access', 'Kein Zugang …', true],
     ];
 
@@ -154,7 +157,11 @@ export function contactNote(g: Guardian): string | null {
         return 'Weder E-Mail noch Brief, so vermerkt von der Verwaltung.';
     }
 
-    return g.locked
-        ? 'Entsperren kann nur die Verwaltung der Sekundarschule.'
+    if (g.locked) {
+        return 'Entsperren kann nur die Verwaltung der Sekundarschule.';
+    }
+
+    return g.state === 'revoked'
+        ? 'Für einen neuen Zugang zuerst den Widerruf aufheben.'
         : null;
 }

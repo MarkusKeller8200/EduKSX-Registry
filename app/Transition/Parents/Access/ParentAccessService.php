@@ -33,7 +33,7 @@ use Illuminate\Validation\ValidationException;
  * - Anmelden (`verify`): gleiche Antwort und gleicher Aufwand für alle Fehlerfälle (Auflage 735, beim unbekannten Link
  *   eine Ersatzabfrage, Auflage 754); nach 10 Fehlversuchen gesperrt, Entsperren nur durch die Verwaltung (O7). Ein
  *   richtiger Code mit abgelaufenem Link zählt als Fehlversuch (der Zugang ist nicht nutzbar).
- * - Widerruf (KLP eigene Klasse, Verwaltung), Vermerk «kein Elternzugang» (Auflage 739), neuer Code und Sperre erhöhen
+ * - Widerruf und sein Aufheben (KLP eigene Klasse, Verwaltung), Vermerk «kein Elternzugang» (Auflage 739), neuer Code und Sperre erhöhen
  *   `session_version` atomar in der Datenbank (`session_version + 1`, mit Eintrag in der Historie): laufende Sitzungen
  *   enden sofort.
  * - Löschen: mit dem Kind, bei «nicht eintretend» und beim Abschluss der Einschulung (Auflage 744).
@@ -42,6 +42,9 @@ use Illuminate\Validation\ValidationException;
 final class ParentAccessService
 {
     public const SENT = 'sent';
+
+    /** Nach einem Widerruf geht nichts mehr an die Person, bis er bewusst aufgehoben ist (#694) */
+    public const REVOKED = 'Der Zugang dieser Person ist widerrufen. Bitte zuerst den Widerruf aufheben.';
 
     /** Platzhalter-Hash (nie vergeben): Ersatzabfrage und Vergleich beim unbekannten Link */
     private const NO_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
@@ -182,7 +185,7 @@ final class ParentAccessService
 
     /**
      * Zugangslink an die bestätigte Adresse senden (E1b). Neuer Link, der bisherige gilt nicht mehr (E1c); der Code
-     * bleibt. Ein Widerruf wird damit aufgehoben (der Code muss danach neu gedruckt werden).
+     * bleibt. Nach einem Widerruf erst wieder möglich, wenn er aufgehoben ist ({@see restore()}, #694).
      *
      * @throws ValidationException
      */
@@ -211,6 +214,9 @@ final class ParentAccessService
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
         }
+        if ($access->revoked_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => self::REVOKED]);
+        }
         if (! self::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Die E-Mail-Adresse ist noch nicht bestätigt. Bitte zuerst die Bestätigung anfordern.']);
         }
@@ -227,7 +233,6 @@ final class ParentAccessService
                 'link_token_hash' => $hash,
                 'link_expires_at' => $expires,
                 'link_sent_at' => now(),
-                'revoked_at' => null,
             ] + ParentOneTimeCode::CLEARED + $fill)->save();
             $dispatch = self::dispatchRecord($student, (string) $guardian->email, $type);
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, $type, $token, $variant)->afterCommit();
@@ -255,6 +260,9 @@ final class ParentAccessService
         $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
+        }
+        if ($access->revoked_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => self::REVOKED]);
         }
         if (! self::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Ohne bestätigte E-Mail-Adresse gibt es keinen Online-Zugang und keinen Code.']);
@@ -453,6 +461,25 @@ final class ParentAccessService
             self::endSessions($access);
         });
         $this->log('parent_access.revoked', $access, $actor);
+    }
+
+    /**
+     * Widerruf aufheben (#694; KLP eigene Klasse, Verwaltung). Gibt noch keinen Zugang: Link und Code entstehen neu, eine
+     * geänderte Adresse ist zuerst zu bestätigen. Der Vermerk «kein Elternzugang» bleibt davon unberührt.
+     *
+     * @throws ValidationException
+     */
+    public function restore(ParentAccess $access, ?Actor $actor = null): void
+    {
+        $this->assertWritable($access->student);
+        if ($access->revoked_at === null) {
+            return;
+        }
+        DB::transaction(function () use ($access): void {
+            RoundLock::assertAccessible($access->student->transition_round_id, 'parent_access');
+            $access->forceFill(['revoked_at' => null])->save();
+        });
+        $this->log('parent_access.restored', $access, $actor);
     }
 
     /** Entsperren (nur Verwaltung, O7): Fehlversuche zurück auf 0. */

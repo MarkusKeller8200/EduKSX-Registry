@@ -159,7 +159,7 @@ final class PrimaryStaff
         $this->accounts->endSessions($target);
         AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
-            $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil(),
+            $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil($target),
         ))->signedBy($municipality));
     }
 

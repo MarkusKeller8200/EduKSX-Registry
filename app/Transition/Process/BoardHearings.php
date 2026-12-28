@@ -22,9 +22,9 @@ use Illuminate\Validation\ValidationException;
  * - Ein Termin (Datum, Zeit, Ort) je Kind mit Stufe 3, solange die Schulpflege noch nicht entschieden hat; Kind tritt
  *   ein. Sobald der Entscheid der Schulpflege erfasst ist, wird der Termin gelöscht (Löschfrist, Auflage 637,
  *   BoardDecisionService::recordBoard); ein vorher gesetzter Entscheid lässt den Termin nur noch löschen.
- * - Einladung ohne Link an die Schulleitung Sek und (falls erfasst) die Lehrperson Sek, je Empfänger:in ein Auftrag
- *   (SendBoardHearingInvitation), der den Zustand vor dem Versand erneut prüft. Adressen nur aus
- *   den Domains der Sek-Lehrpersonen wie bei der ZE2-Planung. Kein Versand an die Eltern.
+ * - Einladung ohne Link an die Schulleitung der Primarschule und (falls erfasst) die Lehrperson Sek, je Empfänger:in ein Auftrag
+ *   (SendBoardHearingInvitation), der den Zustand vor dem Versand erneut prüft. Adresse der
+ *   Schulleitung nur aus den Domains der Schulgemeinde des Kindes (#735), jene der Lehrperson wie bei der ZE2-Planung. Kein Versand an die Eltern.
  * - Wie die Stufe 3 auch nach Abschluss der Einschulung (der Entscheid fällt im Mai/Juni); gleichzeitige Bearbeitung
  *   über lock_version (0 = noch kein Termin).
  * - Sicherheitsprotokoll board_hearing.* nur mit IDs und Anzahl, nie Termin, Ort, Namen oder Adressen.
@@ -36,6 +36,8 @@ final class BoardHearings
     public const STALE = 'Der Anhörungstermin wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
 
     public const MISSING = 'Für dieses Kind ist kein Anhörungstermin erfasst.';
+
+    public const WRONG_HEAD = 'Die Einladung geht an die Schulleitung der Primarschule. Bitte ihren Namen und ihre Adresse erfassen und den Termin speichern.';
 
     /**
      * Darf der Termin geplant und die Einladung gesendet werden? Stufe 3 mit Überweisung, Anhörung noch nicht
@@ -181,9 +183,9 @@ final class BoardHearings
     /**
      * Einladung an Schulleitung und Lehrperson Sek in die Warteschlange stellen (Auflage 638).
      *
-     * @return array{recipients: int, skipped: int} Anzahl Aufträge und übersprungene Adressen (Domain nicht erlaubt)
+     * @return array{recipients: int, skipped: int} Anzahl Aufträge und übersprungene Adressen der Lehrperson (Domain nicht erlaubt)
      *
-     * @throws ValidationException kein Termin, nicht zulässig oder keine erlaubte Adresse
+     * @throws ValidationException kein Termin, nicht zulässig oder keine Adresse der Primarschule
      */
     public function invite(TransitionStudent $student): array
     {
@@ -198,6 +200,10 @@ final class BoardHearings
                 if (! self::applies($fresh)) {
                     throw ValidationException::withMessages(['hearing' => self::NOT_ELIGIBLE]);
                 }
+                // früher war hier auch die Schulleitung Sek möglich (#735): dann geht nichts hinaus, auch nicht an die Lehrperson
+                if (! PrimarySchoolHeads::allowsEmail($fresh, $hearing->school_head_email)) {
+                    throw ValidationException::withMessages(['hearing' => self::WRONG_HEAD]);
+                }
                 $recipients = [];
                 $skipped = 0;
                 foreach (self::addresses($hearing) as $role => $email) {
@@ -206,9 +212,6 @@ final class BoardHearings
                     } else {
                         $skipped++;
                     }
-                }
-                if ($recipients === []) {
-                    throw ValidationException::withMessages(['hearing' => 'Keine Adresse aus einer erlaubten Domain. Bitte die Administration informieren.']);
                 }
                 $repeated = $hearing->notified_at !== null;
                 // «Angaben geändert» nur, wenn seit der letzten Einladung etwas geändert wurde
@@ -237,11 +240,11 @@ final class BoardHearings
         return ['recipients' => $result['recipients'], 'skipped' => $result['skipped']];
     }
 
-    /** Erlaubte Adresse: Schulleitung der Primarschule des Kindes oder der Sek, Lehrperson nur der Sek (Auflage 638) */
+    /** Erlaubte Adresse: Schulleitung der Primarschule des Kindes, Lehrperson nur der Sek (Auflage 638) */
     public static function allows(string $role, TransitionStudent $student, string $email): bool
     {
         return $role === SendBoardHearingInvitation::SCHOOL_HEAD
-            ? PrimarySchoolHeads::allowsHearing($student, $email) : SecondTalkPlanning::allowsSecondaryEmail($email);
+            ? PrimarySchoolHeads::allowsEmail($student, $email) : SecondTalkPlanning::allowsSecondaryEmail($email);
     }
 
     /**

@@ -2,13 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ParentAppointmentMail;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
 use App\Models\ConversationSlotBooking;
+use App\Models\ParentAccess;
 use App\Models\PlacementDecision;
 use App\Models\SecondTalkPlan;
 use App\Models\TransitionStudent;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,10 +57,10 @@ final class AppointmentPlanningTest extends TestCase
         return $slot;
     }
 
-    /** @return array{lock_version: int, slot: string, place: string} */
+    /** @return array{lock_version: int, appointment_id: string|null, slot: string, place: string} */
     private static function choice(ConversationSlot $slot, int $version = 0): array
     {
-        return ['lock_version' => $version, 'slot' => $slot->id, 'place' => 'Gruppenraum'];
+        return ['lock_version' => $version, 'appointment_id' => $version > 0 ? ConversationAppointment::query()->first()?->id : null, 'slot' => $slot->id, 'place' => 'Gruppenraum'];
     }
 
     public function test_fenster_waehlen_belegt_es_und_eltern_aendern_es_nicht(): void
@@ -92,7 +96,7 @@ final class AppointmentPlanningTest extends TestCase
         // anderes Fenster: das erste ist wieder frei; löschen gibt auch das zweite frei
         $this->put($url, self::choice($other, $appointment->refresh()->lock_version))->assertSessionHasNoErrors();
         $this->assertSame($other->id, ConversationSlotBooking::query()->sole()->conversation_slot_id);
-        $this->delete($url, ['lock_version' => $appointment->refresh()->lock_version])->assertSessionHasNoErrors();
+        $this->delete($url, ['lock_version' => $appointment->refresh()->lock_version, 'appointment_id' => $appointment->id])->assertSessionHasNoErrors();
         $this->assertSame(0, ConversationSlotBooking::query()->count());
         $this->assertNull($slot->refresh()->released_at);
 
@@ -134,7 +138,7 @@ final class AppointmentPlanningTest extends TestCase
         $appointment = app(ConversationAppointments::class)->book($this->student, $slot);
         $this->signInTeacher();
         $this->put('/uebertritt/gespraeche/'.$this->student->id, [
-            'lock_version' => $appointment->refresh()->lock_version, 'date' => $slot->starts_at->toDateString(), 'time' => '14:00', 'duration' => 25, 'place' => 'Aula',
+            'lock_version' => $appointment->refresh()->lock_version, 'appointment_id' => $appointment->id, 'date' => $slot->starts_at->toDateString(), 'time' => '14:00', 'duration' => 25, 'place' => 'Aula',
         ])->assertSessionHasNoErrors();
         $this->assertFalse(ConversationSlotBooking::query()->sole()->by_teacher);
         $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
@@ -194,7 +198,7 @@ final class AppointmentPlanningTest extends TestCase
         $url = '/uebertritt/gespraeche/'.$this->student->id;
         $this->put($url, self::choice($slot))->assertSessionHasNoErrors();
         $own = fn (string $time): array => [
-            'lock_version' => ConversationAppointment::query()->sole()->lock_version,
+            'lock_version' => ConversationAppointment::query()->sole()->lock_version, 'appointment_id' => ConversationAppointment::query()->sole()->id,
             'date' => $slot->starts_at->toDateString(), 'time' => $time, 'duration' => 25, 'place' => 'Aula',
         ];
         $this->put($url, $own('14:00'))->assertSessionHasNoErrors();
@@ -251,6 +255,76 @@ final class AppointmentPlanningTest extends TestCase
         $state('sent');
         $this->put($url, self::choice($other, ConversationAppointment::query()->sole()->lock_version))->assertSessionHasNoErrors();
         $state('changed');
+    }
+
+    /** #696: Bestätigt die zweite Person ihre Adresse später, ist die Bestätigung für sie wieder offen, und nur sie erhält die Mail */
+    public function test_spaeter_bestaetigte_zweite_person_macht_bestaetigung_wieder_offen(): void
+    {
+        $this->createGuardians();
+        $this->prepareAccess();
+        $this->signInTeacher();
+        $this->put('/uebertritt/gespraeche/'.$this->student->id, self::choice($this->slot(now()->addDays(10)->setTime(14, 0))))->assertSessionHasNoErrors();
+        $this->travel(2)->minutes();
+        $this->post('/uebertritt/gespraeche-bestaetigen')->assertSessionHasNoErrors();
+        $state = fn (string $expected, int $mailable) => $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.confirmation', $expected)->where('students.0.mailable', $mailable));
+        $state('sent', 1);
+        Mail::assertSent(ParentAppointmentMail::class, 1);
+
+        $access = (new ParentAccessService)->accessFor($this->father);
+        $access->forceFill(['email_hash' => ParentAccessService::emailHash((string) $this->father->email), 'email_confirmed_at' => now()])->save();
+        $state('open', 2);
+        $this->travel(2)->minutes();
+        $this->post('/uebertritt/gespraeche-bestaetigen')->assertSessionHasNoErrors();
+        $state('sent', 2);
+        Mail::assertSent(ParentAppointmentMail::class, 2);
+        Mail::assertSent(ParentAppointmentMail::class, fn (ParentAppointmentMail $mail): bool => $mail->hasTo((string) $this->father->email));
+
+        // Neue Adresse: Die Bestätigung ging an die alte, also nochmals an die neue
+        $this->father->forceFill(['email' => 'neu.vaterteil@eltern.example'])->save();
+        $this->travel(2)->minutes();
+        $this->confirmAddress($this->father);
+        $state('open', 2);
+        $this->travel(2)->minutes();
+        $this->post('/uebertritt/gespraeche-bestaetigen')->assertSessionHasNoErrors();
+        Mail::assertSent(ParentAppointmentMail::class, 3);
+        Mail::assertSent(ParentAppointmentMail::class, fn (ParentAppointmentMail $mail): bool => $mail->hasTo('neu.vaterteil@eltern.example'));
+
+        // Nach dem Gespräch ist nichts mehr zu senden
+        $access->refresh()->forceFill(['appointment_mail_at' => null, 'appointment_mail_key' => null])->save();
+        $state('open', 2);
+        $this->travelTo(now()->addDays(11), fn () => $this->assertSame('sent', AppointmentConfirmations::state(
+            $this->student->fresh(['guardians', 'conversationAppointment']) ?? $this->student,
+            ParentAccess::query()->where('transition_student_id', $this->student->id)->get()->keyBy('transition_guardian_id'),
+        )));
+
+        // Wer keinen Zugang mehr hat, hält den Stand nicht offen
+        (new ParentAccessService)->revoke($access->refresh());
+        $state('sent', 1);
+    }
+
+    /** #697: Absage und neue Buchung beginnen wieder bei Stand 1; ein altes Formular überschreibt die neue Buchung nicht */
+    public function test_neue_buchung_nach_absage_wird_nicht_ueberschrieben(): void
+    {
+        $appointments = new ConversationAppointments;
+        $old = $appointments->book($this->student, $this->slot(now()->addDays(10)->setTime(14, 0)));
+        $this->signInTeacher();
+        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.lock_version', 1)->where('students.0.appointment_id', $old->id));
+        $appointments->cancelBooking($this->student);
+        $new = $appointments->book($this->student, $this->slot(now()->addDays(12)->setTime(9, 0)));
+        $this->assertSame($old->lock_version, $new->lock_version);
+
+        $url = '/uebertritt/gespraeche/'.$this->student->id;
+        $own = ['lock_version' => 1, 'date' => now()->addDays(10)->toDateString(), 'time' => '15:00', 'place' => 'Aula'];
+        $free = $this->slot(now()->addDays(20)->setTime(9, 0));
+        foreach ([['appointment_id' => $old->id], []] as $known) {
+            $this->put($url, $own + $known)->assertSessionHasErrors(['lock_version' => ConversationAppointments::STALE]);
+            $this->put($url, ['lock_version' => 1, 'slot' => $free->id] + $known)->assertSessionHasErrors('lock_version');
+            $this->delete($url, ['lock_version' => 1] + $known)->assertSessionHasErrors('lock_version');
+        }
+        $this->assertTrue(ConversationAppointment::query()->sole()->scheduled_at->equalTo($new->scheduled_at));
+        $this->put($url, $own + ['appointment_id' => $new->id])->assertSessionHasNoErrors();
     }
 
     /** «Brief nötig»: Personen mit Vermerk erhalten keinen Brief (#327, ParentInvitations::needsLetter) */

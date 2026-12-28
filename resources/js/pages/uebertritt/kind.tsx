@@ -136,6 +136,8 @@ type Props = Omit<FormData, 'remarks'> & {
     data_checked_on: string | null;
     /** Lehrperson im ZE2 aus der Planung vorausgefüllt und noch nicht gespeichert (#598) */
     ze2_prefilled: boolean;
+    /** Zum Schulhaus ist keine Schulleitung erfasst (#735) */
+    school_head_missing: boolean;
     /** Provisorische Zuteilung der Klasse (#288, Auflage 1104): nur Angebot zum Übernehmen; null ohne Vorschlag */
     ze1_proposal: { division: string; levels: Record<string, string> } | null;
     /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
@@ -1588,6 +1590,15 @@ export default function TransitionStudentForm(props: Props) {
                                         bleiben unverändert.
                                     </p>
                                 </>
+                            ) : null}
+                            {props.school_head_missing && !readOnly ? (
+                                <Alert variant="info">
+                                    Zu Ihrem Schulhaus ist keine Schulleitung
+                                    erfasst. Tragen Sie Name und E-Mail unten
+                                    ein. Für alle Klassen erfasst sie die
+                                    Schulverwaltung der Primarschule oder der
+                                    Sekundarschule.
+                                </Alert>
                             ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {ze2.field(

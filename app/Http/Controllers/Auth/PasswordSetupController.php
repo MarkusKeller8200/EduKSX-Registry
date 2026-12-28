@@ -15,7 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Passwort über den Link aus der Einladung setzen (#43): signiert, befristet (registry.accounts.invitation_hours) und an
+ * Passwort über den Link aus der Einladung setzen (#43): signiert, befristet (AccountAdministration::invitationHours) und an
  * das bisherige Passwort gebunden – nach dem Setzen ist der Link ungültig. Danach Anmeldung mit Einrichtung des
  * zweiten Faktors. Kopfzeilen no-store, noindex, no-referrer (Link im Verlauf bzw. Referrer).
  */

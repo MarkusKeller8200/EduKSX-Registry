@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Transition\ParentConsent;
@@ -34,6 +35,7 @@ final class BoardCaseTest extends TestCase
         Mail::fake();
         config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->createClassWithStudents();
+        SendingMunicipality::query()->update(['domain' => 'primar.example']);
     }
 
     /** @param  array<string, mixed>|null  $board  Stufe 3, null = noch nicht überwiesen */
@@ -161,7 +163,7 @@ final class BoardCaseTest extends TestCase
         // danach kein Termin mehr, auch nicht an der Oberfläche vorbei
         $this->put('/verwaltung/kinder/'.$this->student->id.'/anhoerung', [
             'lock_version' => 0, 'date' => $this->day(5), 'time' => '16:00', 'place' => null,
-            'school_head_name' => 'Erfundene Schulleitung', 'school_head_email' => 'schulleitung.beispiel@example.org',
+            'school_head_name' => 'Erfundene Schulleitung', 'school_head_email' => 'schulleitung.beispiel@primar.example',
         ])->assertSessionHasErrors(['hearing' => BoardHearings::NOT_ELIGIBLE]);
 
         // Überweisung und Entscheid passen zur Anhörung

@@ -595,7 +595,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/unterschrift/signiert-formular.pdf', [SignatureController::class, 'form'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.form');
         Route::get('/kinder/{student}/unterschrift/signiert-zuteilungsentscheid-2.pdf', [SignatureController::class, 'secondDecision'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.second-decision');
         Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
-        Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.pdf');
+        Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_form_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
         Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
         // Scan des unterschriebenen Blatts (#231): Recht je Dokument im Controller (PaperScans::mayView), Leseprotokoll
@@ -765,9 +765,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
                 Route::post('/elternzugaenge/personen/{guardian}/vermerk-setzen', [ParentAccessController::class, 'denyAccess'])->whereUuid('guardian')->name('parent_accesses.deny');
             });
-            // Vermerk «kein Elternzugang» entfernen: nur die Verwaltung (Auflage 755, #343), Schutzvermerk darum weiter 10 Minuten (#590)
+            // Vermerk «kein Elternzugang» entfernen (nur die Verwaltung, Auflage 755, #343) und Widerruf aufheben (#694): Beides lockert einen Schutz, darum weiter 10 Minuten (#590)
             Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
+                Route::post('/elternzugaenge/{access}/widerruf-aufheben', [ParentAccessController::class, 'restore'])->whereUuid('access')->name('parent_accesses.restore');
             });
         });
         /*
@@ -1089,6 +1090,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/zugang', [TransitionParentAccessController::class, 'send'])->whereUuid('guardian')->name('uebertritt.parents.send');
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
+                Route::post('/{guardian}/widerruf-aufheben', [TransitionParentAccessController::class, 'restore'])->whereUuid('guardian')->name('uebertritt.parents.restore');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
                 // Bestätigung bei der ganzen Klasse anfordern (#682)
                 Route::post('/bestaetigungen', [TransitionParentAccessController::class, 'confirmAll'])->middleware('throttle:5,1')->name('uebertritt.parents.confirm-all');

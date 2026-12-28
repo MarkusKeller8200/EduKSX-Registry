@@ -187,11 +187,12 @@ final class BoardCases
             /** @var PlacementDecision|null $second */
             $second = $student->placementDecisions->firstWhere('stage', 2);
             $plan = $student->secondTalkPlan;
-            // aus dem ZE2, sonst die erfasste Schulleitung des Primarschulhauses (Schlusstest)
-            $head = ($second->school_head_email ?? '') === '' ? PrimarySchoolHeads::reachable($student)->first() : null;
+            // aus dem ZE2, sonst die erfasste Schulleitung des Primarschulhauses; nie eine Adresse ausserhalb der Primarschule (#735)
+            $fromSecond = $second !== null && PrimarySchoolHeads::allowsEmail($student, (string) $second->school_head_email);
+            $head = $fromSecond ? null : PrimarySchoolHeads::reachable($student)->first();
             $defaults = [
-                'school_head_name' => $head !== null && ($second->school_head_name ?? '') === '' ? $head->given_name.' '.$head->family_name : (string) ($second->school_head_name ?? ''),
-                'school_head_email' => $head !== null && in_array($second->school_head_name ?? '', ['', $head->given_name.' '.$head->family_name], true) ? $head->email : (string) ($second->school_head_email ?? ''),
+                'school_head_name' => $head !== null ? $head->given_name.' '.$head->family_name : ($fromSecond ? (string) $second->school_head_name : ''),
+                'school_head_email' => $head !== null ? $head->email : ($fromSecond ? (string) $second->school_head_email : ''),
                 'secondary_teacher_name' => (string) ($second->secondary_teacher_name ?? $plan->secondary_teacher_name ?? ''),
                 'secondary_teacher_email' => (string) ($second->secondary_teacher_email ?? $plan->secondary_teacher_email ?? ''),
             ];
@@ -213,6 +214,8 @@ final class BoardCases
             // planen und einladen nur, solange überwiesen, nicht angehört und nicht entschieden
             'hearing_open' => BoardHearings::applies($student),
             'hearing_defaults' => $defaults,
+            // Termin von früher mit der Schulleitung Sek (#735): vor der nächsten Einladung zu ändern
+            'hearing_wrong_head' => $hearing !== null && BoardHearings::applies($student) && ! PrimarySchoolHeads::allowsEmail($student, $hearing->school_head_email),
             'hearing_held_on' => $board?->hearing_held_on?->toDateString(),
             // so steht das Kind in der Einladung (Auflage 638)
             'mail_child' => BoardHearingInvitationMail::childLabel($student->given_name, $student->family_name),

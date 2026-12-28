@@ -18,6 +18,8 @@ export type PlanningStudent = {
     place: string | null;
     /** 0 = noch kein Termin */
     lock_version: number;
+    /** wechselt, wenn die Eltern absagen und neu buchen (#697) */
+    appointment_id: string | null;
     /** von den Eltern online gebucht (#227) */
     booked_online: boolean;
     /** Termin liegt in einem Terminfenster (#684) */
@@ -57,6 +59,7 @@ export type PlanningCalendar = {
 export type Draft = {
     /** Stand, auf dem die Eingaben beruhen: Änderungen anderer werden so nicht überschrieben */
     lock_version: number;
+    appointment_id: string | null;
     date: string;
     time: string;
     duration: string;
@@ -88,9 +91,16 @@ export const FILTER_TESTS: Record<
 
 export const storedDraft = (s: PlanningStudent, carry: Carry): Draft =>
     s.date === null
-        ? { lock_version: s.lock_version, date: '', time: '', ...carry }
+        ? {
+              lock_version: s.lock_version,
+              appointment_id: s.appointment_id,
+              date: '',
+              time: '',
+              ...carry,
+          }
         : {
               lock_version: s.lock_version,
+              appointment_id: s.appointment_id,
               date: s.date,
               time: s.time ?? '',
               duration: String(s.duration),

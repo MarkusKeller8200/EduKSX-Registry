@@ -399,7 +399,7 @@ final class RegistrySettings
             'hint' => 'Je Zeile ein Dienstleister mit Zweck und Ort der Datenbearbeitung, z. B. «Muster Hosting AG, Betrieb der Server, Schweiz». Mindestens Hosting, Betrieb und E-Mail-Versand. Erscheint nur in der Vereinbarung mit den Primarschulgemeinden ({dritte}), nicht öffentlich. Leer = die Vereinbarung bleibt ein Entwurf. Keine Namen von Personen.',
         ]);
         $settings->define(self::DEMO_URL, [
-            'type' => 'text', 'label' => 'Adresse der Demo (Link)', 'max' => 300, 'default' => '',
+            'type' => 'text', 'label' => 'Adresse der Demo (Link)', 'max' => 300, 'default' => fn (): string => (string) config('registry.demo_address', ''),
             'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.', 'group' => self::GROUP_SCHOOL,
             'hint' => 'Erscheint in Briefen, die {demo_adresse} verwenden (Administration › Mail - Kommunikation › Dokumente), nie in Mails. Leer = ohne.',
         ]);

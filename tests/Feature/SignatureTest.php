@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Jobs\SendSignatureRequest;
 use App\Models\PlacementDecision;
+use App\Models\SendingMunicipality;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
@@ -215,6 +216,20 @@ final class SignatureTest extends TestCase
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('signature.documents.0.status', 'failed')
             ->where('signature.documents.0.active', false));
+    }
+
+    /** #735, Auflage 1984: Steht im ZE2 noch die Schulleitung Sek, geht nichts an Deepsign. */
+    public function test_ze2_nie_an_die_schulleitung_der_sek(): void
+    {
+        $this->signInTeacher();
+        $this->submitted(secondStage: true);
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        SendingMunicipality::query()->update(['domain' => 'primar.example']);
+        PlacementDecision::query()->where('stage', 2)->firstOrFail()->forceFill(['school_head_email' => 'schulleitung@sek.example'])->save();
+
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->has('signature.documents.0.problems', 1));
+        $this->post($url.'/unterschrift')->assertSessionHasErrors('signature.form');
+        $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'form')->count());
     }
 
     public function test_ze2_mit_und_ohne_adressen(): void

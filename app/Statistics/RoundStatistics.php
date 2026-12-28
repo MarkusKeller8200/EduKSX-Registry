@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\Division;
 use App\Transition\MunicipalityCounts;
+use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\SchoolModel;
 
@@ -189,14 +190,14 @@ final class RoundStatistics
             ->where('status', '!=', 'draft')
             ->orderBy('stage')
             ->orderBy('id')
-            ->get(['id', 'organization_id', 'transition_student_id', 'stage', 'division'])
+            ->get(['id', 'organization_id', 'transition_student_id', 'stage', 'division', 'appeal_outcome', 'appeal_division', 'appeal_decided_on'])
             ->each(function (PlacementDecision $decision) use (&$latest): void {
                 $latest[$decision->transition_student_id] = $decision;
             });
 
         foreach ($municipalityOf as $studentId => $municipalityId) {
             $decision = $latest[$studentId] ?? null;
-            $value = $decision !== null ? (Division::tryFrom((string) $decision->division)->value ?? 'none') : 'none';
+            $value = $decision !== null ? (self::division($decision)->value ?? 'none') : 'none';
             $division[$municipalityId][$value] = ($division[$municipalityId][$value] ?? 0) + 1;
             if ($decision !== null) {
                 $totals['decided'] = ($totals['decided'] ?? 0) + 1;
@@ -228,6 +229,15 @@ final class RoundStatistics
         $totals['not_entering'] = $round->students()->notEntering()->count();
 
         return ['division' => $division, 'round' => $totals, 'levels' => $sensitive ? self::rawLevels($schoolModel, array_keys($municipalityOf)) : []];
+    }
+
+    /** Abteilung eines Entscheids; ein entschiedener Rekurs «geändert» zählt mit seiner Abteilung (#743), wie bei EffectivePlacement. */
+    private static function division(PlacementDecision $decision): ?Division
+    {
+        $changed = $decision->stage === 3 && $decision->appeal_decided_on !== null && $decision->appeal_outcome === AppealOutcome::Changed->value
+            ? Division::tryFrom((string) $decision->appeal_division) : null;
+
+        return $changed ?? Division::tryFrom((string) $decision->division);
     }
 
     /**

@@ -21,6 +21,7 @@ use App\Transition\Parents\Access\ParentCode;
 use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\RestoreHold;
+use App\Transition\RoundStatus;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,7 +138,7 @@ final class ParentAccessTest extends TestCase
 
         $this->signInTeacher();
         $this->get('/uebertritt/eltern')->assertNotFound();
-        foreach (['bestaetigung', 'zugang', 'brief', 'widerruf', 'kein-zugang'] as $action) {
+        foreach (['bestaetigung', 'zugang', 'brief', 'widerruf', 'widerruf-aufheben', 'kein-zugang'] as $action) {
             $this->post('/uebertritt/eltern/'.$this->mother->id.'/'.$action)->assertNotFound();
         }
         $this->get('/uebertritt/uebersicht')->assertOk()
@@ -449,6 +450,76 @@ final class ParentAccessTest extends TestCase
         $this->login($token, $code)->assertSessionHasErrors(['code' => self::FAILED]);
     }
 
+    /** #694: Widerruf, neue Adresse, Widerruf aufheben, Bestätigung anfordern – die E-Mail kommt an */
+    public function test_widerruf_aufheben_macht_neue_adresse_wieder_bestaetigbar(): void
+    {
+        ['token' => $token, 'code' => $code] = $this->prepare();
+        $this->flushSession();
+        $this->signInTeacher();
+        $url = '/uebertritt/eltern/'.$this->mother->id;
+        $this->post($url.'/widerruf')->assertSessionHasNoErrors();
+        $this->mother->forceFill(['email' => 'neu@eltern.example'])->save();
+        $this->travel(2)->minutes();
+        $this->post($url.'/bestaetigung')->assertSessionHasErrors('parent_access');
+
+        $this->post($url.'/zugang')->assertSessionHasErrors('parent_access');
+        $this->post($url.'/brief', ['new_code' => true])->assertSessionHasErrors('parent_access');
+
+        $this->post($url.'/widerruf-aufheben')->assertRedirect()->assertSessionHasNoErrors();
+        $access = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole();
+        $this->assertNull($access->revoked_at);
+        $this->assertSame(['access_link'], DB::table('security_events')->where('action', 'parent_access.restored')->pluck('actor_type')->all());
+        $this->assertFalse(ParentAccessService::usable($access));
+        // zweimal aufheben: kein zweiter Eintrag
+        $this->post($url.'/widerruf-aufheben')->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('security_events')->where('action', 'parent_access.restored')->count());
+
+        Mail::fake();
+        $this->post($url.'/bestaetigung')->assertSessionHasNoErrors();
+        Mail::assertSent(ParentConfirmMail::class, fn (ParentConfirmMail $mail): bool => $mail->hasTo('neu@eltern.example'));
+        // der frühere Link und Code leben nicht auf
+        $this->flushSession();
+        $this->login($token, $code)->assertSessionHasErrors(['code' => self::FAILED]);
+    }
+
+    public function test_widerruf_aufheben_durch_verwaltung_nicht_bei_vermerk_oder_beendeter_einschulung(): void
+    {
+        $this->prepare();
+        $access = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole();
+        $service = new ParentAccessService;
+        $service->revoke($access);
+        $url = '/verwaltung/elternzugaenge/'.$access->id.'/widerruf-aufheben';
+        $this->signIn('reader');
+        $this->post($url)->assertForbidden();
+        $this->flushSession();
+        $this->signIn('secretariat');
+        $this->travel(11)->minutes();
+        $this->post($url)->assertRedirect('/bestaetigen');
+        $this->assertNotNull($access->refresh()->revoked_at);
+        $this->flushSession();
+        $admin = $this->signIn('secretariat');
+        $this->post($url)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertNull($access->refresh()->revoked_at);
+        $this->assertSame(['actor_type' => 'user', 'actor_id' => $admin->id], (array) DB::table('security_events')->where('action', 'parent_access.restored')->select('actor_type', 'actor_id')->sole());
+
+        // der Vermerk «kein Elternzugang» bleibt
+        $service->setNoAccess($this->mother->refresh(), true);
+        $service->revoke($access->refresh());
+        $this->post($url)->assertSessionHasNoErrors();
+        $this->assertNotNull($access->refresh()->no_access_at);
+
+        $service->revoke($access);
+        foreach ([['status' => RoundStatus::Closed], ['restored_at' => now()], ['reopened_at' => now()]] as $state) {
+            $before = $this->round->refresh()->only(array_keys($state));
+            $this->round->forceFill($state)->save();
+            $this->post($url)->assertSessionHasErrors('parent_access');
+            $this->round->forceFill($before)->save();
+        }
+        $this->student->forceFill(['not_entering_at' => now()])->save();
+        $this->post($url)->assertSessionHasErrors('parent_access');
+        $this->assertNotNull($access->refresh()->revoked_at);
+    }
+
     public function test_vermerk_kein_elternzugang_ohne_grund(): void
     {
         $this->signInTeacher();
@@ -489,7 +560,7 @@ final class ParentAccessTest extends TestCase
     public function test_fremde_klasse_404(): void
     {
         $this->signInTeacher();
-        foreach (['bestaetigung', 'zugang', 'brief', 'widerruf', 'kein-zugang'] as $action) {
+        foreach (['bestaetigung', 'zugang', 'brief', 'widerruf', 'widerruf-aufheben', 'kein-zugang'] as $action) {
             $this->post('/uebertritt/eltern/'.$this->foreignGuardian->id.'/'.$action)->assertNotFound();
         }
         $this->assertSame(0, ParentAccess::query()->count());

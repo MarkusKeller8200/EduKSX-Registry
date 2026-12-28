@@ -89,6 +89,9 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['secretariat'], $with('transition_students.write_ahv_sensitive'));
         $this->assertSame(['secretariat', 'manager'], $with('transition_students.write_special_details'));
         $this->assertSame(['secretariat'], $with('transition_students.read_special_details'));
+        // #747: das Sekretariat liest Abteilung und Elternerklärung nur auf dem Formular
+        $this->assertSame(['secretariat', 'manager', 'school_head'], $with('placement_decisions.read_form_sensitive'));
+        $this->assertSame(['manager', 'school_head'], $with('placement_decisions.read_sensitive'));
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         // UT4: eine Person der Schulverwaltung für Lernende genügt (#510 E3)
         $this->assertSame(['secretariat', 'manager'], $with('transition_rounds.open_close'));
@@ -128,7 +131,7 @@ final class AccessManifestTest extends TestCase
         $this->assertEqualsCanonicalizing([
             'transition_rounds.read', 'placement_decisions.read', 'transition_students.read_personal', 'student_languages.read', 'student_origins.read', 'career_events.read', 'transition_rounds.write',
             'imports.write', 'invitations.write', 'signature_requests.write', 'career_events.write', 'placement_wishes.write', 'parent_access.write',
-            'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'placement_decisions.read_sensitive',
+            'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive',
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_needs', 'transition_students.read_special_details', 'transition_students.write_special_details',
             'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
             'class_assignments.write', 'placement_decisions.board_write',

@@ -64,7 +64,12 @@ export type ParentAccessRow = Pick<
     usable: boolean;
 };
 
-export type ParentAccessAction = 'unlock' | 'revoke' | 'allow' | 'deny';
+export type ParentAccessAction =
+    | 'unlock'
+    | 'revoke'
+    | 'restore'
+    | 'allow'
+    | 'deny';
 
 const STATUS: Record<
     Status,
@@ -113,6 +118,7 @@ const blockedFor = (row: ParentAccessRow, held: boolean, canDeny: boolean) => ({
         ? 'Zuerst den Stand nach dem Zurückspielen der Sicherung bestätigen.'
         : null,
     deny: canDeny ? null : 'Die Einschulung ist nicht offen.',
+    restore: canDeny ? null : 'Die Einschulung ist nicht offen.',
     revoke:
         row.link_active || row.has_code
             ? null
@@ -491,13 +497,20 @@ function Row({
                                       () => onAction('deny'),
                                       true,
                                   ),
-                            menuItem(
-                                'revoke',
-                                'Zugang widerrufen …',
-                                blocked.revoke,
-                                () => onAction('revoke'),
-                                true,
-                            ),
+                            row.status === 'revoked'
+                                ? menuItem(
+                                      'restore',
+                                      'Widerruf aufheben …',
+                                      blocked.restore,
+                                      () => onAction('restore'),
+                                  )
+                                : menuItem(
+                                      'revoke',
+                                      'Zugang widerrufen …',
+                                      blocked.revoke,
+                                      () => onAction('revoke'),
+                                      true,
+                                  ),
                         ]}
                     />
                 </div>
@@ -560,11 +573,17 @@ function ClassicRow({
                                   blocked: blocked.deny,
                                   run: () => onAction('deny'),
                               },
-                        {
-                            label: 'Widerrufen …',
-                            blocked: blocked.revoke,
-                            run: () => onAction('revoke'),
-                        },
+                        row.status === 'revoked'
+                            ? {
+                                  label: 'Aufheben …',
+                                  blocked: blocked.restore,
+                                  run: () => onAction('restore'),
+                              }
+                            : {
+                                  label: 'Widerrufen …',
+                                  blocked: blocked.revoke,
+                                  run: () => onAction('revoke'),
+                              },
                         ...(row.locked
                             ? [
                                   {

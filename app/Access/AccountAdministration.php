@@ -557,7 +557,7 @@ final class AccountAdministration
      */
     public static function passwordLink(User $user): string
     {
-        return URL::temporarySignedRoute('password.setup', now()->addHours(self::invitationHours()), [
+        return URL::temporarySignedRoute('password.setup', now()->addHours(self::invitationHours($user)), [
             'user' => $user->id,
             'v' => self::passwordVersion($user),
         ]);
@@ -604,12 +604,12 @@ final class AccountAdministration
     {
         if ($user->last_login_on !== null) {
             // Adresse geändert: ohne Startpasswort, der Link setzt das neue Passwort
-            Mail::to($user->email)->queue(new AccountConfirmationMail($user->name, self::passwordLink($user), self::linkValidUntil(), changed: true));
+            Mail::to($user->email)->queue(new AccountConfirmationMail($user->name, self::passwordLink($user), self::linkValidUntil($user), changed: true));
 
             return;
         }
-        $link = URL::temporarySignedRoute('account.confirm', now()->addHours(self::invitationHours()), ['user' => $user->id, 'v' => self::passwordVersion($user)]);
-        Mail::to($user->email)->queue(new AccountConfirmationMail($user->name, $link, self::linkValidUntil()));
+        $link = URL::temporarySignedRoute('account.confirm', now()->addHours(self::invitationHours($user)), ['user' => $user->id, 'v' => self::passwordVersion($user)]);
+        Mail::to($user->email)->queue(new AccountConfirmationMail($user->name, $link, self::linkValidUntil($user)));
     }
 
     private function sendInvitation(User $user): void
@@ -620,23 +620,39 @@ final class AccountAdministration
     /** Einladungsmail mit Link zum Setzen des Passworts; für die Primar-Verwaltung mit Gemeinde und Lieferauftrag (#111). */
     public static function invitationMail(User $user, ?string $roundName = null, ?string $dueOn = null, ?string $subject = null, ?string $text = null): AccountInvitationMail
     {
-        $validUntil = now()->addHours(self::invitationHours())->timezone('Europe/Zurich')->format('d.m.Y, H:i');
-
         return new AccountInvitationMail(
-            $user->name, self::passwordLink($user), $validUntil.' Uhr',
+            $user->name, self::passwordLink($user), self::linkValidUntil($user),
             $user->isPrimaryOffice() ? $user->municipality?->name : null, $roundName, $dueOn, $subject, $text,
         );
     }
 
-    public static function invitationHours(): int
+    /**
+     * Gültigkeit eines Links in Stunden: 14 Tage für Konten, die sich noch nie angemeldet haben und zur Schulverwaltung
+     * Primar gehören oder ihre E-Mail-Adresse bestätigen müssen (#734, Entscheid Markus 28.12.2026). Sonst 72 Stunden,
+     * auch beim Zurücksetzen und bei einer neuen Adresse eines benutzten Kontos.
+     */
+    public static function invitationHours(User $user): int
     {
-        return max(1, (int) config('registry.accounts.invitation_hours', 72));
+        $long = $user->last_login_on === null && ($user->isPrimaryOffice() || $user->isUnconfirmed());
+
+        return self::hours($long ? 'first_invitation_hours' : 'invitation_hours');
+    }
+
+    /** Längste Gültigkeit eines Links: Wer offene Links sucht (PasswordLinks), muss so weit zurückschauen. */
+    public static function longestInvitationHours(): int
+    {
+        return max(self::hours('invitation_hours'), self::hours('first_invitation_hours'));
+    }
+
+    private static function hours(string $key): int
+    {
+        return max(1, (int) config('registry.accounts.'.$key, 72));
     }
 
     /** Gültig bis (Text für Mails) eines jetzt erstellten Links aus passwordLink. */
-    public static function linkValidUntil(): string
+    public static function linkValidUntil(User $user): string
     {
-        return now()->addHours(self::invitationHours())->timezone('Europe/Zurich')->format('d.m.Y, H:i').' Uhr';
+        return now()->addHours(self::invitationHours($user))->timezone('Europe/Zurich')->format('d.m.Y, H:i').' Uhr';
     }
 
     /** Zufälliges Passwort, das niemand kennt: Anmelden erst nach dem Setzen über den Link. */

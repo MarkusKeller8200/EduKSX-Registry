@@ -24,7 +24,8 @@ use Illuminate\Validation\ValidationException;
  * Uebertritt\StudentController::authorizeStudent). Kein Versand an Eltern (Auflage 605, erst mit Z6). Die
  * ZE2-Planung der Sekundarschule (SecondTalkPlanning) bleibt getrennt (Auflage 604).
  *
- * - Gleichzeitige Bearbeitung über lock_version (0 = noch kein Termin).
+ * - Gleichzeitige Bearbeitung über lock_version (0 = noch kein Termin) und die Kennung des Termins: Nach Absage und neuer
+ *   Buchung beginnt der Stand wieder bei 1, der Termin ist aber ein anderer (#697).
  * - Nach Ablauf der Frist der Klasse und in einer abgeschlossenen Einschulung nur lesen.
  * - Protokoll nur mit IDs (kein Termin, kein Ort).
  * - Gesprächsfenster (#227, E4): `book` legt bzw. ändert den Termin aus einem Fenster in derselben Transaktion wie die
@@ -51,11 +52,11 @@ final class ConversationAppointments
      *
      * @throws ValidationException Frist abgelaufen, Einschulung abgeschlossen oder veralteter Stand
      */
-    public function save(TransitionStudent $student, Carbon $scheduledAt, ?string $place, int $version, ?int $minutes = null): ConversationAppointment
+    public function save(TransitionStudent $student, Carbon $scheduledAt, ?string $place, int $version, ?int $minutes = null, ?string $known = null): ConversationAppointment
     {
         self::assertWritable($student);
         try {
-            $appointment = DB::transaction(function () use ($student, $scheduledAt, $place, $version, $minutes): ConversationAppointment {
+            $appointment = DB::transaction(function () use ($student, $scheduledAt, $place, $version, $known, $minutes): ConversationAppointment {
                 $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
                 if ($appointment === null) {
                     if ($version !== 0) {
@@ -65,7 +66,7 @@ final class ConversationAppointments
                     // Stand 1 beim Anlegen: 0 heisst «noch kein Termin», ein zweites Fenster mit 0 verliert
                     $appointment->forceFill(['transition_student_id' => $student->id, 'lock_version' => 1]);
                 } else {
-                    $appointment->assertLockVersion($version);
+                    self::assertCurrent($appointment, $known, $version);
                 }
                 // gebuchtes Fenster (#227): andere Zeit → Buchung gilt nicht mehr, das Fenster ist wieder frei
                 $slot = $appointment->booking?->slot;
@@ -100,12 +101,12 @@ final class ConversationAppointments
      *
      * @throws ValidationException Frist abgelaufen, veralteter Stand, Fenster vergeben oder vorbei
      */
-    public function planInSlot(TransitionStudent $student, ConversationSlot $slot, ?string $place, int $version): ConversationAppointment
+    public function planInSlot(TransitionStudent $student, ConversationSlot $slot, ?string $place, int $version, ?string $known = null): ConversationAppointment
     {
         abort_if($slot->transition_class_id !== $student->transition_class_id, 404);
         self::assertWritable($student);
         try {
-            $appointment = DB::transaction(function () use ($student, $slot, $place, $version): ConversationAppointment {
+            $appointment = DB::transaction(function () use ($student, $slot, $place, $version, $known): ConversationAppointment {
                 RoundLock::assertAccessible($student->transition_round_id, 'slot');
                 // Reihenfolge der Sperren wie in book(): zuerst das Fenster, dann der Termin
                 /** @var ConversationSlot|null $fresh */
@@ -121,7 +122,7 @@ final class ConversationAppointments
                     $appointment = new ConversationAppointment;
                     $appointment->forceFill(['transition_student_id' => $student->id, 'lock_version' => 1]);
                 } else {
-                    $appointment->assertLockVersion($version);
+                    self::assertCurrent($appointment, $known, $version);
                 }
                 $taken = ConversationSlotBooking::query()->where('conversation_slot_id', $fresh->id)->first();
                 if ($taken !== null && $taken->conversation_appointment_id !== $appointment->id) {
@@ -157,16 +158,16 @@ final class ConversationAppointments
      *
      * @throws ValidationException Frist abgelaufen, Einschulung abgeschlossen oder veralteter Stand
      */
-    public function delete(TransitionStudent $student, int $version): void
+    public function delete(TransitionStudent $student, int $version, ?string $known = null): void
     {
         self::assertWritable($student);
         try {
-            $deleted = DB::transaction(function () use ($student, $version): ?string {
+            $deleted = DB::transaction(function () use ($student, $version, $known): ?string {
                 $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
                 if ($appointment === null) {
                     return null;
                 }
-                $appointment->assertLockVersion($version);
+                self::assertCurrent($appointment, $known, $version);
                 $appointment->delete();
 
                 return $appointment->id;
@@ -307,6 +308,20 @@ final class ConversationAppointments
         return ConversationAppointment::query()
             ->whereHas('student', fn (Builder $q) => $q->where('transition_round_id', $round->id)->whereNull('not_entering_at'))
             ->count();
+    }
+
+    /**
+     * Gleicher Termin und gleicher Stand wie beim Laden der Seite (#697)?
+     *
+     * @throws StaleModel
+     * @throws ValidationException
+     */
+    private static function assertCurrent(ConversationAppointment $appointment, ?string $known, int $version): void
+    {
+        if ($appointment->id !== $known) {
+            throw ValidationException::withMessages(['lock_version' => self::STALE]);
+        }
+        $appointment->assertLockVersion($version);
     }
 
     private static function assertWritable(TransitionStudent $student): void

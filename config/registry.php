@@ -169,6 +169,8 @@ return [
     | Ident: lokale Konten mit Einladungslink statt Passwort im Klartext.
     | - school_head_email: Funktionsadresse der Schulleitung Sek für Mitteilungen zu sensiblen Rollen; leer = nur die
     |   Zielperson erhält eine Mail, die Oberfläche warnt.
+    | - first_invitation_hours: Gültigkeit für Konten, die sich noch nie angemeldet haben und zur Schulverwaltung Primar
+    |   gehören oder ihre E-Mail-Adresse bestätigen müssen (#734, 14 Tage); alle anderen Links gelten invitation_hours.
     | - allowed_domains: erlaubte Domains für dienstliche E-Mail-Adressen (seit #320 Administration › Einstellungen
     |   «Erlaubte Domains der Schule»); leer = alle Domains. In Produktion leer → Warnung in der Benutzerliste.
     | - approver_role_days: wer seit weniger Tagen Administration hat, bestätigt keine Rollenanträge; 1 bis 29 (EduKSX-Architektur MX22).
@@ -179,6 +181,7 @@ return [
     */
     'accounts' => [
         'invitation_hours' => 72,
+        'first_invitation_hours' => 14 * 24,
         'step_up_minutes' => 10,
         // Fachliche Arbeiten ohne Wirkung auf Konten (#590, AD8): Schulpflege, Rekurs, Anhörung, Elternzugänge, Mail-Vorlagen
         'step_up_extended_minutes' => 60,
@@ -486,6 +489,9 @@ return [
         'deepsign' => $switch(env('REGISTRY_SIGNATURE_DEEPSIGN', false), false),
         'onsite_signature' => $switch(env('REGISTRY_SIGNATURE_ONSITE', false), false),
     ],
+
+    // Adresse der öffentlichen Demo in den Briefen (#737): Vorgabe der Einstellung «Adresse der Demo»
+    'demo_address' => 'https://registry-demo.eduksx.ch/demo',
 
     // Demo-Modus (#162, KONZEPT-ADMIN AD25): eigene Demo-Instanz für interessierte Schulen. Nur in der Umgebung «demo»
     // (bzw. local/testing) auf dem Demo-Host; in Produktion startet die Anwendung mit gesetztem Schalter nicht.

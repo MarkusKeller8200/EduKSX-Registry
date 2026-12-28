@@ -110,7 +110,7 @@ final class EscolaImportFile
         'S_Zuzugsdatum' => 'moved_in_on', 'Vertreter_zusammengefasst' => 'guardians_combined',
         'Notfall_Nummer_1' => 'emergency1_phone', 'Notfall_Person_1' => 'emergency1_person',
         'Notfall_Nummer_2' => 'emergency2_phone', 'Notfall_Person_2' => 'emergency2_person',
-        'Externe Schule' => 'external_school', 'Eintrittsdatum' => 'entry_on', 'Erstelldatum' => 'created_on', 'ISR' => 'isr', 'Beschwerden' => 'complaints',
+        'Externe Schule' => 'external_school', 'Eintrittsdatum' => 'entry_on', 'Erstelldatum' => 'created_on', 'LP' => 'secondary_class_teacher', 'ISR' => 'isr', 'Beschwerden' => 'complaints',
         'Allergien' => 'allergies', 'Medikamente' => 'medication', 'Bemerkungen' => 'remarks',
     ];
 
@@ -302,6 +302,8 @@ final class EscolaImportFile
             // ruht die Klasseneinteilung (#344), bleiben beide Spalten leer, auch bei früheren Einteilungen
             'secondary_house' => Features::classAssignment() ? ($student->classAssignment?->house->name ?? '') : '',
             'secondary_class' => Features::classAssignment() ? ($student->classAssignment?->secondaryClass->name ?? '') : '',
+            // vorgesehene Klassenlehrperson der Sek (#736); nur CMI, leer ohne Klasse oder ohne erfasste Lehrperson
+            'secondary_class_teacher' => Features::classAssignment() ? (string) $student->classAssignment?->secondaryClass?->teacher_name : '',
             'division' => $division,
             'curriculum' => $s('curriculum'),
             'curriculum_status' => $s('curriculum_status'),

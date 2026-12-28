@@ -249,7 +249,7 @@ final class ConversationSlotsTest extends TestCase
         $this->signInTeacher();
         // verschieben: Buchung gilt nicht mehr
         $appointment = ConversationAppointment::query()->sole();
-        $this->put('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => $appointment->lock_version, 'date' => now()->addDays(6)->toDateString(), 'time' => '09:00'])->assertSessionHasNoErrors();
+        $this->put('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => $appointment->lock_version, 'appointment_id' => $appointment->id, 'date' => now()->addDays(6)->toDateString(), 'time' => '09:00'])->assertSessionHasNoErrors();
         $this->assertSame(0, ConversationSlotBooking::query()->count());
         $this->assertSame(1, ConversationAppointment::query()->count());
 
@@ -261,7 +261,7 @@ final class ConversationSlotsTest extends TestCase
         $this->flushSession();
         $this->signInTeacher();
         $appointment = ConversationAppointment::query()->sole();
-        $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => $appointment->lock_version])->assertSessionHasNoErrors();
+        $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => $appointment->lock_version, 'appointment_id' => $appointment->id])->assertSessionHasNoErrors();
         $this->assertSame(0, ConversationSlotBooking::query()->count());
         $this->get('/uebertritt/terminfenster')->assertInertia(fn (AssertableInertia $page) => $page->where('slots.items.0.booked_by', null));
     }

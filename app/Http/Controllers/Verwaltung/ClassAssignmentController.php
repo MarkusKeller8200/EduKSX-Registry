@@ -112,7 +112,12 @@ class ClassAssignmentController extends Controller
                     'kind' => $w->kind,
                     'kind_label' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
                     // Auswahl als Hinweis; bisheriger Freitext nicht (Auflage 523)
-                    'detail' => $w->content !== null ? null : PlacementWishes::detail($w),
+                    'detail' => match (true) {
+                        $w->content !== null => null,
+                        // der Name der Eltern sähe hier aus wie ein zugeordnetes Kind (#746)
+                        $w->isUnassigned() => 'Kind noch nicht zugeordnet',
+                        default => PlacementWishes::detail($w),
+                    },
                     'secondary_school_house_id' => $w->secondary_school_house_id,
                     'target_student_id' => $w->target_student_id,
                     'teacher_classes' => $w->kind === WishKind::WithTeacher->value ? $teachers->classesFor($w->teacher_name) : [],

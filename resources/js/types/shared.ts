@@ -48,6 +48,8 @@ export type SharedProps = {
     teacher?: { name: string; school: string } | null;
     /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */
     parentAccess?: boolean;
+    /** Einteilungsgesuche im Elternzugang erlaubt (#746): nur im Elternzugang, sonst fehlt die Angabe */
+    parentWishes?: boolean;
     /** Demo-Modus (#162): nur auf der Demo-Instanz */
     demo?: {
         entered: boolean;

@@ -4,7 +4,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
-import { WishDetail } from '@/components/placement-wishes';
+import { WishDetail, editLabel } from '@/components/placement-wishes';
 import { emptyText } from '@/components/wish-cards';
 import {
     WISH_STATES,
@@ -102,8 +102,13 @@ export function WishesClassic({
                                 <WishDetail wish={wish} />
                             </span>
                             <span className="block text-sm text-muted-foreground">
-                                Erfasst von: {wish.source_label}
+                                Herkunft: {wish.source_label}
                             </span>
+                            {wish.reason_label ? (
+                                <span className="block text-sm text-muted-foreground">
+                                    Grund der Eltern: {wish.reason_label}
+                                </span>
+                            ) : null}
                             <WishRelations relations={wish.relations} />
                         </TableCell>
                         <TableCell>{formatDate(wish.received_on)}</TableCell>
@@ -145,7 +150,13 @@ export function WishesClassic({
 
 const actions = (wish: WishEntry, list: WishList, sensitive: boolean) => [
     ...(wish.editable
-        ? [{ label: 'Ändern', blocked: null, run: () => list.edit(wish) }]
+        ? [
+              {
+                  label: editLabel(wish),
+                  blocked: null,
+                  run: () => list.edit(wish),
+              },
+          ]
         : []),
     ...(sensitive
         ? [

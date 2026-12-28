@@ -40,6 +40,7 @@ use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WishReason;
 use App\Transition\Process\WorkState;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
@@ -451,6 +452,7 @@ class TransitionClassController extends Controller
                 PlacementWishes::targets($student)->with('transitionClass')->orderBy('family_name')->orderBy('given_name')->get()
             ),
             'wish_outcomes' => WishOutcome::options(),
+            'wish_reasons' => WishReason::options(),
             'wish_hint' => PlacementWishController::CONTENT_HINT,
             // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)
             'class_assignment' => $this->classAssignmentProps($user, $student),

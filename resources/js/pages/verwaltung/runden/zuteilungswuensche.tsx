@@ -20,6 +20,7 @@ import { WISHES_HEADING, WishCards } from '@/components/wish-cards';
 import { WishFormPanel, WishOutcomePanel } from '@/components/wish-panel';
 import { WishesClassic } from '@/components/wishes-classic';
 import AdminLayout from '@/layouts/admin-layout';
+import { formatDate } from '@/types/shared';
 import type { SharedProps } from '@/types/shared';
 import type {
     Placed,
@@ -54,12 +55,15 @@ export default function PlacementWishesPage({
     rounds,
     wishes,
     assignment,
+    unassigned_deleted_on: deletedOn,
     ...options
 }: {
     round: { id: string; name: string };
     rounds: { id: string; school_year: string }[];
     wishes: WishEntry[];
     assignment: Record<string, Placed> | null;
+    /** Tag, an dem Gesuche ohne zugeordnetes Kind gelöscht werden (#746) */
+    unassigned_deleted_on: string;
 } & WishOptions) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string> }
@@ -143,6 +147,7 @@ export default function PlacementWishesPage({
     ) {
         setOpen(null);
     }
+    const unassigned = wishes.filter((w) => w.unassigned).length;
     const message =
         deleteError ??
         (open === null ? (errors.wish ?? errors.lock_version) : null);
@@ -171,6 +176,18 @@ export default function PlacementWishesPage({
             {message ? (
                 <Alert variant="destructive" announce>
                     {message}
+                </Alert>
+            ) : null}
+            {unassigned > 0 ? (
+                <Alert
+                    variant="warning"
+                    title={
+                        unassigned === 1
+                            ? 'Ein Gesuch nennt ein Kind, das noch nicht zugeordnet ist'
+                            : `${unassigned} Gesuche nennen ein Kind, das noch nicht zugeordnet ist`
+                    }
+                >
+                    {`Ohne Zuordnung zählen sie bei der Einteilung nicht und werden am ${formatDate(deletedOn)} gelöscht.`}
                 </Alert>
             ) : null}
             {classic ? (
@@ -256,7 +273,11 @@ function WishDialogs({
 
     return (
         <WishDialog
-            title={wish ? `Wunsch ändern: ${wish.student}` : 'Wunsch erfassen'}
+            title={
+                wish
+                    ? `${wish.from_parents ? 'Kind zuordnen' : 'Wunsch ändern'}: ${wish.student}`
+                    : 'Wunsch erfassen'
+            }
             url={
                 wish
                     ? `/verwaltung/wuensche/${wish.id}`
@@ -270,6 +291,7 @@ function WishDialogs({
             houses={options.houses}
             students={options.students.filter((s) => s.value !== owner)}
             teachers={options.teachers}
+            reasons={options.reasons}
             hint={options.content_hint}
             onClose={onClose}
             onMissingTarget={() => setMissing(true)}

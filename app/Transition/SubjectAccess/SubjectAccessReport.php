@@ -52,6 +52,7 @@ use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WishReason;
 use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
@@ -1489,21 +1490,30 @@ final class SubjectAccessReport
     }
 
     /**
-     * Wünsche (Auflage 938): andere Kinder «ein anderes Kind», Nennungen in Wünschen anderer Eltern nur als Anzahl.
+     * Wünsche (Auflage 938): andere Kinder «ein anderes Kind», Nennungen in Wünschen anderer Eltern nur als Anzahl. Ein
+     * Gesuch der anderen Person oder aus einer E-Mail nur als Hinweis ohne Inhalt (#746, Auflage 1999).
      *
      * @return list<list<array{label: string, value: string}>>
      */
     private function wishes(): array
     {
+        $positions = $this->student()->guardians()->pluck('position', 'id');
         $entries = array_values(PlacementWish::query()->with('house:id,name')->where('transition_student_id', $this->student()->id)->orderBy('created_at')->get()
-            ->map(fn (PlacementWish $w): array => $this->fields([
+            ->map(fn (PlacementWish $w): array => $this->isWishOfOther($w, $positions->get((string) $w->submitted_by_guardian_id)) ? $this->fields([
+                'Hinweis' => 'Weiteres Gesuch vorhanden, vor der Übergabe prüfen',
+            ]) : $this->fields([
                 'Art' => WishKind::tryFrom($w->kind)?->label() ?? $w->kind,
                 'Sek-Schulhaus' => $w->house?->name,
-                'Kind' => $w->target_student_id !== null ? 'ein anderes Kind' : null,
+                'Kind' => $w->target_student_id !== null || $w->isUnassigned() ? 'ein anderes Kind' : null,
                 'Lehrperson' => $w->teacher_name,
                 'Wunsch (Text)' => $this->free($w->content),
+                'Grund des Gesuchs' => WishReason::tryFrom((string) $w->reason_code)?->label(),
                 'Erhalten am' => self::date($w->received_on),
-                'Erfasst durch' => $w->source === PlacementWish::SOURCE_CLASS_TEACHER ? 'Klassenlehrperson' : 'Verwaltung Sek',
+                'Erfasst durch' => match ($w->source) {
+                    PlacementWish::SOURCE_CLASS_TEACHER => 'Klassenlehrperson',
+                    PlacementWish::SOURCE_PARENT => 'Eltern im Elternzugang',
+                    default => 'Verwaltung Sek',
+                },
                 'Ergebnis' => WishOutcome::tryFrom((string) $w->outcome)?->label(),
                 'Grund' => $this->free($w->outcome_reason),
             ]))->all());
@@ -1592,6 +1602,13 @@ final class SubjectAccessReport
     private function isOtherGuardian(?int $position): bool
     {
         return $position !== null && $this->requester !== self::REQUESTER_STUDENT && $this->requester !== 'guardian_'.$position;
+    }
+
+    /** Gesuch der Eltern, das nicht nachweislich die gesuchstellende Person gestellt hat: E-Mail, andere Person, Gesuch des Kindes. */
+    private function isWishOfOther(PlacementWish $wish, ?int $position): bool
+    {
+        return $wish->source === PlacementWish::SOURCE_EMAIL
+            || ($wish->source === PlacementWish::SOURCE_PARENT && ($position === null || $this->isStudentRequest() || $this->isOtherGuardian($position)));
     }
 
     /** Das Kind stellt das Gesuch (Auflage 956): Angaben der Eltern nur «erfasst». */

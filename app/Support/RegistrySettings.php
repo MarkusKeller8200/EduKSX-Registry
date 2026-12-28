@@ -91,6 +91,8 @@ final class RegistrySettings
     /** Provisorische Zuteilung im Elternzugang (#294, Entscheid F1, Auflage 1110): erst mit Freigabe der KLP sichtbar. */
     public const PARENT_PROVISIONAL = 'parents.show_provisional';
 
+    public const PARENT_WISHES = 'parents.placement_requests';
+
     /** Für welche Wege die digitale Unterschrift das Papier ersetzt (#731), App\Signature\DigitalSignature */
     public const DIGITAL_SIGNATURE = 'signatures.digital_sufficient';
 
@@ -460,6 +462,12 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'An: Die Klassenlehrperson kann unter «Elterninfo» für ihre Klasse freigeben, dass die Eltern die provisorische Zuteilung (Abteilung und Stufen) im Elternzugang sehen, mit dem Vermerk «provisorisch, massgebend ist der Zuteilungsentscheid». Aus: Eltern sehen sie nie. Wirkt nur mit eingeschaltetem Elternzugang. Nie in Briefen oder E-Mails.',
         ]);
+        // Einteilungsgesuch im Elternzugang (#746, E7): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 1996)
+        $settings->define(self::PARENT_WISHES, [
+            'type' => 'bool', 'label' => 'Einteilungsgesuche im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
+            'default' => false,
+            'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um dieses Formular ergänzt hat. An: Eltern stellen ihr Gesuch (Schulhaus, mit oder nicht mit einem Kind, Lehrperson) im Elternzugang bis zur Frist «Einteilungsgesuche bis» im Terminplan; ohne Frist ist die Eingabe geschlossen. Aus: Eltern sehen die Seite nicht, eingegangene Gesuche bleiben unter «Zuteilungswünsche», zurückziehen lassen sie sich dann nur über die Verwaltung. Wirkt nur mit eingeschaltetem Elternzugang.',
+        ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
@@ -667,6 +675,16 @@ final class RegistrySettings
     {
         try {
             return app(Settings::class)->bool(self::PARENT_PROVISIONAL);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Systemschalter «Einteilungsgesuche im Elternzugang» (#746, Auflage 1996); unlesbar = aus. */
+    public static function parentWishes(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::PARENT_WISHES);
         } catch (Throwable) {
             return false;
         }

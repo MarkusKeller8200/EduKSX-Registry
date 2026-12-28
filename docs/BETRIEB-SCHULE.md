@@ -361,6 +361,12 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
 - **Aufräumen:** Täglich um 03:31 leert `registry:elternzugaenge-aufraeumen` abgelaufene Links (Zugangs- und
   Bestätigungslink) und Einmalcodes; um 03:29 löscht `registry:elternmeldungen-aufraeumen` entschiedene Meldungen nach 30 Tagen. Beide
   laufen mit dem Zeitplan des Containers.
+- **Einteilungsgesuche der Eltern (#746):** Der Schalter «Einteilungsgesuche im Elternzugang erlauben» (Administration › Einstellungen) ist
+  aus. Vor dem Einschalten die Datenschutz-Folgenabschätzung um das Formular ergänzen und im Terminplan «Einteilungsgesuche bis» setzen;
+  ohne Frist bleibt die Eingabe geschlossen. Nennen die Eltern ein anderes Kind, ordnet die Verwaltung den Namen unter «Zuteilungswünsche»
+  zu. Gesuche ohne Zuordnung werden 30 Tage nach der Frist gelöscht; die Seite nennt den Tag. Vor einer Auskunft über ein Kind zuerst
+  alle Namen zuordnen, sonst fehlen Nennungen in den Gesuchen anderer Eltern. Gesuche per E-Mail von Hand erfassen und die E-Mail nach
+  den Regeln der Schule löschen.
 
 ## 9. Prüfliste «keine Daten einer anderen Schule»
 

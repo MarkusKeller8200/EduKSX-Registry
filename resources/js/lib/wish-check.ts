@@ -14,7 +14,7 @@ export type CheckedWish = {
 
 /**
  * met = erfüllt, missed = nicht erfüllt, open = noch nicht entschieden (Kind oder Klasse fehlt), unknown = nicht prüfbar
- * (bisheriger Freitext, Lehrperson ohne eindeutige Klasse)
+ * (bisheriger Freitext, Lehrperson ohne eindeutige Klasse, Kind noch nicht zugeordnet)
  */
 export type WishState = 'met' | 'missed' | 'open' | 'unknown';
 
@@ -48,12 +48,11 @@ export function wishState(wish: CheckedWish, placeOf: PlaceOf): WishState {
             );
         case 'with_student':
         case 'not_with_student': {
-            const together = sameClass(
-                own,
-                wish.target_student_id === null
-                    ? undefined
-                    : placeOf(wish.target_student_id),
-            );
+            // Name der Eltern noch keinem Kind zugeordnet (#746)
+            if (wish.target_student_id === null) {
+                return 'unknown';
+            }
+            const together = sameClass(own, placeOf(wish.target_student_id));
 
             return check(
                 together !== null,

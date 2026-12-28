@@ -31,6 +31,8 @@ export type WishOptions = {
     /** vorgesehene Klassenlehrpersonen der Sek-Klassen */
     teachers: string[];
     outcomes: Option[];
+    /** Gründe eines Gesuchs (#746) */
+    reasons: Option[];
     content_hint: string;
 };
 

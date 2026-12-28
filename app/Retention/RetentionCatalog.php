@@ -64,9 +64,9 @@ final class RetentionCatalog
             'wishes' => [
                 'label' => 'Zuteilungswünsche',
                 'tables' => ['placement_wishes'],
-                'retention' => 'Stichtag + 30 Tage',
+                'retention' => 'Stichtag + 30 Tage; Namen ohne Zuordnung 30 Tage nach der Frist «Einteilungsgesuche bis»',
                 'status' => 'vorschlag',
-                'source' => 'Auflagen 268, 644',
+                'source' => 'Auflagen 268, 644, 1998',
             ],
             'second_talk_requests' => [
                 'label' => 'Anfragen zum Zweitgespräch',

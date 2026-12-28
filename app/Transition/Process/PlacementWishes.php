@@ -7,6 +7,7 @@ use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use Closure;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -112,7 +113,7 @@ final class PlacementWishes
         return $student->family_name.', '.$student->given_name.' ('.$student->className().')';
     }
 
-    /** Inhalt des Wunsches zur Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext. */
+    /** Inhalt des Wunsches zur Anzeige: Schulhaus, Kind, Lehrperson, noch nicht zugeordneter Name oder bisheriger Freitext. */
     public static function detail(PlacementWish $wish): string
     {
         if ($wish->secondary_school_house_id !== null) {
@@ -122,7 +123,7 @@ final class PlacementWishes
             return $wish->target !== null ? self::studentLabel($wish->target) : '–';
         }
 
-        return $wish->teacher_name ?? $wish->content ?? '';
+        return $wish->teacher_name ?? $wish->named_person ?? $wish->content ?? '';
     }
 
     /**
@@ -143,13 +144,13 @@ final class PlacementWishes
         return $count;
     }
 
-    public static function log(string $action, PlacementWish $wish, TransitionStudent $student): void
+    public static function log(string $action, PlacementWish $wish, TransitionStudent $student, ?Actor $actor = null): void
     {
         SecurityLog::record($action, Organization::id(), [
             'wish_id' => $wish->id,
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,
             'source' => $wish->source,
-        ]);
+        ], null, $actor);
     }
 }

@@ -125,7 +125,9 @@ und die Klassenlehrperson trägt Datum, Zeit und Ort danach auf der Seite des Ki
 Auswahl melden Schulleitung und Administration (Recht `second_talk_teachers.write`) je Einschulung dort im
 Register «Lehrpersonen» (#216). Unter Zuteilung › «Zuteilungswünsche» erfassen Administration, Schulleitung und Sekretariat
 (Recht `placement_wishes.write`) die Zuteilungswünsche der Eltern als Auswahl (Schulhaus, mit Kind, nicht mit Kind, bei
-Lehrperson, #204); die Klassenlehrperson erfasst sie im Schritt «Gespräch» für Kinder der eigenen Klasse. «Nicht mit
+Lehrperson, #204); die Klassenlehrperson erfasst sie im Schritt «Gespräch» für Kinder der eigenen Klasse.
+Gesuche aus einer E-Mail erfasst die Verwaltung mit Herkunft und Datum; im Elternzugang stellen Eltern sie selbst, wenn die Schule
+das erlaubt (#746). «Nicht mit
 Kind», Ergebnis, Grund und Fälle der Schulpflege nur mit «Zuteilung lesen».
 
 ## Lizenz

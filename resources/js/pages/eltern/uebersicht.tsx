@@ -16,6 +16,8 @@ type Props = {
         details: { confirmed_on: string | null; open_reports: number };
         booking: { online: boolean; free_slots: number; waived: boolean };
         response: { given: boolean; editable: boolean };
+        /** null ohne Systemschalter (#746) */
+        wishes: { count: number; open: boolean } | null;
     };
     dates: {
         label: string;
@@ -225,9 +227,44 @@ export default function ParentOverview({
                     </Link>
                 </p>
             </PageSection>
-            {dates.length > 0 ? (
+            {sections.wishes ? (
                 <PageSection
                     number={provisional ? 5 : 4}
+                    title="Einteilungsgesuch"
+                    columns={1}
+                    description={
+                        <p>
+                            Freiwillig: Wünsche zur Einteilung in der
+                            Sekundarschule.
+                        </p>
+                    }
+                >
+                    <p>
+                        {sections.wishes.count > 0
+                            ? sections.wishes.count === 1
+                                ? 'Ihr Gesuch ist eingegangen.'
+                                : `Ihre ${sections.wishes.count} Gesuche sind eingegangen.`
+                            : sections.wishes.open
+                              ? 'Kein Gesuch gestellt.'
+                              : 'Zurzeit ist kein Gesuch möglich.'}
+                    </p>
+                    <p>
+                        <Link
+                            href="/eltern/gesuch"
+                            className="font-medium underline underline-offset-4"
+                        >
+                            {sections.wishes.open
+                                ? 'Gesuch stellen oder ändern'
+                                : 'Gesuch ansehen'}
+                        </Link>
+                    </p>
+                </PageSection>
+            ) : null}
+            {dates.length > 0 ? (
+                <PageSection
+                    number={
+                        4 + (provisional ? 1 : 0) + (sections.wishes ? 1 : 0)
+                    }
                     title="Wichtige Daten"
                     columns={1}
                     description={<p>Termine des Übertritts für alle Eltern.</p>}

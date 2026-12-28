@@ -52,6 +52,19 @@ final class RetentionDates
         return self::cutoff($round)->addDays(self::int('round_days_after_cutoff', 30));
     }
 
+    /**
+     * Namen aus dem Elternzugang, die sich keinem Kind zuordnen lassen: 30 Tage nach der Frist «Einteilungsgesuche bis»,
+     * spätestens mit den übrigen Wünschen (#746, Auflage 1998).
+     */
+    public static function unassignedWishesDue(TransitionRound $round): CarbonImmutable
+    {
+        $due = $round->placement_requests_due_on;
+        $last = self::roundDue($round);
+
+        return $due === null ? $last : CarbonImmutable::parse($due->toDateString(), self::TIMEZONE)
+            ->addDays(self::int('unassigned_wishes_days_after_deadline', 30) + 1)->min($last);
+    }
+
     /** Versandprotokoll allgemein: C + 30 Tage (Auflagen 89, 187). */
     public static function emailDue(TransitionRound $round): CarbonImmutable
     {

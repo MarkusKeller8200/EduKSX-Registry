@@ -112,7 +112,7 @@ final class SubjectAccessTexts
                 "{$signedDays} Tage nach der Ablage im Dossier der Schule, spätestens {$signedMonths} Monate {$start}.{$hold} {$back}.{$notEntering}", false],
             'scans' => ['Beleg, dass das Dokument auf Papier unterschrieben ist', $law, false, "{$scanMonths} Monate {$start}.{$hold} {$back}. Wird das Dokument wieder geöffnet, sofort.{$notEntering}", false],
             'escola' => ['Nachweis, dass ein Dokument im Dossier der Schule abgelegt oder wieder entfernt wurde', $law, true, "{$transferDays} Tage nach der Übertragung, spätestens mit den Stammdaten des Kindes.", false],
-            'wishes' => ['Wünsche der Eltern als Hinweis für die Einteilung der Klassen', $law, false, "{$work} Betrifft der Wunsch ein anderes Kind, gilt das auch für dieses.", false],
+            'wishes' => ['Wünsche der Eltern als Hinweis für die Einteilung der Klassen', $law, false, "{$work} Betrifft der Wunsch ein anderes Kind, gilt das auch für dieses. Konnte die Schule einen Namen aus dem Elternzugang keinem Kind zuordnen, spätestens 30 Tage nach der Frist für Einteilungsgesuche.", false],
             'class_assignment' => ['Einteilung in Schulhaus und Klasse der Sekundarschule', $law, false, $withMaster, false],
             'parent_access' => ['Zugang der Erziehungsberechtigten zu den Angaben des Kindes', $law, false, "Beim Abschluss des Übertritts, {$closing}", false],
             'parent_reports' => ['Korrekturen, die Eltern zu den Personalien melden, bis das Sekretariat sie geprüft hat', $law, false,

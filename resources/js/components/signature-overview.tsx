@@ -141,16 +141,14 @@ export function SignatureTable({ classes }: { classes: SignatureClass[] }) {
     );
 }
 
-export function NotSigningNote() {
+export function NotSigningNote({ paperHint }: { paperHint: string }) {
     return (
         <Alert variant="info" title="Eltern unterschreiben nicht">
             Sind die Eltern mit dem Zuteilungsentscheid 1 nicht mehr
             einverstanden oder unterschreiben sie nicht, gilt das Verfahren bei
             Uneinigkeit: Die Klassenlehrperson meldet das Kind für ein
             Zweitgespräch, danach folgt der Zuteilungsentscheid 2; ohne Einigung
-            entscheidet die Schulpflege. Bis zur Klärung der Rechtslage lässt
-            die Klassenlehrperson immer zusätzlich den Papierausdruck
-            unterschreiben.
+            entscheidet die Schulpflege. {paperHint}
         </Alert>
     );
 }

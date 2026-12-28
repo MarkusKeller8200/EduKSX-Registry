@@ -1,0 +1,29 @@
+{eltern_name}
+{eltern_adresse}
+
+{ort}, {datum}
+
+# Entscheid über den Übertritt in die Sekundarstufe
+
+| Schülerin, Schüler | {kind_name}, geboren am {kind_geburtsdatum} |
+| Entscheid | {entscheid} |
+
+[OFFEN: Wortlaut und Rechtsmittelbelehrung rechtlich prüfen lassen]
+
+Klassenlehrperson und Eltern haben sich über die Zuteilung nicht geeinigt. Die Schulpflege hat die Beteiligten am {anhoerung_am} angehört (§ 32 Volksschulgesetz, §§ 34 und 39 Volksschulverordnung).
+
+## Entscheid
+
+Zuteilung von {kind_name} auf Beginn des Schuljahres {schuljahr}: **{zuteilung}**
+
+## Begründung
+
+{begruendung}
+
+## Rechtsmittelbelehrung
+
+Gegen diesen Entscheid können Sie innert 30 Tagen seit der Mitteilung beim Bezirksrat [OFFEN: Bezirk und Adresse] schriftlich Rekurs erheben. Die Rekursschrift muss einen Antrag und dessen Begründung enthalten. Legen Sie den angefochtenen Entscheid bei oder bezeichnen Sie ihn genau. Bezeichnen Sie Beweismittel genau und legen Sie sie, soweit möglich, bei.
+
+Freundliche Grüsse
+
+[OFFEN: Schulpflege, Name und Funktion der unterzeichnenden Person]

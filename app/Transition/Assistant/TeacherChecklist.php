@@ -45,7 +45,7 @@ final class TeacherChecklist
         ];
     }
 
-    /** Wege der Unterschrift, vom verbindlichsten an; bis zur Klärung der Rechtslage gilt in jedem Fall das Papier (U75). */
+    /** Wege der Unterschrift, vom verbindlichsten an; ohne Bestätigung der Schule gilt in jedem Fall das Papier (U75, AD80). */
     public const CHANNELS = ['paper', 'digital', 'onsite'];
 
     /**

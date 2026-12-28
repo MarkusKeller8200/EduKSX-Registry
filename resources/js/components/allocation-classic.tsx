@@ -234,7 +234,7 @@ export function AllocationClassic({
                         signatures={signatures}
                     />
                 ) : null}
-                <NotSigningNote />
+                <NotSigningNote paperHint={signatures.paper_hint} />
             </PageSection>
         </>
     );

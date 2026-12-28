@@ -106,7 +106,7 @@ export function AllocationCockpit({
                     />
                 ) : null}
                 <p className="text-sm text-muted-foreground">{COUNTED_NOTE}</p>
-                <NotSigningNote />
+                <NotSigningNote paperHint={signatures.paper_hint} />
             </IconCard>
         </div>
     );

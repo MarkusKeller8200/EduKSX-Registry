@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Signature\DigitalSignature;
 use App\Support\Features;
 use App\Transition\Assistant\Assistant;
 use App\Transition\Assistant\StepState;
@@ -122,7 +123,7 @@ class AllocationController extends Controller
     /**
      * Unterschriften der Eltern je Klasse (#326, #758): nur Zahlen (Auflage 1240). `blocked` = warum keine Erinnerung möglich ist.
      *
-     * @return array{due_on: string|null, blocked: string|null, missing: int, classes: list<array{id: string, name: string, school: string, students: int, signed: int, missing: int, total: int, status: string|null, status_label: string|null}>}
+     * @return array{due_on: string|null, blocked: string|null, missing: int, paper_hint: string, classes: list<array{id: string, name: string, school: string, students: int, signed: int, missing: int, total: int, status: string|null, status_label: string|null}>}
      */
     private function signatureProps(TransitionRound $round, Reminders $reminders): array
     {
@@ -159,6 +160,7 @@ class AllocationController extends Controller
             'due_on' => $due?->toDateString(),
             'blocked' => $reminders->signaturesBlocked($round),
             'missing' => array_sum(array_column($rows, 'missing')),
+            'paper_hint' => DigitalSignature::paperHint(),
             'classes' => $rows,
         ];
     }

@@ -42,6 +42,8 @@ export type SignatureClass = {
 };
 
 export type Signatures = {
+    /** ob zusätzlich der Papierausdruck nötig ist (`DigitalSignature::paperHint`) */
+    paper_hint: string;
     due_on: string | null;
     /** warum zurzeit keine Erinnerung möglich ist, oder null */
     blocked: string | null;

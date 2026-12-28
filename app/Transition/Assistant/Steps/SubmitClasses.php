@@ -26,7 +26,7 @@ final class SubmitClasses extends BaseStep
 
     public function label(): string
     {
-        return 'ZE1 klassenweise übermitteln';
+        return 'ZE1 übermitteln';
     }
 
     public function office(): string
@@ -48,6 +48,13 @@ final class SubmitClasses extends BaseStep
 
         return $classes['submitted'].' von '.$classes['total'].' Klassen abgeschlossen, '
             .$students['submitted'].' von '.$students['total'].' Formularen abgeschlossen';
+    }
+
+    public function measure(RoundSnapshot $snapshot): array
+    {
+        $classes = $snapshot->classes();
+
+        return ['done' => $classes['submitted'], 'total' => $classes['total'], 'text' => $classes['submitted'].' von '.$classes['total'].' Klassen abgeschlossen'];
     }
 
     public function deadline(RoundSnapshot $snapshot): Carbon

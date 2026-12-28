@@ -566,6 +566,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/einschulungen/{round}/erinnerungen', [TransitionRoundController::class, 'remind'])->middleware('throttle:10,1')->name('runden.remind');
             // fehlende Unterschriften der Eltern (#326, U69)
             Route::post('/einschulungen/{round}/erinnerungen-unterschriften', [TransitionRoundController::class, 'remindSignatures'])->middleware('throttle:10,1')->name('runden.remind-signatures');
+            Route::get('/einschulungen/{round}/erinnerungen-unterschriften', [TransitionRoundController::class, 'signatureReminderPreview'])->whereUuid('round')->middleware('throttle:60,1')->name('runden.remind-signatures.preview');
         });
         // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18): nur transition_rounds.admin (#85, Auflage 137)
         Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->middleware('can:transition_rounds.admin')->name('lehrpersonen.email');

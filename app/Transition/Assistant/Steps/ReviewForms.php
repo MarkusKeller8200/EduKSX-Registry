@@ -48,6 +48,24 @@ final class ReviewForms extends BaseStep
             .$students['query'].' Rückfragen offen';
     }
 
+    public function measure(RoundSnapshot $snapshot): array
+    {
+        $students = $snapshot->students();
+
+        return ['done' => $students['reviewed'], 'total' => $students['total'], 'text' => $students['reviewed'].' von '.$students['total'].' Formularen geprüft'];
+    }
+
+    public function attention(RoundSnapshot $snapshot): ?string
+    {
+        $query = $snapshot->students()['query'];
+
+        return match ($query) {
+            0 => null,
+            1 => '1 Rückfrage offen',
+            default => $query.' Rückfragen offen',
+        };
+    }
+
     /** Geprüft sein müssen die Formulare, bevor die Einteilung beginnt. */
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {

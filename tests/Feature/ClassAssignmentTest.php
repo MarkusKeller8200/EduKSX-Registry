@@ -313,7 +313,7 @@ final class ClassAssignmentTest extends TestCase
         // ohne Zuteilung lesen: nur Zahlen ohne «Zuteilung offen», kein Link (K5, Auflage 527)
         $this->signIn('reader');
         $step = $this->step();
-        $this->assertSame(['Schulhäuser und Klassen einteilen', 'open', '0 Kinder mit Klasse, 0 nur mit Schulhaus', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
+        $this->assertSame(['Lernende einteilen', 'open', '0 Kinder mit Klasse, 0 nur mit Schulhaus', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
 
         $this->signIn('school_head');
         $step = $this->step();

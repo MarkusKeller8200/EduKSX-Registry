@@ -779,6 +779,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klassenzuteilung und bei den Zweitgesprächen verschwand, was man während des Speicherns weitertippte.
 - **Terminfenster zur angezeigten Zeit buchen (#688):** Verschiebt die Klassenlehrperson ein Fenster, während Eltern die Seite offen haben, wird
   nichts gebucht. Die Eltern sehen die neuen Zeiten und wählen nochmals.
+- **Zugang verwalten fragt nach (#651):** Wer eine neue E-Mail-Adresse eingetippt und noch nicht gespeichert hat, wird vor dem Schliessen gefragt.
+- **Ablauf nach der Löschung (#669):** Sind die Angaben der Kinder gelöscht, zeigen Ablauf und Übersicht der Zuteilung einen Hinweis statt Zahlen aus dem Rest.
+- **Adressen ohne Hinweis auf den Zuteilungsentscheid 2 (#716):** Seiten und Dateien eines Kindes heissen in der Adresse neutral. Gespeicherte Lesezeichen auf
+  einzelne Dateien gelten nicht mehr.
 - **Knöpfe über der Fusszeile (#717, #725):** Die Knöpfe unten am Formular verschwinden nicht mehr unter der Fusszeile, und «Begriffe auf dieser Seite»
   steht darüber. Auch die Karte des Rundgangs in der Demo wird nicht mehr verdeckt.
 - **Neue Buchung nach einer Absage wird nicht mehr überschrieben (#697):** Ein noch offenes Formular der Klassenlehrperson meldet «inzwischen

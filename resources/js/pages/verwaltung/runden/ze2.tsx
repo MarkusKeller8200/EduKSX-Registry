@@ -343,7 +343,7 @@ export default function SecondTalks(props: Props) {
                 onConfirm={() => {
                     if (notifying) {
                         router.post(
-                            `/verwaltung/kinder/${notifying.id}/ze2-planung/mitteilung`,
+                            `/verwaltung/kinder/${notifying.id}/gespraech/planung/mitteilung`,
                             {},
                             { preserveScroll: true },
                         );

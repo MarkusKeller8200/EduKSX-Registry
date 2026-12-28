@@ -20,6 +20,7 @@ use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ProcessFields;
@@ -364,15 +365,16 @@ class StudentController extends Controller
      * VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): ZE1 jederzeit (ohne Entscheid nur mit Kind und Klasse), ZE2 nur
      * mit erfasstem Entscheid wie in der Verwaltung (Auflage 212).
      */
-    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
+    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $decision, FormPdf $pdf): HttpResponse
     {
+        $stage = DocumentPath::stage($decision);
         $this->authorizeStudent($request, $student);
-        if ($stage === '2' && ! $student->placementDecisions()->where('stage', 2)->exists()) {
+        if ($stage === 2 && ! $student->placementDecisions()->where('stage', 2)->exists()) {
             abort(404);
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->placementDecision($student, (int) $stage, ! Deadline::passed(Deadline::forStudent($student)));
+        return $pdf->placementDecision($student, $stage, ! Deadline::passed(Deadline::forStudent($student)));
     }
 
     /**

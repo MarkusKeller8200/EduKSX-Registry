@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
 use App\Transition\SchoolModel;
 use Closure;
 use EduKSX\Core\Security\SecurityLog;
@@ -155,7 +156,7 @@ final class PaperScans
                 'delete_after' => $row->delete_after->toDateString(),
                 'url' => $row->mayShowSocialSecurityNumber() && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
                     ? null
-                    : '/verwaltung/kinder/'.$student->id.'/scan/'.$row->document.'.pdf',
+                    : '/verwaltung/kinder/'.$student->id.'/scan/'.DocumentPath::of($row->document).'.pdf',
             ];
         }
 

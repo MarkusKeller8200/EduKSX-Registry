@@ -136,6 +136,7 @@ use App\Http\Middleware\TransitionHeaders;
 use App\Support\Features;
 use App\Support\HomeRoute;
 use App\Support\RegistrySettings;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Planning\PlanningChecklist;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
@@ -640,13 +641,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/kinder/{student}/unterschrift/{kind}/erneut-senden', [SignatureController::class, 'resend'])->middleware(EnsureFeatureEnabled::class.':'.Features::DEEPSIGN)->whereIn('kind', array_keys(SignatureController::KINDS))->name('kinder.signature.resend');
         });
         Route::get('/kinder/{student}/unterschrift/signiert-formular.pdf', [SignatureController::class, 'form'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.form');
-        Route::get('/kinder/{student}/unterschrift/signiert-zuteilungsentscheid-2.pdf', [SignatureController::class, 'secondDecision'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.second-decision');
+        Route::get('/kinder/{student}/unterschrift/signiert-b.pdf', [SignatureController::class, 'secondDecision'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.second-decision');
         Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
         Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_form_sensitive')->name('kinder.pdf');
         Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
-        Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
+        Route::get('/kinder/{student}/entscheid-{decision}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
         // Scan des unterschriebenen Blatts (#231): Recht je Dokument im Controller (PaperScans::mayView), Leseprotokoll
-        Route::get('/kinder/{student}/scan/{document}.pdf', [PaperScanController::class, 'view'])->whereIn('document', ['formular', 'rueckseite', 'ze1', 'ze2'])->middleware('can:placement_decisions.read')->name('kinder.scan');
+        Route::get('/kinder/{student}/scan/{document}.pdf', [PaperScanController::class, 'view'])->whereIn('document', ['formular', 'rueckseite', ...DocumentPath::DECISIONS])->middleware('can:placement_decisions.read')->name('kinder.scan');
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem
@@ -789,14 +790,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         | (Auflagen 196, 261); Mitteilungen ohne Link, gedrosselt.
         */
         Route::middleware(['can:second_talks.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
-            Route::put('/kinder/{student}/ze2-planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
-            Route::post('/kinder/{student}/ze2-planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
+            Route::put('/kinder/{student}/gespraech/planung', [SecondTalkController::class, 'update'])->whereUuid('student')->name('kinder.second_talk');
+            Route::post('/kinder/{student}/gespraech/planung/mitteilung', [SecondTalkController::class, 'notify'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.second_talk.notify');
             Route::post('/einschulungen/{round}/ze2/mitteilungen', [SecondTalkController::class, 'notifyAll'])->whereUuid('round')->middleware('throttle:10,1')->name('runden.second_talks.notify');
             // Anfragen der Klassenlehrpersonen für Zweitgespräche (#229) und Einladung der Eltern (#230)
             Route::get('/einschulungen/{round}/ze2-anfragen', [SecondTalkRequestController::class, 'index'])->whereUuid('round')->name('runden.second_talk_requests');
             Route::put('/ze2-anfragen/{secondTalkRequest}/erledigt', [SecondTalkRequestController::class, 'done'])->whereUuid('secondTalkRequest')->middleware('throttle:60,1')->name('second_talk_requests.done');
-            Route::get('/kinder/{student}/ze2-einladung.pdf', [SecondTalkInvitationController::class, 'pdf'])->whereUuid('student')->middleware('throttle:60,1')->name('kinder.second_talk.invitation_pdf');
-            Route::post('/kinder/{student}/ze2-einladung/mail', [SecondTalkInvitationController::class, 'mail'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.second_talk.invitation_mail');
+            Route::get('/kinder/{student}/gespraech/einladung.pdf', [SecondTalkInvitationController::class, 'pdf'])->whereUuid('student')->middleware('throttle:60,1')->name('kinder.second_talk.invitation_pdf');
+            Route::post('/kinder/{student}/gespraech/einladung/mail', [SecondTalkInvitationController::class, 'mail'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.second_talk.invitation_mail');
         });
         /*
         | Lehrpersonen der Sek für Zweitgespräche (#216, U52): meldet die Schulleitung je Einschulung; ohne read_sensitive
@@ -1130,18 +1131,18 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
             Route::delete('/{slot}', [SlotController::class, 'destroy'])->whereUuid('slot')->name('uebertritt.slots.destroy');
         });
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
-        Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
+        Route::put('/kinder/{student}/gespraech/termin', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
         // Einladungsbrief an die Eltern als PDF, nie gespeichert (Auflage 724)
-        Route::get('/kinder/{student}/zweites-gespraech/einladung.pdf', [SecondTalkAppointmentController::class, 'invitation'])->middleware('throttle:30,1')->name('uebertritt.student.second-talk.invitation');
+        Route::get('/kinder/{student}/gespraech/termin/einladung.pdf', [SecondTalkAppointmentController::class, 'invitation'])->middleware('throttle:30,1')->name('uebertritt.student.second-talk.invitation');
         // Anfrage für ein Zweitgespräch mit Nachricht (#229)
-        Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
+        Route::post('/kinder/{student}/gespraech/anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         // fehlende AHV-Nummer nachtragen (RS11): eigener Endpunkt, die Antwort enthält den Wert nie
         Route::put('/kinder/{student}/ahv-nummer', [StudentController::class, 'recordSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
-        Route::get('/kinder/{student}/zuteilungsentscheid-{stage}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('stage', ['1', '2'])->name('uebertritt.student.placement-decision-pdf');
+        Route::get('/kinder/{student}/entscheid-{decision}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->name('uebertritt.student.placement-decision-pdf');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
         Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware([EnsureFeatureEnabled::class.':'.Features::DEEPSIGN, 'throttle:10,1'])->name('uebertritt.student.signature');
         // Unterschrift vor Ort (#201, Z4, U44): nach dem Abschluss, Bild oder eingetippter Name je Person und Dokument
@@ -1151,9 +1152,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::post('/kinder/{student}/wuensche', [TransitionWishController::class, 'store'])->middleware('throttle:60,1')->name('uebertritt.student.wishes.store');
         Route::delete('/kinder/{student}/wuensche/{wish}', [TransitionWishController::class, 'destroy'])->whereUuid('wish')->middleware('throttle:60,1')->name('uebertritt.student.wishes.destroy');
         // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail mit Passwort (#205, Z6): nur mit REGISTRY_PARENT_DECISION_MAIL, sonst 404
-        Route::post('/kinder/{student}/eltern-mail/{document}', [ParentMailController::class, 'store'])->whereIn('document', ['ze1', 'ze2'])->middleware('throttle:30,1')->name('uebertritt.student.parent-mail.store');
-        Route::delete('/kinder/{student}/eltern-mail/{document}', [ParentMailController::class, 'destroy'])->whereIn('document', ['ze1', 'ze2'])->middleware('throttle:30,1')->name('uebertritt.student.parent-mail.destroy');
-        Route::post('/kinder/{student}/eltern-mail/{document}/senden', [ParentMailController::class, 'send'])->whereIn('document', ['ze1', 'ze2'])->middleware('throttle:10,1')->name('uebertritt.student.parent-mail.send');
+        Route::post('/kinder/{student}/eltern-mail/{document}', [ParentMailController::class, 'store'])->whereIn('document', DocumentPath::DECISIONS)->middleware('throttle:30,1')->name('uebertritt.student.parent-mail.store');
+        Route::delete('/kinder/{student}/eltern-mail/{document}', [ParentMailController::class, 'destroy'])->whereIn('document', DocumentPath::DECISIONS)->middleware('throttle:30,1')->name('uebertritt.student.parent-mail.destroy');
+        Route::post('/kinder/{student}/eltern-mail/{document}/senden', [ParentMailController::class, 'send'])->whereIn('document', DocumentPath::DECISIONS)->middleware('throttle:10,1')->name('uebertritt.student.parent-mail.send');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Uebertritt;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Process\ParentDecisionMail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class ParentMailController extends Controller
     public function store(Request $request, TransitionStudent $student, string $document): RedirectResponse
     {
         $student = $this->authorize($request, $student);
-        $this->mail->request($student, TransitionSession::access($request), $document);
+        $this->mail->request($student, TransitionSession::access($request), DocumentPath::document($document));
 
         return back()->with('status', 'Wunsch der Eltern vermerkt.');
     }
@@ -31,7 +32,7 @@ class ParentMailController extends Controller
     public function destroy(Request $request, TransitionStudent $student, string $document): RedirectResponse
     {
         $student = $this->authorize($request, $student);
-        $this->mail->withdraw($student, $document);
+        $this->mail->withdraw($student, DocumentPath::document($document));
 
         return back()->with('status', 'Vermerk gelöscht.');
     }
@@ -45,7 +46,7 @@ class ParentMailController extends Controller
         ]);
         /** @var list<string> $ids */
         $ids = array_values(array_map('strval', (array) $data['recipients']));
-        $result = $this->mail->send($student, $document, $ids);
+        $result = $this->mail->send($student, DocumentPath::document($document), $ids);
 
         return response()->json($result, $result['sent'] > 0 ? 200 : 502)
             ->header('Cache-Control', 'no-store, private');

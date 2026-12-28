@@ -120,9 +120,8 @@ final class StatisticsArchiveTest extends TestCase
         // Abschlussseite: keine Dateien und keine Kontrolle über gelöschte Angaben
         $this->get('/verwaltung/abschluss?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('data_deleted', true));
         $round->refresh()->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
-        $steps = $this->get('/verwaltung/einschulungen/'.$round->id.'/ablauf')->viewData('page')['props']['steps'];
-        $this->assertSame(['done'], array_values(array_unique(array_column($steps, 'state'))));
-        $this->assertContains('Beendet', array_column($steps, 'state_label'));
+        $props = $this->get('/verwaltung/einschulungen/'.$round->id.'/ablauf')->viewData('page')['props'];
+        $this->assertSame([true, []], [$props['archived'], $props['steps']]);
     }
 
     public function test_ohne_read_sensitive_keine_heiklen_zahlen(): void

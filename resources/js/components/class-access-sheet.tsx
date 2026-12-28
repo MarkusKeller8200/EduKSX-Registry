@@ -228,6 +228,7 @@ export function ClassAccessSheet({
 }) {
     const [tab, setTab] = useState<string>(initialTab);
     const [revoking, setRevoking] = useState(false);
+    const [discarding, setDiscarding] = useState(false);
     const change = useForm({});
     const invite = useForm({ teacher_id: teacher.id });
     const address = useForm({ email: teacher.email ?? '' });
@@ -242,10 +243,14 @@ export function ClassAccessSheet({
     const busy = invite.processing || address.processing || change.processing;
     const linkError = inviteErrors.teacher_id ?? changeErrors.link;
 
+    // eine getippte Adresse geht nur nach einer Rückfrage verloren (#651)
+    const close = () => (address.isDirty ? setDiscarding(true) : onClose());
+    const finished = () => (address.isDirty ? setTab('adresse') : onClose());
+
     const send = () =>
         invite.post(`/verwaltung/klassen/${klass.id}/einladungen`, {
             preserveScroll: true,
-            onSuccess: onClose,
+            onSuccess: finished,
         });
     const saveAddress = () =>
         address.put(`/verwaltung/lehrpersonen/${teacher.id}/email`, {
@@ -257,7 +262,7 @@ export function ClassAccessSheet({
         <>
             <Sheet
                 open={open}
-                onOpenChange={(next) => (next || busy ? undefined : onClose())}
+                onOpenChange={(next) => (next || busy ? undefined : close())}
                 title="Zugang verwalten"
                 description={`Klasse ${klass.name} · ${klass.school}`}
                 size="lg"
@@ -266,7 +271,7 @@ export function ClassAccessSheet({
                         <Button
                             variant="outline"
                             disabled={busy}
-                            onClick={onClose}
+                            onClick={close}
                         >
                             {tab === 'verlauf' ? 'Schliessen' : 'Abbrechen'}
                         </Button>
@@ -369,7 +374,7 @@ export function ClassAccessSheet({
                                                                 {
                                                                     preserveScroll: true,
                                                                     onSuccess:
-                                                                        onClose,
+                                                                        finished,
                                                                 },
                                                             )
                                                         }
@@ -489,8 +494,21 @@ export function ClassAccessSheet({
                     setRevoking(false);
                     change.post(`/verwaltung/zugaenge/${link?.id}/widerrufen`, {
                         preserveScroll: true,
-                        onSuccess: onClose,
+                        onSuccess: finished,
                     });
+                }}
+            />
+            <AlertDialog
+                open={discarding}
+                onOpenChange={setDiscarding}
+                title="Änderungen verwerfen?"
+                description="Die neue E-Mail-Adresse ist noch nicht gespeichert."
+                confirmLabel="Verwerfen"
+                cancelLabel="Weiter bearbeiten"
+                tone="destructive"
+                onConfirm={() => {
+                    setDiscarding(false);
+                    onClose();
                 }}
             />
         </>

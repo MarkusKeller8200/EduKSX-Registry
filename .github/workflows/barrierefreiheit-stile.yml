@@ -1,0 +1,93 @@
+name: barrierefreiheit-stile
+
+# Barrierefreiheit der Hauptseiten in den Stilen «Campus» und «Bühne» (#557). Den Stil «Klassisch» prüft der Job
+# «barrierefreiheit» in ci.yml bei jedem Pull Request; die beiden anderen laufen, damit Pull Requests kurz bleiben, nur:
+# - jeden Montag früh auf main;
+# - bei Pull Requests, die package.json ändern (Update von @eduksx/ui);
+# - wenn sich das Prüfskript oder dieser Ablauf ändert;
+# - von Hand: Run workflow.
+# Demo-Modus mit erfundenen Zufallsdaten, nichts verlässt den Runner.
+on:
+  schedule:
+    - cron: '20 3 * * 1'
+  pull_request:
+    paths:
+      - package.json
+      - scripts/barrierefreiheit.mjs
+      - .github/workflows/barrierefreiheit-stile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: barrierefreiheit-stile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stil:
+    name: ${{ matrix.stil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        stil: [campus, buehne]
+    env:
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8000
+      REGISTRY_DEMO: 'true'
+      GLOSSARY_EMBED_ENABLED: 'false'
+      PHP_CLI_SERVER_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.5
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Node 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Zwischenspeicher Composer und npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/composer
+            ~/.npm
+          key: deps-${{ runner.os }}-${{ hashFiles('composer.lock', 'package-lock.json') }}
+          restore-keys: |
+            deps-${{ runner.os }}-
+
+      - name: Anwendung einrichten
+        run: composer setup
+
+      - name: Demo mit Zufallsdaten
+        run: php artisan registry:demo-zuruecksetzen --force --seed=252
+
+      - name: Server starten
+        run: |
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8000/ && exit 0; sleep 1; done
+          cat storage/logs/serve.log; exit 1
+
+      - name: Playwright und axe-core
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.0 @axe-core/playwright@4.14.1
+          npx playwright install --with-deps chromium
+
+      - name: Hauptseiten prüfen
+        run: node scripts/barrierefreiheit.mjs http://127.0.0.1:8000 ${{ matrix.stil }}
+
+      - name: Serverprotokoll bei Fehler
+        if: ${{ failure() }}
+        run: tail -n 200 storage/logs/serve.log storage/logs/*.log || true

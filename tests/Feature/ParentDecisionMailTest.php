@@ -10,6 +10,7 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\Process\ParentDecisionMail;
@@ -66,7 +67,7 @@ final class ParentDecisionMailTest extends TestCase
 
     private function url(string $document = 'ze1', string $suffix = '', ?TransitionStudent $student = null): string
     {
-        return '/uebertritt/kinder/'.($student ?? $this->student)->id.'/eltern-mail/'.$document.$suffix;
+        return '/uebertritt/kinder/'.($student ?? $this->student)->id.'/eltern-mail/'.DocumentPath::of($document).$suffix;
     }
 
     /** @param  list<string>|null  $recipients */

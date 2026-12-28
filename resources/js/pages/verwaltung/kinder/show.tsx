@@ -1,3 +1,4 @@
+import { DOCUMENT_PATH } from '@/lib/document-path';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Badge,
@@ -351,7 +352,7 @@ type Signature = {
 /** Pfadteil je Dokument (Routen der Verwaltung) */
 const KIND_PATH: Record<Signature['kind'], string> = {
     form: 'formular',
-    ze2: 'zuteilungsentscheid-2',
+    ze2: DOCUMENT_PATH.ze2,
     special_needs: 'rueckseite',
 };
 
@@ -1407,7 +1408,7 @@ function StudentPage(props: Props) {
                     ).map((d) => (
                         <a
                             key={d.stage}
-                            href={`/verwaltung/kinder/${student.id}/zuteilungsentscheid-${d.stage}.pdf`}
+                            href={`/verwaltung/kinder/${student.id}/entscheid-${d.stage === 2 ? DOCUMENT_PATH.ze2 : DOCUMENT_PATH.ze1}.pdf`}
                             target="_blank"
                             rel="noreferrer noopener"
                             className={buttonClasses({ variant: 'outline' })}

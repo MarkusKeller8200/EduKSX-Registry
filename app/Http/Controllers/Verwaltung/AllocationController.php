@@ -8,6 +8,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Signature\DigitalSignature;
+use App\Statistics\StatisticsArchive;
 use App\Support\Features;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\Assistant\Assistant;
@@ -102,6 +103,9 @@ class AllocationController extends Controller
         }
 
         $round = self::current($request, $rounds);
+        if ($round !== null && StatisticsArchive::exists($round)) {
+            $round = null;   // Übertrittsdaten gelöscht: nur noch zurückgestellte Kinder (#669, Auflage 2151)
+        }
         $tasks = [];
         if ($round !== null) {
             $tasks = $assistant->cockpit($assistant->snapshot($round, $user), self::STEPS);

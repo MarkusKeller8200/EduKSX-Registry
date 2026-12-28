@@ -1635,7 +1635,7 @@ export default function TransitionStudentForm(props: Props) {
                         </StepPart>
                         <div className="flex flex-wrap gap-2">
                             <a
-                                href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-1.pdf`}
+                                href={`/uebertritt/kinder/${student.id}/entscheid-a.pdf`}
                                 target="_blank"
                                 rel="noreferrer noopener"
                                 className={buttonClasses({
@@ -1839,7 +1839,7 @@ export default function TransitionStudentForm(props: Props) {
                         </StepPart>
                         <div className="flex flex-wrap gap-2">
                             <a
-                                href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-2.pdf`}
+                                href={`/uebertritt/kinder/${student.id}/entscheid-b.pdf`}
                                 target="_blank"
                                 rel="noreferrer noopener"
                                 className={buttonClasses({
@@ -1952,7 +1952,7 @@ export default function TransitionStudentForm(props: Props) {
                                     </a>
                                 ) : null}
                                 <a
-                                    href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-1.pdf`}
+                                    href={`/uebertritt/kinder/${student.id}/entscheid-a.pdf`}
                                     target="_blank"
                                     rel="noreferrer noopener"
                                     className={buttonClasses({
@@ -1963,7 +1963,7 @@ export default function TransitionStudentForm(props: Props) {
                                 </a>
                                 {ze2Visible ? (
                                     <a
-                                        href={`/uebertritt/kinder/${student.id}/zuteilungsentscheid-2.pdf`}
+                                        href={`/uebertritt/kinder/${student.id}/entscheid-b.pdf`}
                                         target="_blank"
                                         rel="noreferrer noopener"
                                         className={buttonClasses({

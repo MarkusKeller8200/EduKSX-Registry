@@ -59,7 +59,7 @@ final class SecondTalkGuideTest extends TestCase
     private function assignTeacher(?TransitionStudent $student = null): void
     {
         $this->signIn('school_head');
-        $this->put('/verwaltung/kinder/'.($student ?? $this->student)->id.'/ze2-planung', [
+        $this->put('/verwaltung/kinder/'.($student ?? $this->student)->id.'/gespraech/planung', [
             'lock_version' => 0, 'secondary_teacher_name' => 'Erfundene Sek-Lehrperson', 'secondary_teacher_email' => self::SEK_EMAIL,
             'date' => '', 'time' => '', 'place' => '',
         ])->assertSessionHasNoErrors();
@@ -184,7 +184,7 @@ final class SecondTalkGuideTest extends TestCase
     {
         $this->firstDecision($this->student);
         $this->assignTeacher();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-planung/mitteilung')->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung/mitteilung')->assertSessionHasNoErrors();
 
         Mail::assertSent(SecondTalkNoticeMail::class, function (SecondTalkNoticeMail $mail): bool {
             if (! $mail->hasTo(self::SEK_EMAIL)) {
@@ -219,7 +219,7 @@ final class SecondTalkGuideTest extends TestCase
 
         $this->signInTeacher();
         Queue::fake();
-        $url = '/uebertritt/kinder/'.$this->student->id.'/zweites-gespraech';
+        $url = '/uebertritt/kinder/'.$this->student->id.'/gespraech/termin';
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('second_talk.lock_version', $version)
             ->where('second_talk.editable', true)
@@ -244,7 +244,7 @@ final class SecondTalkGuideTest extends TestCase
         $this->assertSame('application/pdf', $letter->headers->get('Content-Type'));
         $this->assertStringContainsString('no-store', (string) $letter->headers->get('Cache-Control'));
         $this->assertSame(1, DB::table('security_events')->where('action', 'second_talk_invitation.pdf')->count());
-        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/zweites-gespraech/einladung.pdf')->assertNotFound();
+        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/gespraech/termin/einladung.pdf')->assertNotFound();
 
         // veralteter Stand
         $this->put($url, $this->talkData($version))->assertSessionHasErrors('second_talk');
@@ -274,7 +274,7 @@ final class SecondTalkGuideTest extends TestCase
             ->where('students.0.plan.scheduled_by_teacher', true)
             ->where('students.0.plan.time', '17:30'));
         // Termin durch die Verwaltung geändert: nicht mehr von der KLP
-        $this->put('/verwaltung/kinder/'.$this->student->id.'/ze2-planung', [
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung', [
             'lock_version' => $this->plan()->lock_version, 'secondary_teacher_name' => 'Erfundene Sek-Lehrperson', 'secondary_teacher_email' => self::SEK_EMAIL,
             'date' => now()->addDays(15)->toDateString(), 'time' => '08:00', 'place' => '',
         ])->assertSessionHasNoErrors();
@@ -287,24 +287,24 @@ final class SecondTalkGuideTest extends TestCase
         $this->firstDecision($this->foreignStudent);
         $this->signInTeacher();
         // ohne Planung
-        $this->put('/uebertritt/kinder/'.$this->student->id.'/zweites-gespraech', $this->talkData(0))->assertSessionHasErrors('second_talk');
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/gespraech/termin', $this->talkData(0))->assertSessionHasErrors('second_talk');
         $this->assignTeacher();
         $this->assignTeacher($this->foreignStudent);
         $this->signInTeacher();
         // fremde Klasse: 404 (Auflage 676)
-        $this->put('/uebertritt/kinder/'.$this->foreignStudent->id.'/zweites-gespraech', $this->talkData(1))->assertNotFound();
+        $this->put('/uebertritt/kinder/'.$this->foreignStudent->id.'/gespraech/termin', $this->talkData(1))->assertNotFound();
         // nur Datum, Zeit, Ort: Lehrperson wird ignoriert
-        $this->put('/uebertritt/kinder/'.$this->student->id.'/zweites-gespraech', $this->talkData($this->plan()->lock_version, [
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/gespraech/termin', $this->talkData($this->plan()->lock_version, [
             'secondary_teacher_name' => 'Andere Person', 'secondary_teacher_email' => 'andere@example.org',
         ]))->assertSessionHasNoErrors();
         $this->assertSame('Erfundene Sek-Lehrperson', $this->plan()->secondary_teacher_name);
         // Frist ZE2 abgelaufen
         $this->round->forceFill(['submission_due_on' => now()->subDays(2)->toDateString(), 'second_submission_due_on' => now()->subDay()->toDateString()])->save();
-        $this->put('/uebertritt/kinder/'.$this->student->id.'/zweites-gespraech', $this->talkData($this->plan()->lock_version))->assertSessionHasErrors('second_talk');
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/gespraech/termin', $this->talkData($this->plan()->lock_version))->assertSessionHasErrors('second_talk');
         // ZE1 nun «einverstanden»: Planung entfällt, kein Block mehr (Auflage 680)
         $this->round->forceFill(['submission_due_on' => now()->addMonth()->toDateString(), 'second_submission_due_on' => now()->addMonths(3)->toDateString()])->save();
         PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->sole()->forceFill(['parent_consent' => 'agreed'])->save();
-        $this->put('/uebertritt/kinder/'.$this->student->id.'/zweites-gespraech', $this->talkData($this->plan()->lock_version))->assertSessionHasErrors(['second_talk' => SecondTalkPlanning::CANCELLED]);
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/gespraech/termin', $this->talkData($this->plan()->lock_version))->assertSessionHasErrors(['second_talk' => SecondTalkPlanning::CANCELLED]);
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('second_talk', null));
         // nicht in der Terminliste der KLP (Auflage 677)
         $this->get('/uebertritt/gespraeche')->assertOk()->assertDontSee('Schulhaus Erle');
@@ -318,7 +318,7 @@ final class SecondTalkGuideTest extends TestCase
         $this->round->forceFill(['status' => RoundStatus::Closed])->save();
         // Zugang der Klassenlehrperson endet mit der Einschulung; nichts gespeichert
         $version = $this->plan()->lock_version;
-        $this->put('/uebertritt/kinder/'.$this->student->id.'/zweites-gespraech', $this->talkData($version))->assertRedirect('/uebertritt');
+        $this->put('/uebertritt/kinder/'.$this->student->id.'/gespraech/termin', $this->talkData($version))->assertRedirect('/uebertritt');
         $this->assertSame($version, $this->plan()->lock_version);
         $this->assertFalse($this->plan()->scheduled_by_teacher);
     }
@@ -364,7 +364,7 @@ final class SecondTalkGuideTest extends TestCase
 
         // in der Planung zur Auswahl, mit Anzahl Gespräche
         $this->firstDecision($this->student);
-        $this->put('/verwaltung/kinder/'.$this->student->id.'/ze2-planung', [
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung', [
             'lock_version' => 0, 'secondary_teacher_name' => 'Erfundene Person B', 'secondary_teacher_email' => 'person@example.org', 'date' => '', 'time' => '', 'place' => '',
         ])->assertSessionHasNoErrors();
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page

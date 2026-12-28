@@ -193,19 +193,19 @@ final class FormPdfTest extends TestCase
     public function test_ze_formulare_verwaltung_nur_abgeschlossen_und_mit_recht(): void
     {
         $student = $this->studentWithDecisions(submitted: false);
-        $url = '/verwaltung/kinder/'.$student->id.'/zuteilungsentscheid-';
+        $url = '/verwaltung/kinder/'.$student->id.'/entscheid-';
 
         $this->signIn('admin');
-        $this->get($url.'1.pdf')->assertNotFound();   // Entwurf (Auflage 26)
+        $this->get($url.'a.pdf')->assertNotFound();   // Entwurf (Auflage 26)
         $student->form?->forceFill(['submitted_at' => now()])->save();
-        $response = $this->get($url.'1.pdf')->assertOk();
+        $response = $this->get($url.'a.pdf')->assertOk();
         // Verwaltung: Registry-ID im Dateinamen (#142, Auflage 850)
         $this->assertSame('inline; filename="uebertritt-zuteilungsentscheid-1-'.$student->id.'.pdf"', $response->headers->get('Content-Disposition'));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        $this->get($url.'2.pdf')->assertOk();
-        $this->get($url.'3.pdf')->assertNotFound();
+        $this->get($url.'b.pdf')->assertOk();
+        $this->get($url.'c.pdf')->assertNotFound();
         PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->delete();
-        $this->get($url.'2.pdf')->assertNotFound();
+        $this->get($url.'b.pdf')->assertNotFound();
 
         $this->assertSame(2, $this->pdfReads());   // Leseprotokoll je Ausgabe (Auflage 212)
 
@@ -214,7 +214,7 @@ final class FormPdfTest extends TestCase
             ->assertHeader('Content-Disposition', 'inline; filename="uebertritt-formular-'.$student->id.'.pdf"');
 
         $this->signIn('reader');
-        $this->get($url.'1.pdf')->assertForbidden();
+        $this->get($url.'a.pdf')->assertForbidden();
     }
 
     public function test_hinweis_rueckseite_haengt_nicht_vom_inhalt_ab(): void
@@ -241,14 +241,14 @@ final class FormPdfTest extends TestCase
     {
         $this->signInTeacher();
         // Klassenlehrperson: Dateiname ohne Registry-ID (#142, Auflage 850)
-        $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-1.pdf')->assertOk()
+        $this->get('/uebertritt/kinder/'.$this->student->id.'/entscheid-a.pdf')->assertOk()
             ->assertHeader('Content-Disposition', 'inline; filename="uebertritt-zuteilungsentscheid-1.pdf"');
         // ZE2 erst mit erfasstem Entscheid (Auflage 212)
-        $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-2.pdf')->assertNotFound();
+        $this->get('/uebertritt/kinder/'.$this->student->id.'/entscheid-b.pdf')->assertNotFound();
         $this->studentWithDecisions(submitted: false);
-        $this->get('/uebertritt/kinder/'.$this->student->id.'/zuteilungsentscheid-2.pdf')->assertOk();
+        $this->get('/uebertritt/kinder/'.$this->student->id.'/entscheid-b.pdf')->assertOk();
         $this->assertSame(2, $this->pdfReads());
-        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/zuteilungsentscheid-1.pdf')->assertNotFound();
+        $this->get('/uebertritt/kinder/'.$this->foreignStudent->id.'/entscheid-a.pdf')->assertNotFound();
     }
 
     public function test_korrespondenzweg_statt_datum_im_formular_und_ze1(): void

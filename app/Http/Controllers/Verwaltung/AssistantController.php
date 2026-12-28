@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Statistics\StatisticsArchive;
 use App\Transition\Assistant\Assistant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,7 +23,9 @@ class AssistantController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
-        $steps = $assistant->steps($assistant->snapshot($round, $user));
+        // Nach der Löschung zählte der Ablauf nur noch die zurückgestellten Kinder und verriete sie so (#669, Auflage 2151)
+        $archived = StatisticsArchive::exists($round);
+        $steps = $archived ? [] : $assistant->steps($assistant->snapshot($round, $user));
 
         return Inertia::render('verwaltung/runden/ablauf', [
             'round' => [
@@ -33,6 +36,7 @@ class AssistantController extends Controller
             ],
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
+            'archived' => $archived,
             'steps' => $steps,
             'offices' => array_values(array_unique(array_column($steps, 'office'))),
         ]);

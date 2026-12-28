@@ -493,7 +493,7 @@ final class NotEnteringTest extends TestCase
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->get($url)->assertNotFound();
         $this->get($url.'/formular.pdf')->assertNotFound();
-        $this->get($url.'/zuteilungsentscheid-1.pdf')->assertNotFound();
+        $this->get($url.'/entscheid-a.pdf')->assertNotFound();
         $this->get($url.'/rueckseite')->assertNotFound();
         $this->post($url.'/unterschrift')->assertNotFound();
 
@@ -510,7 +510,7 @@ final class NotEnteringTest extends TestCase
         $this->signIn('admin');
         $base = '/verwaltung/kinder/'.$this->student->id;
         $this->get($base.'/formular.pdf')->assertNotFound();
-        $this->get($base.'/zuteilungsentscheid-1.pdf')->assertNotFound();
+        $this->get($base.'/entscheid-a.pdf')->assertNotFound();
         $this->get($base.'/unterschrift/signiert-formular.pdf')->assertNotFound();
         $this->post($base.'/wieder-oeffnen', ['reason' => 'other'])->assertSessionHasErrors('reason');
         $this->put($base.'/schulpflege', ['lock_version' => 0, 'referred_on' => now()->toDateString()])->assertSessionHasErrors('board');

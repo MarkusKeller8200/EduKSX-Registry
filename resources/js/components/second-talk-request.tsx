@@ -98,7 +98,7 @@ export function SecondTalkRequest({
                             loading={form.processing}
                             onClick={() =>
                                 form.post(
-                                    `/uebertritt/kinder/${studentId}/zweitgespraech-anfrage`,
+                                    `/uebertritt/kinder/${studentId}/gespraech/anfrage`,
                                     {
                                         preserveScroll: true,
                                         onSuccess: keepTyping(form, (props) =>

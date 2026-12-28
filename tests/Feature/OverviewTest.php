@@ -458,6 +458,11 @@ final class OverviewTest extends TestCase
         // nach der Löschung rechnete der Ablauf nur noch mit zurückgestellten Kindern
         $this->get('/verwaltung/dashboard')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tasks', null)->where('progress', []));
+        // Ablauf (#669) und Zuteilung: Hinweis statt Zahlen aus dem Restbestand
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('archived', true)->where('steps', [])->where('offices', []));
+        $this->get('/verwaltung/zuteilung')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round', null)->where('tasks', [])->where('signatures', null)->where('planned_talks', null));
 
         $closed = TransitionRound::factory()->create(['school_year_start' => (int) now()->year + 3]);
         $closed->forceFill(['status' => 'closed', 'closed_at' => now()])->save();

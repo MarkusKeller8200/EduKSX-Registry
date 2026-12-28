@@ -105,7 +105,7 @@ export function SecondTalkAppointment({
             {talk.date ? (
                 <p className="text-sm">
                     <a
-                        href={`/uebertritt/kinder/${studentId}/zweites-gespraech/einladung.pdf`}
+                        href={`/uebertritt/kinder/${studentId}/gespraech/termin/einladung.pdf`}
                         target="_blank"
                         rel="noreferrer"
                         className="underline underline-offset-4"
@@ -133,7 +133,7 @@ export function SecondTalkAppointment({
                     onSubmit={(e) => {
                         e.preventDefault();
                         form.put(
-                            `/uebertritt/kinder/${studentId}/zweites-gespraech`,
+                            `/uebertritt/kinder/${studentId}/gespraech/termin`,
                             {
                                 preserveScroll: true,
                                 onSuccess: keepTyping(form, (props) =>

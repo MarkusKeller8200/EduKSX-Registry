@@ -269,10 +269,14 @@ export function CompleteBar({ board }: { board: AssignmentBoard }) {
     const missing = counts.house_only + counts.unassigned;
     const reason =
         missing > 0
-            ? 'Möglich, sobald alle Lernenden eine Klasse haben.'
+            ? board.can_complete
+                ? 'Möglich, sobald alle Lernenden eine Klasse haben.'
+                : null
             : counts.with_class === 0
               ? 'Es sind noch keine Lernenden eingeteilt.'
-              : null;
+              : board.can_complete
+                ? null
+                : 'Die Verwaltung schliesst die Einteilung ab.';
 
     if (round.completed_at) {
         return (
@@ -323,13 +327,15 @@ export function CompleteBar({ board }: { board: AssignmentBoard }) {
                     ) : null}
                 </p>
             </div>
-            <Button
-                disabled={reason !== null}
-                aria-describedby={reason ? 'abschluss-grund' : undefined}
-                onClick={() => setOpen(true)}
-            >
-                Einteilung abschliessen
-            </Button>
+            {board.can_complete ? (
+                <Button
+                    disabled={reason !== null}
+                    aria-describedby={reason ? 'abschluss-grund' : undefined}
+                    onClick={() => setOpen(true)}
+                >
+                    Einteilung abschliessen
+                </Button>
+            ) : null}
             <AlertDialog
                 open={open}
                 onOpenChange={setOpen}

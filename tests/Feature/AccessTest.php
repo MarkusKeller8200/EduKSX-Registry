@@ -129,6 +129,8 @@ final class AccessTest extends TestCase
             $this->assertContains('placement_decisions.read_sensitive', $roles[$role], $role);
         }
         $this->assertNotContains('class_assignments.write', $roles['secretariat']);
+        // Schulhäuser und Schulleitungen pflegt nie eine Schulleitung (#439, H3)
+        $this->assertSame(['admin'], array_keys(array_filter($roles, fn (array $abilities): bool => in_array('class_assignments.manage_houses', $abilities, true))));
     }
 
     public function test_auskunft_nur_in_der_zusatzrolle(): void

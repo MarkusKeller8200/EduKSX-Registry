@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SendingSchool;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
@@ -22,15 +25,17 @@ use Inertia\Response;
 /**
  * Schulhausregeln je Einschulung (#223, Kontrollpunkt 1.5, mit Prognose, Kapazität und Farben #709), gleiche Rechte wie die
  * Einteilung (class_assignments.write und placement_decisions.read_sensitive, Route). Von den Kindern nur Anzahlen je
- * Primarschulhaus, keine Namen.
+ * Primarschulhaus, keine Namen. Ändern nur mit class_assignments.manage_houses (#439, H3).
  */
 class SecondaryHouseRuleController extends Controller
 {
     /** Höchste geplante Klassengrösse; fängt Tippfehler ab, keine rechtliche Vorgabe */
     private const MAX_CLASS_SIZE = 40;
 
-    public function index(TransitionRound $round): Response
+    public function index(Request $request, TransitionRound $round): Response
     {
+        /** @var User $user */
+        $user = $request->user();
         $rules = SecondaryHouseRules::map($round);
         $forecast = HouseForecast::bySchool($round);
         $classes = HouseForecast::classes($round);
@@ -60,6 +65,7 @@ class SecondaryHouseRuleController extends Controller
             ])->values()->all(),
             'divisions' => HouseForecast::divisions($round, $classes),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
+            'can_manage' => AccountRights::has($user, HouseScope::MANAGE),
             'previous' => $previous === null ? null : ['name' => $previous->name, 'rules' => (object) SecondaryHouseRules::map($previous)],
         ]);
     }

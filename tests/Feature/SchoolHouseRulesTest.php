@@ -65,7 +65,7 @@ final class SchoolHouseRulesTest extends TestCase
             SecondaryClass::query()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $this->houseA->id,
                 'name' => '1'.strtolower($division), 'division' => $division, 'capacity' => $capacity]);
         }
-        $this->signIn('school_head');
+        $this->signIn('admin');
         // ohne Regel keine Aussage, mit Regel zählt jede Abteilung einzeln, obwohl der Standort insgesamt genügend Plätze hat
         $this->assertSame([], $this->shortages());
         $this->put($this->url(), ['rules' => [$school => $this->houseA->id]])->assertSessionHasNoErrors();
@@ -88,7 +88,7 @@ final class SchoolHouseRulesTest extends TestCase
     public function test_regeln_speichern_und_entfernen(): void
     {
         $school = $this->primaryClass->sending_school_id;
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->put($this->url(), ['rules' => [$school => $this->houseB->id]])->assertSessionHasNoErrors()->assertSessionHas('status', '1 Regel geändert.');
         $this->assertSame($this->houseB->id, SecondaryHouseRule::query()->sole()->secondary_school_house_id);
         $this->put($this->url(), ['rules' => [$school => $this->houseB->id]])->assertSessionHas('status', 'Keine Änderung.');
@@ -212,7 +212,7 @@ final class SchoolHouseRulesTest extends TestCase
         $this->signIn('secretariat');
         $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['A' => 20]])->assertForbidden();
 
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->put($url, ['lock_version' => $this->round->fresh()?->lock_version, 'sizes' => ['A' => 20, 'B' => null, 'mixed' => 18]])->assertSessionHasNoErrors();
         $this->assertEquals(['A' => 20, 'mixed' => 18], $this->round->fresh()?->planned_class_sizes);
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page->where('class_sizes.A', 20)->where('class_sizes.mixed', 18));
@@ -242,7 +242,7 @@ final class SchoolHouseRulesTest extends TestCase
         $this->signIn('secretariat');
         $this->put($url, ['color' => 'blue', 'lock_version' => $version])->assertForbidden();
 
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->put($url, ['color' => 'pink', 'lock_version' => $version])->assertSessionHasErrors('color');
         $this->put($url, ['color' => 'blue', 'lock_version' => $version])->assertSessionHasNoErrors();
         $this->put($url, ['color' => 'rose', 'lock_version' => $version])->assertSessionHasErrors('lock_version');

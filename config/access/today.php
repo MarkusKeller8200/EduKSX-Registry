@@ -130,7 +130,9 @@ return [
         'placement_wishes.write' => ['scope_action' => 'write', 'label' => 'Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'],
         // Klasseneinteilung (#31, Entscheid F2, Auflagen 520–522): nur admin und school_head; Seiten und Schreibrouten
         // verlangen zusätzlich placement_decisions.read_sensitive. «sensitive»: nicht für Super-Admin (verrät die Abteilung)
-        'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Sek-Schulhäuser und Sek-Klassen erfassen, Lernende einteilen und die Einteilung abschliessen', 'sensitive' => true],
+        'class_assignments.write' => ['scope_action' => 'write', 'label' => 'Lernende einteilen, Sek-Klassen des eigenen Schulhauses erfassen', 'sensitive' => true],
+        // Schulhäuser, Schulleitungen, Regeln und die ganze Einteilung (#439, H3): nie Schulleitung, sonst gäbe sie sich selbst ein Schulhaus
+        'class_assignments.manage_houses' => ['scope_action' => 'admin', 'label' => 'Sek-Schulhäuser, ihre Schulleitungen und Regeln pflegen, Klassen aller Schulhäuser, Einteilung abschliessen', 'sensitive' => true],
         // Elternzugang (#224 E1c, O7, Auflage 742): Stand der Elternzugänge sehen, entsperren, widerrufen und den Vermerk
         // «kein Elternzugang» entfernen (Auflage 755); nur
         // Sekretariat und Administration (nicht editor), Aktionen mit frischem zweitem Faktor (Route)
@@ -162,7 +164,7 @@ return [
             'signed_decisions.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
-            'class_assignments.write',
+            'class_assignments.write', 'class_assignments.manage_houses',
             'parent_access.write', 'parent_reports.write',
         ],
         // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)

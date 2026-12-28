@@ -7,6 +7,7 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ExitOutcome;
 use App\Transition\ReadLog;
@@ -102,6 +103,7 @@ final class ExitOutcomes
             if ($outcome?->leaves() ?? false) {
                 foreach (SecondaryClassAssignment::query()->where('transition_student_id', $fresh->id)->get() as $assignment) {
                     $assignment->delete();
+                    ClassAssignmentService::logLeft($assignment);
                     $removed++;
                 }
                 ClassAssignmentVariants::forget($fresh);

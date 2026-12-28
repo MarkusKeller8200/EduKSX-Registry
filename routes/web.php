@@ -886,31 +886,33 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         | und alle Änderungen nur mit class_assignments.write UND placement_decisions.read_sensitive (Auflagen 521, 522,
         | 525). Die Übersicht je Schulhaus und Klasse genügt transition_rounds.read; ohne read_sensitive liefert der
         | Controller weder Abteilungen noch «Zuteilung offen» (Auflagen 524, 527).
+        | Schulhäuser, Schulleitungen, Regeln, «Klassen übernehmen» und «Einteilung abschliessen» zusätzlich nur mit
+        | class_assignments.manage_houses, das die Schulleitung nicht hat (#439, Auflage 1552).
         */
         // Bild eines Schulhauses (#720): ohne «Zuteilung lesen», sonst stünde jeder Abruf als Lesen besonderer Angaben im Protokoll (Auflage 2160)
         Route::get('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'show'])->whereUuid('house')->middleware('can:class_assignments.write')->name('sek-klassen.houses.image');
         Route::middleware(['can:class_assignments.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
             Route::get('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'index'])->whereUuid('round')->name('sek-klassen.index');
             Route::middleware('throttle:60,1')->group(function (): void {
-                Route::post('/sek-schulhaeuser', [SecondarySchoolController::class, 'storeHouse'])->name('sek-klassen.houses.store');
-                Route::put('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'updateHouse'])->whereUuid('house')->name('sek-klassen.houses.update');
-                Route::delete('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'destroyHouse'])->whereUuid('house')->name('sek-klassen.houses.destroy');
-                Route::post('/sek-schulhaeuser/{house}/reaktivieren', [SecondarySchoolController::class, 'restoreHouse'])->whereUuid('house')->name('sek-klassen.houses.restore');
+                Route::post('/sek-schulhaeuser', [SecondarySchoolController::class, 'storeHouse'])->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.store');
+                Route::put('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'updateHouse'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.update');
+                Route::delete('/sek-schulhaeuser/{house}', [SecondarySchoolController::class, 'destroyHouse'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.destroy');
+                Route::post('/sek-schulhaeuser/{house}/reaktivieren', [SecondarySchoolController::class, 'restoreHouse'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.restore');
                 // Schulleitung je Schulhaus (#221) und Regel Primarschulhaus → Sek-Schulhaus (#223)
-                Route::put('/sek-schulhaeuser/{house}/schulleitung', [SecondarySchoolController::class, 'heads'])->whereUuid('house')->name('sek-klassen.houses.heads');
+                Route::put('/sek-schulhaeuser/{house}/schulleitung', [SecondarySchoolController::class, 'heads'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.heads');
                 // Eigenes Bild (#720)
-                Route::post('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'update'])->whereUuid('house')->name('sek-klassen.houses.image.update');
-                Route::delete('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'destroy'])->whereUuid('house')->name('sek-klassen.houses.image.destroy');
-                Route::put('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'update'])->whereUuid('round')->name('schulhaus-regeln.update');
-                Route::put('/einschulungen/{round}/klassengroessen', [SecondaryHouseRuleController::class, 'classSizes'])->whereUuid('round')->name('schulhaus-regeln.class_sizes');
-                Route::put('/sek-schulhaeuser/{house}/farbe', [SecondaryHouseRuleController::class, 'color'])->whereUuid('house')->name('schulhaus-regeln.color');
+                Route::post('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'update'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.image.update');
+                Route::delete('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'destroy'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.houses.image.destroy');
+                Route::put('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'update'])->whereUuid('round')->middleware('can:class_assignments.manage_houses')->name('schulhaus-regeln.update');
+                Route::put('/einschulungen/{round}/klassengroessen', [SecondaryHouseRuleController::class, 'classSizes'])->whereUuid('round')->middleware('can:class_assignments.manage_houses')->name('schulhaus-regeln.class_sizes');
+                Route::put('/sek-schulhaeuser/{house}/farbe', [SecondaryHouseRuleController::class, 'color'])->whereUuid('house')->middleware('can:class_assignments.manage_houses')->name('schulhaus-regeln.color');
                 Route::post('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'storeClass'])->whereUuid('round')->name('sek-klassen.store');
-                Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->name('sek-klassen.copy');
+                Route::post('/einschulungen/{round}/sek-klassen/uebernehmen', [SecondarySchoolController::class, 'copyFromPrevious'])->whereUuid('round')->middleware('can:class_assignments.manage_houses')->name('sek-klassen.copy');
                 Route::put('/sek-klassen/{class}', [SecondarySchoolController::class, 'updateClass'])->whereUuid('class')->name('sek-klassen.update');
                 Route::delete('/sek-klassen/{class}', [SecondarySchoolController::class, 'destroyClass'])->whereUuid('class')->name('sek-klassen.destroy');
                 Route::post('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'assign'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.assign');
                 Route::post('/einschulungen/{round}/klasseneinteilung/entfernen', [ClassAssignmentController::class, 'remove'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.remove');
-                Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.complete');
+                Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->middleware('can:class_assignments.manage_houses')->name('klasseneinteilung.complete');
                 // Visuelle Einteilung und Varianten (#756, #757, #742)
                 Route::post('/einschulungen/{round}/klasseneinteilung/verschieben', [ClassAssignmentController::class, 'move'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.move');
                 Route::post('/einschulungen/{round}/klasseneinteilung/varianten', [ClassAssignmentController::class, 'storeVariant'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.variants.store');

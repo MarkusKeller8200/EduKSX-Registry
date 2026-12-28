@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
  * - Optional: ohne Regel ändert sich nichts. Eine Regel je Primarschulhaus und Einschulung.
  * - Nur Vorschlag beim Einteilen von Kindern ohne Einteilung; gespeichert wird nur, was die Verwaltung wählt (709).
  * - Nur aktive Sek-Schulhäuser wählbar; eine Regel auf ein später archiviertes Schulhaus schlägt nichts mehr vor.
- * - Abgeschlossene Einschulung: nur lesen. Protokoll nur mit IDs (Auflage 711).
+ * - Abgeschlossene Einschulung: nur lesen. Protokoll nur mit IDs, je Primarschulhaus altes und neues
+ *   Schulhaus (Auflagen 711, 1556).
  */
 final class SecondaryHouseRules
 {
@@ -101,14 +102,17 @@ final class SecondaryHouseRules
                 throw ValidationException::withMessages(['rules' => 'Bitte nur aktive Schulhäuser der Sekundarschule wählen.']);
             }
         }
-        $changed = 0;
-        DB::transaction(function () use ($round, $rules, $current, &$changed): void {
+        $changes = [];
+        DB::transaction(function () use ($round, $rules, &$changes): void {
+            // unter Sperre lesen: sonst stünde bei gleichzeitigem Speichern ein falscher bisheriger Stand im Protokoll (Auflage 1556)
+            TransitionRound::query()->whereKey($round->id)->lockForUpdate()->firstOrFail();
+            $current = self::map($round);
             foreach ($rules as $school => $house) {
                 $house = $house === '' ? null : $house;
                 if (($current[$school] ?? null) === $house) {
                     continue;
                 }
-                $changed++;
+                $changes[] = ['school_id' => $school, 'from' => $current[$school] ?? null, 'to' => $house];
                 $rule = SecondaryHouseRule::query()->where('transition_round_id', $round->id)->where('sending_school_id', $school)->first();
                 if ($house === null) {
                     $rule?->delete();
@@ -119,8 +123,8 @@ final class SecondaryHouseRules
                 $rule->forceFill(['secondary_school_house_id' => $house])->save();
             }
         });
-        SecurityLog::record('class_assignment.house_rules_changed', Organization::id(), ['round_id' => $round->id, 'count' => $changed]);
+        SecurityLog::record('class_assignment.house_rules_changed', Organization::id(), ['round_id' => $round->id, 'count' => count($changes), 'changes' => $changes]);
 
-        return $changed;
+        return count($changes);
     }
 }

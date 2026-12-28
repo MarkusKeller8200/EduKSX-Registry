@@ -15,7 +15,8 @@
 | `career_events.write` | Schullaufbahn erfassen und korrigieren | `registry:career_events.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `career_measures.read` | Sonderpädagogische Massnahmen der Schullaufbahn lesen | `registry:career_measures.read` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  |  |  |  | – |
 | `career_measures.write` | Sonderpädagogische Massnahmen der Schullaufbahn erfassen | `registry:career_measures.write` | normal, besonders schützenswert |  |  |  | ✓ | ✓ |  |  |  |  | – |
-| `class_assignments.write` | Sek-Schulhäuser und Sek-Klassen erfassen, Lernende einteilen und die Einteilung abschliessen | `registry:class_assignments.write` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
+| `class_assignments.manage_houses` | Sek-Schulhäuser, ihre Schulleitungen und Regeln pflegen, Klassen aller Schulhäuser, Einteilung abschliessen | `registry:class_assignments.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
+| `class_assignments.write` | Lernende einteilen, Sek-Klassen des eigenen Schulhauses erfassen | `registry:class_assignments.write` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
 | `developer.read` | Technische Angaben ansehen (Entwickler, nicht in Produktion) | `registry:developer.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `escola_transfers.write` | Signierte Dokumente ins Escola-Dossier übertragen | `registry:escola_transfers.write` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |

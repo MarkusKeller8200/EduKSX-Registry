@@ -108,7 +108,8 @@ export function HouseCard({
     onColor,
 }: {
     row: HouseForecast;
-    onColor: () => void;
+    /** fehlt ohne Recht zum Ändern */
+    onColor?: () => void;
 }) {
     const { house, capacity } = row;
     const color = HOUSE_COLORS[house.color];
@@ -133,14 +134,16 @@ export function HouseCard({
                         {house.archived ? ', archiviert' : ''}
                     </p>
                 </div>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Farbe von ${house.name} ändern, jetzt ${color.label}`}
-                    onClick={onColor}
-                >
-                    Farbe
-                </Button>
+                {onColor ? (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Farbe von ${house.name} ändern, jetzt ${color.label}`}
+                        onClick={onColor}
+                    >
+                        Farbe
+                    </Button>
+                ) : null}
             </div>
             <div className="flex flex-col gap-2">
                 <p className="flex flex-wrap items-baseline gap-x-2">

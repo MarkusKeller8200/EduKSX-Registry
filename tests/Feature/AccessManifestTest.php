@@ -172,7 +172,7 @@ final class AccessManifestTest extends TestCase
             'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'transition_classes.write_own', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive',
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_needs', 'transition_students.read_special_details', 'transition_students.write_special_details',
             'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
-            'class_assignments.write', 'placement_decisions.board_write',
+            'class_assignments.write', 'class_assignments.manage_houses', 'placement_decisions.board_write',
         ], $where('protection', 'normal'));
         $elevated = ['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected'];
         $this->assertSame($elevated, $where('elevated', true));

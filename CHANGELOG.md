@@ -42,9 +42,16 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   «KI-Hinweise», alle in der Fusszeile, dazu Links auf GitHub Pages und Ko-fi (`REGISTRY_PAGES_URL`, `REGISTRY_SPONSOR_URL`, leer =
   ohne Link). Die Hilfe ist nach Rollen gegliedert und zeigt Bildschirmfotos mit erfundenen Daten. Neue Einstellung «E-Mail für Fragen
   zum Datenschutz». Die Daten der Registry sind nicht zur Weiterverwendung freigegeben. Auflage 2166.
+- **Eigenes Recht für Schulhäuser und Schulleitungen (#439, Teil 1):** Schulhäuser, ihre Schulleitungen, Bilder, Farben, Schulhausregeln und
+  Klassengrössen pflegt neu nur die Verwaltung; auch «Einteilung abschliessen» gehört dazu. Schulleitungen lesen diese Seiten, teilen Lernende ein
+  und pflegen die Sek-Klassen ihres Schulhauses. Niemand ordnet sich selbst ein Schulhaus zu. «Schulhäuser und Sek-Klassen» zeigt der Verwaltung,
+  was noch fehlt: Kinder ohne Schulhaus, Primarschulhäuser ohne Regel, Schulleitungen ohne Schulhaus. Das Protokoll hält altes und neues
+  Schulhaus fest. **Nach dem Update:** jede Schulleitung ihrem Schulhaus zuordnen (siehe `DEPLOY.md`).
 
 ### Geändert
 
+- **Anmeldung der Klassenlehrperson (#440):** Der Zugang sperrt neu nach 10 statt 15 Fehlversuchen in Folge. Ein richtiger Code setzt den Zähler
+  zurück. Gleichzeitige Versuche zählen alle, und ein Code öffnet nur eine Sitzung.
 - **Vorgaben des Erscheinungsbilds (#785):** Unter Administration › Einstellungen › Erscheinungsbild legt die Schule jetzt alle Angaben des Fensters
   fest: Stil, Modul-Symbole, Theme, Informationsdichte, Ausrichtung samt Knöpfen in der Kopfzeile, Animationen und Transparenz. Neue Vorgabe ab Werk
   ist der Stil «Campus» mit dem Theme «EduKSX - Blau», bisher «Klassisch» und «EduKSX - Orange». Eine eigene Wahl im Browser bleibt bestehen; «Auf

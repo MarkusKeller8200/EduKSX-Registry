@@ -1,3 +1,4 @@
+import { formatDate } from '@/types/shared';
 import { useForm } from '@inertiajs/react';
 import {
     Alert,
@@ -27,7 +28,7 @@ import {
     seatsText,
 } from '@/lib/house-seats';
 
-export type HeadCandidate = { id: string; name: string };
+export type HeadCandidate = { id: string; name: string; self: boolean };
 
 /** Herkunft der Angaben (#710) */
 export function SourceBadge({ source }: { source: DataSource }) {
@@ -89,8 +90,13 @@ export function SeatsBar({
     );
 }
 
+/** Name mit Hinweis, wenn die Rolle fehlt oder hier nicht prüfbar ist (#439 R10) */
 export const headName = (head: HouseHead): string =>
-    head.active ? head.name : `${head.name} (keine Rolle Schulleitung mehr)`;
+    !head.active
+        ? `${head.name} (keine Rolle Schulleitung mehr)`
+        : head.ident
+          ? `${head.name} (Rolle in EduKSX-Ident nicht prüfbar)`
+          : head.name;
 
 /**
  * Schulleitung eines Schulhauses wählen (#221): Konten mit der Rolle Schulleitung, Mehrfachauswahl. In «Campus» neben den
@@ -138,6 +144,20 @@ export function useHeadsForm(
     };
 }
 
+/** «zugeordnet seit …» bzw. warum die eigene Person nicht wählbar ist (#439 R9, Auflage 1552) */
+const headNote = (c: HeadCandidate, house: House): string | undefined => {
+    const head = house.heads.find((h) => h.id === c.id);
+    if (head) {
+        return head.since
+            ? `Zugeordnet seit ${formatDate(head.since)}`
+            : undefined;
+    }
+
+    return c.self
+        ? 'Sich selbst können Sie nicht zuordnen. Das macht eine andere Person der Verwaltung.'
+        : undefined;
+};
+
 export function HeadsFields({
     house,
     candidates,
@@ -158,7 +178,8 @@ export function HeadsFields({
             ) : null}
             <p className="text-sm">
                 Anfragen für Zweitgespräche von Kindern dieses Schulhauses gehen
-                an die ausgewählten Personen.
+                an die ausgewählten Personen. Für eine Stellvertretung wählen
+                Sie die Person zusätzlich und entfernen sie danach wieder.
             </p>
             {candidates.length > 0 ? (
                 <fieldset className="flex flex-col gap-2">
@@ -170,6 +191,11 @@ export function HeadsFields({
                         >
                             <Checkbox
                                 label={c.name}
+                                hint={headNote(c, house)}
+                                disabled={
+                                    c.self &&
+                                    !house.heads.some((h) => h.id === c.id)
+                                }
                                 checked={form.selected.includes(c.id)}
                                 onChange={(e) =>
                                     form.toggle(c.id, e.target.checked)
@@ -233,9 +259,12 @@ export function HeadsDialog({
 /** Dialog Schulhaus anlegen bzw. umbenennen. */
 export function HouseDialog({
     house,
+    unplacedHeads = [],
     onClose,
 }: {
     house: House | null;
+    /** Schulleitungen ohne Schulhaus, wenn mit dem neuen Schulhaus die Beschränkung beginnt (#439 R7) */
+    unplacedHeads?: string[];
     onClose: () => void;
 }) {
     const form = useForm({
@@ -280,6 +309,11 @@ export function HouseDialog({
                 {form.errors.lock_version ? (
                     <Alert variant="destructive" announce>
                         {form.errors.lock_version}
+                    </Alert>
+                ) : null}
+                {unplacedHeads.length > 0 ? (
+                    <Alert variant="warning" title="Schulleitung zuordnen">
+                        {`Ab zwei Schulhäusern braucht jede Schulleitung ein Schulhaus. Noch ohne: ${unplacedHeads.join(', ')}.`}
                     </Alert>
                 ) : null}
                 <Field

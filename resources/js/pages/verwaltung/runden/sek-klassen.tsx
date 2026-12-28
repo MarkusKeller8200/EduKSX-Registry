@@ -24,6 +24,7 @@ import {
     HouseCard,
 } from '@/components/house-overview';
 import { ClassSizesDialog, ColorDialog } from '@/components/house-rule-parts';
+import { type Gaps, HouseGaps } from '@/components/house-gaps';
 import { HousesClassic } from '@/components/houses-classic';
 import { PageTabs } from '@/components/page-tabs';
 import { OwnPictureSheet } from '@/components/own-picture-sheet';
@@ -50,6 +51,10 @@ type Props = {
     previous_round: { id: string; name: string } | null;
     class_name_hint: string;
     head_candidates: HeadCandidate[];
+    /** Schulhäuser, Schulleitungen und Regeln pflegen: nur die Verwaltung (#439) */
+    can_manage: boolean;
+    /** Lücken der Zuordnung, nur für die Verwaltung (#439 R7, R12) */
+    gaps: Gaps | null;
 };
 
 /** Standort aus der Adresse; bei einem einzigen aktiven Schulhaus gleich dieses */
@@ -88,6 +93,8 @@ export default function SecondaryClasses({
     previous_round: previous,
     class_name_hint: hint,
     head_candidates: candidates,
+    can_manage: manage,
+    gaps,
 }: Props) {
     const { url, props } = usePage<
         SharedProps & { errors: Record<string, string> }
@@ -183,6 +190,7 @@ export default function SecondaryClasses({
             });
         });
     const actions: HouseActions = {
+        manage,
         rename: setHouseDialog,
         color: setColorOf,
         picture: (house) => picture.show(house),
@@ -206,7 +214,7 @@ export default function SecondaryClasses({
             ? undefined
             : (errors.lock_version ?? errors.house_id));
 
-    const addHouse = (
+    const addHouse = manage ? (
         <Button
             variant={houses.length === 0 ? 'default' : 'outline'}
             onClick={() =>
@@ -217,7 +225,7 @@ export default function SecondaryClasses({
             <Plus aria-hidden />
             Schulhaus hinzufügen
         </Button>
-    );
+    ) : null;
     const detail = (house: House) => (
         <HouseDetail
             key={house.id}
@@ -274,7 +282,7 @@ export default function SecondaryClasses({
                                     Lernende einteilen
                                 </Link>
                             ) : null}
-                            {previous ? (
+                            {manage && previous ? (
                                 <Button
                                     variant="outline"
                                     onClick={() => setCopying(true)}
@@ -282,14 +290,27 @@ export default function SecondaryClasses({
                                     Klassen übernehmen …
                                 </Button>
                             ) : null}
-                            <Button
-                                variant="outline"
-                                onClick={() => setSizing(true)}
-                            >
-                                Klassengrössen …
-                            </Button>
+                            {manage ? (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setSizing(true)}
+                                >
+                                    Klassengrössen …
+                                </Button>
+                            ) : null}
                             {addHouse}
                         </ButtonRow>
+                    ) : !manage ? (
+                        listed ? (
+                            <Link
+                                href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
+                            >
+                                Lernende einteilen
+                            </Link>
+                        ) : null
                     ) : (
                         <>
                             {addHouse}
@@ -331,7 +352,8 @@ export default function SecondaryClasses({
                     )}
                 </div>
             </section>
-            {classes === 0 && previous && active.length > 0 ? (
+            {gaps ? <HouseGaps gaps={gaps} round={round.id} /> : null}
+            {manage && classes === 0 && previous && active.length > 0 ? (
                 <Alert variant="info">
                     <span className="flex flex-wrap items-center gap-x-4">
                         {`Für ${round.name} ist noch keine Klasse erfasst.`}
@@ -346,7 +368,11 @@ export default function SecondaryClasses({
                 <EmptyState
                     icon={<School />}
                     title="Noch kein Schulhaus"
-                    description="Erfassen Sie zuerst die Schulhäuser der Sekundarschule, danach je Schulhaus die Klassen."
+                    description={
+                        manage
+                            ? 'Erfassen Sie zuerst die Schulhäuser der Sekundarschule, danach je Schulhaus die Klassen.'
+                            : 'Die Verwaltung erfasst die Schulhäuser der Sekundarschule.'
+                    }
                 />
             ) : classic ? (
                 <HousesClassic
@@ -428,6 +454,13 @@ export default function SecondaryClasses({
                     ) : null}
                 </>
             )}
+            {!manage && active.length > 0 ? (
+                <Alert variant="info">
+                    {houses.some((house) => house.can_edit_classes)
+                        ? 'Schulhäuser und Schulleitungen pflegt die Verwaltung. Sie bearbeiten die Klassen Ihres Schulhauses.'
+                        : 'Schulhäuser und Schulleitungen pflegt die Verwaltung. Ihnen ist noch kein Schulhaus zugeordnet. Bitte melden Sie sich bei der Verwaltung.'}
+                </Alert>
+            ) : null}
             <Alert variant="info">
                 {`Schulhäuser gelten für alle Einschulungen, Klassen nur für ${round.name}. Beides wird vorläufig von Hand erfasst und kommt später aus EduKSX-Connect.`}
             </Alert>
@@ -435,6 +468,11 @@ export default function SecondaryClasses({
             {houseDialog !== null ? (
                 <HouseDialog
                     house={houseDialog === 'new' ? null : houseDialog}
+                    unplacedHeads={
+                        houseDialog === 'new' && houses.length > 0
+                            ? gaps?.heads
+                            : undefined
+                    }
                     onClose={() => setHouseDialog(null)}
                 />
             ) : null}

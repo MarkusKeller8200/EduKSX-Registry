@@ -81,7 +81,8 @@ final class ClassAssignmentService
     }
 
     /**
-     * Ziele je Kind in einer Transaktion schreiben: alles oder nichts. Schreibt kein Sicherheitsprotokoll, das macht der Aufrufer.
+     * Ziele je Kind in einer Transaktion schreiben: alles oder nichts. Ins Sicherheitsprotokoll schreibt der Aufrufer den
+     * Vorgang, diese Methode nur die Wechsel des Schulhauses je Kind (#439, Auflage 1556).
      *
      * @param  array<string, array{house_id: string|null, class_id: string|null}>  $targets
      * @param  array<string, int|null>  $versions
@@ -104,13 +105,16 @@ final class ClassAssignmentService
                 }
                 $completed = TransitionRound::query()->whereKey($round->id)->value('placement_completed_at') !== null;
                 $begin = TransitionTakeover::schoolYearBegin($round)->toDateString();
+                $moves = [];
                 foreach ($students as $student) {
                     $assignment = $student->classAssignment;
+                    $from = $assignment?->secondary_school_house_id;
                     $this->assertVersion($assignment, $versions[$student->id] ?? null);
                     $target = $targets[$student->id];
                     if ($target['house_id'] === null) {
                         if ($assignment !== null) {
                             $assignment->delete();
+                            $moves[$from.'|'][] = $student->id;
                             $result['removed']++;
                             $this->syncCareer($student, null, null, $begin, $user);
                         }
@@ -150,9 +154,18 @@ final class ClassAssignmentService
                     }
                     $assignment->save();
                     $result['changed']++;
+                    if ($from !== $house->id) {
+                        $moves[$from.'|'.$house->id][] = $student->id;
+                    }
                     if ($changed) {
                         $this->syncCareer($student, $house, $class, $begin, $user);
                     }
+                }
+                foreach ($moves as $way => $ids) {
+                    [$from, $to] = explode('|', $way);
+                    SecurityLog::record('class_assignment.house_changed', Organization::id(), [
+                        'round_id' => $round->id, 'from' => $from === '' ? null : $from, 'to' => $to === '' ? null : $to, 'student_ids' => $ids,
+                    ]);
                 }
             });
         } catch (StaleModel|UniqueConstraintViolationException) {
@@ -301,6 +314,14 @@ final class ClassAssignmentService
             return;
         }
         self::writeCareer($student->learner_id, $begin, $house, $class, $user->id);
+    }
+
+    /** Kind fällt ausserhalb des Einteilens aus seinem Schulhaus: gleicher Eintrag wie beim Entfernen (Auflage 1556). */
+    public static function logLeft(SecondaryClassAssignment $assignment): void
+    {
+        SecurityLog::record('class_assignment.house_changed', Organization::id(), [
+            'round_id' => $assignment->transition_round_id, 'from' => $assignment->secondary_school_house_id, 'to' => null, 'student_ids' => [$assignment->transition_student_id],
+        ]);
     }
 
     /**

@@ -86,7 +86,7 @@ Nicht betroffen: CSV- und Importdateien, Übertragung an Escola, Scan-Import und
 
 | Nr. | Inhalt | Braucht | Status |
 | --- | --- | --- | --- |
-| 5a | Neues Recht, Schreibwege für Schulhäuser, Regeln und Klassen, Selbstzuordnung gesperrt (1552), Protokoll (1556), Übersicht nach R12. Danach gibt die Schule das neue Recht frei und ordnet die Schulleitungen zu | Paket 4 aus PLAN-322 auf test erprobt | Offen |
+| 5a | Neues Recht, Schreibwege für Schulhäuser, Regeln und Klassen, Selbstzuordnung gesperrt (1552), Protokoll (1556), Übersicht nach R12. Danach gibt die Schule das neue Recht frei und ordnet die Schulleitungen zu | Keine (Entscheid Projektverantwortliche:r 28.12.2026, ersetzt «Paket 4 aus PLAN-322 auf test erprobt») | Im Test |
 | 5b | Gemeinsame Regel, zentrale Sperre, Test über alle Adressen, Übertritt vollständig (Listen, Dateien, Zahlen, Mitteilungen, Wünsche, Auskunft, Statistik) | 5a, Schulleitungen zugeordnet | Offen |
 | 5c | Klasseneinteilung | 5b; vor dem Einschalten von `REGISTRY_CLASS_ASSIGNMENT` | Offen |
 | 5d | Schullaufbahn und Massnahmen | 5b; vor dem Einschalten von `REGISTRY_CAREER` | Offen |
@@ -101,11 +101,11 @@ Wortlaut in [DATENSCHUTZ.md](../DATENSCHUTZ.md) Abschnitt 8.
 | Auflage | Inhalt | Paket | Status |
 | --- | --- | --- | --- |
 | 1551 | Prüfung je Recht und Kind, auch in Seitenteilen | 5b | Offen |
-| 1552 | Niemand ordnet sich selbst ein Schulhaus zu | 5a | Offen |
+| 1552 | Niemand ordnet sich selbst ein Schulhaus zu | 5a | Im Test |
 | 1553 | Archiviertes oder gelöschtes Schulhaus öffnet nie für alle | 5b, 5d | Offen |
 | 1554 | «Nur ein Schulhaus» zählt archivierte mit | 5b | Offen |
-| 1555 | Nachweis zu Kindern ohne Schulhaus, bevor 1331 als erfüllt gilt | 5a, Schule | Offen |
-| 1556 | Protokoll mit Konto, Kind, altem und neuem Schulhaus | 5a | Offen |
+| 1555 | Nachweis zu Kindern ohne Schulhaus, bevor 1331 als erfüllt gilt | 5a, Schule | Übersicht Im Test, Begründung der Schule Offen |
+| 1556 | Protokoll mit Konto, Kind, altem und neuem Schulhaus | 5a | Im Test |
 | 1557 | Sammelaktionen und Mails nur zu sichtbaren Kindern | 5b | Offen |
 | 1558 | Fremde Wunschkinder nur mit Namen | 5b | Offen |
 | 1559 | Einteilung nicht entfernbar, IDs im Sammelauftrag geprüft | 5c | Offen |

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\ClassAssignmentVariant;
 use App\Models\PlacementWish;
@@ -251,6 +252,7 @@ class ClassAssignmentController extends Controller
             // Der Abschluss löscht alle Varianten: Die Rückfrage nennt die Anzahl (Auflage 2057)
             'variant_count' => ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count(),
             // Briefe an die Eltern (#739): nur anbieten, wenn es sie gibt
+            'can_complete' => AccountRights::has($user, HouseScope::MANAGE),
             'can_letters' => ClassLetters::refusal($round) === null && AccountRights::granted($user, 'transition_students.read_personal'),
             // Mitteilung im Elternzugang (#739)
             'can_announce' => ClassAnnouncement::enabled() && ClassAnnouncement::refusal($round) === null && AccountRights::granted($user, 'parent_access.write', 'transition_students.read_personal'),

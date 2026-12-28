@@ -29,7 +29,7 @@ const TABS = ['zugaenge', 'text', 'einladungen'] as const;
 type Question =
     | { kind: 'confirm_all' | 'invite_all' | 'new_codes' }
     | {
-          kind: 'send' | 'new_code' | 'revoke' | 'no_access';
+          kind: 'send' | 'new_code' | 'revoke' | 'restore' | 'no_access';
           guardian: Guardian;
       };
 
@@ -125,6 +125,8 @@ export default function TransitionParents({
                 return void print(asked.guardian, true);
             case 'revoke':
                 return post(`${asked.guardian.id}/widerruf`);
+            case 'restore':
+                return post(`${asked.guardian.id}/widerruf-aufheben`);
             case 'no_access':
                 return post(`${asked.guardian.id}/kein-zugang`);
         }
@@ -320,6 +322,13 @@ function questionText(
                 description: `Link und Code von ${question.guardian.name} gelten danach nicht mehr. Eine laufende Anmeldung endet sofort.`,
                 confirmLabel: 'Widerrufen',
                 tone: 'destructive',
+            };
+        case 'restore':
+            return {
+                title: 'Widerruf aufheben?',
+                description: `${question.guardian.name} kann danach wieder einen Elternzugang erhalten. Zugang gibt es erst mit bestätigter E-Mail-Adresse, neuem Link und neuem Code. Ist die E-Mail-Adresse noch bestätigt, gehen ab sofort wieder E-Mails an diese Person, zum Beispiel Einladung und Terminbestätigung. Soll sie dauerhaft keinen Zugang haben, vermerken Sie stattdessen «Kein Elternzugang».`,
+                confirmLabel: 'Widerruf aufheben',
+                tone: 'default',
             };
         case 'no_access':
             return {

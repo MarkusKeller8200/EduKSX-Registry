@@ -64,6 +64,13 @@ const DIALOG: Record<
         text: (person) =>
             `Link und Code von ${person} gelten danach nicht mehr. Eine laufende Anmeldung endet sofort.`,
     },
+    restore: {
+        title: 'Widerruf aufheben?',
+        confirm: 'Widerruf aufheben',
+        action: 'widerruf-aufheben',
+        text: (person) =>
+            `${person} kann danach wieder einen Elternzugang erhalten. Zugang gibt es erst, wenn die Klassenlehrperson Link und Brief neu auslöst. Ist die E-Mail-Adresse noch bestätigt, gehen ab sofort wieder E-Mails an diese Person, zum Beispiel Einladung und Terminbestätigung. Soll sie dauerhaft keinen Zugang haben, vermerken Sie stattdessen «Kein Elternzugang».`,
+    },
     deny: {
         title: '«Kein Elternzugang» vermerken?',
         confirm: 'Vermerken',

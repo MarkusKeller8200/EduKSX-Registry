@@ -184,7 +184,7 @@ final class TeacherCalendarTest extends TestCase
         $appointment = $this->appointment($this->student, '2027-01-20 16:30');
         $key = AppointmentConfirmations::key($appointment);
         $this->signInTeacher();
-        $save = fn (array $data) => $this->put('/uebertritt/gespraeche/'.$this->student->id, $data + ['lock_version' => $appointment->refresh()->lock_version, 'date' => '2027-01-20', 'time' => '16:30', 'place' => 'Zimmer 12']);
+        $save = fn (array $data) => $this->put('/uebertritt/gespraeche/'.$this->student->id, $data + ['lock_version' => $appointment->refresh()->lock_version, 'appointment_id' => $appointment->id, 'date' => '2027-01-20', 'time' => '16:30', 'place' => 'Zimmer 12']);
 
         // unveränderte Vorgabe und ein älteres Formular ohne Dauer ändern nichts
         $save(['duration' => 30])->assertSessionHasNoErrors();
@@ -210,7 +210,7 @@ final class TeacherCalendarTest extends TestCase
         $this->assertSame(20, $appointment->refresh()->duration_minutes);
         // Buchung von früher, ohne eigene Dauer
         DB::table('conversation_appointments')->update(['duration_minutes' => null]);
-        $moved = $service->save($this->student, Carbon::parse('2027-01-20 16:00', 'Europe/Zurich'), null, $appointment->refresh()->lock_version);
+        $moved = $service->save($this->student, Carbon::parse('2027-01-20 16:00', 'Europe/Zurich'), null, $appointment->refresh()->lock_version, known: $appointment->id);
         $this->assertSame(20, $moved->refresh()->minutes());
         $this->assertNull($moved->booking);
         $this->assertNotNull($slot->refresh());

@@ -94,7 +94,7 @@ final class EmailConfirmations
         }
         // Widerrufen: `SendParentMail` sendet nichts, die Anfrage gälte sonst fälschlich als unterwegs
         if ($access->revoked_at !== null) {
-            throw ValidationException::withMessages(['parent_access' => 'Der Zugang dieser Person ist widerrufen. Es geht keine E-Mail an sie.']);
+            throw ValidationException::withMessages(['parent_access' => ParentAccessService::REVOKED]);
         }
         if (ParentAccessService::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Die E-Mail-Adresse ist bereits bestätigt.']);
@@ -115,7 +115,8 @@ final class EmailConfirmations
                 'confirm_token_hash' => $hash,
                 'confirm_expires_at' => now()->addHours((int) config('registry.parents.confirm_hours', 72)),
                 'confirm_sent_at' => now(),
-            ] + ($changed ? ParentOneTimeCode::CLEARED : []))->save();
+                // die Terminbestätigung ging an die frühere Adresse (#696)
+            ] + ($changed ? ParentOneTimeCode::CLEARED + ['appointment_mail_at' => null, 'appointment_mail_for' => null, 'appointment_mail_key' => null] : []))->save();
             $dispatch = ParentAccessService::dispatchRecord($student, $email, SendParentMail::EMAIL_CONFIRM);
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::EMAIL_CONFIRM, $token)->afterCommit();
         });

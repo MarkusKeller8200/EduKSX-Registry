@@ -1210,7 +1210,7 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
   `ParentAccessService::mailLink` (gemeinsam mit «Zugang senden»: neuer Link, alter ungültig, Code bleibt), Mail
   `ParentInvitationMail` (Mailart `parent_invitation`, Betreff «Einladung zum Gespräch Übertritt», Termin nur Datum
   und Zeit – **kein Ort**, weil der Ort ein Schulhaus nennen kann; den Ort sehen die Eltern im Zugang). Empfänger: nur
-  bestätigte Adressen ohne Vermerk, Sperre und Widerruf (ein Widerruf wird nur mit «Zugang senden» aufgehoben). Stand
+  bestätigte Adressen ohne Vermerk, Sperre und Widerruf (ein Widerruf wird bewusst aufgehoben, #694). Stand
   aus `invited_at`/`invited_for` am Zugang. Sammelbrief `ParentLetterPdf::classBytes` (eine Seite je Person; wer schon
   einen Brief hat, nur mit «Alle Briefe neu mit neuem Code» – Rückfrage, alte Briefe ungültig; ohne bestätigte Adresse
   Brief ohne Code; Vermerk «kein Elternzugang»: kein Brief). Routen `/uebertritt/eltern/kinder/{student}/einladen`,

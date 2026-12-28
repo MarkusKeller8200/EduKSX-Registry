@@ -10,6 +10,7 @@ use App\Mail\ParentClassMail;
 use App\Mail\ParentConfirmMail;
 use App\Mail\ParentInvitationMail;
 use App\Mail\ParentOneTimeCodeMail;
+use App\Mail\ParentTalkDateMail;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Support\MailRouting;
@@ -24,6 +25,7 @@ use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
+use App\Transition\Process\TalkDateMails;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -52,6 +54,8 @@ use Throwable;
  * eine bestätigte Adresse, nicht bei gesperrtem Zugang.
  * Klassenzuteilung (#739, `parent_class`): wie der Zugangslink, nur solange sie im Elternzugang sichtbar und für dieses Kind nicht
  * zurückgehalten ist (sonst «stale»).
+ * Datum des Standortgesprächs (#744, `parent_talk_date`): ohne Token und Link, nur an eine bestätigte Adresse und nicht bei gesperrtem
+ * Zugang; `variant` = Datum, nur solange es noch das geplante und mitteilbar ist (sonst «stale»).
  */
 final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 {
@@ -73,6 +77,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     /** Klassenzuteilung im Elternzugang (#739) */
     public const CLASS_ANNOUNCEMENT = 'parent_class';
+
+    /** Datum des Standortgesprächs (#744) */
+    public const TALK_DATE = 'parent_talk_date';
 
     /** Varianten der Buchungsmail */
     public const BOOKED = 'booked';
@@ -141,6 +148,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                     AppointmentConfirmations::uid($access), AppointmentConfirmations::sequence($access))),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes()),
             self::CLASS_ANNOUNCEMENT => new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
+            self::TALK_DATE => new ParentTalkDateMail($access->guardian->first_name, TalkDateMails::label($this->variant)),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
         };
         // Signatur der Schulverwaltung Primar der Gemeinde des Kindes (#315)
@@ -161,6 +169,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             ->update(['status' => 'failed', 'error_code' => $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown']);
         if ($this->type === self::CLASS_ANNOUNCEMENT) {
             Organization::run($this->organizationId, fn () => ClassAnnouncement::notSent($this->accessId, $this->token));
+        }
+        if ($this->type === self::TALK_DATE) {
+            Organization::run($this->organizationId, fn () => TalkDateMails::parentNotSent($this->accessId, $this->variant));
         }
     }
 
@@ -184,6 +195,13 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             // nur der Termin, für den die Bestätigung ausgelöst wurde; geändert oder gelöscht = nichts senden
             $current = $access->student->conversationAppointment;
             if ($current === null || $access->appointment_mail_key === null || ! hash_equals($access->appointment_mail_key, AppointmentConfirmations::key($current))) {
+                return 'stale';
+            }
+
+            return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
+        }
+        if ($this->type === self::TALK_DATE) {
+            if ($access->locked_at !== null || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant) {
                 return 'stale';
             }
 
@@ -233,6 +251,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         $dispatch->forceFill(['status' => 'failed', 'error_code' => 'skipped_'.$reason])->save();
         if ($this->type === self::CLASS_ANNOUNCEMENT) {
             ClassAnnouncement::notSent($this->accessId, $this->token);
+        }
+        if ($this->type === self::TALK_DATE) {
+            TalkDateMails::parentNotSent($this->accessId, $this->variant);
         }
         SecurityLog::record('parent_access.mail_skipped', $this->organizationId, [
             'parent_access_id' => $this->accessId,

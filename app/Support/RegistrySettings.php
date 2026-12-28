@@ -93,6 +93,9 @@ final class RegistrySettings
 
     public const PARENT_WISHES = 'parents.placement_requests';
 
+    /** Datum des Standortgesprächs per E-Mail (#744, Auflage 2070) */
+    public const TALK_DATE_MAILS = 'parents.talk_date_mails';
+
     public const PARENT_CLASS_ANNOUNCEMENT = 'parents.class_announcement';
 
     /** Für welche Wege die digitale Unterschrift das Papier ersetzt (#731), App\Signature\DigitalSignature */
@@ -476,6 +479,12 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese Mitteilung ergänzt hat, und nur, wenn sie nicht über ein anderes System läuft, z. B. Escola. An: Nach dem Abschluss der Einteilung sehen die Eltern 14 Tage lang nur Klasse, Schulhaus und Klassenlehrperson ihres Kindes. Den Termin und die E-Mails löst die Verwaltung unter «Lernende einteilen» aus. Wirkt nur mit eingeschaltetem Elternzugang und eingeschalteter Klasseneinteilung.',
         ]);
+        // Datum des Standortgesprächs per E-Mail (#744, U103): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 2070)
+        $settings->define(self::TALK_DATE_MAILS, [
+            'type' => 'bool', 'label' => 'Datum des Standortgesprächs per E-Mail mitteilen', 'group' => self::GROUP_PARENTS,
+            'default' => false,
+            'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese E-Mails ergänzt hat. An: Die Klassenlehrperson teilt das geplante Datum auf der Seite des Kindes per Knopf mit, nie automatisch. Eltern erhalten es nur mit eingeschaltetem Elternzugang und bestätigter Adresse. An der Sekundarschule sind nur Lehrpersonen wählbar, die die Schulleitung unter «Zweitgespräche & ZE2», Register «Lehrpersonen», dafür freigegeben hat; bitte informiert sie vorher. Die E-Mails nennen weder Kind noch Klasse.',
+        ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
@@ -699,6 +708,16 @@ final class RegistrySettings
     {
         try {
             return app(Settings::class)->bool(self::PARENT_WISHES);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Systemschalter «Datum des Standortgesprächs per E-Mail» (#744, Auflage 2070); unlesbar = aus. */
+    public static function talkDateMails(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::TALK_DATE_MAILS);
         } catch (Throwable) {
             return false;
         }

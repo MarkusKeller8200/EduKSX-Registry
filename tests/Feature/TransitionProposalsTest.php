@@ -370,6 +370,7 @@ final class TransitionProposalsTest extends TestCase
     /** Zurück geht die Migration nur ohne Einträge dieser Art. */
     public function test_migration_versandart(): void
     {
+        (require base_path('database/migrations/2026_12_28_100100_add_talk_date_mails.php'))->down();
         $migration = require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php');
         $migration->down();
         $migration->up();

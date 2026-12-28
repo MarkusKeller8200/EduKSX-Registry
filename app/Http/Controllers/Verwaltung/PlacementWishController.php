@@ -299,6 +299,9 @@ class PlacementWishController extends Controller
             'unassigned' => $wish->isUnassigned(),
             'reason_code' => $wish->reason_code,
             'reason_label' => WishReason::tryFrom((string) $wish->reason_code)?->label(),
+            // Hinweis der Eltern wie bisheriger Freitext nur mit read_sensitive (Auflage 1997); sonst nur, dass es ihn gibt
+            'reason_note' => $sensitive ? $wish->reason_note : null,
+            'has_reason_note' => $wish->reason_note !== null,
             'source' => $wish->source,
             'secondary_school_house_id' => $wish->secondary_school_house_id,
             'target_student_id' => $wish->target_student_id,

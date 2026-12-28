@@ -84,12 +84,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     Bestätigung bleibt alles wie bisher. Die Rückseite braucht weiterhin Papier oder eine eigene digitale Unterschrift.
   - Nach dem Entscheid der Schulpflege gibt es je Elternteil einen Brief als Word. Entscheid und Rechtsmittel stehen darin, die Begründung
     schreibt die Schule in Word. Der Brief trägt «ENTWURF», bis die Schulpflege die Vorlage geprüft hat.
-- **Entscheide aus dem Schlusstest, dritter Teil (#732):** Unter «Abschluss und Datenübernahme» lädt die Administration die unterschriebenen
+- **Entscheide aus dem Schlusstest, dritter Teil (#732):** Unter «Abschluss und Datenübernahme» laden Administration, Schulleitung und Sekretariat die unterschriebenen
   Entscheide einer Klasse in einem Zug, ein PDF je Kind. Wählbar sind 6. Klassen und Sek-Klassen. Bei welchem Kind noch etwas fehlt und
   warum, steht vorher da.
 - **Entscheide aus dem Schlusstest, fünfter Teil (#744):** Klassenlehrpersonen planen das Datum des Standortgesprächs auf der Seite des
   Kindes und können es den Eltern im Elternzugang zeigen. Gespeichert wird nur das Datum; es entfällt, sobald das Gespräch
-  stattgefunden hat. **Vor dem Update:** eine Migration.
+  stattgefunden hat. Wenn die Schule es einschaltet, teilen sie das Datum
+  auch per E-Mail mit: den Eltern und einer Lehrperson der Sekundarschule, die die Schulleitung dafür freigegeben hat. Die E-Mails nennen
+  weder Kind noch Klasse. **Vor dem Update:** zwei Migrationen.
 - **Entscheide aus dem Schlusstest, vierter Teil (#746):** Eltern können ihr Einteilungsgesuch im Elternzugang stellen, ersetzen und
   zurückziehen, bis zur Frist im Terminplan. Gesuche aus einer E-Mail erfasst die Verwaltung mit Herkunft, Datum und Grund aus einer Liste. Alle
   Wege führen in «Zuteilungswünsche». Nennen Eltern ein Kind, ordnet die Verwaltung den Namen zu. Die Eingabe im Elternzugang ist

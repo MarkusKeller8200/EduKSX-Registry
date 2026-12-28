@@ -561,6 +561,9 @@ final class RegistryDataClasses
                 // geplantes Datum des Standortgesprächs (#744, U103) und Freigabe für den Elternzugang
                 'preliminary_talk_planned_on' => self::S,
                 'preliminary_talk_shared_at' => self::P,
+                // Mail mit dem Datum an die Sek (#744): nur wann und für welches Datum, nie an wen
+                'talk_notice_at' => self::P,
+                'talk_notice_for' => self::S,
                 // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
                 'reviewed_at' => self::I,
                 'reviewed_by_id' => self::I,
@@ -872,6 +875,7 @@ final class RegistryDataClasses
                 'secondary_school_house_id' => self::P,
                 'divisions' => self::P,
                 'takes_first_class' => self::P,
+                'joins_location_talks' => self::P,
                 'lock_version' => self::I,
             ],
             // Anfrage Zweitgespräch (#229, Auflage 715): verrät die Uneinigkeit der Eltern, Nachricht S, Historie nur «changed»
@@ -942,6 +946,8 @@ final class RegistryDataClasses
                 'invited_at' => self::P,
                 'invited_for' => self::P,
                 'class_announced_at' => self::P,
+                'talk_mail_at' => self::P,
+                'talk_mail_for' => self::P,
                 // Terminbestätigung mit ICS (#292 L6): nur Zeitpunkte
                 'appointment_mail_at' => self::P,
                 'appointment_mail_for' => self::P,
@@ -1026,6 +1032,8 @@ final class RegistryDataClasses
                 'teacher_name' => self::P,
                 'named_person' => self::P,
                 'reason_code' => self::P,
+                // Freitext der Eltern (#746): kann besondere Angaben enthalten
+                'reason_note' => self::S,
                 'submitted_by_guardian_id' => self::I,
                 'source' => self::I,
                 'received_on' => self::P,

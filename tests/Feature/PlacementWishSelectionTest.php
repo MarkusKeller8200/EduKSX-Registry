@@ -284,6 +284,9 @@ final class PlacementWishSelectionTest extends TestCase
         /** @var Migration $migration */
         $migration = require base_path(self::MIGRATION);
         // Gesuche der Eltern (#746) liegen darüber: zuerst zurück
+        /** @var Migration $note */
+        $note = require base_path('database/migrations/2026_12_28_100000_add_reason_note_to_placement_wishes.php');
+        $note->down();
         /** @var Migration $parentRequests */
         $parentRequests = require base_path('database/migrations/2026_12_28_000100_add_parent_requests_to_placement_wishes.php');
         $parentRequests->down();

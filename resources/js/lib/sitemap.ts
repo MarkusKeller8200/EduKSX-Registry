@@ -188,6 +188,13 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
         },
     ],
+    'unterschriebene-entscheide': [
+        {
+            path: `${ROUND}/unterschriebene-entscheide`,
+            label: 'Unterschriebene Entscheide',
+            reach: 'menu',
+        },
+    ],
     'zuteilung-ze2': [
         { path: `${ROUND}/ze2`, label: 'Zweitgespräche & ZE2', reach: 'menu' },
     ],

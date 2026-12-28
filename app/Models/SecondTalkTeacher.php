@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $secondary_school_house_id Schulhaus der Sek, optional (#702)
  * @property string|null $divisions unterrichtete Abteilungen, z. B. «A,B», optional (#702)
  * @property bool $takes_first_class übernimmt nach den Sommerferien eine 1. Klasse: nicht wählbar (#702)
+ * @property bool $joins_location_talks für Standortgespräche freigegeben (#744): die Klassenlehrperson darf ihr das Datum mailen
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -50,7 +51,7 @@ class SecondTalkTeacher extends Model
     protected $hidden = ['email', 'email_hash', 'phone'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['takes_first_class' => false, 'lock_version' => 0];
+    protected $attributes = ['takes_first_class' => false, 'joins_location_talks' => false, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -59,6 +60,7 @@ class SecondTalkTeacher extends Model
             'email' => 'encrypted',
             'phone' => 'encrypted',
             'takes_first_class' => 'boolean',
+            'joins_location_talks' => 'boolean',
             'lock_version' => 'integer',
         ];
     }

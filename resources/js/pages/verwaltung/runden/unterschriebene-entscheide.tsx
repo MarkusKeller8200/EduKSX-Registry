@@ -77,6 +77,7 @@ export default function SignedDecisions({
     groupings,
     classes,
     selected,
+    can_close: canClose,
 }: {
     round: { id: string; name: string; held: boolean };
     rounds: { id: string; school_year: string }[];
@@ -84,6 +85,8 @@ export default function SignedDecisions({
     groupings: Grouping[];
     classes: DecisionClass[];
     selected: Selected | null;
+    /** darf «Abschluss und Datenübernahme» öffnen */
+    can_close: boolean;
 }) {
     const classic = useStil() === 'klassisch';
     const base = `/verwaltung/einschulungen/${round.id}/unterschriebene-entscheide`;
@@ -98,10 +101,14 @@ export default function SignedDecisions({
                 eyebrow={round.name}
                 title={TITLE}
                 picture="bridge"
-                back={{
-                    href: `/verwaltung/abschluss?einschulung=${round.id}`,
-                    label: 'Abschluss und Datenübernahme',
-                }}
+                back={
+                    canClose
+                        ? {
+                              href: `/verwaltung/abschluss?einschulung=${round.id}`,
+                              label: 'Abschluss und Datenübernahme',
+                          }
+                        : undefined
+                }
                 tools={
                     <RoundPicker
                         rounds={rounds}

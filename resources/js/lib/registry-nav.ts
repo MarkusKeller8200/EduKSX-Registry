@@ -220,6 +220,23 @@ export function sekNav(
                 href: '/verwaltung/abschluss',
                 icon: icon(FolderSync),
             },
+            // Unterschriebene Entscheide (#732): eigener Eintrag für Schulleitung und Sekretariat, sonst über «Abschluss»
+            has(
+                can,
+                'transition_rounds.read',
+                'signed_decisions.export',
+                'transition_students.read_personal',
+            ) &&
+                !has(
+                    can,
+                    'transition_students.export',
+                    'placement_decisions.read_sensitive',
+                ) && {
+                    id: 'unterschriebene-entscheide',
+                    label: 'Unterschriebene Entscheide',
+                    href: '/verwaltung/unterschriebene-entscheide',
+                    icon: icon(FileSignature),
+                },
             // Zugänge abgebender Schulgemeinden (#510): Recht fehlt, solange es keine gibt und der Schalter aus ist
             has(can, 'transition_assignments.grant') && {
                 id: 'uebertritt-zugaenge',
@@ -705,6 +722,10 @@ const ROUND_PAGE = '^/verwaltung/einschulungen/[0-9a-f-]{36}/';
 const PATTERN_ALIASES: Record<string, RegExp[]> = {
     ablauf: [new RegExp(`${ROUND_PAGE}ablauf(/|$)`)],
     abschluss: [new RegExp(`${ROUND_PAGE}unterschriebene-entscheide(/|$)`)],
+    // eigener Eintrag nur, wenn «Abschluss» fehlt (#732)
+    'unterschriebene-entscheide': [
+        new RegExp(`${ROUND_PAGE}unterschriebene-entscheide(/|$)`),
+    ],
     import: [new RegExp(`${ROUND_PAGE}import(/|$)`)],
     'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}klassen(/|$)`)],
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],

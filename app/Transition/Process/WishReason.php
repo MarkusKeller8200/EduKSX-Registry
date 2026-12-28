@@ -3,7 +3,8 @@
 namespace App\Transition\Process;
 
 /**
- * Grund eines Einteilungsgesuchs (#746): nur aus dieser festen Liste, kein Freitext (Auflagen 640, 1997). Zu «nicht mit
+ * Grund eines Einteilungsgesuchs (#746): aus dieser festen Liste; dazu dürfen die Eltern im Elternzugang
+ * einen kurzen Hinweis schreiben (`reason_note`, Auflage 1997). Zu «nicht mit
  * Kind» gibt es keinen Grund, auch nicht in der Datenbank.
  */
 enum WishReason: string

@@ -52,6 +52,7 @@ function TeacherDialog({
         secondary_school_house_id: teacher?.house_id ?? '',
         divisions: teacher?.divisions ?? [],
         takes_first_class: teacher?.takes_first_class ?? false,
+        joins_location_talks: teacher?.joins_location_talks ?? false,
         lock_version: teacher?.lock_version ?? 0,
     });
     const errors = form.errors as Record<string, string | undefined>;
@@ -180,6 +181,14 @@ function TeacherDialog({
                         form.setData('takes_first_class', e.target.checked)
                     }
                 />
+                <Checkbox
+                    label="Nimmt auch an Standortgesprächen teil"
+                    hint="Klassenlehrpersonen der Primarschule sehen dann Name und Schulhaus und können das Datum per E-Mail mitteilen, wenn das in den Einstellungen eingeschaltet ist. Bitte informiert die Lehrperson vorher."
+                    checked={form.data.joins_location_talks}
+                    onChange={(e) =>
+                        form.setData('joins_location_talks', e.target.checked)
+                    }
+                />
                 <Field
                     label="Telefon"
                     hint="Dienstliche Nummer, z. B. des Lehrerzimmers. Höchstens 40 Zeichen."
@@ -277,6 +286,11 @@ export function TalkTeachers({
                         Wählbar
                     </StateBadge>
                 )}
+                {teacher.joins_location_talks ? (
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                        Auch für Standortgespräche
+                    </span>
+                ) : null}
             </TableCell>
             <TableCell>
                 {editable ? (

@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $teacher_name verschlüsselt, Name der Sek-Lehrperson
  * @property string|null $named_person verschlüsselt; Name des Kindes aus dem Elternzugang bis zur Zuordnung (#746)
  * @property string|null $reason_code App\Transition\Process\WishReason
+ * @property string|null $reason_note verschlüsselt; kurzer Hinweis der Eltern zum Grund (#746), Anzeige nur mit read_sensitive
  * @property string $source school | class_teacher | parent | email
  * @property string|null $submitted_by_guardian_id Person, die das Gesuch im Elternzugang gestellt hat
  * @property Carbon|null $received_on
@@ -58,6 +59,9 @@ class PlacementWish extends Model
 
     /** Höchstlänge des Namens der Lehrperson (#204, Entscheid D5) */
     public const MAX_TEACHER_NAME = 100;
+
+    /** Höchstlänge des Hinweises der Eltern zum Grund (#746) */
+    public const MAX_NOTE = 300;
 
     public const SOURCE_SCHOOL = 'school';
 
@@ -97,6 +101,7 @@ class PlacementWish extends Model
             'content' => 'encrypted',
             'teacher_name' => 'encrypted',
             'named_person' => 'encrypted',
+            'reason_note' => 'encrypted',
             'received_on' => 'date',
             'outcome_reason' => 'encrypted',
             'lock_version' => 'integer',

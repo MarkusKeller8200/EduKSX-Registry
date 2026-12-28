@@ -4,7 +4,11 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
-import { WishDetail, editLabel } from '@/components/placement-wishes';
+import {
+    WishDetail,
+    WishReasonText,
+    editLabel,
+} from '@/components/placement-wishes';
 import { emptyText } from '@/components/wish-cards';
 import {
     WISH_STATES,
@@ -106,7 +110,8 @@ export function WishesClassic({
                             </span>
                             {wish.reason_label ? (
                                 <span className="block text-sm text-muted-foreground">
-                                    Grund der Eltern: {wish.reason_label}
+                                    Grund der Eltern:{' '}
+                                    <WishReasonText wish={wish} />
                                 </span>
                             ) : null}
                             <WishRelations relations={wish.relations} />

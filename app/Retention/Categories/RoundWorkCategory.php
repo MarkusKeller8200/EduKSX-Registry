@@ -16,6 +16,7 @@ use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
+use App\Transition\Process\TalkDateMails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -90,7 +91,8 @@ final class RoundWorkCategory extends StudentCategory
             ->orWhereIn('id', DB::table('second_talk_plans')->select('transition_student_id'))
             ->orWhereIn('id', DB::table('conversation_appointments')->select('transition_student_id'))
             ->orWhereIn('id', DB::table('transition_forms')->select('transition_student_id')
-                ->where(fn ($f) => $f->whereNotNull('reviewed_at')->orWhereNotNull('reviewed_by_id')->orWhereNotNull('review_cause')->orWhereNotNull('preliminary_talk_planned_on'))));
+                ->where(fn ($f) => $f->whereNotNull('reviewed_at')->orWhereNotNull('reviewed_by_id')->orWhereNotNull('review_cause')->orWhereNotNull('preliminary_talk_planned_on')->orWhereNotNull('talk_notice_at')))
+            ->orWhereIn('id', DB::table('parent_accesses')->select('transition_student_id')->whereNotNull('talk_mail_at')));
     }
 
     protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string
@@ -103,7 +105,10 @@ final class RoundWorkCategory extends StudentCategory
         SecondTalkPlan::query()->where('transition_student_id', $student->id)->get()->each->delete();
         ConversationAppointment::query()->where('transition_student_id', $student->id)->get()->each->delete();
         TransitionForm::query()->where('transition_student_id', $student->id)->get()
-            ->each(fn (TransitionForm $form) => $form->forceFill(['reviewed_at' => null, 'reviewed_by_id' => null, 'review_cause' => null,
-                'preliminary_talk_planned_on' => null, 'preliminary_talk_shared_at' => null])->save());
+            ->each(function (TransitionForm $form): void {
+                TalkDateMails::clear($form);
+                $form->forceFill(['reviewed_at' => null, 'reviewed_by_id' => null, 'review_cause' => null,
+                    'preliminary_talk_planned_on' => null, 'preliminary_talk_shared_at' => null])->save();
+            });
     }
 }

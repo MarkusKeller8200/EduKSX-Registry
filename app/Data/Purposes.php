@@ -134,6 +134,12 @@ final class Purposes
                 'retention' => 'bis die Zuweisung endet, längstens bis zum Enddatum oder Abschluss der Einschulung',
                 'proposal' => true,
             ],
+            'restriction_periods' => [
+                'purpose' => 'Löschfristen bei eingeschränkter Bearbeitung einhalten (#506, DB-Standard B13 EB6): Beginn und Ende je Kind, Person der Schullaufbahn oder Konto',
+                'legal_basis' => self::LEGAL_BASIS,
+                'retention' => 'Konten und Schullaufbahn bis zum Ende der Nachfrist (30 Tage nach dem Aufheben), Kinder bis sie gelöscht sind',
+                'proposal' => true,
+            ],
             'transition_assignment_proposals' => [
                 'purpose' => 'Vorschlag der Leitung, einer Lehrperson ihrer Gemeinde den Zugang über EduKSX-Ident zu geben (#510): nur Verweise und Stand',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',

@@ -30,11 +30,9 @@ class RoundDataDeletionController extends Controller
         }
         $r = RoundDataDeletion::delete($round);
         $message = "Übertrittsdaten gelöscht: {$r['deleted']} Kinder.";
-        if ($r['appeal'] > 0) {
-            $message .= " Zurückgestellt {$r['appeal']}: Rekurs oder Rekursfrist läuft.";
-        }
-        if ($r['remote'] > 0) {
-            $message .= " Zurückgestellt {$r['remote']}: Dokument beim Signaturdienst noch nicht gelöscht.";
+        if ($r['deferred'] > 0) {
+            // ohne Grund je Kind: auch eine eingeschränkte Bearbeitung zählt mit (#506)
+            $message .= " Zurückgestellt {$r['deferred']}: Ein Verfahren oder eine Rekursfrist läuft, ein Dokument ist beim Signaturdienst noch nicht gelöscht oder es gilt eine andere Sperre.";
         }
         if ($r['failed'] > 0) {
             $message .= " Nicht gelöscht wegen eines Fehlers: {$r['failed']}. Bitte erneut versuchen.";

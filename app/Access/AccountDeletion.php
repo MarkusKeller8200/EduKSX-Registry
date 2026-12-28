@@ -3,6 +3,7 @@
 namespace App\Access;
 
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use Closure;
 use EduKSX\Core\Data\Actor;
@@ -30,13 +31,16 @@ final class AccountDeletion
     /** Art des Eintrags im Löschregister. */
     public const REGISTER_KIND = 'account';
 
+    /** Meldung bei eingeschränkter Bearbeitung, ohne den Grund (#506). */
+    public const WAITS = 'Das Konto kann zurzeit nicht gelöscht werden.';
+
     /**
      * @param  array<string, mixed>  $details  Angaben zum Nachweis, ohne Kennung des Kontos
      * @param  (Closure(User): void)|null  $assert  Prüfung nach der Sperre
      * @param  string|null  $reference  Geschäftsnummer
      * @param  (Closure(User): void)|null  $notify  Mitteilung, eingereiht in derselben Transaktion: ohne sie keine Löschung
      * @param  'retention'|'source'  $cause  Grund im Löschregister: Frist abgelaufen oder in Ident gelöscht
-     * @return bool false, wenn das Konto inzwischen gelöscht ist
+     * @return bool false, wenn das Konto inzwischen gelöscht ist oder wegen einer Einschränkung bleibt (#506)
      */
     public static function delete(User $user, string $action, array $details = [], ?Actor $actor = null, ?Closure $assert = null, ?string $reference = null, string $cause = 'retention', ?Closure $notify = null): bool
     {
@@ -48,6 +52,9 @@ final class AccountDeletion
             }
             if ($assert !== null) {
                 $assert($locked);
+            }
+            if (RestrictionHold::pending(RestrictionHold::ACCOUNTS, $locked->id, now())) {
+                return false;
             }
             SecurityLog::step($action, ['type' => 'account', 'id' => $user->id], 'ok', $user->organization_id, $details, $reference, $actor);
             self::purge($locked);

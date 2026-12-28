@@ -4,6 +4,7 @@ namespace App\Retention\Categories;
 
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCategory;
 use App\Retention\RetentionCount;
 use Carbon\CarbonImmutable;
@@ -29,7 +30,7 @@ abstract class StudentCategory implements RetentionCategory
     abstract protected function candidates(Builder $query): Builder;
 
     /**
-     * Sperrgrund für ein Kind (in der Transaktion erneut geprüft): 'appeal', 'remote', 'dependency' oder null.
+     * Weiterer Sperrgrund für ein Kind neben der eingeschränkten Bearbeitung (in der Transaktion erneut geprüft): 'appeal', 'remote', 'dependency' oder null.
      */
     abstract protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string;
 
@@ -45,12 +46,14 @@ abstract class StudentCategory implements RetentionCategory
         if ($asOf->lt($this->due($round))) {
             return $count;
         }
+        $due = $this->due($round);
+        $held = $apply ? [] : RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $due);
         $query = $this->candidates(TransitionStudent::query()->where('transition_round_id', $round->id));
         foreach ($query->orderBy('id')->pluck('id') as $id) {
             if (! $apply) {
                 $student = TransitionStudent::query()->whereKey($id)->first();
                 if ($student !== null) {
-                    $reason = $this->hold($student, $asOf);
+                    $reason = isset($held[strtolower($student->id)]) ? 'restricted' : $this->hold($student, $asOf);
                     if ($reason === null) {
                         $this->note($student, $asOf, $count);
                     }
@@ -61,13 +64,13 @@ abstract class StudentCategory implements RetentionCategory
             }
             try {
                 $extra = new RetentionCount;
-                $reason = DB::transaction(function () use ($id, $asOf, $extra): ?string {
+                $reason = DB::transaction(function () use ($id, $asOf, $due, $extra): ?string {
                     /** @var TransitionStudent|null $student */
                     $student = TransitionStudent::query()->whereKey($id)->lockForUpdate()->first();
                     if ($student === null) {
                         return 'gone';
                     }
-                    $reason = $this->hold($student, $asOf);
+                    $reason = RestrictionHold::pending(RestrictionHold::STUDENTS, $student->id, $asOf, $due) ? 'restricted' : $this->hold($student, $asOf);
                     if ($reason === null) {
                         $this->note($student, $asOf, $extra);
                         $this->erase($student, $asOf);

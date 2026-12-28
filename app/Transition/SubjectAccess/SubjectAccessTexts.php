@@ -3,6 +3,7 @@
 namespace App\Transition\SubjectAccess;
 
 use App\Career\TransitionTakeover;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
 
@@ -122,6 +123,8 @@ final class SubjectAccessTexts
             'provisional' => ['Vorschlag der Klassenlehrperson zur Vorbereitung des Zuteilungsgesprächs; ohne rechtliche Wirkung', $law, false,
                 "Sobald der Zuteilungsentscheid erfasst ist, oder beim Abschluss des Übertritts, {$closing}", false],
             'waiver' => ['Mitteilung der Eltern, dass sie auf einen Gesprächstermin verzichten', $law, false, "Beim Abschluss des Übertritts, {$closing}", false],
+            'restriction' => ['Daten nicht löschen, solange ihre Bearbeitung eingeschränkt ist, und nach dem Ende die Nachfrist einhalten', $law, false,
+                'Im Übertritt mit den Angaben zum Kind, in der Schullaufbahn '.RestrictionHold::GRACE_DAYS.' Tage nach dem Ende der Einschränkung', false],
             'person' => ['Die lernende Person in der Schullaufbahn erkennen', $law, false, self::career($careerDays), false],
             'career' => ['Schullaufbahn führen: Eintritt, Übertritt, Wechsel, Wiederholung und Austritt', $law, false, self::career($careerDays), false],
             'career_measures' => ['Sonderpädagogische Massnahmen während der Schulzeit planen und nachweisen', self::SPECIAL_NEEDS_LAW, false, self::career($careerDays), false],

@@ -52,6 +52,7 @@ class CareerDeletionController extends Controller
             'held' => AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')
                 ? 'Löschen zurückgestellt: Zum Übertritt ist ein Rekurs hängig oder die Rekursfrist läuft noch.'
                 : 'Die Person kann zurzeit nicht gelöscht werden.',
+            'restricted' => 'Die Person kann zurzeit nicht gelöscht werden.',
             'gone' => 'Die Person ist bereits gelöscht.',
             default => null,
         };

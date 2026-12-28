@@ -6,6 +6,7 @@ use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCategory;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
@@ -39,7 +40,14 @@ final class SignatureProofCategory implements RetentionCategory
             ->whereDoesntHave('signedDocument')
             ->orderBy('id')->get(['id', 'transition_student_id', 'provider_document_id', 'remote_deleted_at']);
         $appeal = Holds::appealHeld($round, $asOf);
+        $due = RetentionDates::signatureProofDue($round);
+        $restricted = RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $due);
         foreach ($requests as $request) {
+            if (isset($restricted[$request->transition_student_id])) {
+                $count->deferredRestricted++;
+
+                continue;
+            }
             if (isset($appeal[$request->transition_student_id])) {
                 $count->deferredAppeal++;
 
@@ -56,13 +64,14 @@ final class SignatureProofCategory implements RetentionCategory
                 continue;
             }
             try {
-                $deleted = DB::transaction(function () use ($request, $asOf): bool {
+                $deleted = DB::transaction(function () use ($request, $asOf, $due): bool {
                     // Kind zuerst sperren wie StudentCategory: die Rekurs-Sperre gilt bis zum Löschen
                     TransitionStudent::query()->whereKey($request->transition_student_id)->lockForUpdate()->first();
                     $fresh = SignatureRequest::query()->whereKey($request->id)->lockForUpdate()->first();
                     if ($fresh === null || in_array($fresh->status, SignatureRequest::WITHDRAWABLE, true)
                         || ($fresh->provider_document_id !== null && $fresh->remote_deleted_at === null)
-                        || Holds::appealPending($fresh->transition_student_id, $asOf)) {
+                        || Holds::appealPending($fresh->transition_student_id, $asOf)
+                        || RestrictionHold::pending(RestrictionHold::STUDENTS, $fresh->transition_student_id, $asOf, $due)) {
                         return false;
                     }
                     $fresh->delete();

@@ -265,6 +265,14 @@ final class RegistryDataClasses
                 'held_at' => self::I,
                 'transition_scope_municipality_id' => self::I,
             ],
+            // Fristenlauf bei eingeschränkter Bearbeitung (#506): nur Kennungen und Zeiten, ohne Grund und Geschäftsnummer
+            'restriction_periods' => $standard + [
+                'restriction_id' => self::I,
+                'resource' => self::I,
+                'record_id' => self::I,
+                'restricted_at' => self::I,
+                'lifted_at' => self::I,
+            ],
             'transition_assignment_proposals' => $standard + [
                 'state' => self::I,
                 'transition_claim_id' => self::I,

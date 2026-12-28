@@ -80,11 +80,9 @@ class CareerTakeoverController extends Controller
         }
         $r = $takeover->deleteTransferred($round);
         $message = "Übertrittsdaten gelöscht: {$r['deleted']} Kinder.";
-        if ($r['appeal'] > 0) {
-            $message .= " Zurückgestellt {$r['appeal']}: Verfahren oder Rekursfrist läuft.";
-        }
         if ($r['deferred'] > 0) {
-            $message .= " Zurückgestellt {$r['deferred']}: Dokument beim Signaturdienst noch nicht gelöscht.";
+            // ohne Grund je Kind: auch eine eingeschränkte Bearbeitung zählt mit (#506)
+            $message .= " Zurückgestellt {$r['deferred']}: Ein Verfahren oder eine Rekursfrist läuft, ein Dokument ist beim Signaturdienst noch nicht gelöscht oder es gilt eine andere Sperre.";
         }
 
         return redirect()->route('verwaltung.schullaufbahn.uebernahme')->with('status', $message);

@@ -158,10 +158,13 @@ class CareerController extends Controller
             return null;
         }
 
+        $restricted = $state['restricted'];
+        unset($state['restricted']);   // nur «zurzeit nicht löschbar», ohne Grund (#506)
+
         return [
             ...$state,
             'held' => AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive') ? $state['held'] : null,
-            'deletable' => $state['due'] && ! $state['held'],
+            'deletable' => $state['due'] && ! $state['held'] && ! $restricted,
         ];
     }
 

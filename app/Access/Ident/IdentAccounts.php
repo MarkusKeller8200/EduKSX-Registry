@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Access\AccountDeletion;
 use App\Access\AccountLog;
 use App\Access\EmergencyAccounts as RegistryEmergencyAccounts;
+use App\Access\PrimaryAccessEnd;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Support\HomeRoute;
 use App\Transition\Access\LeadAccounts;
 use App\Transition\Access\TeacherAccounts;
+use App\Transition\Access\TransitionAccesses;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Auth\LocalLogin;
@@ -140,7 +142,9 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
     public function removeEmergencyAccount(Authenticatable $account): void
     {
         $user = self::emergency($account);
-        AccountDeletion::delete($user, 'emergency_account.deleted', ['number' => $user->emergency_no]);
+        if (! AccountDeletion::delete($user, 'emergency_account.deleted', ['number' => $user->emergency_no])) {
+            throw new LogicException(AccountDeletion::WAITS);   // der Core nimmt seinen Eintrag «entfernt» zurück (#506)
+        }
     }
 
     public function revokeLocalSessions(Authenticatable $except): void
@@ -337,7 +341,11 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
         $user = $this->find($accountId);
         if ($user !== null && ($user->isTransitionTeacher() || ($user->isPrimaryOffice() && $user->isIdentOnly() && $user->transition_linked_on !== null))) {
             // Lehrperson oder Leitung einer abgebenden Gemeinde: gehört nicht zur Schule und hat nie etwas freigegeben, nichts zurückzuhalten (#510, UT12)
-            AccountDeletion::delete($user, 'account.deleted', ['via' => IdentLogin::PROVIDER], Actor::system(), cause: 'source');
+            if (! AccountDeletion::delete($user, 'account.deleted', ['via' => IdentLogin::PROVIDER], Actor::system(), cause: 'source') && $this->find($accountId) !== null) {
+                // eingeschränkt (#506): Zugänge beenden und sperren; löschen wird der tägliche Lauf (TeacherAccounts::prune, LeadAccounts::prune)
+                TransitionAccesses::accountDeleting($user->id);
+                PrimaryAccessEnd::lock($user, IdentLogin::PROVIDER);
+            }
         } elseif ($user !== null) {
             self::hold($accountId, IdentHeld::DELETE);
         }

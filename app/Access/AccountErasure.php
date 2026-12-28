@@ -10,6 +10,7 @@ use App\Access\Ident\IdentRoles;
 use App\Mail\AccountDeletionMail;
 use App\Models\RoleRequest;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Testing\TestMode;
 use EduKSX\Core\Events\IdentReconciliation;
 use Illuminate\Support\Carbon;
@@ -143,6 +144,7 @@ final class AccountErasure
             $user->isActive() => 'Nur gesperrte Konten lassen sich löschen.',
             $learner && ! $user->isIdentOnly() => 'Ohne Wartezeit lassen sich nur Konten löschen, die EduKSX-Ident angelegt hat.',
             ! $learner && ! self::isDue($user) => 'Löschen ist frühestens '.self::days().' Tage nach der Sperre möglich.',
+            RestrictionHold::pending(RestrictionHold::ACCOUNTS, $user->id, now()) => AccountDeletion::WAITS,
             AuditHoldArea::hasOpenHoldRequest($user) => 'Zum Konto ist ein Antrag für das Sicherheitsprotokoll offen. Zuerst darüber entscheiden.',
             RoleRequests::schoolHeadAddress() === null => 'Die Funktionsadresse der Schulleitung fehlt (Administration › Einstellungen). Ohne Mitteilung an sie wird kein Konto gelöscht.',
             default => null,

@@ -3,6 +3,7 @@
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versionen nach
 [Semantic Versioning](https://semver.org/lang/de/) (MAJOR.MINOR.PATCH). Neue Einträge kommen laufend unter
 **Unveröffentlicht**; `python3 .github/blueprint/release.py set X.Y.Z --commit` macht daraus eine Version.
+Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Sprache, ohne Nummern): Die Seite «Versionen» zeigt nur das.
 
 ## [Unveröffentlicht]
 
@@ -23,6 +24,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Versionen lässt sich je Instanz mit `EDUKSX_UPDATE_CHECK=true` einschalten.
 - **Import (#387):** Die Fehlerliste entsteht mit dem Baustein des Core, das Importprotokoll wie die übrigen CSV-Exporte. Excel-Listen liest weiter der
   eigene Leser, weil der Core Datumszellen und die Wahl des Tabellenblatts noch nicht abdeckt.
+- **Notfallkonten (#575):** Der bisherige Befehl `registry:notfallkonto` und die Variable `REGISTRY_EMERGENCY_NOTICE` sind entfernt. **Vor dem Update:**
+  `EDUKSX_EMERGENCY_CONTACTS` setzen (siehe `DEPLOY.md`).
 - **Zugänge der Primarschulen (#616):** Die Einladung zum nächsten Lieferauftrag legt für die Schulgemeinde ein neues Konto mit derselben Adresse an, statt das
   ausgesetzte zu öffnen. Rechte, Protokoll und Verweise der früheren Person gehen so nicht auf die nächste über. Führt EduKSX-Ident die Schule, enden
   bisherige Zugänge, sobald Leitungen darüber eingeladen werden können; sonst warnt Administration › System. Auflage 2164.
@@ -34,6 +37,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Personen zurück, bis die Person ihn neu eingerichtet hat. Auflage 1643.
 - **Löschfristen beschlossen (#22):** Die bisher vorgeschlagenen Fristen gelten. Neu löscht der tägliche Lauf auch Einmalcodes noch gültiger Links nach 24 Stunden.
 - **Kalenderabo der Klassenlehrpersonen (#708):** Es enthält nur noch Gespräche ab heute. Auflage 1811.
+
+- **Pflichtseiten eines Moduls (#397):** Neue öffentliche Seiten «Versionen», «Datenschutz», «Impressum», «API», «Entwickler» und
+  «KI-Hinweise», alle in der Fusszeile, dazu Links auf GitHub Pages und Ko-fi (`REGISTRY_PAGES_URL`, `REGISTRY_SPONSOR_URL`, leer =
+  ohne Link). Die Hilfe ist nach Rollen gegliedert und zeigt Bildschirmfotos mit erfundenen Daten. Neue Einstellung «E-Mail für Fragen
+  zum Datenschutz». Die Daten der Registry sind nicht zur Weiterverwendung freigegeben. Auflage 2166.
 
 ### Geändert
 
@@ -889,6 +897,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [0.5.0] – 2026-12-18
 
+**In Kürze**
+
+- Die Schule kann Übertrittsdaten nach dem Eintritt in die Sekundarschule selbst löschen.
+- Eltern sehen im Elternzugang nur Angaben, die für sie bestimmt sind. Der Zugang ist besser geschützt.
+- Auf Papier zu unterschreiben, ist wieder der übliche Weg. Digital unterschreiben bleibt möglich.
+- Dateien für CMI und Escola gibt es auch, ohne dass Klassen eingeteilt sind.
+
 ### Geändert
 
 - **Endtest prüft die Oberfläche (#285, #303, #304, #367):** `scripts/endtest.mjs` misst bei 1920 px Fenster die
@@ -1316,6 +1331,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [0.4.0] – 2026-12-12
 
+**In Kürze**
+
+- Eltern erhalten einen eigenen Zugang ohne Konto. Sie prüfen Angaben, wählen einen Termin und geben eine Rückmeldung.
+- Klassenlehrpersonen planen Gespräche und füllen das Formular Schritt für Schritt aus.
+- Neu sind der Bereich «Zuteilung», Zuteilungswünsche und die Anhörung vor der Schulpflege.
+- Unterschriebene Formulare lassen sich einlesen und den Kindern zuordnen.
+- Interessierte Schulen probieren die Registry in einer Demo mit erfundenen Daten aus.
+
 ### Hinzugefügt
 
 - Export für CMI und Escola (#142 Teil 2, Entscheide Markus 12.12.2026): Die Importdateien heissen «Für CMI» (Vorlage
@@ -1640,6 +1663,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [0.3.0] – 2026-12-11
 
+**In Kürze**
+
+- Die Schule teilt Kinder in Schulhäuser und Klassen ein.
+- Schulverwaltungen der Primarschule erfassen Schulhäuser, Klassen und Kinder auch von Hand.
+- Öffentliche Seiten erklären Eltern und Lehrpersonen den Übertritt.
+- Das Menü ist neu geordnet.
+
 ### Hinzugefügt
 
 - Schulhaus- und Klasseneinteilung (#31, Schritt 11, KONZEPT-UEBERTRITT U43): Sek-Schulhäuser dauerhaft je Schule,
@@ -1793,6 +1823,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Testlauf nicht zufällig an UNIQUE-Bedingungen scheitert.
 
 ## [0.2.0] – 2026-12-08
+
+**In Kürze**
+
+- Der «Ablauf» führt in zwölf Schritten durch den Übertritt.
+- Schulverwaltungen der Primarschule liefern ihre Klassenlisten selbst.
+- Die Schule plant zweite Gespräche und erfasst Rekurse.
+- Hilfe und Rechtliches haben eigene Seiten.
 
 ### Neu
 
@@ -2055,6 +2092,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Fristsperre, Erinnerungen und Adressänderung (#90).
 
 ## [0.1.0] – 2026-12-07
+
+**In Kürze**
+
+- Erste Version der Registry.
+- Klassenlehrpersonen füllen das Übertrittsformular online aus.
+- Die Schule importiert Listen aus Excel und CSV.
+- Dokumente lassen sich digital unterschreiben.
 
 ### Behoben
 

@@ -159,7 +159,7 @@ class SettingsController extends Controller
         $domains = array_key_exists(RegistrySettings::ALLOWED_DOMAINS, $values)
             ? TeacherEmailDomains::split((string) $values[RegistrySettings::ALLOWED_DOMAINS])
             : self::domains();
-        foreach (['school.email', RegistrySettings::OFFICE_EMAIL, RegistrySettings::SCHOOL_HEAD_EMAIL] as $key) {
+        foreach (['school.email', RegistrySettings::PRIVACY_CONTACT, RegistrySettings::OFFICE_EMAIL, RegistrySettings::SCHOOL_HEAD_EMAIL] as $key) {
             if (isset($values[$key]) && ! self::allowedDomain((string) $values[$key], $domains)) {
                 $errors[$key] = '«'.$settings->definition($key)->label.'»: nur Adressen der Domains '.implode(', ', $domains).'.';
             }

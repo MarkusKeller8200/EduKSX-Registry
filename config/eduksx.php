@@ -283,8 +283,8 @@ return [
         'leeway' => 60,
         'after_logout' => '/anmelden',
         'guard' => null,
-        // Zwei Funktionsadressen für Meldungen zu den Notfallkonten (NK5, #531); der bisherige Name gilt weiter bis 0.7.0
-        'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS') ?: env('REGISTRY_EMERGENCY_NOTICE'),
+        // Zwei Funktionsadressen für Meldungen zu den Notfallkonten (NK5, #531)
+        'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS'),
         'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
         'profile_claims' => [],
         'link_requests' => true,                // Anfragen an die Kontoverwaltung nach dem Lösen (#477): Administration › Benutzer
@@ -385,7 +385,13 @@ return [
             '/info/schritte',
             '/info/primarschulverwaltung',
             '/hilfe',
+            '/versionen',
+            '/datenschutz',
             '/rechtliches',
+            '/impressum',
+            // ohne /api/docs: Der Core lässt Pfade unter api/ nie in die Sitemap
+            '/entwickler',
+            '/ki-hinweise',
         ],
         'asset_paths' => ['/build/'],
         'setting' => RegistrySettings::SEARCH_INDEX,

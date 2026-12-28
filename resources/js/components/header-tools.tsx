@@ -234,5 +234,11 @@ export const PUBLIC_PAGES: SearchPage[] = [
         hint: 'Info',
     },
     { label: 'Hilfe', href: '/hilfe' },
+    { label: 'Versionen', href: '/versionen' },
+    { label: 'Datenschutz', href: '/datenschutz' },
     { label: 'Rechtliches', href: '/rechtliches' },
+    { label: 'Impressum', href: '/impressum' },
+    { label: 'API', href: '/api/docs' },
+    { label: 'Entwickler', href: '/entwickler' },
+    { label: 'KI-Hinweise', href: '/ki-hinweise' },
 ];

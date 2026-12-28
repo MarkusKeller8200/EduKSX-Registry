@@ -28,7 +28,13 @@ const PUBLIC = [
     '/info/schritte',
     '/info/primarschulverwaltung',
     '/hilfe',
+    '/versionen',
+    '/datenschutz',
     '/rechtliches',
+    '/impressum',
+    '/api/docs',
+    '/entwickler',
+    '/ki-hinweise',
     '/demo',
 ];
 /** Höchstens so viele Seiten aus dem Menü (Laufzeit) */

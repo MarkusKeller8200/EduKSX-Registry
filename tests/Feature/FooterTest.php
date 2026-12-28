@@ -25,9 +25,9 @@ final class FooterTest extends TestCase
 
         $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('footer.version', $version)
-            ->where('footer.versionHref', self::REPO.'/blob/v'.$version.'/CHANGELOG.md')
+            ->where('footer.versionHref', '/versionen')
             ->where('footer.helpHref', '/hilfe')
-            ->where('footer.privacyHref', self::REPO.'/blob/main/docs/DATENSCHUTZ.md')
+            ->where('footer.privacyHref', '/datenschutz')
             ->where('footer.legalHref', '/rechtliches')
             // Quellcode der laufenden Version (AGPL-3.0 §13): ohne Commit der Tag der Version
             ->where('footer.sourceUrl', self::REPO.'/tree/v'.$version)
@@ -53,7 +53,7 @@ final class FooterTest extends TestCase
         $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('footer.version', $this->version())
             ->where('footer.build', null)
-            ->where('footer.versionHref', self::REPO.'/blob/v'.$this->version().'/CHANGELOG.md'));
+            ->where('footer.versionHref', '/versionen'));
     }
 
     public function test_quellcode_zeigt_auf_den_commit_des_images(): void
@@ -61,8 +61,7 @@ final class FooterTest extends TestCase
         config(['registry.footer.build' => '8E95F27aaaabbbbccccddddeeeeffff000011112']);
 
         $this->withoutVite()->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('footer.sourceUrl', self::REPO.'/tree/8e95f27aaaabbbbccccddddeeeeffff000011112')
-            ->where('footer.versionHref', self::REPO.'/blob/8e95f27aaaabbbbccccddddeeeeffff000011112/CHANGELOG.md'));
+            ->where('footer.sourceUrl', self::REPO.'/tree/8e95f27aaaabbbbccccddddeeeeffff000011112'));
     }
 
     public function test_ungueltiger_build_wert_faellt_auf_den_tag_zurueck(): void

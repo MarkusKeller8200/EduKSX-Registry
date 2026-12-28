@@ -68,7 +68,7 @@ const SUGGESTION_NOTE =
 
 /**
  * Schulhausregeln (#223, neu gestaltet mit Prognose, Plätzen, Farben und Verteilung #709): Regel je Primarschulhaus, nur
- * als Vorschlag für «Kinder einteilen». Prognose und Verteilung folgen der Auswahl auf dem Bildschirm, gespeichert wird
+ * als Vorschlag für «Lernende einteilen». Prognose und Verteilung folgen der Auswahl auf dem Bildschirm, gespeichert wird
  * erst mit «Regeln speichern». Nur Anzahlen, keine Namen. Mit einem einzigen Standort braucht es keine Regel.
  */
 export default function SchoolHouseRules({
@@ -176,7 +176,7 @@ export default function SchoolHouseRules({
             href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}
             className={buttonClasses({ variant: 'outline' })}
         >
-            Kinder einteilen
+            Lernende einteilen
         </Link>
     ) : null;
     const saveButton = closed ? null : (
@@ -247,7 +247,7 @@ export default function SchoolHouseRules({
                     }
                 >
                     {active.length === 1
-                        ? `${active[0].name} ist das einzige aktive Schulhaus und wird unter «Kinder einteilen» vorgeschlagen, sobald die Zuteilung eines Kindes feststeht. Regeln braucht es ab zwei Schulhäusern. `
+                        ? `${active[0].name} ist das einzige aktive Schulhaus und wird unter «Lernende einteilen» vorgeschlagen, sobald die Zuteilung eines Kindes feststeht. Regeln braucht es ab zwei Schulhäusern. `
                         : 'Regeln braucht es ab zwei aktiven Schulhäusern der Sekundarschule. '}
                     <Link
                         href={`/verwaltung/einschulungen/${round.id}/sek-klassen`}
@@ -531,7 +531,7 @@ export default function SchoolHouseRules({
                             <span>
                                 {SUGGESTION_NOTE}
                                 {canAssign
-                                    ? ' Die Zuteilung erfolgt unter «Kinder einteilen».'
+                                    ? ' Die Zuteilung erfolgt unter «Lernende einteilen».'
                                     : ''}
                             </span>
                         </p>

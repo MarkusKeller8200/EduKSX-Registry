@@ -59,6 +59,8 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Geschlossen: #255, #550, #564, #568, #569, #571, #572, #573, #574, #577, #578, #579, #580, #581, #584, #585, #587, #590, #591, #592, #593, #596, #598, #607, #611, #612, #615, #618, #619, #620, #621, #626, #627, #630, #632, #633, #634, #635, #638, #639, #640, #641, #642, #644, #645, #649, #653, #654, #655, #656, #658, #662, #663, #664, #665, #666, #667, #668, #673, #674, #676, #677, #678, #679, #680, #682, #684, #685, #690, #691, #702, #703, #704, #705, #706, #707, #709, #710, #721 | Erledigt (28.12.2026) |
 | Archivpflicht der Zuteilungsentscheide durch die zuständige Stelle bestätigen lassen: aus der Testliste von #255 nach #749 (`triage`, 0.7.0) | Offen |
 | Alle Issues von 0.6.0 am 28.12.2026 freigegeben. #694, #696, #697, #719 umgesetzt | Im Test |
+| Klasseneinteilung mit visuellem Planer, Varianten und Vorschlag (#742, #754–#757, U98, Auflagen 2050–2067, eine Migration `2026_12_28_050000`). Prüfung einer Einteilung nur in `lib/placement-check.ts`, Wünsche in `lib/wish-check.ts`; Varianten nur über `ClassAssignmentVariants`, Vorschlag in `AssignmentSuggestion`. Plan: `docs/plan/PLAN-756-KLASSENEINTEILUNG-PLANER-2026-12.md` | Im Test |
+| Reihenfolge der Regeln im automatischen Vorschlag bestätigen (#742); umgesetzt ist die Schulhausregel vor den übrigen Wünschen. Rechtsgrundlage für das Geschlecht bei der Klassenbildung (2066, #45) | Offen |
 | Noch offen in 0.6.0: #242, #506, #510, #532, #540 | In Arbeit |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

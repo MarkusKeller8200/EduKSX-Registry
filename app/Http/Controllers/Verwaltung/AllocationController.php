@@ -70,6 +70,7 @@ class AllocationController extends Controller
         'sek-klassen' => 'sek-klassen',
         'schulhaus-regeln' => 'schulhaus-regeln',
         'klasseneinteilung' => 'klasseneinteilung',
+        'klassenplaner' => 'klasseneinteilung/planer',
         'einteilung-stand' => 'klasseneinteilung/uebersicht',
         'escola-sammellauf' => '/verwaltung/escola/einschulungen/{round}/sammellauf',
         // Elternzugänge (#224 E1c): nur mit eingeschaltetem Elternzugang (sonst 404)
@@ -183,7 +184,7 @@ class AllocationController extends Controller
         $target = self::ROUND_TARGETS[$part] ?? null;
         abort_if(in_array($part, ['elternzugaenge', 'elternmeldungen'], true) && ! ParentAccessService::enabled(), 404);
         // ruhender Bereich (#344): keine Weiterleitung auf eine Adresse, die es nicht gibt
-        abort_if(in_array($part, ['klasseneinteilung', 'einteilung-stand'], true) && ! Features::classAssignment(), 404);
+        abort_if(in_array($part, ['klasseneinteilung', 'klassenplaner', 'einteilung-stand'], true) && ! Features::classAssignment(), 404);
         abort_if($part === 'escola-sammellauf' && ! Features::escolaTransfer(), 404);
         $round = self::current($request, self::runningRounds());
         if ($target === null || $round === null) {

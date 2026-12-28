@@ -92,34 +92,3 @@ export function fulfilment(
 
     return result;
 }
-
-export type WishEffect<W> = { wish: W; from: WishState; to: WishState };
-
-/**
- * Wünsche, die durch das Verschieben von Kindern neu erfüllt oder verletzt würden, auch Wünsche anderer Kinder, die ein
- * verschobenes Kind nennen.
- */
-export function wishEffects<W extends CheckedWish>(
-    wishes: W[],
-    placeOf: PlaceOf,
-    moved: ReadonlyMap<string, Place>,
-): WishEffect<W>[] {
-    const after: PlaceOf = (id) => moved.get(id) ?? placeOf(id);
-
-    return wishes
-        .filter(
-            (w) =>
-                counts(w) &&
-                (moved.has(w.student_id) ||
-                    (w.target_student_id !== null &&
-                        moved.has(w.target_student_id))),
-        )
-        .map((wish) => ({
-            wish,
-            from: wishState(wish, placeOf),
-            to: wishState(wish, after),
-        }))
-        .filter(
-            ({ from, to }) => from !== to && (from === 'met' || to !== 'open'),
-        );
-}

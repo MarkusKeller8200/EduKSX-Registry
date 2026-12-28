@@ -31,7 +31,7 @@ final class SchoolAssignment extends BaseStep
 
     public function label(): string
     {
-        return 'Kinder einteilen';
+        return 'Lernende einteilen';
     }
 
     public function office(): string

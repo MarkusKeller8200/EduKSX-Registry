@@ -88,6 +88,7 @@ final class AllocationAreaTest extends TestCase
         $this->get('/verwaltung/einschulung/import')->assertRedirect($base.'/import');
         $this->get('/verwaltung/einschulung/sek-klassen')->assertRedirect($base.'/sek-klassen');
         $this->get('/verwaltung/einschulung/klasseneinteilung')->assertRedirect($base.'/klasseneinteilung');
+        $this->get('/verwaltung/einschulung/klassenplaner')->assertRedirect($base.'/klasseneinteilung/planer');
         $this->get('/verwaltung/einschulung/einteilung-stand')->assertRedirect($base.'/klasseneinteilung/uebersicht');
         $this->get('/verwaltung/einschulung/escola-sammellauf')->assertRedirect('/verwaltung/escola/einschulungen/'.$open->id.'/sammellauf');
         $this->get('/verwaltung/einschulung/unbekannt')->assertNotFound();

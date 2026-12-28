@@ -125,12 +125,8 @@ export default function ClassAssignmentOverview(props: Props) {
             >
                 {total ? (
                     <Progress
-                        className="min-w-60 flex-1"
-                        label={
-                            <span className="text-base font-semibold">
-                                {`${percent} % mit Klasse`}
-                            </span>
-                        }
+                        className="min-w-60 flex-1 [&_span]:text-base [&_span]:font-semibold"
+                        label={`${percent} % mit Klasse`}
                         value={totals.with_class}
                         max={total}
                         showValue={false}

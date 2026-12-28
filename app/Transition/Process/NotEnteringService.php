@@ -21,6 +21,7 @@ use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Scan\PaperScans;
@@ -171,6 +172,7 @@ final class NotEnteringService
             $classAssignments = 0;
             foreach (SecondaryClassAssignment::query()->where('transition_student_id', $fresh->id)->get() as $assignment) {
                 $assignment->delete();
+                ClassAssignmentService::logLeft($assignment);
                 $classAssignments++;
             }
             ClassAssignmentVariants::forget($fresh);

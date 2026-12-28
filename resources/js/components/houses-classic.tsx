@@ -57,56 +57,77 @@ export function HousesClassic({
                                 : house.heads.map(headName).join(', ')}
                         </p>
                         <HouseCounts house={house} />
-                        <ClassicActions
-                            id={house.id}
-                            name={house.name}
-                            columns="row"
-                            items={
-                                house.archived
-                                    ? [
-                                          {
-                                              label: 'Wieder aktivieren',
-                                              blocked: null,
-                                              run: () => actions.restore(house),
-                                          },
-                                      ]
-                                    : [
-                                          {
-                                              label: 'Neue Klasse …',
-                                              blocked: null,
-                                              run: () =>
-                                                  actions.addClass(house),
-                                          },
-                                          {
-                                              label: 'Schulleitung …',
-                                              blocked: null,
-                                              run: () => actions.heads(house),
-                                          },
-                                          {
-                                              label: 'Umbenennen …',
-                                              blocked: null,
-                                              run: () => actions.rename(house),
-                                          },
-                                          {
-                                              label: 'Farbe ändern …',
-                                              blocked: null,
-                                              run: () => actions.color(house),
-                                          },
-                                          {
-                                              label: 'Bild …',
-                                              blocked: null,
-                                              run: () => actions.picture(house),
-                                          },
-                                          {
-                                              label: house.in_use
-                                                  ? 'Archivieren …'
-                                                  : 'Löschen …',
-                                              blocked: null,
-                                              run: () => actions.remove(house),
-                                          },
-                                      ]
-                            }
-                        />
+                        {actions.manage || house.can_edit_classes ? (
+                            <ClassicActions
+                                id={house.id}
+                                name={house.name}
+                                columns="row"
+                                items={
+                                    !actions.manage
+                                        ? house.archived
+                                            ? []
+                                            : [
+                                                  {
+                                                      label: 'Neue Klasse …',
+                                                      blocked: null,
+                                                      run: () =>
+                                                          actions.addClass(
+                                                              house,
+                                                          ),
+                                                  },
+                                              ]
+                                        : house.archived
+                                          ? [
+                                                {
+                                                    label: 'Wieder aktivieren',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.restore(house),
+                                                },
+                                            ]
+                                          : [
+                                                {
+                                                    label: 'Neue Klasse …',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.addClass(house),
+                                                },
+                                                {
+                                                    label: 'Schulleitung …',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.heads(house),
+                                                },
+                                                {
+                                                    label: 'Umbenennen …',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.rename(house),
+                                                },
+                                                {
+                                                    label: 'Farbe ändern …',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.color(house),
+                                                },
+                                                {
+                                                    label: 'Bild …',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.picture(house),
+                                                },
+                                                {
+                                                    label: house.in_use
+                                                        ? 'Archivieren …'
+                                                        : 'Löschen …',
+                                                    blocked: null,
+                                                    run: () =>
+                                                        actions.remove(house),
+                                                },
+                                            ]
+                                }
+                            />
+                        ) : null}
                     </>
                 }
             >
@@ -162,19 +183,30 @@ export function HousesClassic({
                                     id={c.id}
                                     name={`Klasse ${c.name}`}
                                     columns={2}
-                                    items={[
-                                        {
-                                            label: 'Bearbeiten …',
-                                            blocked: null,
-                                            run: () =>
-                                                actions.editClass(house, c),
-                                        },
-                                        {
-                                            label: 'Löschen …',
-                                            blocked: classDeleteBlocked(c),
-                                            run: () => actions.deleteClass(c),
-                                        },
-                                    ]}
+                                    items={
+                                        !house.can_edit_classes
+                                            ? []
+                                            : [
+                                                  {
+                                                      label: 'Bearbeiten …',
+                                                      blocked: null,
+                                                      run: () =>
+                                                          actions.editClass(
+                                                              house,
+                                                              c,
+                                                          ),
+                                                  },
+                                                  {
+                                                      label: 'Löschen …',
+                                                      blocked:
+                                                          classDeleteBlocked(c),
+                                                      run: () =>
+                                                          actions.deleteClass(
+                                                              c,
+                                                          ),
+                                                  },
+                                              ]
+                                    }
                                 />
                             </TableCell>
                         </TableRow>

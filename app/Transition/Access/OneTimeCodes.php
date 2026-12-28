@@ -9,6 +9,7 @@ use App\Models\EmailDispatch;
 use App\Models\OneTimeCode;
 use App\Support\HashKey;
 use App\Support\Organization;
+use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Einmalcodes zum Zugang (Konzept §3, Auflage 5): 6 Ziffern, nur HMAC gespeichert, 10 Minuten gültig, 5 Versuche je
- * Code, 10 Codes je Tag, nach 15 Fehlversuchen ist der Link gesperrt (Entsperren nur durch die Verwaltung). Versand
+ * Code, 10 Codes je Tag, nach 10 Fehlversuchen ohne Erfolg dazwischen ist der Link gesperrt wie bei den Eltern und im Core
+ * (#440, Auflage 1976; Entsperren nur durch die Verwaltung). Versand
  * nur an die gebundene Adresse, erst auf Knopfdruck (Linkprüfer verbrauchen nichts).
  */
 final class OneTimeCodes
@@ -85,26 +87,62 @@ final class OneTimeCodes
             ->where('attempt_count', '<', (int) config('registry.access.code_attempts', 5))
             ->increment('attempt_count') === 1;
         if ($current !== null && $counted) {
-            if (preg_match('/^\d{6}$/', $code) === 1 && hash_equals($current->code_hash, self::hash($link, $code))) {
-                $current->forceFill(['consumed_at' => now()])->save();
-                $link->forceFill(['last_used_at' => now()])->save();
-
-                return self::OK;
+            // verbrauchen nur einmal: Zwei gleichzeitige Anfragen mit demselben Code eröffnen nicht zwei Sitzungen
+            if (preg_match('/^\d{6}$/', $code) === 1 && hash_equals($current->code_hash, self::hash($link, $code))
+                && OneTimeCode::query()->whereKey($current->id)->whereNull('consumed_at')->update(['consumed_at' => now()]) === 1) {
+                return $this->succeed($link) ? self::OK : self::LOCKED;
             }
         }
 
-        $failures = $link->failed_code_attempts + 1;
-        $locked = $failures >= (int) config('registry.access.lock_after_failures', 15);
-        $link->forceFill(['failed_code_attempts' => $failures, 'locked_at' => $locked ? now() : null])->save();
+        [$locked, $now] = self::locked($link, function (AccessLink $fresh): array {
+            if ($fresh->locked_at !== null) {
+                return [true, false];
+            }
+            $failures = $fresh->failed_code_attempts + 1;
+            $lock = $failures >= (int) config('registry.access.lock_after_failures', 10);
+            $fresh->forceFill(['failed_code_attempts' => $failures, 'locked_at' => $lock ? now() : null])->save();
+
+            return [$lock, $lock];
+        });
         $actor = new Actor('access_link', $link->id);
         SecurityLog::record('code.failed', Organization::id(), ['access_link_id' => $link->id], null, $actor);
-        if ($locked) {
+        if ($now) {
             SecurityLog::record('invitation.locked', Organization::id(), ['access_link_id' => $link->id], null, $actor);
-
-            return self::LOCKED;
         }
 
-        return self::WRONG;
+        return $locked ? self::LOCKED : self::WRONG;
+    }
+
+    /** Erfolg: Zähler zurück auf null. Falsch, wenn der Zugang inzwischen gesperrt oder widerrufen ist. */
+    private function succeed(AccessLink $link): bool
+    {
+        return self::locked($link, function (AccessLink $fresh): bool {
+            if ($fresh->locked_at !== null || $fresh->revoked_at !== null) {
+                return false;
+            }
+            $fresh->forceFill(['last_used_at' => now(), 'failed_code_attempts' => 0])->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * Zähler und Sperre immer am gesperrten, frisch gelesenen Zugang ändern: Gleichzeitige Fehlversuche gehen so nicht verloren.
+     *
+     * @template T
+     *
+     * @param  Closure(AccessLink): T  $change
+     * @return T
+     */
+    private static function locked(AccessLink $link, Closure $change): mixed
+    {
+        return DB::transaction(function () use ($link, $change): mixed {
+            $fresh = AccessLink::query()->whereKey($link->id)->lockForUpdate()->firstOrFail();
+            $result = $change($fresh);
+            $link->setRawAttributes($fresh->getAttributes(), true);
+
+            return $result;
+        }, 3);
     }
 
     public static function hash(AccessLink $link, string $code): string

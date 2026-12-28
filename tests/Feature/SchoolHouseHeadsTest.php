@@ -75,7 +75,7 @@ final class SchoolHouseHeadsTest extends TestCase
     public function test_rolle_entzogen_zaehlt_nicht(): void
     {
         $head = $this->headAccount('Erfundene Schulleitung');
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->put($this->url(), ['user_ids' => [$head->id]])->assertSessionHasNoErrors();
 
         $head->forceFill(['role' => 'editor'])->save();

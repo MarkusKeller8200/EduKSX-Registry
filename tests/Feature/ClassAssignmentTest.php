@@ -265,7 +265,7 @@ final class ClassAssignmentTest extends TestCase
 
     public function test_abschliessen_erst_wenn_alle_eine_klasse_haben_danach_markiert(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $all = array_values($this->kids);
         $this->assign(array_slice($all, 0, 5), $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors();
         $this->assign([$all[5]], $this->houseA->id, null)->assertSessionHasNoErrors();
@@ -315,7 +315,7 @@ final class ClassAssignmentTest extends TestCase
         $step = $this->step();
         $this->assertSame(['Lernende einteilen', 'open', '0 Kinder mit Klasse, 0 nur mit Schulhaus', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
 
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $step = $this->step();
         $this->assertSame('0 von 6 Kindern eingeteilt, 6 noch ohne Klasse', $step['progress']);
         $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/klasseneinteilung', $step['link']['href']);
@@ -335,7 +335,7 @@ final class ClassAssignmentTest extends TestCase
         // ohne Zuteilung lesen bleibt der Schritt abgeschlossen (Auflage 527)
         $this->signIn('reader');
         $this->assertSame(['done', '6 Kinder mit Klasse, 0 nur mit Schulhaus'], [$this->step()['state'], $this->step()['progress']]);
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $board->forceDelete();
 
         // nach dem Abschluss kommt ein Kind mit massgebender Zuteilung dazu (F8)

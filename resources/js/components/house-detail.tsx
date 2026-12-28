@@ -217,21 +217,26 @@ function ClassesTable({
                             />
                         </TableCell>
                         <TableCell>
-                            <ActionMenu
-                                label={`Aktionen für Klasse ${c.name}`}
-                                items={[
-                                    menuItem('edit', 'Bearbeiten …', null, () =>
-                                        actions.editClass(house, c),
-                                    ),
-                                    menuItem(
-                                        'delete',
-                                        'Löschen …',
-                                        classDeleteBlocked(c),
-                                        () => actions.deleteClass(c),
-                                        true,
-                                    ),
-                                ]}
-                            />
+                            {house.can_edit_classes ? (
+                                <ActionMenu
+                                    label={`Aktionen für Klasse ${c.name}`}
+                                    items={[
+                                        menuItem(
+                                            'edit',
+                                            'Bearbeiten …',
+                                            null,
+                                            () => actions.editClass(house, c),
+                                        ),
+                                        menuItem(
+                                            'delete',
+                                            'Löschen …',
+                                            classDeleteBlocked(c),
+                                            () => actions.deleteClass(c),
+                                            true,
+                                        ),
+                                    ]}
+                                />
+                            ) : null}
                         </TableCell>
                     </TableRow>
                 ))}
@@ -267,7 +272,7 @@ export function HouseDetail({
     const id = useId();
     const headsButton = useRef<HTMLDivElement>(null);
     const wasOpen = useRef(false);
-    const open = panel !== 'closed' && !house.archived;
+    const open = actions.manage && panel !== 'closed' && !house.archived;
     const seats = houseSeats(house);
     const unplaced = withoutClass(house);
     // Nach dem Schliessen zurück zum Knopf, der den Bereich wieder öffnet
@@ -326,7 +331,7 @@ export function HouseDetail({
                             </span>
                         )}
                     </p>
-                    {open || house.archived ? null : (
+                    {open || house.archived || !actions.manage ? null : (
                         <div ref={headsButton}>
                             <Button
                                 variant="outline"
@@ -362,7 +367,11 @@ export function HouseDetail({
                                 : ''}
                         </p>
                     ) : null}
-                    {house.archived ? (
+                    {(
+                        house.archived
+                            ? !actions.manage
+                            : !house.can_edit_classes
+                    ) ? null : house.archived ? (
                         <Button
                             variant="outline"
                             className="ml-auto"

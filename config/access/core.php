@@ -101,7 +101,9 @@ return [
         'career_events.read_sensitive' => $sensitive('Abteilung und Bemerkungen der Schullaufbahn lesen'),
         'career_measures.read' => $sensitive('Sonderpädagogische Massnahmen der Schullaufbahn lesen'),
         'career_measures.write' => $sensitive('Sonderpädagogische Massnahmen der Schullaufbahn erfassen'),
-        'class_assignments.write' => $sensitive('Sek-Schulhäuser und Sek-Klassen erfassen, Lernende einteilen und die Einteilung abschliessen'),
+        'class_assignments.write' => $sensitive('Lernende einteilen, Sek-Klassen des eigenen Schulhauses erfassen'),
+        // nie an school_head (#439, H3): sonst gäbe sich eine Schulleitung selbst ein Schulhaus
+        'class_assignments.manage_houses' => $sensitive('Sek-Schulhäuser, ihre Schulleitungen und Regeln pflegen, Klassen aller Schulhäuser, Einteilung abschliessen'),
         'placement_decisions.board_write' => $sensitive('Überweisung und Entscheid der Schulpflege erfassen'),
 
         // Weitergabe und Auswertung
@@ -191,7 +193,7 @@ return [
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
             'transition_students.read_protected', 'signed_decisions.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
-            'class_assignments.write', 'parent_access.write', 'parent_reports.write',
+            'class_assignments.write', 'class_assignments.manage_houses', 'parent_access.write', 'parent_reports.write',
         ],
         'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],
         // nur der Entwicklermodus, ohne die Rechte der Technik (KONZEPT-ADMIN AD34); ohne Vorgabe in der Zuordnung

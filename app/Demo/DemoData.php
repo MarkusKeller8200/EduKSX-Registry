@@ -10,6 +10,7 @@ use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkRequest;
 use App\Models\SecondTalkTeacher;
@@ -186,6 +187,7 @@ final class DemoData
 
         $this->wishes($round);
         TestMode::personas();
+        $this->houseHead();
         $this->planning($round);
 
         return $round;
@@ -299,6 +301,17 @@ final class DemoData
         }
 
         return $classes;
+    }
+
+    /** Testperson «Schulleitung» führt das erste Schulhaus (#439). */
+    private function houseHead(): void
+    {
+        $head = User::query()->where('email', 'test.schulleitung@'.TestMode::PERSONA_DOMAIN)->value('id');
+        $house = SecondarySchoolHouse::query()->orderBy('sort_order')->value('id');
+        if ($head !== null && $house !== null) {
+            SecondarySchoolHouseHead::query()->where('user_id', $head)->delete();
+            (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $house, 'user_id' => $head])->save();
+        }
     }
 
     /**

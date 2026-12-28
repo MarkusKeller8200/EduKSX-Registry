@@ -63,7 +63,7 @@ final class SecondaryClassesTest extends TestCase
 
     public function test_schulhaeuser_anlegen_umbenennen_eindeutig(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->post('/verwaltung/sek-schulhaeuser', ['name' => 'Schulhaus Eiche'])->assertSessionHasNoErrors();
         $this->post('/verwaltung/sek-schulhaeuser', ['name' => ' schulhaus eiche '])->assertSessionHasErrors(['name' => 'Dieses Schulhaus gibt es schon.']);
         $this->assertSame(1, SecondarySchoolHouse::query()->where('name_key', 'schulhauseiche')->count());

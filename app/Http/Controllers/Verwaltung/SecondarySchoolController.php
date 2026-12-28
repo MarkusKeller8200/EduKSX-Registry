@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondarySchoolHouseImage;
@@ -14,6 +17,7 @@ use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\HouseForecast;
+use App\Transition\ClassAssignment\HouseGaps;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\NameKey;
 use App\Transition\SchoolModel;
@@ -34,6 +38,8 @@ use Inertia\Response;
  *
  * - Seite und alle Änderungen nur mit class_assignments.write und placement_decisions.read_sensitive (Route, Auflage
  *   521); die Abteilung einer Klasse verrät die Abteilung der Kinder (Auflage 524).
+ * - Schulhäuser und Schulleitungen nur mit class_assignments.manage_houses; eine Schulleitung bearbeitet hier nur die
+ *   Klassen ihres Schulhauses (#439, H3).
  * - Schulhaus löschen: ohne Klassen endgültig, mit Klassen nur archivieren (keine neuen Kinder, bestehende Einteilungen
  *   bleiben). Klasse löschen nur ohne zugeteilte Kinder (Meldung mit Anzahl).
  * - «Aus letzter Einschulung übernehmen»: Klassen der letzten Einschulung mit Klassen, ohne Kinder; bestehende Namen
@@ -49,8 +55,12 @@ class SecondarySchoolController extends Controller
     /** Feldhinweis Klassenbezeichnung (Auflage 526) */
     public const CLASS_NAME_HINT = 'Ohne Abteilung im Namen (z. B. «1a», nicht «1a Sek A»); die Abteilung der Klasse separat wählen.';
 
-    public function index(TransitionRound $round): Response
+    public function index(Request $request, TransitionRound $round): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+        $manage = AccountRights::has($user, HouseScope::MANAGE);
+        $own = HouseScope::classHouses($user);
         $counts = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
             ->selectRaw('secondary_class_id, secondary_school_house_id, count(*) as n')
             ->groupBy('secondary_class_id', 'secondary_school_house_id')->toBase()->get();
@@ -87,11 +97,15 @@ class SecondarySchoolController extends Controller
                 'assigned' => $byHouse[$house->id] ?? 0,
                 // Klassen oder eingeteilte Kinder in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
                 'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id),
+                'can_edit_classes' => $own === null || in_array($house->id, $own, true),
                 'heads' => $heads->get($house->id, collect())->map(fn (SecondarySchoolHouseHead $head): array => [
                     'id' => $head->user_id,
                     'name' => $head->user->name,
                     // Rolle entzogen oder gesperrt: zählt nicht für die Weiterleitung (Auflage 702)
                     'active' => $candidates->contains('id', $head->user_id),
+                    // Zuordnung seit, für die jährliche Überprüfung (R9); Rolle aus EduKSX-Ident ist hier nicht prüfbar (R10)
+                    'since' => $head->created_at?->toDateString(),
+                    'ident' => AccountRights::managedInIdent($head->user),
                 ])->sortBy('name')->values()->all(),
                 'classes' => $classes->get($house->id, collect())->map(fn (SecondaryClass $class): array => [
                     'id' => $class->id,
@@ -112,7 +126,10 @@ class SecondarySchoolController extends Controller
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
             'previous_round' => $this->previousRound($round)?->only(['id', 'name']),
             'class_name_hint' => self::CLASS_NAME_HINT,
-            'head_candidates' => $candidates->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->values()->all(),
+            'can_manage' => $manage,
+            'head_candidates' => $manage ? $candidates->map(fn (User $candidate): array => ['id' => $candidate->id, 'name' => $candidate->name, 'self' => $candidate->id === $user->id])->values()->all() : [],
+            // Kinder ohne Schulhaus, Primarschulhäuser ohne Regel, Schulleitungen ohne Schulhaus (#439 R7, R12)
+            'gaps' => $manage ? HouseGaps::of($round, $candidates) : null,
         ]);
     }
 
@@ -125,7 +142,9 @@ class SecondarySchoolController extends Controller
         ]);
         /** @var list<string> $ids */
         $ids = array_values($data['user_ids']);
-        $heads->assign($house, $ids);
+        /** @var User $actor */
+        $actor = $request->user();
+        $heads->assign($house, $ids, $actor);
 
         return back()->with('status', 'Schulleitung gespeichert.');
     }
@@ -163,8 +182,9 @@ class SecondarySchoolController extends Controller
         $archived = false;
         $classes = 0;
         $children = 0;
-        $this->guarded(function () use ($house, $data, &$archived, &$classes, &$children): void {
-            DB::transaction(function () use ($house, $data, &$archived, &$classes, &$children): void {
+        $gone = [];
+        $this->guarded(function () use ($house, $data, &$archived, &$classes, &$children, &$gone): void {
+            DB::transaction(function () use ($house, $data, &$archived, &$classes, &$children, &$gone): void {
                 /** @var SecondarySchoolHouse $fresh */
                 $fresh = SecondarySchoolHouse::query()->whereKey($house->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($data['lock_version']);
@@ -175,11 +195,17 @@ class SecondarySchoolController extends Controller
                     $archived = true;
                 } else {
                     ClassAssignmentVariants::removePlaces('secondary_school_house_id', $fresh->id);
+                    // Schulleitungen und Regeln gehen mit dem Schulhaus: vorher festhalten (Auflage 1556)
+                    $gone = [
+                        'removed' => SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $fresh->id)->pluck('user_id')->all(),
+                        'changes' => SecondaryHouseRule::query()->where('secondary_school_house_id', $fresh->id)->get()
+                            ->map(fn (SecondaryHouseRule $rule): array => ['round_id' => $rule->transition_round_id, 'school_id' => $rule->sending_school_id, 'from' => $fresh->id, 'to' => null])->all(),
+                    ];
                     $fresh->delete();
                 }
             });
         });
-        SecurityLog::record($archived ? 'class_assignment.house_archived' : 'class_assignment.house_deleted', Organization::id(), ['house_id' => $house->id]);
+        SecurityLog::record($archived ? 'class_assignment.house_archived' : 'class_assignment.house_deleted', Organization::id(), ['house_id' => $house->id] + $gone);
 
         return back()->with('status', $archived
             ? 'Schulhaus archiviert statt gelöscht: Es hat '.($classes === 1 ? '1 Klasse' : $classes.' Klassen')
@@ -209,6 +235,7 @@ class SecondarySchoolController extends Controller
         if (! $house instanceof SecondarySchoolHouse) {
             throw ValidationException::withMessages(['house_id' => 'Bitte ein aktives Schulhaus wählen.']);
         }
+        self::authorizeClass($request, $house->id);
         $class = new SecondaryClass;
         $class->forceFill([
             'transition_round_id' => $round->id,
@@ -227,6 +254,7 @@ class SecondarySchoolController extends Controller
 
     public function updateClass(Request $request, SecondaryClass $class): RedirectResponse
     {
+        self::authorizeClass($request, $class->secondary_school_house_id);
         $data = $request->validate($this->classRules($class->round) + ['lock_version' => ['required', 'integer', 'min:0']]);
         $this->guarded(fn () => DB::transaction(function () use ($class, $data): void {
             $class->assertLockVersion($data['lock_version']);
@@ -242,6 +270,7 @@ class SecondarySchoolController extends Controller
 
     public function destroyClass(Request $request, SecondaryClass $class): RedirectResponse
     {
+        self::authorizeClass($request, $class->secondary_school_house_id);
         $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
         $drafts = 0;
         $this->guarded(function () use ($class, $data, &$drafts): void {
@@ -318,6 +347,13 @@ class SecondarySchoolController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    private static function authorizeClass(Request $request, string $houseId): void
+    {
+        /** @var User $user */
+        $user = $request->user();
+        HouseScope::authorizeClass($user, $houseId);
     }
 
     /** Letzte andere Einschulung mit Klassen (früheres Schuljahr bzw. früher angelegt). */

@@ -226,7 +226,7 @@ final class ClassAssignmentVariantTest extends TestCase
 
     public function test_abschluss_loescht_alle_varianten_und_sperrt_neue(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $variant = $this->variant();
         $this->moveIn($variant, ['Anna' => [$this->houseA->id, $this->class1a->id]]);
         $this->move(array_fill_keys(array_keys($this->kids), [$this->houseA->id, $this->class1a->id]))->assertSessionHasNoErrors();

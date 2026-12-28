@@ -177,7 +177,7 @@ final class PlacementWishPageTest extends TestCase
 
     public function test_klassenlehrperson_je_klasse_und_abgleich_mit_dem_wunsch(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $url = '/verwaltung/sek-klassen/'.$this->class1a->id;
         $this->put($url, ['name' => '1a', 'division' => null, 'teacher_name' => str_repeat('x', 101), 'lock_version' => $this->class1a->lock_version])->assertSessionHasErrors('teacher_name');
         $this->put($url, ['name' => '1a', 'division' => null, 'teacher_name' => ' Erika  Muster ', 'lock_version' => $this->class1a->lock_version])->assertSessionHasNoErrors();
@@ -358,7 +358,7 @@ final class PlacementWishPageTest extends TestCase
 
     public function test_klassenlehrperson_beim_anlegen_und_nicht_beim_uebernehmen(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/sek-klassen', ['house_id' => $this->houseA->id, 'name' => '1c', 'division' => null, 'teacher_name' => 'Erika Muster'])
             ->assertSessionHasNoErrors();
         $this->assertSame('Erika Muster', SecondaryClass::query()->where('name', '1c')->sole()->teacher_name);

@@ -7,6 +7,7 @@ use App\Demo\DemoMailbox;
 use App\Demo\DemoSandbox;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondTalkPlan;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionGuardian;
@@ -175,6 +176,8 @@ final class DemoResetTest extends TestCase
             $this->assertSame(['Primarschule Ahorn', 'Primarschule Linde', 'Primarschule Birke'], SendingMunicipality::query()->orderBy('sort_order')->pluck('name')->all());
             $this->assertTrue(User::query()->where('role', User::TEST_ALL)->exists());
             $this->assertTrue(User::query()->where('role', User::PRIMARY_OFFICE)->exists(), 'Testperson der Primarschulverwaltung');
+
+            $this->assertSame(['school_head'], SecondarySchoolHouseHead::query()->with('user')->get()->map(fn (SecondarySchoolHouseHead $h): ?string => $h->user?->role)->all(), 'Schulleitung führt ein Schulhaus (#439)');
 
             $students = TransitionStudent::query()->with(['form', 'placementDecisions'])->get();
             $this->assertCount(20, $students);

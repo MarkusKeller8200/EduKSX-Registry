@@ -715,6 +715,22 @@ Passwort: Sie können sich danach nicht anmelden, bis sie umgestellt sind.
 **Lief zwischendurch ein früherer Stand der Registry,** vor dem erneuten Update `users.lock_reason` bei allen Konten leeren: Der frühere Stand
 pflegt den Grund nicht. Diese Konten entsperrt danach die Schule von Hand.
 
+## Schulhäuser und Schulleitungen (#439)
+
+**Nach dem Update auf 0.7.0:** Schulhäuser, Schulhausregeln und Klassengrössen pflegt nur noch die Verwaltung (`class_assignments.manage_houses`).
+
+1. Unter «Klasseneinteilung › Klassen der Sekundarschule» jede Schulleitung ihrem Schulhaus zuordnen. Niemand kann sich selbst zuordnen; wer beide Rollen
+   hat, braucht dafür eine zweite Person der Verwaltung. Bei mehreren Schulhäusern pflegt eine Schulleitung ohne Zuordnung keine Sek-Klassen.
+2. Auf derselben Seite den Kasten mit den Lücken abarbeiten: Kinder ohne Schulhaus, Primarschulhäuser ohne Regel, Schulleitungen ohne Schulhaus.
+3. Mit dem neuen Rollenmodell (`REGISTRY_ACCESS_CORE`): das Manifest erneut freigeben. Bis dahin wirkt das neue Recht nicht, und niemand kann
+   Schulleitungen zuordnen.
+
+Der nächste Schritt (Paket 5b) begrenzt die Sicht der Schulleitung auf ihr Schulhaus. Ohne Zuordnung sieht sie dann nur noch
+Kinder ohne Schulhaus.
+
+**Sperre nach 10 Fehlversuchen (#440):** Zugänge von Klassenlehrpersonen, die beim Update schon 10 bis 14 Fehlversuche haben, sperren beim nächsten
+falschen Code. Entsperren wie bisher unter «Klassen und Zugänge».
+
 ## Notfallkonten (#432)
 
 Status: Im Test. Zwei Konten für den Fall, dass EduKSX-Ident ausfällt. Sie gehören keiner Person und sehen nur den Zustand der

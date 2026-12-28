@@ -61,6 +61,7 @@ type Props = {
     divisions: string[];
     class_sizes: Record<string, number>;
     previous: { name: string; rules: Rules } | null;
+    can_manage: boolean;
 };
 
 const SUGGESTION_NOTE =
@@ -79,11 +80,14 @@ export default function SchoolHouseRules({
     divisions,
     class_sizes: sizes,
     previous,
+    can_manage: manage,
 }: Props) {
     const { features, auth } = usePage<SharedProps>().props;
     const footerHeight = useFooterHeight();
     const classic = useStil() === 'klassisch';
     const closed = round.status === 'closed';
+    // Ändern nur die Verwaltung (#439)
+    const locked = closed || !manage;
     const form = useForm<{ rules: Rules }>({
         rules: Object.fromEntries(schools.map((s) => [s.id, s.house_id ?? ''])),
     });
@@ -150,7 +154,7 @@ export default function SchoolHouseRules({
                 school={school}
                 houses={houses}
                 rules={rules}
-                disabled={closed}
+                disabled={locked}
                 onChange={(house) => choose(school.id, house)}
             />
             {taken.has(school.id) ? (
@@ -161,12 +165,12 @@ export default function SchoolHouseRules({
         </>
     );
     const takeButton =
-        previous !== null && !closed && withRule < schools.length ? (
+        previous !== null && !locked && withRule < schools.length ? (
             <Button variant="outline" onClick={takePrevious}>
                 Letzte Regeln übernehmen
             </Button>
         ) : null;
-    const sizesButton = closed ? null : (
+    const sizesButton = locked ? null : (
         <Button variant="outline" onClick={() => setSizesOpen(true)}>
             Klassengrössen
         </Button>
@@ -179,7 +183,7 @@ export default function SchoolHouseRules({
             Lernende einteilen
         </Link>
     ) : null;
-    const saveButton = closed ? null : (
+    const saveButton = locked ? null : (
         <SaveButton changed={changed} loading={form.processing} onClick={save}>
             <Check className="size-4" aria-hidden />
             Regeln speichern
@@ -229,6 +233,11 @@ export default function SchoolHouseRules({
                 <Alert variant="info">
                     Die Einschulung ist abgeschlossen. Die Regeln sind nur noch
                     lesbar.
+                </Alert>
+            ) : !manage ? (
+                <Alert variant="info">
+                    Die Regeln pflegt die Verwaltung. Sie können sie hier
+                    ansehen.
                 </Alert>
             ) : null}
             {error ? (
@@ -369,17 +378,23 @@ export default function SchoolHouseRules({
                                                 : '–'}
                                         </TableCell>
                                         <TableCell>
-                                            <ButtonRow columns={1}>
-                                                <Button
-                                                    variant="outline"
-                                                    aria-label={`Farbe von ${row.house.name} ändern`}
-                                                    onClick={() =>
-                                                        setColorOf(row.house)
-                                                    }
-                                                >
-                                                    Farbe
-                                                </Button>
-                                            </ButtonRow>
+                                            {manage ? (
+                                                <ButtonRow columns={1}>
+                                                    <Button
+                                                        variant="outline"
+                                                        aria-label={`Farbe von ${row.house.name} ändern`}
+                                                        onClick={() =>
+                                                            setColorOf(
+                                                                row.house,
+                                                            )
+                                                        }
+                                                    >
+                                                        Farbe
+                                                    </Button>
+                                                </ButtonRow>
+                                            ) : (
+                                                '–'
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 )),
@@ -428,7 +443,11 @@ export default function SchoolHouseRules({
                                 <HouseCard
                                     key={row.house.id}
                                     row={row}
-                                    onColor={() => setColorOf(row.house)}
+                                    onColor={
+                                        manage
+                                            ? () => setColorOf(row.house)
+                                            : undefined
+                                    }
                                 />
                             ))}
                             <NoRuleCard

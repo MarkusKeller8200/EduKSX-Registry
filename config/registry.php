@@ -78,7 +78,7 @@ return [
         'code_attempts' => 5,
         'codes_per_day' => 10,
         'code_resend_seconds' => 60,
-        'lock_after_failures' => 15,
+        'lock_after_failures' => 10,
         'idle_minutes' => 30,
         'absolute_minutes' => 240,
         // Rückseite (K4): frischer Code höchstens 15 Minuten alt, Sitzung höchstens 2 Stunden

@@ -12,6 +12,7 @@ use App\Models\TransitionClassTeacher;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\Access\InvitationService;
+use App\Transition\Access\OneTimeCodes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -225,11 +226,11 @@ final class TransitionAccessTest extends TestCase
         $this->post('/uebertritt/code', ['code' => $fresh])->assertSessionHasErrors('code');
     }
 
-    public function test_sperre_nach_fuenfzehn_fehlversuchen_und_entsperren(): void
+    public function test_sperre_nach_zehn_fehlversuchen_und_entsperren(): void
     {
         $token = $this->inviteTeacher();
         $this->post('/uebertritt/einladung', ['token' => $token]);
-        for ($i = 1; $i <= 15; $i++) {
+        for ($i = 1; $i <= 10; $i++) {
             $this->travel(7)->seconds();
             $response = $this->post('/uebertritt/code', ['code' => '999999']);
         }
@@ -243,6 +244,38 @@ final class TransitionAccessTest extends TestCase
         $this->post('/verwaltung/zugaenge/'.$link->id.'/entsperren')->assertRedirect();
         $this->assertNull($link->refresh()->locked_at);
         $this->post('/uebertritt/einladung', ['token' => $token])->assertRedirect('/uebertritt/code');
+    }
+
+    /** #440, Auflage 1976: wie bei den Eltern und im Core */
+    public function test_erfolg_setzt_die_fehlversuche_zurueck_und_ein_code_oeffnet_nur_eine_sitzung(): void
+    {
+        $this->post('/uebertritt/einladung', ['token' => $this->inviteTeacher()]);
+        $code = $this->requestCode();
+        $codes = new OneTimeCodes;
+        $stale = AccessLink::query()->firstOrFail();
+        $second = AccessLink::query()->firstOrFail();
+        // zwei gleichzeitig gelesene Stände: kein Fehlversuch geht verloren
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($stale, 'falsch'));
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($second, 'falsch'));
+        $this->assertSame(2, AccessLink::query()->value('failed_code_attempts'));
+
+        $this->assertSame(OneTimeCodes::OK, $codes->verify($second, $code));
+        $this->assertSame(0, AccessLink::query()->value('failed_code_attempts'));
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($stale, $code));
+        $this->assertSame(1, AccessLink::query()->value('failed_code_attempts'));
+
+        // inzwischen gesperrt: Auch der richtige Code öffnet nichts
+        AccessLink::query()->firstOrFail()->forceFill(['locked_at' => now()])->save();
+        $this->assertSame(OneTimeCodes::LOCKED, $codes->verify($stale, 'falsch'));
+        $this->assertNotNull(AccessLink::query()->value('locked_at'));
+        foreach (['locked_at', 'revoked_at'] as $column) {
+            AccessLink::query()->firstOrFail()->forceFill(['locked_at' => null, 'revoked_at' => null])->save();
+            $fresh = AccessLink::query()->firstOrFail();
+            $this->travel(2)->minutes();
+            $next = $this->requestCode();
+            AccessLink::query()->firstOrFail()->forceFill([$column => now()])->save();
+            $this->assertSame(OneTimeCodes::LOCKED, $codes->verify($fresh, $next), $column);
+        }
     }
 
     public function test_hoechstens_zehn_codes_am_tag(): void

@@ -5,7 +5,15 @@ import { kinder } from '@/lib/kinder';
 export type DataSource = 'manual' | 'connect';
 
 /** Schulleitung eines Schulhauses (#221); active = Rolle Schulleitung und nicht gesperrt */
-export type HouseHead = { id: string; name: string; active: boolean };
+export type HouseHead = {
+    id: string;
+    name: string;
+    active: boolean;
+    /** zugeordnet seit, JJJJ-MM-TT, für die jährliche Überprüfung (#439 R9) */
+    since: string | null;
+    /** Rolle kommt aus EduKSX-Ident und ist hier nicht prüfbar (#439 R10) */
+    ident: boolean;
+};
 
 export type SekClass = {
     id: string;
@@ -34,6 +42,8 @@ export type House = {
     assigned: number;
     /** Klassen oder eingeteilte Kinder in irgendeiner Einschulung: nur archivieren */
     in_use: boolean;
+    /** Klassen bearbeiten: Verwaltung überall, Schulleitung im eigenen Schulhaus (#439) */
+    can_edit_classes: boolean;
     heads: HouseHead[];
     classes: SekClass[];
 };

@@ -18,10 +18,13 @@ use Illuminate\Validation\ValidationException;
  * - Zuordnen nur Konten mit der Rolle school_head, aktiv (Auflage 701); die Liste ersetzt die bisherige Zuordnung.
  * - for(): aktive Schulleitungen eines Schulhauses, nach Name; Konten, die die Rolle inzwischen verloren haben oder
  *   gesperrt sind, zählen nicht (Auflage 702). Grundlage für die Weiterleitung von Anfragen (#229).
- * - Protokoll nur mit IDs (Auflage 703).
+ * - Niemand ordnet sich selbst zu, auch nicht mit dem Recht aus einer zweiten Rolle (#439, Auflage 1552).
+ * - Protokoll nur mit IDs: Schulhaus, neu und nicht mehr zugeordnete Konten (Auflagen 703, 1556).
  */
 final class SecondarySchoolHouseHeads
 {
+    public const SELF = 'Sie können sich nicht selbst ein Schulhaus zuordnen. Das macht eine andere Person der Verwaltung.';
+
     public const ARCHIVED = 'Einem archivierten Schulhaus lässt sich keine Schulleitung zuordnen.';
 
     /** @return Collection<int, User> wählbare Konten: Rolle Schulleitung, nicht gesperrt */
@@ -42,9 +45,9 @@ final class SecondarySchoolHouseHeads
      *
      * @param  list<string>  $userIds
      *
-     * @throws ValidationException Konto ohne Rolle Schulleitung oder gesperrt, Schulhaus archiviert
+     * @throws ValidationException eigenes Konto, Konto ohne Rolle Schulleitung oder gesperrt, Schulhaus archiviert
      */
-    public function assign(SecondarySchoolHouse $house, array $userIds): void
+    public function assign(SecondarySchoolHouse $house, array $userIds, User $actor): void
     {
         $userIds = array_values(array_unique($userIds));
         // archiviertes Schulhaus: nur noch entfernen, nicht zuordnen (Review PR #232)
@@ -55,14 +58,21 @@ final class SecondarySchoolHouseHeads
         if (count($valid) !== count($userIds)) {
             throw ValidationException::withMessages(['user_ids' => 'Nur aktive Konten mit der Rolle Schulleitung können zugeordnet werden.']);
         }
-        DB::transaction(function () use ($house, $valid): void {
-            SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $house->id)->whereNotIn('user_id', $valid)->delete();
+        $added = $removed = [];
+        DB::transaction(function () use ($house, $valid, $actor, &$added, &$removed): void {
+            SecondarySchoolHouse::query()->whereKey($house->id)->lockForUpdate()->firstOrFail();
             $existing = SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $house->id)->pluck('user_id')->all();
-            foreach (array_diff($valid, $existing) as $userId) {
+            $added = array_values(array_diff($valid, $existing));
+            $removed = array_values(array_diff($existing, $valid));
+            if (in_array($actor->id, $added, true)) {
+                throw ValidationException::withMessages(['user_ids' => self::SELF]);
+            }
+            SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $house->id)->whereIn('user_id', $removed)->delete();
+            foreach ($added as $userId) {
                 $head = new SecondarySchoolHouseHead;
                 $head->forceFill(['secondary_school_house_id' => $house->id, 'user_id' => $userId])->save();
             }
         });
-        SecurityLog::record('class_assignment.house_heads_changed', Organization::id(), ['house_id' => $house->id, 'count' => count($valid)]);
+        SecurityLog::record('class_assignment.house_heads_changed', Organization::id(), ['house_id' => $house->id, 'count' => count($valid), 'added' => $added, 'removed' => $removed]);
     }
 }

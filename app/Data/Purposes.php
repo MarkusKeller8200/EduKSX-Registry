@@ -454,7 +454,7 @@ final class Purposes
             ],
             // Schulleitung je Schulhaus (#221, Auflagen 700–703)
             'secondary_school_house_heads' => [
-                'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229)',
+                'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229) und dafür, welche Sek-Klassen eine Schulleitung pflegt (#439)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Zuständigkeit gilt; gelöscht mit dem Konto bzw. dem Schulhaus',
                 'proposal' => true,

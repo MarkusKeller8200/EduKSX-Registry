@@ -23,6 +23,8 @@ import {
 import { kinder } from '@/lib/kinder';
 
 export type HouseActions = {
+    /** Schulhäuser und Schulleitungen pflegen: nur die Verwaltung (#439) */
+    manage: boolean;
     rename: (house: House) => void;
     color: (house: House) => void;
     /** eigenes Bild wählen, ersetzen oder entfernen (#720) */
@@ -43,6 +45,10 @@ export function HouseMenu({
     house: House;
     actions: HouseActions;
 }) {
+    if (!actions.manage) {
+        return null;
+    }
+
     return (
         <ActionMenu
             label={`Aktionen für ${house.name}`}
@@ -177,13 +183,15 @@ export function HouseCard({
                                 : house.heads.map(headName).join(', ')}
                         </p>
                     </div>
-                    <TextButton
-                        icon={<Pencil aria-hidden />}
-                        aria-label={`Schulleitung ${house.heads.length === 0 ? 'zuweisen' : 'ändern'}, ${house.name}`}
-                        onClick={() => actions.heads(house)}
-                    >
-                        {house.heads.length === 0 ? 'Zuweisen' : 'Ändern'}
-                    </TextButton>
+                    {actions.manage ? (
+                        <TextButton
+                            icon={<Pencil aria-hidden />}
+                            aria-label={`Schulleitung ${house.heads.length === 0 ? 'zuweisen' : 'ändern'}, ${house.name}`}
+                            onClick={() => actions.heads(house)}
+                        >
+                            {house.heads.length === 0 ? 'Zuweisen' : 'Ändern'}
+                        </TextButton>
+                    ) : null}
                 </div>
                 <div className="flex flex-1 flex-col gap-4 pt-4">
                     <div>
@@ -235,20 +243,22 @@ export function HouseCard({
                             </p>
                         </>
                     )}
-                    <ButtonRow className="mx-auto w-full sm:w-fit">
-                        <Button
-                            variant={
-                                house.classes.length === 0
-                                    ? 'default'
-                                    : 'outline'
-                            }
-                            aria-label={`Klasse hinzufügen, ${house.name}`}
-                            onClick={() => actions.addClass(house)}
-                        >
-                            <Plus aria-hidden />
-                            Klasse hinzufügen
-                        </Button>
-                    </ButtonRow>
+                    {house.can_edit_classes ? (
+                        <ButtonRow className="mx-auto w-full sm:w-fit">
+                            <Button
+                                variant={
+                                    house.classes.length === 0
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                aria-label={`Klasse hinzufügen, ${house.name}`}
+                                onClick={() => actions.addClass(house)}
+                            >
+                                <Plus aria-hidden />
+                                Klasse hinzufügen
+                            </Button>
+                        </ButtonRow>
+                    ) : null}
                 </div>
             </div>
         </article>
@@ -293,13 +303,15 @@ export function ArchivedHouses({
                             </Link>
                             <HouseCounts house={house} />
                         </div>
-                        <Button
-                            variant="outline"
-                            aria-label={`Schulhaus ${house.name} wieder aktivieren`}
-                            onClick={() => actions.restore(house)}
-                        >
-                            Wieder aktivieren
-                        </Button>
+                        {actions.manage ? (
+                            <Button
+                                variant="outline"
+                                aria-label={`Schulhaus ${house.name} wieder aktivieren`}
+                                onClick={() => actions.restore(house)}
+                            >
+                                Wieder aktivieren
+                            </Button>
+                        ) : null}
                     </li>
                 ))}
             </ul>

@@ -159,7 +159,7 @@ Schulhaus haben die Kinder erst nach der Einteilung oder über eine Regel; der Z
 | 4b, Teil 1 | Vorbereiten: Freigabe des Manifests, Vorschläge, Zuordnung, Vergabe mit den heutigen Schutzregeln (M10, M14, M19, Regeln aus M20) | 4a | Im Test |
 | 4b, Teil 2 | Prüfung, Umschalten, Rückweg, bisherige Wege zu Rollen schliessen, Befehle (M11–M13, M18, M20) | 4b, Teil 1 | Im Test |
 | 4b, Teil 3 | Testpersonen (M17) und die Auflagen vor dem Umschalten: 1354 (Scan-Liste, Ablauf), 1362, 1368, 1373; dazu 1360 (vor Echtbetrieb) | 4b, Teil 2 | Im Test |
-| 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener [Plan](PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md), weil fast alle Seiten der Schulleitung betroffen sind | 4 auf test erprobt | Offen |
+| 5 | Schulhaus als Geltungsbereich der Schulleitung: Prüfung je Kind, eingeschränkte Listen. #439, eigener [Plan](PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md), weil fast alle Seiten der Schulleitung betroffen sind. Teil 5a Im Test | Keine (Entscheid vom 28.12.2026) | In Arbeit |
 | 6 | Heutiges Modell entfernen (`users.role`, `role_requests`, `Abilities`) | 4 auf prod erprobt | Offen |
 
 Je Paket ein Pull Request mit `reviewer` und `privacy-reviewer`; das Datenmodell der Pakete 3 und 4 plant vorher der
@@ -170,7 +170,7 @@ und ein. Eingeschaltet wird zuerst nur auf test. Plan 432 braucht die Pakete 1 b
 
 | Punkt | Wo | Status |
 | --- | --- | --- |
-| Zugang der Eltern und Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» | #440, aus #322 herausgelöst; der heutige Zugang mit Einmalcode bleibt | Offen |
+| Zugang der Eltern und Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» | #440, aus #322 herausgelöst und nach 0.8.0 verschoben (28.12.2026); der heutige Zugang mit Einmalcode bleibt, neu mit Sperre nach 10 Fehlversuchen | Offen |
 | Rollen aus Ident | #432 | Offen |
 | Primar-Konten über Ident, Geltungsbereich Gemeinde | #433 | Offen |
 | Aufrufe durch Dienste (`scopes_offered`, Akteur `service`) | #438. Die Registry hat noch keine solchen Schnittstellen; bis dahin lässt kein Recht Dienste zu | Offen |

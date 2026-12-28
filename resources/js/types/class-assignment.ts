@@ -96,6 +96,8 @@ export type AssignmentBoard = {
     show_wishes: boolean;
     /** Varianten, die der Abschluss löscht */
     variant_count: number;
+    /** «Einteilung abschliessen» nur für die Verwaltung (#439) */
+    can_complete: boolean;
     /** Briefe an die Eltern (#739): Recht auf ihre Personalien und Einschulung noch nie abgeschlossen */
     can_letters: boolean;
     /** Klassenzuteilung im Elternzugang (#739): eingeschaltet und mit den nötigen Rechten */

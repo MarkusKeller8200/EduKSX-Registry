@@ -499,7 +499,7 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese E-Mails ergänzt sowie Rechtsgrundlage und Vertrag mit dem Mailanbieter geprüft hat. An: Die Klassenlehrperson teilt das geplante Datum auf der Seite des Kindes per Knopf mit, nie automatisch. Eltern erhalten es nur mit eingeschaltetem Elternzugang und bestätigter Adresse. An der Sekundarschule sind nur Lehrpersonen wählbar, die die Schulleitung unter «Zweitgespräche & ZE2», Register «Lehrpersonen», dafür freigegeben und vorher informiert hat. Die E-Mails nennen weder Kind noch Klasse.',
         ]);
-        // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
+        // Erscheinungsbild (#251, #785, DS11): Vorgaben und wählbare Themes der Schule
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
         MailTemplates::define($settings);

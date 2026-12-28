@@ -4,11 +4,11 @@ import {
     Checkbox,
     cn,
     NativeSelect,
-    useViewAlign,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import { useId, useState } from 'react';
+import { usePageAlign } from '@/hooks/use-page-align';
 import DemoTourCard from '@/components/demo-tour';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
@@ -108,7 +108,7 @@ export default function TestModeBar({
 } = {}) {
     const page = usePage<SharedProps>();
     const { demo } = page.props;
-    const [viewAlign] = useViewAlign();
+    const [viewAlign] = usePageAlign();
     const [view] = useViewWidth();
     // Breite und Ausrichtung wie der Inhalt der Seite (#303)
     const align = cn(

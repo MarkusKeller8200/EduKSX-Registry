@@ -110,6 +110,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD84 | Sperren mit Grund (#532) | Vier feste Gründe, nie in der Mitteilung. Nach «Sicherheitsvorfall» entsperrt ein geschütztes Konto eine andere Person. Sperren aus EduKSX-Ident hebt nur eine Anmeldung über Ident auf | Im Test (Auflagen 2113, 2115) |
 | AD85 | System über den Core (#388, ergänzt AD12, AD13) | Prüfungen, Version und Umgebung aus `SystemOverview`; eigene Prüfungen zu EduKSX-Ident und zum Rollenmodell sind dort angemeldet. Von der Umgebung nur «gesetzt» oder «nicht gesetzt», Werte weiter nur auf «Umgebungsvariablen» (eigene Seite, weil sie alle Variablen zeigt und mehr verbirgt als der Core). Hinweis auf neue Versionen nur als Opt-in je Instanz (Entscheid 18.12.2026) | Im Test (Auflagen 2161, 2162) |
 | AD86 | Pflichtseiten eines Moduls (#397, EduKSX-Architektur MV8) | «Versionen» zeigt den Block «In Kürze» je Version aus `CHANGELOG.md`. «Impressum» und «Datenschutz» lesen Name, Anschrift und Kontakt aus den Einstellungen. `/api/docs` ist eine eigene Übersicht aus der OpenAPI-Datei: Scalar und Postman (API-Standard D4) folgen mit der ersten freigeschalteten Operation, bis dahin gibt es nichts aufzurufen. Datenlizenz: keine Daten freigegeben, sichtbar in der Fusszeile und unter «Rechtliches» (Entscheid Projektverantwortliche:r 28.12.2026, Kachel) | Im Test (Auflage 2166) |
+| AD87 | Vorgaben des Erscheinungsbilds (#785, ergänzt AD21) | Die Schule legt alle Angaben des Fensters «Erscheinungsbild» fest. Ab Werk: Stil «Campus», Modul-Symbole «Wie Stil», Theme «EduKSX - Blau», Dichte «Normal», Ausrichtung «Automatisch» und in der Kopfzeile gezeigt, Animationen und Transparenz unverändert. Eine eigene Wahl im Browser geht vor. Ersetzt die Vorgabe «Klassisch» aus #545. Farbschema und Kontrast bleiben Sache der Person (Entscheid 28.12.2026) | Im Test |
 
 ## 4. Umsetzung
 
@@ -158,15 +159,15 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   in `resources/js/hooks/use-view-width.tsx` nur die Seitenart je Seite (AD19, `pageKind`, Höchststufe über `viewWidthClass`) und die
   einmalige Übernahme von `registry:ansicht`; `app.tsx` folgt bei «Wie System» auch auf Seiten ohne Umschalter dem
   Betriebssystem. Nur `localStorage`, kein Cookie.
-- Ausrichtung der Seite (#285, EduKSX-UI KONZEPT-TOKENS 4.3a, DS37): `useViewAlign` und `viewAlignClass(align, sideNav)`
+- Ausrichtung der Seite (#285, EduKSX-UI KONZEPT-TOKENS 4.3a, DS37): `usePageAlign` und `viewAlignClass(align, sideNav)`
   statt `mx-auto` am Seitenbereich, an der Fusszeile (`RegistryFooter sideNav`), an Test-/Demoleiste (`TestModeBar
   sideNav`) und an der Menüleiste oben (Eltern). Vorgabe «Automatisch»: `sidebar-shell.tsx` (Verwaltung,
-  Administration, Primar, KLP) links, alle anderen Layouts zentriert; Anmeldeseiten bleiben fest zentriert. `ViewAlignToggle`
-  steht neben der Breite und erscheint erst, wenn die Person «Ausrichtung in der Kopfzeile zeigen» einschaltet. Nur
+  Administration, Primar, KLP) links, alle anderen Layouts zentriert; Anmeldeseiten bleiben fest zentriert. `PageAlignToggle`
+  steht ab 1024 px neben der Breite, solange «Ausrichtung in der Kopfzeile zeigen» gilt (Vorgabe ein, #785). Nur
   `localStorage` (`eduksx:ausrichtung`, `eduksx:ausrichtung-kopfzeile`), kein Cookie.
 - Kopfzeile rechts (`header-tools.tsx`, #250, EduKSX-UI KONZEPT-OBERFLAECHE §2–3): Suche und Befehle
   (`CommandPaletteButton`, `Ctrl/⌘ K`, `/`; DS23), Ansicht mit Vollbild (`view-width-tabs.tsx`, DS15), Farbschema,
-  Kontrast und Fenster «Erscheinungsbild» (`AppearanceButton`: Stil Klassisch/Campus/Bühne mit Vorgabe Klassisch (#545), Modul-Symbole, Theme Orange/Blau/Violett/Neutral, Dichte, Animationen,
+  Kontrast und Fenster «Erscheinungsbild» (`school-appearance-button.tsx`: Stil Klassisch/Campus/Bühne (#545), Modul-Symbole, Theme Orange/Blau/Violett/Neutral, Dichte, Animationen,
   Transparenz, Ausrichtung der Seite; DS11, DS20–DS22, DS37). Dieselben Werkzeuge in Verwaltung, Administration,
   Primar, Info-Seiten, Zugang der KLP und Elternzugang; die Anmeldeseiten folgen dem Baustein `AuthLayout` (ohne Kopfzeile). Die Suche findet nur
   Seiten aus dem Menü, das die Person sieht, und die gemeinsamen Befehle, **keine Datensätze** (Kinder, Personen:
@@ -176,9 +177,10 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   Karten, Reiter und Symbolmenüs. Funktionen und Rechte sind dieselben wie in «Campus»: `useStil()` verzweigt nur die Darstellung,
   Seitenblätter, Rückfragen und Aufrufe sind gemeinsam. Knöpfe nebeneinander sind immer gleich gross (`button-row.tsx`), auch über die
   Zeilen einer Tabelle; Gesperrtes bleibt mit Grund sichtbar (`classic-actions.tsx`).
-- Themes der Schule (#251, DS11): Einstellungen › «Erscheinungsbild» mit Vorgabe-Theme (`appearance.theme`) und je
-  Theme «zur Wahl» (`appearance.theme_<schlüssel>`), `App\Support\Appearance`; gemeinsame Angabe `appearance` und
-  `data-theme` am `<html>`. Orange und die Vorgabe sind immer wählbar; eigene Farben der Schule gibt es noch nicht.
+- Vorgaben der Schule (#251, #785, DS11): Einstellungen › «Erscheinungsbild», `App\Support\Appearance` (Schlüssel `appearance.*`), je Theme
+  «zur Wahl» (`appearance.theme_<schlüssel>`); gemeinsame Angabe `appearance` und `data-*` am `<html>`, damit die Vorgabe schon beim ersten Zeichnen
+  gilt. Orange und das vorgegebene Theme sind immer wählbar; eigene Farben der Schule gibt es noch nicht. `@eduksx/ui` kennt für die Ausrichtung keine
+  Vorgabe von aussen: darum `use-page-align.ts` statt `useViewAlign`, `page-align-toggle.tsx` statt `ViewAlignToggle` (gleiche Schlüssel im Browser).
 - Barrierefreiheit (#252, DS7): CI-Job «barrierefreiheit» mit `scripts/barrierefreiheit.mjs` (axe-core, Demo-Modus). Die Stile «Campus» und «Bühne» prüft `barrierefreiheit-stile.yml` jeden Montag und bei Änderungen an `package.json` (#557).
 - Hinweis «Neue Version verfügbar» (DS30, `NewVersionNotice`): `public/version.json` aus `docker/entrypoint.sh`, Meta-Element `registry-version` aus `App\Support\AppVersion` (#250, Auflagen 861/862).
 - Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
@@ -322,3 +324,4 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-28: AD83, AD84 Zweiter Faktor und Sperren über den Core (#532); Datenschutz-Auflagen 2110–2117.
 - 2026-12-28: AD86 Pflichtseiten eines Moduls (#397); Datenschutz-Auflage 2166.
 - 2026-12-28: AD85 System über den Core (#388); Datenschutz-Auflagen 2161, 2162.
+- 2026-12-28: AD87 Vorgaben des Erscheinungsbilds (#785); keine neue Datenschutz-Auflage.

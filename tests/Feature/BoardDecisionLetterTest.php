@@ -6,6 +6,7 @@ use App\Documents\DocumentDocx;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Mail\Templates\MailTemplates;
+use App\Models\ParentAccess;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
@@ -192,6 +193,14 @@ final class BoardDecisionLetterTest extends TestCase
                 ['id' => $this->first->id, 'name' => 'Erika Muster', 'address' => true, 'clarify' => false],
                 ['id' => $this->second->id, 'name' => 'Hans Muster', 'address' => false, 'clarify' => true],
             ]));
+
+        // ein widerrufener Elternzugang zählt wie ein gesperrter
+        $access = new ParentAccess;
+        $access->forceFill([
+            'organization_id' => $this->first->organization_id, 'transition_student_id' => $this->student->id,
+            'transition_guardian_id' => $this->first->id, 'revoked_at' => now(),
+        ])->save();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.decision_letters.0.clarify', true));
 
         $roles = (array) config('eduksx.access.roles.admin');
         config(['eduksx.access.roles.admin' => array_values(array_diff($roles, ['placement_decisions.board_write']))]);

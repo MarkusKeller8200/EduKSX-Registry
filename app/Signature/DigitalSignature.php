@@ -2,6 +2,7 @@
 
 namespace App\Signature;
 
+use App\Support\Features;
 use App\Support\RegistrySettings;
 
 /**
@@ -50,7 +51,9 @@ final class DigitalSignature
     /** Hinweis für Klassenlehrpersonen und Verwaltung (auch Platzhalter {papierhinweis}). */
     public static function paperHint(): string
     {
-        return match (RegistrySettings::digitalSignature()) {
+        $choice = RegistrySettings::digitalSignature();
+
+        return match ($choice === self::DEEPSIGN && ! Features::deepsign() ? self::NONE : $choice) {
             self::BOTH => 'Digital oder vor Ort unterschriebene Formulare brauchen keinen Papierausdruck.',
             self::DEEPSIGN => 'Mit Deepsign unterschriebene Formulare brauchen keinen Papierausdruck. Bei der Unterschrift vor Ort lassen Sie bitte zusätzlich den Papierausdruck unterschreiben.',
             default => 'Lassen Sie bitte in jedem Fall zusätzlich den Papierausdruck unterschreiben.',

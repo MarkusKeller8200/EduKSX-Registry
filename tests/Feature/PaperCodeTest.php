@@ -568,6 +568,7 @@ final class PaperCodeTest extends TestCase
         // ohne Deepsign nützt die Bestätigung den Eltern nichts: es bleibt beim Papier
         config(['registry.features.deepsign' => false]);
         $this->assertStringContainsString('immer auf Papier', $info());
+        $this->assertStringContainsString('in jedem Fall zusätzlich', DigitalSignature::paperHint());
         config(['registry.features.deepsign' => true]);
 
         app(Settings::class)->set([RegistrySettings::DIGITAL_SIGNATURE => DigitalSignature::BOTH], null);

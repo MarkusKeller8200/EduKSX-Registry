@@ -108,12 +108,12 @@ class SignatureInfo
         $partly = $onsite && ! DigitalSignature::onsiteSufficient();
 
         return [
-            'title' => 'Eine Unterschrift genügt',
+            'title' => 'Digital oder auf Papier',
             'paragraphs' => [
                 $partly
                     ? 'Haben Sie mit Deepsign unterschrieben, brauchen Sie kein Papier mehr. Unterschreiben Sie vor Ort auf dem Gerät, unterschreiben Sie bitte zusätzlich den Ausdruck auf Papier.'
                     : 'Haben Sie digital unterschrieben, brauchen Sie kein Papier mehr.',
-                'Möchten Sie lieber auf Papier unterschreiben? Das ist immer möglich. Die Klassenlehrperson gibt Ihnen das Blatt.',
+                'Möchten Sie lieber auf Papier unterschreiben? Das ist immer möglich. Die Klassenlehrperson gibt Ihnen das Blatt. Sie sagt Ihnen auch, falls es noch eine Unterschrift auf Papier braucht.',
             ],
             'items' => [],
         ];

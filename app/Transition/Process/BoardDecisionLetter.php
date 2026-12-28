@@ -18,6 +18,7 @@ use App\Transition\Division;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -47,7 +48,7 @@ final class BoardDecisionLetter
     /**
      * Ein Brief je Person, für die Seite «Schulpflege und Rekurse».
      *
-     * @param  Collection<int, string>|null  $withoutAccess  IDs der Personen mit gesperrtem Elternzugang (Liste), null = nachschlagen
+     * @param  Collection<int, string>|null  $withoutAccess  IDs der Personen mit gesperrtem oder widerrufenem Elternzugang (Liste), null = nachschlagen
      * @return list<array{id: string, name: string, address: bool, clarify: bool}>
      */
     public static function recipients(TransitionStudent $student, ?PlacementDecision $board, ?Collection $withoutAccess = null): array
@@ -68,12 +69,12 @@ final class BoardDecisionLetter
 
     /**
      * @param  array<int, string>  $studentIds
-     * @return Collection<int, string> IDs der Personen ohne Elternzugang
+     * @return Collection<int, string> IDs der Personen mit Vermerk «kein Elternzugang» oder widerrufenem Zugang
      */
     public static function withoutAccess(array $studentIds): Collection
     {
         return $studentIds === [] ? collect() : ParentAccess::query()->whereIn('transition_student_id', $studentIds)
-            ->whereNotNull('no_access_at')->pluck('transition_guardian_id')->values();
+            ->where(fn (Builder $q) => $q->whereNotNull('no_access_at')->orWhereNotNull('revoked_at'))->pluck('transition_guardian_id')->values();
     }
 
     /** @throws ValidationException kein Entscheid erfasst oder das Kind tritt nicht ein */

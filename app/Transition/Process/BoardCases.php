@@ -103,7 +103,7 @@ final class BoardCases
     }
 
     /**
-     * @param  Collection<int, string>  $withoutAccess  Personen mit gesperrtem Elternzugang
+     * @param  Collection<int, string>  $withoutAccess  Personen mit gesperrtem oder widerrufenem Elternzugang
      * @return array<string, mixed>
      */
     private static function props(TransitionStudent $student, bool $hearings, Collection $withoutAccess): array

@@ -362,7 +362,8 @@ function DecisionLetters({
                                     ) : null}
                                     {letter.address ? null : (
                                         <span className="block text-sm">
-                                            Adresse in Word ergänzen.
+                                            Eigene Adresse dieser Person in Word
+                                            ergänzen, nicht jene des Kindes.
                                         </span>
                                     )}
                                 </span>
@@ -380,9 +381,11 @@ function DecisionLetters({
                         ))}
                     </ul>
                     <p className="text-sm text-muted-foreground">
-                        Die Begründung schreiben Sie in Word. Registry speichert
-                        und versendet den Brief nicht. Löschen Sie die Datei
-                        nach Gebrauch.
+                        Die Begründung schreiben Sie in Word. Der Brief trägt
+                        «ENTWURF», solange die Vorlage offene Punkte hat oder
+                        das Datum der Anhörung fehlt. Registry speichert und
+                        versendet den Brief nicht. Löschen Sie die Datei nach
+                        Gebrauch.
                     </p>
                 </>
             )}

@@ -49,12 +49,15 @@ export default function Letters({
     round,
     letters,
     gaps,
+    board_letter: boardLetter,
     can_edit_template: canEdit,
 }: {
     rounds: LetterRound[];
     round: LetterRound | null;
     letters: Letter[];
     gaps: LetterGap[];
+    /** Entscheid der Schulpflege (#740): nur der Stand der Vorlage, der Brief entsteht beim Kind */
+    board_letter: { open: number };
     /** darf eigene Vorlagen anlegen (#640) */
     can_edit_template: boolean;
 }) {
@@ -282,6 +285,20 @@ export default function Letters({
                     ) : null}
                 </>
             )}
+            {round !== null ? (
+                <p className="text-sm">
+                    Der Brief «Entscheid der Schulpflege» entsteht beim Kind,
+                    unter «Schulpflege und Rekurse».{' '}
+                    {boardLetter.open > 0
+                        ? `Er trägt den Vermerk «ENTWURF», solange die Vorlage offene Punkte hat (${boardLetter.open}). `
+                        : null}
+                    {canEdit ? (
+                        <TextLink href="/admin/mail/dokumente/entscheid-schulpflege">
+                            Vorlage bearbeiten
+                        </TextLink>
+                    ) : null}
+                </p>
+            ) : null}
         </AdminLayout>
     );
 }

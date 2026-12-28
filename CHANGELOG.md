@@ -34,6 +34,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - Einladungen an Schulverwaltungen der Primarschulen und die Bestätigung neu angelegter Konten gelten 14 Tage statt 3.
   - Der Brief an die Klassenlehrpersonen nennt die Adresse der öffentlichen Demo; sie lässt sich in den Einstellungen ändern.
   - Die Betriebsanleitung beschreibt, wie die ersten zwei Personen entstehen.
+- **Entscheide aus dem Schlusstest, zweiter Teil (#731, #740):**
+  - Die Schule kann bestätigen, dass eine digitale Unterschrift das Papier ersetzt, für Deepsign oder auch für die Unterschrift vor Ort. Ohne
+    Bestätigung bleibt alles wie bisher. Die Rückseite braucht weiterhin Papier oder eine eigene digitale Unterschrift.
+  - Nach dem Entscheid der Schulpflege gibt es je Elternteil einen Brief als Word. Entscheid und Rechtsmittel stehen darin, die Begründung
+    schreibt die Schule in Word. Der Brief trägt «ENTWURF», bis die Schulpflege die Vorlage geprüft hat.
 - **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule
   ohne weiteren Klick eine Anfrage. Eine Nachricht dazu ist freiwillig. Die E-Mail an die zuständige Stelle geht nach zehn Minuten und nur,
   wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit

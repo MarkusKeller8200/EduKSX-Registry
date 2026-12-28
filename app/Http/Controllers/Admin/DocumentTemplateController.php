@@ -43,7 +43,7 @@ class DocumentTemplateController extends Controller
                 'customized' => DocumentTemplates::customized($key),
                 'open' => count(DocumentTemplates::openPoints(DocumentTemplates::text($key))),
                 'own' => false,
-                'letter' => ! $template['signatures'],
+                'letter' => DocumentTemplateCatalog::isLetter($key),
             ];
         }
         foreach (LetterTemplate::query()->orderBy('label')->get() as $own) {
@@ -174,7 +174,8 @@ class DocumentTemplateController extends Controller
                 'customized' => DocumentTemplates::customized($key),
                 'max_body' => DocumentTemplates::MAX_BODY,
                 'open' => DocumentTemplates::openPoints($body),
-                'letter' => $letter,
+                'letter' => DocumentTemplateCatalog::isLetter($key),
+                'sendable' => $template['signatures'],
             ],
             // ohne Person (Auflage 1756); die erste ist die geltende, wenn seither niemand am Weg vorbei gespeichert hat
             'versions' => array_values($versions->map(fn (DocumentTemplateVersion $version, int $index): array => [

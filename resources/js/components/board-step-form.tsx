@@ -1,6 +1,14 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { Alert, Button, Checkbox, Field, FieldRow, Input } from '@eduksx/ui';
-import { CircleCheck, Info, Send } from '@eduksx/ui/lucide';
+import {
+    Alert,
+    Button,
+    Checkbox,
+    Field,
+    FieldRow,
+    Input,
+    buttonClasses,
+} from '@eduksx/ui';
+import { CircleCheck, Download, Info, Send } from '@eduksx/ui/lucide';
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { hearingNoticeState } from '@/components/board-hearing';
@@ -260,6 +268,13 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
                     </Notice>
                 </>
             ) : null}
+            {(key === 'decision' && b.decided_on !== null) ||
+            key === 'notice' ? (
+                <DecisionLetters
+                    row={row}
+                    pending={key === 'decision' && changed}
+                />
+            ) : null}
             {key === 'appeal' ? (
                 <>
                     {date('appeal_filed_on', 'Eingereicht am')}
@@ -304,6 +319,74 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
                 <SaveButton changed={changed} loading={form.processing} />
             </ButtonRow>
         </form>
+    );
+}
+
+/** Entscheid als Word, je erziehungsberechtigte Person ein Brief (#740). */
+function DecisionLetters({
+    row,
+    pending,
+}: {
+    row: BoardCase;
+    pending: boolean;
+}) {
+    const letters = row.decision_letters ?? [];
+
+    return (
+        <section className="flex flex-col gap-3">
+            <h3 className="font-semibold">Brief an die Eltern</h3>
+            {pending ? (
+                <p>Speichern Sie zuerst. Danach gibt es den Brief.</p>
+            ) : letters.length === 0 ? (
+                <p>
+                    Keine erziehungsberechtigte Person erfasst. Ergänzen Sie sie
+                    beim Kind.
+                </p>
+            ) : (
+                <>
+                    <ul className="flex flex-col divide-y divide-border rounded-lg border border-input">
+                        {letters.map((letter) => (
+                            <li
+                                key={letter.id}
+                                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
+                            >
+                                <span className="min-w-0 flex-1 basis-40">
+                                    <span className="block font-medium wrap-anywhere">
+                                        {letter.name}
+                                    </span>
+                                    {letter.clarify ? (
+                                        <span className="block text-sm">
+                                            Vor dem Zustellen klären, ob diese
+                                            Person den Entscheid erhält.
+                                        </span>
+                                    ) : null}
+                                    {letter.address ? null : (
+                                        <span className="block text-sm">
+                                            Adresse in Word ergänzen.
+                                        </span>
+                                    )}
+                                </span>
+                                <a
+                                    href={`/verwaltung/kinder/${row.id}/schulpflege/entscheid/${letter.id}.docx`}
+                                    aria-label={`Brief an ${letter.name} als Word herunterladen`}
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                    })}
+                                >
+                                    <Download className="size-4" aria-hidden />
+                                    Word
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="text-sm text-muted-foreground">
+                        Die Begründung schreiben Sie in Word. Registry speichert
+                        und versendet den Brief nicht. Löschen Sie die Datei
+                        nach Gebrauch.
+                    </p>
+                </>
+            )}
+        </section>
     );
 }
 

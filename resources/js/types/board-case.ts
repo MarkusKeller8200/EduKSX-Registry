@@ -41,6 +41,15 @@ export type BoardValues = {
     appeal_reference: string | null;
 };
 
+export type DecisionLetter = {
+    id: string;
+    name: string;
+    /** eigene Adresse erfasst */
+    address: boolean;
+    /** vor dem Zustellen klären, ob die Person den Entscheid erhält */
+    clarify: boolean;
+};
+
 /** Verfahren eines Kindes; Angaben zur Anhörung nur mit dem Recht, sie zu erfassen. */
 export type BoardCase = HearingCase & {
     display_name: string;
@@ -52,6 +61,8 @@ export type BoardCase = HearingCase & {
     board: BoardValues;
     placement: string | null;
     hearing_held_on?: string | null;
+    /** Entscheid als Word, je erziehungsberechtigte Person (#740); leer ohne Entscheid */
+    decision_letters?: DecisionLetter[];
 };
 
 export type SchoolModel = {

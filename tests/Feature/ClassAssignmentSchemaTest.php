@@ -260,6 +260,9 @@ final class ClassAssignmentSchemaTest extends TestCase
         $variants = require base_path('database/migrations/2026_12_28_050000_create_class_assignment_variants.php');
         $variants->down();
         // Zuteilungswünsche mit Auswahl (#204) verweisen auf Schulhäuser und den Index der Einschulung: zuerst zurück
+        /** @var Migration $parentRequests Gesuche der Eltern (#746) liegen darüber */
+        $parentRequests = require base_path('database/migrations/2026_12_28_000100_add_parent_requests_to_placement_wishes.php');
+        $parentRequests->down();
         /** @var Migration $wishes */
         $wishes = require base_path('database/migrations/2026_12_13_090100_extend_placement_wishes_with_selection.php');
         $wishes->down();
@@ -295,6 +298,7 @@ final class ClassAssignmentSchemaTest extends TestCase
         $this->assertTrue(Schema::hasColumn('transition_rounds', 'placement_completed_by_id'));
         $this->assertTrue(Schema::hasIndex('transition_students', 'transition_students_round_id_unique'));
         $wishes->up();
+        $parentRequests->up();
         $heads->up();
         $rules->up();
         $talkTeachers->up();

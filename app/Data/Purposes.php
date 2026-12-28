@@ -392,9 +392,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_wishes' => [
-                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709), alle Arten im automatischen Vorschlag (#742); erfasst durch die Verwaltung Sek und die Klassenlehrperson im Gespräch (U46)',
+                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709), alle Arten im automatischen Vorschlag (#742); erfasst durch die Verwaltung Sek, die Klassenlehrperson im Gespräch (U46) und die Eltern im Elternzugang, mit Grund aus fester Liste (#746, U102)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
-                'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644)',
+                'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Vorschlag – Bestätigung Markus vor Echtbetrieb); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644); sofort, wenn die Eltern ihr Gesuch zurückziehen; nicht zugeordnete Namen spätestens 30 Tage nach der Frist «Einteilungsgesuche bis» (Auflage 1998)',
                 'proposal' => true,
             ],
             // Klasseneinteilung (#31, F13, Auflage 536): Fristen mit den Übertrittsdaten bzw. mit der Person

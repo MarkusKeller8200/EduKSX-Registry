@@ -12,7 +12,7 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { ButtonRow } from '@/components/button-row';
-import { WishDetail } from '@/components/placement-wishes';
+import { WishDetail, editLabel } from '@/components/placement-wishes';
 import {
     OutcomeBadge,
     WishFulfilment,
@@ -225,12 +225,18 @@ function WishCard({
                     <dd>{formatDate(wish.received_on)}</dd>
                 </div>
                 <div>
-                    <dt>Erfasst von</dt>
+                    <dt>Herkunft</dt>
                     <dd>{wish.source_label}</dd>
                 </div>
+                {wish.reason_label ? (
+                    <div>
+                        <dt>Grund der Eltern</dt>
+                        <dd>{wish.reason_label}</dd>
+                    </div>
+                ) : null}
                 {wish.outcome_reason ? (
                     <div>
-                        <dt>Grund</dt>
+                        <dt>Grund des Ergebnisses</dt>
                         <dd className="wrap-anywhere whitespace-pre-wrap">
                             {wish.outcome_reason}
                         </dd>
@@ -252,11 +258,11 @@ function WishCard({
                 {wish.editable ? (
                     <Button
                         variant={list.sensitive ? 'ghost' : 'outline'}
-                        aria-label={`${label} ändern`}
+                        aria-label={`${editLabel(wish)}, ${label}`}
                         onClick={() => list.edit(wish)}
                     >
                         <Pencil className="size-4" aria-hidden />
-                        Ändern
+                        {editLabel(wish)}
                     </Button>
                 ) : null}
                 {list.sensitive ? (

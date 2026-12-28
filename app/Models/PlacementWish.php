@@ -19,7 +19,8 @@ use Illuminate\Support\Carbon;
  * Sek-Schulhaus, Kind derselben Einschulung oder Name einer Sek-Lehrperson; bisherige Wünsche mit Freitext (content).
  * Eingegangen am, Ergebnis (WishOutcome) mit Grund. Freitext, Lehrperson und Grund verschlüsselt (Auflage 265).
  * Erfassen durch die Verwaltung Sek (placement_wishes.write, source «school») oder die Klassenlehrperson im Gespräch
- * (source «class_teacher», nur eigene Klasse, Auflage 641). «Nicht mit Kind» nur mit placement_decisions.read_sensitive
+ * (source «class_teacher», nur eigene Klasse, Auflage 641), durch die Eltern im Elternzugang (source «parent») oder aus einer
+ * E-Mail (source «email», #746). «Nicht mit Kind» nur mit placement_decisions.read_sensitive
  * (Auflage 642). Gelöscht mit dem Kind, mit dem genannten Kind und sofort bei «nicht eintretend» beider (Auflagen 267,
  * 644).
  *
@@ -32,7 +33,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $secondary_school_house_id
  * @property string|null $target_student_id Kind derselben Einschulung (mit / nicht mit)
  * @property string|null $teacher_name verschlüsselt, Name der Sek-Lehrperson
- * @property string $source school | class_teacher
+ * @property string|null $named_person verschlüsselt; Name des Kindes aus dem Elternzugang bis zur Zuordnung (#746)
+ * @property string|null $reason_code App\Transition\Process\WishReason
+ * @property string $source school | class_teacher | parent | email
+ * @property string|null $submitted_by_guardian_id Person, die das Gesuch im Elternzugang gestellt hat
  * @property Carbon|null $received_on
  * @property string $outcome
  * @property string|null $outcome_reason verschlüsselt
@@ -59,6 +63,17 @@ class PlacementWish extends Model
 
     public const SOURCE_CLASS_TEACHER = 'class_teacher';
 
+    public const SOURCE_PARENT = 'parent';
+
+    public const SOURCE_EMAIL = 'email';
+
+    public const SOURCES = [
+        self::SOURCE_SCHOOL => 'Verwaltung',
+        self::SOURCE_CLASS_TEACHER => 'Klassenlehrperson',
+        self::SOURCE_PARENT => 'Elternzugang',
+        self::SOURCE_EMAIL => 'E-Mail an die Verwaltung',
+    ];
+
     /** @var list<string> */
     protected $fillable = ['transition_student_id', 'kind', 'content', 'received_on'];
 
@@ -81,6 +96,7 @@ class PlacementWish extends Model
         return [
             'content' => 'encrypted',
             'teacher_name' => 'encrypted',
+            'named_person' => 'encrypted',
             'received_on' => 'date',
             'outcome_reason' => 'encrypted',
             'lock_version' => 'integer',
@@ -103,6 +119,12 @@ class PlacementWish extends Model
     public function house(): BelongsTo
     {
         return $this->belongsTo(SecondarySchoolHouse::class, 'secondary_school_house_id');
+    }
+
+    /** Kind nur als Name der Eltern, noch nicht zugeordnet (#746). */
+    public function isUnassigned(): bool
+    {
+        return $this->named_person !== null;
     }
 
     /** Negativer Wunsch («nicht mit Kind», Auflage 642). */

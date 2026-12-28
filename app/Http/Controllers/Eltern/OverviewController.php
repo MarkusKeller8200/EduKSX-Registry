@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
+use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
+use App\Transition\Parents\Wishes\ParentWishes;
 use App\Transition\Provisional\ProvisionalPlacements;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -63,6 +65,11 @@ class OverviewController extends Controller
                     'given' => ParentPreinformation::responseOf($access) !== null,
                     'editable' => ParentPreinformation::editable($student),
                 ],
+                // Einteilungsgesuch (#746): nur die eigenen Gesuche dieser Person; null ohne Systemschalter
+                'wishes' => RegistrySettings::parentWishes() ? [
+                    'count' => ParentWishes::visible($access)->count(),
+                    'open' => ParentWishes::open($student),
+                ] : null,
             ],
             'dates' => self::dates($student->round),
             'session' => ParentSession::remaining($request),
@@ -78,7 +85,9 @@ class OverviewController extends Controller
     {
         $dates = [
             ['Infoveranstaltung', $round->info_event_on, null, null],
-            ['Einteilungsgesuche bis', $round->placement_requests_due_on, null, 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.'],
+            ['Einteilungsgesuche bis', $round->placement_requests_due_on, null, RegistrySettings::parentWishes()
+                ? 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, geben Sie bis dann hier unter «Einteilungsgesuch» ein. Sie können sie auch der Klassenlehrperson im Gespräch melden.'
+                : 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.'],
             ['Übertrittsgespräche', $round->transfer_talks_from_on, $round->transfer_talks_to_on, null],
             ['Unterschrift der Eltern bis', $round->signatures_due_on, null, null],
         ];

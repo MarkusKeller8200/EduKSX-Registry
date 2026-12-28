@@ -32,6 +32,7 @@ use App\Transition\ParentConsent;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WishReason;
 use App\Transition\ReopenReason;
 use App\Transition\RoundStatus;
 use Illuminate\Support\Carbon;
@@ -221,7 +222,8 @@ final class DemoData
                 'transition_student_id' => $child->id,
                 'kind' => $kind->value,
                 'received_on' => $this->date(-$this->random->getInt(3, 30)),
-                'source' => PlacementWish::SOURCE_SCHOOL,
+                'source' => $index === 3 ? PlacementWish::SOURCE_EMAIL : PlacementWish::SOURCE_SCHOOL,
+                'reason_code' => $index === 3 ? WishReason::Siblings->value : null,
                 'outcome' => $outcome->value,
             ])->save();
         }

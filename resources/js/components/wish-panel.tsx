@@ -7,9 +7,12 @@ import { ButtonRow } from '@/components/button-row';
 import {
     ConflictAlert,
     WishHouseField,
+    WishOriginFields,
     WishOutcomeFields,
     WishTeacherField,
+    assignHint,
     wishDetail,
+    wishOrigin,
 } from '@/components/placement-wishes';
 import type { Option } from '@/components/placement-wishes';
 import { SaveButton } from '@/components/save-button';
@@ -138,7 +141,9 @@ export function WishFormPanel({
         target_student_id: wish?.target_student_id ?? '',
         teacher_name: wish?.teacher_name ?? '',
         received_on: wish?.received_on ?? '',
+        ...wishOrigin(wish),
     });
+    const fromParents = wish?.from_parents ?? false;
     const [missingChild, setMissingChild] = useState(false);
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -157,7 +162,13 @@ export function WishFormPanel({
     return (
         <Panel
             {...panel}
-            title={wish ? 'Wunsch ändern' : 'Wunsch erfassen'}
+            title={
+                fromParents
+                    ? 'Kind zuordnen'
+                    : wish
+                      ? 'Wunsch ändern'
+                      : 'Wunsch erfassen'
+            }
             subject={wish ? `${wish.student}, Klasse ${wish.class}` : null}
             dirty={form.isDirty}
             processing={form.processing}
@@ -196,8 +207,13 @@ export function WishFormPanel({
                     {`Bisheriger Freitext «${wishDetail(wish)}»: Beim Speichern ersetzt ihn die Auswahl.`}
                 </InfoBox>
             ) : null}
+            {fromParents && wish ? <InfoBox>{assignHint(wish)}</InfoBox> : null}
             <KindTiles
-                kinds={options.kinds}
+                kinds={
+                    fromParents
+                        ? options.kinds.filter((k) => k.value === wish?.kind)
+                        : options.kinds
+                }
                 value={data.kind}
                 error={errors.kind}
                 onChange={(kind) => setData('kind', kind)}
@@ -238,14 +254,32 @@ export function WishFormPanel({
                     onChange={(v) => setData('teacher_name', v)}
                 />
             ) : null}
-            <Field label="Eingegangen am" error={errors.received_on}>
-                <Input
-                    type="date"
-                    value={data.received_on}
-                    onChange={(e) => setData('received_on', e.target.value)}
-                />
-            </Field>
-            <InfoBox>{options.content_hint}</InfoBox>
+            {fromParents ? null : (
+                <>
+                    <WishOriginFields
+                        data={data}
+                        kind={data.kind}
+                        reasons={options.reasons}
+                        errors={errors}
+                        onChange={(key, value) => setData(key, value)}
+                        idPrefix="wunsch"
+                    />
+                    <Field
+                        label="Eingegangen am"
+                        required={data.source === 'email'}
+                        error={errors.received_on}
+                    >
+                        <Input
+                            type="date"
+                            value={data.received_on}
+                            onChange={(e) =>
+                                setData('received_on', e.target.value)
+                            }
+                        />
+                    </Field>
+                    <InfoBox>{options.content_hint}</InfoBox>
+                </>
+            )}
         </Panel>
     );
 }

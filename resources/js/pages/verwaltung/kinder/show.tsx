@@ -274,6 +274,7 @@ type Props = {
     wish_houses: Option[];
     wish_students: Option[];
     wish_outcomes: Option[];
+    wish_reasons: Option[];
     wish_hint: string;
     /** Klasseneinteilung (#31): null ohne «Einteilen» und «Zuteilung lesen» */
     class_assignment: {
@@ -1215,6 +1216,7 @@ function StudentPage(props: Props) {
                     houses={props.wish_houses}
                     students={props.wish_students}
                     outcomes={props.wish_outcomes}
+                    reasons={props.wish_reasons}
                     hint={props.wish_hint}
                     readOnly={notEntering}
                 />

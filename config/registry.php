@@ -375,6 +375,8 @@ return [
         'personal_months_after_cutoff' => 3,
         'special_needs_on' => '10-31',
         'round_days_after_cutoff' => 30,
+        // Namen aus dem Elternzugang ohne Zuordnung, nach der Frist «Einteilungsgesuche bis» (#746)
+        'unassigned_wishes_days_after_deadline' => 30,
         'second_talk_request_days_after_done' => 30,
         'email_days_after_cutoff' => 30,
         'email_days_after_sending' => [

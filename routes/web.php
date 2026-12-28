@@ -280,11 +280,14 @@ Route::middleware('demo')->prefix('demo')->name('demo.')->group(function (): voi
     });
 });
 
-// Testmodus (KONZEPT-ADMIN AD23): nur dev; ausserhalb 404 (EnsureTestMode). Nur POST mit CSRF, begrenzt.
+// Testmodus (KONZEPT-ADMIN AD23): nur dev; ausserhalb 404 (EnsureTestMode). Ändern nur POST mit CSRF, begrenzt.
 Route::middleware(['test-mode', 'auth', 'two-factor', 'throttle:30,1'])->prefix('testmodus')->name('testmodus.')->group(function (): void {
     Route::post('/person/{user}', [TestModeController::class, 'switch'])->whereUuid('user')->name('person');
     Route::post('/zurueck', [TestModeController::class, 'back'])->name('zurueck');
     Route::post('/klp/{class}', [TestModeController::class, 'transition'])->whereUuid('class')->name('klp');
+    // Sicht der Eltern (#804): Liste je Klasse als JSON, kein Seitenaufruf
+    Route::get('/klassen/{class}/eltern', [TestModeController::class, 'guardians'])->whereUuid('class')->name('guardians');
+    Route::post('/eltern/{guardian}', [TestModeController::class, 'parents'])->whereUuid('guardian')->name('parents');
     Route::post('/zuruecksetzen', [TestModeController::class, 'reset'])->name('zuruecksetzen');
 });
 

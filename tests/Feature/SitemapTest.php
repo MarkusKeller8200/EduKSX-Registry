@@ -34,6 +34,7 @@ final class SitemapTest extends TestCase
      */
     private const NOT_PAGES = [
         '/uebertritt/gespraeche/{student}/personen',
+        '/testmodus/klassen/{class}/eltern',   // Erziehungsberechtigte zur Wahl im Testmodus als JSON (#804)
         // Text einer früheren Fassung als JSON (#642)
         '/admin/mail/dokumente/{key}/fassungen/{version}',
         // Kalenderabo des Terminplans für Outlook und Apple Kalender (#667)

@@ -946,9 +946,13 @@ REGISTRY_TEST_MODE_MAIL_TO=vorname.muster@schule.example   # Test-Postfach, opti
 
 `docker/compose.traefik.yaml` reicht den Schalter an `app`, `worker` und `scheduler` weiter (Vorgabe aus). Beim ersten
 Mal «Testpersonen anlegen» im Banner wählen. Nach der Anmeldung (Passwort und TOTP) erscheint
-oben das Banner «Testmodus»: Testperson wählen (Administration, Administration 2, Schulleitung, Sonderpädagogik,
-Sekretariat, Lesen, Primar-Verwaltung und «Test Alle Rollen» mit den Rechten aller Rollen der Verwaltung Sek zusammen;
-mit «Seite behalten» bleibt die aktuelle Seite offen, wenn die Rolle sie öffnen darf), «Sicht KLP» für eine Klasse einer offenen Einschulung, «Zurück zu mir», «Testpersonen
+oben das Banner «Testmodus»: Rolle wählen, geordnet nach Umfang der Einsicht: Entwickler
+(Rechte aller Rollen der Verwaltung Sek zusammen), Administrator, Sekundarschule Verwaltung, Sekundarschule Schulleitung (mit Schulhaus),
+Primarschule Verwaltung (mit Schulgemeinde), Primarschule Lehrperson (Klasse einer offenen Einschulung), Eltern (Klasse und Elternteil, nur mit
+eingeschaltetem Elternzugang); unter «Weitere» Administrator 2, Sonderpädagogik und Lesen. Mit «Seite behalten» bleibt die aktuelle Seite
+offen, wenn die Rolle sie öffnen darf. Das
+gewählte Schulhaus bleibt der Testperson zugeordnet, bis ein anderes gewählt oder zurückgesetzt wird; sie zählt so lange als dessen
+Schulleitung. Dazu «Zurück zu mir», «Testpersonen
 zurücksetzen». Bestätigungen (Step-up, Code der Rückseite) mit dem Code aus der eigenen Authenticator-App. Mails gehen
 im Testmodus alle an das Test-Postfach `REGISTRY_TEST_MODE_MAIL_TO` (Betreff «[Test]», ohne Kopie und Blindkopie;
 Auflagen 400, 401). Ausgenommen ist seit #320 die Testmail einer Verbindung: sie geht an die eingegebene Adresse.

@@ -65,6 +65,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Rollen im Testmodus (#804):** Die Rollen stehen neu nach Umfang der Einsicht, von «Entwickler» (bisher «Alle Rollen») bis «Eltern». Zur
+  Schulleitung lässt sich das Schulhaus wählen, zur Primarschule Verwaltung die Schulgemeinde, zur Lehrperson die Klasse und neu zu den Eltern ein
+  Elternteil. Zugänge der Eltern ändern sich dadurch nicht, und es geht keine E-Mail weg.
 - **Eingabefenster auf grossen Bildschirmen (#810):** Ein kleines Fenster öffnet neu beim angeklickten Link, ein grosses in der Mitte, und «Speichern»
   steht direkt unter den Feldern. Bisher standen alle ganz rechts. Bei «Gespräche planen», «Schulpflege und Rekurse» und «Rückmeldungen der Eltern» lässt
   sich im Stil «Campus» die Breite der Eingabe mit einer Trennlinie ändern; der Browser merkt sie sich je Seite. Auf schmalen Bildschirmen und dem Handy
@@ -90,6 +93,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Zugang der Klassenlehrperson (#808):** Nach dem An- und Abmelden wird die bisherige Sitzung auf dem Server gelöscht, ein altes Cookie öffnet
+  nichts mehr.
 - **Brief der Schulpflege nach dem Abschluss (#771):** Vermerke zum Elternzugang sind dann gelöscht. Statt des fehlenden Hinweises steht jetzt für alle
   Personen, dass vor dem Zustellen zu klären ist, wer den Entscheid erhält.
 - **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,

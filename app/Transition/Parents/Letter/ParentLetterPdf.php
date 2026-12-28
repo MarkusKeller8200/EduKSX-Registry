@@ -97,7 +97,7 @@ class ParentLetterPdf
 
     /**
      * Logo der Schulgemeinde, ohne eigenes das der Sekundarschule (#812). Der Name im Kopf bleibt immer der der Sekundarschule:
-     * Ein Logo ändert nicht, welche Stelle der Brief als «die Schule» nennt (Auflage 2175).
+     * Ein Logo ändert nicht, welche Stelle der Brief als «die Schule» nennt (Auflage 2180).
      *
      * @return Logo|null
      */

@@ -135,9 +135,13 @@ use App\Http\Middleware\EnsureTransitionAccess;
 use App\Http\Middleware\MailConnectionAudit;
 use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Http\Middleware\TransitionHeaders;
+use App\Support\ApiReference;
+use App\Support\AppVersion;
 use App\Support\Features;
 use App\Support\HomeRoute;
+use App\Support\PrivacyNotice;
 use App\Support\RegistrySettings;
+use App\Support\ReleaseNotes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Parents\ParentDates;
@@ -173,10 +177,20 @@ Route::get('/hilfe', fn () => Inertia::render('hilfe', [
     'loginUrl' => config('eduksx.auth.local') ? '/anmelden' : null,
 ]))->name('hilfe');
 Route::get('/rechtliches', fn () => Inertia::render('rechtliches', [
-    'school' => RegistrySettings::schoolContact(),
     'licenseUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/LICENSE',
     'thirdPartyUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/main/docs/LIZENZEN.md',
 ]))->name('rechtliches');
+// Pflichtseiten eines Moduls (#397, EduKSX-Architektur MV8): öffentlich, ohne Personendaten
+Route::get('/versionen', fn () => Inertia::render('versionen', [
+    'releases' => ReleaseNotes::all(),
+    'current' => AppVersion::release(),
+    'changelogUrl' => rtrim((string) config('registry.footer.repository'), '/').'/blob/v'.AppVersion::release().'/CHANGELOG.md',
+]))->name('versionen');
+Route::get('/datenschutz', fn () => Inertia::render('datenschutz', ['school' => RegistrySettings::schoolContact(), 'notice' => PrivacyNotice::props()]))->name('datenschutz');
+Route::get('/impressum', fn () => Inertia::render('impressum', ['school' => RegistrySettings::schoolContact(), 'privacyContact' => RegistrySettings::privacyContact()]))->name('impressum');
+Route::get('/api/docs', fn () => Inertia::render('api-docs', ['api' => ApiReference::summary()]))->name('api-docs');
+Route::get('/entwickler', fn () => Inertia::render('entwickler', ['repository' => rtrim((string) config('registry.footer.repository'), '/')]))->name('entwickler');
+Route::get('/ki-hinweise', fn () => Inertia::render('ki-hinweise'))->name('ki-hinweise');
 
 // Info-Seiten je Gruppe (#152): Eltern, Lehrpersonen und Schulverwaltung Primar öffentlich, ohne Personendaten und
 // ohne Orts- oder Schulnamen im Code (Kontakt aus den Einstellungen, #314); die Seite der Schulverwaltung Sekundarschule nur angemeldet (unten).

@@ -24,7 +24,13 @@ const PUBLIC = [
     '/info/eltern',
     '/info/lehrpersonen',
     '/hilfe',
+    '/versionen',
+    '/datenschutz',
     '/rechtliches',
+    '/impressum',
+    '/api/docs',
+    '/entwickler',
+    '/ki-hinweise',
     '/demo',
 ];
 /** Höchstens so viele Beispiele je Schritt öffnen (Laufzeit) */
@@ -933,7 +939,13 @@ async function checkLayout() {
         '/info',
         '/info/schritte',
         '/hilfe',
+        '/versionen',
+        '/datenschutz',
         '/rechtliches',
+        '/impressum',
+        '/api/docs',
+        '/entwickler',
+        '/ki-hinweise',
         '/demo',
     ]) {
         await checkInfoWidths(path);

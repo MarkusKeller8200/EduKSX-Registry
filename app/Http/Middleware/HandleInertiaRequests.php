@@ -125,7 +125,11 @@ class HandleInertiaRequests extends Middleware
         $build = strtolower(trim((string) config('registry.footer.build')));
         // DEV-Versionen haben keinen Tag: ohne Commit gilt der Tag der Version aus VERSION
         $ref = preg_match('/^[0-9a-f]{7,40}$/', $build) === 1 ? $build : 'v'.AppVersion::release();
-        $issues = trim((string) config('registry.footer.issues'));
+        $link = function (string $key): ?string {
+            $url = trim((string) config('registry.footer.'.$key));
+
+            return $url !== '' ? $url : null;
+        };
 
         $links = [];
         // Glossary nur, wenn es in dieser Umgebung eingebunden ist (Auflage 105)
@@ -138,15 +142,22 @@ class HandleInertiaRequests extends Middleware
             // Stufe als Stempel hinter der Version (Core-Schema); «stabil» ohne Stempel und ohne Commit
             'stage' => $current['stage'],
             'build' => $current['stage'] === 'stabil' ? null : $current['build'],
-            'versionHref' => $repository.'/blob/'.$ref.'/CHANGELOG.md',
-            // Eigene Seiten (#97, #98)
+            // Eigene Seiten (#97, #98, #397): Pflichtseiten W1 bis W8
+            'versionHref' => '/versionen',
             'helpHref' => '/hilfe',
-            // Bis zur Datenschutzerklärung für Betroffene (#45, Auflage 122) die Projektdokumentation
-            'privacyHref' => $repository.'/blob/main/docs/DATENSCHUTZ.md',
+            'privacyHref' => '/datenschutz',
             'legalHref' => '/rechtliches',
+            'imprintHref' => '/impressum',
+            'apiHref' => '/api/docs',
+            'developerHref' => '/entwickler',
+            'aiHref' => '/ki-hinweise',
+            // Lizenz der Daten (W10): Registry gibt keine Daten frei, Begründung unter «Rechtliches»
+            'dataLicense' => 'Daten nicht freigegeben',
+            'pagesUrl' => $link('pages'),
+            'sponsorUrl' => $link('sponsor'),
             'sourceUrl' => $repository.'/tree/'.$ref,
             // Je Umgebung (REGISTRY_ISSUES_URL, Auflage 168); leer = Link entfällt
-            'issuesUrl' => $issues !== '' ? $issues : null,
+            'issuesUrl' => $link('issues'),
             'links' => $links,
         ];
     }

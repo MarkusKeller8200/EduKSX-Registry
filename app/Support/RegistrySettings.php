@@ -117,6 +117,9 @@ final class RegistrySettings
     /** Datenschutzhinweis der Schule (#432 C2 N2): Link, nur https. Ohne ihn entsteht kein Konto aus EduKSX-Ident. */
     public const PRIVACY_URL = 'school.privacy_url';
 
+    /** Funktionsadresse für Fragen zum Datenschutz (#397), öffentlich */
+    public const PRIVACY_CONTACT = 'school.privacy_contact';
+
     /** Beigezogene Dritte mit Zweck und Ort (#585), für die Vereinbarung ({dritte}); je Zeile einer. */
     public const PROCESSORS = 'school.processors';
 
@@ -330,12 +333,12 @@ final class RegistrySettings
             'default' => fn (): string => (string) config('mail.from.address'),
             'group' => self::GROUP_MAIL, 'hint' => 'Gilt nur, solange keine geprüfte Verbindung versendet. Funktionsadresse der Schule (nur erlaubte Domains); Vorgabe aus MAIL_FROM_ADDRESS. Der Mailserver muss sie zulassen.',
         ]);
-        // Kontakt und Anschrift (#314): Formularkopf, Hilfe › Kontakt, Rechtliches › Impressum, Info-Seiten, Leitfaden,
+        // Kontakt und Anschrift (#314): Formularkopf, Hilfe › Kontakt, Impressum, Datenschutz, Info-Seiten, Leitfaden,
         // Fristhinweise und Mails («Bei Fragen …», Platzhalter der Einladung). Nur Funktionsangaben, keine Personen.
         // Hinweis «öffentlich und auffindbar» in jedem Feld (Auflage 1170).
         $public = ' Öffentlich sichtbar, nur Funktionsangaben.';
         $school = [
-            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik ausser «Beigezogene Dritte» erscheinen öffentlich (Hilfe, Rechtliches, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
+            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik ausser «Beigezogene Dritte» erscheinen öffentlich (Hilfe, Impressum, Datenschutz, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
             'school.office' => ['Kontaktstelle', 'Z. B. «Schulverwaltung»; steht vor dem Namen der Schule im Kontakt und als erste Zeile im Formularkopf. Funktion, keine Namen von Personen.', 'text'],
             'school.street' => ['Strasse und Nummer', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
             'school.locality' => ['PLZ und Ort', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
@@ -403,10 +406,14 @@ final class RegistrySettings
             'group' => self::GROUP_FORM,
             'hint' => 'Vereinbarung mit den Primarschulen zu Gesprächen ohne Einigung (z. B. PDF auf der Website der Schule); erscheint im Leitfaden für Lehrpersonen. Leer = ohne. Keine Dokumente mit Personendaten verlinken.',
         ]);
+        $settings->define(self::PRIVACY_CONTACT, [
+            'type' => 'email', 'label' => 'E-Mail für Fragen zum Datenschutz', 'max' => 100, 'default' => '', 'group' => self::GROUP_SCHOOL,
+            'hint' => 'Funktionsadresse der Schule (nur erlaubte Domains) für Fragen und Gesuche zum Datenschutz; erscheint öffentlich unter «Datenschutz» und «Impressum». Keine persönliche Adresse. Leer = es gilt der Kontakt der Schule.',
+        ]);
         $settings->define(self::PRIVACY_URL, [
             'type' => 'text', 'label' => 'Datenschutzhinweis der Schule (Link)', 'max' => 300, 'default' => '',
             'pattern' => '#^https://[^\s<>"]+$#', 'pattern_hint' => 'Nur Adressen mit https://.', 'group' => self::GROUP_SCHOOL,
-            'hint' => 'Erscheint Mitarbeitenden, bevor bei der ersten Anmeldung über EduKSX-Ident ein Konto entsteht. Er muss die Registry nennen. Leer = es entstehen keine Konten aus EduKSX-Ident.',
+            'hint' => 'Erscheint unter «Datenschutz» und Mitarbeitenden, bevor bei der ersten Anmeldung über EduKSX-Ident ein Konto entsteht. Er muss die Registry nennen. Leer = es entstehen keine Konten aus EduKSX-Ident.',
         ]);
         $settings->define(self::PROCESSORS, [
             'type' => 'text', 'label' => 'Beigezogene Dritte', 'max' => 2000, 'default' => '', 'group' => self::GROUP_SCHOOL,
@@ -421,7 +428,7 @@ final class RegistrySettings
         $settings->define(self::SEARCH_INDEX, [
             'type' => 'bool', 'label' => 'Öffentliche Seiten in Suchmaschinen', 'group' => self::GROUP_SEARCH,
             'default' => fn (): bool => (bool) config('registry.search_index', true),
-            'hint' => 'An: Startseite, Info-Seiten, Hilfe und Rechtliches dürfen in Suchmaschinen erscheinen (mit sitemap.xml); Name und Kontakt der Schule werden damit auffindbar. Aus: robots.txt sperrt alles, alle Seiten «noindex». Wirkt nur in der Produktion, nie auf dev, test oder in der Demo. Seiten mit Anmeldung oder Zugang erscheinen nie. Vorgabe aus REGISTRY_SUCHMASCHINEN.',
+            'hint' => 'An: Startseite, Info-Seiten, Hilfe, Impressum, Datenschutz und die übrigen Seiten der Fusszeile dürfen in Suchmaschinen erscheinen (mit sitemap.xml); Name und Kontakt der Schule werden damit auffindbar. Aus: robots.txt sperrt alles, alle Seiten «noindex». Wirkt nur in der Produktion, nie auf dev, test oder in der Demo. Seiten mit Anmeldung oder Zugang erscheinen nie. Vorgabe aus REGISTRY_SUCHMASCHINEN.',
         ]);
         // Adressen und Domains (#320): früher Umgebung, Vorgabe nur noch aus config/registry.php (leer; Tests setzen sie)
         $domainHint = 'Kommagetrennt, z. B. schule-beispiel.ch, ohne «@» und ohne https://.';
@@ -599,6 +606,16 @@ final class RegistrySettings
     public static function privacyUrl(): ?string
     {
         return self::link(self::PRIVACY_URL);
+    }
+
+    /** Adresse für Fragen zum Datenschutz (#397); '' = es gilt der Kontakt der Schule. */
+    public static function privacyContact(): string
+    {
+        try {
+            return trim(app(Settings::class)->string(self::PRIVACY_CONTACT));
+        } catch (Throwable) {
+            return '';
+        }
     }
 
     /** Beigezogene Dritte für die Vereinbarung (#585); '' = nicht erfasst. */

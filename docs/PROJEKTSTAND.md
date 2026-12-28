@@ -7,6 +7,9 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Löschfristen bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149): Löschen wartet bis zum Ende der Einschränkung und 30 Tage danach. Ohne
+> Wirkung, bis sich eine Einschränkung setzen lässt (Plan `docs/plan/PLAN-506-*.md`, Abschnitt 3). Eine Migration, Manifest unverändert. Status: Im Test.
+
 > 2026-12-28: Übertritt an EduKSX-Ident, Teil 6h (#510): Leitung einer abgebenden Schulgemeinde einladen und bestätigen, ihr Konto über EduKSX-Ident, Sperre
 > des bisherigen Kontos. Damit ist Paket 6 gebaut. Hinter dem Schalter, ab Werk aus; eine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.
 

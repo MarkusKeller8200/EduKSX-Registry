@@ -9,6 +9,7 @@ use App\Access\PrimaryAccessEnd;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\OrganizationRetentionCategory;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
@@ -51,13 +52,13 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
             if (! $apply) {
                 $user = $this->candidates($asOf)->whereKey($id)->first();
                 if ($user instanceof User && $this->applies($user, $asOf, $round)) {
-                    $count->tally(null);
+                    $count->tally($this->key !== 'primary_notice' && RestrictionHold::pending(RestrictionHold::ACCOUNTS, $user->id, $asOf) ? 'restricted' : null);
                 }
 
                 continue;
             }
             try {
-                $done = DB::transaction(function () use ($id, $asOf, $round): bool {
+                $done = DB::transaction(function () use ($id, $asOf, $round, $count): bool {
                     $user = $this->candidates($asOf)->whereKey($id)->lockForUpdate()->first();
                     if (! $user instanceof User) {
                         return false;
@@ -69,6 +70,13 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
                         return false;
                     }
                     if (! $this->applies($user, $asOf, $round)) {
+                        return false;
+                    }
+                    if ($this->key !== 'primary_notice' && RestrictionHold::pending(RestrictionHold::ACCOUNTS, $user->id, $asOf)) {
+                        // der Zugang endet am angekündigten Tag, nur Leeren und Löschen warten (#506)
+                        PrimaryAccessEnd::lock($user);
+                        $count->deferredRestricted++;
+
                         return false;
                     }
                     $this->end($user, $asOf, $round);

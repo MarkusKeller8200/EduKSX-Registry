@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\PaperScan;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use Carbon\CarbonImmutable;
@@ -31,6 +32,9 @@ class PruneScansCommand extends Command
         // lazyById: Löschen während des Blätterns überspringt keine Zeilen
         PaperScan::query()->withoutContent()->where('delete_after', '<=', now())
             ->lazyById()->each(function (PaperScan $scan) use (&$deleted): void {
+                if (RestrictionHold::pending(RestrictionHold::STUDENTS, $scan->transition_student_id, CarbonImmutable::now(), $scan->delete_after)) {
+                    return;
+                }
                 if ($scan->document !== DocumentCodes::SPECIAL_NEEDS && Holds::appealPending($scan->transition_student_id, CarbonImmutable::now())) {
                     return;
                 }

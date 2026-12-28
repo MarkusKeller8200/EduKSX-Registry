@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\EscolaTransfer;
+use App\Retention\RestrictionHold;
 use Illuminate\Console\Command;
 
 /**
@@ -18,7 +19,10 @@ class PruneEscolaTransfersCommand extends Command
     public function handle(): int
     {
         $days = max(1, (int) config('registry.escola.transfer_retention_days', 365));
-        $deleted = EscolaTransfer::query()->where('performed_at', '<', now()->subDays($days))->delete();
+        $old = EscolaTransfer::query()->where('performed_at', '<', now()->subDays($days));
+        $waiting = (clone $old)->whereIn('transition_student_id', RestrictionHold::tracked(RestrictionHold::STUDENTS))->get(['id', 'transition_student_id', 'performed_at'])
+            ->filter(fn (EscolaTransfer $t): bool => RestrictionHold::pending(RestrictionHold::STUDENTS, (string) $t->transition_student_id, now(), $t->performed_at->copy()->addDays($days)));
+        $deleted = $old->whereNotIn('id', $waiting->modelKeys())->delete();
         $this->info("Einträge im Escola-Protokoll gelöscht: {$deleted}.");
 
         return self::SUCCESS;

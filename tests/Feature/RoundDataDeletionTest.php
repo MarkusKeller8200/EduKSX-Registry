@@ -101,7 +101,7 @@ final class RoundDataDeletionTest extends TestCase
         $this->signIn('admin');
         $this->delete($this->url().'/uebertrittsdaten', ['confirm' => true, 'archived' => true])
             ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1')
-                && str_contains($s, 'Zurückgestellt 1: Rekurs') && str_contains($s, 'Zurückgestellt 1: Dokument'));
+                && str_contains($s, 'Zurückgestellt 2: Ein Verfahren'));
         $this->assertFalse(TransitionStudent::query()->whereKey($free->id)->exists());
         $this->assertTrue(TransitionStudent::query()->whereKey($appeal->id)->exists());
         $this->assertTrue(TransitionStudent::query()->whereKey($remote->id)->exists());

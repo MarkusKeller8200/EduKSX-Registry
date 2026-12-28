@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -27,6 +28,9 @@ class PruneSignedDocumentsCommand extends Command
         SignedDocument::query()->withoutContent()->with('request')->where('delete_after', '<=', now())
             ->lazyById()->each(function (SignedDocument $document) use (&$deleted): void {
                 $request = $document->request;
+                if (RestrictionHold::pending(RestrictionHold::STUDENTS, $request->transition_student_id, CarbonImmutable::now(), $document->delete_after)) {
+                    return;
+                }
                 if ($document->transferred_at === null && $request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS
                     && Holds::appealPending($request->transition_student_id, CarbonImmutable::now())) {
                     return;

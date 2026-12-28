@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use App\Transition\Form\FormReviewService;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -480,8 +481,10 @@ final class ParentReports
         $limit = ($now ?? now())->copy()->subDays(self::RETENTION_DAYS);
 
         return DB::transaction(function () use ($limit): int {
-            $deleted = ParentReportItem::query()->where('status', '<>', ParentReportItem::OPEN)
-                ->where('decided_at', '<', $limit)->delete();
+            $old = ParentReportItem::query()->where('status', '<>', ParentReportItem::OPEN)->where('decided_at', '<', $limit);
+            $waiting = (clone $old)->whereIn('transition_student_id', RestrictionHold::tracked(RestrictionHold::STUDENTS))->get(['id', 'transition_student_id', 'decided_at'])
+                ->filter(fn (ParentReportItem $i): bool => RestrictionHold::pending(RestrictionHold::STUDENTS, $i->transition_student_id, $limit->copy()->addDays(self::RETENTION_DAYS), $i->decided_at?->copy()->addDays(self::RETENTION_DAYS)));
+            $deleted = $old->whereNotIn('id', $waiting->modelKeys())->delete();
             if ($deleted > 0) {
                 // am Modell vorbei gelöscht: Sammeleintrag in der Historie (nur Anzahl, Werte sind schon geleert)
                 DataChanges::write('parent_report_items', Organization::id(), 'deleted', ['pruned' => $deleted], Organization::id());

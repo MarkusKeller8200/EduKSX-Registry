@@ -6,6 +6,7 @@ use App\Models\PlacementWish;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCategory;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
@@ -42,7 +43,17 @@ final class WishesCategory implements RetentionCategory
             ->whereIn('transition_student_id', $students)
             ->when(! $all, fn (Builder $q) => $q->whereNotNull('named_person'))
             ->orderBy('id')->get(['id', 'transition_student_id', 'target_student_id', 'named_person']);
+        $dueAll = RetentionDates::roundDue($round);
+        $dueUnassigned = RetentionDates::unassignedWishesDue($round);
+        $tracked = RestrictionHold::tracked(RestrictionHold::STUDENTS);
         foreach ($wishes as $wish) {
+            // auch der Wunsch eines anderen Kindes nennt das eingeschränkte Kind (#506)
+            $due = $wish->isUnassigned() ? $dueAll->min($dueUnassigned) : $dueAll;
+            if ((isset($tracked[$wish->transition_student_id]) || isset($tracked[(string) $wish->target_student_id])) && self::restricted($wish, $asOf, $due)) {
+                $count->deferredRestricted++;
+
+                continue;
+            }
             if (! ($unassigned && $wish->isUnassigned()) && (isset($held[$wish->transition_student_id]) || ($wish->target_student_id !== null && isset($held[$wish->target_student_id])))) {
                 $count->deferredAppeal++;
 
@@ -54,8 +65,11 @@ final class WishesCategory implements RetentionCategory
                 continue;
             }
             try {
-                $deleted = DB::transaction(function () use ($wish, $asOf, $all, $unassigned): bool {
+                $deleted = DB::transaction(function () use ($wish, $asOf, $all, $unassigned, $due): bool {
                     $fresh = PlacementWish::query()->whereKey($wish->id)->lockForUpdate()->first();
+                    if ($fresh !== null && self::restricted($fresh, $asOf, $due)) {
+                        return false;
+                    }
                     // inzwischen zugeordnet: gilt wieder die Frist der übrigen Wünsche
                     if ($fresh !== null && $unassigned && $fresh->isUnassigned()) {
                         $fresh->delete();
@@ -79,5 +93,11 @@ final class WishesCategory implements RetentionCategory
         }
 
         return $count;
+    }
+
+    private static function restricted(PlacementWish $wish, CarbonImmutable $asOf, CarbonImmutable $due): bool
+    {
+        return RestrictionHold::pending(RestrictionHold::STUDENTS, $wish->transition_student_id, $asOf, $due)
+            || ($wish->target_student_id !== null && RestrictionHold::pending(RestrictionHold::STUDENTS, $wish->target_student_id, $asOf, $due));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Retention\Categories;
 use App\Models\SecondTalkRequest;
 use App\Models\TransitionRound;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCategory;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
@@ -27,11 +28,21 @@ final class SecondTalkRequestsCategory implements RetentionCategory
     public function process(TransitionRound $round, CarbonImmutable $asOf, bool $apply): RetentionCount
     {
         $count = new RetentionCount;
-        $doneBefore = $asOf->subDays(RetentionDates::int('second_talk_request_days_after_done', 30));
+        $days = RetentionDates::int('second_talk_request_days_after_done', 30);
+        $doneBefore = $asOf->subDays($days);
+        $roundDue = RetentionDates::roundDue($round);
         $requests = SecondTalkRequest::query()->where('transition_round_id', $round->id)
-            ->when($asOf->lt(RetentionDates::roundDue($round)), fn (Builder $q) => $q->whereNotNull('done_at')->where('done_at', '<=', $doneBefore))
-            ->orderBy('id')->get(['id', 'transition_student_id']);
+            ->when($asOf->lt($roundDue), fn (Builder $q) => $q->whereNotNull('done_at')->where('done_at', '<=', $doneBefore))
+            ->orderBy('id')->get(['id', 'transition_student_id', 'done_at']);
+        $tracked = RestrictionHold::tracked(RestrictionHold::STUDENTS);
         foreach ($requests as $request) {
+            // die frühere der beiden Fristen
+            $due = $request->done_at === null ? $roundDue : $roundDue->min($request->done_at->toImmutable()->addDays($days));
+            if (isset($tracked[$request->transition_student_id]) && RestrictionHold::pending(RestrictionHold::STUDENTS, $request->transition_student_id, $asOf, $due)) {
+                $count->deferredRestricted++;
+
+                continue;
+            }
             if (Holds::appealPending($request->transition_student_id, $asOf)) {
                 $count->deferredAppeal++;
 
@@ -43,9 +54,10 @@ final class SecondTalkRequestsCategory implements RetentionCategory
                 continue;
             }
             try {
-                $deleted = DB::transaction(function () use ($request, $asOf): bool {
+                $deleted = DB::transaction(function () use ($request, $asOf, $due): bool {
                     $fresh = SecondTalkRequest::query()->whereKey($request->id)->lockForUpdate()->first();
-                    if ($fresh === null || Holds::appealPending($fresh->transition_student_id, $asOf)) {
+                    if ($fresh === null || Holds::appealPending($fresh->transition_student_id, $asOf)
+                        || RestrictionHold::pending(RestrictionHold::STUDENTS, $fresh->transition_student_id, $asOf, $due)) {
                         return false;
                     }
                     $fresh->delete();

@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Outbox\Outbox;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Statistics\StatisticsArchive;
 use App\Support\Organization;
 use App\Support\SchoolYear;
@@ -165,7 +166,9 @@ final class TransitionTakeover
      * mit signierten Dokumenten). Zurückgestellt werden Kinder mit Rekurs-Sperre (Auflage 91) und mit einem Dokument, das
      * beim Signaturdienst noch nicht gelöscht ist (sonst bliebe es dort ohne Nachweis liegen, Auflage 222).
      *
-     * @return array{deleted: int, appeal: int, deferred: int}
+     * Eine Einschränkung der Bearbeitung hält ebenfalls zurück (#506); die Meldung nennt den Grund nicht einzeln.
+     *
+     * @return array{deleted: int, deferred: int}
      */
     public function deleteTransferred(TransitionRound $round): array
     {
@@ -175,13 +178,18 @@ final class TransitionTakeover
         $asOf = CarbonImmutable::now();
         StatisticsArchive::freeze($round);   // zuerst die Zahlen der Statistik (1629)
         $counts = ['deleted' => 0, 'appeal' => 0, 'deferred' => 0];
+        $restricted = 0;
+        $due = self::deletionProposedOn($round);
         $ids = TransitionStudent::query()->where('transition_round_id', $round->id)->whereNotNull('career_transferred_at')->orderBy('id')->pluck('id');
         foreach ($ids as $id) {
             // Sperren mit gesperrter Zeile prüfen, wie RoundDataDeletion
-            $result = DB::transaction(function () use ($id, $asOf): ?string {
+            $result = DB::transaction(function () use ($id, $asOf, $due): ?string {
                 $student = TransitionStudent::query()->whereKey($id)->lockForUpdate()->first();
                 if (! $student instanceof TransitionStudent) {
                     return null;
+                }
+                if (RestrictionHold::pending(RestrictionHold::STUDENTS, $student->id, $asOf, $due)) {
+                    return 'restricted';
                 }
                 if (Holds::appealPending($student->id, $asOf)) {
                     return 'appeal';
@@ -193,13 +201,15 @@ final class TransitionTakeover
 
                 return 'deleted';
             });
-            if ($result !== null) {
+            if ($result === 'restricted') {
+                $restricted++;
+            } elseif ($result !== null) {
                 $counts[$result]++;
             }
         }
         SecurityLog::record('career.transition_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);
 
-        return $counts;
+        return ['deleted' => $counts['deleted'], 'deferred' => $counts['appeal'] + $counts['deferred'] + $restricted];
     }
 
     /** Beginn des Schuljahres der Einschulung (Stichtag, Vorgabe 1. August). */

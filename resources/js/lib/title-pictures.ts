@@ -75,6 +75,7 @@ export const TITLE_PICTURES = {
             'Terminplan',
             'Klassenlisten prüfen',
             'Klassen und Zugänge',
+            'Vorgeschlagene Zugänge',
             'Klasse (Detailseite)',
             'Klassenlisten importieren (Schulverwaltung Sek)',
             'Statistik',

@@ -40,6 +40,7 @@ use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
+use App\Http\Controllers\Primar\ProposalController as PrimaryProposalController;
 use App\Http\Controllers\Primar\SchoolHeadsController as PrimarySchoolHeadsController;
 use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\SchoolLogoController;
@@ -116,6 +117,7 @@ use App\Http\Controllers\Verwaltung\SignedDecisionsController;
 use App\Http\Controllers\Verwaltung\SocialSecurityNumberController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
+use App\Http\Controllers\Verwaltung\TransitionProposalController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
 use App\Http\Middleware\AuditHoldPages;
 use App\Http\Middleware\EnsureFeatureEnabled;
@@ -343,6 +345,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/schulhaeuser', [PrimaryClassesController::class, 'storeSchool'])->name('schulhaeuser.store');
             Route::put('/schulhaeuser/{school}', [PrimaryClassesController::class, 'updateSchool'])->whereUuid('school')->name('schulhaeuser.update');
             Route::delete('/schulhaeuser/{school}', [PrimaryClassesController::class, 'destroySchool'])->whereUuid('school')->name('schulhaeuser.destroy');
+            // Zugang über EduKSX-Ident vorschlagen (#510 Paket 6e): nur mit gültiger Bindung als Leitung
+            Route::post('/klassen/{class}/lehrpersonen/{teacher}/vorschlag', [PrimaryProposalController::class, 'store'])->whereUuid(['class', 'teacher'])
+                ->middleware(['can:transition_proposals.write', 'throttle:20,1'])->name('klassen.lehrpersonen.vorschlag');
             Route::post('/klassen', [PrimaryClassesController::class, 'storeClass'])->name('klassen.store');
             Route::put('/klassen/{class}', [PrimaryClassesController::class, 'updateClass'])->whereUuid('class')->name('klassen.update');
             Route::delete('/klassen/{class}', [PrimaryClassesController::class, 'destroyClass'])->whereUuid('class')->name('klassen.destroy');
@@ -549,6 +554,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Klassen, Einladungen und Stand (Stories C1, C3, G1)
         Route::get('/einschulungen/{round}/klassen', [TransitionClassController::class, 'index'])->middleware('can:placement_decisions.read')->name('klassen.index');
         Route::get('/klassen/{class}', [TransitionClassController::class, 'show'])->middleware('can:placement_decisions.read')->name('klassen.show');
+        // Vorgeschlagene Zugänge abgebender Schulgemeinden (#510 Paket 6e)
+        Route::middleware(['can:transition_rounds.read', 'can:transition_proposals.decide'])->group(function (): void {
+            Route::get('/einschulungen/{round}/vorschlaege', [TransitionProposalController::class, 'index'])->whereUuid('round')->name('vorschlaege.index');
+            Route::middleware(['two-factor.fresh', 'throttle:20,1'])->prefix('vorschlaege/{proposal}')->whereUuid('proposal')->name('vorschlaege.')->group(function (): void {
+                Route::post('/ablehnen', [TransitionProposalController::class, 'reject'])->name('reject');
+                Route::post('/weiterverfolgen', [TransitionProposalController::class, 'pursue'])->name('pursue');
+                Route::post('/zurueckziehen', [TransitionProposalController::class, 'withdraw'])->name('withdraw');
+            });
+        });
         // Bereits erfasste Kinder ohne Klasse zuweisen (#634, Auflage 1722)
         Route::middleware(['can:placement_decisions.read', 'can:imports.write'])->whereUuid('class')->group(function (): void {
             Route::get('/klassen/{class}/kinder-ohne-klasse', [ClassPeopleController::class, 'unassigned'])->middleware('throttle:60,1')->name('klassen.unassigned');

@@ -159,6 +159,13 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'menu',
         },
     ],
+    vorschlaege: [
+        {
+            path: `${ROUND}/vorschlaege`,
+            label: 'Vorgeschlagene Zugänge (nur mit Zugängen über EduKSX-Ident)',
+            reach: 'menu',
+        },
+    ],
     elternmeldungen: [
         {
             path: `${ROUND}/elternmeldungen`,

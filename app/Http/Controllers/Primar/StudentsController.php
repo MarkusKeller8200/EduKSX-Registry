@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
+use App\Transition\Access\TransitionCodes;
 use App\Transition\Bista;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
@@ -83,6 +84,8 @@ class StudentsController extends Controller
             'delivery_id' => $delivery->id, 'students' => $students->count(),
         ], actor: new Actor('user', $user->id));
 
+        $fixed = ManualEntry::fixed($delivery);
+
         return Inertia::render('primar/kinder', [
             'round' => ['id' => $round->id, 'name' => $round->name],
             'municipality' => $delivery->municipality->name,
@@ -104,7 +107,7 @@ class StudentsController extends Controller
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
                 'class_id' => $student->transition_class_id,
-                'class_locked' => ! self::classChangeable($student),
+                'class_locked' => ($fixed && $student->transition_class_id !== null) || ! self::classChangeable($student),
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
                 // «nicht eintretend» setzt die Sek: Die Gemeinde sieht nur, dass nichts nachzutragen ist (RS9, Auflage 1435)
@@ -321,8 +324,11 @@ class StudentsController extends Controller
             $classId = $this->classId($delivery, $input['class_id']);
             // Klasse wechseln nur, solange die bisherige Klasse offen und ohne Einladung ist und beim Kind nichts begonnen
             // ist; sonst ändert die Sek die Zuteilung (#180)
+            if ($classId !== $fresh->transition_class_id && $fresh->transition_class_id !== null) {
+                ManualEntry::assertNotFixed($delivery, 'class_id');
+            }
             if ($classId !== $fresh->transition_class_id && ! self::classChangeable($fresh)) {
-                throw ValidationException::withMessages(['class_id' => self::CLASS_LOCKED]);
+                throw ValidationException::withMessages(['class_id' => TransitionCodes::wanted() ? 'Die Klasse ändert jetzt die Sekundarschule.' : self::CLASS_LOCKED]);
             }
             // nur Felder des Formulars: AHV-Nummer, Geschlecht, ISR und weitere Angaben bleiben (Entscheid D3)
             $fresh->fill($values + ['transition_class_id' => $classId]);
@@ -357,6 +363,7 @@ class StudentsController extends Controller
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
         $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
+            ManualEntry::assertNotFixed($delivery, 'student');
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
             // mit dem Kind fiele der Vermerk «kein Elternzugang» weg (#350): nur die Sek löscht dann
             if (ParentAccess::query()->where('transition_student_id', $fresh->id)->whereNotNull('no_access_at')->lockForUpdate()->exists()) {
@@ -432,10 +439,10 @@ class StudentsController extends Controller
                 'id' => $student->id,
                 'lock_version' => $student->lock_version,
                 'guardians_version' => self::guardiansVersion($student),
-                'deletable' => self::deletable($student),
+                'deletable' => ! ManualEntry::fixed($delivery) && self::deletable($student),
                 'from_import' => $student->import_run_id !== null,
                 'class_id' => $student->transition_class_id,
-                'class_locked' => ! self::classChangeable($student),
+                'class_locked' => (ManualEntry::fixed($delivery) && $student->transition_class_id !== null) || ! self::classChangeable($student),
                 // K1/K2 nur auf dieser Seite (Auflage 503); nie AHV-Nummer, Geschlecht, ISR oder K5
                 'values' => [
                     'family_name' => $student->family_name,

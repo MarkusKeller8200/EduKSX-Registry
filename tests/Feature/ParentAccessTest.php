@@ -891,6 +891,7 @@ final class ParentAccessTest extends TestCase
         /** @var Migration $signatureReminders */
         $signatureReminders = require base_path('database/migrations/2026_12_20_010600_add_signature_reminder_to_email_dispatches.php');
         /** @var Migration $oneTimeCodes Einmalcode (#322) baut auf der Erinnerung auf */
+        (require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_27_016000_add_task_reminder_to_email_dispatches.php'))->down();
         $oneTimeCodes = require base_path('database/migrations/2026_12_21_010200_add_one_time_code_to_email_dispatches.php');
         $oneTimeCodes->down();

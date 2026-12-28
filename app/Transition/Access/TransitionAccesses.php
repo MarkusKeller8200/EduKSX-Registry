@@ -2,12 +2,17 @@
 
 namespace App\Transition\Access;
 
+use App\Access\AccountRights;
+use App\Access\RoleModel;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
+use App\Models\TransitionRound;
+use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
 use App\Models\TransitionScopeMunicipality;
+use App\Models\User;
 use App\Support\Organization;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
@@ -41,8 +46,55 @@ final class TransitionAccesses
 
     public const ACCOUNT_DELETED = 'account_deleted';
 
+    public const REJECTED = 'rejected';
+
+    public const WITHDRAWN = 'withdrawn';
+
     /** EduKSX-Ident führt die Zuweisung nicht mehr oder anders. */
     public const IDENT = 'ident';
+
+    /**
+     * Einzige Prüfung, ob eine Bindung gerade Zugang gibt (Auflage 2119): nicht gesperrt nach dem Zurückspielen einer Sicherung, nicht abgelaufen.
+     *
+     * @template T of Builder<covariant TransitionLeadBinding>|Builder<covariant TransitionAssignmentBinding>
+     *
+     * @param  T  $bindings
+     * @return T
+     */
+    public static function usable(Builder $bindings): Builder
+    {
+        $bindings->whereNull('held_at')->where('ends_on', '>=', today()->toDateString());
+
+        return $bindings;
+    }
+
+    /** Bindung dieser Person als Leitung der Gemeinde im offenen Übertritt, bei jeder Anfrage neu gelesen; sonst null. */
+    public static function lead(User $user, string $roundId, string $municipalityId): ?TransitionLeadBinding
+    {
+        if (! TransitionCodes::active() || ! AccountRights::has($user, 'transition_proposals.write') || ! RoleModel::reachesRound($user, 'transition_proposals.write', $roundId)) {
+            return null;
+        }
+        $scopes = TransitionScope::query()->where('transition_round_id', $roundId)->where('state', TransitionScope::OPEN)->select('id');
+
+        return self::usable(TransitionLeadBinding::query())->where('user_id', $user->id)
+            ->whereIn('transition_scope_municipality_id', TransitionScopeMunicipality::query()->whereIn('transition_scope_id', $scopes)->where('sending_municipality_id', $municipalityId)->select('id'))
+            ->first();
+    }
+
+    /**
+     * Seit dem ersten Vorschlag der Gemeinde ändert nur noch die Sekundarschule Klassen, Zuordnung und Adressen, unabhängig davon, was daraus
+     * wurde (Auflage 1537). Das gilt auch, wenn die Lieferung wieder offen ist, und nach dem Wiederöffnen der Einschulung: Der Abschluss hat den
+     * Vermerk gelöscht, und ohne ihn hinge die Sperre wieder an den Links.
+     */
+    public static function municipalityFixed(string $roundId, string $municipalityId): bool
+    {
+        if (TransitionCodes::wanted() && TransitionRound::query()->find($roundId)?->isReopened() === true) {
+            return true;
+        }
+
+        return TransitionScopeMunicipality::query()->where('sending_municipality_id', $municipalityId)->whereNotNull('proposed_at')
+            ->whereIn('transition_scope_id', TransitionScope::query()->where('transition_round_id', $roundId)->select('id'))->exists();
+    }
 
     /** Warum darf für diese Lehrperson und Klasse kein Link hinaus? Unter exklusiver Sperre der Einschulung. */
     public static function linkProblem(string $classId, string $teacherId): ?string
@@ -84,6 +136,11 @@ final class TransitionAccesses
     public static function emailChanged(string $teacherId): void
     {
         self::end(self::teacher(TransitionAssignmentProposal::query(), $teacherId), self::EMAIL_CHANGED);
+    }
+
+    public static function endProposal(TransitionAssignmentProposal $proposal, string $cause): void
+    {
+        self::end(TransitionAssignmentProposal::query()->whereKey($proposal->id), $cause);
     }
 
     public static function detached(string $classId, string $teacherId): void
@@ -138,9 +195,31 @@ final class TransitionAccesses
         $leads->each(fn (TransitionLeadBinding $binding) => self::endLead($binding, self::EXPIRED));
 
         return $leads->count()
-            + self::end(TransitionAssignmentProposal::query()->where('expires_at', '<=', now()), self::EXPIRED)
+            + self::expireProposals()
             + self::end(TransitionLeadInvitation::query()->where('expires_at', '<=', now()), self::EXPIRED)
             + self::end(TransitionAssignmentBinding::query()->where('ends_on', '<', today()->toDateString()), self::EXPIRED);
+    }
+
+    /**
+     * Verfallene Vorschläge löschen. Hat die Leitung inzwischen erneut vorgeschlagen, bleibt dieser Vorschlag ohne Code offen, so lange wie jeder
+     * andere; sonst sähe sie am Zeitpunkt, dass schon ein Code unterwegs war (Auflage 2125).
+     */
+    private static function expireProposals(): int
+    {
+        return DB::transaction(function (): int {
+            $again = TransitionAssignmentProposal::query()->where('expires_at', '<=', now())->where('proposed_again_at', '>', now()->subDays(TransitionProposals::DAYS))
+                ->orderBy('id')->lockForUpdate()->get();
+            $ended = self::end(TransitionAssignmentProposal::query()->where('expires_at', '<=', now()), self::EXPIRED);
+            foreach ($again as $old) {
+                (new TransitionAssignmentProposal)->forceFill([
+                    'transition_scope_class_id' => $old->transition_scope_class_id, 'transition_class_id' => $old->transition_class_id,
+                    'transition_teacher_id' => $old->transition_teacher_id, 'transition_lead_binding_id' => $old->transition_lead_binding_id,
+                    'state' => TransitionAssignmentProposal::NEW, 'created_at' => $old->proposed_again_at, 'expires_at' => $old->proposed_again_at?->addDays(TransitionProposals::DAYS),
+                ])->save();
+            }
+
+            return $ended;
+        });
     }
 
     /** Konto wird gelöscht: Seine Zugänge enden mit Eintrag, ohne die Kennung des Kontos (Auflage 2120). */

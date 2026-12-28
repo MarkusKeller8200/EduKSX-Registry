@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -27,6 +28,11 @@ use Illuminate\Support\Carbon;
  * @property string $transition_class_id
  * @property string $transition_teacher_id
  * @property string $transition_lead_binding_id
+ * @property Carbon $created_at
+ * @property-read TransitionClass $transitionClass
+ * @property-read TransitionTeacher $teacher
+ * @property-read TransitionClaim|null $claim
+ * @property-read TransitionLeadBinding $lead
  */
 class TransitionAssignmentProposal extends Model
 {
@@ -43,6 +49,30 @@ class TransitionAssignmentProposal extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = ['codes_sent' => 0];
+
+    /** @return BelongsTo<TransitionClass, $this> */
+    public function transitionClass(): BelongsTo
+    {
+        return $this->belongsTo(TransitionClass::class, 'transition_class_id');
+    }
+
+    /** @return BelongsTo<TransitionClaim, $this> */
+    public function claim(): BelongsTo
+    {
+        return $this->belongsTo(TransitionClaim::class, 'transition_claim_id');
+    }
+
+    /** @return BelongsTo<TransitionTeacher, $this> */
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(TransitionTeacher::class, 'transition_teacher_id');
+    }
+
+    /** @return BelongsTo<TransitionLeadBinding, $this> */
+    public function lead(): BelongsTo
+    {
+        return $this->belongsTo(TransitionLeadBinding::class, 'transition_lead_binding_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

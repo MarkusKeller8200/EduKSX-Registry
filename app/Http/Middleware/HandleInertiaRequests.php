@@ -12,6 +12,7 @@ use App\Demo\DemoMode;
 use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
+use App\Http\Controllers\Verwaltung\TransitionProposalController;
 use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
@@ -22,6 +23,7 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherAccess;
+use App\Transition\Access\TransitionProposals;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
@@ -192,6 +194,9 @@ class HandleInertiaRequests extends Middleware
         if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_decisions.read_sensitive')) {
             $counts['zuteilung-schulpflege'] = BoardCases::openCount(...);
         }
+        if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'transition_proposals.decide') && TransitionProposals::visible()) {
+            $counts['vorschlaege'] = TransitionProposalController::openCount(...);
+        }
         if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_wishes.write')) {
             $counts['zuteilung-wuensche'] = fn (TransitionRound $round): int => PlacementWishController::openCount($round, $user);
         }
@@ -211,6 +216,11 @@ class HandleInertiaRequests extends Middleware
         if (! ParentAccessService::enabled()) {
             $can['parent_access.write'] = false;
             $can['parent_reports.write'] = false;
+        }
+
+        // Zugänge abgebender Schulgemeinden über EduKSX-Ident aus (#510)
+        if (($can['transition_proposals.decide'] ?? false) === true && ! TransitionProposals::visible()) {
+            $can['transition_proposals.decide'] = false;
         }
 
         // Halt im Sicherheitsprotokoll (#415): Menüpunkte nach den Zuweisungen des Core, nicht nach der Rolle

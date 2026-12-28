@@ -16,12 +16,14 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string $assignment_id Kennung der Zuweisung in EduKSX-Ident
  * @property string|null $user_id ab der ersten Anmeldung
+ * @property Carbon $created_at
  * @property Carbon $ends_on
  * @property Carbon|null $held_at nach dem Zurückspielen einer Sicherung, bis zur einzelnen Bestätigung
  * @property string $transition_scope_class_id
  * @property string $transition_class_id
  * @property string $transition_teacher_id
  * @property-read TransitionScopeClass|null $scopeClass
+ * @property-read TransitionClass $transitionClass
  */
 class TransitionAssignmentBinding extends Model
 {
@@ -34,6 +36,12 @@ class TransitionAssignmentBinding extends Model
     protected function casts(): array
     {
         return ['ends_on' => 'date', 'held_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<TransitionClass, $this> */
+    public function transitionClass(): BelongsTo
+    {
+        return $this->belongsTo(TransitionClass::class, 'transition_class_id');
     }
 
     /** @return BelongsTo<TransitionScopeClass, $this> */

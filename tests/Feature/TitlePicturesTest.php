@@ -42,7 +42,16 @@ final class TitlePicturesTest extends TestCase
             $svg = (string) file_get_contents(resource_path("images/titelbilder/{$file}.svg"));
             $this->assertNotFalse(simplexml_load_string($svg), $file);
             $this->assertStringNotContainsString('<script', $svg, $file);
-            $this->assertStringContainsString('viewBox="0 0 1000 230"', $svg, $file);
+        }
+    }
+
+    public function test_jede_ebene_hat_dasselbe_format(): void
+    {
+        $files = (array) glob(resource_path('images/titelbilder/*.svg'));
+        $this->assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            $this->assertStringContainsString('viewBox="0 0 1000 230"', (string) file_get_contents((string) $file), (string) $file);
         }
     }
 }

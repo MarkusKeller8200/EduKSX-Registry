@@ -13,8 +13,18 @@ export type SharedProps = {
     flash: { status: string | null };
     /** Fusszeile (#93): Angaben für `AppFooter` aus `@eduksx/ui`, ohne Personendaten. */
     footer: Omit<AppFooterProps, 'widthClassName' | 'className'>;
-    /** Erscheinungsbild der Schule (#251): Vorgabe-Theme und wählbare Themes (Schlüssel wie in @eduksx/ui) */
-    appearance?: { theme: string; themes: string[] };
+    /** Erscheinungsbild der Schule (#251, #785): Vorgaben und wählbare Themes (Schlüssel wie in @eduksx/ui) */
+    appearance?: {
+        stil: string;
+        moduleSymbols: string;
+        theme: string;
+        themes: string[];
+        density: string;
+        align: string;
+        alignInHeader: boolean;
+        reduceMotion: boolean;
+        reduceTransparency: boolean;
+    };
     /** Seitenleiste (#165): Name der Schule aus den Einstellungen, kurzer Commit, Bezeichnung der Rolle. */
     shell: {
         organization: string;

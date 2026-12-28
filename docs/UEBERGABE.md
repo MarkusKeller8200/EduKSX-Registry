@@ -8,6 +8,12 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Vorgaben des Erscheinungsbilds
+
+| Punkt | Status |
+| --- | --- |
+| Alle Angaben des Fensters «Erscheinungsbild» als Vorgabe der Schule (#785, AD86), ab Werk «Campus» und «EduKSX - Blau». In Layouts `usePageAlign` statt `useViewAlign` verwenden, sonst fehlt die Vorgabe der Schule. Die CI prüft die Barrierefreiheit je Pull Request weiter im Stil «Klassisch», «Campus» wöchentlich (`barrierefreiheit-stile.yml`) | Im Test |
+
 ## Nachtrag 2026-12-28: Issues im Test von 0.7.0 abgeschlossen
 
 Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 abhaken und schliessen. Die Punkte wurden dabei nicht einzeln nachgeprüft. «Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.

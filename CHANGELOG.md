@@ -37,6 +37,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Vorgaben des Erscheinungsbilds (#785):** Unter Administration › Einstellungen › Erscheinungsbild legt die Schule jetzt alle Angaben des Fensters
+  fest: Stil, Modul-Symbole, Theme, Informationsdichte, Ausrichtung samt Knöpfen in der Kopfzeile, Animationen und Transparenz. Neue Vorgabe ab Werk
+  ist der Stil «Campus» mit dem Theme «EduKSX - Blau», bisher «Klassisch» und «EduKSX - Orange». Eine eigene Wahl im Browser bleibt bestehen; «Auf
+  Vorgabe zurücksetzen» führt zur Vorgabe der Schule. Wer im Fenster schon einmal etwas geändert hat, behält alle damaligen Werte, auch Stil und
+  Theme. Keine Migration.
 - **Unterschriebene Entscheide je Klasse (#732):** Neben der Administration laden auch Schulleitung und Sekretariat die unterschriebenen
   Entscheide einer Klasse in einem Zug.
 

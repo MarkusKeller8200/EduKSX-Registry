@@ -5,12 +5,12 @@ import {
     Button,
     cn,
     Dialog,
-    useViewAlign,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
@@ -70,7 +70,7 @@ export default function ParentLayout({
     const url = page.url.split('?')[0];
     const [view, setView] = useViewWidth();
     const widthClass = pageWidthClass(view, page.component);
-    const [align] = useViewAlign();
+    const [align] = usePageAlign();
     const title = usePageTitle();
 
     return (

@@ -1,10 +1,6 @@
 import { usePage } from '@inertiajs/react';
-import {
-    AppFooter,
-    useViewAlign,
-    useViewWidth,
-    viewAlignClass,
-} from '@eduksx/ui';
+import { AppFooter, useViewWidth, viewAlignClass } from '@eduksx/ui';
+import { usePageAlign } from '@/hooks/use-page-align';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { stageLabel } from '@/lib/app-stage';
 import type { SharedProps } from '@/types/shared';
@@ -25,7 +21,7 @@ export default function RegistryFooter({
 }) {
     const page = usePage<SharedProps>();
     const [view] = useViewWidth();
-    const [align] = useViewAlign();
+    const [align] = usePageAlign();
 
     return (
         <AppFooter

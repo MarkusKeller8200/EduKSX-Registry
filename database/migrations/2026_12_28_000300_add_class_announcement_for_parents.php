@@ -27,8 +27,12 @@ return new class extends Migration
 
     public function up(): void
     {
-        StrictSchema::addColumns('transition_rounds', fn (Blueprint $t) => $t->date('class_announcement_on')->nullable(), []);
-        StrictSchema::addColumns('parent_accesses', fn (Blueprint $t) => $t->timestamp('class_announced_at')->nullable(), []);
+        StrictSchema::addColumns('transition_rounds', function (Blueprint $t): void {
+            $t->date('class_announcement_on')->nullable();
+        }, []);
+        StrictSchema::addColumns('parent_accesses', function (Blueprint $t): void {
+            $t->timestamp('class_announced_at')->nullable();
+        }, []);
         $this->allow(self::BEFORE, self::AFTER);
     }
 

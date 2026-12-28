@@ -1311,6 +1311,9 @@ export default function TransitionStudentForm(props: Props) {
                                                 form.data
                                                     .preliminary_talk_planned_on
                                             }
+                                            stored={
+                                                props.preliminary_talk_planned_on
+                                            }
                                             readOnly={readOnly}
                                         />
                                     ) : null}

@@ -1534,7 +1534,7 @@ final class SubjectAccessReport
                 'Lehrperson' => $w->teacher_name,
                 'Wunsch (Text)' => $this->free($w->content),
                 'Grund des Gesuchs' => WishReason::tryFrom((string) $w->reason_code)?->label(),
-                // bei «mit Kind» kann der Hinweis den Namen des anderen Kindes enthalten (#746, Auflage 1997)
+                // bei «mit Kind» kann der Hinweis den Namen des anderen Kindes enthalten (#746, Auflage 2079)
                 'Hinweis zum Grund' => match (true) {
                     $w->reason_note === null => null,
                     WishKind::tryFrom($w->kind)?->needsStudent() === true => 'Hinweis vorhanden, vor der Übergabe prüfen',

@@ -13,9 +13,12 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Transition\Form\ProcessFields;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Process\TalkDateMails;
+use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -134,7 +137,7 @@ final class TalkDateMailTest extends TestCase
         $this->assertTrue($mail->hasTo('sina@sek.example'));
         $body = strip_tags($mail->render());
         $this->assertStringContainsString($this->student->schoolName(), $body);
-        foreach ([$this->student->family_name, $this->student->given_name, 'Klasse '.$this->class->name, 'Zuteilung'] as $secret) {
+        foreach ([$this->student->family_name, $this->student->given_name, 'Klasse '.$this->class->name, 'Zuteilung', 'http'] as $secret) {
             $this->assertStringNotContainsString($secret, $body, $secret);
         }
         $this->assertSame([$this->date, $version], [$this->form()->talk_notice_for?->toDateString(), $this->form()->lock_version]);
@@ -142,7 +145,7 @@ final class TalkDateMailTest extends TestCase
         $stored = json_encode([DB::table('security_events')->where('action', 'talk_dates.mailed')->get(), DB::table('transition_forms')->get(), DB::table('data_changes')->where('subject_type', 'transition_forms')->get()]);
         $this->assertStringNotContainsString($teacher->id, (string) $stored);
         $this->assertStringNotContainsString('sina@', (string) $stored);
-        $this->assertStringNotContainsString('sina@', (string) EmailDispatch::query()->where('message_type', SendTalkDateNotice::TYPE)->value('recipient_email'));
+        $this->assertSame('…@sek.example', EmailDispatch::query()->where('message_type', SendTalkDateNotice::TYPE)->value('recipient_email'));
         $this->send(['parents' => false, 'teacher' => $teacher->id])->assertSessionHasErrors('teacher');
     }
 
@@ -177,7 +180,7 @@ final class TalkDateMailTest extends TestCase
             Cache::flush(); // Drosseln
             Queue::fake();
             $this->send(['teacher' => $teacher->id])->assertSessionHasNoErrors()->assertSessionHas('status');
-            $this->assertNotNull($this->form()->talk_notice_at);
+            $this->assertNull($this->form()->talk_notice_at);
             $jobs = [...Queue::pushed(SendParentMail::class), ...Queue::pushed(SendTalkDateNotice::class)];
             $this->assertCount(2, $jobs);
             $change();
@@ -208,6 +211,48 @@ final class TalkDateMailTest extends TestCase
         $form->save();
         $this->assertSame([null, null], [$this->form()->talk_notice_at, $this->form()->talk_notice_for]);
         $this->assertSame([null, null], [$access->fresh()?->talk_mail_at, $access->fresh()?->talk_mail_for]);
+    }
+
+    /** Greift die Drossel der Lehrperson, geht auch an die Eltern nichts; je Kind höchstens fünf Mails am Tag an die Sek. */
+    public function test_drosseln_vor_dem_ersten_versand_und_grenze_je_tag(): void
+    {
+        $this->confirmedAccess($this->mother);
+        $teachers = array_map(fn (int $i): SecondTalkTeacher => $this->teacher('Lehrperson '.$i, email: "lp{$i}@sek.example"), range(1, 6));
+        $this->signInTeacher();
+        foreach (array_slice($teachers, 0, 5) as $teacher) {
+            $this->send(['parents' => false, 'teacher' => $teacher->id])->assertSessionHasNoErrors();
+        }
+        foreach ([$teachers[0], $teachers[5]] as $teacher) {
+            $this->send(['teacher' => $teacher->id])->assertSessionHasErrors('teacher');
+        }
+        Mail::assertNotSent(ParentTalkDateMail::class);
+        Mail::assertSent(TalkDateNoticeMail::class, 5);
+    }
+
+    public function test_meldung_nennt_wer_keine_mail_erhaelt(): void
+    {
+        $this->confirmedAccess($this->mother);
+        $this->confirmedAccess($this->father);
+        $this->signInTeacher();
+        ParentAccessService::throttleMail(ParentAccess::query()->where('transition_guardian_id', $this->father->id)->sole());
+        $status = (string) $this->send()->assertSessionHasNoErrors()->getSession()?->get('status');
+        $this->assertStringContainsString('Eine Person der Eltern erhält eine E-Mail. Keine E-Mail an Emil Vaterteil', $status);
+    }
+
+    public function test_auskunft_nennt_den_stand_und_loesch_job_raeumt_auf(): void
+    {
+        $access = $this->confirmedAccess($this->mother);
+        $this->signInTeacher();
+        $this->send(['teacher' => $this->teacher()->id])->assertSessionHasNoErrors();
+        $report = json_encode(SubjectAccessReport::forStudent(User::factory()->create(), $this->student->fresh() ?? $this->student, 'guardian_1', 'AK-2027-9', false), JSON_UNESCAPED_UNICODE);
+        $this->assertTrue(str_contains((string) $report, 'Mitgeteiltes Datum an die Sekundarschule'));
+        $this->assertTrue(str_contains((string) $report, 'Mitgeteiltes Datum des Standortgesprächs'));
+        // nur noch der Stand am Zugang: Auch dann räumt der Lösch-Job auf
+        $this->form()->forceFill(['preliminary_talk_planned_on' => null, 'talk_notice_at' => null, 'talk_notice_for' => null])->save();
+        $this->assertNotNull($access->fresh()?->talk_mail_at);
+        $this->travelTo($this->round->fresh()?->school_year_start.'-12-31');
+        $this->artisan('registry:loeschfristen');
+        $this->assertNull($access->fresh()?->talk_mail_at);
     }
 
     public function test_freigabe_durch_die_schulleitung(): void

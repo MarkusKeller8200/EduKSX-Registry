@@ -27,7 +27,13 @@ class TalkDateMailController extends Controller
 
         return back()->with('status', implode(' ', array_filter([
             'Datum mitgeteilt.',
-            $data['parents'] ? ($sent['parents'] === 1 ? 'Eine Person der Eltern erhält eine E-Mail.' : $sent['parents'].' Personen der Eltern erhalten eine E-Mail.') : null,
+            match (true) {
+                $sent['parents'] === 1 => 'Eine Person der Eltern erhält eine E-Mail.',
+                $sent['parents'] > 1 => $sent['parents'].' Personen der Eltern erhalten eine E-Mail.',
+                (bool) $data['parents'] => 'Die Eltern erhalten keine E-Mail, bitte informieren Sie die Eltern selbst.',
+                default => null,
+            },
+            $sent['parents'] > 0 && $sent['later'] !== [] ? 'Keine E-Mail an '.implode(' und ', $sent['later']).', weil eben oder heute schon mehrmals eine ausgelöst wurde. Bitte später nochmals senden.' : null,
             $sent['teacher'] ? 'Die Lehrperson der Sekundarschule erhält eine E-Mail.' : null,
         ])));
     }

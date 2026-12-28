@@ -140,10 +140,9 @@ export default function ParentWishes({
                                     ) : null}
                                     {wish.detail === null ? (
                                         <p className="text-sm text-muted-foreground">
-                                            Der Name und Ihr Hinweis sind bei
-                                            der Schule. Hier werden sie zum
-                                            Schutz des anderen Kindes nicht mehr
-                                            angezeigt.
+                                            {wish.kind === 'not_with_student'
+                                                ? 'Der Name ist bei der Schule. Hier wird er zum Schutz des anderen Kindes nicht mehr angezeigt.'
+                                                : 'Der Name und ein allfälliger Hinweis sind bei der Schule. Hier werden sie zum Schutz des anderen Kindes nicht mehr angezeigt.'}
                                         </p>
                                     ) : null}
                                 </div>

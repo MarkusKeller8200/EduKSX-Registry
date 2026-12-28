@@ -8,7 +8,6 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Support\MailRouting;
-use App\Support\Organization;
 use App\Transition\Process\TalkDateMails;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -21,7 +20,8 @@ use Throwable;
 /**
  * Datum des Standortgesprächs an eine freigegebene Lehrperson der Sek (#744, Auflage 2074). Der Auftrag ist verschlüsselt und trägt nur
  * IDs und das Datum; beim Ausführen prüft er alles erneut: Schalter, Datum unverändert, Frist, Abschluss, «nicht eintretend», Freigabe und
- * Domain der Lehrperson, Klassenlehrperson noch in der Klasse. Sonst geht nichts hinaus, und der Stand am Formular wird zurückgesetzt.
+ * Domain der Lehrperson, Klassenlehrperson noch in der Klasse. Sonst geht nichts hinaus. Den Stand am Formular setzt erst
+ * der gelungene Versand.
  */
 final class SendTalkDateNotice implements ShouldBeEncrypted, ShouldQueue
 {
@@ -70,6 +70,7 @@ final class SendTalkDateNotice implements ShouldBeEncrypted, ShouldQueue
         $mail = new TalkDateNoticeMail(TalkDateMails::label($this->date), $student->schoolName(), trim($classTeacher->given_name.' '.$classTeacher->family_name));
         $mail->signedBy($student->sending_municipality_id);
         $sent = Mail::to($teacher->email)->send($mail);
+        TalkDateMails::teacherSent($this->studentId, $this->date);
         $dispatch->forceFill([
             'status' => 'sent',
             'mailer' => MailRouting::currentMailer($mail),
@@ -83,13 +84,11 @@ final class SendTalkDateNotice implements ShouldBeEncrypted, ShouldQueue
     {
         EmailDispatch::query()->inOrganization($this->organizationId)->whereKey($this->dispatchId)
             ->update(['status' => 'failed', 'error_code' => $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown']);
-        Organization::run($this->organizationId, fn () => TalkDateMails::teacherNotSent($this->studentId, $this->date));
     }
 
     private function skip(EmailDispatch $dispatch, string $reason): void
     {
         $dispatch->forceFill(['status' => 'failed', 'error_code' => 'skipped_'.$reason])->save();
-        TalkDateMails::teacherNotSent($this->studentId, $this->date);
         SecurityLog::record('talk_dates.mail_skipped', $this->organizationId, ['student_id' => $this->studentId, 'reason' => $reason]);
     }
 }

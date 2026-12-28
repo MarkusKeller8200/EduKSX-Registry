@@ -483,7 +483,7 @@ final class RegistrySettings
         $settings->define(self::TALK_DATE_MAILS, [
             'type' => 'bool', 'label' => 'Datum des Standortgesprächs per E-Mail mitteilen', 'group' => self::GROUP_PARENTS,
             'default' => false,
-            'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese E-Mails ergänzt hat. An: Die Klassenlehrperson teilt das geplante Datum auf der Seite des Kindes per Knopf mit, nie automatisch. Eltern erhalten es nur mit eingeschaltetem Elternzugang und bestätigter Adresse. An der Sekundarschule sind nur Lehrpersonen wählbar, die die Schulleitung unter «Zweitgespräche & ZE2», Register «Lehrpersonen», dafür freigegeben hat; bitte informiert sie vorher. Die E-Mails nennen weder Kind noch Klasse.',
+            'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese E-Mails ergänzt sowie Rechtsgrundlage und Vertrag mit dem Mailanbieter geprüft hat. An: Die Klassenlehrperson teilt das geplante Datum auf der Seite des Kindes per Knopf mit, nie automatisch. Eltern erhalten es nur mit eingeschaltetem Elternzugang und bestätigter Adresse. An der Sekundarschule sind nur Lehrpersonen wählbar, die die Schulleitung unter «Zweitgespräche & ZE2», Register «Lehrpersonen», dafür freigegeben und vorher informiert hat. Die E-Mails nennen weder Kind noch Klasse.',
         ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);

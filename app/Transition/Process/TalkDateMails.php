@@ -92,7 +92,7 @@ final class TalkDateMails
 
     /**
      * @param  string  $date  Datum, das die Seite angezeigt hat
-     * @return array{parents: int, teacher: bool}
+     * @return array{parents: int, later: list<string>, teacher: bool}
      *
      * @throws ValidationException
      */
@@ -110,25 +110,36 @@ final class TalkDateMails
             $teacher = self::teachers($student)->firstWhere('id', $teacherId)
                 ?? throw ValidationException::withMessages(['teacher' => 'Bitte wählen Sie eine Lehrperson aus der Liste.']);
         }
-        $count = $parents ? $this->sendParents($student, $date) : 0;
+        // zuerst alle Gründe gegen den Versand, sonst liefe die Mail an die Eltern trotz Fehlermeldung
+        if ($teacher !== null) {
+            $this->throttleTeacher($student, $teacher, $date);
+        }
+        [$count, $later] = $parents ? $this->sendParents($student, $date) : [0, []];
         if ($count === 0 && $teacher === null) {
-            throw ValidationException::withMessages(['talk_mail' => 'Es wurde keine E-Mail ausgelöst. Die Eltern haben keine bestätigte Adresse, oder es ging eben erst eine Mail an sie.']);
+            throw ValidationException::withMessages(['talk_mail' => $later === []
+                ? 'Es wurde keine E-Mail ausgelöst: Die Eltern haben keine bestätigte Adresse. Bitte informieren Sie die Eltern selbst.'
+                : 'Es wurde keine E-Mail ausgelöst: Die Eltern haben eben oder heute schon mehrmals eine E-Mail erhalten. Bitte versuchen Sie es später wieder.']);
         }
         if ($teacher !== null) {
-            $this->sendTeacher($student, $teacher, $by, $date);
+            $dispatch = ParentAccessService::dispatchRecord($student, $teacher->email, SendTalkDateNotice::TYPE);
+            // nur die Domain: Mit dem Anfangsbuchstaben wäre die Wahl bei wenigen Lehrpersonen ableitbar (Auflage 2073)
+            $dispatch->forceFill(['recipient_email' => '…'.substr($teacher->email, (int) strrpos($teacher->email, '@'))])->save();
+            SendTalkDateNotice::dispatch($dispatch->id, $dispatch->organization_id, $student->id, $teacher->id, $by->teacherId(), $date)->afterCommit();
         }
         // nie Kind und gewählte Lehrperson zusammen (Auflage 2073)
         SecurityLog::record('talk_dates.mailed', Organization::id(), ['student_id' => $student->id, 'parents' => $count, 'secondary' => $teacher !== null ? 1 : 0], actor: $by->actor());
 
-        return ['parents' => $count, 'teacher' => $teacher !== null];
+        return ['parents' => $count, 'later' => $later, 'teacher' => $teacher !== null];
     }
 
-    private function sendParents(TransitionStudent $student, string $date): int
+    /** @return array{int, list<string>} Anzahl ausgelöst und Namen, für die eben schon eine Mail ausgelöst wurde */
+    private function sendParents(TransitionStudent $student, string $date): array
     {
         if (! ParentAccessService::enabled()) {
-            return 0;
+            return [0, []];
         }
         $count = 0;
+        $later = [];
         $accesses = self::accesses($student);
         foreach ($student->guardians as $guardian) {
             $access = $accesses->get($guardian->id);
@@ -138,6 +149,8 @@ final class TalkDateMails
             try {
                 ParentAccessService::throttleMail($access);
             } catch (ValidationException) {
+                $later[] = trim($guardian->first_name.' '.$guardian->last_name);
+
                 continue;
             }
             DB::transaction(function () use ($access, $student, $guardian, $date): void {
@@ -148,10 +161,11 @@ final class TalkDateMails
             $count++;
         }
 
-        return $count;
+        return [$count, $later];
     }
 
-    private function sendTeacher(TransitionStudent $student, SecondTalkTeacher $teacher, TeacherAccess $by, string $date): void
+    /** @throws ValidationException */
+    private function throttleTeacher(TransitionStudent $student, SecondTalkTeacher $teacher, string $date): void
     {
         // Kind und Lehrperson nur als HMAC mit kurzem Ablauf (Auflage 2073)
         $repeat = 'talk-date:'.self::hash($student->id.'|'.$teacher->id.'|'.$date);
@@ -164,12 +178,6 @@ final class TalkDateMails
         }
         RateLimiter::hit($repeat, self::REPEAT);
         RateLimiter::hit($day, 86400);
-        DB::transaction(function () use ($student, $teacher, $by, $date): void {
-            // ohne Modell-Ereignisse: kein neuer Stand des Formulars, sonst ginge eine offene Eingabe verloren
-            self::mark($student->id, now(), $date);
-            $dispatch = ParentAccessService::dispatchRecord($student, $teacher->email, SendTalkDateNotice::TYPE);
-            SendTalkDateNotice::dispatch($dispatch->id, $dispatch->organization_id, $student->id, $teacher->id, $by->teacherId(), $date)->afterCommit();
-        });
     }
 
     /** @return Collection<int, SecondTalkTeacher> freigegeben, mit erlaubter Adresse, aus der Einschulung des Kindes */
@@ -186,11 +194,14 @@ final class TalkDateMails
             ->each(fn (ParentAccess $a) => $a->forceFill(['talk_mail_at' => null, 'talk_mail_for' => null])->save());
     }
 
-    public static function teacherNotSent(string $studentId, string $date): void
+    /**
+     * Mail an die Sek ist übergeben: erst jetzt der Stand am Formular, ohne die Person. Ohne Modell-Ereignisse, sonst ginge eine offene
+     * Eingabe der Klassenlehrperson als veraltet verloren.
+     */
+    public static function teacherSent(string $studentId, string $date): void
     {
-        if (TransitionForm::query()->where('transition_student_id', $studentId)->whereDate('talk_notice_for', $date)->exists()) {
-            self::mark($studentId, null, null);
-        }
+        TransitionForm::query()->where('transition_student_id', $studentId)->whereNull('submitted_at')->whereDate('preliminary_talk_planned_on', $date)
+            ->toBase()->update(['talk_notice_at' => now(), 'talk_notice_for' => $date]);
     }
 
     /** Zweck erfüllt (Auflage 2036): mit dem durchgeführten Gespräch, dem Abschluss und dem Löschen des Datums durch den Lösch-Job. */
@@ -204,11 +215,6 @@ final class TalkDateMails
     public static function label(string $date): string
     {
         return Carbon::parse($date)->locale('de')->isoFormat('dddd, DD.MM.YYYY');
-    }
-
-    private static function mark(string $studentId, ?Carbon $at, ?string $date): void
-    {
-        TransitionForm::query()->where('transition_student_id', $studentId)->toBase()->update(['talk_notice_at' => $at, 'talk_notice_for' => $date]);
     }
 
     /** @return Collection<string, ParentAccess> nach Person */

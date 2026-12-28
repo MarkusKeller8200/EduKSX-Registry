@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     Button,
@@ -51,17 +51,23 @@ export function TalkDateMail({
     studentId,
     mail,
     planned,
+    stored,
     readOnly,
 }: {
     studentId: string;
     mail: TalkMail;
     /** Datum im Formular, vielleicht noch nicht gespeichert */
     planned: string;
+    /** gespeichertes Datum, auch wenn es vergangen ist */
+    stored: string;
     readOnly: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const sent = sentMails(mail);
-    const outdated = sent.filter((s) => s.for !== planned);
+    const outdated = sent.filter((s) => s.for !== stored);
+    const failed = usePage<{ errors: Record<string, string | undefined> }>()
+        .props.errors.talk_mail;
+    const dialogOpen = open && mail.date !== null;
     const saved = mail.date !== null && mail.date === planned;
 
     return (
@@ -81,6 +87,11 @@ export function TalkDateMail({
                     title="Mitgeteiltes Datum gilt nicht mehr"
                 >
                     {`Bitte informieren Sie: ${outdated.map((s) => s.who).join(', ')}. Von selbst geht keine E-Mail hinaus.`}
+                </Alert>
+            ) : null}
+            {failed && !dialogOpen ? (
+                <Alert variant="destructive" announce>
+                    {failed}
                 </Alert>
             ) : null}
             {!readOnly && planned !== '' ? (
@@ -103,7 +114,7 @@ export function TalkDateMail({
                     )}
                 </>
             ) : null}
-            {open && mail.date !== null ? (
+            {dialogOpen && mail.date !== null ? (
                 <MailDialog
                     studentId={studentId}
                     mail={mail}
@@ -189,7 +200,7 @@ function MailDialog({
                 {mail.teachers.length > 0 ? (
                     <Field
                         label="Lehrperson der Sekundarschule (freiwillig)"
-                        hint="Zur Wahl stehen die Lehrpersonen, die die Schulleitung dafür freigegeben hat. Ihre Wahl wird nicht gespeichert. Die Lehrperson sieht das Datum, Ihr Schulhaus und Ihren Namen."
+                        hint="Zur Wahl stehen die Lehrpersonen, die die Schulleitung dafür freigegeben hat. Ihre Wahl steht danach nicht beim Kind. Die Lehrperson sieht das Datum, Ihr Schulhaus und Ihren Namen."
                         error={errors.teacher}
                     >
                         <NativeSelect

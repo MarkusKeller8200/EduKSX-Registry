@@ -183,7 +183,7 @@ function TeacherDialog({
                 />
                 <Checkbox
                     label="Nimmt auch an Standortgesprächen teil"
-                    hint="Klassenlehrpersonen der Primarschule sehen dann Name und Schulhaus und können das Datum per E-Mail mitteilen, wenn das in den Einstellungen eingeschaltet ist. Bitte informiert die Lehrperson vorher."
+                    hint="Klassenlehrpersonen der Primarschule sehen dann Name und Schulhaus und können das Datum per E-Mail mitteilen, wenn das in den Einstellungen eingeschaltet ist. Bitte die Lehrperson vorher informieren."
                     checked={form.data.joins_location_talks}
                     onChange={(e) =>
                         form.setData('joins_location_talks', e.target.checked)

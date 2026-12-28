@@ -406,8 +406,8 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   den Regeln der Schule löschen. Eltern können zum Grund einen kurzen Hinweis schreiben; nennen sie darin ein anderes Kind, findet die
   Auskunft über dieses Kind das nicht. Vor einer Auskunft darum auch die Hinweise der laufenden Gesuche durchsehen.
 - **Datum des Standortgesprächs per E-Mail (#744):** Der Schalter «Datum des Standortgesprächs per E-Mail mitteilen» (Administration ›
-  Einstellungen) ist aus. Vor dem Einschalten die Datenschutz-Folgenabschätzung um beide E-Mails ergänzen und den Vertrag mit dem
-  Mailanbieter prüfen. Die Schulleitung gibt unter «Zweitgespräche & ZE2», Register «Lehrpersonen», frei, wer an Standortgesprächen
+  Einstellungen) ist aus. Vor dem Einschalten die Datenschutz-Folgenabschätzung um beide E-Mails ergänzen, die Rechtsgrundlage
+  bestätigen und den Vertrag mit dem Mailanbieter prüfen. Die Schulleitung gibt unter «Zweitgespräche & ZE2», Register «Lehrpersonen», frei, wer an Standortgesprächen
   teilnimmt, und informiert diese Lehrpersonen vorher.
 
 ## 9. Prüfliste «keine Daten einer anderen Schule»

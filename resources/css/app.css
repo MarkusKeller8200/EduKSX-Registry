@@ -81,6 +81,45 @@ body:has([data-demo-tour='closed']) #gls-list {
     );
 }
 
+/* Scrollbalken der Bereiche neben der Trennlinie: schmal, sichtbar beim Zeigen oder mit dem Fokus darin (#810) */
+@utility scrollbar-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+
+    &:hover,
+    &:focus-within {
+        scrollbar-color: color-mix(
+                in srgb,
+                var(--muted-foreground) 60%,
+                transparent
+            )
+            transparent;
+    }
+
+    /* ohne Maus kein Zeigen, mit erzwungenen Farben keine Durchsicht */
+    @media (hover: none), (forced-colors: active) {
+        scrollbar-color: auto;
+    }
+}
+
+/* Eingabe der geteilten Ansicht fährt von rechts ein (#810) */
+@keyframes split-pane-open {
+    from {
+        width: 0;
+        opacity: 0;
+    }
+}
+
+.split-pane-open {
+    animation: split-pane-open 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .split-pane-open {
+        animation: none;
+    }
+}
+
 html {
     scroll-padding-bottom: calc(
         var(--app-footer-height, 0px) + var(--action-bar-height, 0px)

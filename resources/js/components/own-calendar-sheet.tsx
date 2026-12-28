@@ -1,8 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
-import { Alert, Button, Field, Input, Sheet } from '@eduksx/ui';
+import { Alert, Button, Field, Input } from '@eduksx/ui';
 import { CalendarCheck, Upload } from '@eduksx/ui/lucide';
 import { useRef, useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
+import { InputWindow } from '@/components/input-window';
 import type { CalendarFeed, OwnCalendar } from '@/hooks/use-own-calendar';
 
 const FEED_URL = '/uebertritt/terminfenster/kalender';
@@ -31,7 +32,7 @@ export function OwnCalendarSheet({
     const { busy, source, loading, error } = calendar;
 
     return (
-        <Sheet
+        <InputWindow
             open={open}
             onOpenChange={(next) => (next ? undefined : onClose())}
             title="Kalender verbinden"
@@ -183,6 +184,6 @@ export function OwnCalendarSheet({
                     </ButtonRow>
                 </section>
             </div>
-        </Sheet>
+        </InputWindow>
     );
 }

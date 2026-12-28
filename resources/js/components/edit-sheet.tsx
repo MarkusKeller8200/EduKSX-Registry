@@ -1,11 +1,12 @@
-import { AlertDialog, Button, Sheet } from '@eduksx/ui';
+import { AlertDialog, Button } from '@eduksx/ui';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { InputWindow } from '@/components/input-window';
 import { SaveButton } from '@/components/save-button';
 
 /**
- * Bearbeiten in einer seitlich einfahrenden Detailansicht: Die Seite bleibt dahinter sichtbar. Speichern per Knopf oder
- * Eingabetaste; wer mit Änderungen schliesst (Esc, Klick daneben, «Abbrechen»), wird gefragt, ob sie verworfen werden.
+ * Bearbeiten in einem Fenster (`InputWindow`): Die Seite bleibt dahinter sichtbar. Speichern per Knopf oder Eingabetaste;
+ * wer mit Änderungen schliesst (Esc, Klick daneben, «Abbrechen»), wird gefragt, ob sie verworfen werden.
  */
 export function EditSheet({
     open,
@@ -44,7 +45,7 @@ export function EditSheet({
 
     return (
         <>
-            <Sheet
+            <InputWindow
                 open={open}
                 onOpenChange={(next) => (next ? undefined : close())}
                 title={title}
@@ -85,7 +86,7 @@ export function EditSheet({
                 >
                     {children}
                 </form>
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={discard}
                 onOpenChange={setDiscard}

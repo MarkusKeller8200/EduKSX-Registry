@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Eingabefenster auf grossen Bildschirmen
+
+| Punkt | Status |
+| --- | --- |
+| Neue Fenster für Eingaben mit `InputWindow` bzw. `EditSheet` statt `Sheet` bauen (#810, AD88); ab 1024 Pixel beim Klick oder in der Mitte. Nur die Hilfe des Leitfadens bleibt mit `Sheet` rechts | Im Test |
+| Listen, die man Eintrag für Eintrag abarbeitet, mit `SplitPane` (Trennlinie, Breite je Seite im Browser) | Im Test |
+| Gemeinsame Bausteine in EduKSX-UI#468 und EduKSX-UI#469 (`triage`); nach deren Release die eigenen Fassungen ersetzen | Offen |
+
 ## Nachtrag 2026-12-28: Leiste «Testmodus» einklappen
 
 | Punkt | Status |

@@ -1,17 +1,10 @@
 import { router } from '@inertiajs/react';
-import {
-    Alert,
-    AlertDialog,
-    Button,
-    Field,
-    Input,
-    Sheet,
-    cn,
-} from '@eduksx/ui';
+import { Alert, AlertDialog, Button, Field, Input, cn } from '@eduksx/ui';
 import { CalendarSync } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ButtonRow } from '@/components/button-row';
+import { InputWindow } from '@/components/input-window';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate } from '@/types/shared';
 
@@ -26,7 +19,7 @@ export type Subscription = {
     pause_days?: number;
 };
 
-/** Terminplan in Outlook oder Apple Kalender abonnieren (#667): Knopf mit Fenster am rechten Rand. */
+/** Terminplan in Outlook oder Apple Kalender abonnieren (#667): Knopf mit eigenem Fenster. */
 export function ScheduleSubscription({
     subscription,
     url: action = '/verwaltung/terminplan/abo',
@@ -78,7 +71,7 @@ export function ScheduleSubscription({
             >
                 Abonnieren
             </Button>
-            <Sheet
+            <InputWindow
                 open={open}
                 onOpenChange={setOpen}
                 title="Terminplan abonnieren"
@@ -209,7 +202,7 @@ export function ScheduleSubscription({
                         </ButtonRow>
                     )}
                 </div>
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={asking !== null}
                 onOpenChange={(next) => (next ? undefined : setAsking(null))}

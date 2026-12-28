@@ -70,7 +70,7 @@ const TABS = ['schulhaeuser', 'kontakte', 'vereinbarung'];
 /**
  * Schulgemeinde als Dossier (#44, #158, #581, #585, #596): Kopf mit Bild, darunter die Schulhäuser mit ihren 6. Klassen
  * und Klassenlehrpersonen, Kontakte und Vereinbarung. Fehlendes steht dort, wo es sich ergänzen lässt; bearbeitet wird
- * in seitlich einfahrenden Detailansichten. Archivieren, Löschen und Importprofil im Kontextmenü.
+ * in eigenen Fenstern. Archivieren, Löschen und Importprofil im Kontextmenü.
  */
 export default function SchoolShow({
     municipality,

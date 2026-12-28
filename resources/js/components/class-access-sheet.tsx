@@ -6,7 +6,6 @@ import {
     Button,
     Field,
     Input,
-    Sheet,
     Skeleton,
     Tabs,
     formatDateTime,
@@ -23,6 +22,7 @@ import {
 } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { InputWindow } from '@/components/input-window';
 import { SaveButton } from '@/components/save-button';
 import { StateBadge, type StateTone } from '@/components/state-badge';
 import { useLoaded } from '@/hooks/use-loaded';
@@ -206,7 +206,7 @@ function History({ url }: { url: string }) {
 }
 
 /**
- * Zugang einer Klassenlehrperson am rechten Rand (#633, vorher Dialoge): Link senden oder erneuern, Adresse ändern (C3) und
+ * Zugang einer Klassenlehrperson in einem Fenster (#633): Link senden oder erneuern, Adresse ändern (C3) und
  * Verlauf des Versands. Vor jeder Aktion steht, was sie auslöst; die Folgen einer neuen Adresse kommen vom Server.
  */
 export function ClassAccessSheet({
@@ -265,7 +265,7 @@ export function ClassAccessSheet({
 
     return (
         <>
-            <Sheet
+            <InputWindow
                 open={open}
                 onOpenChange={(next) => (next || busy ? undefined : close())}
                 title="Zugang verwalten"
@@ -487,7 +487,7 @@ export function ClassAccessSheet({
                         ]}
                     />
                 </div>
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={revoking}
                 onOpenChange={setRevoking}

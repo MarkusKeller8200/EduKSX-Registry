@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
-import { Alert, AlertDialog, Badge, Button, Sheet } from '@eduksx/ui';
+import { Alert, AlertDialog, Badge, Button } from '@eduksx/ui';
 import { useState } from 'react';
+import { InputWindow } from '@/components/input-window';
 import { PageSection } from '@/components/page-layout';
 import TemplateBlocks from '@/components/template-preview';
 import type { Block } from '@/components/template-preview';
@@ -132,7 +133,7 @@ export function TemplateVersions({
                     })}
                 </ul>
             )}
-            <Sheet
+            <InputWindow
                 open={shown !== null}
                 onOpenChange={(open) => (open ? undefined : setShown(null))}
                 title={
@@ -175,7 +176,7 @@ export function TemplateVersions({
                         <TemplateBlocks blocks={shown.blocks} />
                     </div>
                 ) : null}
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={removing !== null}
                 onOpenChange={(open) => (open ? undefined : setRemoving(null))}

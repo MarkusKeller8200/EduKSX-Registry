@@ -266,5 +266,35 @@ final class SenderLogoTest extends TestCase
         $pdf = (new ParentLetterPdf)->bytes($student, $guardian, null, null);
         $this->assertMatchesRegularExpression('~/Width 77\b~', $pdf);
         $this->assertDoesNotMatchRegularExpression('~/Width 120\b~', $pdf);
+
+        // Auflage 2175: Der Text, auch der Name im Kopf, hängt nicht vom Logo ab
+        SendingMunicipalityLogo::query()->delete();
+        $sek = (new ParentLetterPdf)->bytes($student, $guardian, null, null);
+        $this->assertMatchesRegularExpression('~/Width 120\b~', $sek);
+        $this->assertGreaterThan(5, count($this->texts($sek)));
+        $this->assertTrue($this->texts($sek) === $this->texts($pdf));
+    }
+
+    /** @return list<string> Textzeilen eines PDF (als Zeichennummern der Schrift) */
+    private function texts(string $pdf): array
+    {
+        preg_match_all('/\/Length (\d+)[^>]*>>\s*stream\r?\n/', $pdf, $streams, PREG_OFFSET_CAPTURE);
+        foreach ($streams[0] as $i => [$header, $offset]) {
+            $content = (string) @gzuncompress(substr($pdf, $offset + strlen($header), (int) $streams[1][$i][0]));
+            if (preg_match_all('/Td \((.*?)\) Tj/s', $content, $lines) > 0) {
+                return $lines[1];
+            }
+        }
+
+        return [];
+    }
+
+    public function test_sammelbrief_mit_band_hat_eine_seite_je_brief(): void
+    {
+        SchoolLogo::store($this->image(1050, 200), LogoPurpose::Document, LogoPlacement::Full);
+        $student = TransitionStudent::factory()->create();
+        $guardian = TransitionGuardian::factory()->create(['transition_student_id' => $student->id]);
+        $letter = ['student' => $student, 'guardian' => $guardian, 'access' => null, 'code' => 'ABCD-EFGH-JKLM'];
+        $this->assertSame(3, preg_match_all('~/Type\s*/Page\b(?!s)~', (new ParentLetterPdf)->classBytes([$letter, $letter, $letter])));
     }
 }

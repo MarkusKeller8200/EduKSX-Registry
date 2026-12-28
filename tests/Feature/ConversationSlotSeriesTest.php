@@ -402,9 +402,9 @@ final class ConversationSlotSeriesTest extends TestCase
             ->where('slots.0.id', $free->id)
             ->where('slots.0.date', $b)
             ->where('slots.0.time', '09:00'));
-        $this->post('/eltern/termin', ['slot' => $hidden->id])->assertSessionHasErrors('slot');
+        $this->post('/eltern/termin', ['slot' => $hidden->id, 'shown' => ConversationSlots::shownAs($hidden)])->assertSessionHasErrors('slot');
         $this->assertSame(0, ConversationSlotBooking::query()->count());
-        $this->post('/eltern/termin', ['slot' => $free->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $free->id, 'shown' => ConversationSlots::shownAs($free)])->assertSessionHasNoErrors();
         $this->assertSame([$free->id], ConversationSlotBooking::query()->pluck('conversation_slot_id')->all());
         $this->assertTrue(ConversationAppointment::query()->sole()->scheduled_at->equalTo($free->starts_at));
     }

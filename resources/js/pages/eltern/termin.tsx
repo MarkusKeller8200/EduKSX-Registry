@@ -62,7 +62,10 @@ export default function ParentBooking({
     const book = (slot: Slot) =>
         router.post(
             '/eltern/termin',
-            { slot: slot.id },
+            {
+                slot: slot.id,
+                shown: `${slot.date} ${slot.time} ${slot.duration}`,
+            },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(slot.id),
@@ -86,9 +89,9 @@ export default function ParentBooking({
                 Termin für das Gespräch mit der Klassenlehrperson über den
                 Übertritt.
             </PageBand>
-            <FocusMessage trigger={errors.slot}>
+            <FocusMessage trigger={errors.slot ?? errors.shown}>
                 <Alert variant="destructive" announce>
-                    {errors.slot}
+                    {errors.slot ?? errors.shown}
                 </Alert>
             </FocusMessage>
             <PageSection

@@ -361,6 +361,12 @@ final class ConversationSlots
             })->all());
     }
 
+    /** Zeit eines Fensters, wie die Eltern sie sehen und mit der Buchung bestätigen (#688): «2027-01-18 14:00 20» */
+    public static function shownAs(ConversationSlot $slot): string
+    {
+        return $slot->starts_at->copy()->setTimezone('Europe/Zurich')->format('Y-m-d H:i').' '.$slot->duration_minutes;
+    }
+
     /**
      * Anzahl freier Fenster der Klasse für die Eltern (Seite «Eltern» der KLP, Einladung). Mit $organizationId ausserhalb
      * einer Anfrage (Mail-Job): ausdrücklich diese Schule statt der aktuellen.

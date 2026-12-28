@@ -119,12 +119,13 @@ final class TransitionFormService
      * Entwurf speichern (validierte Angaben des Controllers).
      *
      * @param  array<string, mixed>  $data
+     * @return int Stand nach diesem Speichern (#604); er steigt um eins oder mehr
      *
      * @throws FormConflict veralteter Stand
      */
-    public function save(TransitionStudent $student, array $data, int $version): void
+    public function save(TransitionStudent $student, array $data, int $version): int
     {
-        DB::transaction(function () use ($student, $data, $version): void {
+        return DB::transaction(function () use ($student, $data, $version): int {
             RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
             /** @var array<string, mixed> $personal */
@@ -211,6 +212,8 @@ final class TransitionFormService
                 // ZE2 nur nach «nicht einverstanden» im ZE1
                 PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->get()->each->delete();
             }
+
+            return $form->lock_version;
         });
     }
 
@@ -370,12 +373,13 @@ final class TransitionFormService
      * Rückseite speichern (K4). Massnahmen werden ersetzt; mit `complete` gilt sie als ausgefüllt.
      *
      * @param  array<string, mixed>  $data
+     * @return int Stand nach diesem Speichern (#604); er steigt um eins oder mehr
      *
      * @throws FormConflict veralteter Stand
      */
-    public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete, int $version): void
+    public function saveSpecialNeeds(TransitionStudent $student, array $data, bool $complete, int $version): int
     {
-        DB::transaction(function () use ($student, $data, $complete, $version): void {
+        return DB::transaction(function () use ($student, $data, $complete, $version): int {
             RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
             TransitionMeasure::query()->where('transition_student_id', $student->id)->get()->each->delete();
@@ -392,6 +396,8 @@ final class TransitionFormService
             ])));
             $form->special_needs_completed_at = $complete ? ($form->special_needs_completed_at ?? now()) : null;
             $form->save();
+
+            return $form->lock_version;
         });
     }
 

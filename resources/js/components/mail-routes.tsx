@@ -1,7 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Field, NativeSelect } from '@eduksx/ui';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 export type MailRoute = {
     group: string;
@@ -19,6 +20,15 @@ export type MailRoute = {
 
 export type MailRouteOption = { id: string; name: string };
 
+/** Werte des Formulars aus dem gespeicherten Stand: nur wählbare Mailarten */
+const storedValues = (routes: MailRoute[]) => ({
+    routes: Object.fromEntries(
+        routes
+            .filter((route) => route.routable)
+            .map((route): [string, string] => [route.group, route.value]),
+    ),
+});
+
 /**
  * Versand nach Mailart (#131, Auflagen 550–553): je Mailart eine aktive, geprüfte Verbindung oder die
  * Standard-Verbindung. «Anmeldung und Konto» ist nie zuordenbar; Mails mit Zugangslinks nur ausserhalb der Produktion,
@@ -35,15 +45,9 @@ export default function MailRoutes({
     url: string;
     disabled: boolean;
 }) {
-    const initial: Record<string, string> = {};
-    for (const route of routes) {
-        if (route.routable) {
-            initial[route.group] = route.value;
-        }
-    }
-    const form = useForm<{ routes: Record<string, string> }>({
-        routes: initial,
-    });
+    const stored = storedValues(routes);
+    const form = useForm<{ routes: Record<string, string> }>(stored);
+    useStoredValues(form, stored);
     const errors = form.errors as Record<string, string | undefined>;
     const editable = routes.some((route) => route.routable) && !disabled;
 
@@ -73,7 +77,11 @@ export default function MailRoutes({
                     e.preventDefault();
                     form.put(url, {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: keepTyping(form, (props) =>
+                            storedValues(
+                                (props.mail as { routes: MailRoute[] }).routes,
+                            ),
+                        ),
                     });
                 }}
             >

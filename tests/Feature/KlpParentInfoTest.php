@@ -15,6 +15,7 @@ use App\Models\PlacementDecision;
 use App\Models\ProvisionalPlacement;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Slots\AppointmentIcs;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Settings\Settings;
@@ -271,7 +272,7 @@ final class KlpParentInfoTest extends TestCase
         $this->post('/eltern/termin/verzicht', ['confirm' => true])->assertSessionHasNoErrors();
         $slot = new ConversationSlot;
         $slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays(6)->setTime(14, 0), 'duration_minutes' => 20, 'released_at' => now()])->save();
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
         $this->assertSame(0, ConversationWaiver::query()->count());
 
         // «nicht eintretend» löscht einen Verzicht

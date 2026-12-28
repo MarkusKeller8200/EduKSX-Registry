@@ -773,6 +773,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Link senden» hebt einen Widerruf nicht mehr nebenbei auf.
 - **Terminbestätigung für beide Eltern (#696):** Bestätigt die zweite Person ihre Adresse erst später, zeigt «Gespräche planen» wieder
   «Bestätigung offen», und nur sie erhält die E-Mail. Wer die Adresse wechselt, erhält die Bestätigung nochmals.
+- **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,
+  meldet Registry das auch beim zweiten Versuch und zeigt die Meldung gleich an. Bisher ging der zweite Versuch durch und überschrieb.
+- **Eingaben während des Speicherns bleiben stehen (#605):** In den Einstellungen, bei E-Mail und Vorlagen, in der Signatur der Gemeinde, bei der
+  Klassenzuteilung und bei den Zweitgesprächen verschwand, was man während des Speicherns weitertippte.
+- **Terminfenster zur angezeigten Zeit buchen (#688):** Verschiebt die Klassenlehrperson ein Fenster, während Eltern die Seite offen haben, wird
+  nichts gebucht. Die Eltern sehen die neuen Zeiten und wählen nochmals.
+- **Knöpfe über der Fusszeile (#717, #725):** Die Knöpfe unten am Formular verschwinden nicht mehr unter der Fusszeile, und «Begriffe auf dieser Seite»
+  steht darüber. Auch die Karte des Rundgangs in der Demo wird nicht mehr verdeckt.
 - **Neue Buchung nach einer Absage wird nicht mehr überschrieben (#697):** Ein noch offenes Formular der Klassenlehrperson meldet «inzwischen
   geändert».
 - **Kinder nicht mehr doppelt importiert (#630):** Waren zwei Importe derselben Liste gleichzeitig offen, entstand jedes Kind zweimal. Beim

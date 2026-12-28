@@ -23,7 +23,8 @@ import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 type Person = {
     id: string;
@@ -360,7 +361,6 @@ export default function PrimaryMunicipality({
 
             {municipality !== null ? (
                 <SignatureSection
-                    key={municipality.mail_signature ?? ''}
                     municipality={municipality}
                     canManage={canManage}
                 />
@@ -551,7 +551,9 @@ function SignatureSection({
     municipality: Municipality;
     canManage: boolean;
 }) {
-    const form = useForm({ signature: municipality.mail_signature ?? '' });
+    const stored = { signature: municipality.mail_signature ?? '' };
+    const form = useForm(stored);
+    useStoredValues(form, stored);
     const current = form.data.signature.trim();
 
     return (
@@ -577,7 +579,11 @@ function SignatureSection({
                     event.preventDefault();
                     form.put('/primar/gemeinde/signatur', {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: keepTyping(form, (props) => ({
+                            signature:
+                                (props.municipality as Municipality | null)
+                                    ?.mail_signature ?? '',
+                        })),
                     });
                 }}
             >

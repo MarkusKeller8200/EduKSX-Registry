@@ -63,6 +63,7 @@ class SpecialNeedsController extends Controller
             ],
             'completed' => $form->special_needs_completed_at !== null,
             'lock_version' => $form->lock_version,
+            'saved_version' => $request->session()->get('saved_version:'.$student->id),
             'types' => array_map(fn (MeasureType $t): array => ['value' => $t->value, 'label' => $t->label()], MeasureType::cases()),
             'recommendations' => array_map(fn (Recommendation $r): array => ['value' => $r->value, 'label' => $r->label()], Recommendation::cases()),
             'recordsAccess' => array_map(fn (RecordsAccessStatus $r): array => ['value' => $r->value, 'label' => $r->label()], RecordsAccessStatus::cases()),
@@ -93,12 +94,12 @@ class SpecialNeedsController extends Controller
             'complete' => ['boolean'],
         ]);
         try {
-            $this->forms->saveSpecialNeeds($student, $data, (bool) ($data['complete'] ?? false), (int) $data['lock_version']);
+            $version = $this->forms->saveSpecialNeeds($student, $data, (bool) ($data['complete'] ?? false), (int) $data['lock_version']);
         } catch (FormConflict $conflict) {
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
 
-        return back()->with('status', ($data['complete'] ?? false) ? 'Rückseite ausgefüllt.' : 'Entwurf der Rückseite gespeichert.');
+        return back()->with('saved_version:'.$student->id, $version)->with('status', ($data['complete'] ?? false) ? 'Rückseite ausgefüllt.' : 'Entwurf der Rückseite gespeichert.');
     }
 
     public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse|RedirectResponse|JsonResponse

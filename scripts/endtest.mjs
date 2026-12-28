@@ -125,7 +125,7 @@ async function completeForm(label, href) {
     await page.goto(BASE + href, { waitUntil: 'networkidle' });
     await expectPage(label);
     // Knöpfe der Leiste unten am Formular (die Karte des Rundgangs hat auch «Weiter»)
-    const bar = page.locator('div.sticky.bottom-0');
+    const bar = page.locator('[data-action-bar]');
     const button = (name) => bar.getByRole('button', { name, exact: true });
     for (let guard = 0; guard < 10; guard++) {
         // letzter Schritt: alles Nötige ist mit «Weiter» gespeichert (abgeschlossen wird der gespeicherte Stand)
@@ -215,6 +215,58 @@ async function completeForm(label, href) {
     }
     formsCompleted++;
 }
+
+/**
+ * Zwei Fenster mit demselben Formular (#604): Das erste speichert, das zweite wird abgewiesen, auch beim zweiten Versuch,
+ * und zeigt die Meldung. Danach speichert das erste ohne Konflikt mit sich selbst weiter.
+ */
+async function checkSaveConflict(label, href) {
+    const url = `${BASE}${href}#schritt=ze1`;
+    await page.goto(url, { waitUntil: 'networkidle' });
+    const other = await context.newPage();
+    await other.goto(url, { waitUntil: 'networkidle' });
+    const division = (win) =>
+        win.getByRole('group', { name: 'Abteilung', exact: true }).first();
+    const save = async (win, choice) => {
+        if (choice !== null) {
+            await division(win).getByRole('radio').nth(choice).check();
+        }
+        const answer = win.waitForResponse(
+            (r) => r.headers()['x-inertia'] !== undefined && r.status() === 200,
+        );
+        await win
+            .locator('[data-action-bar]')
+            .getByRole('button', { name: 'Entwurf speichern' })
+            .click();
+        const { props } = await (await answer).json();
+        await win.waitForLoadState('networkidle');
+        return props.errors?.lock_version !== undefined;
+    };
+    const current = await division(page)
+        .getByRole('radio')
+        .evaluateAll((radios) => radios.findIndex((r) => r.checked));
+    const [first, second] = [0, 1, 2].filter((i) => i !== current);
+    const conflicts = [
+        await save(page, first),
+        await save(other, second),
+        await save(other, null),
+        await save(page, second),
+        await save(page, first),
+    ];
+    if (conflicts.join() !== 'false,true,true,false,false') {
+        problems.push(
+            `${label}: Konflikte beim Speichern falsch gemeldet (${conflicts.join()})`,
+        );
+    }
+    const box = await other
+        .getByText('Inzwischen anderswo gespeichert')
+        .boundingBox();
+    if (box === null || box.y < 0 || box.y > other.viewportSize().height) {
+        problems.push(`${label}: Meldung zum Konflikt nicht im Blick`);
+    }
+    await other.close();
+}
+
 /** Testperson wechseln (Leiste des Testmodus), z. B. «Test Administration»; false, wenn die Rolle fehlt */
 async function switchRole(name) {
     const select = page.getByLabel('Rolle', { exact: true });
@@ -976,6 +1028,9 @@ for (let guard = 0; guard < MAX_STEPS; guard++) {
         // Eingaben (#367): das erste Kind mit Entwurf in der Sicht der KLP ausfüllen und abschliessen
         if (!formTried && /^\/uebertritt\/kinder\/[0-9a-f-]{36}$/.test(href)) {
             formTried = true;
+            await guarded(() =>
+                checkSaveConflict(`${label}, zwei Fenster`, href),
+            );
             await completeForm(`${label}, Formular ausfüllen`, href);
             continue;
         }

@@ -52,7 +52,9 @@ import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
+import { StickyActions } from '@/components/sticky-actions';
+import { afterOwnSave } from '@/lib/after-save';
 
 type Personal = {
     family_name: string;
@@ -92,6 +94,8 @@ type Decision = {
 };
 
 type FormData = {
+    /** Stand der Eingaben für die Konfliktprüfung (#26, #604) */
+    lock_version: number;
     personal: Personal;
     /** Vermerk «Mit den Eltern geprüft» im Schritt «Daten prüfen» (#193); gespeichert wird nur der Zeitpunkt */
     data_checked: boolean;
@@ -189,6 +193,8 @@ type Props = Omit<FormData, 'remarks'> & {
     wishes: ParentWishes;
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;
+    /** Stand des eigenen Speicherns, nur gleich danach (#604) */
+    saved_version: number | null;
     missing: Record<string, string>;
     signature: {
         available: boolean;
@@ -498,6 +504,8 @@ export default function TransitionStudentForm(props: Props) {
         (d) => !d.active && d.problems.length === 0,
     );
     const form = useForm<FormData>({
+        // Stand zu diesen Eingaben, folgt nur dem eigenen Speichern (#604)
+        lock_version: props.lock_version,
         personal: props.personal,
         data_checked: props.data_checked,
         special_needs_required: props.special_needs_required,
@@ -653,7 +661,6 @@ export default function TransitionStudentForm(props: Props) {
                         ...data,
                         ...specialNeeds,
                         remarks,
-                        lock_version: props.lock_version,
                     };
                 }
                 const {
@@ -667,11 +674,10 @@ export default function TransitionStudentForm(props: Props) {
                     ...data,
                     ...specialNeeds,
                     ze1,
-                    lock_version: props.lock_version,
                 };
             },
         );
-        const saved = afterSave(form);
+        const saved = afterOwnSave(form);
         const sent = form.data;
         // Fragment in der Adresse: Inertia behält es nach der Weiterleitung zurück auf diese Seite
         form.put(
@@ -700,7 +706,7 @@ export default function TransitionStudentForm(props: Props) {
                     if (then) {
                         goTo(then);
                     }
-                    after?.saved((page.props as unknown as Props).lock_version);
+                    after?.saved(stored.saved_version ?? sent.lock_version);
                 },
                 // Fehler: zum ersten Schritt mit Fehler (sonst bleibt der Fehler unsichtbar); Fragment nachführen,
                 // weil die Anfrage den Folgeschritt in der Adresse trug
@@ -717,6 +723,9 @@ export default function TransitionStudentForm(props: Props) {
                         '',
                         `${STEP_PREFIX}${target}`,
                     );
+                    if (fieldErrors.lock_version !== undefined) {
+                        showSaveConflict();
+                    }
                     after?.failed();
                 },
             },
@@ -753,7 +762,7 @@ export default function TransitionStudentForm(props: Props) {
             if (unsaved) {
                 save(undefined, { saved: close, failed });
             } else {
-                close(props.lock_version);
+                close(form.data.lock_version);
             }
         });
     const conflict = errors.lock_version ?? pageErrors.lock_version;
@@ -870,22 +879,7 @@ export default function TransitionStudentForm(props: Props) {
                 }
             />
             <DemoHint />
-            {conflict ? (
-                <Alert
-                    variant="destructive"
-                    title="Inzwischen anderswo gespeichert"
-                >
-                    <p>{conflict}</p>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="mt-2"
-                        onClick={() => window.location.reload()}
-                    >
-                        Seite neu laden
-                    </Button>
-                </Alert>
-            ) : null}
+            <SaveConflict message={conflict} />
             {student.query_reason ? (
                 <Alert variant="warning" title="Rückfrage der Verwaltung">
                     Die Verwaltung hat das Formular wieder geöffnet. Grund:{' '}
@@ -1668,7 +1662,6 @@ export default function TransitionStudentForm(props: Props) {
                         >
                             {props.second_talk_request ? (
                                 <SecondTalkRequest
-                                    key={`${props.second_talk_request.lock_version}-${props.second_talk_request.status}`}
                                     studentId={student.id}
                                     request={props.second_talk_request}
                                 />
@@ -1676,7 +1669,6 @@ export default function TransitionStudentForm(props: Props) {
                             {props.second_talk ? (
                                 <>
                                     <SecondTalkAppointment
-                                        key={props.second_talk.lock_version}
                                         studentId={student.id}
                                         talk={props.second_talk}
                                     />
@@ -2125,7 +2117,7 @@ export default function TransitionStudentForm(props: Props) {
                 ) : null}
             </div>
 
-            <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-border bg-background py-3">
+            <StickyActions className="flex flex-wrap gap-2 border-t border-border bg-background py-3">
                 {previous !== null ? (
                     <Button
                         type="button"
@@ -2160,7 +2152,7 @@ export default function TransitionStudentForm(props: Props) {
                         Abschliessen
                     </Button>
                 ) : null}
-            </div>
+            </StickyActions>
             <AlertDialog
                 open={confirming}
                 onOpenChange={setConfirming}

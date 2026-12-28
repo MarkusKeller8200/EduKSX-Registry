@@ -8,7 +8,8 @@ import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { createRegistryMailClient } from '@/lib/mail-client';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 type SenderField = {
     key: string;
@@ -100,14 +101,17 @@ export default function MailConnectionsPage({
                     testRecipient={mail.test_recipient}
                 />
             </PageSection>
-            <SenderSection
-                key={JSON.stringify(sender)}
-                sender={sender}
-                editable={editable}
-            />
+            <SenderSection sender={sender} editable={editable} />
         </AdministrationLayout>
     );
 }
+
+/** Werte des Formulars aus dem gespeicherten Stand */
+const storedValues = (sender: SenderField[]) => ({
+    values: Object.fromEntries(
+        sender.map((field): [string, string] => [field.key, field.value]),
+    ),
+});
 
 function SenderSection({
     sender,
@@ -116,13 +120,9 @@ function SenderSection({
     sender: SenderField[];
     editable: boolean;
 }) {
-    const initial: Record<string, string> = {};
-    for (const field of sender) {
-        initial[field.key] = field.value;
-    }
-    const form = useForm<{ values: Record<string, string> }>({
-        values: initial,
-    });
+    const stored = storedValues(sender);
+    const form = useForm<{ values: Record<string, string> }>(stored);
+    useStoredValues(form, stored);
     const errors = form.errors as Record<string, string | undefined>;
     const allLocked = sender.every((field) => field.locked);
 
@@ -145,7 +145,9 @@ function SenderSection({
                     event.preventDefault();
                     form.put('/admin/mail/absender', {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: keepTyping(form, (props) =>
+                            storedValues(props.sender as SenderField[]),
+                        ),
                     });
                 }}
             >

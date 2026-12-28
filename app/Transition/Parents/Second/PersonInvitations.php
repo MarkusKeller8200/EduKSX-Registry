@@ -46,6 +46,9 @@ final class PersonInvitations
     /** so lange nach Link und Code darf die eingeladene Person ihre Angaben senden */
     public const SESSION_MINUTES = 30;
 
+    /** Stand für die einladende Person: Das Sekretariat hat die Angaben geprüft und nicht übernommen */
+    public const CHECKED = 'checked';
+
     private const SESSION = 'parents.person_invitation';
 
     private const CLOSED = ['person' => null, 'token_hash' => null, 'code' => null];
@@ -61,10 +64,12 @@ final class PersonInvitations
     public static function possible(ParentAccess $access): bool
     {
         $student = $access->student;
+        $open = self::current($student);
 
         return self::allowed($access) && ParentReports::canReportSecond($student)
             && ParentPersonInvitation::query()->where('transition_student_id', $student->id)->count() < self::MAX_PER_STUDENT
-            && self::current($student) === null;
+            // abgelaufen, aber noch nicht aufgeräumt: kein Hindernis, invite() schliesst sie
+            && ($open === null || ! self::usable($open));
     }
 
     /**
@@ -79,7 +84,13 @@ final class PersonInvitations
 
         return [
             'possible' => self::possible($access),
-            'status' => $last === null ? null : ($last->status === ParentPersonInvitation::OPEN && ! $open ? ParentPersonInvitation::EXPIRED : $last->status),
+            'status' => match (true) {
+                $last === null => null,
+                $last->status === ParentPersonInvitation::OPEN && ! $open => ParentPersonInvitation::EXPIRED,
+                // entschieden, und die Person ist nicht erfasst: nur dass die Prüfung abgeschlossen ist
+                $last->status === ParentPersonInvitation::SUBMITTED && ParentReports::canReportSecond($access->student) => self::CHECKED,
+                default => $last->status,
+            },
             'name' => $open ? trim(($last->person['first_name'] ?? '').' '.($last->person['last_name'] ?? '')) : null,
             'email' => $open ? $last->person['email'] ?? null : null,
             'code' => $open ? ParentOneTimeCode::format((string) $last->code) : null,
@@ -121,6 +132,9 @@ final class PersonInvitations
                     'code' => ParentOneTimeCode::generate(),
                     'expires_at' => now()->addDays(self::DAYS),
                 ])->save();
+                // dispatchRecord kürzt die Adresse: Bei einem Tippfehler gehört sie einer fremden Person
+                $dispatch = ParentAccessService::dispatchRecord($student, $person['email'], SendPersonInvitationMail::INVITE);
+                SendPersonInvitationMail::dispatch($dispatch->id, Organization::id(), $invitation->id, SendPersonInvitationMail::INVITE, $token['token'])->afterCommit();
 
                 return $invitation;
             });
@@ -128,9 +142,6 @@ final class PersonInvitations
             throw $refused();
         }
         self::log('parent_person.invited', $invitation, $access);
-        // dispatchRecord kürzt die Adresse: Bei einem Tippfehler gehört sie einer fremden Person
-        $dispatch = ParentAccessService::dispatchRecord($access->student, $person['email'], SendPersonInvitationMail::INVITE);
-        SendPersonInvitationMail::dispatch($dispatch->id, Organization::id(), $invitation->id, SendPersonInvitationMail::INVITE, $token['token'])->afterCommit();
 
         return $invitation;
     }
@@ -222,6 +233,8 @@ final class PersonInvitations
     public function submit(ParentPersonInvitation $invitation, array $values, ParentReports $reports): void
     {
         DB::transaction(function () use ($invitation, $values, $reports): void {
+            // Reihenfolge der Sperren wie in invite(): zuerst das Kind
+            TransitionStudent::query()->whereKey($invitation->transition_student_id)->lockForUpdate()->firstOrFail();
             $current = ParentPersonInvitation::query()->whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             if (! self::usable($current)) {
                 throw ValidationException::withMessages(['invitation' => 'Diese Einladung gilt nicht mehr. Bitte fragen Sie die Person, die Sie eingeladen hat.']);
@@ -243,11 +256,20 @@ final class PersonInvitations
     public static function prune(): int
     {
         $count = 0;
-        foreach (ParentPersonInvitation::query()->where('status', ParentPersonInvitation::OPEN)->with(['access.student.round', 'student'])->get() as $invitation) {
-            if (! self::usable($invitation)) {
-                self::close($invitation, ParentPersonInvitation::EXPIRED);
-                $count++;
+        foreach (ParentPersonInvitation::query()->where('status', ParentPersonInvitation::OPEN)->with(['access.guardian', 'access.student.round', 'student'])->get() as $invitation) {
+            if (self::usable($invitation)) {
+                continue;
             }
+            $count += DB::transaction(function () use ($invitation): int {
+                // gleichzeitig abgesendet oder zurückgezogen: gilt
+                $current = ParentPersonInvitation::query()->whereKey($invitation->id)->where('status', ParentPersonInvitation::OPEN)->lockForUpdate()->first();
+                if ($current === null) {
+                    return 0;
+                }
+                self::close($current, ParentPersonInvitation::EXPIRED);
+
+                return 1;
+            });
         }
 
         return $count;
@@ -266,6 +288,8 @@ final class PersonInvitations
     private static function allowed(ParentAccess $access): bool
     {
         return self::enabled() && ! LoginWithoutLetter::applies($access) && $access->revoked_at === null && $access->no_access_at === null
+            // gesperrt oder Adresse nicht mehr bestätigt, zum Beispiel nach einem Wechsel der Person
+            && $access->locked_at === null && ParentAccessService::confirmed($access, $access->guardian)
             && ParentAccessService::studentOpen($access->student) && ! ContactProtection::applies($access->student);
     }
 

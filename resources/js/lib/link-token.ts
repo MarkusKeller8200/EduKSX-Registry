@@ -4,9 +4,21 @@
  */
 let token: string | null = null;
 
-export function takeLinkToken(): void {
+const inAddress = (): string | null => {
     const value = new URLSearchParams(window.location.hash.slice(1)).get('t');
-    if (value?.startsWith('registry_')) {
+
+    return value?.startsWith('registry_') ? value : null;
+};
+
+export function takeLinkToken(): void {
+    // Link im gleichen Tab geöffnet, die Seite steht schon da: neu laden, sonst bliebe er ohne Wirkung und in der Adresse
+    window.addEventListener('hashchange', () => {
+        if (inAddress() !== null) {
+            window.location.reload();
+        }
+    });
+    const value = inAddress();
+    if (value !== null) {
         token = value;
         window.history.replaceState(
             null,

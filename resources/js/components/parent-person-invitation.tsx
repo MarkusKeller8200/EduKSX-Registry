@@ -23,7 +23,8 @@ import { formatDate } from '@/types/shared';
 /** App\Transition\Parents\Second\PersonInvitations::stateFor */
 export type PersonInvitation = {
     possible: boolean;
-    status: 'open' | 'submitted' | 'withdrawn' | 'expired' | null;
+    /** checked: geprüft, die Person ist nicht erfasst */
+    status: 'open' | 'submitted' | 'checked' | 'withdrawn' | 'expired' | null;
     name: string | null;
     email: string | null;
     code: string | null;
@@ -33,6 +34,8 @@ export type PersonInvitation = {
 
 const ENDED: Partial<Record<NonNullable<PersonInvitation['status']>, string>> =
     {
+        checked:
+            'Die Schule hat die Angaben der eingeladenen Person geprüft. Sie ist nicht erfasst. Bei Fragen wenden Sie sich bitte an das Sekretariat.',
         withdrawn: 'Sie haben die Einladung zurückgezogen.',
         expired:
             'Die letzte Einladung gilt nicht mehr. Der Link ist abgelaufen, oder der Code war mehrmals falsch.',

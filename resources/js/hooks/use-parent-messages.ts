@@ -42,7 +42,11 @@ export function useParentMessages(messages: ParentMessage[]): ParentMessages {
             )?.id ?? null;
         router.post(
             url,
-            { items: decided.flatMap((m) => m.items) },
+            {
+                items: decided.flatMap((m) => m.items),
+                // die Seite hat vorher nachgefragt (askBefore)
+                checked: decided.some((m) => m.kind === 'second_guardian'),
+            },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),

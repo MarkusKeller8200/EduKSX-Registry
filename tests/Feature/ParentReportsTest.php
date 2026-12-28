@@ -258,7 +258,7 @@ final class ParentReportsTest extends TestCase
         $user = $this->signIn('secretariat');
         $email = ParentReportItem::query()->where('target', 'second_guardian')->where('field', 'email')->sole();
         $this->post('/verwaltung/elternmeldungen/'.$email->id.'/uebernehmen')->assertSessionHasErrors('report');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => $this->openIds()])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => $this->openIds(), 'checked' => true])->assertSessionHasNoErrors();
         $second = TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', 2)->sole();
         $this->assertSame('Zweitperson', $second->last_name);
         $this->assertSame('Zora', $second->first_name);
@@ -437,7 +437,7 @@ final class ParentReportsTest extends TestCase
         $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $this->access()->id, 'target' => 'second_guardian', 'field' => 'email', 'new_value' => 'zweit@eltern.example', 'status' => 'open'])->save();
         $this->flushSession();
         $this->signIn('secretariat');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => $this->openIds()])->assertSessionHasErrors('report');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => $this->openIds(), 'checked' => true])->assertSessionHasErrors('report');
         $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
         $this->assertNotSame('Zoe', $this->student->refresh()->given_name);
         // Protokoll erst nach dem Commit (R10): nichts übernommen, nichts protokolliert
@@ -468,7 +468,7 @@ final class ParentReportsTest extends TestCase
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $this->student->id)->count());
         $this->assertSame(4, ParentReportItem::query()->where('status', 'rejected')->whereNull('new_value')->count());
         $this->assertSame(4, DB::table('security_events')->where('action', 'parent_report.rejected')->count());
-        $this->post($url.'/uebernehmen', ['items' => [$this->student->id]])->assertSessionHasErrors('report');
+        $this->post($url.'/uebernehmen', ['items' => [$this->student->id], 'checked' => true])->assertSessionHasErrors('report');
         $response = $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p
             ->has('messages', 0)->has('decided', 1)
             ->where('decided.0.decision', 'rejected')->where('decided.0.waiting', false)
@@ -483,7 +483,7 @@ final class ParentReportsTest extends TestCase
         foreach (array_filter($report) as $field => $value) {
             (new ParentReportItem)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $access->id, 'target' => 'second_guardian', 'field' => $field, 'new_value' => $value, 'status' => 'open'])->save();
         }
-        $this->post($url.'/uebernehmen', ['items' => $this->openIds()])->assertSessionHasNoErrors();
+        $this->post($url.'/uebernehmen', ['items' => $this->openIds(), 'checked' => true])->assertSessionHasNoErrors();
         $second = TransitionGuardian::query()->where('transition_student_id', $this->student->id)->where('position', 2)->sole();
         $this->assertSame(['Zweitperson', 'Zora', 'zora.zweit@eltern.example'], [$second->last_name, $second->first_name, $second->email]);
         $this->assertSame(0, ParentReportItem::query()->where('status', 'open')->count());
@@ -500,9 +500,9 @@ final class ParentReportsTest extends TestCase
         $ids = $this->openIds();
         // ohne Angabe, unvollständig oder nur ein Feld: nichts entschieden (Auflage 1783)
         $this->post($url.'/uebernehmen', [])->assertSessionHasErrors('items');
-        $this->post($url.'/uebernehmen', ['items' => [$ids[0]]])->assertSessionHasErrors('report');
+        $this->post($url.'/uebernehmen', ['items' => [$ids[0]], 'checked' => true])->assertSessionHasErrors('report');
         $this->post($url.'/verwerfen', ['items' => [$ids[0]]])->assertSessionHasErrors('report');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => [$ids[0]]])->assertSessionHasErrors('report');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => [$ids[0]], 'checked' => true])->assertSessionHasErrors('report');
         $this->post('/verwaltung/elternmeldungen/'.$ids[0].'/verwerfen')->assertSessionHasErrors('report');
         $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
 
@@ -510,16 +510,16 @@ final class ParentReportsTest extends TestCase
         $other = TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 2, 'last_name' => 'Andere']);
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertInertia(fn (AssertableInertia $p) => $p
             ->where('messages.0.blocked', fn (?string $reason): bool => str_contains((string) $reason, 'zwei erziehungsberechtigte Personen')));
-        $this->post($url.'/uebernehmen', ['items' => $ids])->assertSessionHasErrors('report');
+        $this->post($url.'/uebernehmen', ['items' => $ids, 'checked' => true])->assertSessionHasErrors('report');
         $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
         $this->assertFalse(DB::table('security_events')->where('action', 'parent_report.accepted')->exists());
 
         $other->delete();
-        $this->post($url.'/uebernehmen', ['items' => $ids])->assertSessionHasNoErrors();
+        $this->post($url.'/uebernehmen', ['items' => $ids, 'checked' => true])->assertSessionHasNoErrors();
         $this->assertSame(2, DB::table('security_events')->where('action', 'parent_report.accepted')->count());
 
         config(['registry.parents.enabled' => false]);
-        $this->post($url.'/uebernehmen', ['items' => $ids])->assertNotFound();
+        $this->post($url.'/uebernehmen', ['items' => $ids, 'checked' => true])->assertNotFound();
     }
 
     public function test_entschiedene_nach_der_frist_nicht_sichtbar(): void

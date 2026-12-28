@@ -31,7 +31,7 @@ export default function PersonInvitationStart({
 
     return (
         <ParentLayout hero={{ title: 'Ihre Angaben für die Schule' }}>
-            <Head title="Einladung – Zugang Übertritt" />
+            <Head title="Einladung" />
             {flash.status ? null : (
                 <PortalPanel title="Code eingeben">
                     {error ? (

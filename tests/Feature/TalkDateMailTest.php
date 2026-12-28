@@ -271,12 +271,15 @@ final class TalkDateMailTest extends TestCase
     {
         // Hinweis auf neue Elternadressen (#723) baut darauf auf: zuerst zurück
         $notice = require base_path('database/migrations/2026_12_28_100500_add_parent_new_address_to_email_dispatches.php');
+        $invite = require base_path('database/migrations/2026_12_28_101200_add_person_invitations_to_email_dispatches.php');
+        $invite->down();
         $notice->down();
         $migration = require base_path('database/migrations/2026_12_28_100100_add_talk_date_mails.php');
         $migration->down();
         $this->assertFalse(DB::getSchemaBuilder()->hasColumn('parent_accesses', 'talk_mail_at'));
         $migration->up();
         $notice->up();
+        $invite->up();
         $this->assertTrue(DB::getSchemaBuilder()->hasColumn('second_talk_teachers', 'joins_location_talks'));
         $this->assertSame(0, ParentAccess::query()->count());
     }

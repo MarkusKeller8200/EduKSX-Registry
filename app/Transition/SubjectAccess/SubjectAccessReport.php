@@ -1505,6 +1505,7 @@ final class SubjectAccessReport
     private function reports(array $items, ?TransitionGuardian $self): array
     {
         $entries = [];
+        $invited = false;
         foreach ($items as $item) {
             $position = $item->guardian?->position;
             if ($self === null && $this->isOtherGuardian($position)) {
@@ -1519,6 +1520,15 @@ final class SubjectAccessReport
                     'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
                     'Meldung' => self::RECORDED,
                 ]);
+
+                continue;
+            }
+            // von der eingeladenen Person selbst gemeldet: ihre Angaben, auch nicht welche (#846, Auflage 2221)
+            if ($item->target === ParentReports::SECOND_GUARDIAN && $item->parent_access_id === null) {
+                if (! $invited) {
+                    $entries[] = $this->fields(['Betrifft' => ParentReports::TARGET_LABELS[$item->target], 'Meldung' => self::RECORDED, 'Gemeldet am' => self::date($item->created_at)]);
+                    $invited = true;
+                }
 
                 continue;
             }

@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { Alert, Button, Field, Input, NativeSelect } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import {
@@ -98,9 +98,26 @@ export default function PersonInvitationForm({
             <PortalPanel title="Angaben zu Ihnen">
                 <PortalNote>
                     <p>
-                        Die Schule prüft Ihre Angaben und meldet sich bei
-                        Fragen. Sie haben {minutes} Minuten Zeit, danach öffnen
-                        Sie bitte den Link nochmals.
+                        Die Schule braucht Ihre Angaben, um zu prüfen, ob Sie
+                        erziehungsberechtigt sind, und um Sie zu erfassen. Die
+                        Person, die Sie eingeladen hat, sieht nicht, was Sie
+                        hier eintragen. Sind Sie erfasst und wohnen beide an der
+                        gleichen Adresse, sieht sie Ihren Namen und Ihre
+                        E-Mail-Adresse.
+                    </p>
+                    <p>
+                        Mehr dazu steht unter{' '}
+                        <Link
+                            href="/datenschutz"
+                            className="underline underline-offset-4"
+                        >
+                            Datenschutz
+                        </Link>
+                        .
+                    </p>
+                    <p>
+                        Sie haben {minutes} Minuten Zeit, danach öffnen Sie
+                        bitte den Link nochmals.
                     </p>
                 </PortalNote>
                 {failed ? (

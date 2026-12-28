@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountRights;
+use App\Auth\TwoFactor;
 use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
@@ -467,7 +468,7 @@ final class ParentDetailsTest extends TestCase
     public function test_auskunft_warnt_bei_schutz_und_blatt_laesst_schulort_weg(): void
     {
         $this->student->forceFill(['contact_protected_at' => now()])->save();
-        $this->signIn('admin');
+        $this->actingAs(User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create())->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->get('/verwaltung/kinder/'.$this->student->id.'/auskunft')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('student.contact_protected', true));
         $values = ['family_name' => 'x', 'school' => 'x', 'class' => 'x', 'municipality' => 'x', 'street_address' => 'x'];
         $method = new \ReflectionMethod(FormsV8::class, 'forGuardian');

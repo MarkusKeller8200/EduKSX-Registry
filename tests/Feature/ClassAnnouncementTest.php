@@ -219,6 +219,9 @@ final class ClassAnnouncementTest extends TestCase
         $this->assertTrue($mail->hasTo('erika.elternteil@eltern.example'));
         $this->assertSame('14.06.2027', $mail->validUntil);
         $text = $mail->envelope()->subject."\n".$mail->content()->with['body'];
+        // das zufällige Link-Token kann «1a» enthalten: nur den übrigen Text prüfen
+        $text = (string) preg_replace('/#t=\S+/', '#t=…', $text, -1, $links);
+        $this->assertSame(1, $links);
         foreach (['Anna', 'Erfundenkind', '1a', 'Ahorn', 'Robin', 'Klassenzuteilung', $code] as $secret) {
             $this->assertStringNotContainsString($secret, $text);
         }

@@ -33,6 +33,7 @@ use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
 use App\Http\Controllers\Eltern\ClassController as ParentClassController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
+use App\Http\Controllers\Eltern\PersonInvitationController as ParentPersonInvitationController;
 use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
 use App\Http\Controllers\Eltern\WishController as ParentWishController;
 use App\Http\Controllers\EmergencyController;
@@ -1282,6 +1283,13 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
     Route::post('/einmalcode', [ParentLoginController::class, 'redeem'])->middleware('throttle:parent-access')->name('eltern.one-time-code.redeem');
     Route::post('/abmelden', [ParentLoginController::class, 'logout'])->name('eltern.logout');
     Route::get('/abgemeldet', [ParentLoginController::class, 'signedOut'])->name('eltern.signed-out');
+    // Eingeladene zweite Person (#846): Link und Code, ohne Sitzung des Elternzugangs; 404, solange der Systemschalter aus ist
+    Route::controller(ParentPersonInvitationController::class)->group(function (): void {
+        Route::get('/einladung', 'show')->name('eltern.invitation');
+        Route::post('/einladung', 'verify')->middleware('throttle:parent-access')->name('eltern.invitation.verify');
+        Route::get('/einladung/angaben', 'form')->name('eltern.invitation.form');
+        Route::post('/einladung/angaben', 'submit')->middleware('throttle:parent-access')->name('eltern.invitation.submit');
+    });
 
     Route::middleware(EnsureParentSession::class)->group(function (): void {
         Route::get('/uebersicht', [ParentOverviewController::class, 'show'])->name('eltern.overview');
@@ -1295,6 +1303,13 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
             Route::put('/angaben/freigabe', [ParentDetailsController::class, 'share'])->name('eltern.details.share');
             Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
         });
+        // Zweite Person einladen (#846): 404, solange der Systemschalter aus ist
+        Route::middleware('throttle:10,1')->controller(ParentPersonInvitationController::class)->group(function (): void {
+            Route::post('/angaben/einladung', 'store')->name('eltern.details.invitation');
+            Route::post('/angaben/einladung/code', 'mailCode')->name('eltern.details.invitation.code');
+            Route::delete('/angaben/einladung', 'destroy')->name('eltern.details.invitation.destroy');
+        });
+        Route::post('/vorschau/mail/{key}', [MailPreviewController::class, 'parent'])->where('key', '[a-z0-9-]+')->middleware('throttle:30,1')->name('eltern.mail-preview');
         // Gesprächstermin (#227 E4): freie Fenster der eigenen Klasse buchen, umbuchen, absagen (bis 48 h vorher)
         Route::get('/termin', [ParentBookingController::class, 'show'])->name('eltern.booking');
         Route::get('/termin/kalender', [ParentBookingController::class, 'calendar'])->middleware('throttle:20,1')->name('eltern.booking.calendar');

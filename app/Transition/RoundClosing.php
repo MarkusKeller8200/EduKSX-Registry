@@ -11,6 +11,7 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Second\PersonInvitations;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Provisional\ProvisionalPlacements;
@@ -37,6 +38,7 @@ final class RoundClosing
 
             // Elternzugänge und Elternfunktionen (#224–#228, Auflagen 741, 743, 744): mit dem Abschluss gelöscht
             $reports = ParentReports::forgetRound($round);
+            PersonInvitations::forgetRound($round);
             ConversationSlots::forgetRound($round);
             ParentPreinformation::forgetRound($round);
             // provisorische Zuteilung der KLP (#288, Auflage 1103)

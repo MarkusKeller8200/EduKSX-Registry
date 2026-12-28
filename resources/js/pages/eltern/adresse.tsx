@@ -3,6 +3,7 @@ import { Alert, Button } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
+import { forgetLinkToken, linkToken } from '@/lib/link-token';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -13,18 +14,10 @@ import type { SharedProps } from '@/types/shared';
 export default function ParentAddress({ contact }: { contact: string }) {
     const page = usePage<SharedProps & { errors: Record<string, string> }>();
     const { errors, flash } = page.props;
-    const [token] = useState(() =>
-        typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.hash.slice(1)).get('t')
-            : null,
-    );
+    const [token] = useState(linkToken);
     const [sending, setSending] = useState(false);
 
-    useEffect(() => {
-        if (window.location.hash) {
-            window.history.replaceState(null, '', window.location.pathname);
-        }
-    }, []);
+    useEffect(forgetLinkToken, []);
 
     const done = Boolean(flash.status);
 

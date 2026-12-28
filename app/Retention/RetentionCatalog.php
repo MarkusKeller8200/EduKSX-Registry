@@ -35,7 +35,7 @@ final class RetentionCatalog
         return [
             'personal' => [
                 'label' => 'Personalien, AHV-Nummer, Erziehungsberechtigte, weitere und besondere Angaben (K2, K3, K5)',
-                'tables' => ['transition_students', 'transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_preliminary_responses', 'provisional_placements', 'conversation_waivers'],
+                'tables' => ['transition_students', 'transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_person_invitations', 'parent_preliminary_responses', 'provisional_placements', 'conversation_waivers'],
                 'retention' => 'Stichtag + 3 Monate',
                 'status' => 'beschlossen',
                 'source' => 'A3, Story 22-3, Entscheid 26.12.2026',

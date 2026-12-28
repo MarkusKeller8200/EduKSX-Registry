@@ -3,6 +3,7 @@ import { Alert } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
+import { forgetLinkToken, linkToken } from '@/lib/link-token';
 
 /**
  * Einstieg über den persönlichen Link (Konzept §3, Auflage 4): Das Token steht im URL-Fragment (#t=…), wird per POST
@@ -16,20 +17,11 @@ export default function TransitionStart({
     signedIn: boolean;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const [hasToken] = useState(() =>
-        typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.hash.slice(1)).has('t')
-            : false,
-    );
+    const [hasToken] = useState(() => linkToken() !== null);
 
     useEffect(() => {
-        const token = new URLSearchParams(window.location.hash.slice(1)).get(
-            't',
-        );
-        if (window.location.hash) {
-            // Token nie in Adresszeile oder Verlauf stehen lassen
-            window.history.replaceState(null, '', window.location.pathname);
-        }
+        const token = linkToken();
+        forgetLinkToken();
         if (token) {
             router.post('/uebertritt/einladung', { token });
         } else if (signedIn) {

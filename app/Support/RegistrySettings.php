@@ -96,6 +96,9 @@ final class RegistrySettings
     /** Anmeldung im Elternzugang ohne Brief (#745, U113) */
     public const PARENT_LOGIN_WITHOUT_LETTER = 'parents.login_without_letter';
 
+    /** Zweite erziehungsberechtigte Person mit Link und Code einladen (#846, Auflage 2217) */
+    public const PARENT_PERSON_INVITATIONS = 'parents.person_invitations';
+
     /** Datum des Standortgesprächs per E-Mail (#744, Auflage 2070) */
     public const TALK_DATE_MAILS = 'parents.talk_date_mails';
 
@@ -504,6 +507,12 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diesen Weg ergänzt hat. An: Die Klassenlehrperson kann einzelne Personen mit bestätigter E-Mail-Adresse, die das wünschen, auf «ohne Brief» stellen. Sie fordern auf der Anmeldeseite einen Code per E-Mail an und sehen weniger: Namen, eigene Kontaktangaben und den Gesprächstermin. Aus: Diese Zugänge gelten sofort nicht mehr, auch laufende Anmeldungen enden. Wirkt nur mit eingeschaltetem Elternzugang.',
         ]);
+        // Zweite Person einladen (#846, U122): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 2217)
+        $settings->define(self::PARENT_PERSON_INVITATIONS, [
+            'type' => 'bool', 'label' => 'Einladung einer zweiten Person im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
+            'default' => false,
+            'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese Einladung ergänzt hat. An: Ist nur eine erziehungsberechtigte Person erfasst, kann sie die zweite mit Vorname, Name und E-Mail-Adresse einladen. Diese erhält einen Link per E-Mail und den Code von der ersten Person, trägt ihre eigenen Angaben ein und sieht nichts zum Kind. Das Sekretariat prüft die Erziehungsberechtigung und übernimmt oder lehnt ab. Aus: Offene Einladungen gelten sofort nicht mehr, die erste Person meldet die zweite wie bisher selbst. Wirkt nur mit eingeschaltetem Elternzugang.',
+        ]);
         // Klassenzuteilung im Elternzugang (#739, U105): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 2044)
         $settings->define(self::PARENT_CLASS_ANNOUNCEMENT, [
             'type' => 'bool', 'label' => 'Klassenzuteilung im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
@@ -775,6 +784,16 @@ final class RegistrySettings
     {
         try {
             return app(Settings::class)->bool(self::PARENT_LOGIN_WITHOUT_LETTER);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Systemschalter «Einladung einer zweiten Person» (#846, Auflage 2217); unlesbar = aus. */
+    public static function parentPersonInvitations(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::PARENT_PERSON_INVITATIONS);
         } catch (Throwable) {
             return false;
         }

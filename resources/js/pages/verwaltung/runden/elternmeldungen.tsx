@@ -13,7 +13,7 @@ import { RoundPicker } from '@/components/round-picker';
 import { RuleDetails, RuleNote } from '@/components/rule-notes';
 import { useParentMessages } from '@/hooks/use-parent-messages';
 import AdminLayout from '@/layouts/admin-layout';
-import { revealText, siblingsOf } from '@/lib/parent-message';
+import { askBefore, siblingsOf } from '@/lib/parent-message';
 import type {
     DecidedMessage,
     ParentMessage,
@@ -44,20 +44,23 @@ export default function ParentReports({
     const classic = useStil() === 'klassisch';
     const [tab, setTab] = usePageTab(['offen', 'entschieden']);
     const [all, setAll] = useState<ParentMessage | null>(null);
-    const [revealing, setRevealing] = useState<ParentMessage | null>(null);
+    const [asking, setAsking] = useState<ParentMessage | null>(null);
     const direct = useParentMessages(messages);
     const inbox: ParentMessages = {
         ...direct,
-        // neu gleiche Anschrift: zuerst nachfragen
+        // zweite Person oder neu gleiche Anschrift: zuerst nachfragen
         decide: (message, accept) =>
-            accept && message.reveals
-                ? setRevealing(message)
+            accept && askBefore(message) !== null
+                ? setAsking(message)
                 : direct.decide(message, accept),
         acceptAll: setAll,
     };
-    const revealsAll = all
-        ? siblingsOf(messages, all).siblings.find((m) => m.reveals)
-        : undefined;
+    const askAll = all
+        ? siblingsOf(messages, all)
+              .siblings.map((m) => askBefore(m)?.text)
+              .filter((text) => text !== undefined)
+        : [];
+    const question = asking ? askBefore(asking) : null;
     const count = all ? siblingsOf(messages, all).siblings.length : 0;
     const rules = [
         'Erst mit «Übernehmen» ändern sich die Personalien.',
@@ -133,7 +136,7 @@ export default function ParentReports({
                 open={all !== null}
                 onOpenChange={(open) => (open ? null : setAll(null))}
                 title="Alle Meldungen übernehmen?"
-                description={`Die Personalien werden mit allen ${count} Meldungen zu ${all?.student ?? ''} geändert.${revealsAll ? ` ${revealText(revealsAll)}` : ''}`}
+                description={`Die Personalien werden mit allen ${count} Meldungen zu ${all?.student ?? ''} geändert. ${[...new Set(askAll)].join(' ')}`.trim()}
                 confirmLabel="Alle übernehmen"
                 onConfirm={() => {
                     if (all) {
@@ -143,16 +146,16 @@ export default function ParentReports({
                 }}
             />
             <AlertDialog
-                open={revealing !== null}
-                onOpenChange={(open) => (open ? null : setRevealing(null))}
-                title="Neu gleiche Anschrift übernehmen?"
-                description={revealing ? revealText(revealing) : ''}
+                open={asking !== null}
+                onOpenChange={(open) => (open ? null : setAsking(null))}
+                title={question?.title ?? ''}
+                description={question?.text ?? ''}
                 confirmLabel="Übernehmen"
                 onConfirm={() => {
-                    if (revealing) {
-                        direct.decide(revealing, true);
+                    if (asking) {
+                        direct.decide(asking, true);
                     }
-                    setRevealing(null);
+                    setAsking(null);
                 }}
             />
         </AdminLayout>

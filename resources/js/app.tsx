@@ -6,6 +6,7 @@ import {
 } from '@eduksx/ui';
 import type { ColorScheme } from '@eduksx/ui';
 import { migrateLegacyViewWidth } from '@/hooks/use-view-width';
+import { takeLinkToken } from '@/lib/link-token';
 import { mountNewVersionNotice } from '@/new-version';
 import { mountRequestNotice } from '@/request-notice';
 import { mountStepUpDialog } from '@/step-up';
@@ -18,6 +19,9 @@ const testPrefix = document.querySelector('meta[name="registry-test-mode"]')
 
 // Alten Schlüssel der Ansicht übernehmen, bevor ein Layout useViewWidth liest (#38, #54)
 migrateLegacyViewWidth();
+
+// Token aus dem persönlichen Link entfernen, bevor Inertia die Adresse liest
+takeLinkToken();
 
 const pages = import.meta.glob('./pages/**/*.tsx');
 

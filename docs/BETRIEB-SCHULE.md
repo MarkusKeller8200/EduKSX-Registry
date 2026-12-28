@@ -399,6 +399,9 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Eltern den Code vom Brief nochmals eingeben (höchstens 1 je Minute und 10 je Tag). Den Code nie am Telefon erfragen.
   Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person Link und Brief: Zugang widerrufen,
   neuen Brief drucken und neuen Link senden.
+- **Zweite Person einladen (#846):** Schalter «Einladung einer zweiten Person im Elternzugang erlauben» unter Administration › Einstellungen ›
+  Elternzugang, ab Werk aus. Erst einschalten, wenn die Datenschutz-Folgenabschätzung ergänzt ist. Die Angaben der eingeladenen Person
+  erscheinen unter «Rückmeldungen der Eltern». Link und Code beweisen nicht, wer sie ist: vor dem Übernehmen die Erziehungsberechtigung prüfen.
 - **Kontaktangaben schützen (#841):** Auf der Seite des Kindes setzen, wenn eine erziehungsberechtigte Person Anschrift und Kontakte des Kindes
   oder die andere Person nicht sehen darf, auch wenn die Adressen in den Listen (noch) gleich sind. Der Elternzugang zeigt sie danach niemandem.
   Keinen Grund notieren. «Keine Zustellung» und «kein Elternzugang» wirken gleich. Nach dem Zurückspielen einer Sicherung prüfen.

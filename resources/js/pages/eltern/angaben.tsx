@@ -16,12 +16,15 @@ import {
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import FocusMessage from '@/components/focus-message';
 import {
     DetailAreaContent,
     DetailCard,
     DetailStatusLabel,
 } from '@/components/parent-detail-area';
+import { PersonInvitationPanel } from '@/components/parent-person-invitation';
+import type { PersonInvitation } from '@/components/parent-person-invitation';
 import { PORTAL_BUTTON, PortalNote } from '@/components/parent-portal';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
@@ -45,6 +48,8 @@ type Props = DetailChoices & {
     sharing: boolean | null;
     confirmed_on: string | null;
     can_report_second: boolean;
+    /** Einladung der zweiten Person (#846); null ohne Systemschalter oder wenn sie erfasst ist */
+    invitation: PersonInvitation | null;
     office: { name: string; phone: string; email: string } | null;
     session: ParentSessionTime;
     /** Anmeldung ohne Brief: nur ein Teil der Angaben (#745) */
@@ -159,6 +164,7 @@ export default function ParentDetails(props: Props) {
                                             ? () => setSecond(true)
                                             : null
                                     }
+                                    invitation={props.invitation}
                                 />
                             ) : null}
                         </DetailAreaContent>
@@ -268,10 +274,12 @@ function OtherGuardian({
     person,
     sharing,
     onReport,
+    invitation,
 }: {
     person: OtherPerson;
     sharing: boolean;
     onReport: (() => void) | null;
+    invitation: PersonInvitation | null;
 }) {
     const [busy, setBusy] = useState(false);
 
@@ -306,6 +314,9 @@ function OtherGuardian({
                         : 'Es ist keine andere Person erfasst.'}
                 </p>
             )}
+            {invitation ? (
+                <PersonInvitationPanel invitation={invitation} />
+            ) : null}
             {onReport ? (
                 <Button
                     size="lg"
@@ -381,7 +392,8 @@ function SecondPersonDialog({
         secondForm.post('/eltern/angaben/zweite-person', {
             preserveScroll: true,
             onSuccess: () => {
-                onOpenChange(false);
+                // zuerst zu: Hinter dem offenen Fenster kann die Meldung den Fokus nicht erhalten
+                flushSync(() => onOpenChange(false));
                 secondForm.reset();
             },
         });

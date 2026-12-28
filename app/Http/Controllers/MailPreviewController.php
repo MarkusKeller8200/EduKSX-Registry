@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\Templates\MailPreview;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Models\User;
+use App\Transition\Parents\Second\PersonInvitations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,16 @@ final class MailPreviewController extends Controller
 
     /** Mails, die eine Schulverwaltung Primar auslöst */
     public const PRIMARY = ['passwort-primar'];
+
+    /** Mails, die Eltern im Elternzugang auslösen (#846) */
+    public const PARENT = ['eltern-person-einladung', 'eltern-person-code'];
+
+    public function parent(Request $request, string $key): JsonResponse
+    {
+        abort_unless(PersonInvitations::enabled() && in_array($key, self::PARENT, true), 404);
+
+        return $this->preview($request, $key, MailTemplateCatalog::STANDARD);
+    }
 
     public function office(Request $request, string $key, string $variant = MailTemplateCatalog::STANDARD): JsonResponse
     {

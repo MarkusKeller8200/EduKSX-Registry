@@ -183,8 +183,9 @@ export default function Datenschutz({ school, notice }: Props) {
                         Adresse wohnen. Name und E-Mail-Adresse der anderen
                         erziehungsberechtigten Person sehen sie, wenn beide an
                         der gleichen Adresse wohnen oder die andere Person es
-                        freigibt. Die Schule kann Angaben auch aus anderen
-                        Gründen ausblenden.
+                        freigibt. Wer als zweite Person eingeladen ist und noch
+                        nicht erfasst ist, sieht nichts zum Kind. Die Schule
+                        kann Angaben auch aus anderen Gründen ausblenden.
                     </li>
                 </ul>
             </InfoSection>

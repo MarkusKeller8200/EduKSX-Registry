@@ -3,6 +3,8 @@
 namespace App\Mail\Templates;
 
 use App\Mail\ParentInvitationMail;
+use App\Mail\ParentPersonCodeMail;
+use App\Mail\ParentPersonInvitationMail;
 use App\Mail\SecondTalkNoticeMail;
 
 /**
@@ -59,6 +61,15 @@ final class MailPreview
             $values[$name] = is_string($value) && ! in_array($name, MailTemplateCatalog::REQUIRED, true) && ! in_array($name, MailTemplateCatalog::COMMON, true)
                 ? mb_substr(str_replace(["\r\n", "\r"], "\n", $value), 0, self::MAX_VALUE)
                 : self::example($name);
+        }
+        // fester Hinweis der Einladung einer zweiten Person (#846), wie ihn der Versand einsetzt
+        $notice = match ($key) {
+            'eltern-person-einladung' => ParentPersonInvitationMail::notice($values['gueltig_bis']),
+            'eltern-person-code' => ParentPersonCodeMail::notice($values['gueltig_bis']),
+            default => null,
+        };
+        if ($notice !== null) {
+            $values['schutzhinweis'] = $notice;
         }
         if ($signature !== null) {
             $values['signatur'] = $signature;

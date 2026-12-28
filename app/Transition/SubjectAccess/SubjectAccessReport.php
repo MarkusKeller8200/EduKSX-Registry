@@ -22,6 +22,7 @@ use App\Models\OutboxEvent;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentMailRequest;
+use App\Models\ParentPersonInvitation;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
@@ -1479,7 +1480,18 @@ final class SubjectAccessReport
             'Personalien bestätigt am' => self::date($a->personal_data_confirmed_at),
             'Einzelne Bereiche geprüft' => ($a->confirmed_areas ?? []) === [] ? null : implode(', ', array_intersect_key(DetailFields::AREAS, $a->confirmed_areas)),
             'Name und E-Mail-Adresse für die andere Person freigegeben am' => self::date($a->contact_shared_at),
+            // Angaben der eingeladenen Person gehören ihr und fehlen hier (#846, Auflage 2220)
+            'Einladungen einer zweiten Person' => self::invitations($a),
         ]);
+    }
+
+    private static function invitations(ParentAccess $a): ?string
+    {
+        $labels = [ParentPersonInvitation::OPEN => 'offen', ParentPersonInvitation::SUBMITTED => 'Angaben eingereicht', ParentPersonInvitation::WITHDRAWN => 'zurückgezogen', ParentPersonInvitation::EXPIRED => 'abgelaufen'];
+        $rows = ParentPersonInvitation::query()->where('parent_access_id', $a->id)->orderBy('created_at')->get()
+            ->map(fn (ParentPersonInvitation $i): string => self::date($i->created_at).' ('.($labels[$i->status] ?? $i->status).')')->all();
+
+        return $rows === [] ? null : implode(', ', $rows);
     }
 
     /**

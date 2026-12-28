@@ -98,7 +98,9 @@ function PreviewText({ mail }: { mail: PreviewedMail }) {
     const [preview, setPreview] = useState<Preview | null>();
     const area = window.location.pathname.startsWith('/uebertritt')
         ? '/uebertritt'
-        : '';
+        : window.location.pathname.startsWith('/eltern')
+          ? '/eltern'
+          : '';
     const url = `${area}/vorschau/mail/${mail.template}${mail.variant ? `/${mail.variant}` : ''}`;
     const payload = JSON.stringify({
         values: mail.values ?? {},

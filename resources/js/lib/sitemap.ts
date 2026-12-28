@@ -860,6 +860,18 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'nach der Anmeldung, solange die Schule die Klassenzuteilung zeigt',
             },
             {
+                path: '/eltern/einladung',
+                label: 'Einladung einer zweiten Person',
+                reach: 'mail',
+                via: 'Link aus der E-Mail an die eingeladene Person, mit eingeschalteter Einladung',
+            },
+            {
+                path: '/eltern/einladung/angaben',
+                label: 'Angaben der eingeladenen Person',
+                reach: 'flow',
+                via: 'nach dem Code der Einladung',
+            },
+            {
                 path: '/eltern/abgemeldet',
                 label: 'Abgemeldet',
                 reach: 'flow',

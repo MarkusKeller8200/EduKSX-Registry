@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { acceptLabel, hintsOf } from '@/lib/parent-message';
+import { acceptLabel, askBefore, hintsOf } from '@/lib/parent-message';
 import type { ParentMessage } from '@/types/parent-reports';
 
 const message = (more: Partial<ParentMessage> = {}): ParentMessage => ({
@@ -7,6 +7,7 @@ const message = (more: Partial<ParentMessage> = {}): ParentMessage => ({
     items: ['m1'],
     kind: 'person',
     url: '/verwaltung/elternmeldungen/m1',
+    invited: false,
     student_id: 's1',
     student: 'Lina Beispiel',
     class_name: '6a, Schulhaus Muster',
@@ -78,9 +79,24 @@ describe('Hinweise vor dem Entscheid', () => {
     });
 
     it('zweite Person erhält noch keinen Zugang', () => {
-        expect(hintsOf(message({ kind: 'second_guardian' }))[0]).toContain(
+        const hints = hintsOf(message({ kind: 'second_guardian' }));
+        expect(hints[0]).toContain('erziehungsberechtigt');
+        expect(hints[1]).toContain(
             'Einen Elternzugang erhält sie damit noch nicht.',
         );
+    });
+
+    it('zweite Person immer mit Rückfrage, eingeladene mit Hinweis zu Link und Code', () => {
+        const own = askBefore(message({ kind: 'second_guardian' }));
+        expect(own?.text).not.toContain('Link und Code');
+        const invited = askBefore(
+            message({ kind: 'second_guardian', invited: true }),
+        );
+        expect(invited?.text).toContain('beweist nicht, wer sie ist');
+        expect(askBefore(message({ kind: 'phone' }))).toBeNull();
+        expect(
+            askBefore(message({ kind: 'address', reveals: true })),
+        ).not.toBeNull();
     });
 
     it('Adresse: wer danach mehr sieht, und was dazu noch gemeldet ist', () => {

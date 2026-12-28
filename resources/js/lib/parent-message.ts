@@ -34,6 +34,32 @@ export function revealText(message: ParentMessage): string {
     return `Mit den gemeldeten Angaben wohnen Personen bei ${message.student} neu an der gleichen Anschrift. Im Elternzugang sehen sie dann Anschrift, Telefon, Notfallkontakte, Schulhaus und Klasse des Kindes oder Name und E-Mail-Adresse der anderen Person. Bitte prüfen, ob sie wirklich dort wohnen.`;
 }
 
+/** Eine zweite Person zu erfassen setzt ihre Erziehungsberechtigung voraus (Auflage 2219). */
+export function secondPersonText(message: ParentMessage): string {
+    return message.invited
+        ? 'Die Person hat ihre Angaben mit Link und Code selbst eingetragen. Das beweist nicht, wer sie ist. Bitte prüfen Sie, ob sie erziehungsberechtigt ist, bevor Sie sie übernehmen.'
+        : 'Bitte prüfen Sie, ob die Person erziehungsberechtigt ist, bevor Sie sie übernehmen.';
+}
+
+/** Rückfrage vor dem Übernehmen; null = keine nötig. */
+export function askBefore(
+    message: ParentMessage,
+): { title: string; text: string } | null {
+    if (message.kind === 'second_guardian') {
+        return {
+            title: 'Erziehungsberechtigung geprüft?',
+            text: secondPersonText(message),
+        };
+    }
+
+    return message.reveals
+        ? {
+              title: 'Neu gleiche Anschrift übernehmen?',
+              text: revealText(message),
+          }
+        : null;
+}
+
 /** Hinweise zum Fall, vor dem Entscheid zu lesen. */
 export function hintsOf(message: ParentMessage): string[] {
     if (message.blocked !== null) {
@@ -55,6 +81,7 @@ export function hintsOf(message: ParentMessage): string[] {
     }
     if (message.kind === 'second_guardian') {
         hints.push(
+            secondPersonText(message),
             'Die Person wird beim Kind neu erfasst. Einen Elternzugang erhält sie damit noch nicht.',
         );
     }

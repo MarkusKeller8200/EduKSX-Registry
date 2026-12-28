@@ -14,11 +14,11 @@ import {
     TileGrid,
     buttonClasses,
     cn,
-    useViewAlign,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, {
     DeveloperPreview,
     PUBLIC_PAGES,
@@ -95,7 +95,7 @@ export default function Start({
         page.props.errors as Record<string, string | undefined> | undefined
     )?.demo;
     const [view, setView] = useViewWidth();
-    const [align] = useViewAlign();
+    const [align] = usePageAlign();
     const canWork = auth?.can['transition_rounds.read'] === true;
     const canAdmin = auth?.can['administration.access'] === true;
     const canCareer = auth?.can['career_events.read'] === true;

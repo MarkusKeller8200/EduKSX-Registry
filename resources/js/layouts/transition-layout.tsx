@@ -4,11 +4,11 @@ import {
     AppHeader,
     Button,
     cn,
-    useViewAlign,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
+import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -90,7 +90,7 @@ function EntryLayout({
     const page = usePage<SharedProps>();
     const { flash } = page.props;
     const [view, setView] = useViewWidth();
-    const [align] = useViewAlign();
+    const [align] = usePageAlign();
 
     return (
         <div className="flex min-h-screen flex-col">

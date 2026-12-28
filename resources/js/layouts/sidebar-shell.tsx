@@ -11,13 +11,13 @@ import {
     SideNavUser,
     SideNavVersion,
     useSidebar,
-    useViewAlign,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import type { AlertProps, NavGroup } from '@eduksx/ui';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, {
     DeveloperPreview,
     pagesFromNav,
@@ -74,7 +74,7 @@ export default function SidebarShell({
     // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
     const stabil = footer.stage === 'stabil';
     const [view, setView] = useViewWidth();
-    const [align] = useViewAlign();
+    const [align] = usePageAlign();
     const path = page.url.split('?')[0];
     const match = matchNav(groups, navPath(page));
     const searchPages = useMemo(

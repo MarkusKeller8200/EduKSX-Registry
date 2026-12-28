@@ -8,6 +8,12 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Vorgaben des Erscheinungsbilds
+
+| Punkt | Status |
+| --- | --- |
+| Alle Angaben des Fensters «Erscheinungsbild» als Vorgabe der Schule (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». In Layouts `usePageAlign` statt `useViewAlign` verwenden, sonst fehlt die Vorgabe der Schule. Die CI prüft die Barrierefreiheit je Pull Request weiter im Stil «Klassisch», «Campus» wöchentlich (`barrierefreiheit-stile.yml`) | Im Test |
+
 ## Nachtrag 2026-12-28: Issues im Test von 0.7.0 abgeschlossen
 
 Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 abhaken und schliessen. Die Punkte wurden dabei nicht einzeln nachgeprüft. «Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.
@@ -15,6 +21,7 @@ Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 a
 | Punkt | Status |
 | --- | --- |
 | Geschlossen und 0.7.0 zugeordnet: #22, #387, #388, #506, #556, #557, #604, #605, #606, #616, #651, #669, #688, #689, #708, #716, #717, #720, #723–#725, #732, #744 | Erledigt (28.12.2026) |
+| Ebenfalls geschlossen (Kachel vom 28.12.2026): #397, #575, #730, #741, #748. Weiter offen: Scalar und Postman → #793 (`triage`, 0.8.0); neuer Satz zum Rekurs und nachträgliche Information der Schulleitungen → #780 | Erledigt (28.12.2026) |
 | #746: Die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum (Entscheid vom 28.12.2026, Auflage 2032) | Erledigt (28.12.2026) |
 | Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
 | Nach dem Update: «Zuständiger Bezirksrat» unter Administration › Einstellungen erfassen, sonst trägt der Brief zum Entscheid «ENTWURF» | Offen |

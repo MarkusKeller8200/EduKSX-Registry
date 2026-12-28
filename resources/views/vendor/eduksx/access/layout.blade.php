@@ -2,11 +2,10 @@
     Rahmen der Seiten aus eduksx/core für den Halt im Sicherheitsprotokoll (#415, KONZEPT-ADMIN AD30) und
     das Rollenmodell (#322). Ersetzt nur den Rahmen; die Inhalte kommen aus dem Core. Gestaltung der Inhalte: resources/css/app.css, Klasse «rechte».
 --}}
-@php($appearance = \App\Support\Appearance::current())
 @php($links = \App\Access\AuditHoldArea::links(auth()->user()))
 @php($preparing = \App\Access\AccessFunctions::open())
 <!DOCTYPE html>
-<html lang="de-CH" @if ($appearance['theme'] !== \App\Support\Appearance::STANDARD) data-theme="{{ $appearance['theme'] }}" @endif>
+<html lang="de-CH" {{ \App\Support\Appearance::htmlAttributes() }}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

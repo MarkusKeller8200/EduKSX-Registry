@@ -1,7 +1,6 @@
 <!DOCTYPE html>
-{{-- Vorgabe-Theme der Schule (#251) schon im HTML; eine eigene Wahl im Browser setzt das Skript unten darüber --}}
-@php($appearance = \App\Support\Appearance::current())
-<html lang="de-CH" @if ($appearance['theme'] !== \App\Support\Appearance::STANDARD) data-theme="{{ $appearance['theme'] }}" @endif>
+{{-- Erscheinungsbild der Schule (#251, #785) schon im HTML; eine eigene Wahl im Browser setzt das Skript unten darüber --}}
+<html lang="de-CH" {{ \App\Support\Appearance::htmlAttributes() }}>
     <head>
         <meta charset="utf-8">
         <meta http-equiv="content-language" content="de-CH">

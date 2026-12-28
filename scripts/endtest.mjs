@@ -324,7 +324,10 @@ async function checkCsvFiles() {
         return;
     }
     // In der Demo ist die Klasseneinteilung an (Entscheid 6 im Inventar): die Dateien gibt es erst nach ihrem Abschluss
+    // im Stil «Klassisch»: Der Test bedient dessen Tabelle; «Campus» (Vorgabe seit #785) ist anders aufgebaut
+    await page.evaluate(() => localStorage.setItem('eduksx:stil', 'klassisch'));
     await completeClassAssignment(round);
+    await page.evaluate(() => localStorage.removeItem('eduksx:stil'));
     where = 'CSV-Dateien, Abschluss und Datenübernahme';
     await page.goto(`${BASE}/verwaltung/abschluss?einschulung=${round}`, {
         waitUntil: 'networkidle',
@@ -616,7 +619,7 @@ function expectLayout(ok, text) {
     }
 }
 
-/** Ansicht, Ausrichtung und Knöpfe in der Kopfzeile setzen; null = Vorgabe */
+/** Ansicht, Ausrichtung (null = Vorgabe) und Knöpfe in der Kopfzeile setzen */
 async function setView(view, align = null, header = false) {
     await page.evaluate(
         ([keys, values]) =>
@@ -625,7 +628,7 @@ async function setView(view, align = null, header = false) {
                     ? localStorage.removeItem(key)
                     : localStorage.setItem(key, values[i]),
             ),
-        [VIEW_KEYS, [view, align, header ? 'an' : null]],
+        [VIEW_KEYS, [view, align, header ? 'an' : 'aus']],
     );
 }
 
@@ -782,9 +785,10 @@ async function checkAlignment(sidePath) {
     }
 
     where = 'Ausrichtung in der Kopfzeile';
+    const group = page.getByRole('group', { name: 'Ausrichtung', exact: true });
+    expectLayout((await group.count()) === 0, 'Knöpfe trotz Wahl «aus»');
     await setView('optimized', null, true);
     await page.goto(BASE + sidePath, { waitUntil: 'networkidle' });
-    const group = page.getByRole('group', { name: 'Ausrichtung', exact: true });
     const buttons = await group
         .first()
         .locator('button')
@@ -797,13 +801,23 @@ async function checkAlignment(sidePath) {
             .first()
             .click();
         await page
+            .getByRole('checkbox', {
+                name: 'Ausrichtung in der Kopfzeile zeigen',
+            })
+            .uncheck();
+        await page.waitForTimeout(300);
+        expectLayout(
+            (await group.count()) === 0,
+            'Ausschalten im Erscheinungsbild blendet die Knöpfe nicht aus',
+        );
+        await page
             .getByRole('button', { name: 'Auf Vorgabe zurücksetzen' })
             .click();
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
         expectLayout(
-            (await group.count()) === 0,
-            '«Auf Vorgabe zurücksetzen» blendet die Knöpfe nicht aus',
+            (await group.count()) === 1,
+            '«Auf Vorgabe zurücksetzen» zeigt die Knöpfe der Vorgabe nicht (#785)',
         );
     } catch (error) {
         expectLayout(

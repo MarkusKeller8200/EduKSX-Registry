@@ -3,11 +3,11 @@ import {
     AppHeader,
     Button,
     cn,
-    useViewAlign,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import type { ReactNode } from 'react';
+import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, {
     DeveloperPreview,
     PUBLIC_PAGES,
@@ -37,7 +37,7 @@ export default function InfoLayout({
     const page = usePage<SharedProps>();
     const { auth } = page.props;
     const [view, setView] = useViewWidth();
-    const [align] = useViewAlign();
+    const [align] = usePageAlign();
 
     return (
         <div className="flex min-h-screen flex-col">

@@ -1,32 +1,22 @@
 import { router, usePage } from '@inertiajs/react';
-// EDX-UI:suche EDX-UI:erscheinungsbild EDX-UI:ansicht EDX-UI:entwicklermodus EDX-UI:geraetevorschau
+// EDX-UI:suche EDX-UI:ansicht EDX-UI:entwicklermodus EDX-UI:geraetevorschau
 import {
     APPEARANCE_COMMAND,
-    APPEARANCE_DEFAULTS,
-    APPEARANCE_STYLES,
-    APPEARANCE_THEMES,
-    AppearanceButton,
     ColorSchemeToggle,
     CommandPaletteButton,
     ContrastToggle,
     useColorScheme,
     useContrast,
-    ViewAlignToggle,
 } from '@eduksx/ui';
 import {
     DeveloperMode,
     developerModeCommands,
     DevicePreview,
 } from '@eduksx/ui/experimental';
-import type {
-    Appearance,
-    CommandItem,
-    NavGroup,
-    NavLink,
-    ThemeOption,
-    ViewWidth,
-} from '@eduksx/ui';
+import type { CommandItem, NavGroup, NavLink, ViewWidth } from '@eduksx/ui';
 import { useMemo } from 'react';
+import PageAlignToggle from '@/components/page-align-toggle';
+import SchoolAppearanceButton from '@/components/school-appearance-button';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import type { SharedProps } from '@/types/shared';
 
@@ -36,9 +26,9 @@ export type SearchPage = { label: string; href: string; hint?: string };
 /**
  * Werkzeuge rechts in der Kopfzeile, in jedem Layout gleich (EduKSX-UI KONZEPT-OBERFLAECHE §2.1, §3.1; KONZEPT-DESIGN
  * §6): zuerst die Suche (Lupe, `Ctrl/⌘ K`, `/`, DS23), dann Ansicht und Vollbild (DS15, nur ab Tablet), daneben die
- * Ausrichtung der Seite (DS37, nur wenn im Erscheinungsbild «Ausrichtung in der Kopfzeile zeigen» an ist), Farbschema
+ * Ausrichtung der Seite (DS37, nur wenn «Ausrichtung in der Kopfzeile zeigen» an ist), Farbschema
  * (DS16), Kontrast (DS19) und das Fenster «Erscheinungsbild» mit Stil, Modul-Symbolen, Theme, Dichte, Animationen und
- * Transparenz (DS20–DS22). Angeboten sind alle Stile, Vorgabe ist «Klassisch» (#545).
+ * Transparenz (DS20–DS22). Angeboten sind alle Stile (#545); die Vorgaben legt die Schule fest (#785).
  *
  * Alle Wahlen liegen nur im Browser (`localStorage`, feste Werte, kein Cookie, ohne Personenbezug – Datenschutz-Auflage
  * 96). Farbschema und Kontrast hält diese Komponente, damit Umschalter und Befehle der Suche denselben Zustand sehen.
@@ -65,7 +55,6 @@ export default function HeaderTools({
 }) {
     const [scheme, setScheme] = useColorScheme();
     const [kontrast, setKontrast] = useContrast();
-    const { defaults, themes } = useSchoolAppearance();
     const developer = useDeveloper();
 
     const items = useMemo<CommandItem[]>(
@@ -124,21 +113,13 @@ export default function HeaderTools({
                         onChange={onViewChange}
                         className="hidden sm:inline-flex"
                     />
-                    {/* erscheint erst, wenn die Person es im Erscheinungsbild einschaltet (KONZEPT-TOKENS 4.3a) */}
-                    <ViewAlignToggle
-                        sideNav={sideNav}
-                        className="hidden sm:inline-flex"
-                    />
+                    {/* nach Vorgabe der Schule bzw. Wahl im Erscheinungsbild (KONZEPT-TOKENS 4.3a, #785) */}
+                    <PageAlignToggle sideNav={sideNav} />
                 </>
             ) : null}
             <ColorSchemeToggle value={scheme} onChange={setScheme} />
             <ContrastToggle value={kontrast} onChange={setKontrast} />
-            <AppearanceButton
-                defaults={defaults}
-                themes={themes}
-                styles={APPEARANCE_STYLES}
-                defaultsLabel={`Vorgabe der Schule: ${themes.find((t) => t.key === defaults.theme)?.name ?? 'EduKSX - Orange'}, Klassisch, Normal.`}
-            />
+            <SchoolAppearanceButton />
             <DeveloperMode allowed={developer} />
         </>
     );
@@ -156,32 +137,6 @@ function useDeveloper(): boolean {
  */
 export function DeveloperPreview() {
     return <DevicePreview allowed={useDeveloper()} />;
-}
-
-/**
- * Vorgabe und wählbare Themes der Schule (#251, Administration › Einstellungen › Erscheinungsbild). Ohne Angabe gilt der
- * Standard von `@eduksx/ui` (Orange, alle Themes). Unbekannte Schlüssel fallen weg.
- */
-function useSchoolAppearance(): {
-    defaults: Appearance;
-    themes: ThemeOption[];
-} {
-    const appearance = usePage<SharedProps>().props.appearance;
-
-    return useMemo(() => {
-        const allowed = appearance?.themes ?? [];
-        const themes = APPEARANCE_THEMES.filter(
-            (theme) => allowed.length === 0 || allowed.includes(theme.key),
-        );
-        const theme = themes.some((t) => t.key === appearance?.theme)
-            ? (appearance?.theme as string)
-            : APPEARANCE_DEFAULTS.theme;
-
-        return {
-            defaults: { ...APPEARANCE_DEFAULTS, theme },
-            themes: themes.length > 0 ? themes : APPEARANCE_THEMES,
-        };
-    }, [appearance]);
 }
 
 /** Seiten aus den Menüs der Seitenleiste (bis zur dritten Ebene), ohne geplante und externe Einträge. */

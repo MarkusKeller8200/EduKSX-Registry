@@ -52,6 +52,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **Anmeldung der Klassenlehrperson (#440):** Der Zugang sperrt neu nach 10 statt 15 Fehlversuchen in Folge. Ein richtiger Code setzt den Zähler
   zurück. Gleichzeitige Versuche zählen alle, und ein Code öffnet nur eine Sitzung.
+- **Vorgaben des Erscheinungsbilds (#785):** Unter Administration › Einstellungen › Erscheinungsbild legt die Schule jetzt alle Angaben des Fensters
+  fest: Stil, Modul-Symbole, Theme, Informationsdichte, Ausrichtung samt Knöpfen in der Kopfzeile, Animationen und Transparenz. Neue Vorgabe ab Werk
+  ist der Stil «Campus» mit dem Theme «EduKSX - Blau», bisher «Klassisch» und «EduKSX - Orange». Eine eigene Wahl im Browser bleibt bestehen; «Auf
+  Vorgabe zurücksetzen» führt zur Vorgabe der Schule. Wer im Fenster schon einmal etwas geändert hat, behält alle damaligen Werte, auch Stil und
+  Theme. Keine Migration.
 - **Vorinformation und Terminplan (#730):** Beide Vorlagen haben keine offenen Stellen mehr. E-Mail-Adressen der Erziehungsberechtigten sind nur
   noch gefragt, soweit sie bekannt sind. Die Vorinformation sagt den Schulleitungen, wofür ihre Angaben verwendet werden (#748). Eigene Fassungen der Vorlagen bleiben unverändert.
 - **Brief «Entscheid der Schulpflege» (#780):** Geprüfter Wortlaut, Feld für die Zuteilung während eines Rekurses, Unterschriften von Präsidium und

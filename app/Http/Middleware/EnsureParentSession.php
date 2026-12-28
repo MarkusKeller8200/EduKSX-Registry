@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class EnsureParentSession
 {
     /** Leerlauf oder Höchstdauer abgelaufen (ui-designer) */
-    public const EXPIRED = 'Ihre Sitzung ist abgelaufen. Melden Sie sich mit Link und Code neu an.';
+    public const EXPIRED = 'Ihre Sitzung ist abgelaufen. Öffnen Sie den Link aus der E-Mail und melden Sie sich neu an.';
 
     public const ONLY_CLASS = 'Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.';
 
@@ -44,8 +44,8 @@ final class EnsureParentSession
                 ? response()->json(['message' => 'Bitte neu anmelden.'], 401)
                 : redirect('/eltern/abgemeldet')->with('status', match (true) {
                     $expired => self::EXPIRED,
-                    $data !== null => 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und geben Sie den Code ein.',
-                    default => 'Bitte öffnen Sie den Link aus der E-Mail und geben Sie den Code vom Brief ein.',
+                    $data !== null => 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.',
+                    default => 'Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.',
                 });
         }
 

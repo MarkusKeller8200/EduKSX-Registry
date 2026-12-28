@@ -14,6 +14,7 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherAccess;
 use App\Transition\Deadline;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\RoundLock;
@@ -79,7 +80,12 @@ final class TalkDateMails
 
                 return [
                     'name' => trim($g->first_name.' '.$g->last_name),
-                    'reason' => ParentInvitations::mailable($access, $g) ? null : ParentAccessService::status($access, $g)['label'],
+                    'reason' => match (true) {
+                        ! ParentInvitations::mailable($access, $g) => ParentAccessService::status($access, $g)['label'],
+                        // ohne Brief weist nur das Postfach aus (#745, Auflage 2185)
+                        $access !== null && LoginWithoutLetter::applies($access) => 'ohne Brief, bitte selbst informieren',
+                        default => null,
+                    },
                     'sent_on' => self::day($access?->talk_mail_at),
                     'sent_for' => $access?->talk_mail_for?->toDateString(),
                 ];
@@ -117,7 +123,7 @@ final class TalkDateMails
         [$count, $later] = $parents ? $this->sendParents($student, $date) : [0, []];
         if ($count === 0 && $teacher === null) {
             throw ValidationException::withMessages(['talk_mail' => $later === []
-                ? 'Es wurde keine E-Mail ausgelöst: Die Eltern haben keine bestätigte Adresse. Bitte informieren Sie die Eltern selbst.'
+                ? 'Es wurde keine E-Mail ausgelöst: Die Eltern haben keine bestätigte Adresse oder melden sich ohne Brief an. Bitte informieren Sie die Eltern selbst.'
                 : 'Es wurde keine E-Mail ausgelöst: Die Eltern haben eben oder heute schon mehrmals eine E-Mail erhalten. Bitte versuchen Sie es später wieder.']);
         }
         if ($teacher !== null) {
@@ -143,7 +149,7 @@ final class TalkDateMails
         $accesses = self::accesses($student);
         foreach ($student->guardians as $guardian) {
             $access = $accesses->get($guardian->id);
-            if ($access === null || ! ParentInvitations::mailable($access, $guardian)) {
+            if ($access === null || ! ParentInvitations::mailable($access, $guardian) || LoginWithoutLetter::applies($access)) {
                 continue;
             }
             try {

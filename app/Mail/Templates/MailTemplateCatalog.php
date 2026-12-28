@@ -382,7 +382,7 @@ final class MailTemplateCatalog
                 'Neue Angaben für Sie',
                 "{anrede}\n\nWir haben neue Angaben zum Übertritt in die Sekundarstufe für Sie. Mit diesem persönlichen Link können Sie sie ansehen:\n{link}\n\n{schutzhinweis}\n\nBei Fragen wenden Sie sich bitte an die Sekundarschule.\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'eltern-einmalcode' => self::entry(MailGroup::ParentAccess, 'Code zur Anmeldung', 'Erziehungsberechtigte', 'Wenn Eltern sich mit Link und Code vom Brief anmelden (zweiter Schritt, Code je Anmeldung).', 'municipality', ['anrede', 'code', 'minuten', 'schutzhinweis'], $one(
+            'eltern-einmalcode' => self::entry(MailGroup::ParentAccess, 'Code zur Anmeldung', 'Erziehungsberechtigte', 'Bei jeder Anmeldung der Eltern: nach dem Code vom Brief, ohne Brief auf Anforderung.', 'municipality', ['anrede', 'code', 'minuten', 'schutzhinweis'], $one(
                 'Ihre Anmeldung zum Übertritt',
                 "{anrede}\n\nMit diesem Code schliessen Sie die Anmeldung zum Übertritt ab:\n\n{code}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
             ) + $withoutLetter(
@@ -399,6 +399,9 @@ final class MailTemplateCatalog
             'eltern-termin' => self::entry(MailGroup::ParentAccess, 'Termin bestätigt', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson einen Termin festlegt (mit Kalenderdatei).', 'municipality', ['anrede', 'termin'], $one(
                 'Bestätigung Gesprächstermin Übertritt',
                 "{anrede}\n\nWir bestätigen Ihnen den Termin für das Gespräch über den Übertritt in die Sekundarstufe:\n{termin}\n\nIm Anhang finden Sie den Termin als Kalenderdatei. Öffnen Sie die Datei, um den Termin in Ihren Kalender zu übernehmen.\n\nBei Fragen oder wenn Sie den Termin nicht wahrnehmen können, wenden Sie sich bitte an die Klassenlehrperson.\n\nFreundliche Grüsse\n{signatur}",
+            ) + $withoutLetter(
+                'Bestätigung Gesprächstermin',
+                "{anrede}\n\nWir bestätigen Ihnen den Gesprächstermin:\n{termin}\n\nIm Anhang finden Sie den Termin als Kalenderdatei. Öffnen Sie die Datei, um den Termin in Ihren Kalender zu übernehmen.\n\nBei Fragen oder wenn Sie den Termin nicht wahrnehmen können, wenden Sie sich bitte an die Klassenlehrperson.\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-standortgespraech' => self::entry(MailGroup::ParentAccess, 'Datum des Standortgesprächs', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson auf der Seite des Kindes das geplante Datum per E-Mail mitteilt (Schalter in den Einstellungen).', 'municipality', ['anrede', 'datum'], $one(
                 'Gesprächstermin',
@@ -407,6 +410,8 @@ final class MailTemplateCatalog
             'eltern-buchung' => self::entry(MailGroup::ParentAccess, 'Termin gebucht oder abgesagt', 'Erziehungsberechtigte', 'Wenn Eltern online einen Termin buchen oder er abgesagt wird.', 'municipality', ['anrede', 'termin', 'aenderbar_stunden'], [
                 'booked' => ['label' => 'Gebucht', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nIhr Gesprächstermin zum Übertritt in die Sekundarstufe ist gebucht:\n{termin}\n\nDen Ort sehen Sie im Elternzugang. Bis {aenderbar_stunden} Stunden vor dem Termin können Sie ihn dort ändern oder absagen. Für Ihren Kalender liegt eine Datei bei.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
                 'cancelled' => ['label' => 'Abgesagt', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nDer online gebuchte Gesprächstermin zum Übertritt in die Sekundarstufe ist abgesagt. Haben Sie ihn in Ihrem Kalender eingetragen, löschen Sie ihn dort bitte.\n\nBitte wählen Sie im Elternzugang einen neuen Termin oder wenden Sie sich an die Klassenlehrperson.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
+                'booked_'.self::WITHOUT_LETTER => ['label' => 'Gebucht, ohne Brief', 'subject' => 'Gesprächstermin', 'body' => "{anrede}\n\nIhr Gesprächstermin ist gebucht:\n{termin}\n\nDen Ort sehen Sie, wenn Sie sich anmelden. Bis {aenderbar_stunden} Stunden vor dem Termin können Sie ihn dort ändern oder absagen. Für Ihren Kalender liegt eine Datei bei.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
+                'cancelled_'.self::WITHOUT_LETTER => ['label' => 'Abgesagt, ohne Brief', 'subject' => 'Gesprächstermin', 'body' => "{anrede}\n\nDer online gebuchte Gesprächstermin ist abgesagt. Haben Sie ihn in Ihrem Kalender eingetragen, löschen Sie ihn dort bitte.\n\nBitte melden Sie sich an und wählen Sie einen neuen Termin oder wenden Sie sich an die Klassenlehrperson.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
             ]),
         ];
     }

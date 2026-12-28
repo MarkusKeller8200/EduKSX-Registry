@@ -98,6 +98,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Anmeldung mit einem Konto (#809):** Nach dem Passwort und nach dem Code wird die bisherige Sitzung auf dem Server gelöscht, ein altes Cookie
+  öffnet nichts mehr.
 - **Zugang der Klassenlehrperson (#808):** Nach dem An- und Abmelden wird die bisherige Sitzung auf dem Server gelöscht, ein altes Cookie öffnet
   nichts mehr.
 - **Brief der Schulpflege nach dem Abschluss (#771):** Vermerke zum Elternzugang sind dann gelöscht. Statt des fehlenden Hinweises steht jetzt für alle

@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\RoundLock;
+use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -28,8 +29,7 @@ final class LoginWithoutLetter
 
     public const MAIL = 'mail';
 
-    /** Zurück auf Brief: neue Adresse, Widerruf, «kein Elternzugang» */
-    public const RESET = ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null];
+    public const BLOCKED = 'Die Anmeldung ohne Brief ist für diese Person zurzeit nicht möglich. Bitte zuerst auf Brief umstellen.';
 
     /** Was die Klassenlehrperson bestätigt */
     public const STATEMENT = 'Die Person hat mir diese Adresse selbst genannt, wünscht die Anmeldung ohne Brief und sagt, dass nur sie das Postfach liest.';
@@ -70,6 +70,23 @@ final class LoginWithoutLetter
             && ! self::sharesAddress($guardian);
     }
 
+    /** Ohne Brief eingerichtet, aber zurzeit nicht möglich: Ein Link würde nicht hineinführen. */
+    public static function blocked(ParentAccess $access, TransitionGuardian $guardian): bool
+    {
+        return self::applies($access) && ! self::holds($access, $guardian);
+    }
+
+    /**
+     * Zurück auf Brief (auch bei neuer Adresse, Widerruf, «kein Elternzugang»). «Angaben stimmen» galt nur für die gezeigten Felder, darum
+     * bestätigt die Person mit Brief nochmals.
+     *
+     * @return array<string, mixed>
+     */
+    public static function reset(ParentAccess $access): array
+    {
+        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null] + (self::applies($access) ? ['personal_data_confirmed_at' => null] : []);
+    }
+
     /** Warum sich die Anmeldung ohne Brief nicht einrichten lässt; null = möglich. */
     public static function problem(?ParentAccess $access, TransitionGuardian $guardian): ?string
     {
@@ -94,18 +111,16 @@ final class LoginWithoutLetter
     {
         $accesses->assertWritable($guardian->student);
         $access = ParentAccessService::find($guardian);
-        $problem = self::problem($access, $guardian);
-        if ($problem !== null || $access === null) {
-            throw ValidationException::withMessages(['parent_access' => $problem ?? 'Die E-Mail-Adresse ist noch nicht bestätigt.']);
-        }
-        if (self::applies($access)) {
+        self::assertPossible($access, $guardian);
+        if ($access === null || self::applies($access)) {
             return;
         }
         $reset = $access->login_mode_reset_at !== null;
         if ($reset && ! $knowsReset) {
             throw ValidationException::withMessages(['parent_access' => 'Die Verwaltung hat diese Person auf Brief zurückgestellt. Bitte klären Sie das zuerst mit ihr.']);
         }
-        $this->change($access, ['login_mode' => self::MAIL, 'login_mode_confirmed_at' => now(), 'login_mode_reset_at' => null]);
+        $this->change($access, ['login_mode' => self::MAIL, 'login_mode_confirmed_at' => now(), 'login_mode_reset_at' => null],
+            fn () => self::assertPossible($access, $guardian->refresh()));
         SecurityLog::record('parent_access.login_without_letter', Organization::id(), [
             'parent_access_id' => $access->id, 'student_id' => $access->transition_student_id, 'after_reset' => $reset,
         ], null, $actor);
@@ -122,7 +137,7 @@ final class LoginWithoutLetter
         if (! self::applies($access)) {
             return;
         }
-        $this->change($access, self::RESET + ($byOffice ? ['login_mode_reset_at' => now()] : []));
+        $this->change($access, self::reset($access) + ($byOffice ? ['login_mode_reset_at' => now()] : []));
         SecurityLog::record('parent_access.login_with_letter', Organization::id(), [
             'parent_access_id' => $access->id, 'student_id' => $access->transition_student_id,
         ], null, $actor);
@@ -151,17 +166,47 @@ final class LoginWithoutLetter
     private static function sharesAddress(TransitionGuardian $guardian): bool
     {
         $hash = ParentAccessService::emailHash((string) $guardian->email);
+        // Listen haben die Personen schon geladen (keine Abfrage je Person)
+        $all = $guardian->relationLoaded('student') && $guardian->student->relationLoaded('guardians') ? $guardian->student->guardians
+            : TransitionGuardian::query()->where('transition_student_id', $guardian->transition_student_id)->get();
 
-        return TransitionGuardian::query()->where('transition_student_id', $guardian->transition_student_id)
-            ->where('id', '!=', $guardian->id)->get()
-            ->contains(fn (TransitionGuardian $other): bool => ParentAccessService::emailHash((string) $other->email) === $hash);
+        return $all->contains(fn (TransitionGuardian $other): bool => $other->id !== $guardian->id && ParentAccessService::emailHash((string) $other->email) === $hash);
     }
 
-    /** @param  array<string, mixed>  $mode */
-    private function change(ParentAccess $access, array $mode): void
+    /**
+     * Einen Brief mit Code gibt es nur für Personen, die sich mit Brief anmelden.
+     *
+     * @throws ValidationException
+     */
+    public static function assertLetter(?string $mode): void
     {
-        DB::transaction(function () use ($access, $mode): void {
+        if ($mode === self::MAIL) {
+            throw ValidationException::withMessages(['parent_access' => 'Diese Person meldet sich ohne Brief an. Für einen Brief mit Code zuerst auf Brief umstellen.']);
+        }
+    }
+
+    /** @throws ValidationException */
+    private static function assertPossible(?ParentAccess $access, TransitionGuardian $guardian): void
+    {
+        $problem = self::problem($access, $guardian);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['parent_access' => $problem]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $mode
+     * @param  (Closure(): void)|null  $check  prüft den gesperrten, neu gelesenen Zugang nochmals
+     */
+    private function change(ParentAccess $access, array $mode, ?Closure $check = null): void
+    {
+        DB::transaction(function () use ($access, $mode, $check): void {
             RoundLock::assertAccessible($access->student->transition_round_id, 'parent_access');
+            ParentAccess::query()->whereKey($access->id)->lockForUpdate()->value('id');
+            $access->refresh();
+            if ($check !== null) {
+                $check();
+            }
             $access->forceFill($mode + [
                 'code_hash' => null,
                 'code_issued_at' => null,

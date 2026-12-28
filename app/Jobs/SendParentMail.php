@@ -139,7 +139,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
-                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false)),
+                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter),
             self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
                 // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
                 ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
@@ -147,7 +147,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 $withoutLetter ? ['subject' => null, 'intro' => null] : ClassParentInfos::texts($access->student->transition_class_id),
                 ! $withoutLetter && ClassParentInfos::provisionalReleasedFor($access->student), $withoutLetter),
             self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
-                (string) AppointmentConfirmations::ics($access)),
+                (string) AppointmentConfirmations::ics($access, neutral: $withoutLetter), $withoutLetter),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes(), $withoutLetter),
             self::CLASS_ANNOUNCEMENT => new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
             self::TALK_DATE => new ParentTalkDateMail($access->guardian->first_name, TalkDateMails::label($this->variant)),
@@ -203,7 +203,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::TALK_DATE) {
-            if ($access->locked_at !== null || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant) {
+            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant) {
                 return 'stale';
             }
 
@@ -239,6 +239,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         if (in_array($this->type, [self::ACCESS_LINK, self::INVITATION, self::CLASS_ANNOUNCEMENT], true)) {
             if ($access->link_token_hash === null || ! hash_equals($access->link_token_hash, $hash)) {
                 return 'stale';
+            }
+            if (LoginWithoutLetter::blocked($access, $access->guardian)) {
+                return 'revoked';
             }
             if ($this->type === self::CLASS_ANNOUNCEMENT
                 && (LoginWithoutLetter::applies($access) || ! ClassAnnouncement::open($access->student->round) || ClassAnnouncement::forParents($access->student) === null)) {

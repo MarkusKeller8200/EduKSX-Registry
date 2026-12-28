@@ -26,20 +26,22 @@ final class ParentAppointmentMail extends Mailable
         public readonly string $appointment,
         #[\SensitiveParameter]
         public readonly string $ics,
+        /** Anmeldung ohne Brief (#745): Mail und Kalenderdatei ohne den Zweck */
+        public readonly bool $withoutLetter = false,
     ) {}
 
     /** @return list<Attachment> */
     public function attachments(): array
     {
         return [
-            Attachment::fromData(fn (): string => $this->ics, AppointmentIcs::FILENAME)
+            Attachment::fromData(fn (): string => $this->ics, $this->withoutLetter ? AppointmentIcs::NEUTRAL_FILENAME : AppointmentIcs::FILENAME)
                 ->withMime('text/calendar; charset=utf-8; method=PUBLISH'),
         ];
     }
 
     protected function template(): array
     {
-        return ['eltern-termin', MailTemplateCatalog::STANDARD];
+        return ['eltern-termin', $this->withoutLetter ? MailTemplateCatalog::WITHOUT_LETTER : MailTemplateCatalog::STANDARD];
     }
 
     protected function templateValues(): array

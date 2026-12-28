@@ -1,6 +1,6 @@
 import { Alert, Checkbox } from '@eduksx/ui';
 import { useForm } from '@inertiajs/react';
-import { EditSheet } from '@/components/edit-sheet';
+import { EditSheet, SheetError } from '@/components/edit-sheet';
 import type { Guardian } from '@/types/parent-info';
 import { formatDate } from '@/types/shared';
 
@@ -34,7 +34,6 @@ export function LoginWithoutLetter({
             onSave={() =>
                 form.post(`/uebertritt/eltern/${guardian.id}/anmeldung`, {
                     preserveScroll: true,
-                    // Fehler ohne eigenes Feld stehen oben auf der Seite
                     onSuccess: onClose,
                 })
             }
@@ -73,6 +72,7 @@ export function LoginWithoutLetter({
                 error={form.errors.statement}
                 onChange={(e) => form.setData('statement', e.target.checked)}
             />
+            <SheetError errors={form.errors} fields={['statement']} />
             <p className="text-sm text-muted-foreground">
                 Danach gelten der bisherige Brief und der Link nicht mehr. Bitte
                 senden Sie den Link neu.

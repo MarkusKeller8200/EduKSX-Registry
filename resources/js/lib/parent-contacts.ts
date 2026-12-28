@@ -61,7 +61,11 @@ export function accessSteps(guardians: Guardian[]) {
     return {
         total: eligible.length,
         confirm: done((g) => g.confirmed),
-        letter: done((g) => g.confirmed && (g.has_code || g.without_letter)),
+        letter: done(
+            (g) =>
+                g.confirmed &&
+                (g.has_code || (g.without_letter && g.state !== 'blocked')),
+        ),
         link: done((g) => g.confirmed && g.link_active),
     };
 }
@@ -108,15 +112,15 @@ export function contactActions(g: Guardian): ContactActionItem[] {
     const settled = g.locked || revoked || g.no_delivery;
     const next: ContactAction | null = settled
         ? null
-        : g.has_email && !g.confirmed
-          ? 'confirm'
-          : !g.has_code && !g.without_letter
-            ? 'letter'
-            : g.confirmed && !g.link_active
-              ? g.state === 'blocked'
-                  ? 'with_letter'
-                  : 'send'
-              : null;
+        : g.state === 'blocked'
+          ? 'with_letter'
+          : g.has_email && !g.confirmed
+            ? 'confirm'
+            : !g.has_code && !g.without_letter
+              ? 'letter'
+              : g.confirmed && !g.link_active
+                ? 'send'
+                : null;
     const items: [ContactAction, string, boolean][] = [
         [
             'confirm',

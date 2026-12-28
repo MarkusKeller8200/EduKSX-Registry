@@ -719,7 +719,8 @@ pflegt den Grund nicht. Diese Konten entsperrt danach die Schule von Hand.
 
 **Nach dem Update auf 0.7.0:** «Anmeldung im Elternzugang ohne Brief erlauben» (Administration › Einstellungen › Elternzugang) bleibt aus, bis die
 Auflagen 732, 733, 739, 745 und 746 sowie der Vertrag mit dem Mailanbieter erledigt sind (Auflage 2182). Der Versand läuft über die Warteschlange:
-Läuft kein Worker, erhalten die Eltern keinen Code, und die Seite sagt es nicht. Ausschalten beendet laufende Anmeldungen ohne Brief sofort. Der
+Läuft kein Worker, erhalten die Eltern keinen Code, und die Seite sagt es nicht. `QUEUE_CONNECTION=sync` ist dafür
+ausgeschlossen: Die Antwortzeit würde verraten, ob es den Zugang gibt. Ausschalten beendet laufende Anmeldungen ohne Brief sofort. Der
 Rückbau der Migration bricht ab, solange jemand ohne Brief angemeldet wird; zuerst auf Brief umstellen.
 
 ## Bestätigungen von Schule und Schulpflege (#780)

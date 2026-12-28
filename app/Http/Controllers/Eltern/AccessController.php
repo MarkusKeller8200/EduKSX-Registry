@@ -124,7 +124,7 @@ class AccessController extends Controller
             throw ValidationException::withMessages(['code' => 'Bitte öffnen Sie zuerst den Link aus der E-Mail.']);
         }
         if (! ParentSession::challengedWithin($request, LoginWithoutLetter::KEEP_SECONDS)) {
-            ParentSession::challenge($request, LoginWithoutLetter::request($pending), '');
+            ParentSession::challenge($request, LoginWithoutLetter::request($pending), '', keep: true);
         }
 
         return redirect('/eltern/einmalcode')->with('status', self::REQUESTED);
@@ -154,8 +154,7 @@ class AccessController extends Controller
             throw ValidationException::withMessages(['code' => 'Bitte prüfen Sie den Code. Er hat 8 Zeichen, zum Beispiel ABCD EFGH.']);
         }
         // ohne Schritt 1 dieselbe Antwort und derselbe Aufwand wie mit falschem Code (Auflage 6)
-        $pending = ParentSession::pendingChallenge($request);
-        $access = $accesses->redeemOneTimeCode(ParentSession::pendingHash($request), $pending['challenge'] ?? null, $code);
+        $access = $accesses->redeemOneTimeCode(ParentSession::pendingHash($request), ParentSession::challenges($request), $code);
         if ($access === null) {
             throw ValidationException::withMessages(['code' => self::ONE_TIME_FAILED]);
         }
@@ -173,7 +172,7 @@ class AccessController extends Controller
 
     public function signedOut(): Response
     {
-        return Inertia::render('eltern/abgemeldet');
+        return Inertia::render('eltern/abgemeldet', ['withoutLetter' => LoginWithoutLetter::allowed()]);
     }
 
     private function codePage(Request $request): Response

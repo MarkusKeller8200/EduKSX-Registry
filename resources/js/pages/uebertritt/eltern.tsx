@@ -322,7 +322,7 @@ function questionText(
         case 'new_codes':
             return {
                 title: 'Alle Briefe mit neuem Code drucken?',
-                description: `Für alle Personen mit bestätigter Adresse entsteht ein neuer Code. ${preview.codes_printed === 1 ? 'Der bisherige Brief gilt' : `Die ${preview.codes_printed} bisherigen Briefe gelten`} danach nicht mehr.`,
+                description: `Für alle Personen mit bestätigter Adresse, die sich mit Brief anmelden, entsteht ein neuer Code. ${preview.codes_printed === 1 ? 'Der bisherige Brief gilt' : `Die ${preview.codes_printed} bisherigen Briefe gelten`} danach nicht mehr.`,
                 confirmLabel: 'Neue Codes drucken',
                 tone: 'default',
             };

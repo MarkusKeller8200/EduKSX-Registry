@@ -17,7 +17,12 @@ export type ParentStudent = {
     given_name: string;
     has_appointment: boolean;
     /** Angaben (#225 E2, O8): nur «bestätigt am» und «Korrektur offen» */
-    reports: { open: boolean; confirmed_on: string | null };
+    reports: {
+        open: boolean;
+        confirmed_on: string | null;
+        /** nur Namen und Kontaktangaben, Anmeldung ohne Brief */
+        partial: boolean;
+    };
     /** Vorinformation (#228 E5): Stand je Kind, ohne wer; bei Widerspruch «discuss» */
     preinfo: 'none' | 'agreed' | 'discuss';
     /** Einladung (#226 E3) */

@@ -848,7 +848,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
                 Route::post('/elternzugaenge/personen/{guardian}/vermerk-setzen', [ParentAccessController::class, 'denyAccess'])->whereUuid('guardian')->name('parent_accesses.deny');
             });
-            // Vermerk «kein Elternzugang» entfernen (nur die Verwaltung, Auflage 755, #343) und Widerruf aufheben (#694): Beides lockert einen Schutz, darum weiter 10 Minuten (#590)
+            // Vermerk «kein Elternzugang» entfernen (nur die Verwaltung, Auflage 755, #343) und Widerruf aufheben (#694): Beides lockert einen Schutz, darum weiter 10 Minuten (#590). Neue Aktionen wie «Auf Brief umstellen» (#745) ebenso
             Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
                 Route::post('/elternzugaenge/{access}/auf-brief', [ParentAccessController::class, 'requireLetter'])->whereUuid('access')->name('parent_accesses.require-letter');

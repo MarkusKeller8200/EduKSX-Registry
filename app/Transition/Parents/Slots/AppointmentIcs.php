@@ -18,12 +18,17 @@ final class AppointmentIcs
 
     public const FILENAME = 'gespraech-uebertritt.ics';
 
+    /** ohne Brief (#745): Mail und Datei nennen den Zweck nicht */
+    public const NEUTRAL_TITLE = 'Gespräch';
+
+    public const NEUTRAL_FILENAME = 'gespraech.ics';
+
     /**
      * @param  string  $uid  gleichbleibend je Zugang (AppointmentConfirmations::uid), damit ein geänderter Termin den
      *                       bisherigen Kalendereintrag ersetzt statt einen zweiten anzulegen
      * @param  int  $sequence  steigt mit jeder Bestätigung
      */
-    public static function build(Carbon $start, int $minutes, ?string $place, string $uid, int $sequence = 0): string
+    public static function build(Carbon $start, int $minutes, ?string $place, string $uid, int $sequence = 0, bool $neutral = false): string
     {
         $utc = fn (Carbon $at): string => $at->copy()->setTimezone('UTC')->format('Ymd\THis\Z');
         $lines = [
@@ -38,7 +43,7 @@ final class AppointmentIcs
             'DTSTAMP:'.$utc(now()),
             'DTSTART:'.$utc($start),
             'DTEND:'.$utc($start->copy()->addMinutes(max(5, $minutes))),
-            'SUMMARY:'.self::escape(self::TITLE),
+            'SUMMARY:'.self::escape($neutral ? self::NEUTRAL_TITLE : self::TITLE),
         ];
         $place = trim((string) $place);
         if ($place !== '') {

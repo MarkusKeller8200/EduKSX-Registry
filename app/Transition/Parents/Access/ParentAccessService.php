@@ -139,7 +139,7 @@ final class ParentAccessService
             ! $confirmed && $pending => ['pending', 'Bestätigung angefragt'],
             ! $confirmed => ['unconfirmed', 'nicht bestätigt'],
             // Schalter aus oder inzwischen dieselbe Adresse wie die andere Person (#745)
-            $withoutLetter && ! LoginWithoutLetter::holds($access, $guardian) => ['blocked', 'Anmeldung ohne Brief nicht möglich'],
+            $withoutLetter && LoginWithoutLetter::blocked($access, $guardian) => ['blocked', 'Anmeldung ohne Brief nicht möglich'],
             $withoutLetter => $linkActive ? ['ready', 'Zugang bereit, ohne Brief'] : ['link_missing', 'ohne Brief, Link fehlt'],
             $linkActive && $hasCode => ['ready', 'Zugang bereit'],
             $linkActive => ['link_sent', 'Link gesendet, Brief fehlt'],
@@ -245,6 +245,9 @@ final class ParentAccessService
         if ($access->locked_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Der Zugang ist gesperrt. Entsperren kann nur die Verwaltung der Sekundarschule.']);
         }
+        if (LoginWithoutLetter::blocked($access, $guardian)) {
+            throw ValidationException::withMessages(['parent_access' => LoginWithoutLetter::BLOCKED]);
+        }
         self::throttleMail($access);
 
         ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::LINK);
@@ -289,9 +292,7 @@ final class ParentAccessService
         if (! self::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Ohne bestätigte E-Mail-Adresse gibt es keinen Online-Zugang und keinen Code.']);
         }
-        if (LoginWithoutLetter::applies($access)) {
-            throw ValidationException::withMessages(['parent_access' => 'Diese Person meldet sich ohne Brief an. Für einen Brief mit Code zuerst auf Brief umstellen.']);
-        }
+        LoginWithoutLetter::assertLetter($access->login_mode);
         $existing = $access->code_hash !== null;
         if ($existing && ! $replace) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist bereits ein Brief mit Code gedruckt. Mit «Neuer Code» entsteht ein neuer Brief; der bisherige gilt dann nicht mehr.']);
@@ -300,6 +301,8 @@ final class ParentAccessService
         $normalized = (string) ParentCode::normalize($code);
         DB::transaction(function () use ($access, $guardian, $normalized, $existing): void {
             RoundLock::assertAccessible($guardian->student->transition_round_id, 'parent_access');
+            // eben erst auf «ohne Brief» gestellt (#745)?
+            LoginWithoutLetter::assertLetter((string) ParentAccess::query()->whereKey($access->id)->lockForUpdate()->value('login_mode'));
             $access->forceFill([
                 'code_hash' => ParentCode::hash($access->id, $normalized),
                 'code_issued_at' => now(),
@@ -400,17 +403,19 @@ final class ParentAccessService
      * danach Zugang erneut prüfen (nutzbar, Adresse bestätigt). Falscher, abgelaufener oder schon verwendeter Code und
      * fehlende oder fremde Bestätigung zählen auf dieselben Fehlversuche wie Schritt 1; nach `one_time_code_attempts`
      * falschen Eingaben gilt der Einmalcode nicht mehr. Eine Antwort für alle Fehlerfälle.
+     *
+     * @param  list<string>  $challenges  Bestätigungen dieser Sitzung; mehrere, wenn eine Anforderung (#745) keinen neuen Code auslöste
      */
-    public function redeemOneTimeCode(?string $linkHash, #[\SensitiveParameter] ?string $challenge, #[\SensitiveParameter] string $normalizedCode): ?ParentAccess
+    public function redeemOneTimeCode(?string $linkHash, #[\SensitiveParameter] array $challenges, #[\SensitiveParameter] string $normalizedCode): ?ParentAccess
     {
         // immer eine Abfrage, auch ohne Link oder Bestätigung (gleicher Aufwand, Auflage 754)
         /** @var ParentAccess|null $access */
         $access = ParentAccess::query()->where('link_token_hash', $linkHash ?? self::NO_HASH)->with(['guardian', 'student.round'])->first();
         $given = ParentOneTimeCode::hash($access->id ?? 'unbekannt', $normalizedCode);
-        $challengeHash = $challenge !== null ? ParentOneTimeCode::challengeHash($challenge) : self::NO_HASH;
+        $challengeHashes = $challenges === [] ? [self::NO_HASH] : array_map(ParentOneTimeCode::challengeHash(...), $challenges);
         $consumed = ParentAccess::query()->whereKey($access->id ?? self::NO_ID)
             ->where('otp_hash', $given)
-            ->where('otp_challenge_hash', $challengeHash)
+            ->whereIn('otp_challenge_hash', $challengeHashes)
             ->where('otp_expires_at', '>', now())
             ->toBase()->update(ParentOneTimeCode::CLEARED + ['updated_at' => now()]) === 1;
 
@@ -418,7 +423,8 @@ final class ParentAccessService
             $access->refresh();
             if (self::usable($access) && self::confirmed($access, $access->guardian)) {
                 $access->forceFill(['failed_attempts' => 0, 'last_used_at' => now()])->save();
-                SecurityLog::record('login.succeeded', Organization::id(), ['parent_access_id' => $access->id, 'area' => 'parents', 'second_factor' => 'mail'], null, self::actor($access));
+                SecurityLog::record('login.succeeded', Organization::id(), ['parent_access_id' => $access->id, 'area' => 'parents']
+                    + (LoginWithoutLetter::applies($access) ? ['method' => 'mail_only'] : ['second_factor' => 'mail']), null, self::actor($access));
 
                 return $access;
             }
@@ -426,7 +432,7 @@ final class ParentAccessService
         if ($access !== null && ! $consumed) {
             // je Einmalcode nur wenige Versuche, dann zurück zu Schritt 1; nur mit der passenden Bestätigung gezählt, damit
             // wer allein den Link kennt den laufenden Code der Eltern nicht entwerten kann
-            $mine = ParentAccess::query()->whereKey($access->id)->where('otp_challenge_hash', $challengeHash);
+            $mine = ParentAccess::query()->whereKey($access->id)->whereIn('otp_challenge_hash', $challengeHashes);
             if ((clone $mine)->toBase()->increment('otp_attempts') > 0
                 && (int) (clone $mine)->value('otp_attempts') >= max(1, (int) config('registry.parents.one_time_code_attempts', 3))) {
                 (clone $mine)->toBase()->update(ParentOneTimeCode::CLEARED);
@@ -492,7 +498,7 @@ final class ParentAccessService
                 'confirm_expires_at' => null,
                 'code_hash' => null,
                 'code_issued_at' => null,
-            ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::RESET)->save();
+            ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::reset($access))->save();
             self::endSessions($access);
         });
         $this->log('parent_access.revoked', $access, $actor);
@@ -561,7 +567,7 @@ final class ParentAccessService
                 'link_expires_at' => null,
                 'code_hash' => null,
                 'code_issued_at' => null,
-            ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::RESET)->save();
+            ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::reset($access))->save();
             self::endSessions($access);
         });
         $this->log('parent_access.no_access_set', $access, $actor);

@@ -107,10 +107,14 @@ final class PrimaryAccessEnd
     /** Konto mit der Funktions-E-Mail der Schulgemeinde; gesperrte und Konten ohne eigenes Passwort gelten als persönlich. */
     public static function isMunicipalityAccess(User $user): bool
     {
+        return self::hasMunicipalityAddress($user) && ($user->isActive() || $user->primary_access_paused_at !== null);
+    }
+
+    private static function hasMunicipalityAddress(User $user): bool
+    {
         $contact = Str::lower(trim((string) $user->municipality?->contact_email));
 
-        return $contact !== '' && $contact === Str::lower($user->email) && ! $user->isIdentOnly()
-            && ($user->isActive() || $user->primary_access_paused_at !== null);
+        return $contact !== '' && $contact === Str::lower($user->email) && ! $user->isIdentOnly();
     }
 
     /** Seit 12 Monaten nicht angemeldet (ohne Anmeldung: seit der Anlage bzw. der Bestätigung), 30 Tage vorher gerechnet. */
@@ -150,13 +154,28 @@ final class PrimaryAccessEnd
     /** Gilt noch, was angekündigt wurde? Nein, wenn die Funktions-E-Mail der Schulgemeinde seither geändert hat. */
     public static function stillAnnounced(User $user): bool
     {
-        return $user->primary_access_end === self::endOf($user);
+        // am angekündigten Tag nur gesperrt ({@see lock()}): das Aussetzen steht noch aus und wird nicht zum Löschen
+        $waiting = $user->primary_access_end === self::PAUSE && $user->disabled_at !== null && $user->locked_by_id === null && $user->lock_cause === null && $user->primary_access_ends_on !== null
+            && $user->disabled_at->copy()->setTimezone(RetentionDates::TIMEZONE)->toDateString() >= $user->primary_access_ends_on->toDateString();
+
+        return $user->primary_access_end === self::endOf($user, $waiting);
     }
 
     /** @return self::PAUSE|self::DELETE */
-    private static function endOf(User $user): string
+    private static function endOf(User $user, bool $waiting = false): string
     {
-        return self::isMunicipalityAccess($user) && ! IdentRoles::leads() ? self::PAUSE : self::DELETE;
+        return ($waiting ? self::hasMunicipalityAddress($user) : self::isMunicipalityAccess($user)) && ! IdentRoles::leads() ? self::PAUSE : self::DELETE;
+    }
+
+    /** Nur sperren, nichts leeren: bei eingeschränkter Bearbeitung (#506). Die Ankündigung bleibt, damit der Lauf das Konto wieder findet. */
+    public static function lock(User $user, string $via = 'retention'): void
+    {
+        if ($user->disabled_at !== null) {
+            return;
+        }
+        $user->forceFill(['disabled_at' => now()])->save();
+        app(AccountAdministration::class)->endSessions($user);
+        AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => $via] + ($user->primary_access_end === self::PAUSE ? ['paused' => true] : []));
     }
 
     public static function pause(User $user): void

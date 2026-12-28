@@ -20,6 +20,8 @@ use App\Transition\Form\TransitionFormService;
 use App\Transition\TransitionScopes;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Access\ProcessingRestricted;
+use EduKSX\Core\Access\ProcessingRestrictionLifted;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\ReleasedState;
 use Illuminate\Database\QueryException;
@@ -448,6 +450,26 @@ final class TransitionTeacherAccountTest extends TestCase
         app(IdentAccounts::class)->delete($user->id);
         $this->assertNull(User::query()->find($user->id));
         $this->assertDatabaseCount('transition_assignment_bindings', 0);
+    }
+
+    /** #506, Auflage 2147: Die Löschung wartet, der Zugang endet sofort. */
+    public function test_loeschung_in_ident_sperrt_ein_eingeschraenktes_konto(): void
+    {
+        $user = $this->firstLogin($this->binding());
+        $this->get(self::HOME)->assertOk();
+        $restriction = (string) Str::uuid7();
+        event(new ProcessingRestricted(Organization::id(), $restriction, 'users', $user->id));
+        app(IdentAccounts::class)->delete($user->id);
+        $this->assertNotNull($user->fresh()?->disabled_at);
+        $this->assertDatabaseCount('transition_assignment_bindings', 0);
+        $this->assertSame(1, DB::table('security_events')->where('action', 'account.disabled')->count());
+
+        event(new ProcessingRestrictionLifted(Organization::id(), $restriction, 'users', $user->id));
+        $this->travel(TeacherAccounts::DAYS - 1)->days();
+        $this->assertSame(0, TeacherAccounts::prune());
+        $this->travel(2)->days();
+        $this->assertSame(1, TeacherAccounts::prune());
+        $this->assertNull(User::query()->find($user->id));
     }
 
     /** Ein Konto der Schule erhält aus einer solchen Rolle nie einen Zugang. */

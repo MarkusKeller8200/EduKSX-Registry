@@ -8,6 +8,7 @@ use App\Models\CareerMeasure;
 use App\Models\Learner;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Support\SchoolYear;
@@ -78,9 +79,9 @@ final class LearnerDeletion
     }
 
     /**
-     * Stand für die Detailseite: null (nicht ausgetreten), sonst Fälligkeit, fällig und Rekurs-Sperre.
+     * Stand für die Detailseite: null (nicht ausgetreten), sonst Fälligkeit, fällig, Rekurs-Sperre und eingeschränkte Bearbeitung (#506).
      *
-     * @return array{exit_on: string, due_on: string, due: bool, held: bool}|null
+     * @return array{exit_on: string, due_on: string, due: bool, held: bool, restricted: bool}|null
      */
     public static function state(Learner $learner, CarbonImmutable $asOf): ?array
     {
@@ -95,13 +96,14 @@ final class LearnerDeletion
             'due_on' => $proposal['due_on']->toDateString(),
             'due' => $due,
             'held' => $due && self::appealHeld($learner, $asOf),
+            'restricted' => $due && RestrictionHold::pending(RestrictionHold::LEARNERS, $learner->id, $asOf, $proposal['due_on']),
         ];
     }
 
     /**
      * Ausgetretene Personen, deren Löschvorschlag gilt, ohne Rekurs-Sperre; dazu die Zahl der gesperrten (ohne Namen).
      *
-     * @return array{items: list<array{learner: Learner, exit_on: CarbonImmutable, due_on: CarbonImmutable}>, held: int}
+     * @return array{items: list<array{learner: Learner, exit_on: CarbonImmutable, due_on: CarbonImmutable}>, held: int, restricted: int}
      */
     public static function proposals(CarbonImmutable $asOf): array
     {
@@ -111,16 +113,23 @@ final class LearnerDeletion
             ->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->limit(1);
         $items = [];
         $held = 0;
+        $restricted = 0;
+        $tracked = RestrictionHold::tracked(RestrictionHold::LEARNERS);
         Learner::query()->with('timeline')
             // Unterabfrage aus dem Query-Builder (mit Bindungen und Organisations-Scope), kein Benutzertext im SQL
             // @phpstan-ignore argument.type
             ->whereRaw('('.$last->toSql().') = ?', [...$last->getBindings(), CareerEventType::Exit->value])
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')
-            ->chunk(200, function (Collection $learners) use ($asOf, &$items, &$held): void {
+            ->chunk(200, function (Collection $learners) use ($asOf, $tracked, &$items, &$held, &$restricted): void {
                 foreach ($learners as $learner) {
                     /** @var Learner $learner */
                     $proposal = self::proposal($learner);
                     if ($proposal === null || $asOf->lt($proposal['due_on'])) {
+                        continue;
+                    }
+                    if (isset($tracked[$learner->id]) && RestrictionHold::pending(RestrictionHold::LEARNERS, $learner->id, $asOf, $proposal['due_on'])) {
+                        $restricted++;
+
                         continue;
                     }
                     if (self::appealHeld($learner, $asOf)) {
@@ -132,14 +141,14 @@ final class LearnerDeletion
                 }
             });
 
-        return ['items' => $items, 'held' => $held];
+        return ['items' => $items, 'held' => $held, 'restricted' => $restricted];
     }
 
     /**
      * Person mit Schullaufbahn löschen, wenn der Löschvorschlag gilt und keine Rekurs-Sperre besteht (erneut geprüft
      * unter Zeilensperre).
      *
-     * @return array{result: 'deleted'|'not_due'|'held'|'gone', counts?: array<string, int>}
+     * @return array{result: 'deleted'|'not_due'|'held'|'restricted'|'gone', counts?: array<string, int>}
      */
     public function delete(Learner $learner, CarbonImmutable $asOf): array
     {
@@ -152,6 +161,9 @@ final class LearnerDeletion
             $proposal = self::proposal($locked);
             if ($proposal === null || $asOf->lt($proposal['due_on'])) {
                 return ['result' => 'not_due'];
+            }
+            if (RestrictionHold::pending(RestrictionHold::LEARNERS, $locked->id, $asOf, $proposal['due_on'])) {
+                return ['result' => 'restricted'];
             }
             if (self::appealHeld($locked, $asOf)) {
                 return ['result' => 'held'];

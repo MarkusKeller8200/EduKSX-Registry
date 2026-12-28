@@ -10,6 +10,7 @@ use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use App\Transition\Process\EffectivePlacement;
 use Closure;
@@ -143,10 +144,30 @@ final class ClassAssignmentVariants
         SecurityLog::record('class_assignment.variant_deleted', Organization::id(), ['round_id' => $variant->transition_round_id, 'variant_id' => $variant->id]);
     }
 
-    /** Alle Varianten der Einschulung löschen: Abschluss, Löschfrist, «Übertrittsdaten löschen». */
-    public static function clear(TransitionRound $round): int
+    /**
+     * Varianten der Einschulung löschen: Abschluss, Löschfrist, «Übertrittsdaten löschen». Plätze gehaltener Kinder (#506) bleiben mit ihrer
+     * Variante, alle anderen Plätze gehen.
+     *
+     * @param  array<string, true>  $held  Kind-ID → gehalten ({@see RestrictionHold::held()})
+     */
+    public static function clear(TransitionRound $round, array $held = []): int
     {
-        return (int) ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->delete();
+        $keep = self::withPlacesOf($round, $held);
+        if ($keep !== []) {
+            ClassAssignmentVariantPlace::query()->whereIn('class_assignment_variant_id', $keep)->whereNotIn('transition_student_id', array_keys($held))->delete();
+        }
+
+        return (int) ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->whereNotIn('id', $keep)->delete();
+    }
+
+    /**
+     * @param  array<string, true>  $held
+     * @return list<string> Varianten mit Plätzen dieser Kinder
+     */
+    public static function withPlacesOf(TransitionRound $round, array $held): array
+    {
+        return $held === [] ? [] : array_values(ClassAssignmentVariantPlace::query()->where('transition_round_id', $round->id)
+            ->whereIn('transition_student_id', array_keys($held))->distinct()->pluck('class_assignment_variant_id')->all());
     }
 
     /** Kind aus allen Varianten nehmen («nicht eintretend», Eintritt an eine andere Schule). */

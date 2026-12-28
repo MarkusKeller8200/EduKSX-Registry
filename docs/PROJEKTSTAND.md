@@ -1,11 +1,14 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-25: Version **0.5.0** (Release vom 18.12.2026); nächste Version 0.6.0 (Meilenstein Nr. 11), daneben Meilenstein
-> «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`, noch nicht veröffentlicht: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
+> Stand 2026-12-28: Version **0.6.0** (Release vom 28.12.2026); nächste Version 0.7.0 (Meilenstein Nr. 12), daneben Meilenstein
+> «Echtbetrieb» (Nr. 5). Neu mit 0.6.0, unter anderem: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
 > aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
 > `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
+
+> 2026-12-28: Löschfristen bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149): Löschen wartet bis zum Ende der Einschränkung und 30 Tage danach. Ohne
+> Wirkung, bis sich eine Einschränkung setzen lässt (Plan `docs/plan/PLAN-506-*.md`, Abschnitt 3). Eine Migration, Manifest unverändert. Status: Im Test.
 
 > 2026-12-28: Übertritt an EduKSX-Ident, Teil 6h (#510): Leitung einer abgebenden Schulgemeinde einladen und bestätigen, ihr Konto über EduKSX-Ident, Sperre
 > des bisherigen Kontos. Damit ist Paket 6 gebaut. Hinter dem Schalter, ab Werk aus; eine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.

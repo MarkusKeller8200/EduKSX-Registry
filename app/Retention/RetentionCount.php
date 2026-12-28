@@ -7,6 +7,8 @@ namespace App\Retention;
  * special_needs_despite_appeal: Rückseite gelöscht, obwohl ein Rekurs hängig ist (U14 geht vor, Auflage 918).
  * deferred_dependency: zurückgestellt, weil eine Kategorie mit längerer Frist (Versandprotokoll, Nachweis der digitalen
  * Unterschrift), ein laufender Zugang oder ein offener Lieferauftrag den Datensatz noch braucht (#257, Auflage 962).
+ * deferredRestricted: zurückgestellt wegen eingeschränkter Bearbeitung (#506). Je Einschulung und Kategorie wäre eine 1 oft ein
+ * bestimmtes Kind, darum steht die Zahl nur in der Summe des Laufs, nie in toArray().
  * Bei «primary_lock» und «staff_lock» zählt deleted die gesperrten Konten.
  */
 final class RetentionCount
@@ -18,6 +20,8 @@ final class RetentionCount
     public int $deferredRemote = 0;
 
     public int $deferredDependency = 0;
+
+    public int $deferredRestricted = 0;
 
     public int $specialNeedsDespiteAppeal = 0;
 
@@ -31,13 +35,14 @@ final class RetentionCount
         return $this->deferredAppeal + $this->deferredRemote + $this->deferredDependency;
     }
 
-    /** Einen Datensatz zählen: gelöscht (null) bzw. zurückgestellt nach Grund ('appeal', 'remote', 'dependency'). */
+    /** Einen Datensatz zählen: gelöscht (null) bzw. zurückgestellt nach Grund ('appeal', 'remote', 'dependency', 'restricted'). */
     public function tally(?string $reason): void
     {
         match ($reason) {
             'appeal' => $this->deferredAppeal++,
             'remote' => $this->deferredRemote++,
             'dependency' => $this->deferredDependency++,
+            'restricted' => $this->deferredRestricted++,
             default => $this->deleted++,
         };
     }
@@ -53,6 +58,7 @@ final class RetentionCount
         $this->deferredAppeal += $other->deferredAppeal;
         $this->deferredRemote += $other->deferredRemote;
         $this->deferredDependency += $other->deferredDependency;
+        $this->deferredRestricted += $other->deferredRestricted;
         $this->specialNeedsDespiteAppeal += $other->specialNeedsDespiteAppeal;
         $this->failed += $other->failed;
         $this->errors += $other->errors;

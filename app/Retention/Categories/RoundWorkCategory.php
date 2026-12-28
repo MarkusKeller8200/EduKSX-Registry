@@ -10,6 +10,7 @@ use App\Models\TransitionMunicipalityReview;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
@@ -49,10 +50,11 @@ final class RoundWorkCategory extends StudentCategory
             return $count;
         }
         $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
+        $held = RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $this->due($round));
         if (! $apply) {
             $count->deleted += $reviews->count() + (RoundSchedule::hasNotes($round) ? 1 : 0) + (PlanningChecklist::hasPersons($round) ? 1 : 0)
                 + (ClassTeachers::of($round)->names() === [] ? 0 : 1)
-                + ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count();
+                + ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->whereNotIn('id', ClassAssignmentVariants::withPlacesOf($round, $held))->count();
 
             return $count;
         }
@@ -69,7 +71,7 @@ final class RoundWorkCategory extends StudentCategory
                 DB::transaction(fn () => ClassTeachers::clear($round));
                 $count->deleted++;
             }
-            $count->deleted += DB::transaction(fn (): int => ClassAssignmentVariants::clear($round));
+            $count->deleted += DB::transaction(fn (): int => ClassAssignmentVariants::clear($round, $held));
             DB::transaction(function () use ($reviews, $count): void {
                 foreach ($reviews->get() as $review) {
                     $review->delete();

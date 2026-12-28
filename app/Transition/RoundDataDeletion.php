@@ -6,6 +6,7 @@ use App\Career\TransitionTakeover;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Statistics\StatisticsArchive;
 use App\Support\Features;
 use App\Support\Organization;
@@ -56,7 +57,7 @@ final class RoundDataDeletion
      * signierten Dokumenten. Dazu die Hinweise je Termin und die Personenangaben der Planung (#571) und die
      * vorgesehenen Klassenlehrpersonen (Auflage 1923) der Einschulung.
      *
-     * @return array{deleted: int, appeal: int, remote: int, failed: int}
+     * @return array{deleted: int, deferred: int, failed: int}
      */
     public static function delete(TransitionRound $round): array
     {
@@ -64,18 +65,23 @@ final class RoundDataDeletion
             throw new \LogicException('Der Löschvorschlag gilt nicht.');
         }
         $asOf = CarbonImmutable::now();
+        $due = self::proposedOn($round);
         // zuerst die Zahlen der Statistik (1629); scheitert das, wird nichts gelöscht: Der Knopf lässt sich wiederholen
         StatisticsArchive::freeze($round);
         $counts = ['deleted' => 0, 'appeal' => 0, 'remote' => 0, 'failed' => 0];
+        $restricted = 0;   // nie einzeln nennen: Eine 1 wäre oft ein bestimmtes Kind (#506)
         try {
             $ids = TransitionStudent::query()->where('transition_round_id', $round->id)->orderBy('id')->pluck('id')->all();
             foreach ($ids as $id) {
                 try {
-                    $result = DB::transaction(function () use ($id, $asOf): ?string {
+                    $result = DB::transaction(function () use ($id, $asOf, $due): ?string {
                         /** @var TransitionStudent|null $student */
                         $student = TransitionStudent::query()->whereKey($id)->lockForUpdate()->first();
                         if ($student === null) {
                             return null;
+                        }
+                        if (RestrictionHold::pending(RestrictionHold::STUDENTS, $student->id, $asOf, $due)) {
+                            return 'restricted';
                         }
                         if (Holds::appealPending($student->id, $asOf)) {
                             return 'appeal';
@@ -87,7 +93,9 @@ final class RoundDataDeletion
 
                         return 'deleted';
                     });
-                    if ($result !== null) {
+                    if ($result === 'restricted') {
+                        $restricted++;
+                    } elseif ($result !== null) {
                         $counts[$result]++;
                     }
                 } catch (Throwable) {
@@ -99,12 +107,12 @@ final class RoundDataDeletion
             RoundSchedule::clearNotes($round);
             PlanningChecklist::clearPersons($round);
             ClassTeachers::clear($round);
-            ClassAssignmentVariants::clear($round);
+            ClassAssignmentVariants::clear($round, RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $due));
         } finally {
             // nur Zahlen, keine Namen; auch bei einem Abbruch
             SecurityLog::record('transition_students.round_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);
         }
 
-        return $counts;
+        return ['deleted' => $counts['deleted'], 'deferred' => $counts['appeal'] + $counts['remote'] + $restricted, 'failed' => $counts['failed']];
     }
 }

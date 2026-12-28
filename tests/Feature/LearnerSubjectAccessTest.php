@@ -135,9 +135,9 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->assertSame(['type' => 'learner'], $json['subject']);
         $this->assertNull($json['school_year']);
         $categories = collect($json['categories'])->keyBy('key');
-        $this->assertSame(['person', 'career', 'career_measures'], $categories->keys()->all());
+        $this->assertSame(['person', 'career', 'career_measures', 'restriction'], $categories->keys()->all());
         foreach ($categories as $category) {
-            $this->assertSame('data', $category['status'], $category['key']);
+            $this->assertSame($category['key'] === 'restriction' ? 'empty' : 'data', $category['status'], $category['key']);
             $this->assertStringContainsString('(vorläufig)', $category['retention']);
             $this->assertNotSame('', $category['purpose']);
             $this->assertNotSame('', $category['legal_basis']);
@@ -187,7 +187,7 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->assertStringNotContainsString('Deutsch als Zweitsprache', $text);
         // keine Lese-Protokolle ohne Recht
         $this->assertFalse(DB::table('security_events')->whereIn('action', ['career_events.read', 'career_measures.read'])->exists());
-        $this->assertSame(['person', 'career'], $this->exportEvent()['categories']);
+        $this->assertSame(['person', 'career', 'restriction'], $this->exportEvent()['categories']);
         $this->assertSame(['career_measures'], $this->exportEvent()['omitted']);
     }
 
@@ -203,7 +203,7 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->assertArrayNotHasKey('student_id', $parsed);
         $this->assertSame('representative', $parsed['requester']);
         $this->assertSame('DS-2027/4', $parsed['reference']);
-        $this->assertSame(['person', 'career', 'career_measures'], $parsed['categories']);
+        $this->assertSame(['person', 'career', 'career_measures', 'restriction'], $parsed['categories']);
         foreach (['Laufbahnkind', 'Erfunda', self::PLATFORM_ID, self::NOTE] as $value) {
             $this->assertStringNotContainsString($value, $details);
         }

@@ -200,6 +200,9 @@ final class PrimaryStaff
         $deleted = AccountDeletion::delete($target, 'primary_staff.rejected', ['municipality_id' => $target->sending_municipality_id],
             self::actor($actor), $this->denyNotPending(...));
         if (! $deleted) {
+            if (User::query()->whereKey($target->id)->exists()) {
+                $this->deny('account', AccountDeletion::WAITS);
+            }
             $this->denyDeleted();
         }
     }
@@ -260,8 +263,16 @@ final class PrimaryStaff
                 $deleted += DB::transaction(function () use ($due, $id, $action): int {
                     $user = User::query()->lockForUpdate()->find($id);
 
-                    return $user instanceof User && $due()->whereKey($id)->exists()
-                        && AccountDeletion::delete($user, $action) ? 1 : 0;
+                    if (! $user instanceof User || ! $due()->whereKey($id)->exists()) {
+                        return 0;
+                    }
+                    if (! AccountDeletion::delete($user, $action)) {
+                        PrimaryAccessEnd::lock($user);   // eingeschränkt (#506): Der Link bestätigt nach der Frist nichts mehr
+
+                        return 0;
+                    }
+
+                    return 1;
                 });
             } catch (Throwable $e) {
                 // nur die Art des Fehlers: Die Meldung kann Angaben des Kontos enthalten

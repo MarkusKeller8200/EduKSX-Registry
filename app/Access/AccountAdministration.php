@@ -163,7 +163,8 @@ final class AccountAdministration
 
     /**
      * Ersetztes Konto der Schulgemeinde löschen, als letzter Schritt der Transaktion: Den Eintrag im Löschregister nimmt ein Zurückrollen
-     * nicht zurück ({@see AccountDeletion}).
+     * nicht zurück ({@see AccountDeletion}). Ist die Bearbeitung eingeschränkt (#506), bleibt es ausgesetzt und ohne Adresse stehen, bis
+     * der tägliche Lauf es löscht ({@see PrimaryAccountCategory}).
      */
     public function eraseReplaced(User $actor, User $replaced): void
     {

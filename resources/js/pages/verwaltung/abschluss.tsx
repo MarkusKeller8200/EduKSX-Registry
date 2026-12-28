@@ -33,6 +33,7 @@ export default function Closing({
     round,
     export: counts,
     escola_file: importFiles,
+    signed_decisions: signedDecisions,
     transfer,
     fields,
     checklist,
@@ -43,6 +44,8 @@ export default function Closing({
     round: ClosingRound | null;
     export: ExportCounts | null;
     escola_file: { available: boolean } | null;
+    /** unterschriebene Entscheide je Klasse (#732) */
+    signed_decisions: boolean;
     transfer: Transfer | null;
     /** nur in der Ansicht «Dateien vergleichen» */
     fields: Record<FileKind, FileField[]> | null;
@@ -155,6 +158,7 @@ export default function Closing({
                         transfer={transfer}
                         classAssignment={classAssignment}
                         compareUrl={url(round.id, true)}
+                        signedDecisions={signedDecisions}
                     />
                     {checklist !== null && closing !== null ? (
                         <ClosingPanel

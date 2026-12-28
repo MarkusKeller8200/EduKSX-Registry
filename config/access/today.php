@@ -89,7 +89,7 @@ return [
         // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
         // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
         // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
-        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola herunterladen (mit AHV und besonderen Angaben); nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
+        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit AHV und besonderen Angaben) sowie unterschriebene Entscheide je Klasse herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
         // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), dieselbe Rolle wie der Export
         'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'sensitive' => true],
         // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)

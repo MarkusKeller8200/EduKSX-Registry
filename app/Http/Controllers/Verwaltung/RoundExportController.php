@@ -60,6 +60,8 @@ class RoundExportController extends Controller
             'escola_file' => $round !== null && ! $round->isHeld() && $shows('transition_students.export') && $shows('transition_students.export_ahv_sensitive') && $shows('transition_students.export_special_details') && $shows('student_languages.export_protected') && $shows('student_origins.export_protected') && $shows('placement_decisions.read_sensitive') && $shows('transition_students.read_personal')
                 ? ['available' => EscolaImportFile::available($round)]
                 : null,
+            // Unterschriebene Entscheide je Klasse (#732)
+            'signed_decisions' => $export !== null && $shows('transition_students.read_personal'),
             'transfer' => $transfer,
             // Vergleich der Dateien (#644): nur Spaltennamen, keine Werte
             'fields' => $compare ? [

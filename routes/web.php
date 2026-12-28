@@ -110,6 +110,7 @@ use App\Http\Controllers\Verwaltung\SecondTalkInvitationController;
 use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
+use App\Http\Controllers\Verwaltung\SignedDecisionsController;
 use App\Http\Controllers\Verwaltung\SocialSecurityNumberController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
@@ -710,6 +711,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/export/einteilung.csv', PlacementExportController::class)
             ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->name('runden.export');
+        // Unterschriebene Entscheide je Klasse als ZIP (#732, Auflagen 1990–1994): Rechte wie das einzelne Original und der Export
+        Route::controller(SignedDecisionsController::class)->prefix('einschulungen/{round}/unterschriebene-entscheide')->whereUuid('round')->name('runden.signed_decisions')
+            ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal'])->group(function (): void {
+                Route::get('/', 'index');
+                Route::post('/', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.download');
+            });
         // Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785, 850–853): wie
         // oben, dazu Lesen von K2; AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
         Route::get('/einschulungen/{round}/export/{format}-import.csv', EscolaImportFileController::class)

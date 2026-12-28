@@ -105,7 +105,9 @@ return [
         'placement_decisions.board_write' => $sensitive('Überweisung und Entscheid der Schulpflege erfassen'),
 
         // Weitergabe und Auswertung
-        'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola (mit besonderen Angaben) sowie unterschriebene Entscheide je Klasse herunterladen', 'privileged'),
+        'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola (mit besonderen Angaben) herunterladen', 'privileged'),
+        // eigenes Recht (#732): auch Schulleitung und Sekretariat, ohne den übrigen Export
+        'signed_decisions.export' => $sensitive('Unterschriebene Entscheide je Klasse für das Schülerdossier herunterladen', 'privileged'),
         // Die Importdateien enthalten auch die AHV-Nummer und verlangen darum zusätzlich dieses Recht (SE1)
         'transition_students.export_ahv_sensitive' => $sensitive('AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'privileged'),
         'transition_students.export_special_details' => $sensitive('Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'privileged'),
@@ -178,6 +180,8 @@ return [
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
             // prüft das ganze Formular (#747)
             'placement_decisions.read_form_sensitive',
+            // legt die unterschriebenen Entscheide ab (#732)
+            'signed_decisions.export',
             'transition_statistics.read',
         ],
         // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
@@ -185,7 +189,7 @@ return [
             ...$editor,
             'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
-            'transition_students.read_protected', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
+            'transition_students.read_protected', 'signed_decisions.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'parent_access.write', 'parent_reports.write',
         ],
@@ -198,7 +202,7 @@ return [
             'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'transition_students.read_special_needs',
             'signature_requests.write_special_needs', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read', 'career_events.read_sensitive',
             'career_measures.read', 'career_measures.write', 'transition_students.mark_not_entering', 'second_talks.write', 'second_talk_teachers.write',
-            'placement_wishes.write', 'class_assignments.write',
+            'placement_wishes.write', 'class_assignments.write', 'signed_decisions.export',
         ],
         'special_needs' => [
             ...$reader,

@@ -47,6 +47,9 @@ export type Wish = {
     reason_code: string | null;
     /** Grund des Gesuchs aus der festen Liste */
     reason_label: string | null;
+    /** Hinweis der Eltern zum Grund (#746); null ohne das Recht, ihn zu lesen */
+    reason_note: string | null;
+    has_reason_note: boolean;
     received_on: string | null;
     outcome: string;
     outcome_label: string;
@@ -691,7 +694,9 @@ export function WishesSection({
                                         <dt className="font-medium">
                                             Grund der Eltern
                                         </dt>
-                                        <dd>{w.reason_label}</dd>
+                                        <dd>
+                                            <WishReasonText wish={w} />
+                                        </dd>
                                     </>
                                 ) : null}
                                 <dt className="font-medium">Herkunft</dt>
@@ -799,5 +804,27 @@ export function WishesSection({
                 onError={setDeleteError}
             />
         </section>
+    );
+}
+
+/** Grund der Eltern mit ihrem Hinweis (#746); ohne das Recht steht nur, dass es einen Hinweis gibt. */
+export function WishReasonText({
+    wish,
+}: {
+    wish: Pick<Wish, 'reason_label' | 'reason_note' | 'has_reason_note'>;
+}) {
+    return (
+        <>
+            {wish.reason_label}
+            {wish.reason_note ? (
+                <span className="block wrap-anywhere whitespace-pre-wrap">
+                    {`Hinweis: ${wish.reason_note}`}
+                </span>
+            ) : wish.has_reason_note ? (
+                <span className="block">
+                    Hinweis der Eltern vorhanden, sichtbar für die Schulleitung
+                </span>
+            ) : null}
+        </>
     );
 }

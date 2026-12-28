@@ -58,6 +58,8 @@
 >
 > 2026-12-28: Entscheide aus dem Schlusstest, dritter Teil: unterschriebene Entscheide einer Klasse als ZIP, ein PDF je Kind, mit Anzeige des Fehlenden (#732, U101, Auflagen 1990–1995). Keine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Antworten zu #732, #746 und #744: Sammel-Download auch für Schulleitung und Sekretariat (neues Recht `signed_decisions.export`), kurzer Hinweis der Eltern zum Grund im Einteilungsgesuch, Datum des Standortgesprächs per E-Mail an Eltern und an freigegebene Lehrpersonen der Sek (Schalter `parents.talk_date_mails`, Vorgabe aus). U101–U103, Auflagen 2070–2079. Zwei Migrationen (2026_12_28_100000, 2026_12_28_100100). Status: Im Test.
+>
 > 2026-12-28: Entscheide aus dem Schlusstest, vierter Teil: Einteilungsgesuch im Elternzugang und aus E-Mails (#746, U102, Auflagen 1996–1999, 2030–2034), Schalter mit Vorgabe aus. Eine Migration (2026_12_28_000100). Status: Im Test.
 >
 > 2026-12-28: Entscheide aus dem Schlusstest, fünfter Teil: geplantes Datum des Standortgesprächs mit Freigabe für den Elternzugang (#744, U103, Auflagen 2035–2038). Eine Migration (2026_12_28_000200). Status: Im Test.

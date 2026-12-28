@@ -56,6 +56,8 @@ import { DOCUMENT_PATH } from '@/lib/document-path';
 import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
 import { StickyActions } from '@/components/sticky-actions';
 import { afterOwnSave } from '@/lib/after-save';
+import { TalkDateMail } from '@/components/talk-date-mail';
+import type { TalkMail } from '@/components/talk-date-mail';
 
 type Personal = {
     family_name: string;
@@ -134,6 +136,8 @@ type FormData = {
 type Option = { value: string; label: string };
 
 type Props = Omit<FormData, 'remarks'> & {
+    /** Datum per E-Mail mitteilen (#744); null, solange der Schalter aus ist */
+    talk_mail: TalkMail | null;
     /** Herkunft nur bis zum Abschluss der Klasse (RS10) */
     origin_visible: boolean;
     /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
@@ -1222,8 +1226,10 @@ export default function TransitionStudentForm(props: Props) {
                                     <p className="text-sm">
                                         Sprechen Sie das Datum mit der
                                         Lehrperson der Sekundarschule ab, bei
-                                        Bedarf auch mit Ihrer Schulleitung. Die
-                                        Registry sendet dazu keine E-Mails.
+                                        Bedarf auch mit Ihrer Schulleitung.
+                                        {props.talk_mail === null
+                                            ? ' Die Registry sendet dazu keine E-Mails.'
+                                            : ' Eine E-Mail geht nur hinaus, wenn Sie sie selbst auslösen.'}
                                     </p>
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <Field
@@ -1289,6 +1295,20 @@ export default function TransitionStudentForm(props: Props) {
                                             über Datum, Zeit und Ort.
                                         </p>
                                     )}
+                                    {props.talk_mail !== null ? (
+                                        <TalkDateMail
+                                            studentId={student.id}
+                                            mail={props.talk_mail}
+                                            planned={
+                                                form.data
+                                                    .preliminary_talk_planned_on
+                                            }
+                                            stored={
+                                                props.preliminary_talk_planned_on
+                                            }
+                                            readOnly={readOnly}
+                                        />
+                                    ) : null}
                                 </>
                             ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">

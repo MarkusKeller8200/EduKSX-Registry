@@ -12,7 +12,11 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { ButtonRow } from '@/components/button-row';
-import { WishDetail, editLabel } from '@/components/placement-wishes';
+import {
+    WishDetail,
+    WishReasonText,
+    editLabel,
+} from '@/components/placement-wishes';
 import {
     OutcomeBadge,
     WishFulfilment,
@@ -231,7 +235,9 @@ function WishCard({
                 {wish.reason_label ? (
                     <div>
                         <dt>Grund der Eltern</dt>
-                        <dd>{wish.reason_label}</dd>
+                        <dd>
+                            <WishReasonText wish={wish} />
+                        </dd>
                     </div>
                 ) : null}
                 {wish.outcome_reason ? (

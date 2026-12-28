@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 /*
 | Versandprotokoll (#723): erweitert nur die erlaubten Werte von email_dispatches.message_type um «parent_address_notice» (Hinweis an die
-| Klassenlehrperson, dass eine neue E-Mail-Adresse von Eltern zu bestätigen ist). Keine neuen Spalten. Läuft nach 2026_12_28_090200 (sucht deren
+| Klassenlehrperson, dass eine neue E-Mail-Adresse von Eltern zu bestätigen ist). Keine neuen Spalten. Läuft nach 2026_12_28_100100_add_talk_date_mails (sucht deren
 | CHECK als festen Ausdruck). down() bricht ab, solange Einträge dieser Art bestehen.
 */
 return new class extends Migration
@@ -15,10 +15,10 @@ return new class extends Migration
 
     private const TYPES = ['parent_address_notice'];
 
-    /** Stand nach 2026_12_28_090200 */
-    private const BEFORE = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'second_talk_request\', \'second_talk_invite\', \'parent_email_confirm\', \'parent_access_link\', \'parent_invitation\', \'parent_booking\', \'parent_appointment\', \'signature_reminder\', \'parent_one_time_code\', \'task_reminder\', \'query_notice\', \'parent_class\', \'access_code\')';
+    /** Stand nach 2026_12_28_100100_add_talk_date_mails */
+    private const BEFORE = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'second_talk_request\', \'second_talk_invite\', \'parent_email_confirm\', \'parent_access_link\', \'parent_invitation\', \'parent_booking\', \'parent_appointment\', \'signature_reminder\', \'parent_one_time_code\', \'task_reminder\', \'query_notice\', \'parent_class\', \'access_code\', \'parent_talk_date\', \'talk_date_notice\')';
 
-    private const AFTER = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'second_talk_request\', \'second_talk_invite\', \'parent_email_confirm\', \'parent_access_link\', \'parent_invitation\', \'parent_booking\', \'parent_appointment\', \'signature_reminder\', \'parent_one_time_code\', \'task_reminder\', \'query_notice\', \'parent_class\', \'access_code\', \'parent_address_notice\')';
+    private const AFTER = '"message_type" in (\'access_link\', \'one_time_code\', \'reminder\', \'delivery_invitation\', \'delivery_reminder\', \'delivery_received\', \'second_talk_notice\', \'hearing_invitation\', \'decision_pdf_parents\', \'second_talk_request\', \'second_talk_invite\', \'parent_email_confirm\', \'parent_access_link\', \'parent_invitation\', \'parent_booking\', \'parent_appointment\', \'signature_reminder\', \'parent_one_time_code\', \'task_reminder\', \'query_notice\', \'parent_class\', \'access_code\', \'parent_talk_date\', \'talk_date_notice\', \'parent_address_notice\')';
 
     public function up(): void
     {

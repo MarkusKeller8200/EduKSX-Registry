@@ -71,6 +71,8 @@ export type ListedTeacher = {
     house: string | null;
     divisions: string[];
     takes_first_class: boolean;
+    /** auch für Standortgespräche freigegeben (#744) */
+    joins_location_talks: boolean;
     lock_version: number;
 };
 

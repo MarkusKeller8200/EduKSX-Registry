@@ -10,11 +10,13 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\DigitalSignature;
 use App\Support\Organization;
+use App\Transition\CurrentRound;
 use App\Transition\Export\SignedDecisions;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
@@ -23,14 +25,22 @@ use Inertia\Response;
 
 /**
  * Abschluss und Datenübernahme › Unterschriebene Entscheide (#732): je Klasse ein ZIP mit einem PDF je Kind, vorher steht, was
- * fehlt. Rechte wie beim einzelnen Original und zusätzlich transition_students.export (Route); das Formular verlangt je Kind
+ * fehlt. Eigenes Recht signed_decisions.export (Route) für Administration, Schulleitung und Sekretariat; das Formular verlangt je Kind
  * auch transition_students.read_protected. Der Download entsteht nur im Arbeitsspeicher und braucht den frischen zweiten Faktor.
  */
 class SignedDecisionsController extends Controller
 {
+    /** Menüpunkt für Rollen ohne «Abschluss und Datenübernahme»: weiter zur laufenden Einschulung. */
+    public function current(): RedirectResponse
+    {
+        $round = CurrentRound::find();
+
+        return redirect($round !== null ? '/verwaltung/einschulungen/'.$round->id.'/unterschriebene-entscheide' : '/verwaltung/einschulungen');
+    }
+
     public function index(Request $request, TransitionRound $round, SignedDecisions $decisions): Response
     {
-        $groupings = SignedDecisions::groupings();
+        $groupings = self::groupings($request);
         $grouping = in_array($request->query('nach'), $groupings, true) ? (string) $request->query('nach') : SignedDecisions::BY_CLASS;
         $classes = $decisions->classes($round, $grouping);
         $id = $request->query('auswahl');
@@ -50,6 +60,7 @@ class SignedDecisionsController extends Controller
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'grouping' => $grouping,
             'groupings' => $groupings,
+            'can_close' => AccountRights::granted(self::user($request), 'transition_students.export', 'placement_decisions.read_sensitive'),
             'classes' => array_values(array_map(fn (array $class): array => [
                 'id' => $class['id'],
                 'name' => $class['name'],
@@ -81,7 +92,7 @@ class SignedDecisionsController extends Controller
     {
         abort_if($round->isHeld(), 409, RoundLock::HELD);
         $data = $request->validate([
-            'nach' => ['required', Rule::in(SignedDecisions::groupings())],
+            'nach' => ['required', Rule::in(self::groupings($request))],
             'auswahl' => ['required', 'string', 'max:36'],
             'stand' => ['required', 'string', 'size:64'],
             'teil' => ['required', 'integer', 'min:1'],
@@ -94,8 +105,7 @@ class SignedDecisionsController extends Controller
         abort_if($entries === null, 404);
         $ids = array_map(fn (array $e): string => $e['student']->id, $entries);
 
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
+        $user = self::user($request);
         // Das Formular zeigt Nationalität und Erstsprache (Auflage 1357); die Rechte gelten für alle Kinder der Datei
         $forms = array_values(array_map(fn (array $e): string => $e['student']->id, array_filter($entries, fn (array $e): bool => $e['document'] === DocumentCodes::FORM)));
         if ($forms !== [] && ! AccountRights::grantedOrFail($user, 'transition_students.read_protected', $forms)) {
@@ -127,6 +137,24 @@ class SignedDecisionsController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'X-Robots-Tag' => 'noindex, nofollow',
         ]);
+    }
+
+    /**
+     * Klassenlisten der Sek nur mit den Rechten der Klasseneinteilung (Auflage 525).
+     *
+     * @return list<string>
+     */
+    private static function groupings(Request $request): array
+    {
+        return AccountRights::granted(self::user($request), 'class_assignments.write', 'placement_decisions.read_sensitive') ? SignedDecisions::groupings() : [SignedDecisions::BY_CLASS];
+    }
+
+    private static function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return $user;
     }
 
     /** @param  array{student: TransitionStudent, document: string, state: string, source: string|null, bytes: int}  $entry */

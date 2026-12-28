@@ -30,6 +30,8 @@ use Illuminate\Validation\ValidationException;
  *   erscheint danach auch bei den Eltern nicht mehr, sonst verriete sein Verschwinden, dass die Verwaltung ihn zugeordnet hat
  * - nach der Frist sind Gesuche zu anderen Kindern für die Eltern unsichtbar: Der Lösch-Job entfernt nur nicht zugeordnete,
  *   bliebe das andere stehen, verriete das die Zuordnung (Auflage 2031)
+ * - Grund aus einer Liste, dazu freiwillig ein kurzer Hinweis. Bei «mit Kind» erscheint er nach dem Senden nicht mehr, er
+ *   könnte den Namen des anderen Kindes enthalten (Auflage 1997)
  * - die Person sieht nur die eigenen Gesuche, ohne Ergebnis; das Gesuch der anderen Person nie
  * - Sicherheitsprotokoll nur mit IDs
  */
@@ -74,7 +76,7 @@ final class ParentWishes
             fn (Builder $q) => $q->whereNotIn('kind', [WishKind::WithStudent->value, WishKind::NotWithStudent->value]));
     }
 
-    /** @return list<array{id: string, kind: string, kind_label: string, detail: string|null, reason: string|null, received_on: string|null}> */
+    /** @return list<array{id: string, kind: string, kind_label: string, detail: string|null, reason: string|null, note: string|null, received_on: string|null}> */
     public static function forParent(ParentAccess $access): array
     {
         return array_values(self::visible($access)->with('house')->orderBy('created_at')->orderBy('id')->get()->map(fn (PlacementWish $w): array => [
@@ -84,6 +86,7 @@ final class ParentWishes
             // Name des Kindes nie zurückgeben, weder vor noch nach der Zuordnung
             'detail' => WishKind::from($w->kind)->needsStudent() ? null : PlacementWishes::detail($w),
             'reason' => WishReason::tryFrom((string) $w->reason_code)?->label(),
+            'note' => WishKind::from($w->kind)->needsStudent() ? null : $w->reason_note,
             'received_on' => $w->received_on?->toDateString(),
         ])->all());
     }
@@ -154,11 +157,11 @@ final class ParentWishes
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{kind: string, secondary_school_house_id: string|null, named_person: string|null, teacher_name: string|null, reason_code: string|null}
+     * @return array{kind: string, secondary_school_house_id: string|null, named_person: string|null, teacher_name: string|null, reason_code: string|null, reason_note: string|null}
      */
     private static function validated(array $input): array
     {
-        foreach (['named_person', 'teacher_name'] as $key) {
+        foreach (['named_person', 'teacher_name', 'reason_note'] as $key) {
             $value = $input[$key] ?? null;
             $input[$key] = is_string($value) ? trim($value) : $value;
         }
@@ -168,7 +171,8 @@ final class ParentWishes
             'secondary_school_house_id' => ['nullable', 'required_if:kind,'.WishKind::SchoolHouse->value, 'uuid'],
             'named_person' => ['nullable', 'required_if:kind,'.implode(',', $withStudent), 'string', 'max:'.self::MAX_NAME],
             'teacher_name' => ['nullable', 'required_if:kind,'.WishKind::WithTeacher->value, 'string', 'max:'.PlacementWish::MAX_TEACHER_NAME],
-            'reason_code' => ['nullable', Rule::enum(WishReason::class)],
+            'reason_code' => ['nullable', 'required_with:reason_note', Rule::enum(WishReason::class)],
+            'reason_note' => ['nullable', 'string', 'max:'.PlacementWish::MAX_NOTE],
         ], [
             'kind.*' => 'Bitte wählen Sie, was Sie wünschen.',
             'secondary_school_house_id.*' => 'Bitte wählen Sie das Schulhaus.',
@@ -177,8 +181,10 @@ final class ParentWishes
             'teacher_name.required_if' => 'Bitte schreiben Sie den Namen der Lehrperson.',
             'teacher_name.max' => 'Der Name darf höchstens '.PlacementWish::MAX_TEACHER_NAME.' Zeichen lang sein.',
             'reason_code' => 'Bitte wählen Sie einen Grund aus der Liste.',
+            'reason_note' => 'Der Hinweis darf höchstens '.PlacementWish::MAX_NOTE.' Zeichen lang sein.',
         ])->validate();
         $kind = WishKind::from((string) $data['kind']);
+        $note = $kind->isNegative() ? '' : (string) ($data['reason_note'] ?? '');
         $house = $kind === WishKind::SchoolHouse ? (string) $data['secondary_school_house_id'] : null;
         if ($house !== null && ! SecondarySchoolHouse::query()->active()->whereKey($house)->exists()) {
             throw ValidationException::withMessages(['secondary_school_house_id' => 'Bitte wählen Sie ein Schulhaus aus der Liste.']);
@@ -190,6 +196,7 @@ final class ParentWishes
             'named_person' => $kind->needsStudent() ? (string) $data['named_person'] : null,
             'teacher_name' => $kind === WishKind::WithTeacher ? (string) $data['teacher_name'] : null,
             'reason_code' => $kind->isNegative() ? null : ($data['reason_code'] ?? null),
+            'reason_note' => $note !== '' ? $note : null,
         ];
     }
 }

@@ -8,6 +8,7 @@ import {
     Input,
     NativeSelect,
     RadioGroup,
+    Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
@@ -24,6 +25,8 @@ type OwnWish = {
     /** null bei «mit / nicht mit Kind»: Der Name wird nicht mehr angezeigt */
     detail: string | null;
     reason: string | null;
+    /** eigener Hinweis; null auch bei «mit Kind», dort zeigen wir ihn nicht mehr */
+    note: string | null;
     received_on: string | null;
 };
 
@@ -38,6 +41,7 @@ type Props = {
 };
 
 const MAX_NAME = 100;
+const MAX_NOTE = 300;
 
 const EMPTY = {
     kind: '',
@@ -45,11 +49,12 @@ const EMPTY = {
     named_person: '',
     teacher_name: '',
     reason_code: '',
+    reason_note: '',
 };
 
 /**
  * Einteilungsgesuch im Elternzugang (#746): freiwillig, bis zur Frist im Terminplan. Ein Gesuch je Art; ein neues ersetzt
- * das bisherige. Kein Freitext ausser Namen, keine Suche nach Kindern, kein Ergebnis.
+ * das bisherige. Freitext nur für Namen und einen kurzen Hinweis zum Grund, keine Suche nach Kindern, kein Ergebnis.
  */
 export default function ParentWishes({
     wishes,
@@ -128,11 +133,16 @@ export default function ParentWishes({
                                             ? `. Grund: ${wish.reason}`
                                             : ''}
                                     </p>
+                                    {wish.note ? (
+                                        <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+                                            {`Ihr Hinweis: ${wish.note}`}
+                                        </p>
+                                    ) : null}
                                     {wish.detail === null ? (
                                         <p className="text-sm text-muted-foreground">
-                                            Der Name ist bei der Schule. Hier
-                                            wird er zum Schutz des anderen
-                                            Kindes nicht mehr angezeigt.
+                                            {wish.kind === 'not_with_student'
+                                                ? 'Der Name ist bei der Schule. Hier wird er zum Schutz des anderen Kindes nicht mehr angezeigt.'
+                                                : 'Der Name und ein allfälliger Hinweis sind bei der Schule. Hier werden sie zum Schutz des anderen Kindes nicht mehr angezeigt.'}
                                         </p>
                                     ) : null}
                                 </div>
@@ -276,7 +286,14 @@ export default function ParentWishes({
                                 <NativeSelect
                                     value={data.reason_code}
                                     onChange={(e) =>
-                                        setData('reason_code', e.target.value)
+                                        setData({
+                                            ...data,
+                                            reason_code: e.target.value,
+                                            // ohne Grund kein Hinweis
+                                            reason_note: e.target.value
+                                                ? data.reason_note
+                                                : '',
+                                        })
                                     }
                                 >
                                     <option value="">Kein Grund</option>
@@ -286,6 +303,23 @@ export default function ParentWishes({
                                         </option>
                                     ))}
                                 </NativeSelect>
+                            </Field>
+                        ) : null}
+                        {data.reason_code !== '' ? (
+                            <Field
+                                label="Kurzer Hinweis zum Grund (freiwillig)"
+                                hint={`Höchstens ${MAX_NOTE} Zeichen. Keine Angaben zur Gesundheit und nichts über andere Kinder. Den Hinweis lesen nur die Schulleitung und die Administration der Sekundarschule.`}
+                                error={errors.reason_note}
+                            >
+                                <Textarea
+                                    maxLength={MAX_NOTE}
+                                    rows={3}
+                                    autoComplete="off"
+                                    value={data.reason_note}
+                                    onChange={(e) =>
+                                        setData('reason_note', e.target.value)
+                                    }
+                                />
                             </Field>
                         ) : null}
                         {data.kind === 'not_with_student' ? (

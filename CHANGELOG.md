@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Datum des Standortgesprächs per E-Mail (#744):** Wenn die Schule es einschaltet, teilen Klassenlehrpersonen das geplante Datum per Knopf
+  mit: den Eltern und einer Lehrperson der Sekundarschule, die die Schulleitung dafür freigegeben hat. Die E-Mails nennen weder Kind noch
+  Klasse. **Vor dem Update:** eine Migration.
+- **Hinweis zum Einteilungsgesuch (#746):** Eltern können zum Grund ihres Gesuchs einen kurzen Hinweis schreiben. **Vor dem Update:** eine
+  Migration.
 - **Löschfristen bei eingeschränkter Bearbeitung (#506):** Vorbereitet ist, dass Angaben nicht gelöscht werden, solange ihre Bearbeitung eingeschränkt ist, und
   danach noch 30 Tage bleiben. Ohne Wirkung, weil sich eine Einschränkung in der Registry noch nicht setzen lässt. Neu nennen die Knöpfe zum Löschen der
   Übertrittsdaten die zurückgestellten Kinder als eine Zahl. Eine Migration.
@@ -31,6 +36,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Personen zurück, bis die Person ihn neu eingerichtet hat. Auflage 1643.
 - **Löschfristen beschlossen (#22):** Die bisher vorgeschlagenen Fristen gelten. Neu löscht der tägliche Lauf auch Einmalcodes noch gültiger Links nach 24 Stunden.
 - **Kalenderabo der Klassenlehrpersonen (#708):** Es enthält nur noch Gespräche ab heute. Auflage 1811.
+
+### Geändert
+
+- **Unterschriebene Entscheide je Klasse (#732):** Neben der Administration laden auch Schulleitung und Sekretariat die unterschriebenen
+  Entscheide einer Klasse in einem Zug.
 
 ### Behoben
 

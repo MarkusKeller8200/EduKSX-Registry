@@ -46,8 +46,8 @@ final class ImportReport
         $report = $run->report ?? ['lines' => []];
         $lines = [
             ['Importprotokoll'],
-            ['Schulgemeinde', self::text($run->municipality->name)],
-            ['Einschulung', self::text($run->round->name)],
+            ['Schulgemeinde', $run->municipality->name],
+            ['Einschulung', $run->round->name],
             ['Importiert am', (string) $run->applied_at?->timezone('Europe/Zurich')->format('d.m.Y H:i')],
             ['Zeilen in der Liste', (string) $run->row_count],
             ['Neu importierte Kinder', (string) $run->created_count],
@@ -66,11 +66,5 @@ final class ImportReport
         }
 
         return $lines;
-    }
-
-    /** Namen der Schulgemeinde und Einschulung sind frei erfasst: In Excel dürfen sie keine Formel ergeben. */
-    private static function text(string $value): string
-    {
-        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
     }
 }

@@ -283,8 +283,8 @@ return [
         'leeway' => 60,
         'after_logout' => '/anmelden',
         'guard' => null,
-        // Zwei Funktionsadressen für Meldungen zu den Notfallkonten (NK5, #531); der bisherige Name gilt weiter bis 0.7.0
-        'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS') ?: env('REGISTRY_EMERGENCY_NOTICE'),
+        // Zwei Funktionsadressen für Meldungen zu den Notfallkonten (NK5, #531)
+        'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS'),
         'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
         'profile_claims' => [],
         'link_requests' => true,                // Anfragen an die Kontoverwaltung nach dem Lösen (#477): Administration › Benutzer
@@ -389,6 +389,25 @@ return [
         ],
         'asset_paths' => ['/build/'],
         'setting' => RegistrySettings::SEARCH_INDEX,
+    ],
+
+    /*
+    | Administration › System (#388, Core `SystemOverview`). Bewusst nicht dabei: database und storage (stehen schon unter
+    | health), ident_reconciliation und emergency_accounts (eigene Texte in App\Access\Ident\IdentStatus) und platform_audit
+    | (in registry nicht eingesetzt). Die Seite zeigt von der Umgebung nur, ob ein Wert gesetzt ist (Auflage 2161).
+    | update_check: fragt beim Öffnen der Seite GitHub (nach Erfolg einmal täglich), nur mit EDUKSX_UPDATE_CHECK=true (Opt-in je Instanz).
+    */
+    'system' => [
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'mail', 'queue', 'health', 'backup', 'erasure'],
+        'environment' => [
+            ['EDUKSX_ACCOUNT_CONTACT', 'Betrieb', false, 'Funktionsadresse für Meldungen beim Zurücksetzen des zweiten Faktors'],
+            ['EDUKSX_EMERGENCY_CONTACTS', 'Betrieb', false, 'zwei Funktionsadressen für Meldungen zu den Notfallkonten'],
+            ['EDUKSX_BACKUP_OPERATION_PATH', 'Betrieb', false, 'Ordner mit den Sicherungen des Betriebs, nur lesend (bisher REGISTRY_BACKUP_PATH, gilt weiter)'],
+            ['EDUKSX_ERASURE_KEY', 'Betrieb', true, 'Schlüssel des Löschregisters'],
+            ['EDUKSX_FEDERATION_IDENT_SECRET', 'Plattform', true, 'Zugang der Registry bei EduKSX-Ident'],
+        ],
+        'update_check' => filter_var(env('EDUKSX_UPDATE_CHECK', false), FILTER_VALIDATE_BOOL),
+        'update_repo' => env('EDUKSX_UPDATE_REPO') ?: 'MarkusKeller8200/EduKSX-Registry',
     ],
 
     'security_headers' => [

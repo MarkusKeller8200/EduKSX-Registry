@@ -35,6 +35,8 @@
 >
 > 2026-12-28: Neu gedruckte Formulare erhalten einen Dokumentcode ohne Vermerk «AHV-Nummer möglich», ihr Scan wird wieder gespeichert (#556, Auflage 2159). Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Administration › System zeigt Prüfungen, Version und Umgebung aus dem Core (`SystemOverview`, #388, Auflagen 2161, 2162). Import: Fehlerliste über `Download::table()`, Excel-Leser bleibt mit Begründung (#387). `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` entfernt (#575). Keine Migration. Status: Im Test.
+>
 > 2026-12-28: Eigenes Bild je Schulhaus der Sekundarschule (#720, U107, Auflage 2160). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Fehler für 0.7.0: Konflikt beim zweiten Speichern, Eingaben während des Speicherns, verschobene Terminfenster, Leisten über der Fusszeile, Tests im Browser-Code (#604, #605, #688, #689, #717, #725, Auflage 2150). Keine Migration, Manifest unverändert. Status: Im Test.

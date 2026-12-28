@@ -28,6 +28,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - **Vor dem Update:** vier Migrationen. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
 - **Bild je Schulhaus (#720):** Unter «Schulhäuser und Sek-Klassen» lässt sich je Schulhaus ein eigenes Bild hochladen, ersetzen und entfernen (PNG oder
   JPEG). Aufnahmeort und weitere Bildangaben entfernt Registry. Ohne Bild bleibt die Zeichnung. **Vor dem Update:** eine Migration.
+- **Administration › System über den Core (#388):** Die Seite zeigt zusätzlich Prüfungen der Einstellungen, die Versionen der Bausteine und welche Werte
+  der Umgebung gesetzt sind, nie die Werte selbst. Der Gesamtzustand berücksichtigt auch EduKSX-Ident und das Rollenmodell. Ein Hinweis auf neue
+  Versionen lässt sich je Instanz mit `EDUKSX_UPDATE_CHECK=true` einschalten.
+- **Import (#387):** Die Fehlerliste entsteht mit dem Baustein des Core, das Importprotokoll wie die übrigen CSV-Exporte. Excel-Listen liest weiter der
+  eigene Leser, weil der Core Datumszellen und die Wahl des Tabellenblatts noch nicht abdeckt.
+- **Notfallkonten (#575):** Der bisherige Befehl `registry:notfallkonto` und die Variable `REGISTRY_EMERGENCY_NOTICE` sind entfernt. **Vor dem Update:**
+  `EDUKSX_EMERGENCY_CONTACTS` setzen (siehe `DEPLOY.md`).
 - **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
   - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
     Hinweisen, bevor gespeichert wird.

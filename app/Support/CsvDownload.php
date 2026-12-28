@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Zuerst werden Zeilenumbrüche in Feldern durch Leerzeichen ersetzt (eine Zeile je Datensatz). Danach Schutz vor
  * Formeln (CSV-Injection): Felder, die mit Tabulator beginnen oder – nach führenden Leerzeichen – mit =, +, - oder @,
  * erhalten ein vorangestelltes «'».
+ *
+ * Für Exporte mit Personendaten bewusst nicht `Download::table()` des Core (#387): Der baut die Datei über
+ * `php://temp`, ab 2 MB also unverschlüsselt auf der Platte (Auflage 275), und lässt Zeilenumbrüche in Feldern stehen.
  */
 final class CsvDownload
 {

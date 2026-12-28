@@ -14,10 +14,12 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Backup\BackupEntry;
 use EduKSX\Core\Backup\BackupFeatures;
 use EduKSX\Core\Backup\BackupStore;
-use EduKSX\Core\Module;
-use EduKSX\Core\Platform\Health;
 use EduKSX\Core\Security\SecurityLog;
+use EduKSX\Core\System\SystemCheck;
+use EduKSX\Core\System\SystemChecks;
+use EduKSX\Core\System\SystemOverview;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,8 @@ use Throwable;
  * Sicherungen. Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation. Lesen mit `system.read`, Bedienen (fehlgeschlagene Aufträge erneut versuchen) mit
  * `system.write`.
  *
+ * - Zustand, Version und Umgebung kommen seit #388 aus dem Core (`SystemOverview`), eigene Prüfungen zu EduKSX-Ident und
+ *   zum Rollenmodell sind dort angemeldet ({@see registerChecks()}).
  * - Sicherungen nur als Liste (Datum, Grösse, Status): kein Download, kein Wiederherstellen (AD13, Auflage 90). Die
  *   Sicherung selbst macht der Betrieb; die Liste kommt seit #389 aus dem Baustein des Core (`BackupStore`), der den
  *   Ordner des Betriebs nur liest (`eduksx.backups.operation_path`, bisher REGISTRY_BACKUP_PATH).
@@ -48,27 +52,61 @@ class SystemController extends Controller
         BackupEntry::DELETED => 'gelöscht',
     ];
 
+    /** Bereiche der eigenen Prüfungen: stehen auf der Seite in eigenen Abschnitten. */
+    private const IDENT = 'EduKSX-Ident';
+
+    private const ROLE_MODEL = 'Rollen und Rechte';
+
+    /** Eigene Prüfungen beim Core anmelden (#388); Aufruf in `AppServiceProvider::boot`. */
+    public static function registerChecks(): void
+    {
+        SystemChecks::register('ident', fn (): array => self::toCore(self::IDENT, IdentStatus::checks()));
+        SystemChecks::register('role_model', fn (): array => self::toCore(self::ROLE_MODEL, RoleModel::checks()));
+    }
+
+    /**
+     * @param  list<array{name: string, status: string, text: string}>  $rows
+     * @return list<SystemCheck>
+     */
+    private static function toCore(string $area, array $rows): array
+    {
+        return array_map(fn (array $row): SystemCheck => new SystemCheck($area, $row['name'], $row['status'], $row['text']), $rows);
+    }
+
+    /**
+     * @param  list<array{area: string, name: string, status: string, hint: string}>  $checks
+     * @return list<array{name: string, status: string, text: string}>
+     */
+    private static function area(array $checks, string $area): array
+    {
+        $rows = array_filter($checks, fn (array $check): bool => $check['area'] === $area);
+
+        return array_values(array_map(fn (array $check): array => ['name' => $check['name'], 'status' => $check['status'], 'text' => $check['hint']], $rows));
+    }
+
     public function show(RetentionRunner $runner): Response
     {
-        $report = Health::report();
-        $checks = [];
-        foreach ($report['checks'] as $name => $check) {
-            $checks[] = ['name' => (string) $name, 'status' => (string) ($check['status'] ?? 'fail')];
-        }
+        $overview = SystemOverview::toArray();
+        $own = [self::IDENT, self::ROLE_MODEL];
 
         // Kinder je Einschulung und Frist: nur mit Fachrecht (#322, Auflage 1330)
         $retentionVisible = AccountRights::granted(request()->user(), 'transition_rounds.read');
 
         return Inertia::render('admin/einstellungen/system', [
-            'health' => ['status' => $report['status'], 'version' => Module::version(), 'checks' => $checks],
+            'overview' => [
+                ...Arr::only($overview, ['version', 'core_version', 'php', 'stage', 'update']),
+                'checks' => array_values(array_filter($overview['checks'], fn (array $check): bool => ! in_array($check['area'], $own, true))),
+                // nur ob gesetzt, nie der Wert (Auflage 2161): Werte stehen unter «Umgebungsvariablen», nie in Produktion
+                'environment' => array_map(fn (array $item): array => Arr::only($item, ['name', 'group', 'meaning', 'set']), collect($overview['environment'])->groupBy('group')->flatten(1)->all()),
+            ],
             'queue' => [
                 'connection' => (string) config('queue.default'),
                 'pending' => config('queue.default') === 'database' ? $this->count((string) config('queue.connections.database.table', 'jobs')) : null,
                 'failed' => $this->count((string) config('queue.failed.table', 'failed_jobs')),
             ],
             'backups' => $this->backups(),
-            'ident' => IdentStatus::checks(),
-            'roleModel' => RoleModel::checks(),
+            'ident' => self::area($overview['checks'], self::IDENT),
+            'roleModel' => self::area($overview['checks'], self::ROLE_MODEL),
             // erst nach dem Laden der Seite berechnet (zählt alle Einschulungen zweimal)
             ...($retentionVisible ? ['retention' => Inertia::defer(fn (): array => RetentionPreview::build($runner, CarbonImmutable::now(RetentionDates::TIMEZONE), withAppeal: AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')), 'retention', rescue: true)] : []),
             'retentionVisible' => $retentionVisible,

@@ -223,7 +223,7 @@ final class ImportTest extends TestCase
         $this->assertContains('teacher_email.invalid', ImportRow::query()->where('import_run_id', $run->id)->where('line_number', 4)->firstOrFail()->warning_codes ?? []);
         $this->assertSame(['born_on.implausible'], $codes[5]);
 
-        $csv = $this->get('/verwaltung/importe/'.$run->id.'/fehler.csv')->assertOk()->streamedContent();
+        $csv = $this->get('/verwaltung/importe/'.$run->id.'/fehler.csv')->assertOk()->getContent();
         $this->assertStringContainsString('Zeile;Fehlercode;Beschreibung', $csv);
         $this->assertStringContainsString('3;given_name.missing;', $csv);
         $this->assertStringNotContainsString('4;teacher_email.invalid;', $csv);

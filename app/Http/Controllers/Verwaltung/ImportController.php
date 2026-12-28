@@ -9,6 +9,7 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Support\CsvDownload;
 use App\Support\Organization;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportApplier;
@@ -26,6 +27,7 @@ use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use EduKSX\Core\Spreadsheet\Download;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +38,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -497,40 +500,21 @@ class ImportController extends Controller
         $this->authorizeFinished($request, $run);
         abort_if($run->report === null, 404);
 
-        return $this->csv(ImportReport::csv($run), 'importprotokoll-'.$run->applied_at?->timezone('Europe/Zurich')->format('Y-m-d').'.csv');
+        return CsvDownload::stream('importprotokoll-'.$run->applied_at?->timezone('Europe/Zurich')->format('Y-m-d').'.csv', ImportReport::csv($run));
     }
 
     /** Fehlerliste als CSV für die Gemeinde: Zeile, Code, Text – ohne Namen und Werte (Auflage 23). */
-    public function errors(Request $request, ImportRun $run): StreamedResponse
+    public function errors(Request $request, ImportRun $run): SymfonyResponse
     {
         $this->authorizeRun($request, $run);
-        $lines = [['Zeile', 'Fehlercode', 'Beschreibung']];
+        $lines = [];
         foreach ($run->rows()->orderBy('line_number')->get() as $row) {
             foreach ($row->error_codes ?? [] as $code) {
                 $lines[] = [(string) $row->line_number, $code, ImportErrors::message($code)];
             }
         }
 
-        return $this->csv($lines, 'import-fehlerliste.csv');
-    }
-
-    /** @param  array<int, array<int, string>>  $lines */
-    private function csv(array $lines, string $name): StreamedResponse
-    {
-        return response()->streamDownload(function () use ($lines): void {
-            $out = fopen('php://output', 'wb');
-            if ($out === false) {
-                return;
-            }
-            fwrite($out, "\xEF\xBB\xBF");
-            foreach ($lines as $line) {
-                fputcsv($out, $line, ';', '"', '');
-            }
-            fclose($out);
-        }, $name, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Cache-Control' => 'no-store',
-        ]);
+        return Download::table('csv', ['Zeile', 'Fehlercode', 'Beschreibung'], $lines, 'import-fehlerliste');
     }
 
     /** Erneut in der Transaktion, unter Sperre: Ein gleichzeitiger Abschluss lässt keine Übernahme mehr zu (#510). */

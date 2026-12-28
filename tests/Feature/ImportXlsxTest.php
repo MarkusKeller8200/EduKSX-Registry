@@ -198,7 +198,7 @@ final class ImportXlsxTest extends TestCase
         $this->assertSame(['born_on.implausible'], $codes[6]);
         $this->assertSame(['born_on.invalid'], $codes[7]);
 
-        $csv = $this->get('/verwaltung/importe/'.$run->id.'/fehler.csv')->assertOk()->streamedContent();
+        $csv = $this->get('/verwaltung/importe/'.$run->id.'/fehler.csv')->assertOk()->getContent();
         $this->assertStringContainsString('4;given_name.missing;', $csv);
         foreach (['Ohnevorname', 'Falschemail', 'Zualt', 'Keindatum', 'irgendwann', 'Lina', 'k.kaelin@example.org'] as $value) {
             $this->assertStringNotContainsString($value, $csv);

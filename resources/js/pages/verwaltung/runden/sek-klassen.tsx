@@ -187,6 +187,8 @@ export default function SecondaryClasses({
             router[replace ? 'replace' : 'push']({
                 url: target,
                 preserveState: true,
+                // mit «Schulleitung zuweisen» springt der Bereich selbst in Sicht
+                preserveScroll: next === 'focus',
             });
         });
     const actions: HouseActions = {
@@ -371,7 +373,7 @@ export default function SecondaryClasses({
                     description={
                         manage
                             ? 'Erfassen Sie zuerst die Schulhäuser der Sekundarschule, danach je Schulhaus die Klassen.'
-                            : 'Die Verwaltung erfasst die Schulhäuser der Sekundarschule.'
+                            : 'Die Administration erfasst die Schulhäuser der Sekundarschule.'
                     }
                 />
             ) : classic ? (
@@ -457,8 +459,8 @@ export default function SecondaryClasses({
             {!manage && active.length > 0 ? (
                 <Alert variant="info">
                     {houses.some((house) => house.can_edit_classes)
-                        ? 'Schulhäuser und Schulleitungen pflegt die Verwaltung. Sie bearbeiten die Klassen Ihres Schulhauses.'
-                        : 'Schulhäuser und Schulleitungen pflegt die Verwaltung. Ihnen ist noch kein Schulhaus zugeordnet. Bitte melden Sie sich bei der Verwaltung.'}
+                        ? 'Schulhäuser und Schulleitungen pflegt die Administration. Sie bearbeiten die Klassen Ihres Schulhauses.'
+                        : 'Schulhäuser und Schulleitungen pflegt die Administration. Ihnen ist noch kein Schulhaus zugeordnet. Bitte melden Sie sich bei der Administration.'}
                 </Alert>
             ) : null}
             <Alert variant="info">

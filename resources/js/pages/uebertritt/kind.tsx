@@ -237,12 +237,18 @@ type SignatureDocument = {
     recipients: { role_label: string; name: string; email: string }[];
     problems: string[];
     includes_second_stage: boolean;
+    /** alle Unterschriften liegen vor Ort vor (#858) */
+    onsite_signed_on: string | null;
     status: string | null;
     status_label: string;
     failure: string | null;
     active: boolean;
     signees: SignatureSignee[];
 };
+
+/** Vor Ort fertig und kein digitaler Auftrag: nichts mehr zu versenden */
+const signedOnsite = (doc: SignatureDocument): boolean =>
+    doc.onsite_signed_on !== null && !doc.active;
 
 const EMPTY_REMARKS: FormData['remarks'] = {
     remarks: '',
@@ -521,10 +527,13 @@ export default function TransitionStudentForm(props: Props) {
     // Stand beim Laden: Wird die Klasse inzwischen wieder geöffnet, darf ein nicht angezeigtes Feld nichts überschreiben
     const [originVisible] = useState(props.origin_visible);
     const [confirming, setConfirming] = useState(false);
-    const [sending, setSending] = useState(false);
-    const sendable = props.signature.documents.filter(
+    const [sending, setSending] = useState<'offen' | 'vor-ort' | null>(null);
+    const ready = props.signature.documents.filter(
         (d) => !d.active && d.problems.length === 0,
     );
+    const sendable = ready.filter((d) => !signedOnsite(d));
+    // vor Ort fertig: nur auf ausdrücklichen Wunsch auch digital (#858, Auflage 610)
+    const again = ready.filter(signedOnsite);
     const form = useForm<FormData>({
         // Stand zu diesen Eingaben, folgt nur dem eigenen Speichern (#604)
         lock_version: props.lock_version,
@@ -797,11 +806,11 @@ export default function TransitionStudentForm(props: Props) {
         });
     const conflict = errors.lock_version ?? pageErrors.lock_version;
 
-    const sendForSignature = () =>
+    const sendForSignature = (onsite: boolean) =>
         new Promise<void>((resolve, reject) => {
             router.post(
                 `/uebertritt/kinder/${student.id}/unterschrift`,
-                {},
+                { vor_ort: onsite },
                 {
                     preserveScroll: true,
                     onSuccess: () => resolve(),
@@ -2084,7 +2093,10 @@ export default function TransitionStudentForm(props: Props) {
                                                 : ''}
                                         </h4>
                                         <p className="text-sm">
-                                            Stand: {doc.status_label}
+                                            Stand:{' '}
+                                            {signedOnsite(doc)
+                                                ? `Bereits vor Ort unterschrieben am ${formatDate(doc.onsite_signed_on)}`
+                                                : doc.status_label}
                                         </p>
                                         {doc.failure ? (
                                             <p className="text-sm">
@@ -2105,7 +2117,8 @@ export default function TransitionStudentForm(props: Props) {
                                         ) : null}
                                         {doc.active ? (
                                             <SigneeList signees={doc.signees} />
-                                        ) : (
+                                        ) : signedOnsite(doc) &&
+                                          doc.problems.length === 0 ? null : (
                                             <>
                                                 <p className="text-sm font-medium">
                                                     Empfänger:innen
@@ -2124,7 +2137,11 @@ export default function TransitionStudentForm(props: Props) {
                                                 {doc.problems.length > 0 ? (
                                                     <Alert
                                                         variant="warning"
-                                                        title="Nicht versendbar"
+                                                        title={
+                                                            signedOnsite(doc)
+                                                                ? 'Nicht zusätzlich digital versendbar'
+                                                                : 'Nicht versendbar'
+                                                        }
                                                     >
                                                         <ul className="list-disc pl-5">
                                                             {doc.problems.map(
@@ -2141,20 +2158,35 @@ export default function TransitionStudentForm(props: Props) {
                                         )}
                                     </div>
                                 ))}
-                                {sendable.length > 0 && student.locked ? (
+                                {ready.length > 0 && student.locked ? (
                                     <p className="text-sm">
                                         Die Frist ist abgelaufen. Den Versand
                                         zur Unterschrift übernimmt die
                                         Verwaltung.
                                     </p>
                                 ) : null}
-                                {sendable.length > 0 && !student.locked ? (
-                                    <div>
-                                        <Button
-                                            onClick={() => setSending(true)}
-                                        >
-                                            Zur Unterschrift senden
-                                        </Button>
+                                {ready.length > 0 && !student.locked ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {sendable.length > 0 ? (
+                                            <Button
+                                                onClick={() =>
+                                                    setSending('offen')
+                                                }
+                                            >
+                                                Zur Unterschrift senden
+                                            </Button>
+                                        ) : null}
+                                        {again.length > 0 ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setSending('vor-ort')
+                                                }
+                                            >
+                                                Zusätzlich digital
+                                                unterschreiben lassen
+                                            </Button>
+                                        ) : null}
                                     </div>
                                 ) : null}
                             </StepPart>
@@ -2224,12 +2256,20 @@ export default function TransitionStudentForm(props: Props) {
                 }}
             />
             <AlertDialog
-                open={sending}
-                onOpenChange={setSending}
-                title="Zur Unterschrift senden?"
-                description={`Deepsign schickt die Einladungen für: ${joinLabels(sendable.map((d) => d.label))}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
+                open={sending !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setSending(null);
+                    }
+                }}
+                title={
+                    sending === 'vor-ort'
+                        ? 'Zusätzlich digital unterschreiben lassen?'
+                        : 'Zur Unterschrift senden?'
+                }
+                description={`${sending === 'vor-ort' ? 'Alle haben schon vor Ort unterschrieben. ' : ''}Deepsign schickt die Einladungen für: ${joinLabels((sending === 'vor-ort' ? again : sendable).map((d) => d.label))}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
                 confirmLabel="Senden"
-                onConfirm={sendForSignature}
+                onConfirm={() => sendForSignature(sending === 'vor-ort')}
             />
         </TransitionLayout>
     );

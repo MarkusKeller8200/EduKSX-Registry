@@ -271,7 +271,7 @@ export default function SidebarShell({
                             <Alert variant="warning">
                                 Ihnen ist noch kein Schulhaus zugeordnet. Sie
                                 sehen darum nur Kinder ohne Schulhaus. Die
-                                Verwaltung ordnet das Schulhaus unter
+                                Administration ordnet das Schulhaus unter
                                 «Schulhäuser und Sek-Klassen» zu.
                             </Alert>
                         ) : null}

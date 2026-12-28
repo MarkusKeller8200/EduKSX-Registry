@@ -191,6 +191,36 @@ final class ClassLettersTest extends TestCase
         $this->assertSame(['state' => ClassLetters::CLARIFY, 'letters' => []], $this->entry('Dario'));
     }
 
+    public function test_ohne_adresse_der_eltern_ein_brief_an_die_adresse_des_kindes(): void
+    {
+        $empty = fn (string $given, array $details = []) => $this->kids[$given]->guardians()->firstOrFail()->forceFill(['details' => $details])->save();
+        foreach (['Anna', 'Ben', 'Cleo', 'Dario', 'Elin', 'Fynn'] as $given) {
+            $empty($given);
+            $this->guardian($this->kids[$given], 2, 'Hans', []);
+        }
+        $this->assertSame(['state' => ClassLetters::READY_CHILD, 'letters' => [
+            ['names' => ['An die Erziehungsberechtigten von '.trim($this->kids['Anna']->given_name.' '.$this->kids['Anna']->family_name)], 'address' => "Kinderweg 9\n8001 Kindhausen"],
+        ]], $this->entry('Anna'));
+
+        // Vermerk bei einer Person, Schutz der Kontaktangaben oder «c/o»: kein Brief, und der Grund bleibt neutral
+        $this->kids['Ben']->guardians()->where('position', 2)->firstOrFail()->forceFill(['no_delivery_at' => now()])->save();
+        $this->kids['Cleo']->forceFill(['contact_protected_at' => now()])->save();
+        foreach (['Ben', 'Cleo'] as $given) {
+            $this->assertSame(['state' => ClassLetters::CLARIFY, 'letters' => []], $this->entry($given), $given);
+        }
+
+        // angefangene Adresse: Die Schule ergänzt sie, statt die Adresse des Kindes zu nehmen
+        $empty('Dario', ['locality' => 'Fernhausen']);
+        $this->assertSame(['state' => ClassLetters::NO_GUARDIAN_ADDRESS, 'letters' => []], $this->entry('Dario'));
+
+        $this->kids['Elin']->forceFill(['street_address' => null])->save();
+        $this->assertSame(['state' => ClassLetters::NO_CHILD_ADDRESS, 'letters' => []], $this->entry('Elin'));
+        // mit Vermerk auch dann nur «Zustellung klären»
+        $this->kids['Fynn']->forceFill(['street_address' => null])->save();
+        $this->kids['Fynn']->guardians()->where('position', 2)->firstOrFail()->forceFill(['no_delivery_at' => now(), 'details' => ['street_address' => 'Fernweg 3', 'postal_code' => '9000', 'locality' => 'Fernhausen']])->save();
+        $this->assertSame(['state' => ClassLetters::CLARIFY, 'letters' => []], $this->entry('Fynn'));
+    }
+
     public function test_veraltete_adresse_und_co_werden_geklaert(): void
     {
         // Eltern melden eine neue Adresse: solange offen und nach der Übernahme, die nur das Kind ändert
@@ -199,7 +229,12 @@ final class ClassLettersTest extends TestCase
             'target' => 'student', 'field' => 'street_address', 'new_value' => 'Neuweg 2', 'status' => ParentReportItem::OPEN,
         ]);
         $report->save();
+        $this->assertSame(ClassLetters::REPORTED, $this->entry('Anna')['state']);
+        // mit Vermerk bleibt der Grund neutral
+        $guardian = $this->kids['Anna']->guardians()->firstOrFail();
+        $guardian->forceFill(['no_delivery_at' => now()])->save();
         $this->assertSame(ClassLetters::CLARIFY, $this->entry('Anna')['state']);
+        $guardian->forceFill(['no_delivery_at' => null])->save();
         $report->forceFill(['status' => ParentReportItem::ACCEPTED, 'new_value' => null, 'decided_at' => now()])->save();
         $this->kids['Anna']->forceFill(['street_address' => 'Neuweg 2'])->save();
         $this->assertSame(['state' => ClassLetters::CLARIFY, 'letters' => []], $this->entry('Anna'));

@@ -107,7 +107,7 @@ class ClassAnnouncementController extends Controller
         abort_unless(ClassAnnouncement::enabled(), 404);
         $refusal = ClassAnnouncement::refusal($round);
         abort_if($refusal !== null, 409, (string) $refusal);
-        abort_if(self::sight($request)->limited(), 403, 'Der Termin gilt für alle Schulhäuser. Ihn legt nur die Verwaltung fest.');
+        abort_if(self::sight($request)->limited(), 403, 'Der Termin gilt für alle Schulhäuser. Ihn legt nur die Administration fest.');
         $data = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.self::lastDay($round)],
         ], ['date.before_or_equal' => 'Bitte einen Tag bis zum '.$round->accessEndsAt()->subDay()->format('d.m.Y').' wählen. Danach enden die Zugänge der Eltern.']);

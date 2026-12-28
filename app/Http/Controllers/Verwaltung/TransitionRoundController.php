@@ -13,6 +13,7 @@ use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
 use App\Statistics\StatisticsArchive;
 use App\Support\Organization;
+use App\Support\Quantity;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Assistant\Assistant;
@@ -309,7 +310,7 @@ class TransitionRoundController extends Controller
         $sent = $reminders->sendNow($round);
 
         return back()->with('status', $sent > 0
-            ? 'Erinnerung an '.$sent.' Lehrperson(en) versendet.'
+            ? 'Erinnerung an '.Quantity::of($sent, 'Lehrperson', 'Lehrpersonen').' versendet.'
             : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
     }
 

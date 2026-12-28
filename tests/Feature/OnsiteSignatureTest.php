@@ -407,6 +407,16 @@ final class OnsiteSignatureTest extends TestCase
         $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.checklist.signature', true));
 
+        // ein zweiter Versand nur noch auf ausdrücklichen Wunsch (#858)
+        SignatureRequest::query()->where('document_kind', 'form')->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+        $url = '/uebertritt/kinder/'.$this->student->id;
+        $before = SignatureRequest::query()->where('document_kind', 'form')->count();
+        $this->from($url)->post($url.'/unterschrift');
+        $this->assertSame($before, SignatureRequest::query()->where('document_kind', 'form')->count());
+        $this->post($url.'/unterschrift', ['vor_ort' => true])->assertSessionHasNoErrors();
+        $this->assertSame($before + 1, SignatureRequest::query()->where('document_kind', 'form')->count());
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('signature.documents.0.onsite_signed_on', now()->toDateString()));
+
         // schon mit Deepsign unterschrieben: vor Ort nicht mehr möglich
         SignatureRequest::query()->where('document_kind', 'special_needs')->update(['status' => 'completed', 'completed_at' => now()]);
         $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect();

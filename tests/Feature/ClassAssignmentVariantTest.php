@@ -15,6 +15,7 @@ use App\Support\Organization;
 use App\Transition\ClassAssignment\AssignmentSuggestion;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\Process\WishOutcome;
 use App\Transition\ReadLog;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -334,6 +335,25 @@ final class ClassAssignmentVariantTest extends TestCase
             $this->assertSame($this->houseA->id, $place['house_id']);
         }
         $this->assertNotSame($of('Anna'), $of('Ben'));
+
+        // hat die Schule den Schulhauswunsch schon berücksichtigt, geht er der Regel vor (#861)
+        PlacementWish::query()->where('transition_student_id', $this->kids['Elin']->id)->firstOrFail()->forceFill(['outcome' => WishOutcome::Considered->value])->save();
+        $places = AssignmentSuggestion::for($this->round)['places'];
+        $this->assertSame($this->class2a->id, $places[$this->kids['Elin']->id]['class_id']);
+        $this->assertSame($this->houseA->id, $places[$this->kids['Fynn']->id]['house_id']);
+
+        // die Liste schlägt dasselbe vor
+        $this->signIn('admin');
+        $rows = [];
+        $this->get($this->assignmentUrl())->assertInertia(function (AssertableInertia $page) use (&$rows): void {
+            $rows = array_column($page->toArray()['props']['students'], 'suggested_house_id', 'id');
+        });
+        $this->assertSame([$this->houseB->id, $this->houseA->id], [$rows[$this->kids['Elin']->id], $rows[$this->kids['Fynn']->id]]);
+
+        // dort kein Platz mehr: Es gilt wieder die Regel
+        $this->houseB->forceFill(['archived_at' => now()])->save();
+        $places = AssignmentSuggestion::for($this->round)['places'];
+        $this->assertSame($this->houseA->id, $places[$this->kids['Elin']->id]['house_id']);
     }
 
     public function test_vorschlag_mischt_nach_geschlecht_ohne_es_auszugeben(): void

@@ -142,6 +142,18 @@ final class ImportTest extends TestCase
         $this->assertSame('KLP E-Mail', $municipality->import_column_map['teacher_email'] ?? null);
     }
 
+    public function test_meldung_nach_dem_import_in_einzahl_und_mehrzahl(): void
+    {
+        $apply = function (array $rows): string {
+            $run = $this->prepare($this->csv($rows));
+            $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertSessionHasNoErrors();
+
+            return (string) session('status');
+        };
+        $this->assertStringStartsWith('Import übernommen: 1 Kind (', $apply([$this->row('Muster', 'Zoë')]));
+        $this->assertStringStartsWith('Import übernommen: 2 Kinder (', $apply([$this->row('Beispiel', 'Léa', '2014-11-30'), $this->row('Testerin', 'Mia', '2014-10-30')]));
+    }
+
     public function test_komma_und_utf8_werden_erkannt(): void
     {
         $run = $this->prepare($this->csv([$this->row('Bärtschi', 'Zoë')], self::HEADER, ',', false));

@@ -33,7 +33,7 @@ import {
 import { TaskFilters } from '@/components/task-filters';
 import { TaskProgress, TaskStatusBadge } from '@/components/task-status';
 import { useTaskList } from '@/hooks/use-task-list';
-import { taskMeasure } from '@/lib/allocation';
+import { allDone, taskMeasure } from '@/lib/allocation';
 import { FOCUS_RING } from '@/lib/focus';
 import { deadlineText } from '@/lib/workflow';
 import type { AllocationPage, AllocationTask } from '@/types/allocation';
@@ -71,9 +71,7 @@ export function AllocationCockpit({
                         className="size-6 shrink-0 text-value-emerald-foreground"
                         aria-hidden
                     />
-                    <p className="font-semibold">
-                        Alle Aufgaben der Zuteilung sind abgeschlossen.
-                    </p>
+                    <p className="font-semibold">{allDone(tasks)}</p>
                 </Card>
             )}
             <TaskOverview

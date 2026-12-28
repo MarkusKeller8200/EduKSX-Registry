@@ -28,7 +28,8 @@ use Illuminate\Support\Str;
  * Briefe «Klassenzuteilung» an die Eltern zum Drucken (#739, U104, Auflagen 2039–2043), je Sek-Klasse oder für alle Klassen. Nie
  * gespeichert, nie versendet. Der Brief nennt Klasse, Schulhaus und Klassenlehrperson, nie Abteilung, Wünsche oder andere Kinder.
  *
- * Wer mit dem Kind an derselben Adresse wohnt, erhält einen gemeinsamen Brief, alle anderen einen eigenen, nur mit ihrer Adresse.
+ * Wer mit dem Kind an derselben Adresse wohnt, erhält einen gemeinsamen Brief, alle anderen einen eigenen, nur mit ihrer Adresse. Hat
+ * niemand eine eigene Adresse, geht ein Brief ohne Namen der Eltern an die Adresse des Kindes (#865).
  *
  * @phpstan-type Letter array{names: list<string>, address: string}
  * @phpstan-type Entry array{student: TransitionStudent, state: string, letters: list<Letter>}
@@ -46,10 +47,22 @@ final class ClassLetters
 
     public const READY = 'ready';
 
+    /** bereit, aber ohne eigene Adresse der Eltern: an die Adresse des Kindes (#865, Auflage 2226) */
+    public const READY_CHILD = 'ready_child';
+
+    /** Stände ohne offenen Punkt */
+    public const DONE = [self::READY, self::READY_CHILD];
+
     /** ein Teil der Personen erhält den Brief, bei den anderen ist die Zustellung offen */
     public const PARTLY = 'partly';
 
     public const CLARIFY = 'clarify';
+
+    public const REPORTED = 'reported';
+
+    public const NO_CHILD_ADDRESS = 'no_child_address';
+
+    public const NO_GUARDIAN_ADDRESS = 'no_guardian_address';
 
     public const PROCEEDING = 'proceeding';
 
@@ -59,8 +72,12 @@ final class ClassLetters
 
     public const LABELS = [
         self::READY => 'Bereit',
+        self::READY_CHILD => 'Bereit, an die Adresse des Kindes',
         self::PARTLY => 'Für weitere Personen die Zustellung klären',
         self::CLARIFY => 'Zustellung klären',
+        self::REPORTED => 'Adressmeldung der Eltern offen',
+        self::NO_CHILD_ADDRESS => 'Adresse des Kindes fehlt',
+        self::NO_GUARDIAN_ADDRESS => 'Adresse der Eltern fehlt',
         self::PROCEEDING => 'Zuteilung noch nicht abschliessend',
         self::CHANGED => 'Abteilung seit dem Einteilen geändert, Einteilung prüfen',
         self::UNASSIGNED => 'Noch ohne Klasse',
@@ -170,11 +187,11 @@ final class ClassLetters
         if ($state !== null) {
             return ['student' => $student, 'state' => $state, 'letters' => []];
         }
-        [$letters, $clarify] = $reported->contains($student->id) ? [[], true] : self::letters($student, $blocked);
+        [$letters, $state] = self::letters($student, $blocked, $reported->contains($student->id));
 
         return [
             'student' => $student,
-            'state' => $letters === [] ? self::CLARIFY : ($clarify ? self::PARTLY : self::READY),
+            'state' => $letters !== [] && $state === self::CLARIFY ? self::PARTLY : $state,
             'letters' => $letters,
         ];
     }
@@ -198,10 +215,12 @@ final class ClassLetters
      * Person; ist deren Adresse unbekannt, gibt es keinen. Wohnt niemand beim Kind, ist eine der Adressen vermutlich veraltet, etwa nach
      * einer übernommenen Meldung der Eltern: Sie ändert nur die Adresse des Kindes (Auflage 2040).
      *
+     * Einen Grund nennt die Liste nur, wenn eine Angabe fehlt und niemand einen Vermerk hat: «Zustellung klären» nennt keinen Vermerk.
+     *
      * @param  Collection<int, string>  $blocked
-     * @return array{0: list<Letter>, 1: bool} Briefe; ob bei jemandem die Zustellung zu klären ist
+     * @return array{0: list<Letter>, 1: string} Briefe und Stand; «Zustellung klären», wenn sie bei jemandem offen ist
      */
-    private static function letters(TransitionStudent $student, Collection $blocked): array
+    private static function letters(TransitionStudent $student, Collection $blocked, bool $reported): array
     {
         $home = ChildAddress::key($student->street_address, $student->postal_code);
         $groups = [];
@@ -214,23 +233,36 @@ final class ClassLetters
                 $held[] = $key;
             }
         }
-        if ($home === '' || ! isset($groups[$home]) || in_array('', $held, true)) {
-            return [[], true];
+        if ($groups === [] || in_array('', $held, true)) {
+            return [[], self::CLARIFY];
+        }
+        $neutral = $held !== [] || $student->contact_protected_at !== null;
+        if ($reported) {
+            return [[], $neutral ? self::CLARIFY : self::REPORTED];
+        }
+        if (GuardianAddress::ofChild($student) === '') {
+            return [[], $neutral ? self::CLARIFY : self::NO_CHILD_ADDRESS];
+        }
+        if (! $neutral && $student->guardians->every(self::withoutAddress(...))) {
+            return [[['names' => ['An die Erziehungsberechtigten von '.self::childName($student)], 'address' => GuardianAddress::ofChild($student)]], self::READY_CHILD];
+        }
+        if (! isset($groups[$home])) {
+            return [[], ! $neutral && isset($groups['']) ? self::NO_GUARDIAN_ADDRESS : self::CLARIFY];
         }
         $letters = [];
-        $clarify = false;
+        $state = self::READY;
         foreach ($groups as $key => $guardians) {
             $key = (string) $key;
             $address = $key === $home ? GuardianAddress::ofChild($student) : GuardianAddress::of($guardians[0]);
             if ($key === '' || $address === '' || array_any($held, fn (string $other): bool => self::similar($key, $other)) || array_any($guardians, self::hasCareOf(...))) {
-                $clarify = true;
+                $state = self::CLARIFY;
 
                 continue;
             }
             $letters[] = ['names' => array_map(GuardianAddress::name(...), $guardians), 'address' => $address];
         }
 
-        return [$letters, $clarify];
+        return [$letters, $state];
     }
 
     /**
@@ -244,6 +276,14 @@ final class ClassLetters
 
         return preg_replace('/\D+/', '', $postalA) === preg_replace('/\D+/', '', $postalB)
             && (str_contains($streetA, $streetB) || str_contains($streetB, $streetA));
+    }
+
+    /** Gar nichts erfasst, auch kein «c/o»: Die Klassenliste nannte nur die Adresse des Kindes (#865). */
+    private static function withoutAddress(TransitionGuardian $guardian): bool
+    {
+        $details = (array) $guardian->details;
+
+        return array_all(['street_address', 'postal_code', 'locality', 'care_of'], fn (string $field): bool => trim((string) ($details[$field] ?? '')) === '');
     }
 
     /** Mit «c/o» gehört der Brief an jemand anderen: von Hand schreiben. */

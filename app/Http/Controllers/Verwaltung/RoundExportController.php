@@ -13,6 +13,7 @@ use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
 use App\Statistics\StatisticsArchive;
 use App\Transition\ClassAssignment\ClassAnnouncement;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Closing\ClosingChecklist;
 use App\Transition\Closing\DataTransfers;
 use App\Transition\CurrentRound;
@@ -92,6 +93,12 @@ class RoundExportController extends Controller
             'open_students_count' => $round->openStudentsCount(HouseSight::everyone()),
             'running_signatures_count' => SignatureWorkflow::runningCount($round, HouseSight::everyone()),
             'work_deleted_on' => RetentionDates::roundDue($round)->toDateString(),
+            // mit den Arbeitsständen gehen auch die Klassenlehrpersonen der Sek (Auflage 1923): danach ist die Spalte «LP» der CMI-Datei leer (#870)
+            'class_teachers' => match (true) {
+                ClassTeachers::of($round)->names() !== [] => 'present',
+                RetentionDates::roundDue($round)->isPast() => 'deleted',
+                default => 'none',
+            },
             'special_needs_deleted_on' => RetentionDates::specialNeedsDue($round)->toDateString(),
             'personal_deleted_on' => RetentionDates::personalDue($round)->toDateString(),
             // Der Abschluss löscht die Zugänge der Eltern, auch mitten in der Mitteilung der Klassen (#739)

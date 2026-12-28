@@ -15,6 +15,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Features;
+use App\Support\Quantity;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\PrimarySchoolHeads;
@@ -195,9 +196,9 @@ class SecondTalkController extends Controller
     public function notify(TransitionStudent $student, SecondTalkPlanning $planning): RedirectResponse
     {
         $result = $planning->notify($student);
-        $message = 'Mitteilung an '.$result['recipients'].' Lehrperson(en)'.self::headsText($result['heads']).' versendet.';
+        $message = 'Mitteilung an '.Quantity::of($result['recipients'], 'Lehrperson', 'Lehrpersonen').self::headsText($result['heads']).' versendet.';
         if ($result['skipped'] > 0) {
-            $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
+            $message .= ' '.Quantity::of($result['skipped'], 'Adresse', 'Adressen').' ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
 
         return back()->with('status', $message);
@@ -212,12 +213,12 @@ class SecondTalkController extends Controller
         if ($result['plans'] === 0) {
             return back()->with('status', 'Keine Mitteilung versendet: Es gibt keine Planung ohne Mitteilung.');
         }
-        $message = 'Mitteilungen für '.$result['plans'].' Gespräch(e) an '.$result['recipients'].' Lehrperson(en)'.self::headsText($result['heads']).' versendet.';
+        $message = ($result['plans'] === 1 ? 'Mitteilung' : 'Mitteilungen').' für '.Quantity::of($result['plans'], 'Gespräch', 'Gespräche').' an '.Quantity::of($result['recipients'], 'Lehrperson', 'Lehrpersonen').self::headsText($result['heads']).' versendet.';
         if ($result['skipped'] > 0) {
-            $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
+            $message .= ' '.Quantity::of($result['skipped'], 'Adresse', 'Adressen').' ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
         if ($result['failed'] > 0) {
-            $message .= ' '.$result['failed'].' Gespräch(e) ohne erlaubte Adresse nicht mitgeteilt.';
+            $message .= ' '.Quantity::of($result['failed'], 'Gespräch', 'Gespräche').' ohne erlaubte Adresse nicht mitgeteilt.';
         }
 
         return back()->with('status', $message);
@@ -225,7 +226,7 @@ class SecondTalkController extends Controller
 
     private static function headsText(int $heads): string
     {
-        return $heads > 0 ? ' und '.$heads.' Schulleitung(en) Primar' : '';
+        return $heads > 0 ? ' und '.Quantity::of($heads, 'Schulleitung', 'Schulleitungen').' Primar' : '';
     }
 
     /**

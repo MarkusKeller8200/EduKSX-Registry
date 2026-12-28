@@ -419,6 +419,23 @@ final class SecondTalkPlanTest extends TestCase
         $this->get($this->listUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('pending', 0));
     }
 
+    /** #856: ganze Sätze statt «Gespräch(e)». */
+    public function test_meldung_nach_dem_sammelversand_in_einzahl_und_mehrzahl(): void
+    {
+        $this->firstDecision($this->student);
+        $this->firstDecision($this->foreignStudent);
+        $this->signIn('school_head');
+        // die fremde Klasse hat keine Klassenlehrperson: nur die Lehrperson der Sek
+        $this->put($this->planUrl($this->foreignStudent), $this->planData())->assertSessionHasNoErrors();
+        $this->post($this->listUrl().'/mitteilungen')->assertSessionHas('status', 'Mitteilung für 1 Gespräch an 1 Lehrperson versendet.');
+
+        SecondTalkPlan::query()->where('transition_student_id', $this->foreignStudent->id)->delete();
+        foreach ([$this->student, $this->foreignStudent] as $student) {
+            $this->put($this->planUrl($student), $this->planData())->assertSessionHasNoErrors();
+        }
+        $this->post($this->listUrl().'/mitteilungen')->assertSessionHas('status', 'Mitteilungen für 2 Gespräche an 3 Lehrpersonen versendet.');
+    }
+
     public function test_versand_entfaellt_bei_zustimmung_oder_nicht_eintretend(): void
     {
         $this->firstDecision($this->student);

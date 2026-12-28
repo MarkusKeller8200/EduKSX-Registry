@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class SecondarySchoolHouseHeads
 {
-    public const SELF = 'Sie können sich nicht selbst ein Schulhaus zuordnen. Das macht eine andere Person der Verwaltung.';
+    public const SELF = 'Sie können sich nicht selbst ein Schulhaus zuordnen. Das macht eine andere Person der Administration.';
 
     public const ARCHIVED = 'Einem archivierten Schulhaus lässt sich keine Schulleitung zuordnen.';
 

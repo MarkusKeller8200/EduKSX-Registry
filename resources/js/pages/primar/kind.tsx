@@ -2,7 +2,6 @@ import { Head, router, useForm } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
-    Badge,
     Button,
     ErrorSummary,
     Field,
@@ -11,7 +10,8 @@ import {
 } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
+import { PrimaryBand } from '@/components/primary-band';
 import PrimaryLayout from '@/layouts/primary-layout';
 import { FormActions } from '@/components/form-actions';
 
@@ -261,20 +261,14 @@ export default function PrimaryStudent({
             <Head
                 title={student === null ? 'Kind erfassen' : 'Kind bearbeiten'}
             />
-            <PageBand
+            <PrimaryBand
                 title={title}
                 back={{
                     href: `${base}/kinder`,
                     label: 'Zurück zu den Kindern',
                 }}
-                badges={
-                    <>
-                        <Badge variant="outline">{round.name}</Badge>
-                        <Badge variant="outline">
-                            Schulgemeinde: {municipality}
-                        </Badge>
-                    </>
-                }
+                round={round.name}
+                municipality={municipality}
             />
             <ErrorSummary errors={summary} attempt={attempt} />
             {errors.delivery !== undefined ? (

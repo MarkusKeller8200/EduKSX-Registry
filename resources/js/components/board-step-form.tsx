@@ -83,12 +83,21 @@ function HearingStep({
     const [held, setHeld] = useState(false);
     useDirty(plan || held, onDirty);
 
+    // Beide Formulare zählen eigene Versionen: ohne eigenen Namen im Schlüssel stünde bei gleicher Zahl ein Formular doppelt da (#863)
     return (
         <div className="flex flex-col gap-6">
             {props.row.hearing_open ? (
-                <HearingPlan key={hearingKey} {...props} onDirty={setPlan} />
+                <HearingPlan
+                    key={`plan-${hearingKey}`}
+                    {...props}
+                    onDirty={setPlan}
+                />
             ) : null}
-            <HearingHeld key={boardKey} {...props} onDirty={setHeld} />
+            <HearingHeld
+                key={`held-${boardKey}`}
+                {...props}
+                onDirty={setHeld}
+            />
         </div>
     );
 }

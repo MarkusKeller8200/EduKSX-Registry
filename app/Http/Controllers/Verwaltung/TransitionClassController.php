@@ -19,6 +19,7 @@ use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
 use App\Support\Features;
 use App\Support\Organization;
+use App\Support\Quantity;
 use App\Transition\Access\ClassAccesses;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
@@ -285,7 +286,7 @@ class TransitionClassController extends Controller
         $sent = $reminders->sendNow($round, $class);
 
         return back()->with('status', $sent > 0
-            ? 'Erinnerung an '.$sent.' Lehrperson(en) der Klasse '.$class->name.' versendet.'
+            ? 'Erinnerung an '.Quantity::of($sent, 'Lehrperson', 'Lehrpersonen').' der Klasse '.$class->name.' versendet.'
             : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
     }
 

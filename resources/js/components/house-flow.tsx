@@ -7,6 +7,7 @@ import type {
 import { totalOf } from '@/lib/house-forecast';
 import { NO_HOUSE_MARK, houseMark } from '@/lib/house-colors';
 import { kinder } from '@/lib/kinder';
+import { softHyphens } from '@/lib/soft-hyphens';
 
 /** Angestrebte Höhe aller Kinder zusammen, Grenzen je Kind, Mindesthöhe eines Feldes (Platz für drei Textzeilen) und Abstand dazwischen, in Pixel */
 const TARGET_HEIGHT = 560;
@@ -78,7 +79,7 @@ export function HouseFlow({
     const right = [
         ...houses.map((h) => ({
             id: h.house.id,
-            name: h.house.name,
+            name: softHyphens(h.house.name),
             children: into(h.house.id),
             mark: houseMark(h.house.color),
         })),

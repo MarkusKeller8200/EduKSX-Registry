@@ -216,7 +216,7 @@ final class SecondTalkAutomaticTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertDontSee(self::HEAD_EMAIL)
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.primary_heads', [['name' => 'Nora Muster', 'reachable' => true]]));
         $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung/mitteilung')->assertSessionHasNoErrors();
-        $this->assertSame('Mitteilung an 2 Lehrperson(en) und 1 Schulleitung(en) Primar versendet.', session('status'));
+        $this->assertSame('Mitteilung an 2 Lehrpersonen und 1 Schulleitung Primar versendet.', session('status'));
 
         Mail::assertSent(SecondTalkNoticeMail::class, 3);
         Mail::assertSent(SecondTalkNoticeMail::class, function (SecondTalkNoticeMail $mail): bool {
@@ -302,7 +302,7 @@ final class SecondTalkAutomaticTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.primary_heads', []));
         $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung/mitteilung')->assertSessionHasNoErrors();
-        $this->assertSame('Mitteilung an 2 Lehrperson(en) versendet.', session('status'));
+        $this->assertSame('Mitteilung an 2 Lehrpersonen versendet.', session('status'));
     }
 
     public function test_text_ohne_termin_und_ohne_kontakte(): void

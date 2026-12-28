@@ -222,6 +222,8 @@ final class BoardCases
                 'secondary_teacher_email' => $hearing->secondary_teacher_email,
                 'notified_at' => $hearing->notified_at?->toIso8601String(),
                 'changed_since_notice' => $hearing->changedSinceNotice(),
+                // genau die Einladung, die jetzt hinausginge (#864)
+                'mail_values' => BoardHearingInvitationMail::for($hearing, $student, $hearing->changedSinceNotice())->previewValues(),
             ],
             // planen und einladen nur, solange überwiesen, nicht angehört und nicht entschieden
             'hearing_open' => BoardHearings::applies($student),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Uebertritt;
 use App\Http\Controllers\Controller;
 use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
+use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
@@ -18,7 +19,8 @@ use Illuminate\Validation\ValidationException;
  * Formulars, nur Kinder der eigenen Klasse (BOLA, Auflage 162). Formular (ohne Formular der Sekundarschule: ZE1 und
  * bei Nichteinigung ZE2) und Rückseite getrennt; Dokumente mit Hindernis (z. B. fehlende Adresse) werden nicht
  * versendet und gemeldet. Nach Ablauf der Frist (H1) ist der Versand gesperrt; eine abgeschlossene Einschulung hat
- * keine gültigen Links mehr (H2).
+ * keine gültigen Links mehr (H2). Was schon vollständig vor Ort unterschrieben ist, geht nur mit eigener Bestätigung (`vor_ort`) hinaus
+ * (#858); gesperrt ist es nicht, solange die Rechtswirkung offen ist (Auflage 610).
  */
 class SignatureController extends Controller
 {
@@ -35,7 +37,12 @@ class SignatureController extends Controller
         }
         $access = TransitionSession::access($request);
         // Dokumente der Einschulung: Rückseite nur, wenn sie verwendet wird (#124, M6, Auflage 338)
-        $result = $workflow->initiate($student, StudentController::signatureKinds($access, $student), $access->initiator(), $access->teacher());
+        $again = $request->boolean('vor_ort');
+        $kinds = array_values(array_filter(StudentController::signatureKinds($access, $student), fn (string $kind): bool => OnsiteSignatures::completedKind($student, $kind) === $again));
+        if ($kinds === [] && ! $again) {
+            throw ValidationException::withMessages(['signature' => 'Alles ist bereits vor Ort unterschrieben.']);
+        }
+        $result = $workflow->initiate($student, $kinds, $access->initiator(), $access->teacher());
         $schoolForm = SchoolModel::schoolFormFor($student);
         $messages = [];
         foreach ($result['problems'] as $kind => $problems) {

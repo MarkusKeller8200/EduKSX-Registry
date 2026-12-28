@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Korrekturen aus dem Schlusstest von 0.7.0 (#851–#870, Auflagen 2226–2228), unter anderem Klassenbriefe ohne Adresse der Eltern (#865) und Schulhauswunsch vor der Regel (#861). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Formulare V8 (#825, U114, Auflagen 2190–2201) und Vorschau vor jedem Versand und Druck (#837). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: `@eduksx/ui` 0.18.0 mit viertem Stil «Clay», ohne «Campus 3D». Keine Migration. Status: Im Test.

@@ -444,6 +444,7 @@ class StudentController extends Controller
                 'status_label' => $status[$kind]['status_label'],
                 'failure' => $status[$kind]['failure'],
                 'active' => $status[$kind]['active'],
+                'onsite_signed_on' => $status[$kind]['onsite_signed_on'],
                 'signees' => $status[$kind]['signees'],
             ], self::signatureKinds(TransitionSession::access($request), $student)),
         ];

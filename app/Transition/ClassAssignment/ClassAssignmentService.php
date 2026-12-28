@@ -44,7 +44,7 @@ final class ClassAssignmentService
 {
     public const STALE = 'Die Einteilung wurde inzwischen geändert. Bitte die Seite neu laden und erneut zuteilen.';
 
-    public const REMOVE = 'Die Einteilung entfernen kann nur die Verwaltung. Möglich ist der Wechsel in ein anderes Schulhaus.';
+    public const REMOVE = 'Die Einteilung entfernen kann nur die Administration. Möglich ist der Wechsel in ein anderes Schulhaus.';
 
     /** Kinder, die das Konto einteilen darf */
     public static function sight(User $user): HouseSight

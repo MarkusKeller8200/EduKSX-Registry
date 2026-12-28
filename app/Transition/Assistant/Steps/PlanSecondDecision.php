@@ -43,11 +43,16 @@ final class PlanSecondDecision extends BaseStep
         return $counts === null ? StepState::Open : self::fromCounts($counts['notified'], $counts['cases']);
     }
 
-    public function progress(RoundSnapshot $snapshot): ?string
+    public function known(RoundSnapshot $snapshot): bool
+    {
+        return $snapshot->sensitive();
+    }
+
+    public function progress(RoundSnapshot $snapshot): string
     {
         $counts = self::counts($snapshot);
 
-        return $counts === null ? null
+        return $counts === null ? 'Den Stand sieht die Schulleitung.'
             : $counts['cases'].($counts['cases'] === 1 ? ' ZE2-Fall (Eltern' : ' ZE2-Fälle (Eltern').' im ZE1 nicht einverstanden), '.$counts['planned'].' mit Lehrperson, '.$counts['notified'].' mitgeteilt';
     }
 

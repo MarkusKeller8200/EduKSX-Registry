@@ -54,6 +54,8 @@ export type ClosingEffects = {
     open_students_count: number;
     running_signatures_count: number;
     work_deleted_on: string;
+    /** Klassenlehrpersonen der Sek: erfasst, nie erfasst oder am `work_deleted_on` gelöscht (#870) */
+    class_teachers: 'present' | 'none' | 'deleted';
     special_needs_deleted_on: string;
     personal_deleted_on: string;
     primary_access_ends_on: string;

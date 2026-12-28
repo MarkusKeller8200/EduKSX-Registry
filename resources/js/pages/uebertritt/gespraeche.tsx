@@ -76,7 +76,7 @@ import type {
 } from '@/lib/appointment-planning';
 import { mondayOf } from '@/lib/day-time';
 import { FOCUS_RING } from '@/lib/focus';
-import { kinder } from '@/lib/kinder';
+import { kinder, kindern } from '@/lib/kinder';
 import { readPresentation, timeRange } from '@/lib/teacher-calendar';
 import { formatDate } from '@/types/shared';
 
@@ -666,7 +666,7 @@ function Progress({
                 open={asking}
                 onOpenChange={setAsking}
                 title="Bestätigungen senden?"
-                description={`Die Eltern von ${kinder(toConfirm)} erhalten eine E-Mail mit dem Termin. Wer den aktuellen Termin schon bestätigt erhalten hat, erhält keine weitere.`}
+                description={`Die Eltern von ${kindern(toConfirm)} erhalten eine E-Mail mit dem Termin. Wer den aktuellen Termin schon bestätigt erhalten hat, erhält keine weitere.`}
                 confirmLabel="Senden"
                 onConfirm={() => {
                     setAsking(false);

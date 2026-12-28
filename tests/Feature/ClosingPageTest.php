@@ -12,6 +12,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\RestoreHold;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -247,6 +248,43 @@ final class ClosingPageTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect(route('verwaltung.abschluss', ['einschulung' => $this->round->id]));
         $this->assertTrue($this->round->refresh()->isClosed());
         $this->get($this->page())->assertInertia(fn (AssertableInertia $page) => $page->where('round.status', 'closed'));
+    }
+
+    /** #870: Hinweis zur Spalte «LP» der CMI-Datei vor und nach dem Löschen der Klassenlehrpersonen der Sek. */
+    public function test_klassenlehrpersonen_der_sek_erfasst_nie_erfasst_oder_geloescht(): void
+    {
+        $state = function (): string {
+            $value = '';
+            $this->get($this->page())->assertOk()->assertInertia(function (AssertableInertia $page) use (&$value): void {
+                $value = $page->toArray()['props']['closing']['class_teachers'];
+            });
+
+            return $value;
+        };
+        $this->assertSame('none', $state());
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Erfundenes Schulhaus']);
+        $class = SecondaryClass::factory()->create(['transition_round_id' => $this->round->id, 'secondary_school_house_id' => $house->id, 'name' => '1b', 'division' => 'B', 'teacher_name' => null]);
+        $this->assertSame('none', $state());
+
+        $class->update(['teacher_name' => 'Petra Muster']);
+        $this->assertSame('present', $state());
+        // der Name selbst gehört nicht auf die Seite
+        $this->get($this->page())->assertDontSee('Petra Muster');
+
+        // am Vortag der Frist geleert: nicht gelöscht, sondern nicht erfasst
+        $class->update(['teacher_name' => null]);
+        $this->travelTo('2027-08-30 12:00:00');
+        $this->flushSession();
+        $this->signIn('admin');
+        $this->assertSame('none', $state());
+
+        $class->update(['teacher_name' => 'Petra Muster']);
+        $this->travelTo('2027-08-31 12:00:00');
+        $this->flushSession();
+        $this->signIn('admin');
+        $this->assertSame('present', $state());
+        ClassTeachers::clear($this->round);
+        $this->assertSame('deleted', $state());
     }
 
     /** Ein Download ändert die Einschulung nicht: Eine offene Seite lässt sich danach noch abschliessen. */

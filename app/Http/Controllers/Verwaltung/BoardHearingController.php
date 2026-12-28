@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
+use App\Support\Quantity;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\PrimarySchoolHeads;
@@ -121,9 +122,9 @@ class BoardHearingController extends Controller
     public function invite(TransitionStudent $student, BoardHearings $hearings): RedirectResponse
     {
         $result = $hearings->invite($student);
-        $message = 'Einladung an '.$result['recipients'].' Person(en) versendet.';
+        $message = 'Einladung an '.Quantity::of($result['recipients'], 'Person', 'Personen').' versendet.';
         if ($result['skipped'] > 0) {
-            $message .= ' '.$result['skipped'].' Adresse(n) ausserhalb der erlaubten Domains nicht angeschrieben.';
+            $message .= ' '.Quantity::of($result['skipped'], 'Adresse', 'Adressen').' ausserhalb der erlaubten Domains nicht angeschrieben.';
         }
 
         return back()->with('status', $message);

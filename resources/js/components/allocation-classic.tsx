@@ -23,7 +23,7 @@ import { TaskProgress, TaskStatusBadge } from '@/components/task-status';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { useTaskList } from '@/hooks/use-task-list';
-import { taskMeasure } from '@/lib/allocation';
+import { allDone, taskMeasure } from '@/lib/allocation';
 import { deadlineText } from '@/lib/workflow';
 import type { AllocationPage } from '@/types/allocation';
 import { formatDate } from '@/types/shared';
@@ -117,9 +117,7 @@ export function AllocationClassic({
                         ) : null}
                     </>
                 ) : (
-                    <p className="text-sm">
-                        Alle Aufgaben der Zuteilung sind abgeschlossen.
-                    </p>
+                    <p className="text-sm">{allDone(tasks)}</p>
                 )}
             </PageSection>
             <PageSection number={2} title="Weitere Aufgaben" panel={false}>

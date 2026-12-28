@@ -15,7 +15,7 @@ import { MailPreview } from '@/components/mail-preview';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import type { Holiday } from '@/components/month-calendar';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
-import { closingDescription } from '@/lib/closing-text';
+import { ClosingDialog } from '@/components/closing-dialog';
 import { PictureHero } from '@/components/picture-hero';
 import {
     type Planning,
@@ -658,7 +658,7 @@ export default function RoundShow({
                 open={confirmingState}
                 onOpenChange={setConfirmingState}
                 title="Stand nach dem Zurückspielen bestätigen?"
-                description="Alle Zugänge aus der Sicherung gelten danach wieder, auch solche, die seither beendet und noch nicht erneut widerrufen wurden. Prüft auch die Vermerke «keine Zustellung» bei den Eltern und «Kontaktangaben geschützt» bei den Kindern: Spätere fehlen. Das Bestätigen wird protokolliert."
+                description="Alle Zugänge aus der Sicherung gelten danach wieder, auch solche, die seither beendet und noch nicht erneut widerrufen wurden. Bitte prüfen Sie auch die Vermerke «keine Zustellung» bei den Eltern und «Kontaktangaben geschützt» bei den Kindern: Spätere fehlen. Das Bestätigen wird protokolliert."
                 confirmLabel="Stand bestätigen"
                 onConfirm={() => {
                     router.post(
@@ -707,13 +707,10 @@ export default function RoundShow({
                     options={reopenReasons}
                 />
             </AlertDialog>
-            <AlertDialog
+            <ClosingDialog
                 open={closing}
                 onOpenChange={setClosing}
-                title="Einschulung abschliessen?"
-                description={closingDescription(round)}
-                confirmLabel="Abschliessen"
-                tone="destructive"
+                effects={round}
                 onConfirm={() => {
                     router.post(
                         `/verwaltung/einschulungen/${round.id}/abschliessen`,

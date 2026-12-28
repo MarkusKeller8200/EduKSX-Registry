@@ -1,7 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import {
     Alert,
-    AlertDialog,
     Button,
     TableCell,
     TableRow,
@@ -20,12 +19,12 @@ import {
 } from '@eduksx/ui/lucide';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ClosingDialog } from '@/components/closing-dialog';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
 import { StateBadge } from '@/components/state-badge';
 import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
-import { closingDescription } from '@/lib/closing-text';
 import { FOCUS_RING } from '@/lib/focus';
 import { kinder } from '@/lib/kinder';
 import type {
@@ -45,6 +44,17 @@ const LABELS: Record<ChecklistPoint['key'], string> = {
     proceedings: 'Verfahren der Schulpflege und Rekurse beendet',
     parent_reports: 'Elternrückmeldungen bearbeitet',
     transfer: 'Datenübernahme bestätigt',
+};
+
+/** offene Punkte in der Rückfrage: als Aufzählung unter «Noch offen» */
+const OPEN_LABELS: Record<ChecklistPoint['key'], string> = {
+    placement: 'Abteilungszuteilungen',
+    house: 'Schulhauszuteilungen',
+    class: 'Klasseneinteilungen',
+    signatures: 'Unterschriften der Eltern',
+    proceedings: 'Verfahren der Schulpflege und Rekurse',
+    parent_reports: 'Rückmeldungen der Eltern',
+    transfer: 'Bestätigung der Datenübernahme',
 };
 
 const TRANSFER_TEXT: Record<Transfer['state'], string> = {
@@ -280,8 +290,8 @@ export function ClosingPanel({
                 <Effect title="Später automatisch gelöscht">
                     <li>
                         ab {formatDate(effects.work_deleted_on)}: Planung,
-                        vereinbarte Gesprächstermine, Zuteilungswünsche und
-                        Versandprotokolle
+                        vereinbarte Gesprächstermine, Zuteilungswünsche,
+                        Klassenlehrpersonen der Sek und Versandprotokolle
                     </li>
                     <li>
                         ab {formatDate(effects.special_needs_deleted_on)}:
@@ -356,20 +366,11 @@ export function ClosingPanel({
         </div>
     );
     const dialog = (
-        <AlertDialog
+        <ClosingDialog
             open={asking}
             onOpenChange={setAsking}
-            title="Einschulung abschliessen?"
-            description={[
-                openPoints.length > 0
-                    ? `Noch offen: ${openPoints.map((p) => LABELS[p.key]).join(', ')}.`
-                    : null,
-                closingDescription(effects),
-            ]
-                .filter(Boolean)
-                .join(' ')}
-            confirmLabel="Abschliessen"
-            tone="destructive"
+            effects={effects}
+            openPoints={openPoints.map((p) => OPEN_LABELS[p.key])}
             onConfirm={() => {
                 router.post(
                     `/verwaltung/einschulungen/${round.id}/abschliessen`,

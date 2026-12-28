@@ -53,6 +53,7 @@ import { counts as countsWish, wishState } from '@/lib/wish-check';
 import type { PlaceOf } from '@/lib/wish-check';
 import type { AssignmentBoard, Learner } from '@/types/class-assignment';
 import type { SharedProps } from '@/types/shared';
+import { softHyphens } from '@/lib/soft-hyphens';
 
 const PAGE_SIZE = 10;
 const LIST_HEADING = 'einteilen-liste';
@@ -312,7 +313,7 @@ function FilterRow({
                             .filter((h) => h.elsewhere === null)
                             .map((h) => (
                                 <option key={h.id} value={h.id}>
-                                    {h.name}
+                                    {softHyphens(h.name)}
                                 </option>
                             ))}
                     </NativeSelect>
@@ -447,7 +448,7 @@ function ListRow({
     ];
 
     return (
-        <TableRow className={cn(checked && 'bg-muted')}>
+        <TableRow className={cn('[&>*]:py-3', checked && 'bg-muted')}>
             <TableCell>
                 <Checkbox
                     label={
@@ -537,7 +538,7 @@ function EditPanel({
         )
             ? rows[0].suggested_house_id
             : null;
-    // Vorschlag aus der Regel vorbelegt, gespeichert wird er erst mit dem Knopf
+    // Vorschlag aus Wunsch oder Regel vorbelegt, gespeichert wird er erst mit dem Knopf
     const [target, setTarget] = useState(
         saved === '' && suggestion !== null ? `h:${suggestion}` : saved,
     );
@@ -635,7 +636,9 @@ function EditPanel({
                         aria-hidden
                     />
                     <span>
-                        Vorschlag nach Schulhausregel:{' '}
+                        {rows.some((s) => s.rule_house_id !== suggestion)
+                            ? 'Vorschlag nach berücksichtigtem Wunsch:'
+                            : 'Vorschlag nach Schulhausregel:'}{' '}
                         <HouseLabel
                             name={index.houses.get(suggestion)?.name ?? ''}
                         />

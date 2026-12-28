@@ -25,6 +25,7 @@ import {
     TriangleAlert,
 } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
+import { plural } from '@/lib/class-review';
 import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ImportBack } from '@/components/import-back';
@@ -464,7 +465,7 @@ export default function ImportPreview({
             <WizardCard
                 number={1}
                 title="Daten prüfen"
-                subtitle={`${run.municipality} · ${summary.rows} Zeilen`}
+                subtitle={`${run.municipality} · ${plural(summary.rows, 'Zeile', 'Zeilen')}`}
                 back={<ImportBack discardUrl={urls.discard} />}
                 note={
                     <p role="status" className="text-sm text-muted-foreground">
@@ -472,7 +473,7 @@ export default function ImportPreview({
                             ? 'Alle Zeilen sind geklärt'
                             : summary.open === 1
                               ? 'Noch 1 Zeile klären'
-                              : `Noch ${summary.open} Zeilen klären`}
+                              : `Noch ${plural(summary.open, 'Zeile', 'Zeilen')} klären`}
                     </p>
                 }
                 next={
@@ -745,7 +746,7 @@ export default function ImportPreview({
         <WizardCard
             number={1}
             title="Importieren"
-            subtitle={`${run.municipality} · ${summary.rows} Zeilen`}
+            subtitle={`${run.municipality} · ${plural(summary.rows, 'Zeile', 'Zeilen')}`}
             back={
                 <Button
                     variant="outline"

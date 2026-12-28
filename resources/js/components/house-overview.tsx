@@ -22,6 +22,7 @@ import {
     withoutClass,
 } from '@/lib/house-seats';
 import { kinder } from '@/lib/kinder';
+import { softHyphens } from '@/lib/soft-hyphens';
 
 export type HouseActions = {
     /** Schulhäuser und Schulleitungen pflegen: nur die Verwaltung (#439) */
@@ -155,7 +156,7 @@ export function HouseCard({
                                     FOCUS_RING,
                                 )}
                             >
-                                {house.name}
+                                {softHyphens(house.name)}
                             </Link>
                         </h2>
                         <SourceBadge source={house.source} />
@@ -298,7 +299,7 @@ export function ArchivedHouses({
                                     FOCUS_RING,
                                 )}
                             >
-                                {house.name}
+                                {softHyphens(house.name)}
                             </Link>
                             <HouseCounts house={house} />
                         </div>

@@ -155,7 +155,7 @@ final class RoundSnapshot
      * Schulpflege überwiesene Kinder (Stufe 3) und eingereichte Rekurse; Totale je Einschulung. Ohne Recht null, ohne
      * Abfrage.
      *
-     * @return array{ze2: int, board: int, appeals: int}|null
+     * @return array{ze2: int, board: int, appeals: int, unopened: int, pending: int}|null
      */
     public function sensitiveCounts(): ?array
     {
@@ -176,9 +176,12 @@ final class RoundSnapshot
                     'sum(case when placement_decisions.stage = 2 then 1 else 0 end) as ze2',
                     'sum(case when placement_decisions.stage = 3 then 1 else 0 end) as board',
                     'sum(case when placement_decisions.stage = 3 and placement_decisions.appeal_filed_on is not null then 1 else 0 end) as appeals',
+                    // noch nicht eröffnet bzw. Rekurs ohne Entscheid (#862)
+                    'sum(case when placement_decisions.stage = 3 and placement_decisions.appeal_filed_on is null and placement_decisions.notified_on is null then 1 else 0 end) as unopened',
+                    'sum(case when placement_decisions.stage = 3 and placement_decisions.appeal_filed_on is not null and placement_decisions.appeal_decided_on is null then 1 else 0 end) as open_appeals',
                 ]))->toBase()->first();
 
-            return ['ze2' => (int) ($row->ze2 ?? 0), 'board' => (int) ($row->board ?? 0), 'appeals' => (int) ($row->appeals ?? 0)];
+            return ['ze2' => (int) ($row->ze2 ?? 0), 'board' => (int) ($row->board ?? 0), 'appeals' => (int) ($row->appeals ?? 0), 'unopened' => (int) ($row->unopened ?? 0), 'pending' => (int) ($row->unopened ?? 0) + (int) ($row->open_appeals ?? 0)];
         });
     }
 }

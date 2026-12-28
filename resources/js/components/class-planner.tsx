@@ -41,6 +41,7 @@ import type {
     Learner,
     Variant,
 } from '@/types/class-assignment';
+import { softHyphens } from '@/lib/soft-hyphens';
 
 /** Ziel mit dem Stand, der beim ersten Verschieben galt: Eine fremde Änderung danach wird so nie still überschrieben */
 type Drafts = ReadonlyMap<string, Place & { version: number | null }>;
@@ -377,7 +378,7 @@ export function ClassPlanner({
                             <option value="">Alle</option>
                             {houses.map((h) => (
                                 <option key={h.id} value={h.id}>
-                                    {h.name}
+                                    {softHyphens(h.name)}
                                 </option>
                             ))}
                         </NativeSelect>

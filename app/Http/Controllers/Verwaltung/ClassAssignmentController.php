@@ -112,7 +112,7 @@ class ClassAssignmentController extends Controller
     /** Eine Variante teilt alle Kinder der Einschulung ein (#439). */
     private function authorizeVariants(Request $request): void
     {
-        abort_if(ClassAssignmentService::sight($this->user($request))->limited(), 403, 'Varianten umfassen alle Schulhäuser. Damit arbeitet nur die Verwaltung.');
+        abort_if(ClassAssignmentService::sight($this->user($request))->limited(), 403, 'Varianten umfassen alle Schulhäuser. Damit arbeitet nur die Administration.');
     }
 
     /**
@@ -185,6 +185,7 @@ class ClassAssignmentController extends Controller
 
         // Vorschlag aus der Schulhausregel bzw. der einzige Standort (#223, #709): nur für Kinder ohne Einteilung, nie gespeichert
         $suggest = SecondaryHouseRules::suggester($round);
+        $openHouses = $houses->whereNull('archived_at')->pluck('id')->all();
 
         $teachers = ClassTeachers::of($round, $sight);
         $proceedings = ProceedingMark::for($round);
@@ -216,6 +217,9 @@ class ClassAssignmentController extends Controller
             $class = $place['class_id'] !== null ? ($classNames[$place['class_id']] ?? null) : null;
             // Regel für alle, damit die Seite Abweichungen zeigen kann (#756)
             $rule = $suggest($student->transitionClass?->sending_school_id);
+            // ein als «Berücksichtigt» vermerkter Schulhauswunsch geht vor, wie im automatischen Vorschlag (#861)
+            $granted = $student->placementWishes->first(fn (PlacementWish $w): bool => $w->kind === WishKind::SchoolHouse->value
+                && $w->outcome === WishOutcome::Considered->value && in_array($w->secondary_school_house_id, $openHouses, true))?->secondary_school_house_id;
             $rows[] = [
                 'id' => $student->id,
                 'family_name' => $student->family_name,
@@ -226,7 +230,7 @@ class ClassAssignmentController extends Controller
                 'house_id' => $place['house_id'],
                 'class_id' => $place['class_id'],
                 'rule_house_id' => $rule,
-                'suggested_house_id' => $place['house_id'] === null && $placement !== null ? $rule : null,
+                'suggested_house_id' => $place['house_id'] === null && $placement !== null ? $granted ?? $rule : null,
                 'lock_version' => $assignment?->lock_version,
                 // Abteilung geändert seit Einteilung (K2.9)
                 'division_changed' => $variant === null && $assignment !== null && $assignment->division_at_assignment !== null

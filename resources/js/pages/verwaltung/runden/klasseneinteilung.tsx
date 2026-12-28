@@ -59,13 +59,20 @@ export default function ClassAssignment({
             <AssignmentFigures
                 counts={board.counts}
                 active={list.filters.state}
+                compact={!classic}
                 onSelect={(state) => list.setFilter({ state, class: '' })}
             />
-            <AssignmentNotes board={board} />
             {classic ? (
-                <AssignmentClassic board={board} list={list} />
+                <>
+                    <AssignmentNotes board={board} />
+                    <AssignmentClassic board={board} list={list} />
+                </>
             ) : (
-                <AssignmentCampus board={board} list={list} />
+                <>
+                    <AssignmentCampus board={board} list={list} />
+                    {/* unter der Liste, damit sie auf dem ersten Bildschirm beginnt (#860) */}
+                    <AssignmentNotes board={board} />
+                </>
             )}
             <CompleteBar board={board} />
         </AdminLayout>

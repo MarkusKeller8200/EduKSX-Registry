@@ -11,11 +11,12 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
+import { PageSection, SectionNote } from '@/components/page-layout';
 import type { Option } from '@/components/placement-wishes';
 import { SaveButton } from '@/components/save-button';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
+import type { PortalHeader } from '@/lib/parent-portal';
 import { formatDate } from '@/types/shared';
 
 type OwnWish = {
@@ -31,6 +32,7 @@ type OwnWish = {
 };
 
 type Props = {
+    portal: PortalHeader;
     wishes: OwnWish[];
     open: boolean;
     due_on: string | null;
@@ -57,6 +59,7 @@ const EMPTY = {
  * das bisherige. Freitext nur für Namen und einen kurzen Hinweis zum Grund, keine Suche nach Kindern, kein Ergebnis.
  */
 export default function ParentWishes({
+    portal,
     wishes,
     open,
     due_on: dueOn,
@@ -76,22 +79,27 @@ export default function ParentWishes({
     const replaces = wishes.some((w) => w.kind === data.kind);
 
     return (
-        <ParentLayout signedIn session={session}>
+        <ParentLayout
+            signedIn
+            session={session}
+            hero={{
+                title: 'Einteilungsgesuch',
+                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+            }}
+        >
             <Head title="Einteilungsgesuch – Zugang Übertritt" />
-            <PageBand
-                title="Einteilungsgesuch"
-                badges={
-                    wishes.length > 0 ? (
-                        <Badge variant="success">Eingegangen</Badge>
-                    ) : open ? (
-                        <Badge variant="outline">Kein Gesuch</Badge>
-                    ) : null
-                }
-            >
-                Haben Sie einen Wunsch, wie Ihr Kind in der Sekundarschule
-                eingeteilt wird? Das Gesuch ist freiwillig.
-                {dueOn ? ` Möglich bis ${formatDate(dueOn)}.` : ''}
-            </PageBand>
+            <div className="flex flex-col items-start gap-2">
+                {wishes.length > 0 ? (
+                    <Badge variant="success">Eingegangen</Badge>
+                ) : open ? (
+                    <Badge variant="outline">Kein Gesuch</Badge>
+                ) : null}
+                <p>
+                    Haben Sie einen Wunsch, wie Ihr Kind in der Sekundarschule
+                    eingeteilt wird? Das Gesuch ist freiwillig.
+                    {dueOn ? ` Möglich bis ${formatDate(dueOn)}.` : ''}
+                </p>
+            </div>
             {errors.wish ? (
                 <Alert variant="destructive" announce>
                     {errors.wish}

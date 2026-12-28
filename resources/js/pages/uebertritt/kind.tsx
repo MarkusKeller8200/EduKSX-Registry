@@ -1548,8 +1548,8 @@ export default function TransitionStudentForm(props: Props) {
                             !ze1.d.parent_consent ? (
                                 <p className="text-sm" role="note">
                                     {props.parent_preinfo === 'agreed'
-                                        ? 'Vorinformation aus dem Elternzugang: Die Eltern sind mit der besprochenen Zuteilung einverstanden.'
-                                        : 'Vorinformation aus dem Elternzugang: Die Eltern möchten die Zuteilung im Gespräch noch besprechen.'}{' '}
+                                        ? 'Vorinformation aus dem Elternzugang: Die Eltern sind mit der voraussichtlichen Zuteilung einverstanden.'
+                                        : 'Vorinformation aus dem Elternzugang: Die Eltern möchten die Zuteilung im Gespräch besprechen.'}{' '}
                                     Massgebend ist die Erklärung der Eltern
                                     hier; die Vorinformation wird gelöscht,
                                     sobald die Erklärung gespeichert ist.

@@ -263,7 +263,7 @@ final class ParentAccessTest extends TestCase
         $this->post('/eltern/einmalcode', ['code' => strtolower($this->lastOneTimeCode())])->assertRedirect('/eltern/uebersicht');
         $this->get('/eltern/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('eltern/uebersicht')
-            ->where('child.given_name', 'Zoë')
+            ->where('portal', ['given_name' => 'Zoë', 'school_year' => $this->round->schoolYearLabel('lang')])
             ->where('person.first_name', 'Erika')
             ->where('other_person.recorded', true));
         $this->assertNotNull(ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()->last_used_at);
@@ -630,10 +630,12 @@ final class ParentAccessTest extends TestCase
         $props = $response->viewData('page')['props'];
         $allowed = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', ...OverviewController::PROPS];
         $this->assertSame([], array_values(array_diff(array_keys($props), $allowed)));
-        $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
+        // Klassenlehrperson nur mit Name und dienstlicher Adresse (#838, Auflage 2200)
+        $this->assertSame([['name' => 'Klara Lehrperson', 'email' => 'klp.6a@example.org']], $props['teachers']);
+        $json = (string) json_encode(array_diff_key($props, ['teachers' => true]), JSON_UNESCAPED_UNICODE);
         $ahv = (string) $this->student->refresh()->social_security_number;
         $this->assertNotSame('', $ahv);
-        foreach ([$ahv, 'Bärtschi', '6a', 'Vaterteil', 'Emil', 'emil.vaterteil', 'erika.elternteil', '+41 79', 'Léa', 'Fremdklasse', 'Klara', $this->student->id, $this->class->id] as $value) {
+        foreach ([$ahv, 'Bärtschi', '6a', 'Klara', 'Vaterteil', 'Emil', 'emil.vaterteil', 'erika.elternteil', '+41 79', 'Léa', 'Fremdklasse', $this->student->id, $this->class->id] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
         $this->assertNull($props['auth']);

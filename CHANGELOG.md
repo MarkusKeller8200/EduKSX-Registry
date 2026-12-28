@@ -74,6 +74,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Elternzugang neu gestaltet (#838, #839, #840):** Die Seiten der Eltern sind für das Handy gebaut und sehen einheitlich aus. Die Übersicht
+  begrüsst persönlich, zeigt den nächsten Schritt mit einem grossen Knopf, die Termine und die Klassenlehrperson mit E-Mail-Adresse. Das
+  Menü steht auf dem Handy am unteren Rand. Beim Termin wählen Eltern eine Zeit und buchen mit einem eigenen Knopf; den Termin
+  übernehmen sie in den Kalender. Die Rückmeldung zeigt, ob und wann sie gesendet oder geändert wurde.
 - **Rollen im Testmodus (#804):** Die Rollen stehen neu nach Umfang der Einsicht, von «Entwickler» (bisher «Alle Rollen») bis «Eltern». Zur
   Schulleitung lässt sich das Schulhaus wählen, zur Primarschule Verwaltung die Schulgemeinde, zur Lehrperson die Klasse und neu zu den Eltern ein
   Elternteil. Zugänge der Eltern ändern sich dadurch nicht, und es geht keine E-Mail weg.

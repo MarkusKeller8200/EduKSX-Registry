@@ -1,0 +1,234 @@
+import { Link } from '@inertiajs/react';
+import { cn, VALUE_COLOR_CLASSES } from '@eduksx/ui';
+import type { ValueColor } from '@eduksx/ui';
+import { ArrowRight, Info, Mail } from '@eduksx/ui/lucide';
+import type { LucideIcon } from '@eduksx/ui/lucide';
+import { useId } from 'react';
+import type { ReactNode } from 'react';
+import { SeasonControl } from '@/components/season-control';
+import { SeasonPicture } from '@/components/season-picture';
+import { useSeason } from '@/hooks/use-season';
+import { FOCUS_RING } from '@/lib/focus';
+import type { PortalTeacher } from '@/lib/parent-portal';
+import { TITLE_PICTURES } from '@/lib/title-pictures';
+
+/**
+ * Bausteine des Elternzugangs (#838–#840, U120): mobil zuerst, grosse Flächen, in jedem Stil gleich aufgebaut. Farben nur
+ * aus Tokens; die Hauptfarbe des Elternzugangs setzt resources/css/elternportal.css.
+ */
+
+/** Kopf über die ganze Breite mit dem Bild der Jahreszeit; das Bild ist Schmuck und läuft zum Text hin aus. */
+export function ParentHero({
+    eyebrow,
+    title,
+    subtitle,
+    widthClassName,
+}: {
+    eyebrow?: string;
+    title: string;
+    subtitle?: string;
+    /** Breite und Ausrichtung wie der Inhalt der Seite */
+    widthClassName: string;
+}) {
+    const { season, paused } = useSeason();
+
+    return (
+        <header
+            data-slot="parent-hero"
+            className="relative overflow-hidden border-b border-border bg-accent"
+        >
+            <SeasonPicture
+                picture={TITLE_PICTURES.school}
+                season={season}
+                still={paused}
+                className="absolute! inset-x-0 bottom-0 h-32 mask-t-from-60% mask-t-to-100% sm:inset-y-0 sm:left-auto sm:h-full sm:w-3/4 sm:mask-t-from-100% sm:mask-l-from-55% sm:mask-l-to-100% dark:brightness-75"
+            />
+            <SeasonControl className="absolute right-3 bottom-3" />
+            <div
+                className={cn(
+                    'relative flex w-full flex-col gap-1 px-4 pt-5 pb-32 sm:min-h-52 sm:justify-center sm:px-6 sm:py-8',
+                    widthClassName,
+                )}
+            >
+                {eyebrow ? (
+                    <p className="text-lg text-accent-foreground sm:max-w-1/2">
+                        {eyebrow}
+                    </p>
+                ) : null}
+                <h1 className="font-title text-3xl leading-tight font-bold tracking-tight wrap-anywhere hyphens-auto sm:max-w-3/7 sm:text-4xl lg:max-w-2/5">
+                    {title}
+                </h1>
+                {subtitle ? (
+                    <p className="text-accent-foreground sm:max-w-1/2">
+                        {subtitle}
+                    </p>
+                ) : null}
+            </div>
+        </header>
+    );
+}
+
+/** Symbol auf farbiger Fläche, nur Schmuck: Der Text daneben sagt dasselbe. */
+export function PortalIcon({
+    icon: Icon,
+    color,
+}: {
+    icon: LucideIcon;
+    color: ValueColor;
+}) {
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                'flex size-14 shrink-0 items-center justify-center rounded-xl sm:size-16',
+                VALUE_COLOR_CLASSES[color].badge,
+            )}
+        >
+            <Icon className="size-7 sm:size-8" />
+        </span>
+    );
+}
+
+/** Zustand als Farbe, Symbol und Text */
+export function PortalStatus({
+    icon: Icon,
+    color,
+    children,
+}: {
+    icon: LucideIcon;
+    color: ValueColor;
+    children: ReactNode;
+}) {
+    return (
+        <p
+            className={cn(
+                'inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 font-semibold',
+                VALUE_COLOR_CLASSES[color].badge,
+            )}
+        >
+            <Icon className="size-5 shrink-0" aria-hidden />
+            {children}
+        </p>
+    );
+}
+
+export function PortalPanel({
+    title,
+    children,
+    className,
+}: {
+    title: string;
+    children: ReactNode;
+    className?: string;
+}) {
+    const id = useId();
+
+    return (
+        <section
+            aria-labelledby={id}
+            className={cn(
+                'flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6',
+                className,
+            )}
+        >
+            <h2 id={id} className="font-title text-xl font-bold">
+                {title}
+            </h2>
+            {children}
+        </section>
+    );
+}
+
+/** Karte der Übersicht: Die ganze Fläche führt zur Seite, der Link ist der Titel (ein Ziel für Vorleseprogramme). */
+export function PortalCard({
+    href,
+    icon,
+    color,
+    title,
+    action,
+    children,
+}: {
+    href: string;
+    icon: LucideIcon;
+    color: ValueColor;
+    title: string;
+    action: string;
+    children: ReactNode;
+}) {
+    return (
+        <li className="relative flex min-w-0 items-center gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card hover:bg-muted/50">
+            <PortalIcon icon={icon} color={color} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 className="font-title text-xl font-bold">{title}</h2>
+                <div className="wrap-anywhere">{children}</div>
+                <Link
+                    href={href}
+                    className={cn(
+                        'mt-1 inline-flex w-fit items-center gap-2 font-semibold text-primary-mark after:absolute after:inset-0 after:rounded-xl hover:underline',
+                        FOCUS_RING,
+                    )}
+                >
+                    {action}
+                    <ArrowRight className="size-5 shrink-0" aria-hidden />
+                </Link>
+            </div>
+        </li>
+    );
+}
+
+/** Hinweis mit Symbol, ohne Alarm */
+export function PortalNote({
+    icon: Icon = Info,
+    children,
+}: {
+    icon?: LucideIcon;
+    children: ReactNode;
+}) {
+    return (
+        <div className="flex items-start gap-3 rounded-xl bg-info-soft p-4 text-foreground">
+            <Icon className="mt-0.5 size-5 shrink-0 text-info" aria-hidden />
+            <div className="min-w-0">{children}</div>
+        </div>
+    );
+}
+
+/** Klassenlehrperson mit E-Mail-Adresse; ohne Angaben (Anmeldung ohne Brief) nichts. */
+export function TeacherContact({
+    teachers,
+}: {
+    teachers: PortalTeacher[] | null;
+}) {
+    if (!teachers || teachers.length === 0) {
+        return null;
+    }
+
+    return (
+        <PortalPanel title="Fragen? Schreiben Sie der Klassenlehrperson">
+            <ul className="flex flex-col gap-3">
+                {teachers.map((teacher) => (
+                    <li
+                        key={teacher.email}
+                        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
+                    >
+                        <span className="font-semibold">{teacher.name}</span>
+                        <a
+                            href={`mailto:${teacher.email}`}
+                            className={cn(
+                                'inline-flex min-h-11 min-w-0 items-center gap-2 font-medium text-primary-mark underline underline-offset-4',
+                                FOCUS_RING,
+                            )}
+                        >
+                            <Mail className="size-5 shrink-0" aria-hidden />
+                            <span className="wrap-anywhere">
+                                {teacher.email}
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </PortalPanel>
+    );
+}
+
+/** Grosse Hauptknöpfe des Portals (mindestens 48 Pixel hoch), auf dem Handy über die ganze Breite */
+export const PORTAL_BUTTON = 'min-h-12 w-full px-6 text-base sm:w-auto';

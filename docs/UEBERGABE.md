@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Elternzugang neu gestaltet
+
+| Punkt | Status |
+| --- | --- |
+| Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2200–2202, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
+| «Angaben» nach der Vorlage V8 mit Berechtigung je Feld, zweite Person sehen und einladen (#841, `triage`): zuerst Plan und Prüfung Datenschutz | Offen |
+| Mehrsprachigkeit (#842, `triage`): Sprachen und wer die Übersetzungen prüft | Offen |
+
 ## Nachtrag 2026-12-28: `@eduksx/ui` 0.18.0
 
 | Punkt | Status |

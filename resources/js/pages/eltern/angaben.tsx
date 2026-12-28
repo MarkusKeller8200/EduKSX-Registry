@@ -11,9 +11,10 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import FocusMessage from '@/components/focus-message';
-import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
+import { PageSection, SectionNote } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
+import type { PortalHeader } from '@/lib/parent-portal';
 import { formatDate } from '@/types/shared';
 
 type Target = 'student' | 'guardian';
@@ -28,6 +29,7 @@ type Report = {
 };
 
 type Props = {
+    portal: PortalHeader;
     child: Record<string, string | null>;
     person: Record<string, string | null>;
     /** null bei der Anmeldung ohne Brief (#745) */
@@ -62,6 +64,7 @@ const STATUS: Record<Report['status'], string> = {
  * und eine zweite Person gehen als Meldung an die Schule, die sie prüft. Einfache Sprache, mobil zuerst.
  */
 export default function ParentDetails({
+    portal,
     child,
     person,
     other_person: otherPerson,
@@ -181,26 +184,31 @@ export default function ParentDetails({
     const decided = reports.filter((r) => r.status !== 'open');
 
     return (
-        <ParentLayout signedIn session={session}>
+        <ParentLayout
+            signedIn
+            session={session}
+            hero={{
+                title: 'Angaben prüfen',
+                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+            }}
+        >
             <Head title="Angaben – Zugang Übertritt" />
-            <PageBand
-                title="Angaben prüfen"
-                badges={
-                    confirmedOn ? (
-                        <Badge variant="success">
-                            Bestätigt am {formatDate(confirmedOn)}
-                        </Badge>
-                    ) : (
-                        <Badge variant="outline">Noch nicht bestätigt</Badge>
-                    )
-                }
-            >
-                Bitte prüfen Sie die Angaben. Stimmt etwas nicht, melden Sie
-                eine Korrektur. Die Schule prüft jede Meldung.
-                {limited
-                    ? ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.'
-                    : null}
-            </PageBand>
+            <div className="flex flex-col items-start gap-2">
+                {confirmedOn ? (
+                    <Badge variant="success">
+                        Bestätigt am {formatDate(confirmedOn)}
+                    </Badge>
+                ) : (
+                    <Badge variant="outline">Noch nicht bestätigt</Badge>
+                )}
+                <p>
+                    Bitte prüfen Sie die Angaben. Stimmt etwas nicht, melden Sie
+                    eine Korrektur. Die Schule prüft jede Meldung.
+                    {limited
+                        ? ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.'
+                        : null}
+                </p>
+            </div>
             {/* Fehler zu Korrektur bzw. zweiter Person erscheinen im jeweiligen Dialog (U4) */}
             <FocusMessage
                 trigger={

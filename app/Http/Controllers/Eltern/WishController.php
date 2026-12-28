@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Wishes\ParentWishes;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishReason;
@@ -20,7 +21,7 @@ use Inertia\Response;
 class WishController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['wishes', 'open', 'due_on', 'kinds', 'houses', 'reasons', 'session'];
+    public const PROPS = ['portal', 'wishes', 'open', 'due_on', 'kinds', 'houses', 'reasons', 'session'];
 
     public function show(Request $request): Response
     {
@@ -29,6 +30,7 @@ class WishController extends Controller
         $open = ParentWishes::open($access->student);
 
         return Inertia::render('eltern/gesuch', [
+            'portal' => ParentPortal::header($access),
             'wishes' => ParentWishes::forParent($access),
             'open' => $open,
             'due_on' => $access->student->round->placement_requests_due_on?->toDateString(),

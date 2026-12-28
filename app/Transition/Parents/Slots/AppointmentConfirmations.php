@@ -153,9 +153,12 @@ final class AppointmentConfirmations
         return substr(hash_hmac('sha256', 'ics|'.$access->id, HashKey::get()), 0, 32);
     }
 
-    /** SEQUENCE der Kalenderdatei: Sekunden seit 2026, steigt mit jeder Bestätigung. */
+    /** SEQUENCE der Kalenderdatei: Sekunden seit 2026, steigt mit jeder Bestätigung und jeder Änderung des Termins (#839). */
     public static function sequence(ParentAccess $access): int
     {
-        return max(0, (int) ($access->appointment_mail_at?->getTimestamp() ?? 0) - 1767225600);
+        return max(0, max(
+            (int) ($access->appointment_mail_at?->getTimestamp() ?? 0),
+            (int) ($access->student->conversationAppointment?->updated_at?->getTimestamp() ?? 0),
+        ) - 1767225600);
     }
 }

@@ -37,7 +37,7 @@ final class LoginWithoutLetter
     /** Einzige Seiten und Aktionen ohne Brief; alles andere und alles Neue gibt 404 */
     public const ROUTES = [
         'eltern.overview', 'eltern.class', 'eltern.details', 'eltern.details.confirm', 'eltern.details.report',
-        'eltern.booking', 'eltern.booking.store', 'eltern.booking.destroy', 'eltern.booking.waive', 'eltern.booking.waive.withdraw',
+        'eltern.booking', 'eltern.booking.calendar', 'eltern.booking.store', 'eltern.booking.destroy', 'eltern.booking.waive', 'eltern.booking.waive.withdraw',
     ];
 
     /** Einzige Felder unter «Angaben» ohne Brief, nach Ziel der Meldung */

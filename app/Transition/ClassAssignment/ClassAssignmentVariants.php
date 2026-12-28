@@ -6,6 +6,7 @@ use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -48,6 +49,7 @@ final class ClassAssignmentVariants
             $variant->forceFill(['transition_round_id' => $round->id, 'label' => $label, 'origin' => $origin, 'created_by_id' => $user->id])->save();
             // kein Platz für ein Kind, das gleichzeitig als «nicht eintretend» vermerkt wird (Auflage 2054)
             self::lockStudents($round);
+            self::lockTargets($round);
             $details = [];
             if ($origin === ClassAssignmentVariant::FROM_SUGGESTION) {
                 $suggestion = AssignmentSuggestion::for($fresh);
@@ -62,7 +64,7 @@ final class ClassAssignmentVariants
             ] + $details);
 
             return $variant;
-        });
+        }, 3);
     }
 
     /**
@@ -96,23 +98,27 @@ final class ClassAssignmentVariants
      * Variante verbindlich übernehmen.
      *
      * @param  array<string, int|null>  $versions  gelesener Stand der gültigen Einteilungen
+     * @param  list<string>  $eligible  Kinder, die die Vorschau als einteilbar gezeigt hat
      * @return array{assigned: int, changed: int, removed: int, division_mismatch: int}
      *
      * @throws ValidationException
      */
-    public function adopt(ClassAssignmentVariant $variant, int $lockVersion, array $versions, User $user): array
+    public function adopt(ClassAssignmentVariant $variant, int $lockVersion, array $versions, array $eligible, User $user): array
     {
-        return $this->guarded(function () use ($variant, $lockVersion, $versions, $user): array {
+        return $this->guarded(function () use ($variant, $lockVersion, $versions, $eligible, $user): array {
             $round = $this->lockRound($variant->round);
             self::lockStudents($round);
-            SecondaryClass::query()->where('transition_round_id', $round->id)->orderBy('id')->sharedLock()->pluck('id');
+            self::lockTargets($round);
             $fresh = $this->lock($variant, $lockVersion);
             $places = self::places($fresh);
             $targets = [];
-            foreach (ClassAssignmentOverview::students($round) as $student) {
-                if (EffectivePlacement::of($student) === null) {
-                    continue;
-                }
+            $students = ClassAssignmentOverview::students($round)->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null);
+            // Seit der Vorschau ist eine Zuteilung massgebend geworden oder weggefallen: Bestätigt ist nur, was die Seite gezeigt hat
+            $now = $students->modelKeys();
+            if (array_diff($now, $eligible) !== [] || array_diff($eligible, $now) !== []) {
+                throw ValidationException::withMessages(['versions' => ClassAssignmentService::STALE]);
+            }
+            foreach ($students as $student) {
                 $current = $student->classAssignment;
                 $target = $places[$student->id] ?? ['house_id' => null, 'class_id' => null];
                 if ($current?->secondary_school_house_id !== $target['house_id'] || $current?->secondary_class_id !== $target['class_id']) {
@@ -217,6 +223,13 @@ final class ClassAssignmentVariants
     private static function lockStudents(TransitionRound $round): void
     {
         TransitionStudent::query()->where('transition_round_id', $round->id)->orderBy('id')->lockForUpdate()->pluck('id');
+    }
+
+    /** Schulhäuser und Klassen gegen gleichzeitiges Löschen sperren, in derselben Reihenfolge wie ClassAssignmentService::target() */
+    private static function lockTargets(TransitionRound $round): void
+    {
+        SecondarySchoolHouse::query()->orderBy('id')->sharedLock()->pluck('id');
+        SecondaryClass::query()->where('transition_round_id', $round->id)->orderBy('id')->sharedLock()->pluck('id');
     }
 
     private static function touch(ClassAssignmentVariant $variant): void

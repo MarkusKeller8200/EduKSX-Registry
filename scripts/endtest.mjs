@@ -374,62 +374,47 @@ async function checkCsvFiles() {
 }
 
 /**
- * Klasseneinteilung abschliessen (Eingabe als Administration): alle Lernenden ohne Klasse seitenweise der ersten Klasse
- * der Sek zuteilen, dann «Einteilung abschliessen». Ist die Einteilung schon abgeschlossen oder ruht sie, nichts tun.
+ * Klasseneinteilung abschliessen (Eingabe als Administration): alle Lernenden ohne Klasse gesammelt der ersten Klasse der
+ * Sek zuteilen, dann «Einteilung abschliessen». Ist die Einteilung schon abgeschlossen oder ruht sie, nichts tun.
  */
 async function completeClassAssignment(round) {
     where = 'Klasseneinteilung abschliessen';
     const path = `${BASE}/verwaltung/einschulungen/${round}/klasseneinteilung`;
     for (const state of ['unassigned', 'house_only']) {
-        // Die Liste hat Seiten: nach jedem Speichern rücken die nächsten Lernenden nach
-        for (let step = 0; step < 30; step++) {
-            await page.goto(`${path}?state=${state}`, {
-                waitUntil: 'networkidle',
-            });
-            if (new URL(page.url()).pathname !== new URL(path).pathname) {
-                return; // Klasseneinteilung ruht
-            }
-            const all = page.getByRole('checkbox', {
-                name: 'Alle auf dieser Seite auswählen',
-            });
-            if ((await all.count()) === 0) {
-                break;
-            }
-            await all.check();
-            const panel = page
-                .getByRole('group')
-                .filter({ has: page.locator('#einteilen-person') });
-            const firstOf = (select) =>
-                select
-                    .locator('option')
-                    .evaluateAll(
-                        (options) =>
-                            options.find((o) => o.value !== '')?.value ?? '',
-                    );
-            const house = panel.getByLabel('Schulhaus Sek');
-            await house.selectOption(await firstOf(house));
-            const target = panel.getByLabel('Klasse Sek');
-            const value = await firstOf(target);
-            if (value === '') {
-                problems.push(`${where}: keine Klasse der Sek zum Zuteilen`);
-                return;
-            }
-            await target.selectOption(value);
-            // fertig, wenn die Seite nach dem Speichern neu geladen ist (GET nach der Weiterleitung)
-            await Promise.all([
-                page.waitForResponse(
-                    (r) =>
-                        r.request().method() === 'GET' &&
-                        new URL(r.url()).pathname.endsWith(
-                            '/klasseneinteilung',
-                        ),
-                ),
-                panel
-                    .getByRole('button', { name: 'Einteilung speichern' })
-                    .click(),
-            ]);
-            await page.waitForLoadState('networkidle');
+        await page.goto(`${path}?state=${state}`, { waitUntil: 'networkidle' });
+        if (new URL(page.url()).pathname !== new URL(path).pathname) {
+            return; // Klasseneinteilung ruht
         }
+        const all = page.getByRole('checkbox', {
+            name: 'Alle angezeigten Lernenden auswählen',
+        });
+        if ((await all.count()) === 0 || !(await all.isEnabled())) {
+            continue;
+        }
+        await all.check();
+        const bulk = page.getByRole('region', { name: 'Sammelauswahl' });
+        const target = bulk.getByLabel('Zuteilen zu …');
+        const value = await target
+            .locator('option')
+            .evaluateAll(
+                (options) =>
+                    options.find((o) => o.value.startsWith('c:'))?.value ?? '',
+            );
+        if (value === '') {
+            problems.push(`${where}: keine Klasse der Sek zum Zuteilen`);
+            return;
+        }
+        await target.selectOption(value);
+        // fertig, wenn die Seite nach dem Speichern neu geladen ist (GET nach der Weiterleitung)
+        await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.request().method() === 'GET' &&
+                    new URL(r.url()).pathname.endsWith('/klasseneinteilung'),
+            ),
+            bulk.getByRole('button', { name: 'Zuteilen', exact: true }).click(),
+        ]);
+        await page.waitForLoadState('networkidle');
     }
     await page.goto(path, { waitUntil: 'networkidle' });
     const start = page.getByRole('button', { name: 'Einteilung abschliessen' });

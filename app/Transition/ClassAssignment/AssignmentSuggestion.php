@@ -232,7 +232,8 @@ final class AssignmentSuggestion
                         continue;
                     }
                     $this->take($other);
-                    $next = $this->pairCost($other, $to, $id, $class);
+                    // nur die Veränderung zählt, nicht was dieses Kind schon vorher kostete
+                    $next = $this->pairCost($other, $to, $id, $class) - $this->cost($other, $class);
                     $this->put($other, $class);
                     // Archiviertes Schulhaus oder schon überbelegt: Der frei gewordene Platz muss reichen
                     $limit = $this->classes[$class]['seats'];

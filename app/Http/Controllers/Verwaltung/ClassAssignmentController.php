@@ -345,9 +345,11 @@ class ClassAssignmentController extends Controller
             'lock_version' => ['required', 'integer', 'min:0'],
             'versions' => ['present', 'array', 'max:2000'],
             'versions.*' => ['nullable', 'integer', 'min:0'],
+            'eligible' => ['present', 'array', 'max:2000'],
+            'eligible.*' => ['uuid'],
             'confirmed' => ['accepted'],
         ], ['confirmed.accepted' => 'Bitte bestätigen, dass Sie die Änderungen geprüft haben.']);
-        $result = $this->variants->adopt($variant, (int) $data['lock_version'], $this->versions($data['versions']), $this->user($request));
+        $result = $this->variants->adopt($variant, (int) $data['lock_version'], $this->versions($data['versions']), array_values($data['eligible']), $this->user($request));
 
         return redirect('/verwaltung/einschulungen/'.$variant->transition_round_id.'/klasseneinteilung')
             ->with('status', 'Variante '.$variant->label.' übernommen. '.self::resultText($result));

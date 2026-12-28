@@ -13,6 +13,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\AssignmentSuggestion;
+use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\ReadLog;
 use Illuminate\Database\QueryException;
@@ -76,8 +77,15 @@ final class ClassAssignmentVariantTest extends TestCase
     private function adopt(ClassAssignmentVariant $variant, ?int $lockVersion = null): TestResponse
     {
         return $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', [
-            'lock_version' => $lockVersion ?? $variant->fresh()?->lock_version, 'versions' => $this->versionsOf(array_values($this->kids)), 'confirmed' => true,
+            'lock_version' => $lockVersion ?? $variant->fresh()?->lock_version, 'versions' => $this->versionsOf(array_values($this->kids)), 'eligible' => $this->eligible(), 'confirmed' => true,
         ]);
+    }
+
+    /** @return list<string> */
+    private function eligible(): array
+    {
+        return array_values(TransitionStudent::query()->whereIn('id', array_column($this->kids, 'id'))->whereNull('not_entering_at')->get()
+            ->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null)->pluck('id')->all());
     }
 
     private function classOf(string $name): ?string
@@ -481,7 +489,7 @@ final class ClassAssignmentVariantTest extends TestCase
         $versions = $this->versionsOf(array_values($this->kids));
         // Cleo steht in der Variante als «nicht eingeteilt» und wird inzwischen eingeteilt
         $this->move(['Cleo' => [$this->houseB->id, $this->class2a->id]])->assertSessionHasNoErrors();
-        $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', ['lock_version' => $variant->fresh()?->lock_version, 'versions' => $versions, 'confirmed' => true])
+        $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', ['lock_version' => $variant->fresh()?->lock_version, 'versions' => $versions, 'eligible' => $this->eligible(), 'confirmed' => true])
             ->assertSessionHasErrors('versions');
         $this->assertSame([null, $this->class2a->id], [$this->classOf('Anna'), $this->classOf('Cleo')]);
     }
@@ -602,6 +610,20 @@ final class ClassAssignmentVariantTest extends TestCase
             ->missing('not_placed')->missing('students.0.primary_school')->missing('students.0.primary_class'));
         $this->get($this->assignmentUrl('/planer'))->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('students.0.primary_school')->missing('students.0.primary_class'));
+    }
+
+    /** Bestätigt ist nur, was die Vorschau gezeigt hat. */
+    public function test_uebernehmen_abgelehnt_wenn_eine_zuteilung_inzwischen_wegfiel(): void
+    {
+        $this->signIn('school_head');
+        $variant = $this->variant();
+        $this->moveIn($variant, ['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $eligible = $this->eligible();
+        $this->kids['Ben']->placementDecisions()->get()->each->forceDelete();
+        $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', [
+            'lock_version' => $variant->fresh()?->lock_version, 'versions' => $this->versionsOf(array_values($this->kids)), 'eligible' => $eligible, 'confirmed' => true,
+        ])->assertSessionHasErrors('versions');
+        $this->assertNull($this->classOf('Anna'));
     }
 
     public function test_uebernehmen_nur_mit_bestaetigung(): void

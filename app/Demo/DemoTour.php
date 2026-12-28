@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Testing\TestMode;
 use App\Transition\ClassStatus;
+use App\Transition\ParentConsent;
 use App\Transition\Parents\Access\ParentAccessService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -294,7 +295,10 @@ final class DemoTour
         return TransitionStudent::query()->where('transition_class_id', $class->id)
             ->whereNull('not_entering_at')
             ->whereHas('placementDecisions', fn ($q) => $q->where('stage', 1)->where('status', 'draft'))
-            ->orderBy('family_name')->orderBy('given_name')->first();
+            ->with('placementDecisions')->orderBy('family_name')->orderBy('given_name')->get()
+            // zuerst ein Kind ohne Uneinigkeit: Sonst verlangt der Abschluss auch den ZE2 (Erklärung verschlüsselt, darum hier geprüft)
+            ->sortBy(fn (TransitionStudent $s): bool => $s->placementDecisions->contains(fn (PlacementDecision $d): bool => $d->parent_consent === ParentConsent::Disagreed->value))
+            ->first();
     }
 
     /** Testperson der Spielwiese für einen Schritt (nie das Konto einer echten Person). */

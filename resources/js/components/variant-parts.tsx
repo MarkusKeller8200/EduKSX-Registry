@@ -171,20 +171,23 @@ export function AdoptDialog({
     const untouched = students.filter((s) => !s.eligible);
     const dropped = variant?.dropped ?? [];
     const total = GROUPS.reduce((sum, { key }) => sum + changes[key].length, 0);
-    const checksOf = ({ learner, to }: PlanChange) =>
-        to.house_id === null
-            ? [
-                  ...lostWishes(
-                      [learner.id],
-                      (id) => index.students.get(id),
-                      plan.placeOf,
-                      index,
-                  ),
-                  ...openProceedings([learner]),
-              ]
-            : placementChecks([learner.id], to, plan.placeOf, index).filter(
-                  (c) => c.tone !== 'ok',
-              );
+    const checksOf = ({ learner, to }: PlanChange) => {
+        const checks =
+            to.house_id === null
+                ? openProceedings([learner])
+                : placementChecks([learner.id], to, plan.placeOf, index).filter(
+                      (c) => c.tone !== 'ok',
+                  );
+        // Verglichen wird mit der gültigen Einteilung; was schon als «nicht erfüllt» dasteht, nur einmal
+        const lost = lostWishes(
+            [learner.id],
+            (id) => index.students.get(id),
+            plan.placeOf,
+            index,
+        ).filter((l) => !checks.some((c) => c.key === l.key));
+
+        return [...lost, ...checks];
+    };
     const flagged = GROUPS.flatMap(({ key }) => changes[key]).filter(
         (c) => checksOf(c).length > 0,
     ).length;
@@ -218,6 +221,9 @@ export function AdoptDialog({
                                 {
                                     lock_version: variant?.lock_version,
                                     confirmed,
+                                    eligible: students
+                                        .filter((s) => s.eligible)
+                                        .map((s) => s.id),
                                     versions: Object.fromEntries(
                                         students.map((s) => [
                                             s.id,

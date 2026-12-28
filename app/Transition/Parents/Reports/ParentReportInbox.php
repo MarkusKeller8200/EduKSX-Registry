@@ -4,6 +4,7 @@ namespace App\Transition\Parents\Reports;
 
 use App\Access\AccountRights;
 use App\Models\ParentAccess;
+use App\Models\ParentPersonInvitation;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
@@ -23,7 +24,7 @@ use Illuminate\Support\Collection;
  * zusammen eine Meldung. Offene mit bisherigem und gemeldetem Wert, entschiedene ohne Wert (geleert, Auflage 741) und
  * ohne Namen der entscheidenden Person.
  *
- * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, reveals: bool, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
+ * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, reveals: bool, invited: bool, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
  * @phpstan-type Decided array{id: string, student: string, class_name: string, label: string, person: string|null, decision: string, decided_at: string|null, waiting: bool}
  */
 final class ParentReportInbox
@@ -45,8 +46,10 @@ final class ParentReportInbox
         $items = self::items($round)->where('status', ParentReportItem::OPEN)->with(['student.guardians', 'student.details'])->orderBy('created_at')->orderBy('id')->get()->toBase();
         $addresses = $items->filter(fn (ParentReportItem $i): bool => self::isAddress($i))->groupBy(self::addressKey(...));
         $locked = self::locked($items, $user);
+        // ohne Zugang heisst auch: Zugang inzwischen gelöscht. Dann gibt es die Einladung nicht mehr
+        $invited = ParentPersonInvitation::query()->where('transition_round_id', $round->id)->where('status', ParentPersonInvitation::SUBMITTED)->pluck('id', 'transition_student_id')->all();
 
-        return array_values(self::grouped($items->groupBy('transition_student_id')->flatten(1))->map(function (Collection $group) use ($addresses, $locked): array {
+        return array_values(self::grouped($items->groupBy('transition_student_id')->flatten(1))->map(function (Collection $group) use ($addresses, $locked, $invited): array {
             /** @var ParentReportItem $first */
             $first = $group->first();
             $second = $first->target === ParentReports::SECOND_GUARDIAN;
@@ -75,6 +78,8 @@ final class ParentReportInbox
                 'related' => array_values($related),
                 // nach dem Übernehmen gilt eine Adresse neu als gleich: vorher nachfragen (#841, Auflage 2216)
                 'reveals' => self::isAddress($first) && self::newSameHome($first, $student),
+                // mit Link und Code selbst eingetragen (#846, Auflage 2219)
+                'invited' => $second && $first->parent_access_id === null && isset($invited[$student->id]),
                 'changes' => array_values($group->sortBy(fn (ParentReportItem $i): int => (int) array_search($i->field, array_keys(ParentReports::fields($i->target)), true))
                     ->map(fn (ParentReportItem $i): array => [
                         'field' => $i->field,

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
+import { forgetLinkToken, linkToken } from '@/lib/link-token';
 
 /**
  * Einstieg und Code-Eingabe des Elternzugangs (#224 E1b, Auflagen 734, 735), Schritt 1 von 2 (#322: danach
@@ -25,22 +26,13 @@ export default function ParentCode({
     contact: string;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const [hasToken] = useState(() =>
-        typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.hash.slice(1)).has('t')
-            : false,
-    );
+    const [hasToken] = useState(() => linkToken() !== null);
     const form = useForm({ code: '' });
     const request = useForm({});
 
     useEffect(() => {
-        const token = new URLSearchParams(window.location.hash.slice(1)).get(
-            't',
-        );
-        if (window.location.hash) {
-            // Token nie in Adresszeile oder Verlauf stehen lassen
-            window.history.replaceState(null, '', window.location.pathname);
-        }
+        const token = linkToken();
+        forgetLinkToken();
         if (token) {
             router.post('/eltern', { token });
         } else if (signedIn) {

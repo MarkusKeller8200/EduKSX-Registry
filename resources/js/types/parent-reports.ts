@@ -21,6 +21,8 @@ export type ParentMessage = {
     related: string[];
     /** danach gleiche Anschrift wie das Kind oder die andere Person: Der Elternzugang zeigt mehr */
     reveals: boolean;
+    /** zweite Person hat ihre Angaben mit Link und Code selbst eingetragen (#846) */
+    invited: boolean;
     changes: {
         field: string;
         label: string;

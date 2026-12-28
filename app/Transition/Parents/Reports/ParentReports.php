@@ -68,6 +68,18 @@ final class ParentReports
         'mobile_phone' => 'Telefon mobil',
     ];
 
+    /** @var array<string, string> was eine eingeladene Person über sich selbst einträgt (#846); ihre E-Mail-Adresse steht in der Einladung */
+    public const INVITED_FIELDS = [
+        'last_name' => 'Name',
+        'first_name' => 'Vorname',
+        'relationship_type' => 'Beziehung zum Kind',
+        'street_address' => 'Strasse und Nummer',
+        'postal_code' => 'PLZ',
+        'locality' => 'Ort',
+        'mobile_phone' => 'Telefon mobil',
+        'phone' => 'Telefon privat',
+    ];
+
     public const NO_RIGHT = 'Diese Angabe übernimmt nur, wer sie auch sonst bearbeiten darf, zum Beispiel das Sekretariat.';
 
     /** Frist bis zum Löschen entschiedener Meldungen (Tage) */
@@ -76,7 +88,7 @@ final class ParentReports
     /** @return array<string, string> */
     public static function fields(string $target): array
     {
-        return $target === self::SECOND_GUARDIAN ? self::SECOND_FIELDS : DetailFields::labels($target);
+        return $target === self::SECOND_GUARDIAN ? self::SECOND_FIELDS + self::INVITED_FIELDS : DetailFields::labels($target);
     }
 
     /**
@@ -152,7 +164,7 @@ final class ParentReports
                 ->whereIn('field', array_keys($clean))->where('status', ParentReportItem::OPEN)
                 ->where('parent_access_id', $access->id)->get()->each->delete();
             foreach ($clean as $field => $value) {
-                $this->create($access, $target, $field, $value, $guardianId);
+                $this->create($student, $access, $target, $field, $value, $guardianId);
             }
             // wer korrigiert, hat den Bereich geprüft
             self::markAreas($access, array_values(array_unique(array_filter(array_map(fn (string $f): ?string => DetailFields::area($target, $f), array_keys($clean))))));
@@ -179,22 +191,53 @@ final class ParentReports
     public function reportSecondGuardian(ParentAccess $access, array $values): int
     {
         self::assertOpen($access);
-        $student = $access->student;
+        $clean = $this->storeSecond($access->student, $access, $values, array_keys(self::SECOND_FIELDS), ['last_name']);
+        self::log('parent_report.reported', $access, ['target' => self::SECOND_GUARDIAN, 'fields' => $clean]);
+
+        return count($clean);
+    }
+
+    /**
+     * Angaben, die eine eingeladene Person mit Link und Code selbst eingetragen hat (#846, Auflage 2219): Meldung ohne Zugang.
+     *
+     * @param  array<string, string>  $values
+     *
+     * @throws ValidationException
+     */
+    public function reportInvited(TransitionStudent $student, array $values): void
+    {
+        $this->storeSecond($student, null, $values, ['email', ...array_keys(self::INVITED_FIELDS)], ['last_name', 'first_name', 'relationship_type', 'email']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  list<string>  $fields
+     * @param  list<string>  $required
+     * @return list<string> gemeldete Felder
+     *
+     * @throws ValidationException
+     */
+    private function storeSecond(TransitionStudent $student, ?ParentAccess $access, array $values, array $fields, array $required): array
+    {
         $taken = fn (): ValidationException => ValidationException::withMessages(['second' => 'Eine zweite erziehungsberechtigte Person ist bereits erfasst oder gemeldet.']);
         if (! self::canReportSecond($student)) {
             throw $taken();
         }
         $clean = [];
-        foreach (array_keys(self::SECOND_FIELDS) as $field) {
+        $errors = [];
+        foreach ($fields as $field) {
             $raw = $values[$field] ?? null;
             $raw = is_string($raw) ? trim($raw) : null;
-            if ($field === 'last_name' || ($raw !== null && $raw !== '')) {
+            if (in_array($field, $required, true) || ($raw !== null && $raw !== '')) {
                 try {
                     $clean[$field] = self::validated(self::GUARDIAN, $field, (string) $raw);
                 } catch (ValidationException $e) {
-                    throw ValidationException::withMessages([$field => $e->validator->errors()->first('value')]);
+                    $errors[$field] = $e->validator->errors()->first('value');
                 }
             }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
         try {
             DB::transaction(function () use ($access, $student, $clean, $taken): void {
@@ -204,16 +247,15 @@ final class ParentReports
                     throw $taken();
                 }
                 foreach ($clean as $field => $value) {
-                    $this->create($access, self::SECOND_GUARDIAN, $field, $value, null);
+                    $this->create($student, $access, self::SECOND_GUARDIAN, $field, $value, null);
                 }
             });
         } catch (UniqueConstraintViolationException) {
             // gleichzeitig gemeldet (Teil-UNIQUE je Kind und Feld): die erste Meldung gilt
             throw $taken();
         }
-        self::log('parent_report.reported', $access, ['target' => self::SECOND_GUARDIAN, 'fields' => array_keys($clean)]);
 
-        return count($clean);
+        return array_keys($clean);
     }
 
     /** Darf eine zweite Person gemeldet werden (keine zweite erfasst, keine Meldung offen)? */
@@ -529,14 +571,14 @@ final class ParentReports
         });
     }
 
-    private function create(ParentAccess $access, string $target, string $field, string $value, ?string $guardianId): ParentReportItem
+    private function create(TransitionStudent $student, ?ParentAccess $access, string $target, string $field, string $value, ?string $guardianId): ParentReportItem
     {
         $item = new ParentReportItem;
         $item->forceFill([
-            'transition_round_id' => $access->student->transition_round_id,
-            'transition_student_id' => $access->transition_student_id,
+            'transition_round_id' => $student->transition_round_id,
+            'transition_student_id' => $student->id,
             'transition_guardian_id' => $guardianId,
-            'parent_access_id' => $access->id,
+            'parent_access_id' => $access?->id,
             'target' => $target,
             'field' => $field,
             'new_value' => $value,
@@ -613,7 +655,7 @@ final class ParentReports
     {
         $value = trim($value);
         Validator::make(['value' => $value], ['value' => DetailFields::rules($target, $field)], [
-            'value.required' => 'Bitte einen Wert eintragen.',
+            'value.required' => $field === 'relationship_type' ? 'Bitte einen Eintrag wählen.' : 'Bitte einen Wert eintragen.',
             'value.max' => 'Der Wert ist zu lang.',
             'value.regex' => 'Bitte eine vollständige Telefonnummer eintragen, zum Beispiel 079 000 00 00.',
             'value.email' => 'Bitte eine gültige E-Mail-Adresse eintragen.',

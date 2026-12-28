@@ -378,6 +378,15 @@ final class MailTemplateCatalog
                 'Ihr persönlicher Zugang',
                 "{anrede}\n\nDies ist Ihr persönlicher Link:\n{link}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
             )),
+            // Zweite Person einladen (#846, Auflage 2218): ohne Namen, Kind und Übertritt; die Adresse kann einen Tippfehler haben
+            'eltern-person-einladung' => self::entry(MailGroup::ParentAccess, 'Einladung einer zweiten Person', 'Eingeladene Person', 'Wenn eine erziehungsberechtigte Person im Elternzugang eine zweite einlädt.', 'municipality', ['link', 'schutzhinweis', 'gueltig_bis'], $one(
+                'Bitte ergänzen Sie Ihre Angaben',
+                "Guten Tag\n\nEine Person hat Ihre E-Mail-Adresse angegeben, damit Sie der Schule Ihre eigenen Angaben mitteilen können. Öffnen Sie dazu diesen Link:\n{link}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'eltern-person-code' => self::entry(MailGroup::ParentAccess, 'Code für die Einladung einer zweiten Person', 'Erziehungsberechtigte', 'Wenn die einladende Person sich den Code per E-Mail schicken lässt.', 'municipality', ['anrede', 'code', 'schutzhinweis', 'gueltig_bis'], $one(
+                'Ihr Code zum Weitergeben',
+                "{anrede}\n\nSie haben eine zweite Person eingeladen. Sie braucht diesen Code:\n\n{code}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
+            )),
             'eltern-klasse' => self::entry(MailGroup::ParentAccess, 'Neue Angaben im Elternzugang', 'Erziehungsberechtigte', 'Wenn die Verwaltung die Eltern nach der Klasseneinteilung benachrichtigt.', 'secondary', ['anrede', 'link', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Neue Angaben für Sie',
                 "{anrede}\n\nWir haben neue Angaben zum Übertritt in die Sekundarstufe für Sie. Mit diesem persönlichen Link können Sie sie ansehen:\n{link}\n\n{schutzhinweis}\n\nBei Fragen wenden Sie sich bitte an die Sekundarschule.\n\nFreundliche Grüsse\n{signatur}",

@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Zweite erziehungsberechtigte Person einladen (#846):** Ist im Elternzugang nur eine Person erfasst, lädt sie die zweite mit Vorname, Name und
+  E-Mail-Adresse ein. Diese erhält einen Link per E-Mail und den Code direkt von der ersten Person. Sie trägt nur ihre eigenen Angaben ein und
+  sieht nichts zum Kind. Das Sekretariat prüft alles unter «Rückmeldungen der Eltern». Ab Werk ausgeschaltet.
+  **Vor dem Update:** zwei Migrationen. **Vor dem Einschalten:** Datenschutz-Folgenabschätzung ergänzen.
 - **Angaben im Elternzugang nach dem Formular «Personaldaten» (#841):** Eltern prüfen alle Angaben in Bereichen zum Aufklappen, jeder mit seinem
   Stand. Sie bestätigen oder korrigieren je Bereich und sehen bisherige und neue Angabe nebeneinander. Fehlendes ergänzen sie. Das Sekretariat
   prüft jede Meldung wie bisher unter «Rückmeldungen der Eltern». Adresse, Telefon und Notfallkontakte des Kindes erscheinen nur Personen an der
@@ -22,6 +26,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   begrüsst persönlich, zeigt den nächsten Schritt mit einem grossen Knopf, die Termine und die Klassenlehrperson mit E-Mail-Adresse. Das
   Menü steht auf dem Handy am unteren Rand. Beim Termin wählen Eltern eine Zeit und buchen mit einem eigenen Knopf; den Termin
   übernehmen sie in den Kalender. Die Rückmeldung zeigt, ob und wann sie gesendet oder geändert wurde.
+
+### Behoben
+
+- **Persönliche Links (#846):** Das Token aus der E-Mail blieb auf der Seite «E-Mail-Adresse bestätigen» in der Adresszeile und im Verlauf des
+  Browsers stehen. Es verschwindet jetzt auf allen Seiten sofort.
 
 ## [0.7.0] – 2026-12-28
 

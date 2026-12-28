@@ -420,6 +420,13 @@ final class Purposes
                 'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
+            // Einladung einer zweiten erziehungsberechtigten Person (#846, U122, Auflagen 2217–2221)
+            'parent_person_invitations' => [
+                'purpose' => 'Eine erziehungsberechtigte Person lädt im Elternzugang eine zweite ein, damit diese ihre eigenen Angaben einträgt (#846). Vorname, Name und E-Mail-Adresse der eingeladenen Person sowie der Code stehen verschlüsselt und nur, solange die Einladung offen ist; vom Link nur ein Hash.',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733, 2217)',
+                'retention' => 'Angaben zur Person, Link und Code: geleert beim Absenden, Zurückziehen, nach 5 falschen Codes oder spätestens am Tag nach dem Ablauf (7 Tage). Stand und Zeitpunkte: mit dem Zugang, dem Kind, bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'proposal' => true,
+            ],
             // Meldungen der Eltern zu den Personalien (#225, Paket E2, Auflage 741)
             'parent_report_items' => [
                 'purpose' => 'Korrekturen der Personalien und Angaben zu einer zweiten erziehungsberechtigten Person, gemeldet von den Eltern im Elternzugang, bis das Sekretariat sie übernimmt oder verwirft (#225); Wert verschlüsselt und beim Entscheid geleert',

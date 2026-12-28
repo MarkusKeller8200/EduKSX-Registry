@@ -1031,6 +1031,20 @@ final class RegistryDataClasses
                 'transition_student_id' => self::I,
                 'waived_at' => self::P,
             ],
+            // Einladung einer zweiten Person (#846): Person, Link-Hash und Code S (Historie nur «changed»), Zähler und Verweise intern
+            'parent_person_invitations' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'parent_access_id' => self::I,
+                'status' => self::I,
+                'person' => self::S,
+                'token_hash' => self::S,
+                'code' => self::S,
+                'failed_attempts' => self::I,
+                'code_mails' => self::I,
+                'expires_at' => self::P,
+                'closed_at' => self::P,
+            ],
             // Meldungen der Eltern (#225, Paket E2): gemeldeter Wert verschlüsselt (S, Historie nur «changed»), Ziel und Feld
             // intern; Zeitpunkte P (verraten, wann Eltern gemeldet haben)
             'parent_report_items' => $standard + [

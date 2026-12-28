@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Second\PersonInvitations;
 use Illuminate\Console\Command;
 
 /**
@@ -14,12 +15,14 @@ class PruneParentReportsCommand extends Command
 {
     protected $signature = 'registry:elternmeldungen-aufraeumen';
 
-    protected $description = 'Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen';
+    protected $description = 'Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen, abgelaufene Einladungen leeren';
 
     public function handle(): int
     {
         $deleted = ParentReports::prune();
         $this->info("Meldungen der Eltern gelöscht: {$deleted}.");
+        // abgelaufene Einladungen einer zweiten Person: Namen, Adresse, Link und Code leeren (#846, Auflage 2220)
+        $this->info('Einladungen beendet: '.PersonInvitations::prune().'.');
 
         return self::SUCCESS;
     }

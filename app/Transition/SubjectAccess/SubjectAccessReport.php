@@ -22,6 +22,7 @@ use App\Models\OutboxEvent;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentMailRequest;
+use App\Models\ParentPersonInvitation;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
@@ -1479,7 +1480,18 @@ final class SubjectAccessReport
             'Personalien bestätigt am' => self::date($a->personal_data_confirmed_at),
             'Einzelne Bereiche geprüft' => ($a->confirmed_areas ?? []) === [] ? null : implode(', ', array_intersect_key(DetailFields::AREAS, $a->confirmed_areas)),
             'Name und E-Mail-Adresse für die andere Person freigegeben am' => self::date($a->contact_shared_at),
+            // Angaben der eingeladenen Person gehören ihr und fehlen hier (#846, Auflage 2220)
+            'Einladungen einer zweiten Person' => self::invitations($a),
         ]);
+    }
+
+    private static function invitations(ParentAccess $a): ?string
+    {
+        $labels = [ParentPersonInvitation::OPEN => 'offen', ParentPersonInvitation::SUBMITTED => 'Angaben eingereicht', ParentPersonInvitation::WITHDRAWN => 'zurückgezogen', ParentPersonInvitation::EXPIRED => 'abgelaufen'];
+        $rows = ParentPersonInvitation::query()->where('parent_access_id', $a->id)->orderBy('created_at')->get()
+            ->map(fn (ParentPersonInvitation $i): string => self::date($i->created_at).' ('.($labels[$i->status] ?? $i->status).')')->all();
+
+        return $rows === [] ? null : implode(', ', $rows);
     }
 
     /**
@@ -1493,6 +1505,7 @@ final class SubjectAccessReport
     private function reports(array $items, ?TransitionGuardian $self): array
     {
         $entries = [];
+        $invited = false;
         foreach ($items as $item) {
             $position = $item->guardian?->position;
             if ($self === null && $this->isOtherGuardian($position)) {
@@ -1507,6 +1520,15 @@ final class SubjectAccessReport
                     'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
                     'Meldung' => self::RECORDED,
                 ]);
+
+                continue;
+            }
+            // von der eingeladenen Person selbst gemeldet: ihre Angaben, auch nicht welche (#846, Auflage 2221)
+            if ($item->target === ParentReports::SECOND_GUARDIAN && $item->parent_access_id === null) {
+                if (! $invited) {
+                    $entries[] = $this->fields(['Betrifft' => ParentReports::TARGET_LABELS[$item->target], 'Meldung' => self::RECORDED, 'Gemeldet am' => self::date($item->created_at)]);
+                    $invited = true;
+                }
 
                 continue;
             }

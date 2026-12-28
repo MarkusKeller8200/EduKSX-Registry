@@ -12,6 +12,7 @@ use App\Transition\Parents\Details\DetailPage;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Second\PersonInvitations;
 use App\Transition\RelationshipType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Inertia\Response;
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'relationships', 'suggestions', 'office', 'session', 'limited'];
+    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'suggestions', 'office', 'session', 'limited'];
 
     public function show(Request $request): Response
     {
@@ -47,7 +48,9 @@ class DetailsController extends Controller
             'other_person' => $limited ? null : self::other($rights, $other),
             'sharing' => $limited ? null : $access->contact_shared_at !== null,
             'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-            'can_report_second' => ! $limited && $other === null && ParentReports::canReportSecond($access->student),
+            // mit Schalter lädt die Person die zweite ein (#846), sonst meldet sie sie selbst
+            'invitation' => $limited || $other !== null || ! PersonInvitations::enabled() ? null : PersonInvitations::stateFor($access),
+            'can_report_second' => ! PersonInvitations::enabled() && ! $limited && $other === null && ParentReports::canReportSecond($access->student),
             'relationships' => $limited ? [] : array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
             'suggestions' => $limited ? null : ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
             'office' => $limited ? null : DetailPage::office(),
@@ -113,8 +116,10 @@ class DetailsController extends Controller
             : 'Ihre Freigabe ist aufgehoben.');
     }
 
+    /** Zweite Person melden; mit der Einladung (#846) gibt es diesen Weg nicht. */
     public function second(Request $request, ParentReports $reports): RedirectResponse
     {
+        abort_if(PersonInvitations::enabled(), 404);
         $data = $request->validate([
             'last_name' => ['nullable', 'string', 'max:300'],
             'first_name' => ['nullable', 'string', 'max:300'],

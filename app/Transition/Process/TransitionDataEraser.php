@@ -12,6 +12,7 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Second\PersonInvitations;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\Scan\PaperScans;
@@ -42,6 +43,8 @@ final class TransitionDataEraser
     {
         // Meldungen der Eltern (#225, Auflage 741) vor den Zugängen, sonst bliebe die Meldung ohne Zugang stehen
         $parentReports = ParentReports::forgetStudent($student);
+        // Einladungen einer zweiten Person (#846, Auflage 2220)
+        PersonInvitations::forgetStudent($student);
         // Vorinformation der Eltern (#228, Auflage 743)
         $parentPreinfo = ParentPreinformation::forgetStudent($student);
         // Provisorische Zuteilung der KLP (#288, Auflage 1103)

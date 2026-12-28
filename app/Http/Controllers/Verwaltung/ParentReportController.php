@@ -12,6 +12,7 @@ use App\Transition\Parents\Reports\ParentReportInbox;
 use App\Transition\Parents\Reports\ParentReports;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -52,6 +53,9 @@ class ParentReportController extends Controller
 
     public function acceptAll(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse
     {
+        if (ParentReportItem::query()->where('transition_student_id', $student->id)->whereKey(self::shown($request))->where('target', ParentReports::SECOND_GUARDIAN)->exists()) {
+            self::assertChecked($request);
+        }
         $reports->acceptAll($student, self::shown($request), self::user($request));
 
         return back()->with('status', 'Alle Meldungen zu diesem Kind sind übernommen.');
@@ -60,7 +64,9 @@ class ParentReportController extends Controller
     /** Gemeldete zweite Person mit allen Angaben übernehmen (#658). */
     public function acceptSecond(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse
     {
-        $reports->decideSecondGuardian($student, true, self::shown($request), self::user($request));
+        $items = self::shown($request);
+        self::assertChecked($request);
+        $reports->decideSecondGuardian($student, true, $items, self::user($request));
 
         return back()->with('status', 'Übernommen. Die zweite Person ist erfasst.');
     }
@@ -70,6 +76,14 @@ class ParentReportController extends Controller
         $reports->decideSecondGuardian($student, false, self::shown($request), self::user($request));
 
         return back()->with('status', 'Abgelehnt. Die Personalien bleiben unverändert.');
+    }
+
+    /** Eine zweite Person erfasst nur, wer die Erziehungsberechtigung geprüft hat (#846, Auflage 2219). @throws ValidationException */
+    private static function assertChecked(Request $request): void
+    {
+        if (! $request->boolean('checked')) {
+            throw ValidationException::withMessages(['report' => 'Bitte bestätigen Sie zuerst, dass die Erziehungsberechtigung der zweiten Person geprüft ist.']);
+        }
     }
 
     /** @return list<string> IDs der Meldungen, die beim Entscheid angezeigt waren (Auflage 1783) */

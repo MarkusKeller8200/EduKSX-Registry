@@ -20,7 +20,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Seite Administration › Einstellungen › «Bestätigungen» (#780, U112, Auflagen 2179–2181, eine Migration). Braucht eine weitere Vorlage eine Bestätigung, dort in `SchoolApprovals::SUBJECTS` ergänzen (samt CHECK der Tabelle) und beim Erzeugen `templateApproved()` abfragen | Im Test |
-| Die Bestätigungen selbst liegen bei der Schule: digitale Unterschrift, beide Briefe, Information der Schulleitungen der Primarschulen | Offen |
+| #780 geschlossen: digitale Unterschrift, beide Briefe und Information der Schulleitungen der Primarschulen laut Projektverantwortliche:r bestätigt (Kachel vom 28.12.2026) | Erledigt (28.12.2026) |
+| Nach dem Update die Bestätigungen auf der Seite erfassen, mit Umfang und Grundlage; bis dahin tragen die beiden Briefe «ENTWURF» | Offen |
 
 ## Nachtrag 2026-12-28: Eingabefenster auf grossen Bildschirmen
 
@@ -75,7 +76,7 @@ Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 a
 | #746: Die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum (Entscheid vom 28.12.2026, Auflage 2032) | Erledigt (28.12.2026) |
 | Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
 | Nach dem Update: «Zuständiger Bezirksrat» unter Administration › Einstellungen erfassen, sonst trägt der Brief zum Entscheid «ENTWURF» | Offen |
-| Hinweis an die Schulleitungen (#748): In eigenen Fassungen der Vorinformation von Hand ergänzen; ist der Brief schon verschickt, die Schulleitungen nachträglich informieren | Offen |
+| Hinweis an die Schulleitungen (#748): In eigenen Fassungen der Vorinformation von Hand ergänzen; ist der Brief schon verschickt, die Schulleitungen nachträglich informieren. Bestätigt mit #780 | Erledigt (28.12.2026) |
 | Rechtsgrundlage für Mitteilungen an beide Elternteile ab 01.01.2027 (Auflage 1237): Die Vorinformation nennt keine Vorschrift mehr, die Quelle fehlt weiterhin | Offen |
 | Kalenderabo der Klassenlehrpersonen: private Kalenderkonten, Restrisiko, echtes Outlook und Apple Kalender (aus #708) → #787 (`triage`, «Echtbetrieb») | Offen |
 | Löschfristen (aus #22): Archivpflicht und Stichtag A1 bestätigen, Rotation der Sicherungen auf dem Server (912) → #749 (`triage`, «Echtbetrieb») | Offen |

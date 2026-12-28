@@ -58,6 +58,8 @@ class LetterController extends Controller
             'letters' => $letters,
             // jede fehlende Angabe nur einmal, auch wenn sie in mehreren Vorlagen vorkommt
             'gaps' => $round === null ? [] : LetterGaps::group($round, array_values(array_unique($missing)), $settings),
+            // Entscheid der Schulpflege (#740): gehört zu einem Kind, hier nur der Stand der Vorlage
+            'board_letter' => ['open' => count(DocumentTemplates::openPoints(DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION)))],
             'can_edit_template' => $settings,
         ]);
     }
@@ -126,11 +128,11 @@ class LetterController extends Controller
         return ['id' => $round->id, 'name' => $round->name, 'school_year' => $round->schoolYearLabel('lang')];
     }
 
-    /** @return array{label: string, recipients: string} Brief, mitgeliefert oder eigen (#640); die Vereinbarung nicht */
+    /** @return array{label: string, recipients: string} Brief, mitgeliefert oder eigen (#640); Vereinbarung und Entscheid der Schulpflege nicht */
     private static function letter(string $key): array
     {
         $template = DocumentTemplateCatalog::get($key);
-        if ($template === null || $template['signatures']) {
+        if ($template === null || ! DocumentTemplateCatalog::isLetter($key)) {
             abort(404);
         }
 

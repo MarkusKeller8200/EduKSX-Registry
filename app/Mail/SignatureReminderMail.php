@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\TemplatedMail;
+use App\Signature\DigitalSignature;
 use Illuminate\Mail\Mailable;
 
 /**
@@ -39,6 +40,7 @@ final class SignatureReminderMail extends Mailable
             'frist' => $this->dueOn,
             'kinder' => (string) $this->missing,
             'eingeladen_am' => $this->invitedOn,
+            'papierhinweis' => DigitalSignature::paperHint(),
         ];
     }
 

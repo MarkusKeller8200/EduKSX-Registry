@@ -5,6 +5,7 @@ namespace App\Transition\Overview;
 use App\Models\ConversationAppointment;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
+use App\Signature\DigitalSignature;
 use App\Statistics\TeacherStatistics;
 use App\Transition\Assistant\StepState;
 use App\Transition\Assistant\TeacherChecklist;
@@ -21,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @phpstan-import-type TeacherNumbers from TeacherStatistics
  *
  * @phpstan-type CockpitTask array{key: string, label: string, href: string, done: int, total: int, deadline: string|null, state: string, state_label: string, overdue: bool, due_soon: bool}
- * @phpstan-type SignatureCounts array{due_on: string|null, total: int, signed: int, missing: int, channels: array{paper: int, digital: int, onsite: int}}
+ * @phpstan-type SignatureCounts array{due_on: string|null, total: int, signed: int, missing: int, channels: array{paper: int, digital: int, onsite: int}, paper_missing: int, paper_hint: string}
  */
 final class TeacherCockpit
 {
@@ -85,6 +86,9 @@ final class TeacherCockpit
             'signed' => $total - $missing,
             'missing' => $missing,
             'channels' => $channels,
+            // ersetzt die digitale Unterschrift das Papier (#731)?
+            'paper_missing' => DigitalSignature::paperMissing($channels),
+            'paper_hint' => DigitalSignature::paperHint(),
         ];
     }
 

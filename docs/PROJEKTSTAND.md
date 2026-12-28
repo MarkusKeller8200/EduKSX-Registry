@@ -11,6 +11,8 @@
 >
 > 2026-12-28: Entscheide aus dem Schlusstest, erster Teil: Leserecht des Sekretariats auf Abteilung und Elternerklärung, Schulleitung Primar an Zweitgespräch und Anhörung, Stufen in der Datei «Einteilung», Spalte «LP» für CMI, Rekurs in der Statistik, Links 14 Tage, Adresse der Demo, Anleitung für zwei Personen (#733–#738, #743, #747, Auflagen 1980–1984). Keine Migration; neues Recht `placement_decisions.read_form_sensitive`. Status: Im Test.
 >
+> 2026-12-28: Entscheide aus dem Schlusstest, zweiter Teil: Digitale Unterschrift ersetzt das Papier nach Bestätigung durch die Schule (Einstellung `signatures.digital_sufficient`, Vorgabe «keine»), Brief zum Entscheid der Schulpflege als Word je Elternteil (#731, #740, U100, Auflagen 1985–1989). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Automatische Anfrage für das Zweitgespräch bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: «Zweitgespräche & ZE2» als eine Seite mit fünf Registern, neun Bearbeitungsständen, Angaben zu den Lehrpersonen der Sek und Prüfliste für den ZE2 (#702, U90, Auflagen 1910–1914). Eine Migration, Manifest unverändert. Status: Im Test.

@@ -2,6 +2,7 @@
 
 namespace App\Transition\Parents\Info;
 
+use App\Signature\DigitalSignature;
 use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Transition\Form\OverlayPdf;
@@ -23,7 +24,7 @@ class SignatureInfo
 
     /**
      * Abschnitte: Titel, Absätze und Aufzählung (beides optional). Die Unterschrift auf Papier gilt immer und steht
-     * zuerst; Unterschrift vor Ort und Deepsign erscheinen nur, wenn die Schule sie eingeschaltet hat (#347).
+     * zuerst; ob es sie zusätzlich braucht, sagt DigitalSignature (#731); Unterschrift vor Ort und Deepsign erscheinen nur, wenn die Schule sie eingeschaltet hat (#347).
      *
      * @return list<array{title: string, paragraphs: list<string>, items: list<string>}>
      */
@@ -31,23 +32,23 @@ class SignatureInfo
     {
         $onsite = Features::onsiteSignature();
         $deepsign = Features::deepsign();
+        // genügt mindestens ein eingeschalteter Weg ohne Papier (#731)?
+        $free = ($deepsign && DigitalSignature::deepsignSufficient()) || ($onsite && DigitalSignature::onsiteSufficient());
         $paper = 'Auf Papier: Sie unterschreiben einen Ausdruck. Ein Code auf dem Blatt ordnet es Ihrem Kind zu.';
         $sections = [];
         if ($onsite || $deepsign) {
             $sections[] = [
                 'title' => 'So unterschreiben Sie',
-                'paragraphs' => ['Sie unterschreiben immer auf Papier. Die Klassenlehrperson sagt Ihnen, ob zusätzlich ein weiterer Weg für Sie passt:'],
+                'paragraphs' => [$free
+                    ? 'Die Klassenlehrperson sagt Ihnen, welcher Weg für Sie passt:'
+                    : 'Sie unterschreiben immer auf Papier. Die Klassenlehrperson sagt Ihnen, ob zusätzlich ein weiterer Weg für Sie passt:'],
                 'items' => array_values(array_filter([
                     $paper,
                     $onsite ? 'Vor Ort: Sie unterschreiben direkt im Gespräch auf dem Gerät der Lehrperson.' : null,
                     $deepsign ? 'Digital mit Deepsign: Sie erhalten eine E-Mail mit einem Link. Sie öffnen den Link und unterschreiben am Computer oder am Handy.' : null,
                 ])),
             ];
-            $sections[] = [
-                'title' => 'Die Unterschrift auf Papier gilt immer',
-                'paragraphs' => ['Sie unterschreiben in jedem Fall einen Ausdruck auf Papier. Die Klassenlehrperson gibt Ihnen das Blatt und leitet es an die Sekundarschule weiter.'],
-                'items' => [],
-            ];
+            $sections[] = self::paper($onsite, $free);
         } else {
             $sections[] = [
                 'title' => 'So unterschreiben Sie',
@@ -88,6 +89,34 @@ class SignatureInfo
         ];
 
         return $sections;
+    }
+
+    /**
+     * Braucht es zusätzlich das Papier (#731)?
+     *
+     * @return array{title: string, paragraphs: list<string>, items: list<string>}
+     */
+    private static function paper(bool $onsite, bool $free): array
+    {
+        if (! $free) {
+            return [
+                'title' => 'Die Unterschrift auf Papier gilt immer',
+                'paragraphs' => ['Sie unterschreiben in jedem Fall einen Ausdruck auf Papier. Die Klassenlehrperson gibt Ihnen das Blatt und leitet es an die Sekundarschule weiter.'],
+                'items' => [],
+            ];
+        }
+        $partly = $onsite && ! DigitalSignature::onsiteSufficient();
+
+        return [
+            'title' => 'Digital oder auf Papier',
+            'paragraphs' => [
+                $partly
+                    ? 'Haben Sie mit Deepsign unterschrieben, brauchen Sie kein Papier mehr. Unterschreiben Sie vor Ort auf dem Gerät, unterschreiben Sie bitte zusätzlich den Ausdruck auf Papier.'
+                    : 'Haben Sie digital unterschrieben, brauchen Sie kein Papier mehr.',
+                'Möchten Sie lieber auf Papier unterschreiben? Das ist immer möglich. Die Klassenlehrperson gibt Ihnen das Blatt. Sie sagt Ihnen auch, falls es noch eine Unterschrift auf Papier braucht.',
+            ],
+            'items' => [],
+        ];
     }
 
     /** Schluss vor dem Kontakt */

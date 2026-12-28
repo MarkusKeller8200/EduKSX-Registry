@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Signature\DigitalSignature;
 use App\Support\Features;
 use App\Transition\Assistant\Assistant;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -129,7 +130,7 @@ class AllocationController extends Controller
     /**
      * Fehlende Unterschriften je Klasse (#326): Frist, Klasse, Schulhaus, Gemeinde, Zahlen.
      *
-     * @return array{due_on: string|null, classes: list<array{id: string, name: string, school: string, students: int, missing: int, total: int}>, missing: int}
+     * @return array{due_on: string|null, classes: list<array{id: string, name: string, school: string, students: int, missing: int, total: int}>, missing: int, paper_hint: string}
      */
     private function signatureProps(TransitionRound $round, Reminders $reminders): array
     {
@@ -145,6 +146,7 @@ class AllocationController extends Controller
             'due_on' => $round->signatures_due_on?->toDateString(),
             'classes' => $rows,
             'missing' => array_sum(array_column($rows, 'missing')),
+            'paper_hint' => DigitalSignature::paperHint(),
         ];
     }
 

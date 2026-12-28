@@ -28,7 +28,8 @@ export type OnsiteDocument = {
 
 export type OnsiteProps = {
     available: boolean;
-    legal_note: string;
+    /** null = die Unterschrift vor Ort genügt (#731) */
+    legal_note: string | null;
     parent_info: string;
     /** Information für Schulleitung und Lehrperson Sek am Zweitgespräch (#217) */
     second_talk_info: string;
@@ -68,8 +69,7 @@ export function OnsiteSignatures({
             <p className="text-sm">
                 Im Gespräch unterschreiben die Erziehungsberechtigten und Sie
                 direkt auf diesem Gerät, mit Maus, Stift oder Finger. Wer nicht
-                zeichnen kann, tippt den Namen ein und bestätigt ihn. Die
-                Unterschrift auf Papier gilt in jedem Fall.
+                zeichnen kann, tippt den Namen ein und bestätigt ihn.
             </p>
             <Alert
                 variant="info"
@@ -81,7 +81,9 @@ export function OnsiteSignatures({
                 ) ? (
                     <p className="mt-2">{onsite.second_talk_info}</p>
                 ) : null}
-                <p className="mt-2">{onsite.legal_note}</p>
+                {onsite.legal_note ? (
+                    <p className="mt-2">{onsite.legal_note}</p>
+                ) : null}
             </Alert>
             {onsite.documents.map((doc) => (
                 <DocumentBlock

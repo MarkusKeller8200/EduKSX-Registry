@@ -90,10 +90,11 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                     </li>
                     <li>
                         Drucken Sie danach das Dokument aus und lassen Sie es
-                        unterschreiben; die Unterschrift auf Papier gilt immer.
-                        Bietet die Schule die digitale Unterschrift an, wählen
-                        Sie beim Kind «Zur Unterschrift senden»; die Einladungen
-                        kommen dann per E-Mail von Deepsign.
+                        unterschreiben. Bietet die Schule die digitale
+                        Unterschrift an, wählen Sie beim Kind «Zur Unterschrift
+                        senden»; die Einladungen kommen dann per E-Mail von
+                        Deepsign. Ob Sie den Ausdruck trotzdem brauchen, steht
+                        unter «Unterschriften».
                     </li>
                     <li>
                         Sind alle Formulare abgeschlossen, öffnen Sie in der

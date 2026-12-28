@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Verwaltung\PaperCodeController;
+use App\Mail\SignatureReminderMail;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
+use App\Signature\DigitalSignature;
+use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
+use App\Support\RegistrySettings;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\DocumentCode;
 use App\Transition\Form\DocumentCodes;
@@ -18,6 +22,7 @@ use App\Transition\Form\TransitionFormService;
 use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\ReopenReason;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -537,5 +542,47 @@ final class PaperCodeTest extends TestCase
             $this->assertStringContainsString('immer auf Papier', $info);
             $this->flushSession();
         }
+    }
+
+    /**
+     * #731: Erst wenn die Schule es bestätigt, ersetzt die digitale Unterschrift das Papier, je Weg getrennt.
+     */
+    public function test_digitale_unterschrift_ersetzt_das_papier_nur_nach_bestaetigung(): void
+    {
+        config(['registry.features.deepsign' => true, 'registry.features.onsite_signature' => true]);
+        $channels = ['paper' => 5, 'digital' => 3, 'onsite' => 2];
+        $info = fn (): string => (string) json_encode(SignatureInfo::sections(), JSON_UNESCAPED_UNICODE);
+
+        // Vorgabe: Papier
+        $this->assertSame(DigitalSignature::NONE, RegistrySettings::digitalSignature());
+        $this->assertSame(5, DigitalSignature::paperMissing($channels));
+        $this->assertStringContainsString('in jedem Fall zusätzlich', DigitalSignature::paperHint());
+        $this->assertSame(OnsiteSignatures::LEGAL_NOTE, DigitalSignature::onsiteNote(false));
+        $this->assertStringContainsString('immer auf Papier', $info());
+
+        app(Settings::class)->set([RegistrySettings::DIGITAL_SIGNATURE => DigitalSignature::DEEPSIGN], null);
+        $this->assertSame(2, DigitalSignature::paperMissing($channels));
+        $this->assertSame(OnsiteSignatures::LEGAL_NOTE, DigitalSignature::onsiteNote(false));
+        $this->assertStringNotContainsString('immer auf Papier', $info());
+        $this->assertStringContainsString('unterschreiben Sie bitte zusätzlich den Ausdruck auf Papier', $info());
+        // ohne Deepsign nützt die Bestätigung den Eltern nichts: es bleibt beim Papier
+        config(['registry.features.deepsign' => false]);
+        $this->assertStringContainsString('immer auf Papier', $info());
+        $this->assertStringContainsString('in jedem Fall zusätzlich', DigitalSignature::paperHint());
+        config(['registry.features.deepsign' => true]);
+
+        app(Settings::class)->set([RegistrySettings::DIGITAL_SIGNATURE => DigitalSignature::BOTH], null);
+        $this->assertSame(0, DigitalSignature::paperMissing($channels));
+        $this->assertNull(DigitalSignature::onsiteNote(false));
+        $this->assertStringContainsString('Rückseite', (string) DigitalSignature::onsiteNote(true));
+        $this->assertStringContainsString('Haben Sie digital unterschrieben, brauchen Sie kein Papier mehr.', $info());
+        // Papier bleibt immer möglich; die Rückseite kommt in allgemeinen Hinweisen nie vor (Auflage 632)
+        $this->assertStringContainsString('Das ist immer möglich', $info());
+        $this->assertStringNotContainsString('Rückseite', $info().DigitalSignature::paperHint());
+
+        // die Erinnerung übernimmt den Hinweis
+        $mail = new SignatureReminderMail('Petra Muster', '6a', 'Schulhaus Muster', '30.04.2027', 2, '01.03.2027');
+        $mail->assertSeeInText('brauchen keinen Papierausdruck');
+        $mail->assertDontSeeInText('in jedem Fall zusätzlich');
     }
 }

@@ -60,7 +60,7 @@ export default function ClassSignatures({
             ) : (
                 <Campus signatures={signatures} unsigned={unsigned} />
             )}
-            <Disagreement />
+            <Disagreement paperHint={signatures.paper_hint} />
         </TransitionLayout>
     );
 }
@@ -87,18 +87,11 @@ function SignatureProgress({ signatures }: Pick<Parts, 'signatures'>) {
     );
 }
 
-/** Bis zur Klärung der Rechtslage gilt in jedem Fall das Papier (U75, Auflage 610). */
-function PaperNote({
-    channels,
-}: {
-    channels: Parts['signatures']['channels'];
-}) {
-    const without = channels.onsite + channels.digital;
-
-    return without > 0 ? (
+/** Ob es zusätzlich das Papier braucht, legt die Schule in den Einstellungen fest (#731, Auflage 610). */
+function PaperNote({ missing, hint }: { missing: number; hint: string }) {
+    return missing > 0 ? (
         <p className="text-sm">
-            Bei {kindern(without)} fehlt noch das unterschriebene Blatt. Lassen
-            Sie immer zusätzlich auf Papier unterschreiben.
+            Bei {kindern(missing)} fehlt noch das unterschriebene Blatt. {hint}
         </p>
     ) : null;
 }
@@ -143,7 +136,10 @@ function Campus({ signatures, unsigned }: Parts) {
                             </li>
                         ))}
                     </ul>
-                    <PaperNote channels={signatures.channels} />
+                    <PaperNote
+                        missing={signatures.paper_missing}
+                        hint={signatures.paper_hint}
+                    />
                 </section>
                 <section
                     aria-labelledby="offen"
@@ -220,7 +216,10 @@ function Classic({ signatures, unsigned }: Parts) {
                         </div>
                     ))}
                 </dl>
-                <PaperNote channels={signatures.channels} />
+                <PaperNote
+                    missing={signatures.paper_missing}
+                    hint={signatures.paper_hint}
+                />
             </PageSection>
             <PageSection number={2} title="Offene Unterschriften" panel={false}>
                 <ClassicTable
@@ -252,7 +251,7 @@ function Classic({ signatures, unsigned }: Parts) {
     );
 }
 
-function Disagreement() {
+function Disagreement({ paperHint }: { paperHint: string }) {
     return (
         <Collapsible title="Was tun bei Uneinigkeit?">
             <ol className="flex list-decimal flex-col gap-2 pl-5">
@@ -274,10 +273,7 @@ function Disagreement() {
                     Kommt auch dann keine Einigung zustande, entscheidet die
                     Schulpflege.
                 </li>
-                <li>
-                    Lassen Sie in jedem Fall auch den Papierausdruck
-                    unterschreiben. Er gilt, bis die Rechtslage geklärt ist.
-                </li>
+                <li>{paperHint}</li>
             </ol>
         </Collapsible>
     );

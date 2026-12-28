@@ -21,6 +21,12 @@ final class DocumentTemplateCatalog
     /** Vereinbarung mit einer Primarschulgemeinde (Auflage 257). */
     public const AGREEMENT = 'vereinbarung-primar';
 
+    /** Entscheid der Schulpflege an eine erziehungsberechtigte Person (#740), nur je Kind (`BoardDecisionLetter`). */
+    public const BOARD_DECISION = 'entscheid-schulpflege';
+
+    /** Platzhalter des Entscheids der Schulpflege: Angaben zu einem Kind gibt es nur in dieser Vorlage. */
+    public const BOARD_DECISION_PLACEHOLDERS = ['eltern_name', 'eltern_adresse', 'kind_name', 'kind_geburtsdatum', 'entscheid', 'zuteilung', 'anhoerung_am', 'begruendung'];
+
     /** Briefe (#579): Schlüssel => [Bezeichnung, Empfänger, Dateiname]; sie gelten für eine Einschulung. */
     public const LETTERS = [
         'vorinformation-primar' => ['Vorinformation Schulverwaltungen Primar', 'Schulverwaltungen der Primarschulen', 'Vorinformation-Primarschulverwaltungen'],
@@ -49,6 +55,14 @@ final class DocumentTemplateCatalog
         'dritte' => ['Beigezogene Dritte mit Zweck und Ort (Einstellungen)', "Muster Hosting AG, Betrieb der Server, Schweiz\nMuster Mail AG, Versand der E-Mails, Schweiz"],
         'schuljahr' => ['Schuljahr, auf das übergetreten wird (neuste nicht abgeschlossene Einschulung)', '2027/28'],
         'datum' => ['Datum, an dem das Dokument erzeugt wird', '15.01.2027'],
+        'eltern_name' => ['Name der erziehungsberechtigten Person', 'Erika Muster'],
+        'eltern_adresse' => ['Adresse dieser Person', "Musterweg 1\n8888 Musterhausen"],
+        'kind_name' => ['Vorname und Name des Kindes', 'Kim Muster'],
+        'kind_geburtsdatum' => ['Geburtsdatum des Kindes', '12.03.2015'],
+        'entscheid' => ['Datum des Entscheids, mit Geschäftsnummer, falls erfasst', '20.05.2027, Geschäft 2027-14'],
+        'zuteilung' => ['Abteilung und Anforderungsstufen gemäss Entscheid', 'Abteilung B, Mathematik II'],
+        'anhoerung_am' => ['Datum der Anhörung', '12.05.2027'],
+        'begruendung' => ['Begründung, erst in Word schreiben', ''],
         self::SIGNATURES => ['Block mit den Unterschriften beider Parteien (eigene Zeile)', ''],
     ];
 
@@ -70,6 +84,15 @@ final class DocumentTemplateCatalog
                 'signatures' => true,
                 'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'dritte', 'schuljahr', 'datum', self::SIGNATURES],
                 'body' => $text(self::AGREEMENT),
+            ],
+            self::BOARD_DECISION => [
+                'label' => 'Entscheid der Schulpflege',
+                'recipients' => 'Eltern, je Person ein Brief',
+                'usage' => 'Übertritt › Schulpflege und Rekurse: beim Entscheid eines Kindes als Word herunterladen, Begründung ergänzen und selbst zustellen.',
+                'file' => 'Brief-Uebertritt',
+                'signatures' => false,
+                'placeholders' => [...self::BOARD_DECISION_PLACEHOLDERS, 'schuljahr', 'ort', 'datum'],
+                'body' => $text(self::BOARD_DECISION),
             ],
         ] + $letters;
     }
@@ -96,10 +119,10 @@ final class DocumentTemplateCatalog
         ];
     }
 
-    /** Gilt die Vorlage für eine Einschulung, mitgeliefert oder eigen (nicht die Vereinbarung)? */
+    /** Gilt die Vorlage für eine Einschulung, mitgeliefert oder eigen (nicht die Vereinbarung und nicht der Entscheid der Schulpflege)? */
     public static function isLetter(string $key): bool
     {
-        return (self::get($key)['signatures'] ?? true) === false;
+        return $key !== self::BOARD_DECISION && (self::get($key)['signatures'] ?? true) === false;
     }
 
     /**
@@ -130,6 +153,7 @@ final class DocumentTemplateCatalog
         return match (true) {
             $letter && isset(LetterPlaceholders::catalog()[$name]) => LetterPlaceholders::catalog()[$name][2],
             in_array($name, self::COMMON, true) => 'Schule und Dokument',
+            in_array($name, self::BOARD_DECISION_PLACEHOLDERS, true) => 'Kind und Entscheid',
             str_starts_with($name, 'gemeinde') => 'Primarschulgemeinde',
             default => 'Schule und Dokument',
         };

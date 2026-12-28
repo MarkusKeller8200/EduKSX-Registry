@@ -66,6 +66,7 @@ use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\AssistantController;
 use App\Http\Controllers\Verwaltung\BoardCaseController;
 use App\Http\Controllers\Verwaltung\BoardDecisionController;
+use App\Http\Controllers\Verwaltung\BoardDecisionLetterController;
 use App\Http\Controllers\Verwaltung\BoardHearingController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerDeletionController;
@@ -666,6 +667,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             // Einladungsbrief an die Eltern als PDF, nie gespeichert (Auflage 724)
             Route::get('/kinder/{student}/anhoerung/einladung.pdf', [BoardHearingController::class, 'letter'])->whereUuid('student')->middleware('throttle:30,1')->name('kinder.hearing.letter');
             Route::post('/kinder/{student}/anhoerung/einladung', [BoardHearingController::class, 'invite'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.hearing.invite');
+            // Entscheid der Schulpflege als Word, je erziehungsberechtigte Person, nie gespeichert (#740)
+            Route::get('/kinder/{student}/schulpflege/entscheid/{guardian}.docx', BoardDecisionLetterController::class)->whereUuid(['student', 'guardian'])->middleware('throttle:30,1')->name('kinder.board.letter');
         });
         // «nicht eintretend» (#67, U31): löscht K2–K4 endgültig; eigenes Recht, frischer zweiter Faktor, Bestätigung
         Route::post('/kinder/{student}/nicht-eintretend', [NotEnteringController::class, 'store'])

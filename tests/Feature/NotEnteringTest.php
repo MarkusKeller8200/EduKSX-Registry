@@ -113,7 +113,8 @@ final class NotEnteringTest extends TestCase
             'disadvantage_compensation_note' => 'MERKWERT-K4-NACHTEILSAUSGLEICH',
             'preliminary_talk_on' => now()->subMonth()->toDateString(),
             'special_needs_completed_at' => now(),
-        ])->forceFill(['submitted_at' => now(), 'special_needs_completed_at' => now()])->save();
+        ])->forceFill(['submitted_at' => now(), 'special_needs_completed_at' => now(),
+            'preliminary_talk_planned_on' => now()->addWeek()->toDateString(), 'preliminary_talk_shared_at' => now()])->save();
         TransitionMeasure::factory()->create(['transition_student_id' => $this->student->id, 'detail' => 'MERKWERT-MASSNAHME']);
         TransitionStudentDetail::query()->create([
             'transition_student_id' => $this->student->id, 'gender' => 'female', 'isr' => 'no',

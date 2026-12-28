@@ -26,6 +26,8 @@
 >
 > 2026-12-28: Entscheide aus dem Schlusstest, vierter Teil: Einteilungsgesuch im Elternzugang und aus E-Mails (#746, U102, Auflagen 1996–1999, 2030–2034), Schalter mit Vorgabe aus. Eine Migration (2026_12_28_000100). Status: Im Test.
 >
+> 2026-12-28: Entscheide aus dem Schlusstest, fünfter Teil: geplantes Datum des Standortgesprächs mit Freigabe für den Elternzugang (#744, U103, Auflagen 2035–2038). Eine Migration (2026_12_28_000200). Status: Im Test.
+>
 > 2026-12-27: Automatische Anfrage für das Zweitgespräch bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: «Zweitgespräche & ZE2» als eine Seite mit fünf Registern, neun Bearbeitungsständen, Angaben zu den Lehrpersonen der Sek und Prüfliste für den ZE2 (#702, U90, Auflagen 1910–1914). Eine Migration, Manifest unverändert. Status: Im Test.

@@ -100,6 +100,9 @@ type FormData = {
     guardians: Record<'1' | '2', Guardian>;
     /** Gespräch voraussichtliche Zuteilung (#66, U34) */
     preliminary_talk_on: string;
+    /** Standortgespräch (#744): geplantes Datum und Freigabe für den Elternzugang */
+    preliminary_talk_planned_on: string;
+    preliminary_talk_shared: boolean;
     ze1: Decision & {
         /** in_person oder correspondence (#66, U35) */
         conversation_mode: string;
@@ -263,7 +266,7 @@ function stepOfField(key: string): StepId | null {
     ) {
         return 'daten';
     }
-    if (key === 'preliminary_talk_on') {
+    if (key.startsWith('preliminary_talk')) {
         return 'gespraech';
     }
     if (key === 'ze1' || key.startsWith('ze1.')) {
@@ -339,26 +342,9 @@ function signatureIntro(
 /** Termin des Zuteilungsgesprächs (#198) in den Schritten «Gespräch» und «Zuteilungsentscheid 1». */
 function AppointmentHint({
     appointment,
-    until = null,
 }: {
     appointment: Props['conversation_appointment'];
-    /** Frist des Gesprächs dieses Schritts: Ein späterer Termin gehört zum Übertrittsgespräch */
-    until?: string | null;
 }) {
-    if (until !== null && appointment?.date && appointment.date > until) {
-        return (
-            <Alert variant="info" title="Kein eigener Termin geplant">
-                <p>
-                    {`Der geplante Termin vom ${formatDate(appointment.date)} ist das Übertrittsgespräch zum Zuteilungsentscheid 1.`}
-                </p>
-                <p>
-                    Für das Gespräch über die voraussichtliche Zuteilung
-                    erfassen Sie nur, wann es stattgefunden hat.
-                </p>
-            </Alert>
-        );
-    }
-
     return (
         <Alert variant="info" title="Geplantes Zuteilungsgespräch">
             {appointment?.date ? (
@@ -514,6 +500,8 @@ export default function TransitionStudentForm(props: Props) {
         special_needs_required: props.special_needs_required,
         guardians: props.guardians,
         preliminary_talk_on: props.preliminary_talk_on,
+        preliminary_talk_planned_on: props.preliminary_talk_planned_on,
+        preliminary_talk_shared: props.preliminary_talk_shared,
         ze1: props.ze1,
         ze2: props.ze2,
         remarks: props.remarks ?? EMPTY_REMARKS,
@@ -681,6 +669,7 @@ export default function TransitionStudentForm(props: Props) {
             },
         );
         const saved = afterSave(form);
+        const sent = form.data;
         // Fragment in der Adresse: Inertia behält es nach der Weiterleitung zurück auf diese Seite
         form.put(
             `/uebertritt/kinder/${student.id}${STEP_PREFIX}${then ?? step}`,
@@ -688,6 +677,22 @@ export default function TransitionStudentForm(props: Props) {
                 preserveScroll: true,
                 onSuccess: (page) => {
                     saved(page);
+                    // Standortgespräch (#744): Die Registry leert Datum und Freigabe, sobald das Gespräch stattgefunden hat
+                    const stored = page.props as unknown as Props;
+                    const talk = {
+                        preliminary_talk_planned_on:
+                            stored.preliminary_talk_planned_on,
+                        preliminary_talk_shared: stored.preliminary_talk_shared,
+                    };
+                    form.setDefaults(talk);
+                    form.setData((data) =>
+                        data.preliminary_talk_planned_on ===
+                            sent.preliminary_talk_planned_on &&
+                        data.preliminary_talk_shared ===
+                            sent.preliminary_talk_shared
+                            ? { ...data, ...talk }
+                            : data,
+                    );
                     setDiscard(false);
                     if (then) {
                         goTo(then);
@@ -1182,7 +1187,7 @@ export default function TransitionStudentForm(props: Props) {
                 {step === 'gespraech' ? (
                     <>
                         <StepPart
-                            title="Gespräch voraussichtliche Zuteilung"
+                            title="Standortgespräch (voraussichtliche Zuteilung)"
                             help={
                                 <GuideHelp
                                     chapter="gespraeche"
@@ -1197,10 +1202,85 @@ export default function TransitionStudentForm(props: Props) {
                                     ? ` (bis ${formatDate(student.preliminary_talk_due_on)}).`
                                     : ' (bis Mitte Februar).'}
                             </p>
-                            <AppointmentHint
-                                appointment={props.conversation_appointment}
-                                until={student.preliminary_talk_due_on}
-                            />
+                            {props.conversation_appointment?.date ? (
+                                <AppointmentHint
+                                    appointment={props.conversation_appointment}
+                                />
+                            ) : null}
+                            {form.data.preliminary_talk_on === '' ? (
+                                <>
+                                    <p className="text-sm">
+                                        Sprechen Sie das Datum mit der
+                                        Lehrperson der Sekundarschule ab, bei
+                                        Bedarf auch mit Ihrer Schulleitung. Die
+                                        Registry sendet dazu keine E-Mails.
+                                    </p>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Field
+                                            label="Gespräch geplant am"
+                                            hint="Nur das Datum. Es wird gelöscht, sobald Sie eintragen, wann das Gespräch stattgefunden hat."
+                                            error={
+                                                errors.preliminary_talk_planned_on
+                                            }
+                                        >
+                                            <Input
+                                                type="date"
+                                                disabled={readOnly}
+                                                value={
+                                                    form.data
+                                                        .preliminary_talk_planned_on
+                                                }
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'preliminary_talk_planned_on',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                // ohne Datum keine Freigabe; erst beim Verlassen, weil das Feld
+                                                // auch während des Tippens leer ist
+                                                onBlur={(e) => {
+                                                    if (e.target.value === '') {
+                                                        form.setData(
+                                                            'preliminary_talk_shared',
+                                                            false,
+                                                        );
+                                                    }
+                                                }}
+                                            />
+                                        </Field>
+                                    </div>
+                                    {props.parent_preinfo !== null ? (
+                                        <Checkbox
+                                            label="Datum den Eltern im Elternzugang zeigen"
+                                            checked={
+                                                form.data
+                                                    .preliminary_talk_shared &&
+                                                form.data
+                                                    .preliminary_talk_planned_on !==
+                                                    ''
+                                            }
+                                            disabled={
+                                                readOnly ||
+                                                form.data
+                                                    .preliminary_talk_planned_on ===
+                                                    ''
+                                            }
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'preliminary_talk_shared',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            hint="Eltern ohne Elternzugang informieren Sie selbst, ebenso über Zeit und Ort."
+                                        />
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">
+                                            Die Eltern informieren Sie selbst
+                                            über Datum, Zeit und Ort.
+                                        </p>
+                                    )}
+                                </>
+                            ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Field
                                     label="Gespräch stattgefunden am"

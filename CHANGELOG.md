@@ -54,6 +54,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Klassenlisten und Briefe ihres Schulhauses. Andere Schulhäuser erscheinen mit der Gesamtzahl. Ein Kind kann in ein anderes Schulhaus wechseln;
   die Klasse wählt dann dessen Schulleitung. Ganz entfernen kann eine Einteilung nur die Verwaltung, auch Varianten und Vorschlag liegen bei ihr.
   Auflagen 1559, 2171.
+- **Schullaufbahn je Schulhaus (#439, Teil 4):** Auch in der Schullaufbahn sieht eine Schulleitung nur Personen ihres Schulhauses und solche ohne
+  Schulhaus, in Liste, Suche und Auskunft. Wechselt eine Person das Schulhaus, sieht die frühere Schulleitung auch ihre Daten aus dem Übertritt nicht
+  mehr. Sonderpädagogische Massnahmen erscheinen einer Schulleitung nur, wenn das Schulhaus der Person bekannt ist. Ein Schulhaus mit Personen in der
+  Schullaufbahn wird archiviert statt gelöscht. Die Verwaltung sieht die Zahl der Personen ohne Schulhaus.
+  Auflagen 1331, 1553, 1560, 2169, 2172, 2173.
 
 ### Geändert
 

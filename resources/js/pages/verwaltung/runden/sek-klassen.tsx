@@ -552,7 +552,7 @@ export default function SecondaryClasses({
                 }
                 description={
                     removing?.in_use
-                        ? `${removing.name} hat Klassen oder eingeteilte Kinder und wird deshalb archiviert: Es nimmt keine neuen Kinder auf, bestehende Einteilungen bleiben.`
+                        ? `${removing.name} wird noch verwendet (Klassen, eingeteilte Kinder, Schulhausregeln oder Schullaufbahn) und deshalb archiviert: Es nimmt keine neuen Kinder auf, bestehende Einteilungen bleiben.`
                         : `${removing?.name ?? ''} wird endgültig gelöscht.`
                 }
                 confirmLabel={removing?.in_use ? 'Archivieren' : 'Löschen'}

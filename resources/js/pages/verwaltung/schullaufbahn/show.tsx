@@ -83,6 +83,8 @@ type Props = {
     class_assignments: ClassAssignment[];
     // #83: nur mit career_measures.read geliefert
     measures?: CareerMeasuresProps | null;
+    /** Schulleitung mit Recht, aber das Schulhaus der Person ist nicht bekannt oder nicht das eigene (#439) */
+    measures_hidden?: boolean;
     /** Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft» */
     subject_access?: boolean;
     /** Löschvorschlag (#256, R9): nur mit learners.delete und nach dem Austritt */
@@ -119,6 +121,7 @@ export default function CareerShow({
     today,
     class_assignments,
     measures,
+    measures_hidden = false,
     subject_access = false,
     deletion,
 }: Props) {
@@ -412,6 +415,15 @@ export default function CareerShow({
                     today={today}
                     number={class_assignments.length > 0 ? 3 : 2}
                 />
+            ) : null}
+            {measures_hidden ? (
+                <Alert
+                    variant="info"
+                    title="Sonderpädagogische Massnahmen nicht sichtbar"
+                >
+                    Eine Schulleitung sieht Massnahmen nur, wenn das Schulhaus
+                    der Person bekannt und ihr eigenes ist.
+                </Alert>
             ) : null}
             {subject_access ? (
                 <PageSection

@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Models\Learner;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionStudent;
@@ -63,6 +64,26 @@ final class HouseScope
     public static function granted(User $user, TransitionStudent $student, string ...$abilities): bool
     {
         return self::has($user, $student, ...$abilities) && AccountRights::granted($user, ...$abilities);
+    }
+
+    /**
+     * Recht für diese Person der Schullaufbahn (R2). Sonderpädagogische Massnahmen sieht eine Schulleitung nur, wenn das Schulhaus bekannt
+     * und ihres ist (H5).
+     */
+    public static function hasLearner(User $user, Learner $learner, string ...$abilities): bool
+    {
+        return array_all($abilities, fn (string $ability): bool => AccountRights::has($user, $ability) && self::sight($user, $ability)->includesLearner($learner, self::needsKnownHouse($ability)));
+    }
+
+    /** Wie {@see hasLearner()}, als festgehaltener Zugriff. */
+    public static function grantedLearner(User $user, Learner $learner, string ...$abilities): bool
+    {
+        return self::hasLearner($user, $learner, ...$abilities) && AccountRights::granted($user, ...$abilities);
+    }
+
+    private static function needsKnownHouse(string $ability): bool
+    {
+        return str_starts_with($ability, 'career_measures.');
     }
 
     /**

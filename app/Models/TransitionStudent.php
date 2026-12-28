@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Bista;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\ExitOutcome;
 use App\Transition\Provisional\ProvisionalPlacements;
@@ -99,6 +100,8 @@ class TransitionStudent extends Model
 
     protected static function booted(): void
     {
+        // auf jedem Löschweg, vor der Kaskade auf die Einteilung
+        static::deleting(fn (TransitionStudent $student) => ClassAssignmentService::keepHouse($student));
         static::saving(function (TransitionStudent $student): void {
             // Einschulung und Gemeinde aus der Klasse (der Fremdschlüssel verlangt, dass sie zur Klasse passen)
             if ($student->transition_class_id !== null && ($student->isDirty('transition_class_id') || $student->getAttribute('sending_municipality_id') === null)) {

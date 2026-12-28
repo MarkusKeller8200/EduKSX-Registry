@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Career\LearnerDeletion;
 use App\Http\Controllers\Controller;
 use App\Models\Learner;
+use App\Models\User;
 use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -23,9 +25,11 @@ use Inertia\Response;
  */
 class CareerDeletionController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $result = LearnerDeletion::proposals(self::now());
+        /** @var User $user */
+        $user = $request->user();
+        $result = LearnerDeletion::proposals(self::now(), HouseScope::sight($user, 'learners.delete', 'career_events.read'));
 
         return Inertia::render('verwaltung/schullaufbahn/loeschvorschlag', [
             'learners' => array_map(fn (array $item): array => [
@@ -34,8 +38,9 @@ class CareerDeletionController extends Controller
                 'exit_on' => $item['exit_on']->toDateString(),
                 'due_on' => $item['due_on']->toDateString(),
             ], $result['items']),
-            // «zurückgestellt: Rekurs» nur als Zahl und nur mit Einblick in die Zuteilung (wie Auflage 921)
-            'held' => AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive') ? $result['held'] : null,
+            // «zurückgestellt: Rekurs» nur als Zahl und nur mit Einblick in die Zuteilung der ganzen Schule (wie Auflage 921, 1551)
+            'held' => AccountRights::granted($user, 'placement_decisions.read_sensitive')
+                && ! HouseScope::sight($user, 'placement_decisions.read_sensitive')->limited() ? $result['held'] : null,
             'days' => RetentionDates::int('career_days_after_school_year', 30),
         ]);
     }
@@ -45,11 +50,13 @@ class CareerDeletionController extends Controller
         $request->validate(['confirm' => ['accepted']], [
             'confirm.accepted' => 'Bitte bestätigen, dass die Person mit ihrer ganzen Schullaufbahn gelöscht wird.',
         ]);
+        /** @var User $user */
+        $user = $request->user();
         $result = $deletion->delete($learner, self::now());
         $message = match ($result['result']) {
             'not_due' => 'Die Person ist noch nicht zum Löschen vorgeschlagen.',
             // Grund «Rekurs» nur mit Einblick in die Zuteilung (Auflage 973)
-            'held' => AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive')
+            'held' => HouseScope::grantedLearner($user, $learner, 'placement_decisions.read_sensitive')
                 ? 'Löschen zurückgestellt: Zum Übertritt ist ein Rekurs hängig oder die Rekursfrist läuft noch.'
                 : 'Die Person kann zurzeit nicht gelöscht werden.',
             'restricted' => 'Die Person kann zurzeit nicht gelöscht werden.',

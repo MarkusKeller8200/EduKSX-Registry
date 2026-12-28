@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Access\AccountRights;
 use App\Access\HouseScope;
+use App\Models\Learner;
 use App\Models\PlacementWish;
 use App\Models\SecondTalkRequest;
 use App\Models\TransitionClass;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Support\Organization;
 use Closure;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -31,6 +33,21 @@ final class OwnSchoolHouse
         if ($user instanceof User && $route instanceof Route) {
             $abilities = self::abilities($route);
             foreach ($route->parameters() as $parameter) {
+                if (! $parameter instanceof Model) {
+                    continue;
+                }
+                // fehlt ein Recht ganz, entscheidet wie bisher die Route (403)
+                if (! array_all($abilities, fn (string $ability): bool => AccountRights::has($user, $ability))) {
+                    continue;
+                }
+                if ($parameter instanceof Learner) {
+                    // Die Auskunft gibt es nur zu Personen, deren Schullaufbahn das Konto öffnen darf (Auflage 2169)
+                    if (! HouseScope::hasLearner($user, $parameter, ...$abilities, ...(in_array('subject_access.export', $abilities, true) ? ['career_events.read'] : []))) {
+                        self::deny($route, $parameter, 'learner_id');
+                    }
+
+                    continue;
+                }
                 $student = match (true) {
                     $parameter instanceof TransitionStudent => $parameter,
                     $parameter instanceof PlacementWish, $parameter instanceof SecondTalkRequest => $parameter->student,
@@ -39,24 +56,23 @@ final class OwnSchoolHouse
                 if ($student === null && ! $parameter instanceof TransitionClass) {
                     continue;
                 }
-                // fehlt ein Recht ganz, entscheidet wie bisher die Route (403)
-                if (! array_all($abilities, fn (string $ability): bool => AccountRights::has($user, $ability))) {
-                    continue;
-                }
                 // Die Auskunft zeigt Stammdaten: nur zu Kindern, deren Seite die Person öffnen darf (Auflage 2168)
                 $sight = HouseScope::sight($user, ...$abilities, ...(in_array('subject_access.export', $abilities, true) ? ['placement_decisions.read'] : []));
                 if ($student !== null ? $sight->includes($student) : $sight->includesClass($parameter)) {
                     continue;
                 }
-                SecurityLog::record('access.foreign_house', Organization::id(), [
-                    'route' => $route->getName(), $student !== null ? 'student_id' : 'class_id' => $student->id ?? $parameter->getKey(),
-                ]);
-                // dieselbe Antwort wie bei einer unbekannten ID, auch als JSON (R8)
-                throw (new ModelNotFoundException)->setModel($parameter::class, [(string) $parameter->getKey()]);
+                self::deny($route, $parameter, $student !== null ? 'student_id' : 'class_id', $student?->id);
             }
         }
 
         return $next($request);
+    }
+
+    /** @throws ModelNotFoundException dieselbe Antwort wie bei einer unbekannten ID, auch als JSON (R8) */
+    private static function deny(Route $route, Model $parameter, string $key, ?string $id = null): never
+    {
+        SecurityLog::record('access.foreign_house', Organization::id(), ['route' => $route->getName(), $key => $id ?? (string) $parameter->getKey()]);
+        throw (new ModelNotFoundException)->setModel($parameter::class, [(string) $parameter->getKey()]);
     }
 
     /** @return list<string> Rechte, die die Adresse mit `can:` verlangt */

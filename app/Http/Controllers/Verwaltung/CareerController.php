@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\CareerTimeline;
@@ -14,6 +16,7 @@ use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
 use App\Models\Learner;
+use App\Models\User;
 use App\Outbox\Outbox;
 use App\Retention\RetentionDates;
 use App\Support\SchoolYear;
@@ -53,7 +56,8 @@ class CareerController extends Controller
         $search = trim((string) ($filters['q'] ?? ''));
         $status = $filters['status'] ?? 'active';
 
-        $query = Learner::query()->with('timeline');
+        // Liste, Suche und Trefferzahl nur mit den sichtbaren Personen (R2, R8)
+        $query = HouseScope::sight($this->user($request), 'career_events.read')->learners(Learner::query())->with('timeline');
         if ($search !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
             $query->where(fn (Builder $q) => $q
@@ -82,10 +86,22 @@ class CareerController extends Controller
                 'prev_url' => $page->previousPageUrl(),
                 'next_url' => $page->nextPageUrl(),
             ],
+            // Verwaltung: Personen, die alle Schulleitungen sehen (Auflage 2173)
+            'without_house' => $this->withoutHouse($this->user($request)),
             'filters' => ['q' => $search, 'status' => $status],
             'options' => $this->options(),
             'today' => now('Europe/Zurich')->toDateString(),
         ]);
+    }
+
+    /** Zahl der Personen ohne Schulhaus; null bei nur einem Schulhaus oder ohne das Recht, Schulhäuser zu pflegen */
+    private function withoutHouse(User $user): ?int
+    {
+        if (HouseScope::single() || ! AccountRights::has($user, HouseScope::MANAGE) || HouseScope::sight($user, 'career_events.read')->limited()) {
+            return null;
+        }
+
+        return (new HouseSight([]))->learners(Learner::query())->count();
     }
 
     public function store(Request $request): RedirectResponse
@@ -109,7 +125,8 @@ class CareerController extends Controller
 
     public function show(Request $request, Learner $learner): Response
     {
-        $sensitive = AccountRights::granted(request()->user(), 'career_events.read_sensitive');
+        $user = $this->user($request);
+        $sensitive = HouseScope::grantedLearner($user, $learner, 'career_events.read_sensitive');
         $events = $learner->timeline()->get();
         if ($sensitive && $events->isNotEmpty()) {
             CareerReadLog::sensitive('detail', [$learner->id]);
@@ -137,11 +154,14 @@ class CareerController extends Controller
                     'class_name' => $a->class_name,
                 ])->values()->all(),
             // Löschvorschlag (#256, R9): nur mit learners.delete; null, solange die Person nicht ausgetreten ist
-            'deletion' => AccountRights::granted(request()->user(), 'learners.delete') ? $this->deletionState($learner) : null,
+            'deletion' => HouseScope::grantedLearner($user, $learner, 'learners.delete') ? $this->deletionState($user, $learner) : null,
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)
-            'measures' => AccountRights::granted(request()->user(), 'career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
+            // #439 (H5): eine Schulleitung sieht sie nur, wenn das Schulhaus der Person bekannt und ihres ist
+            'measures' => HouseScope::grantedLearner($user, $learner, 'career_measures.read') ? Inertia::always(fn (): array => $this->measures($learner)) : null,
+            // Hinweis statt stiller Lücke: Das Recht besteht, das Schulhaus der Person ist aber nicht bekannt oder nicht das eigene
+            'measures_hidden' => AccountRights::has($user, 'career_measures.read') && ! HouseScope::hasLearner($user, $learner, 'career_measures.read'),
             // Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft»
-            'subject_access' => AccountRights::has($request->user(), 'subject_access.export'),
+            'subject_access' => AccountRights::has($user, 'subject_access.export'),
         ]);
     }
 
@@ -151,7 +171,7 @@ class CareerController extends Controller
      *
      * @return array{exit_on: string, due_on: string, due: bool, held: bool|null, deletable: bool}|null
      */
-    private function deletionState(Learner $learner): ?array
+    private function deletionState(User $user, Learner $learner): ?array
     {
         $state = LearnerDeletion::state($learner, CarbonImmutable::now(RetentionDates::TIMEZONE));
         if ($state === null) {
@@ -163,7 +183,7 @@ class CareerController extends Controller
 
         return [
             ...$state,
-            'held' => AccountRights::granted(request()->user(), 'placement_decisions.read_sensitive') ? $state['held'] : null,
+            'held' => HouseScope::grantedLearner($user, $learner, 'placement_decisions.read_sensitive') ? $state['held'] : null,
             'deletable' => $state['due'] && ! $state['held'] && ! $restricted,
         ];
     }
@@ -216,7 +236,7 @@ class CareerController extends Controller
 
     public function storeEvent(Request $request, Learner $learner): RedirectResponse
     {
-        $data = $this->validatedEvent($request);
+        $data = $this->validatedEvent($request, learner: $learner);
         $this->assertAfterBirth($learner, $data);
         DB::transaction(function () use ($learner, $data, $request): void {
             $this->lock($learner);
@@ -231,7 +251,7 @@ class CareerController extends Controller
     public function updateEvent(Request $request, Learner $learner, CareerEvent $event): RedirectResponse
     {
         $this->assertBelongs($learner, $event);
-        $data = $this->validatedEvent($request, $event);
+        $data = $this->validatedEvent($request, $event, learner: $learner);
         $this->assertAfterBirth($learner, $data);
         try {
             DB::transaction(function () use ($learner, $event, $data, $request): void {
@@ -269,6 +289,14 @@ class CareerController extends Controller
         return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Ereignis gelöscht.');
     }
 
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
     /** @return array<string, mixed> */
     private function validatedPerson(Request $request): array
     {
@@ -292,9 +320,12 @@ class CareerController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function validatedEvent(Request $request, ?CareerEvent $existing = null, ?CareerEventType $fixedType = null): array
+    private function validatedEvent(Request $request, ?CareerEvent $existing = null, ?CareerEventType $fixedType = null, ?Learner $learner = null): array
     {
-        $sensitive = AccountRights::granted(request()->user(), 'career_events.read_sensitive');
+        // je Person (R5): Wer das Feld auf der Seite nicht sieht, ändert es auch nicht; eine neue Person hat noch kein Schulhaus
+        $sensitive = $learner !== null
+            ? HouseScope::grantedLearner($this->user($request), $learner, 'career_events.read_sensitive')
+            : AccountRights::granted($request->user(), 'career_events.read_sensitive');
         $data = $request->validate([
             'event_type' => $fixedType !== null ? ['nullable'] : ['required', Rule::enum(CareerEventType::class)],
             'occurred_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-08-01', 'before:2100-01-01'],

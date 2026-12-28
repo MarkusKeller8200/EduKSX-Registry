@@ -61,6 +61,17 @@ final class AppearanceSettingsTest extends TestCase
         $this->assertHtmlAttributes('data-theme="neutral" data-stil="buehne" data-symbole="klar" data-dichte="kompakt" data-bewegung="aus" data-transparenz="aus"');
     }
 
+    /** @eduksx/ui 0.18.0: vierter Stil «Clay», Modul-Symbole je Stil, «Campus 3D» entfällt */
+    public function test_clay_waehlbar_und_campus_3d_nicht_mehr(): void
+    {
+        $this->signIn('admin');
+        $this->put('/admin/einstellungen', ['values' => ['appearance.style' => 'clay', 'appearance.module_symbols' => 'buehne-flach']])->assertSessionHasNoErrors();
+        $this->assertHtmlAttributes('data-theme="blau" data-stil="clay" data-symbole="buehne-flach"');
+
+        $this->put('/admin/einstellungen', ['values' => ['appearance.module_symbols' => 'campus-3d']])->assertSessionHasErrors();
+        $this->assertSame('buehne-flach', Appearance::current()['moduleSymbols']);
+    }
+
     /** Grundwerte von @eduksx/ui stehen ohne Attribut */
     public function test_klassisch_und_orange_ohne_attribute(): void
     {

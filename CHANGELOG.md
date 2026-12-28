@@ -92,6 +92,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   ist der Stil «Campus» mit dem Theme «EduKSX - Blau», bisher «Klassisch» und «EduKSX - Orange». Eine eigene Wahl im Browser bleibt bestehen; «Auf
   Vorgabe zurücksetzen» führt zur Vorgabe der Schule. Wer im Fenster schon einmal etwas geändert hat, behält alle damaligen Werte, auch Stil und
   Theme. Keine Migration.
+- **Vierter Stil «Clay» (`@eduksx/ui` 0.18.0):** Unter «Erscheinungsbild» lässt sich der Stil «Clay» wählen, weich und plastisch. Die Modul-Symbole
+  gibt es passend zu jedem Stil; «Campus 3D» entfällt, wer es gewählt hatte, sieht «Campus 2D». Dunkle Farben
+  folgen überall dem Schalter hell/dunkel statt dem Betriebssystem. Keine Migration.
 - **Vorinformation und Terminplan (#730):** Beide Vorlagen haben keine offenen Stellen mehr. E-Mail-Adressen der Erziehungsberechtigten sind nur
   noch gefragt, soweit sie bekannt sind. Die Vorinformation sagt den Schulleitungen, wofür ihre Angaben verwendet werden (#748). Eigene Fassungen der Vorlagen bleiben unverändert.
 - **Brief «Entscheid der Schulpflege» (#780):** Geprüfter Wortlaut, Feld für die Zuteilung während eines Rekurses, Unterschriften von Präsidium und
@@ -102,6 +105,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Sicherheitsmeldungen vom 28.12.2026:** `egulias/email-validator` 4.0.7 (GHSA-gqww-hx7q-rvqm und GHSA-8fc8-4g95-gg3h, Stufe hoch) und
+  `league/commonmark` 2.12.0 (GHSA-5gh6-chcf-gvwv, Stufe mittel). Keine Migration.
 - **Anmeldung mit einem Konto (#809):** Nach dem Passwort und nach dem Code wird die bisherige Sitzung auf dem Server gelöscht, ein altes Cookie
   öffnet nichts mehr.
 - **Zugang der Klassenlehrperson (#808):** Nach dem An- und Abmelden wird die bisherige Sitzung auf dem Server gelöscht, ein altes Cookie öffnet

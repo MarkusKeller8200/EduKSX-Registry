@@ -2,11 +2,18 @@
 
 Stand: **2026-12-28 (Version 0.6.0)** – Release 0.6.0 vom 28.12.2026, nächste Version 0.7.0 (Meilenstein Nr. 12), danach 0.8.0 (Nr. 13),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.17.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-28: `@eduksx/ui` 0.18.0
+
+| Punkt | Status |
+| --- | --- |
+| `@eduksx/ui` 0.18.0: vierter Stil «Clay», Modul-Symbole je Stil, «Campus 3D» entfällt (eigene Wahl wird zu «Campus 2D», #785 war noch in keiner Version). Seiten in «Clay» sehen aufgebaut aus wie in «Campus», weil nur «Klassisch» eigene Fassungen hat | Im Test |
+| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (Speichern-Knopf, Bearbeiten im Seitenpanel, Knopfreihe, Seitenkopf mit Bild, Anzahl im Menü), #821, `triage`, 0.8.0 | Offen |
 
 ## Nachtrag 2026-12-28: Elternzugang ohne Brief
 

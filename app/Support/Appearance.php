@@ -51,9 +51,9 @@ final class Appearance
         'neutral' => 'EduKSX - Neutral',
     ];
 
-    public const STYLES = ['klassisch' => 'Klassisch', 'campus' => 'Campus', 'buehne' => 'Bühne'];
+    public const STYLES = ['klassisch' => 'Klassisch', 'campus' => 'Campus', 'buehne' => 'Bühne', 'clay' => 'Clay'];
 
-    public const SYMBOLS = ['stil' => 'Wie Stil', 'klar' => 'Klar', 'campus-2d' => 'Campus 2D', 'campus-3d' => 'Campus 3D'];
+    public const SYMBOLS = ['stil' => 'Wie Stil', 'klar' => 'Klar', 'campus-2d' => 'Campus 2D', 'buehne-flach' => 'Bühne', 'clay' => 'Clay'];
 
     public const DENSITIES = ['kompakt' => 'Kompakt', 'normal' => 'Normal', 'komfortabel' => 'Komfortabel'];
 

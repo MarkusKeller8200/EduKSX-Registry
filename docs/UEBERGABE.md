@@ -8,6 +8,12 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Sitemap mit Einstiegsseiten
+
+| Punkt | Status |
+| --- | --- |
+| Seiten mit Platzhalter in der Adresse verlinken auf ihren Menüpunkt (#796). Führt der Weg über einen anderen Menüpunkt, in `lib/sitemap.ts` dessen ID als `entry` angeben | Im Test |
+
 ## Nachtrag 2026-12-28: Vorgaben des Erscheinungsbilds
 
 | Punkt | Status |

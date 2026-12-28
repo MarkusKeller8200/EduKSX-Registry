@@ -53,6 +53,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Sitemap (#796):** Seiten ohne eigene feste Adresse, zum Beispiel ein Kind oder eine Schulgemeinde, haben neu auch einen Link. Er führt auf die
+  letzte Seite davor, die sich direkt öffnen lässt, und nennt sie.
 - **Anmeldung der Klassenlehrperson (#440):** Der Zugang sperrt neu nach 10 statt 15 Fehlversuchen in Folge. Ein richtiger Code setzt den Zähler
   zurück. Gleichzeitige Versuche zählen alle, und ein Code öffnet nur eine Sitzung.
 - **Vorgaben des Erscheinungsbilds (#785):** Unter Administration › Einstellungen › Erscheinungsbild legt die Schule jetzt alle Angaben des Fensters

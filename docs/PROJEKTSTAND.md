@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Sitemap: Seiten ohne feste Adresse verlinken auf die letzte Einstiegsseite davor (#796). Keine Migration. Status: Im Test.
+
 > 2026-12-28: Vorgaben des Erscheinungsbilds in der Administration (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». Keine Migration. Status: Im Test.
 
 > 2026-12-28: Textvorschläge nach der rechtlichen Prüfung übernommen (#730, #748, #780): Vorinformation und Terminplan ohne offene Stellen, Hinweis an die Schulleitungen, Brief «Entscheid der

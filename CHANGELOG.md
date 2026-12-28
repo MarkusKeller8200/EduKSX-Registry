@@ -23,8 +23,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Versionen lässt sich je Instanz mit `EDUKSX_UPDATE_CHECK=true` einschalten.
 - **Import (#387):** Die Fehlerliste entsteht mit dem Baustein des Core, das Importprotokoll wie die übrigen CSV-Exporte. Excel-Listen liest weiter der
   eigene Leser, weil der Core Datumszellen und die Wahl des Tabellenblatts noch nicht abdeckt.
-- **Notfallkonten (#575):** Der bisherige Befehl `registry:notfallkonto` und die Variable `REGISTRY_EMERGENCY_NOTICE` sind entfernt. **Vor dem Update:**
-  `EDUKSX_EMERGENCY_CONTACTS` setzen (siehe `DEPLOY.md`).
 - **Zugänge der Primarschulen (#616):** Die Einladung zum nächsten Lieferauftrag legt für die Schulgemeinde ein neues Konto mit derselben Adresse an, statt das
   ausgesetzte zu öffnen. Rechte, Protokoll und Verweise der früheren Person gehen so nicht auf die nächste über. Führt EduKSX-Ident die Schule, enden
   bisherige Zugänge, sobald Leitungen darüber eingeladen werden können; sonst warnt Administration › System. Auflage 2164.

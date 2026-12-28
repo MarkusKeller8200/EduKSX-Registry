@@ -721,11 +721,9 @@ Status: Im Test. Zwei Konten für den Fall, dass EduKSX-Ident ausfällt. Sie geh
 Anbindung (`/notfall`), keine Daten der Schule. Nötig, bevor Ident die Schule führt. Voraussetzung: das neue Rollenmodell und
 `SESSION_DRIVER=database` (sonst beendet kein Befehl laufende Sitzungen).
 
-**Vor dem Update auf 0.7.0 (#575):** Befehl `registry:notfallkonto` und Variable `REGISTRY_EMERGENCY_NOTICE` sind entfernt. Zuerst auf
-jeder Instanz `EDUKSX_EMERGENCY_CONTACTS` setzen und `REGISTRY_EMERGENCY_NOTICE` löschen, sonst kommen keine Meldungen zu den
-Notfallkonten mehr an. Danach unter Administration › System den Stand prüfen. Eingerichtete Konten bleiben gültig.
-
-**Neue Namen seit 0.6.0 (#531):** Der Befehl heisst `eduksx:notfallkonto`, die Adressen stehen in `EDUKSX_EMERGENCY_CONTACTS`. Vor dem
+**Neue Namen seit 0.6.0 (#531):** Der Befehl heisst `eduksx:notfallkonto` (bisher `registry:notfallkonto`), die Adressen stehen in
+`EDUKSX_EMERGENCY_CONTACTS` (bisher `REGISTRY_EMERGENCY_NOTICE`). Die bisherigen Namen gelten noch bis 0.7.0. Eingerichtete Konten
+bleiben gültig. Vor dem
 Update die Warteschlange leerlaufen lassen (eine wartende Meldung im alten Format scheitert), danach auf der Seite «System» prüfen, ob
 beide «bereit» sind.
 

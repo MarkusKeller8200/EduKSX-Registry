@@ -97,7 +97,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Administration › System über den Core (#388): eigene Prüfungen meldet `SystemController::registerChecks()` an, neue Umgebungswerte stehen in `config/eduksx.php` › `system.environment`. `XlsxReader` und `CsvDownload` bleiben bewusst eigen (#387, Gründe im Kopf der Klassen); vor 0.7.0 `EDUKSX_EMERGENCY_CONTACTS` setzen (#575) | Im Test |
 | Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279) | Erledigt (26.12.2026) |
 | Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Erledigt (26.12.2026) |
-| Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. Die bisherigen Namen sind seit #575 entfernt; Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |
+| Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` fallen mit #575 weg (`triage`, 0.7.0); Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |
 | Menü «Ablauf» nach «Statistik» (#560), Terminplan 2027/28 als Standardwerte (#562), Aufnahmeprüfung und Einteilung im Terminplan (#563), «Neues Schuljahr anlegen» (#566): auf Entscheid Projektverantwortliche:r abgehakt | Erledigt (26.12.2026) |
 | Aktionen der Schulgemeinden einheitlich (#591), «Schulgemeinde» statt «Gemeinde» samt Menüpunkt (#592), Hinweis beim Importprofil (#587) | Im Test |
 | Klassen und LP-Zugänge neu gestaltet: Übersicht je Schulhaus, Zugang am rechten Rand mit Verlauf (#633), Klassenseite mit Stand in vier Farben und Kinder zuweisen (#634, AD58, Auflagen 1720–1723). Keine Migration | Im Test |

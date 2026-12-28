@@ -19,7 +19,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Fristenlauf bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149, eine Migration `2026_12_28_090500`), kommt mit 0.7.0. Jede Löschung nach einer Frist fragt zuerst `RestrictionHold`; neue Löschwege dort anschliessen. Ohne Wirkung bis zum Einschalten | Im Test |
 | Einschränkung einschalten: #783 (`triage`, 0.8.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
 | #732 und #744 mit 0.7.0 erweitert (Auflagen 2070–2079) | Erledigt (28.12.2026) |
-| #746: Hinweis der Eltern zum Grund umgesetzt; ob die Klassenlehrperson ein Gesuch sieht, ist noch nicht entschieden | Offen |
+| #746: Hinweis der Eltern zum Grund; die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum | Im Test |
 | Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
 | Nach dem Update: «Zuständiger Bezirksrat» unter Administration › Einstellungen erfassen, sonst trägt der Brief zum Entscheid «ENTWURF» | Offen |
 | Hinweis an die Schulleitungen (#748): In eigenen Fassungen der Vorinformation von Hand ergänzen; ist der Brief schon verschickt, die Schulleitungen nachträglich informieren | Offen |

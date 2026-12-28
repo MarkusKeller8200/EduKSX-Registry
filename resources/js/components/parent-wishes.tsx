@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Alert, AlertDialog, Button } from '@eduksx/ui';
 import { useState } from 'react';
 import { type Option, WishChoiceFields } from '@/components/placement-wishes';
+import { formatDate } from '@/types/shared';
 
 /** Zuteilungswunsch, den die Klassenlehrperson im Gespräch erfasst hat (#204, Z9) */
 export type ParentWish = {
@@ -18,11 +19,14 @@ export type ParentWishes = {
     /** Kinder der eigenen Klasse (ohne dieses Kind), Auflage 641 */
     students: Option[];
     hint: string;
+    /** Gesuch der Eltern direkt an die Sekundarschule (#746): nur dass es eines gibt, nie der Inhalt */
+    direct: { received_on: string | null } | null;
 };
 
 /**
  * Abschnitt «Zuteilungswünsche der Eltern» im Schritt «Gespräch» (#204, Entscheid D5): erfassen und löschen, eigene
- * Anfragen neben dem Formular (der Entwurf bleibt erhalten). Nur die selbst erfassten Wünsche; kein Freitext.
+ * Anfragen neben dem Formular (der Entwurf bleibt erhalten). Nur die selbst erfassten Wünsche und der
+ * Hinweis auf ein direktes Gesuch; kein Freitext.
  */
 export function ParentWishesSection({
     studentId,
@@ -52,6 +56,18 @@ export function ParentWishesSection({
                 Zuteilungswünsche der Eltern
             </h3>
             <p className="text-sm">{wishes.hint}</p>
+            {wishes.direct !== null ? (
+                <Alert variant="info">
+                    Gesuch eingegangen
+                    {wishes.direct.received_on
+                        ? ` am ${formatDate(wishes.direct.received_on)}`
+                        : ''}
+                    . Es ging direkt an die Sekundarschule, den Inhalt sieht nur
+                    sie. Bitte im Gespräch nicht von sich aus erwähnen: Die
+                    andere erziehungsberechtigte Person weiss vielleicht nichts
+                    davon.
+                </Alert>
+            ) : null}
             {deleteError || errors.wish ? (
                 <Alert variant="destructive" announce>
                     {deleteError ?? errors.wish}

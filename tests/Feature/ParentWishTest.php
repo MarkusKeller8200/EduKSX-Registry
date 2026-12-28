@@ -7,6 +7,7 @@ use App\Http\Controllers\Eltern\WishController;
 use App\Models\ParentAccess;
 use App\Models\PlacementWish;
 use App\Models\SecondarySchoolHouse;
+use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Retention\Categories\WishesCategory;
 use App\Retention\RetentionDates;
@@ -284,11 +285,29 @@ final class ParentWishTest extends TestCase
         $this->assertSame(['school', null], [$wish->source, $wish->reason_code]);
     }
 
-    public function test_klassenlehrperson_sieht_gesuche_der_eltern_nicht(): void
+    public function test_klassenlehrperson_sieht_nur_dass_ein_gesuch_eingegangen_ist(): void
     {
-        $this->parentWish();
-        $props = \App\Http\Controllers\Uebertritt\WishController::props($this->student);
-        $this->assertSame([], $props['items']);
+        $props = fn (): array => \App\Http\Controllers\Uebertritt\WishController::props($this->student);
+        // was die Verwaltung aus einem Gespräch erfasst, bleibt unsichtbar
+        $this->parentWish(['source' => PlacementWish::SOURCE_SCHOOL, 'kind' => 'with_teacher', 'named_person' => null, 'teacher_name' => 'Muster', 'submitted_by_guardian_id' => null]);
+        $this->assertNull($props()['direct']);
+
+        $this->parentWish(['kind' => 'not_with_student', 'received_on' => '2027-03-02']);
+        $this->parentWish(['received_on' => '2027-03-09', 'reason_code' => 'friendship']);
+        $this->assertSame([], $props()['items']);
+        // nur das jüngste Datum: weder Art, Name, Grund noch Anzahl
+        $this->assertSame(['received_on' => '2027-03-09'], $props()['direct']);
+        $this->assertStringNotContainsString('Lia', (string) json_encode($props()));
+
+        PlacementWish::query()->where('source', PlacementWish::SOURCE_PARENT)->delete();
+        $this->assertNull($props()['direct']);
+        // aus einer E-Mail an die Verwaltung ebenso
+        $this->parentWish(['source' => PlacementWish::SOURCE_EMAIL, 'kind' => 'with_teacher', 'named_person' => null, 'teacher_name' => 'Muster', 'submitted_by_guardian_id' => null, 'received_on' => '2027-03-04']);
+        $this->assertSame(['received_on' => '2027-03-04'], $props()['direct']);
+        // nach dem Abschluss entfällt der Zweck
+        TransitionForm::factory()->create(['transition_student_id' => $this->student->id])->forceFill(['submitted_at' => now()])->save();
+        $this->student->refresh();
+        $this->assertNull($props()['direct']);
     }
 
     public function test_nicht_zugeordnete_namen_werden_nach_30_tagen_geloescht(): void

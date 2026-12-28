@@ -76,7 +76,7 @@ final class ClassAssignmentVariantTest extends TestCase
     private function adopt(ClassAssignmentVariant $variant, ?int $lockVersion = null): TestResponse
     {
         return $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', [
-            'lock_version' => $lockVersion ?? $variant->fresh()?->lock_version, 'versions' => $this->versionsOf(array_values($this->kids)),
+            'lock_version' => $lockVersion ?? $variant->fresh()?->lock_version, 'versions' => $this->versionsOf(array_values($this->kids)), 'confirmed' => true,
         ]);
     }
 
@@ -404,5 +404,214 @@ final class ClassAssignmentVariantTest extends TestCase
         DB::table('class_assignment_variant_places')->insert($row($this->kids['Ben'], $this->houseA->id, null));
         $this->round->forceDelete();
         $this->assertSame([0, 0], [DB::table('class_assignment_variants')->count(), DB::table('class_assignment_variant_places')->count()]);
+    }
+
+    public function test_nur_ein_recht_genuegt_nicht(): void
+    {
+        $this->signIn('admin');
+        $variant = $this->variant();
+        $roles = (array) config('eduksx.access.roles.school_head');
+        foreach (['placement_decisions.read_sensitive', 'class_assignments.write'] as $missing) {
+            config(['eduksx.access.roles.school_head' => array_values(array_diff($roles, [$missing]))]);
+            $this->flushSession();
+            $this->signIn('school_head');
+            $this->get($this->assignmentUrl('/planer'))->assertForbidden();
+            $this->get($this->assignmentUrl('/varianten'))->assertForbidden();
+            $this->move(['Anna' => [$this->houseA->id, null]])->assertForbidden();
+            $this->post($this->assignmentUrl('/varianten'), ['origin' => 'empty'])->assertForbidden();
+            $this->moveIn($variant, ['Anna' => [$this->houseA->id, null]])->assertForbidden();
+            $this->adopt($variant)->assertForbidden();
+            $this->delete('/verwaltung/klassenvarianten/'.$variant->id)->assertForbidden();
+        }
+        $this->assertSame([0, 1, 0], [SecondaryClassAssignment::query()->count(), ClassAssignmentVariant::query()->count(), ClassAssignmentVariantPlace::query()->count()]);
+    }
+
+    /** #756: Entfernen und neu Einteilen legt eine neue Zeile an; auch dann gilt der vorher gelesene Stand nicht mehr. */
+    public function test_entfernt_und_neu_eingeteilt_gilt_als_geaenderter_stand(): void
+    {
+        $this->signIn('school_head');
+        $this->move(['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $seen = $this->moves(['Anna' => [$this->houseA->id, $this->class1b->id]]);
+
+        // eine andere Person entfernt Anna und teilt sie anders ein
+        $this->move(['Anna' => [null, null]])->assertSessionHasNoErrors();
+        $this->move(['Anna' => [$this->houseB->id, $this->class2a->id]])->assertSessionHasNoErrors();
+
+        $this->post($this->assignmentUrl('/verschieben'), ['moves' => $seen]);
+        $this->assertSame($this->class2a->id, $this->classOf('Anna'), 'die neuere Einteilung wurde still überschrieben');
+    }
+
+    public function test_klasse_ohne_schulhaus_entfernt_die_einteilung_nicht(): void
+    {
+        $this->signIn('school_head');
+        $this->move(['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $this->move(['Anna' => [null, $this->class2a->id]])->assertSessionHasErrors('moves.'.$this->kids['Anna']->id.'.house_id');
+        $this->assertSame($this->class1a->id, $this->classOf('Anna'));
+    }
+
+    public function test_variante_mit_ungueltigem_ziel_bleibt_ganz_unveraendert(): void
+    {
+        $this->signIn('school_head');
+        $variant = $this->variant();
+        $this->moveIn($variant, ['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $before = $variant->fresh()?->lock_version;
+        // Klasse 2a gehört zum anderen Schulhaus: auch Anna bleibt, wo sie ist
+        $this->moveIn($variant, ['Anna' => [$this->houseB->id, null], 'Ben' => [$this->houseA->id, $this->class2a->id]])->assertSessionHasErrors('class_id');
+        $this->assertSame([[$this->kids['Anna']->id, $this->class1a->id]], $variant->places()->get()->map(fn (ClassAssignmentVariantPlace $p): array => [$p->transition_student_id, $p->secondary_class_id])->all());
+        $this->assertSame($before, $variant->fresh()?->lock_version);
+    }
+
+    public function test_uebernehmen_ist_alles_oder_nichts(): void
+    {
+        $this->signIn('school_head');
+        $variant = $this->variant();
+        $this->moveIn($variant, ['Anna' => [$this->houseA->id, $this->class1a->id], 'Ben' => [$this->houseB->id, $this->class2a->id]])->assertSessionHasNoErrors();
+        // Schulhaus nach dem Entwurf archiviert: nimmt niemanden mehr auf
+        $this->houseB->forceFill(['archived_at' => now()])->save();
+        $this->adopt($variant)->assertSessionHasErrors('house_id');
+        $this->assertSame(0, SecondaryClassAssignment::query()->count());
+        $this->assertSame(0, DB::table('security_events')->where('action', 'class_assignment.variant_adopted')->count());
+    }
+
+    public function test_uebernehmen_abgelehnt_wenn_inzwischen_jemand_neu_eingeteilt_wurde(): void
+    {
+        $this->signIn('school_head');
+        $variant = $this->variant();
+        $this->moveIn($variant, ['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $versions = $this->versionsOf(array_values($this->kids));
+        // Cleo steht in der Variante als «nicht eingeteilt» und wird inzwischen eingeteilt
+        $this->move(['Cleo' => [$this->houseB->id, $this->class2a->id]])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', ['lock_version' => $variant->fresh()?->lock_version, 'versions' => $versions, 'confirmed' => true])
+            ->assertSessionHasErrors('versions');
+        $this->assertSame([null, $this->class2a->id], [$this->classOf('Anna'), $this->classOf('Cleo')]);
+    }
+
+    public function test_uebernehmen_laesst_kinder_ohne_massgebende_zuteilung_unberuehrt(): void
+    {
+        $this->signIn('school_head');
+        $this->move(['Anna' => [$this->houseA->id, $this->class1a->id], 'Ben' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $variant = $this->variant();
+        $this->kids['Anna']->placementDecisions()->get()->each->forceDelete();
+        $this->adopt($variant)->assertSessionHasNoErrors();
+        $this->assertSame([$this->class1a->id, null], [$this->classOf('Anna'), $this->classOf('Ben')]);
+    }
+
+    public function test_planer_liefert_plaetze_und_regel_auch_fuer_eingeteilte(): void
+    {
+        $this->signIn('school_head');
+        $this->class1a->update(['capacity' => 3]);
+        $this->round->forceFill(['planned_class_sizes' => ['A' => 20]])->save();
+        (new SecondaryHouseRule)->forceFill(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->primaryClass->sending_school_id, 'secondary_school_house_id' => $this->houseB->id])->save();
+        $this->move(['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $this->get($this->assignmentUrl('/planer'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('houses.0.classes.0.seats', 3)->where('houses.0.classes.1.seats', 20)->where('houses.1.classes.0.seats', null)
+            // eingeteilt: Regel für den Hinweis, aber kein Vorschlag mehr
+            ->where('students.0.rule_house_id', $this->houseB->id)->where('students.0.suggested_house_id', null)
+            ->where('students.1.rule_house_id', $this->houseB->id)->where('students.1.suggested_house_id', $this->houseB->id));
+    }
+
+    public function test_vorschlag_macht_klassen_gleich_gross(): void
+    {
+        foreach ([$this->class1a, $this->class1b, $this->class2a] as $class) {
+            $class->update(['division' => null]);
+        }
+        $sizes = fn (): array => array_count_values(array_column(AssignmentSuggestion::for($this->round)['places'], 'class_id'));
+        $this->assertEqualsCanonicalizing([2, 2, 2], array_values($sizes()));
+
+        // wer schon eingeteilt ist, zählt mit
+        $this->signIn('school_head');
+        $this->move(['Anna' => [$this->houseA->id, $this->class1a->id], 'Ben' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([2, 2, 2], array_values($sizes()));
+        $this->assertSame(2, $sizes()[$this->class1a->id]);
+    }
+
+    public function test_vorschlag_ohne_passende_klasse_laesst_offen_und_wunsch_nach_lehrperson_zaehlt(): void
+    {
+        foreach ([$this->class1a, $this->class1b, $this->class2a] as $class) {
+            $class->update(['division' => 'A']);
+        }
+        $this->class2a->update(['teacher_name' => 'Erfunda Musterlehr']);
+        $this->wish('Anna', 'with_teacher', ['teacher_name' => 'Erfunda Musterlehr']);
+        $this->wish('Cleo', 'not_with_student', ['target_student_id' => $this->kids['Elin']->id]);
+        // «nicht berücksichtigt» zählt nicht
+        $this->wish('Elin', 'school_house', ['secondary_school_house_id' => $this->houseB->id, 'outcome' => 'not_considered']);
+
+        $places = AssignmentSuggestion::for($this->round)['places'];
+        $this->assertSame($this->class2a->id, $places[$this->kids['Anna']->id]['class_id']);
+        $this->assertNotSame($this->class2a->id, $places[$this->kids['Elin']->id]['class_id']);
+        // Abteilung B hat keine Klasse und das Primarschulhaus keine Regel: nicht im Vorschlag
+        $this->assertEqualsCanonicalizing([$this->kids['Anna']->id, $this->kids['Cleo']->id, $this->kids['Elin']->id], array_keys($places));
+    }
+
+    /** Auflage 2059: Die Mischung entscheidet nur bei gleicher Klassengrösse. */
+    public function test_vorschlag_stellt_gleiche_groesse_vor_die_mischung(): void
+    {
+        $this->signIn('school_head');
+        SecondaryClass::query()->whereKey($this->class2a->id)->delete();
+        $this->class1a->update(['division' => null, 'capacity' => 6]);
+        $this->class1b->update(['division' => null, 'capacity' => 6]);
+        foreach (['Anna' => 'female', 'Ben' => 'female', 'Cleo' => 'male', 'Dario' => 'male', 'Elin' => 'male', 'Fynn' => 'female'] as $name => $gender) {
+            TransitionStudentDetail::query()->create(['transition_student_id' => $this->kids[$name]->id, 'gender' => $gender]);
+        }
+        // 1a: zwei Mädchen, 1b: drei Knaben. Fynn (Mädchen) passt für die Mischung besser zu 1b, 1a ist aber kleiner
+        $a = [$this->houseA->id, $this->class1a->id];
+        $b = [$this->houseA->id, $this->class1b->id];
+        $this->move(['Anna' => $a, 'Ben' => $a, 'Cleo' => $b, 'Dario' => $b, 'Elin' => $b])->assertSessionHasNoErrors();
+        $this->assertSame($this->class1a->id, AssignmentSuggestion::for($this->round)['places'][$this->kids['Fynn']->id]['class_id']);
+    }
+
+    public function test_vorschlag_macht_platz_wenn_jemand_ausweichen_kann(): void
+    {
+        $this->signIn('school_head');
+        $this->class1a->update(['division' => null, 'capacity' => 1]);
+        $this->class1b->update(['division' => 'A', 'capacity' => 1]);
+        $this->class2a->update(['division' => null, 'capacity' => 6]);
+        $this->move(['Cleo' => [$this->houseA->id, null], 'Elin' => [$this->houseA->id, null]])->assertSessionHasNoErrors();
+        $suggestion = AssignmentSuggestion::for($this->round);
+        $this->assertSame(6, $suggestion['suggested']);
+        $this->assertEqualsCanonicalizing([$this->class1a->id, $this->class1b->id],
+            [$suggestion['places'][$this->kids['Cleo']->id]['class_id'], $suggestion['places'][$this->kids['Elin']->id]['class_id']]);
+    }
+
+    /** Zuteilung nicht mehr massgebend: belegt weiter einen Platz, bleibt in Planer und Vergleich in der gültigen Klasse. */
+    public function test_ohne_massgebende_zuteilung_zaehlt_der_belegte_platz(): void
+    {
+        $this->signIn('school_head');
+        $this->class1a->update(['division' => 'B', 'capacity' => 1]);
+        $this->class1b->update(['division' => 'A']);
+        $this->class2a->update(['division' => 'A']);
+        $this->move(['Ben' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $this->kids['Ben']->placementDecisions()->get()->each->forceDelete();
+
+        $variant = $this->variant('suggestion');
+        $this->assertSame(0, $variant->places()->where('secondary_class_id', $this->class1a->id)->count());
+        $this->get($this->assignmentUrl('/planer?variante='.$variant->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students', fn ($rows): bool => collect($rows)->firstWhere('id', $this->kids['Ben']->id)['class_id'] === $this->class1a->id));
+    }
+
+    /** Auflagen 2058, 2060 */
+    public function test_vergleich_nennt_nicht_mehr_einteilbare_und_liefert_nur_noetige_angaben(): void
+    {
+        $this->signIn('school_head');
+        $variant = $this->variant();
+        $this->moveIn($variant, ['Ben' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $this->kids['Ben']->placementDecisions()->get()->each->forceDelete();
+
+        $this->get($this->assignmentUrl('/varianten'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('variants.0.dropped', [['id' => $this->kids['Ben']->id, 'family_name' => 'Erfundenkind', 'given_name' => 'Ben']])
+            ->missing('not_placed')->missing('students.0.primary_school')->missing('students.0.primary_class'));
+        $this->get($this->assignmentUrl('/planer'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('students.0.primary_school')->missing('students.0.primary_class'));
+    }
+
+    public function test_uebernehmen_nur_mit_bestaetigung(): void
+    {
+        $this->signIn('school_head');
+        $variant = $this->variant();
+        $this->moveIn($variant, ['Anna' => [$this->houseA->id, $this->class1a->id]])->assertSessionHasNoErrors();
+        $this->post('/verwaltung/klassenvarianten/'.$variant->id.'/uebernehmen', [
+            'lock_version' => $variant->fresh()?->lock_version, 'versions' => $this->versionsOf(array_values($this->kids)),
+        ])->assertSessionHasErrors('confirmed');
+        $this->assertNull($this->classOf('Anna'));
     }
 }

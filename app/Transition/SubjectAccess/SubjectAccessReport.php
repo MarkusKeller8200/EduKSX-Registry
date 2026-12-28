@@ -10,6 +10,7 @@ use App\Models\BoardHearing;
 use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
+use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationWaiver;
@@ -842,7 +843,13 @@ final class SubjectAccessReport
                     'Stand' => 'Entwurf, nicht gültig',
                     'Sek-Schulhaus' => $p->secondaryClass->house->name ?? $p->house?->name,
                     'Sek-Klasse' => $p->secondaryClass?->name,
+                    'Entstanden aus' => match ($p->variant->origin) {
+                        ClassAssignmentVariant::FROM_SUGGESTION => 'automatischem Vorschlag, von der Schule bearbeitbar',
+                        ClassAssignmentVariant::FROM_CURRENT => 'Kopie der Einteilung',
+                        default => 'Eingabe der Schule',
+                    },
                     'Erstellt am' => self::date($p->variant->created_at),
+                    'Löschung' => 'Mit dem Abschluss der Einteilung, spätestens '.RetentionDates::int('round_days_after_cutoff', 30).' Tage nach Beginn der Sekundarschule',
                 ]))->values()->all();
             if ($a === null && $drafts === []) {
                 return [];

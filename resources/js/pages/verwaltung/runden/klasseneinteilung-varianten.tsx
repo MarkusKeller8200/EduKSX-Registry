@@ -121,7 +121,14 @@ export default function ClassAssignmentVariants({
                 id: variant.id,
                 variant,
                 title: `Variante ${variant.label}`,
-                placeOf: (id) => variant.places[id],
+                // ohne massgebende Zuteilung bleibt die gültige Einteilung auch bei der Übernahme
+                placeOf: (id) => {
+                    const learner = found.students.get(id);
+
+                    return learner?.eligible === false
+                        ? learner
+                        : variant.places[id];
+                },
             })),
         ];
 
@@ -384,7 +391,10 @@ export default function ClassAssignmentVariants({
                     plan={adopting}
                     students={students}
                     index={index}
-                    completed={round.completed_at !== null}
+                    overbooked={
+                        plans.find(({ plan }) => plan.id === adopting.id)
+                            ?.result.overbooked ?? []
+                    }
                     onClose={() => setAdopting(null)}
                 />
             ) : null}

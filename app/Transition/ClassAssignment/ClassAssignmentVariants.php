@@ -4,6 +4,7 @@ namespace App\Transition\ClassAssignment;
 
 use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
+use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -20,7 +21,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Varianten der Klasseneinteilung (#757, U98, Auflagen 2054–2064): anlegen, bearbeiten, übernehmen, löschen.
  *
- * - Jede Änderung sperrt zuerst die Einschulung, dann die Variante. So kommt der Abschluss, der alle Varianten löscht, nie dazwischen.
+ * - Jede Änderung sperrt zuerst die Einschulung, dann Kinder, Schulhäuser und Klassen, zuletzt die Variante (gleiche Reihenfolge wie
+ *   «nicht eintretend» und das Löschen einer Klasse). So kommt der Abschluss, der alle Varianten löscht, nie dazwischen.
  * - Der Stand (lock_version) steigt mit jeder Änderung eines Platzes, auch wenn eine Klasse oder ein Kind wegfällt. Eine Seite mit altem
  *   Stand kann darum nichts übernehmen.
  * - Übernehmen macht die gültige Einteilung gleich der Variante, auch «nicht eingeteilt». Kinder ohne massgebende Zuteilung bleiben unberührt.
@@ -44,6 +46,8 @@ final class ClassAssignmentVariants
             }
             $variant = new ClassAssignmentVariant;
             $variant->forceFill(['transition_round_id' => $round->id, 'label' => $label, 'origin' => $origin, 'created_by_id' => $user->id])->save();
+            // kein Platz für ein Kind, das gleichzeitig als «nicht eintretend» vermerkt wird (Auflage 2054)
+            self::lockStudents($round);
             $details = [];
             if ($origin === ClassAssignmentVariant::FROM_SUGGESTION) {
                 $suggestion = AssignmentSuggestion::for($fresh);
@@ -70,12 +74,12 @@ final class ClassAssignmentVariants
     {
         return $this->guarded(function () use ($variant, $lockVersion, $targets): int {
             $round = $this->lockRound($variant->round);
-            $fresh = $this->lock($variant, $lockVersion);
             $placing = array_filter($targets, fn (array $t): bool => $t['house_id'] !== null);
             $this->service->lockStudents($round, array_keys($targets), array_keys($placing));
             foreach (array_unique($placing, SORT_REGULAR) as $target) {
                 $this->service->target($round, (string) $target['house_id'], $target['class_id']);
             }
+            $fresh = $this->lock($variant, $lockVersion);
             ClassAssignmentVariantPlace::query()->where('class_assignment_variant_id', $fresh->id)
                 ->whereIn('transition_student_id', array_keys($targets))->delete();
             $this->insert($fresh, $placing);
@@ -100,6 +104,8 @@ final class ClassAssignmentVariants
     {
         return $this->guarded(function () use ($variant, $lockVersion, $versions, $user): array {
             $round = $this->lockRound($variant->round);
+            self::lockStudents($round);
+            SecondaryClass::query()->where('transition_round_id', $round->id)->orderBy('id')->sharedLock()->pluck('id');
             $fresh = $this->lock($variant, $lockVersion);
             $places = self::places($fresh);
             $targets = [];
@@ -208,6 +214,11 @@ final class ClassAssignmentVariants
         }
     }
 
+    private static function lockStudents(TransitionRound $round): void
+    {
+        TransitionStudent::query()->where('transition_round_id', $round->id)->orderBy('id')->lockForUpdate()->pluck('id');
+    }
+
     private static function touch(ClassAssignmentVariant $variant): void
     {
         ClassAssignmentVariant::query()->whereKey($variant->id)->increment('lock_version');
@@ -246,7 +257,7 @@ final class ClassAssignmentVariants
     private function guarded(Closure $work): mixed
     {
         try {
-            return DB::transaction($work);
+            return DB::transaction($work, 3);
         } catch (StaleModel) {
             throw ValidationException::withMessages(['variant' => self::STALE]);
         }

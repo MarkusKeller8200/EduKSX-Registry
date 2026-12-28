@@ -176,6 +176,38 @@ export function wishWhereabouts(
           : `${other.given_name} ist noch nicht eingeteilt.`;
 }
 
+/** Wünsche dieser Lernenden, die vorher erfüllt waren und danach nicht mehr */
+export function lostWishes(
+    ids: readonly string[],
+    before: PlaceOf,
+    after: PlaceOf,
+    index: AssignmentIndex,
+): Check[] {
+    const wishes = new Map(
+        ids
+            .flatMap((id) => index.wishesOf.get(id) ?? [])
+            .filter(
+                (w) =>
+                    counts(w) &&
+                    // ohne Klasse ist niemand zusammen: eine Trennung geht dadurch nicht verloren
+                    w.kind !== 'not_with_student' &&
+                    wishState(w, before) === 'met' &&
+                    wishState(w, after) !== 'met',
+            )
+            .map((w) => [w.id, w]),
+    );
+
+    return [...wishes.values()].map((wish) => ({
+        key: `wish-${wish.id}`,
+        tone: 'hint',
+        label: 'Nicht mehr erfüllt',
+        text:
+            ids.length === 1
+                ? wishTitle(wish, index, ids[0])
+                : `${wish.student}: ${wishTitle(wish, index)}`,
+    }));
+}
+
 /**
  * Einziger Ort der Prüfung einer Einteilung (#756): Abteilung, Wünsche, Schulhausregel, Plätze, Verfahren. Geprüft wird der
  * Stand, wenn `ids` am Ziel `place` sind; `placeOf` ist der Stand davor. Wann ein Wunsch erfüllt ist, sagt `wish-check.ts`.
@@ -188,10 +220,15 @@ export function placementChecks(
     /** ohne Plätze: für die Prüfung einer Karte, die Belegung steht an der Spalte */
     seatsCount?: Record<string, number>,
 ): Check[] {
-    if (place.house_id === null) {
-        return [];
-    }
     const moved = new Set(ids);
+    if (place.house_id === null) {
+        return lostWishes(
+            ids,
+            placeOf,
+            (id) => (moved.has(id) ? place : placeOf(id)),
+            index,
+        );
+    }
     const after: PlaceOf = (id) => (moved.has(id) ? place : placeOf(id));
     const rows = ids.flatMap((id) => index.students.get(id) ?? []);
     const target =
@@ -312,19 +349,26 @@ export function placementChecks(
         }
     }
 
-    const open = rows.filter((s) => s.proceeding.open !== null);
-    if (open.length > 0) {
-        checks.push({
-            key: 'proceeding',
-            tone: 'hint',
-            label: 'Prüfung erforderlich',
-            text: single
-                ? `Verfahren offen: ${open[0].proceeding.open}`
-                : `Verfahren offen bei ${open.length}`,
-        });
-    }
+    return [...checks, ...openProceedings(rows)];
+}
 
-    return checks;
+/** Hinweis auf offene Verfahren der Schulpflege oder im Rekurs */
+export function openProceedings(rows: Learner[]): Check[] {
+    const open = rows.filter((s) => s.proceeding.open !== null);
+
+    return open.length === 0
+        ? []
+        : [
+              {
+                  key: 'proceeding',
+                  tone: 'hint',
+                  label: 'Prüfung erforderlich',
+                  text:
+                      rows.length === 1
+                          ? `Verfahren offen: ${open[0].proceeding.open}`
+                          : `Verfahren offen bei ${open.length}`,
+              },
+          ];
 }
 
 /** schwerstes Urteil einer Liste; leer = nichts zu prüfen */

@@ -48,9 +48,12 @@ export function planResult(
     index: AssignmentIndex,
 ): PlanResult {
     const sizes = placeCounts(students, placeOf);
-    const classSizes = [...index.classes.keys()].map(
-        (id) => sizes[`c:${id}`] ?? 0,
-    );
+    // leere Klassen eines archivierten Schulhauses zählen nicht zur Grösse
+    const classSizes = [...index.classes.values()].flatMap((c) => {
+        const size = sizes[`c:${c.id}`] ?? 0;
+
+        return c.house.archived && size === 0 ? [] : [size];
+    });
     const issues = (key: string) =>
         students.filter((s) =>
             placementChecks(

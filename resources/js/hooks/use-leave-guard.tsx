@@ -28,8 +28,12 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
                 guard.current &&
                 visit.method === 'get' &&
                 !visit.prefetch &&
-                visit.url.pathname + visit.url.search !==
-                    window.location.pathname + window.location.search
+                // gleiche Adresse mit erhaltenem Zustand verwirft nichts
+                !(
+                    visit.preserveState === true &&
+                    visit.url.pathname + visit.url.search ===
+                        window.location.pathname + window.location.search
+                )
             ) {
                 event.preventDefault();
                 setNext(visit.url);

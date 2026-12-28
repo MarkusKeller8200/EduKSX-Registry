@@ -134,8 +134,8 @@ export function useAssignmentList(
     );
     const schools = useMemo(
         () =>
-            [...new Set(students.map((s) => s.primary_school))].sort((a, b) =>
-                a.localeCompare(b, 'de-CH'),
+            [...new Set(students.map((s) => s.primary_school ?? ''))].sort(
+                (a, b) => a.localeCompare(b, 'de-CH'),
             ),
         [students],
     );
@@ -199,6 +199,8 @@ export function useAssignmentList(
                 onStart: () => setProcessing(true),
                 onFinish: () => setProcessing(false),
                 onSuccess: onDone,
+                // Der angezeigte Stand ist jetzt neu: bewusst wieder auswählen, statt ihn mit dem nächsten Klick zu überschreiben
+                onError: () => setSelected(new Set()),
             },
         );
     };

@@ -85,7 +85,7 @@ final class SubjectAccessTexts
             'personal' => ['Adresse und Kontakt für den Übertritt und die Aufnahme in die Sekundarschule', $law, true, $personal, false],
             'languages' => ['Verständigung mit dem Kind und den Eltern', $law, false, $personal, false],
             'origins' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik', $law, false, $personal, false],
-            'details' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik', $law, false, $personal, false],
+            'details' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik; das Geschlecht auch, um im automatischen Vorschlag gemischte Klassen zu bilden', $law, false, $personal, false],
             'ahv' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik'.self::PROVISIONAL, 'In Klärung', false, $personal, false],
             'special_details' => ['Besondere Angaben der Schulgemeinde für die Aufnahme in die Sekundarschule, zum Beispiel zu Gesundheit, Ernährung, Konfession und Sonderschulung; Weitergabe an die Schulverwaltung der Schule', $law, false, $personal, false],
             'guardians' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren', $law, true, $personal, false],

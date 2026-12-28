@@ -14,8 +14,9 @@ export type Learner = {
     id: string;
     family_name: string;
     given_name: string;
-    primary_school: string;
-    primary_class: string;
+    /** nur in der Listenansicht */
+    primary_school?: string;
+    primary_class?: string;
     division: string | null;
     house_id: string | null;
     class_id: string | null;
@@ -107,4 +108,8 @@ export type Variant = {
     lock_version: number;
 };
 
-export type VariantPlan = Variant & { places: Record<string, Place> };
+export type VariantPlan = Variant & {
+    places: Record<string, Place>;
+    /** im Entwurf eingeteilt, inzwischen ohne massgebende Zuteilung */
+    dropped: { id: string; family_name: string; given_name: string }[];
+};

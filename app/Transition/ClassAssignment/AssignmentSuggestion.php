@@ -30,7 +30,8 @@ final class AssignmentSuggestion
 
     private const SIZE = 1.0;
 
-    private const MIX = 0.5;
+    /** So klein, dass die Mischung nur bei gleicher Klassengrösse entscheidet (Auflage 2059) */
+    private const MIX = 0.001;
 
     private const MAX_ROUNDS = 8;
 
@@ -83,7 +84,7 @@ final class AssignmentSuggestion
             }
         }
         $students = ClassAssignmentOverview::students($round, ['transitionClass'])
-            ->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null)->sortBy('id')->values();
+            ->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null || $s->classAssignment?->secondary_class_id !== null)->sortBy('id')->values();
         $this->readWishes($round);
         $this->readGender($students->modelKeys());
 
@@ -91,6 +92,12 @@ final class AssignmentSuggestion
         $places = [];
         foreach ($students as $student) {
             $current = $student->classAssignment;
+            if (EffectivePlacement::of($student) === null) {
+                // Zuteilung nicht mehr massgebend: bleibt, wo sie ist, und belegt dort einen Platz
+                $this->put($student->id, (string) $current?->secondary_class_id);
+
+                continue;
+            }
             if ($current?->secondary_class_id !== null) {
                 $places[$student->id] = ['house_id' => $current->secondary_school_house_id, 'class_id' => $current->secondary_class_id];
                 $this->put($student->id, $current->secondary_class_id);
@@ -106,7 +113,7 @@ final class AssignmentSuggestion
                 // bleibt so, wenn keine Klasse passt
                 $places[$student->id] = ['house_id' => (string) ($house ?? $rule), 'class_id' => null];
             }
-            $division = EffectivePlacement::of($student)?->division->value;
+            $division = EffectivePlacement::of($student)->division->value;
             $this->options[$student->id] = array_keys(array_filter(
                 $this->classes,
                 fn (array $c): bool => ($c['division'] === null || $c['division'] === $division) && ($house === null || $c['house'] === $house),
@@ -175,7 +182,7 @@ final class AssignmentSuggestion
         for ($i = 0; $i < self::MAX_ROUNDS; $i++) {
             $improved = false;
             foreach ($order as $id) {
-                $improved = $this->placeBest($id) || $improved;
+                $improved = $this->placeBest($id) || (! isset($this->placed[$id]) && $this->makeRoom($id)) || $improved;
             }
             foreach ($order as $n => $a) {
                 foreach (array_slice($order, $n + 1) as $b) {
@@ -210,6 +217,40 @@ final class AssignmentSuggestion
         }
 
         return $best !== $from;
+    }
+
+    /** Ohne freien Platz: Rückt jemand aus einer vollen Klasse in eine andere mit freiem Platz, wird der Platz frei. */
+    private function makeRoom(string $id): bool
+    {
+        $best = null;
+        $cost = INF;
+        foreach ($this->options[$id] as $class) {
+            foreach (array_keys($this->placed, $class, true) as $other) {
+                foreach ($this->options[$other] ?? [] as $to) {
+                    $seats = $this->classes[$to]['seats'];
+                    if ($to === $class || ($seats !== null && $this->size[$to] >= $seats)) {
+                        continue;
+                    }
+                    $this->take($other);
+                    $next = $this->pairCost($other, $to, $id, $class);
+                    $this->put($other, $class);
+                    // Archiviertes Schulhaus oder schon überbelegt: Der frei gewordene Platz muss reichen
+                    $limit = $this->classes[$class]['seats'];
+                    if ($next < $cost && ($limit === null || $this->size[$class] <= $limit)) {
+                        [$best, $cost] = [[$other, $to, $class], $next];
+                    }
+                }
+            }
+        }
+        if ($best === null) {
+            return false;
+        }
+        [$other, $to, $class] = $best;
+        $this->take($other);
+        $this->put($other, $to);
+        $this->put($id, $class);
+
+        return true;
     }
 
     /** Zwei Kinder tauschen, wenn das besser ist; die Klassen bleiben gleich gross. */

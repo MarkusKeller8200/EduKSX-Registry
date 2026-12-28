@@ -8,10 +8,11 @@ import { ButtonRow } from '@/components/button-row';
 import { CheckList } from '@/components/check-list';
 import { planChanges } from '@/lib/assignment-variants';
 import type { Plan, PlanChange } from '@/lib/assignment-variants';
-import { learners } from '@/lib/learners';
 import {
     NO_PLACE,
     fullName,
+    lostWishes,
+    openProceedings,
     placeName,
     placementChecks,
 } from '@/lib/placement-check';
@@ -125,15 +126,16 @@ export function CreateVariant({
                         </li>
                         <li>Möglichst gleich grosse Klassen.</li>
                         <li>
-                            Klassen mit Mädchen und Knaben gemischt, soweit das
-                            Geschlecht erfasst ist.
+                            Bei gleicher Grösse: Klassen mit Mädchen und Knaben
+                            gemischt, soweit das Geschlecht erfasst ist.
                         </li>
                     </ol>
                     <p>
                         Bemerkungen, besondere Angaben und offene Verfahren
                         berücksichtigt der Vorschlag nicht. Passt keine Klasse,
-                        bleibt die Person offen. Der Vorschlag ist ein Entwurf:
-                        Die Schule prüft, ändert und entscheidet.
+                        bleibt die Person offen. Der Vorschlag ist nicht
+                        zwingend die beste Lösung und bleibt ein Entwurf: Die
+                        Schule prüft, ändert und entscheidet.
                     </p>
                 </div>
             </details>
@@ -152,26 +154,37 @@ export function AdoptDialog({
     plan,
     students,
     index,
-    completed,
+    overbooked,
     onClose,
 }: {
     plan: Plan;
     students: Learner[];
     index: AssignmentIndex;
-    /** Einteilung schon abgeschlossen */
-    completed: boolean;
+    /** Klassen mit mehr Lernenden als Plätzen */
+    overbooked: string[];
     onClose: () => void;
 }) {
     const [confirmed, setConfirmed] = useState(false);
     const [saving, setSaving] = useState(false);
     const { variant } = plan;
     const changes = planChanges(plan, students);
-    const untouched = students.filter((s) => !s.eligible).length;
+    const untouched = students.filter((s) => !s.eligible);
+    const dropped = variant?.dropped ?? [];
     const total = GROUPS.reduce((sum, { key }) => sum + changes[key].length, 0);
     const checksOf = ({ learner, to }: PlanChange) =>
-        placementChecks([learner.id], to, plan.placeOf, index).filter(
-            (c) => c.tone !== 'ok',
-        );
+        to.house_id === null
+            ? [
+                  ...lostWishes(
+                      [learner.id],
+                      (id) => index.students.get(id),
+                      plan.placeOf,
+                      index,
+                  ),
+                  ...openProceedings([learner]),
+              ]
+            : placementChecks([learner.id], to, plan.placeOf, index).filter(
+                  (c) => c.tone !== 'ok',
+              );
     const flagged = GROUPS.flatMap(({ key }) => changes[key]).filter(
         (c) => checksOf(c).length > 0,
     ).length;
@@ -204,6 +217,7 @@ export function AdoptDialog({
                                 `/verwaltung/klassenvarianten/${variant?.id}/uebernehmen`,
                                 {
                                     lock_version: variant?.lock_version,
+                                    confirmed,
                                     versions: Object.fromEntries(
                                         students.map((s) => [
                                             s.id,
@@ -230,15 +244,19 @@ export function AdoptDialog({
                         {`Bei ${flagged} ${flagged === 1 ? 'Person' : 'Personen'} gibt es einen Konflikt oder Hinweis. Er steht unten beim Namen.`}
                     </Alert>
                 ) : null}
-                {completed ? (
-                    <Alert variant="info">
-                        Die Einteilung ist abgeschlossen. Änderungen werden als
-                        «nach Abschluss geändert» markiert.
+                {overbooked.length > 0 ? (
+                    <Alert variant="warning">
+                        {`Mehr Lernende als Plätze: ${overbooked.join('; ')}.`}
                     </Alert>
                 ) : null}
-                {untouched > 0 ? (
+                {dropped.length > 0 ? (
                     <p className="text-sm">
-                        {`${learners(untouched)} ohne massgebende Zuteilung: Die bisherige Einteilung bleibt unverändert.`}
+                        {`Nicht mehr einteilbar, weil die Zuteilung nicht mehr massgebend ist: ${dropped.map(fullName).join(', ')}. Die Übernahme lässt sie weg.`}
+                    </p>
+                ) : null}
+                {untouched.length > 0 ? (
+                    <p className="text-sm">
+                        {`Ohne massgebende Zuteilung, die bisherige Einteilung bleibt unverändert: ${untouched.map(fullName).join(', ')}.`}
                     </p>
                 ) : null}
                 {GROUPS.filter(({ key }) => changes[key].length > 0).map(

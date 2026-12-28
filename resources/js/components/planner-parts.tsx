@@ -9,7 +9,6 @@ import {
     MoveRight,
     PencilLine,
 } from '@eduksx/ui/lucide';
-import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { CHECK_TONES } from '@/components/check-list';
 import { SeatsBar } from '@/components/house-class-parts';
@@ -173,6 +172,7 @@ export function LearnerCard({
 
 /** Spalte: Klasse, «Klasse offen» eines Schulhauses oder «Nicht eingeteilt». Zeigt beim Ziehen und Auswählen ihr Urteil. */
 export function PlannerColumn({
+    headingId: id,
     title,
     hint,
     houseId,
@@ -189,6 +189,7 @@ export function PlannerColumn({
     className,
     children,
 }: {
+    headingId: string;
     title: string;
     hint: string;
     /** für die Standortfarbe des Balkens */
@@ -212,7 +213,6 @@ export function PlannerColumn({
     className?: string;
     children: ReactNode;
 }) {
-    const id = useId();
     const { secondaryHouses } = usePage<SharedProps>().props;
     const tone = verdict ? (worstTone(verdict) ?? 'ok') : null;
     const look = tone ? CHECK_TONES[tone] : null;
@@ -252,7 +252,11 @@ export function PlannerColumn({
         >
             <header className="flex flex-col gap-1.5 px-1 pt-1 text-foreground">
                 <div className="flex items-baseline gap-2">
-                    <h3 id={id} className="font-title text-lg font-bold">
+                    <h3
+                        id={id}
+                        tabIndex={-1}
+                        className="font-title text-lg font-bold outline-none focus-visible:underline"
+                    >
                         {title}
                     </h3>
                     <span className="mr-auto text-sm">{hint}</span>

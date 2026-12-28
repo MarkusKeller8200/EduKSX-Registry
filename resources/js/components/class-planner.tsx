@@ -42,9 +42,18 @@ import type {
     Variant,
 } from '@/types/class-assignment';
 
-type Drafts = ReadonlyMap<string, Place>;
+/** Ziel mit dem Stand, der beim ersten Verschieben galt: Eine fremde Änderung danach wird so nie still überschrieben */
+type Drafts = ReadonlyMap<string, Place & { version: number | null }>;
 
 const NO_DRAFTS: Drafts = new Map();
+
+const columnHeading = (key: string) => `planer-spalte-${key || 'offen'}`;
+
+const BAR = 'planer-leiste';
+
+/** Fokus setzen, sobald die Seite neu gezeichnet ist */
+const focusSoon = (id: string) =>
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
 
 /**
  * Klassenplaner (#756): Lernende als Karten, Klassen als Spalten je Schulhaus. Verschieben durch Ziehen oder über Auswahl und
@@ -65,7 +74,7 @@ export function ClassPlanner({
     const footer = useFooterHeight();
     const [drafts, setDrafts] = useState<Drafts>(NO_DRAFTS);
     const [history, setHistory] = useState<Drafts[]>([]);
-    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+    const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
     const [dragging, setDragging] = useState<string[] | null>(null);
     const [over, setOver] = useState<string | null>(null);
     const [last, setLast] = useState<{ title: string; checks: Check[] } | null>(
@@ -100,6 +109,25 @@ export function ClassPlanner({
             : `${drafts.size} Verschiebungen sind noch nicht gespeichert.`,
     );
 
+    const visible = (s: Learner) => {
+        const at = placeOf(s.id)?.house_id ?? null;
+
+        return (
+            (!division || s.division === division) &&
+            (!house || at === null || at === house) &&
+            (!issuesOnly || (issues.get(s.id) ?? []).length > 0) &&
+            normalizeSearch(
+                `${s.family_name} ${s.given_name} ${s.family_name}`,
+            ).includes(normalizeSearch(search))
+        );
+    };
+    // ausgeblendete Karten gehören nie zur Auswahl
+    const selected = new Set(
+        students
+            .filter((s) => checked.has(s.id) && visible(s))
+            .map((s) => s.id),
+    );
+
     const active = dragging ?? [...selected];
     const verdictFor = (place: Place): Check[] | null =>
         active.length === 0
@@ -122,12 +150,19 @@ export function ClassPlanner({
             if (saved && samePlace(saved, place)) {
                 next.delete(id);
             } else {
-                next.set(id, { ...place });
+                next.set(id, {
+                    ...place,
+                    version: (
+                        drafts.get(id) ?? {
+                            version: (variant ?? saved)?.lock_version ?? null,
+                        }
+                    ).version,
+                });
             }
         }
         setHistory([...history, drafts]);
         setDrafts(next);
-        setSelected(new Set());
+        setChecked(new Set());
         const only = moving.length === 1 ? index.students.get(moving[0]) : null;
         setLast({
             title: `${only ? fullName(only) : learners(moving.length)} → ${placeName(place, index)}`,
@@ -149,7 +184,7 @@ export function ClassPlanner({
             [...drafts].map(([id, place]) => [
                 id,
                 {
-                    version: index.students.get(id)?.lock_version ?? null,
+                    version: variant ? null : place.version,
                     house_id: place.house_id,
                     class_id: place.class_id,
                 },
@@ -159,7 +194,14 @@ export function ClassPlanner({
             variant
                 ? `/verwaltung/klassenvarianten/${variant.id}/verschieben`
                 : `${assignmentPath(round.id)}/verschieben`,
-            variant ? { lock_version: variant.lock_version, moves } : { moves },
+            variant
+                ? {
+                      lock_version: Math.min(
+                          ...[...drafts.values()].map((d) => d.version ?? 0),
+                      ),
+                      moves,
+                  }
+                : { moves },
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -170,12 +212,6 @@ export function ClassPlanner({
         );
     };
 
-    const visible = (s: Learner) =>
-        (!division || s.division === division) &&
-        (!issuesOnly || (issues.get(s.id) ?? []).length > 0) &&
-        normalizeSearch(
-            `${s.family_name} ${s.given_name} ${s.family_name}`,
-        ).includes(normalizeSearch(search));
     const byPlace = new Map<string, Learner[]>();
     for (const s of students.filter(visible)) {
         const key = placeKey(placeOf(s.id) ?? NO_PLACE);
@@ -208,7 +244,7 @@ export function ClassPlanner({
                     } else {
                         next.delete(s.id);
                     }
-                    setSelected(next);
+                    setChecked(next);
                     setLast(null);
                 }}
                 onDragStart={() => {
@@ -238,6 +274,7 @@ export function ClassPlanner({
         return (
             <PlannerColumn
                 key={key}
+                headingId={columnHeading(key)}
                 title={title}
                 hint={hint}
                 houseId={place.house_id}
@@ -254,7 +291,11 @@ export function ClassPlanner({
                 onDrop={() => move(dragging ?? [], place)}
                 onMoveHere={
                     open && dragging === null && selected.size > 0
-                        ? () => move([...selected], place)
+                        ? () => {
+                              move([...selected], place);
+                              // Der Knopf verschwindet mit der Auswahl: Fokus an die Spalte, in der die Karten jetzt liegen
+                              focusSoon(columnHeading(key));
+                          }
                         : undefined
                 }
                 className={extra.className}
@@ -397,9 +438,11 @@ export function ClassPlanner({
                 </div>
             </div>
             <section
+                id={BAR}
+                tabIndex={-1}
                 aria-label="Verschiebungen"
                 style={{ bottom: footer + 8 }}
-                className="sticky z-(--layer-raised) flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground shadow-lg"
+                className="sticky z-(--layer-raised) flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <div
                     role="status"
@@ -411,17 +454,8 @@ export function ClassPlanner({
                             <CheckList checks={preview.checks} />
                         </>
                     ) : selected.size > 0 ? (
-                        <p className="flex flex-wrap items-center gap-3">
-                            <span className="font-semibold">
-                                {`${learners(selected.size)} ausgewählt`}
-                            </span>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setSelected(new Set())}
-                            >
-                                Auswahl aufheben
-                            </Button>
+                        <p className="font-semibold">
+                            {`${learners(selected.size)} ausgewählt`}
                         </p>
                     ) : (
                         <p>
@@ -433,6 +467,18 @@ export function ClassPlanner({
                         </p>
                     )}
                 </div>
+                {selected.size > 0 ? (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                            setChecked(new Set());
+                            focusSoon(BAR);
+                        }}
+                    >
+                        Auswahl aufheben
+                    </Button>
+                ) : null}
                 <ButtonRow className="auto-cols-fr grid-flow-col">
                     <Button
                         variant="outline"

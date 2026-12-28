@@ -395,7 +395,7 @@ final class ClassAssignmentTest extends TestCase
         // gemischter Sammelauftrag: nur das geänderte Kind wird geschrieben
         $this->assign([$this->kids['Anna'], $this->kids['Cleo']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors()
             ->assertSessionHas('status', '1 Lernende:r eingeteilt. Bei 1 Lernenden war die Einteilung schon so gespeichert.');
-        $this->assertSame(0, $this->kids['Anna']->classAssignment()->value('lock_version'));
+        $this->assertSame(collect($before)->firstWhere('id', $this->kids['Anna']->classAssignment()->value('id'))['lock_version'], $this->kids['Anna']->classAssignment()->value('lock_version'));
     }
 
     public function test_schulhaus_und_klassen_einer_anderen_schule_sind_nicht_erreichbar(): void

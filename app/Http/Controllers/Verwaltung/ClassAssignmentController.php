@@ -71,7 +71,7 @@ class ClassAssignmentController extends Controller
             $variant = ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->findOrFail($id);
         }
 
-        return Inertia::render('verwaltung/runden/klasseneinteilung-planer', $this->board($request, $round, $variant) + [
+        return Inertia::render('verwaltung/runden/klasseneinteilung-planer', self::withoutPrimary($this->board($request, $round, $variant)) + [
             'variant' => $variant === null ? null : self::variantProps($variant),
             'variants' => array_values(ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get()
                 ->map(self::variantProps(...))->all()),
@@ -81,10 +81,53 @@ class ClassAssignmentController extends Controller
     /** Varianten vergleichen (#757): gültige Einteilung und alle Entwürfe nebeneinander; gezählt wird auf der Seite. */
     public function variants(Request $request, TransitionRound $round): Response
     {
-        return Inertia::render('verwaltung/runden/klasseneinteilung-varianten', $this->board($request, $round) + [
-            'variants' => array_values(ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get()
-                ->map(fn (ClassAssignmentVariant $v): array => self::variantProps($v) + ['places' => (object) ClassAssignmentVariants::places($v)])->all()),
-        ]);
+        $board = self::withoutPrimary($this->board($request, $round));
+        unset($board['not_placed']);
+        /** @var list<string> $shown */
+        $shown = array_column($board['students'], 'id');
+        $variants = [];
+        foreach (ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get() as $variant) {
+            $places = ClassAssignmentVariants::places($variant);
+            $dropped = array_values(array_diff(array_keys($places), $shown));
+            $variants[] = self::variantProps($variant) + [
+                'places' => (object) array_diff_key($places, array_flip($dropped)),
+                'dropped' => self::dropped($round, $dropped),
+            ];
+        }
+
+        return Inertia::render('verwaltung/runden/klasseneinteilung-varianten', $board + ['variants' => $variants]);
+    }
+
+    /**
+     * Im Entwurf eingeteilt, inzwischen ohne massgebende Zuteilung: Die Übernahme lässt sie weg und nennt sie vorher (Auflage 2058).
+     *
+     * @param  list<string>  $ids
+     * @return list<array{id: string, family_name: string, given_name: string}>
+     */
+    private static function dropped(TransitionRound $round, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        ReadLog::classAssignments('list', $ids, $round->id);
+
+        return array_values(TransitionStudent::query()->where('transition_round_id', $round->id)->whereIn('id', $ids)->orderBy('id')->get()
+            ->map(fn (TransitionStudent $s): array => ['id' => $s->id, 'family_name' => $s->family_name, 'given_name' => $s->given_name])->all());
+    }
+
+    /**
+     * Planer und Vergleich zeigen Primarschule und Klasse nicht (Auflage 2060).
+     *
+     * @param  array<string, mixed>  $board
+     * @return array<string, mixed>
+     */
+    private static function withoutPrimary(array $board): array
+    {
+        /** @var list<array<string, mixed>> $students */
+        $students = $board['students'];
+        $board['students'] = array_map(fn (array $s): array => array_diff_key($s, ['primary_school' => true, 'primary_class' => true]), $students);
+
+        return $board;
     }
 
     /** @return array{id: string, label: string, origin: string, created_at: string|null, lock_version: int} */
@@ -145,7 +188,8 @@ class ClassAssignmentController extends Controller
                 }
             }
             $assignment = $student->classAssignment;
-            $place = $variant !== null
+            // ohne massgebende Zuteilung bleibt die gültige Einteilung auch bei einer Übernahme
+            $place = $variant !== null && $placement !== null
                 ? $drafts[$student->id] ?? ['house_id' => null, 'class_id' => null]
                 : ['house_id' => $assignment?->secondary_school_house_id, 'class_id' => $assignment?->secondary_class_id];
             $class = $place['class_id'] !== null ? ($classNames[$place['class_id']] ?? null) : null;
@@ -301,7 +345,8 @@ class ClassAssignmentController extends Controller
             'lock_version' => ['required', 'integer', 'min:0'],
             'versions' => ['present', 'array', 'max:2000'],
             'versions.*' => ['nullable', 'integer', 'min:0'],
-        ]);
+            'confirmed' => ['accepted'],
+        ], ['confirmed.accepted' => 'Bitte bestätigen, dass Sie die Änderungen geprüft haben.']);
         $result = $this->variants->adopt($variant, (int) $data['lock_version'], $this->versions($data['versions']), $this->user($request));
 
         return redirect('/verwaltung/einschulungen/'.$variant->transition_round_id.'/klasseneinteilung')

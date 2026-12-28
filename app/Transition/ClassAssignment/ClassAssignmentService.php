@@ -124,7 +124,10 @@ final class ClassAssignmentService
                         $result['division_mismatch']++;
                     }
 
-                    $assignment ??= new SecondaryClassAssignment;
+                    if ($assignment === null) {
+                        // Zufälliger Anfangsstand: Nach Entfernen und neuem Einteilen darf eine Seite mit altem Stand nicht wieder gelten (#756)
+                        $assignment = (new SecondaryClassAssignment)->forceFill(['lock_version' => random_int(0, 1_000_000_000)]);
+                    }
                     $changed = ! $assignment->exists
                         || $assignment->secondary_school_house_id !== $house->id
                         || $assignment->secondary_class_id !== $class?->id;
@@ -171,8 +174,11 @@ final class ClassAssignmentService
     public function target(TransitionRound $round, string $houseId, ?string $classId): array
     {
         $house = SecondarySchoolHouse::query()->whereKey($houseId)->sharedLock()->first();
-        if (! $house instanceof SecondarySchoolHouse || $house->archived_at !== null) {
+        if (! $house instanceof SecondarySchoolHouse) {
             throw ValidationException::withMessages(['house_id' => 'Bitte ein Schulhaus wählen.']);
+        }
+        if ($house->archived_at !== null) {
+            throw ValidationException::withMessages(['house_id' => 'Das Schulhaus «'.$house->name.'» ist archiviert und nimmt niemanden mehr auf. Bitte ein anderes Schulhaus wählen.']);
         }
         $class = null;
         if ($classId !== null) {

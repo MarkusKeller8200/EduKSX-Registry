@@ -4,11 +4,11 @@ Auftrag Projektverantwortliche:r vom 28.12.2026 (Chat, zwei Entwürfe). Ergänzt
 
 | Teil | Issue | Status |
 | --- | --- | --- |
-| «Lernende einteilen» als Liste mit Bearbeitungsbereich | #754 | In Arbeit |
-| «Stand der Einteilung» | #755 | In Arbeit |
-| Visuelle Einteilung (Drag-and-drop) | #756 | In Arbeit |
-| Varianten vergleichen und übernehmen | #757 | In Arbeit |
-| Automatischer Vorschlag | #742 | In Arbeit |
+| «Lernende einteilen» als Liste mit Bearbeitungsbereich | #754 | Im Test |
+| «Stand der Einteilung» | #755 | Im Test |
+| Visuelle Einteilung (Drag-and-drop) | #756 | Im Test |
+| Varianten vergleichen und übernehmen | #757 | Im Test |
+| Automatischer Vorschlag | #742 | Im Test |
 
 ## Seiten und Rechte
 
@@ -29,7 +29,7 @@ schon eingeteilt ist. Schalter `REGISTRY_CLASS_ASSIGNMENT` gilt für alles.
 
 ## Datenmodell
 
-`class_assignment_variants` (Entwurf): `organization_id`, `transition_round_id` (Kaskade), `name` (höchstens 60, nach `name_key` eindeutig je Einschulung),
+`class_assignment_variants` (Entwurf): `organization_id`, `transition_round_id` (Kaskade), `label` (A bis E, eindeutig je Einschulung; kein freier Name),
 `origin` (`current`, `empty`, `suggestion`), `created_by_id` (SET NULL), `lock_version`. Höchstens fünf je Einschulung.
 
 `class_assignment_variant_places`: `organization_id`, `transition_round_id`, `class_assignment_variant_id` (Kaskade), `transition_student_id` (Kaskade),
@@ -48,12 +48,12 @@ Die Auskunft nach § 20 IDG nennt Entwürfe des Kindes, solange es sie gibt.
 
 Die Seite sendet den Stand der Variante und den Stand jeder Einteilung. Der Server berechnet den Unterschied neu, prüft den Stand und schreibt ihn mit
 `apply`. Danach gilt genau die Variante, auch «nicht eingeteilt». Kinder, die inzwischen nicht mehr einteilbar sind, bleiben unberührt und
-werden genannt.
+werden vor der Übernahme genannt.
 
 ## Vorschlag (#742)
 
 Läuft auf dem Server (`AssignmentSuggestion`), ohne externen Dienst und ohne KI, nachvollziehbar und mit gleichem Ergebnis bei gleichen Daten. Ergebnis ist
-eine Variante «Vorschlag»; es gilt nichts, bis eine Person übernimmt. Wer schon eine Klasse hat, bleibt; wer ein Schulhaus hat, bleibt dort.
+eine Variante; es gilt nichts, bis eine Person übernimmt. Wer schon eine Klasse hat, bleibt; wer ein Schulhaus hat, bleibt dort.
 
 Fest: Abteilung der Klasse und Plätze. Danach nach Gewicht: Trennungswunsch, Schulhausregel, übrige Wünsche, gleiche Klassengrösse, Mischung nach Geschlecht
 (Reihenfolge OFFEN, Kachel vom 28.12.2026; umgesetzt wird die Empfehlung). «Nicht berücksichtigt» zählt nicht, Freitext wird nicht gelesen.
@@ -65,4 +65,16 @@ Ohne Angabe zählt das Kind nicht zur Mischung.
 ## Oberfläche
 
 Folgen einer Verschiebung an einem Ort (`lib/placement-check.ts`, nutzt `wish-check.ts`), gleich in Liste, Planer und Vergleich. Ziehen mit HTML5,
-ohne neue Abhängigkeit; daneben Auswahl und «Verschieben nach» für Tastatur und Touch (WCAG 2.5.7). «Klassisch» behält Kopfband und Tabellen.
+ohne neue Abhängigkeit; daneben Auswahl und «Hierher» an der Klasse für Tastatur und Touch (WCAG 2.5.7). «Klassisch» behält Kopfband und Tabellen.
+
+## Ergebnis der Prüfungen (28.12.2026)
+
+| Punkt | Status |
+| --- | --- |
+| Stand einer neu angelegten Einteilung beginnt zufällig: Eine alte Seite gilt nach Entfernen und neuem Einteilen nicht mehr | Erledigt |
+| Planer merkt sich den Stand beim ersten Verschieben; ein zweites Speichern überschreibt keine fremde Änderung | Erledigt |
+| Lernende ohne massgebende Zuteilung belegen ihren Platz auch im Vorschlag und in den Varianten | Erledigt |
+| Vorschlag macht Platz, wenn jemand ausweichen kann; das Geschlecht zählt nur bei gleicher Klassengrösse | Erledigt |
+| Vorschau vor der Übernahme vollständig, Bestätigung auch auf dem Server | Erledigt |
+| Ausgeblendete Karten wandern nicht mit, der Tastaturfokus bleibt an der Zielklasse | Erledigt |
+| Reihenfolge der Regeln im Vorschlag | Offen |

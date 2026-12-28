@@ -9,6 +9,7 @@ use App\Models\SecondTalkPlan;
 use App\Models\SecondTalkTeacher;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Signature\DigitalSignature;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
@@ -458,7 +459,7 @@ class StudentController extends Controller
 
         return [
             'available' => $available,
-            'legal_note' => OnsiteSignatures::LEGAL_NOTE,
+            'legal_note' => DigitalSignature::onsiteNote(in_array(DocumentCodes::SPECIAL_NEEDS, array_column($documents, 'document'), true)),
             'parent_info' => OnsiteSignatures::PARENT_INFO,
             'second_talk_info' => OnsiteSignatures::SECOND_TALK_INFO,
             'documents' => $documents,

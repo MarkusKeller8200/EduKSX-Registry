@@ -70,6 +70,9 @@ export type SignaturesPage = {
         missing: number;
         /** jedes Kind genau einmal */
         channels: { paper: number; digital: number; onsite: number };
+        /** Kinder, bei denen trotz Unterschrift noch das Blatt fehlt */
+        paper_missing: number;
+        paper_hint: string;
     };
     unsigned: { id: string; name: string; submitted: boolean }[];
 };

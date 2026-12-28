@@ -63,6 +63,7 @@ export default function AllocationOverview({
     signatures?: {
         due_on: string | null;
         missing: number;
+        paper_hint: string;
         classes: {
             id: string;
             name: string;
@@ -298,9 +299,7 @@ export default function AllocationOverview({
                         Verfahren bei Uneinigkeit: Die Klassenlehrperson meldet
                         das Kind für ein Zweitgespräch, danach folgt der
                         Zuteilungsentscheid 2; ohne Einigung entscheidet die
-                        Schulpflege. Bis zur Klärung der Rechtslage lässt die
-                        Klassenlehrperson immer zusätzlich den Papierausdruck
-                        unterschreiben.
+                        Schulpflege. {signatures.paper_hint}
                     </Alert>
                     {canRemind &&
                     signatures.due_on &&

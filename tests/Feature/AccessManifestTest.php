@@ -42,8 +42,8 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(config('access.today'), config('eduksx.access'));
     }
 
-    /** Mit diesen Schlüsseln liefert EduKSX-Ident ausgesetzte Rollen, und «Rollen vergeben» ginge auf; vorher ist Auflage 1548 zu klären (#540). */
-    public function test_rollen_vergeben_bleibt_zu(): void
+    /** Mit `assignable_roles` liefert EduKSX-Ident ausgesetzte Rollen; vorher ist Auflage 1548 zu klären (#540). Die Seite «Rollen vergeben» sperrt AuditHoldPages. */
+    public function test_manifest_ohne_rollen_zum_vergeben(): void
     {
         foreach (['access.core', 'access.today'] as $manifest) {
             $this->assertArrayNotHasKey(AccessManifest::ASSIGNABLE_ROLES, config($manifest), $manifest);

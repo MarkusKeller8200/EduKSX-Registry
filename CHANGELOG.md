@@ -6,6 +6,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.6.0] – 2026-12-28
+
+**In Kürze**
+
+- Die Seiten zum Übertritt sind neu gestaltet: Übersicht, Terminplan, Gespräche, Zuteilung, Zuteilungsentscheide, Schulpflege und Rekurse, Dokumente. Sie
+  können zwischen drei Darstellungen wählen.
+- Klassenlehrpersonen haben eine eigene Übersicht mit Checkliste, einen Kalender und einen Leitfaden.
+- Lernende lassen sich mit der Maus in Klassen einteilen, mit Vorschlag und mehreren Varianten.
+- Klassenlisten importieren Sie in vier Schritten. Fehlerhafte Zeilen korrigieren Sie direkt.
+- Briefe und Vorlagen passen Sie selbst an.
+- Übertrittsdaten löscht die Registry 3 Monate nach Beginn des Sek-Schuljahrs.
+- Konten sind besser geschützt. Die Anmeldung über EduKSX-Ident ist vorbereitet, aber ausgeschaltet.
+- **Vor dem Update:** Datenbank sichern, `EDUKSX_ACCOUNT_CONTACT` setzen und die Schritte in `DEPLOY.md` lesen. Das Update bringt viele Migrationen mit.
+
 ### Neu
 
 - **Zugänge für abgebende Schulgemeinden über EduKSX-Ident, Grundlage (#510):** Vorbereitet ist, dass die Leitung einer Primarschulgemeinde

@@ -554,6 +554,9 @@ final class RegistryDataClasses
                 'reopen_reason_category' => self::I,
                 // Gespräch voraussichtliche Zuteilung je Kind (#66, U34)
                 'preliminary_talk_on' => self::S,
+                // geplantes Datum des Standortgesprächs (#744, U103) und Freigabe für den Elternzugang
+                'preliminary_talk_planned_on' => self::S,
+                'preliminary_talk_shared_at' => self::P,
                 // Prüfstand der Sek-Verwaltung (#113): nur Zeitpunkt und prüfende Person
                 'reviewed_at' => self::I,
                 'reviewed_by_id' => self::I,

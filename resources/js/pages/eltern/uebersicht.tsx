@@ -10,6 +10,8 @@ type Props = {
     person: { first_name: string | null };
     other_person: { recorded: boolean };
     appointment: { date: string; time: string; place: string | null } | null;
+    /** Standortgespräch: nur das Datum, nur mit Freigabe der Klassenlehrperson (#744) */
+    preliminary_talk: string | null;
     /** provisorische Zuteilung, nur mit Freigabe der Schule und der KLP (#294) */
     provisional: { division: string; levels: string } | null;
     sections: {
@@ -77,6 +79,7 @@ export default function ParentOverview({
     person,
     other_person: otherPerson,
     appointment,
+    preliminary_talk: preliminaryTalk,
     provisional,
     sections,
     dates,
@@ -141,12 +144,28 @@ export default function ParentOverview({
             </PageSection>
             <PageSection
                 number={2}
-                title="Gesprächstermin"
+                title={preliminaryTalk ? 'Gespräche' : 'Gesprächstermin'}
                 columns={1}
                 description={
-                    <p>Termin des Gesprächs mit der Klassenlehrperson.</p>
+                    <p>
+                        {preliminaryTalk
+                            ? 'Termine der Gespräche mit der Klassenlehrperson.'
+                            : 'Termin des Gesprächs mit der Klassenlehrperson.'}
+                    </p>
                 }
             >
+                {preliminaryTalk ? (
+                    <p>
+                        <span className="font-medium">
+                            Standortgespräch zum Übertritt:
+                        </span>{' '}
+                        {formatDate(preliminaryTalk)}. Zeit und Ort erfahren Sie
+                        von der Klassenlehrperson.
+                    </p>
+                ) : null}
+                {preliminaryTalk ? (
+                    <h3 className="font-medium">Übertrittsgespräch</h3>
+                ) : null}
                 {appointment ? (
                     <p>
                         {formatDate(appointment.date)}, {appointment.time} Uhr

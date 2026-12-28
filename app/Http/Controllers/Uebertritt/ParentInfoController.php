@@ -73,7 +73,7 @@ class ParentInfoController extends Controller
 
     public function update(Request $request, ClassParentInfos $infos): RedirectResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'subject' => ['nullable', 'string', 'max:'.ClassParentInfos::MAX_SUBJECT],
@@ -89,7 +89,7 @@ class ParentInfoController extends Controller
 
     public function release(Request $request, ClassParentInfos $infos): RedirectResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'released' => ['required', 'boolean'],

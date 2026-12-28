@@ -37,7 +37,6 @@ use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
-use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -302,7 +301,7 @@ class StudentController extends Controller
             }
             $fresh->forceFill(['social_security_number' => SocialSecurityNumber::format(trim($value))])->save();
             SecurityLog::record('social_security_numbers.recorded', $fresh->organization_id, ['student_id' => $fresh->id],
-                actor: new Actor('access_link', TransitionSession::link($request)->id));
+                actor: TransitionSession::access($request)->actor());
         });
 
         return back()->with('status', 'AHV-Nummer gespeichert. Sie wird hier nicht mehr angezeigt.');
@@ -369,7 +368,7 @@ class StudentController extends Controller
     private function signatureProps(Request $request, TransitionStudent $student): array
     {
         $submitted = $student->form?->submitted_at !== null;
-        $plan = $submitted ? $this->signatures->plan($student, TransitionSession::link($request)->teacher) : [];
+        $plan = $submitted ? $this->signatures->plan($student, TransitionSession::access($request)->teacher()) : [];
         $status = SignatureWorkflow::summary($student);
         $schoolForm = SchoolModel::schoolFormFor($student);
 
@@ -410,7 +409,7 @@ class StudentController extends Controller
         // Unterschriftsfeld vor Ort ist eine Option (#347): aus = kein Abschnitt
         $available = Features::onsiteSignature() && $student->form?->submitted_at !== null && ! Deadline::passed($deadline);
         $rows = OnsiteSignatures::of($student, true);
-        $teacher = TransitionSession::link($request)->teacher;
+        $teacher = TransitionSession::access($request)->teacher();
         $specialNeedsAllowed = TransitionSession::specialNeedsAllowed($request);
         $status = SignatureWorkflow::summary($student);
         $documents = [];
@@ -472,7 +471,7 @@ class StudentController extends Controller
      */
     public static function authorizeStudent(Request $request, TransitionStudent $student): void
     {
-        if ($student->transition_class_id !== TransitionSession::link($request)->transition_class_id || $student->not_entering_at !== null) {
+        if ($student->transition_class_id !== TransitionSession::access($request)->classId() || $student->not_entering_at !== null) {
             abort(404);
         }
     }

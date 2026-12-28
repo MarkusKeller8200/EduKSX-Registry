@@ -17,7 +17,7 @@ final class TransitionSession
 
     public const KEY = 'transition.access';
 
-    public const ATTRIBUTE = 'transition_access_link';
+    public const ATTRIBUTE = 'transition_access';
 
     public static function pending(Request $request, AccessLink $link): void
     {
@@ -110,13 +110,13 @@ final class TransitionSession
             || now()->getTimestamp() - $data['started_at'] > 60 * (int) config('registry.access.special_needs_absolute_minutes', 120);
     }
 
-    public static function link(Request $request): AccessLink
+    public static function access(Request $request): TeacherAccess
     {
-        $link = $request->attributes->get(self::ATTRIBUTE);
-        if (! $link instanceof AccessLink) {
+        $access = $request->attributes->get(self::ATTRIBUTE);
+        if (! $access instanceof TeacherAccess) {
             abort(401);
         }
 
-        return $link;
+        return $access;
     }
 }

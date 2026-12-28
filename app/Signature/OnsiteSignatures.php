@@ -2,12 +2,12 @@
 
 namespace App\Signature;
 
-use App\Models\AccessLink;
 use App\Models\OnsiteSignature;
 use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\Access\TeacherAccess;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\ParentConsent;
@@ -211,7 +211,7 @@ final class OnsiteSignatures
      * @throws ValidationException mit Meldung unter «onsite»
      * @throws NotFoundHttpException Dokument oder Rolle gibt es für dieses Kind nicht
      */
-    public function sign(TransitionStudent $student, AccessLink $link, string $document, string $role, ?string $png, ?string $typed, ?int $lockVersion): void
+    public function sign(TransitionStudent $student, TeacherAccess $access, string $document, string $role, ?string $png, ?string $typed, ?int $lockVersion): void
     {
         $student->loadMissing(['form', 'guardians', 'placementDecisions', 'round']);
         RoundLock::assertWritable($student->round, 'onsite');
@@ -265,7 +265,7 @@ final class OnsiteSignatures
         SecurityLog::record('signatures.onsite_signed', Organization::id(), [
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,
-            'access_link_id' => $link->id,
+            'access_link_id' => $access->link()->id,
             'document' => $document,
             'role' => $role,
             'method' => $png !== null ? 'image' : 'typed',

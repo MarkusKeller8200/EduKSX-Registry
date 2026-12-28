@@ -627,6 +627,19 @@ Endpunkt für Übertritte (EduKSX-Ident #37).
 
 **Ausschalten:** `REGISTRY_IDENT_TRANSITIONS` leeren, Adresse und Token stehen lassen, bis kein Übertritt mehr offen gemeldet ist: Nur so erfährt Ident den Abschluss.
 
+### Zugänge für Leitungen und Lehrpersonen abgebender Schulgemeinden
+
+Status: In Arbeit, ab Werk ausgeschaltet, erst einschalten, wenn #510 Paket 6 vollständig ist und auf allen Instanzen läuft. Zusätzlich zur Meldung:
+
+1. In EduKSX-Ident eine zweite Instanz anlegen und der Schule zuordnen, mit einem eigenen Dienst-Token nur mit `ident:transitions.assign`, höchstens
+   90 Tage gültig, und der Rücksprungadresse der Registry. Das Portal von EduKSX-Ident muss eingeschaltet sein; sonst scheitert schon das Hinterlegen.
+2. In der Umgebung setzen: `REGISTRY_IDENT_TRANSITION_ACCESS=true` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`. Dasselbe Token wie für die Meldung lehnt die Registry
+   ab. Das Token trägt Projektverantwortliche:r selbst ein. Neu starten.
+3. Die neuen Rechte der Registry freigeben (Seite «Freigabe»), auch in EduKSX-Ident.
+4. Administration › Einstellungen › System, Zeile «Zugänge im Übertritt»: «eingeschaltet».
+
+**Ausschalten:** `REGISTRY_IDENT_TRANSITION_ACCESS` leeren, das Token stehen lassen, bis die Zeile keine zu löschenden Codes mehr nennt.
+
 ## Schule EduKSX-Ident zuordnen (#433)
 
 Status: Im Test, nur ohne echte Daten. Danach vergibt nur noch Ident die Funktionen.
@@ -862,6 +875,7 @@ docker compose run --rm --entrypoint php app artisan registry:ident-nach-wiederh
 docker compose run --rm --entrypoint php app artisan registry:einschulungen-nach-wiederherstellung --sicherung="<JJJJ-MM-TT HH:MM>"   # Auflage 1516: Zugänge zu, bis die Schule den Stand bestätigt; gilt für alle Schulen der Instanz
 # mit Anmeldung über Ident: Instanz geschlossen halten, bis der Abgleich von Hand nach docs/BETRIEB-SCHULE.md § 6 erledigt ist
 docker compose up -d
+docker compose exec -T app php artisan registry:uebertritte-melden --abgleich   # Auflage 1516: Codes und Zugänge im Übertritt mit EduKSX-Ident vergleichen
 docker compose exec -T app php artisan registry:loeschfristen     # Auflage 920: Löschfristen sofort anwenden
 ```
 

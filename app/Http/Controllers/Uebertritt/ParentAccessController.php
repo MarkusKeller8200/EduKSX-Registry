@@ -37,7 +37,7 @@ class ParentAccessController extends Controller
 {
     public function index(Request $request): InertiaResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $students = $class->students()->entering()->with(['guardians', 'conversationAppointment'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         // je Klasse vorab geladen (keine Abfrage je Kind): Zugänge, Stand der Angaben, Vorinformation
@@ -98,7 +98,7 @@ class ParentAccessController extends Controller
     /** Bestätigung bei allen noch nicht angefragten Personen der Klasse anfordern (#682, nach der Vorschau mit der Anzahl). */
     public function confirmAll(Request $request, EmailConfirmations $confirmations): RedirectResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $students = $class->students()->entering()->with(['guardians', 'round'])->get();
         $accesses = ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id')->toBase();
         ['mails' => $mails, 'skipped' => $skipped] = $confirmations->requestMany($students, $accesses, $this->actor($request));
@@ -169,7 +169,7 @@ class ParentAccessController extends Controller
     /** Ganze Klasse einladen (#226 E3, nach der Vorschau mit Anzahl Mails und Briefen). */
     public function inviteAll(Request $request, ParentInvitations $invitations): RedirectResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])->get();
         ['mails' => $mails, 'skipped' => $skipped] = $invitations->inviteMany($students, $this->actor($request));
         if ($mails === 0 && $skipped === 0) {
@@ -189,7 +189,7 @@ class ParentAccessController extends Controller
     public function letters(Request $request, ParentAccessService $accesses, ParentLetterPdf $letter): Response
     {
         $replace = (bool) ($request->validate(['new_code' => ['sometimes', 'boolean']])['new_code'] ?? false);
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         // Zugänge der Klasse vorab (keine Abfrage je Person)
@@ -268,6 +268,6 @@ class ParentAccessController extends Controller
 
     private function actor(Request $request): Actor
     {
-        return new Actor('access_link', TransitionSession::link($request)->id);
+        return TransitionSession::access($request)->actor();
     }
 }

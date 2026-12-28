@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Console\Concerns\RunsForOrganization;
+use App\Transition\Access\TransitionCodes;
 use App\Transition\TransitionDelivery;
 use App\Transition\TransitionReporting;
 use Illuminate\Console\Command;
@@ -37,9 +38,13 @@ class ReportTransitionsCommand extends Command
         if ($this->option('abgleich')) {
             $compared = TransitionDelivery::reconcile();
             $this->info("Abweichungen: {$compared['differences']}. Nicht prüfbar: {$compared['failed']}.");
+            $accesses = TransitionCodes::reconcile();
+            $this->info("Codes nur in EduKSX-Ident, zum Löschen vorgemerkt: {$accesses['lost']}. Zugänge beendet: {$accesses['ended']}. Nicht prüfbar: {$accesses['failed']}.");
         }
         $result = TransitionDelivery::send();
         $this->info("Bestätigt: {$result['confirmed']}. Weiter ausstehend: {$result['failed']}.");
+        $codes = TransitionCodes::cleanUp();
+        $this->info("Codes und Zugänge bei EduKSX-Ident beendet: {$codes['done']}. Weiter ausstehend: {$codes['failed']}.");
 
         return self::SUCCESS;
     }

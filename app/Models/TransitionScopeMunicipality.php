@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Zufällige Kennung einer abgebenden Gemeinde in genau einem Übertritt (KONZEPT-IDENT UT2, #510): Jahre lassen sich nicht verknüpfen.
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $organization_id
  * @property string $transition_scope_id
  * @property string $sending_municipality_id
+ * @property Carbon|null $proposed_at erster Vorschlag aus dieser Gemeinde
  * @property string $reference
  */
 class TransitionScopeMunicipality extends Model
@@ -21,4 +23,10 @@ class TransitionScopeMunicipality extends Model
 
     /** @var list<string> */
     protected $guarded = ['*'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['proposed_at' => 'datetime'];
+    }
 }

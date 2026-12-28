@@ -33,9 +33,9 @@ class SignatureController extends Controller
         if (Deadline::passed($deadline)) {
             throw ValidationException::withMessages(['signature' => Deadline::lockedMessage($deadline)]);
         }
-        $link = TransitionSession::link($request);
+        $access = TransitionSession::access($request);
         // Dokumente der Einschulung: Rückseite nur, wenn sie verwendet wird (#124, M6, Auflage 338)
-        $result = $workflow->initiate($student, SignatureWorkflow::kinds($student), $link, $link->teacher);
+        $result = $workflow->initiate($student, SignatureWorkflow::kinds($student), $access->link(), $access->teacher());
         $schoolForm = SchoolModel::schoolFormFor($student);
         $messages = [];
         foreach ($result['problems'] as $kind => $problems) {

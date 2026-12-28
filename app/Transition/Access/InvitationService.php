@@ -45,9 +45,14 @@ final class InvitationService
 
         $link = DB::transaction(function () use ($class, $teacher, $token, $hash, $expires, $round): AccessLink {
             // erneut unter Sperre: Kein Link entsteht neben einem gleichzeitigen Abschluss und lebt beim Wiederöffnen auf
-            if (TransitionRound::query()->whereKey($round->id)->sharedLock()->first()?->isAccessible() !== true) {
+            if (TransitionRound::query()->whereKey($round->id)->lockForUpdate()->first()?->isAccessible() !== true) {
                 throw new InvalidArgumentException('Die Einschulung ist nicht mehr offen.');
             }
+            // nie Link und Zugang über EduKSX-Ident zugleich (UT9, Auflage 1514)
+            if (($problem = TransitionAccesses::linkProblem($class->id, $teacher->id)) !== null) {
+                throw new InvalidArgumentException($problem);
+            }
+            TransitionAccesses::decidedByLink($class->id, $teacher->id);
             // alter Link wird ungültig
             AccessLink::query()->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id)
                 ->whereNull('revoked_at')->get()->each(fn (AccessLink $old) => $old->forceFill(['revoked_at' => now()])->save());
@@ -90,7 +95,7 @@ final class InvitationService
      * ist (nur lokal geprüft, kein DNS, Auflage 245). Empfänger nur aus der Datenbank. Ausgeschlossenes als Zahl und je Klasse mit
      * Grund (#690).
      *
-     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int}, excluded: list<array{class: TransitionClass, teacher: TransitionTeacher|null, reason: 'active_link'|'invalid_email'|'not_reviewed'|'no_teacher'}>}
+     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int, via_ident: int}, excluded: list<array{class: TransitionClass, teacher: TransitionTeacher|null, reason: 'active_link'|'invalid_email'|'not_reviewed'|'no_teacher'}>}
      */
     public function pending(TransitionRound $round): array
     {
@@ -100,6 +105,8 @@ final class InvitationService
         $active = AccessLink::query()->whereIn('transition_class_id', $classes->pluck('id'))
             ->whereNull('revoked_at')->where('expires_at', '>', now())->get(['transition_class_id', 'transition_teacher_id'])
             ->map(fn (AccessLink $l): string => $l->transition_class_id.'|'.$l->transition_teacher_id)->flip();
+        $taken = TransitionAccesses::taken(array_values($classes->modelKeys()));
+        $viaIdent = 0;
         $send = [];
         $excluded = [];
         foreach ($classes as $class) {
@@ -114,7 +121,10 @@ final class InvitationService
                 continue;
             }
             foreach ($class->teachers as $teacher) {
-                if ($active->has($class->id.'|'.$teacher->id)) {
+                if (isset($taken[$class->id.'|'.$teacher->id])) {
+                    // ohne Klasse und Person: nur die Zahl
+                    $viaIdent++;
+                } elseif ($active->has($class->id.'|'.$teacher->id)) {
                     $excluded[] = ['class' => $class, 'teacher' => $teacher, 'reason' => 'active_link'];
                 } elseif (! self::syntacticallyValid($teacher->email)) {
                     $excluded[] = ['class' => $class, 'teacher' => $teacher, 'reason' => 'invalid_email'];
@@ -123,7 +133,7 @@ final class InvitationService
                 }
             }
         }
-        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0];
+        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0, 'via_ident' => $viaIdent];
         foreach ($excluded as ['reason' => $reason]) {
             $skipped[$reason]++;
         }
@@ -189,32 +199,44 @@ final class InvitationService
      */
     public function changeEmail(TransitionTeacher $teacher, string $email, ?User $actor = null): int
     {
-        /** @var list<string> $classIds Klassen, für die bisher ein Link bestand */
-        $classIds = AccessLink::query()->where('transition_teacher_id', $teacher->id)
-            ->when($teacher->round->isReopened(), fn (Builder $q) => $q->whereNull('revoked_at')->where('expires_at', '>', now()))
-            ->distinct()->pluck('transition_class_id')->map(fn ($id): string => (string) $id)->values()->all();
         $previous = $teacher->email;
-        $revoked = DB::transaction(function () use ($teacher, $email): int {
+        [$revoked, $sent] = DB::transaction(function () use ($teacher, $email): array {
+            // zuerst exklusiv: Ändern und neue Links in einem Zug, nie neben einer Übernahme aus EduKSX-Ident (UT9)
+            // der gesperrte Stand zählt: Bei einem gleichzeitigen Abschluss bleibt die Adresse gespeichert, neue Links gibt es keine
+            $teacher->setRelation('round', TransitionRound::query()->whereKey($teacher->transition_round_id)->lockForUpdate()->firstOrFail());
+            /** @var list<string> $classIds Klassen, für die bisher ein Link bestand */
+            $classIds = AccessLink::query()->where('transition_teacher_id', $teacher->id)
+                ->when($teacher->round->isReopened(), fn (Builder $q) => $q->whereNull('revoked_at')->where('expires_at', '>', now()))
+                ->distinct()->pluck('transition_class_id')->map(fn ($id): string => (string) $id)->values()->all();
             $teacher->email = trim($email);
             $teacher->save();
 
-            return $this->revokeWhere(AccessLink::query()->where('transition_teacher_id', $teacher->id));
+            $revoked = $this->revokeWhere(AccessLink::query()->where('transition_teacher_id', $teacher->id));
+
+            return [$revoked, $teacher->round->isAccessible() ? $this->reissue($teacher, $classIds) : 0];
         });
         // Akteur hält SecurityLog über DataChanges::actor() fest (angemeldetes Konto, Auflage 140)
         SecurityLog::record('teacher.email_changed', Organization::id(), ['teacher_id' => $teacher->id, 'revoked_links' => $revoked]);
-        if (! $teacher->round->isAccessible()) {
-            $this->notifyEmailChanged($teacher, $previous, $actor, 0);
+        $this->notifyEmailChanged($teacher, $previous, $actor, $sent);
 
-            return 0;
-        }
+        return $sent;
+    }
+
+    /**
+     * Neue Links an die geänderte Adresse; wo ein Zugang über EduKSX-Ident besteht, geht keiner hinaus.
+     *
+     * @param  list<string>  $classIds
+     */
+    private function reissue(TransitionTeacher $teacher, array $classIds): int
+    {
         $classes = TransitionClass::query()
             ->whereIn('id', TransitionClassTeacher::query()->where('transition_teacher_id', $teacher->id)->select('transition_class_id'))
             ->whereIn('id', $classIds)
-            ->with(['round', 'school'])->get();
+            ->with(['round', 'school'])->get()
+            ->filter(fn (TransitionClass $class): bool => TransitionAccesses::linkProblem($class->id, $teacher->id) === null);
         foreach ($classes as $class) {
             $this->issue($class, $teacher);
         }
-        $this->notifyEmailChanged($teacher, $previous, $actor, $classes->count());
 
         return $classes->count();
     }

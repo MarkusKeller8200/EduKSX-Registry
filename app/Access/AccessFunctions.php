@@ -34,7 +34,18 @@ final class AccessFunctions
     private const PLAIN = ['administration.clerk', ...self::PRIMARY];
 
     /** Rollen im Modul, deren Rechte an die eigene Gemeinde gebunden sind. */
-    public const PRIMARY_ROLES = ['primary_office', 'primary_staff_manager'];
+    public const PRIMARY_ROLES = ['primary_office', 'primary_staff_manager', 'primary_proposer'];
+
+    /** Rolle im Modul, die es aus EduKSX-Ident nie gibt: Personen einer Gemeinde verwaltet nur ein Konto der Registry (Auflage 1544). */
+    public const NEVER_FROM_IDENT = ['primary_staff_manager'];
+
+    /** Abgebende Lehrperson: nur für ihre Klasse, nie für ein anderes Konto (#510 Paket 6). */
+    public const TEACHER = 'transition.teacher';
+
+    public const TEACHER_ROLE = 'transition_teacher';
+
+    /** Rollen im Modul, die es nur aus EduKSX-Ident gibt, je mit der einzigen Funktion dafür (Auflage 1545). */
+    public const ONLY_FROM_IDENT = ['primary_proposer' => 'transition.administration_head', self::TEACHER_ROLE => self::TEACHER];
 
     /** Genehmigen als zweite Person, ohne selbst zu vergeben (1368). */
     private const APPROVERS = ['board.president', 'governance.data_owner'];
@@ -239,6 +250,8 @@ final class AccessFunctions
         return match (true) {
             $moduleRoles === null => null,
             in_array($function, self::PRIMARY, true) && array_any($moduleRoles, fn (mixed $role): bool => ! in_array($role, self::PRIMARY_ROLES, true)) => '«'.self::label($function).'» erhält nur Rollen für die eigene Primarschulgemeinde.',
+            $function === self::TEACHER && array_diff($moduleRoles, [self::TEACHER_ROLE]) !== [] => '«'.self::label($function).'» erhält nur die Rolle für die eigene Klasse.',
+            array_any(self::ONLY_FROM_IDENT, fn (string $only, string $role): bool => $function !== $only && in_array($role, $moduleRoles, true)) => '«'.self::label($function).'» kann keine Rolle erhalten, die es nur für die abgebende Schule über EduKSX-Ident gibt.',
             in_array($function, self::APPROVERS, true) && ! in_array(self::APPROVER_ROLE, $moduleRoles, true) => '«'.self::label($function).'» behält die Rolle «'.self::APPROVER_ROLE.'»: Sonst liesse sich diese Funktion ohne zweite Person vergeben.',
             default => null,
         };

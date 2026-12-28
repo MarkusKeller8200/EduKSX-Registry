@@ -53,6 +53,9 @@ export function BulkInvitationsPanel({
         waiting > 0
             ? `${plural(waiting, 'Klasse wartet', 'Klassen warten')} auf die Prüfung ihrer Schulgemeinde.`
             : null,
+        bulk.skipped.via_ident > 0
+            ? `Ohne Link wegen EduKSX-Ident: ${bulk.skipped.via_ident}.`
+            : null,
         blocked,
     ]
         .filter(Boolean)

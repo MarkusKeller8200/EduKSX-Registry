@@ -30,6 +30,7 @@
 | `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
 | `placement_wishes.write` | Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen | `registry:placement_wishes.write` | normal |  |  | ✓ | ✓ |  | ✓ |  |  |  | ✓ |
 | `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ |  | ✓ |
+| `primary_leads.invite` | Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen | `registry:primary_leads.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `primary_offices.invite` | Schulverwaltung einer Primarschulgemeinde einladen und erinnern | `registry:primary_offices.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `primary_staff.manage` | Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen | `registry:primary_staff.write` | normal |  |  |  |  |  |  |  | ✓ |  | ✓ |
 | `roles.confirm` | Rollenanträge bestätigen oder ablehnen (Vier-Augen) | `registry:roles.admin` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
@@ -53,6 +54,10 @@
 | `system.develop` | Entwicklermodus: Bausteine der Oberfläche und Gerätevorschau zeigen (nicht in Produktion) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
+| `transition_assignments.grant` | Zugänge des Übertritts an EduKSX-Ident übergeben und beenden | `registry:transition_assignments.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
+| `transition_classes.write_own` | Übertrittsformulare der eigenen Klasse bearbeiten, ohne Rückseite und AHV-Nummer | `registry:transition_classes.write` | normal |  |  |  |  |  |  |  |  |  | ✓ |
+| `transition_proposals.decide` | Vorschläge der Primarschulgemeinden prüfen und den Code zum Einlösen senden | `registry:transition_proposals.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
+| `transition_proposals.write` | Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vorschlagen | `registry:transition_proposals.write` | normal |  |  |  |  |  |  |  |  |  | ✓ |
 | `transition_rounds.admin` | Übertrittsdaten einer Einschulung löschen, in die Schullaufbahn übernehmen, E-Mail-Adresse einer Klassenlehrperson ändern | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `transition_rounds.open_close` | Übertritt eröffnen, abschliessen und wieder öffnen | `registry:transition_rounds.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `transition_rounds.read` | Einschulungen lesen | `registry:transition_rounds.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |

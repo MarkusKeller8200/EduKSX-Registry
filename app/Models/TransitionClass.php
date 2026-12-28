@@ -84,6 +84,7 @@ class TransitionClass extends Model
         });
         // Klasse löschen: Kinder bleiben und kommen auf «ohne Klasse» (#159 Teil B; Fremdschlüssel ohne Cascade)
         static::deleting(function (TransitionClass $class): void {
+            TransitionScopes::classDeleting($class);
             TransitionStudent::query()->where('transition_class_id', $class->id)->get()
                 ->each(fn (TransitionStudent $student) => $student->forceFill(['transition_class_id' => null])->save());
         });

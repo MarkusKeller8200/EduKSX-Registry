@@ -17,10 +17,10 @@ final class AccessManifestTest extends TestCase
     private const SUCCESSORS = [
         'reader' => ['reader'],
         'editor' => ['editor', 'primary_office_inviter'],
-        'admin' => ['manager', 'primary_office_inviter', 'technician', 'developer', 'account_manager'],
+        'admin' => ['manager', 'primary_office_inviter', 'transition_access_reviewer', 'technician', 'developer', 'account_manager'],
         'school_head' => ['school_head'],
         'special_needs' => ['special_needs'],
-        'secretariat' => ['secretariat', 'primary_office_inviter'],
+        'secretariat' => ['secretariat', 'primary_office_inviter', 'transition_access_reviewer'],
         'primary_office' => ['primary_office'],
         'primary_office_admin' => ['primary_office', 'primary_staff_manager'],
         'subject_access' => ['subject_access'],
@@ -80,7 +80,7 @@ final class AccessManifestTest extends TestCase
     public function test_trennung_der_funktionen(): void
     {
         ['abilities' => $abilities, 'roles' => $roles, 'function_roles' => $functions] = $this->manifest();
-        foreach (['technician' => 'technical', 'developer' => 'technical', 'account_manager' => 'access', 'primary_office_inviter' => 'access', 'primary_staff_manager' => 'access'] as $role => $category) {
+        foreach (['technician' => 'technical', 'developer' => 'technical', 'account_manager' => 'access', 'primary_office_inviter' => 'access', 'primary_staff_manager' => 'access', 'transition_access_reviewer' => 'access', 'primary_proposer' => 'access'] as $role => $category) {
             foreach ($roles[$role] as $ability) {
                 $this->assertSame($category, $abilities[$ability]['category'], $ability);
             }
@@ -111,12 +111,37 @@ final class AccessManifestTest extends TestCase
         $this->assertNotContains('reader', array_merge(...array_values($functions)));
     }
 
+    /**
+     * #510 Paket 6, KONZEPT-IDENT IA13, Auflagen 1540, 1544: Ident nimmt eine Zuweisung nur an, wenn jedes Recht den Bereich führt. Leitung und
+     * Lehrperson erhalten nie etwas Besonderes und nichts, das eine zweite Person braucht.
+     */
+    public function test_rechte_der_abgebenden_schule(): void
+    {
+        ['abilities' => $abilities, 'roles' => $roles, 'function_roles' => $functions] = $this->manifest();
+        $rights = fn (string $function): array => array_merge(...array_map(fn (string $role): array => $roles[$role], $functions[$function]));
+        $this->assertSame(['transition_classes.write_own'], $rights('transition.teacher'));
+        foreach (['transition.administration_head' => 'sending_organization', 'transition.teacher' => 'transition_class'] as $function => $scope) {
+            foreach ($rights($function) as $ability) {
+                $this->assertContains('transition', $abilities[$ability]['scope_types'], $ability);
+                $this->assertContains($scope, $abilities[$ability]['scope_types'], $ability);
+                $this->assertTrue($abilities[$ability]['expiry_required'], $ability);
+                $this->assertFalse($abilities[$ability]['approval'] || $abilities[$ability]['sensitive'] || ($abilities[$ability]['elevated'] ?? false), $ability);
+            }
+        }
+        // Prüfen und Einladen: Leitung der Schülerverwaltung und Sekretariat; Übergeben: Rechteverwaltung (P4, UT14)
+        $with = fn (string $ability): array => array_keys(array_filter($roles, fn (array $granted): bool => in_array($ability, $granted, true)));
+        $this->assertSame(['administration.pupils', 'administration.pupils_head'], array_keys(array_filter($functions, fn (array $granted): bool => in_array('transition_access_reviewer', $granted, true))));
+        $this->assertSame(['transition_access_reviewer'], $with('transition_proposals.decide'));
+        $this->assertSame(['transition_access_reviewer'], $with('primary_leads.invite'));
+        $this->assertSame(['account_manager'], $with('transition_assignments.grant'));
+    }
+
     public function test_vorlage_der_zuordnung(): void
     {
         $this->assertSame([
             'administration.clerk' => ['editor', 'primary_office_inviter'],
-            'administration.pupils' => ['secretariat', 'primary_office_inviter'],
-            'administration.pupils_head' => ['manager', 'primary_office_inviter'],
+            'administration.pupils' => ['secretariat', 'primary_office_inviter', 'transition_access_reviewer'],
+            'administration.pupils_head' => ['manager', 'primary_office_inviter', 'transition_access_reviewer'],
             'ict.system_admin' => ['technician'],
             'org_admin' => ['account_manager'],
             'board.president' => ['approver'],
@@ -128,7 +153,8 @@ final class AccessManifestTest extends TestCase
             'pedagogy.special_needs_teacher' => ['special_needs'],
             'governance.subject_access' => ['subject_access'],
             'transition.administration' => ['primary_office'],
-            'transition.administration_head' => ['primary_office', 'primary_staff_manager'],
+            'transition.administration_head' => ['primary_office', 'primary_staff_manager', 'primary_proposer'],
+            'transition.teacher' => ['transition_teacher'],
         ], $this->manifest()['function_roles']);
     }
 
@@ -140,18 +166,18 @@ final class AccessManifestTest extends TestCase
         $this->assertEqualsCanonicalizing([
             'transition_rounds.read', 'placement_decisions.read', 'transition_students.read_personal', 'student_languages.read', 'student_origins.read', 'career_events.read', 'transition_rounds.write',
             'imports.write', 'invitations.write', 'signature_requests.write', 'career_events.write', 'placement_wishes.write', 'parent_access.write',
-            'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive',
+            'parent_reports.write', 'second_talks.write', 'second_talk_teachers.write', 'primary_deliveries.write', 'transition_classes.write_own', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive',
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_needs', 'transition_students.read_special_details', 'transition_students.write_special_details',
             'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
             'class_assignments.write', 'placement_decisions.board_write',
         ], $where('protection', 'normal'));
         $elevated = ['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected'];
         $this->assertSame($elevated, $where('elevated', true));
-        $this->assertSame(['primary_deliveries.write', 'primary_staff.manage'], $where('expiry_required', true));
+        $this->assertSame(['primary_deliveries.write', 'primary_staff.manage', 'transition_proposals.write', 'transition_classes.write_own'], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', ...$elevated, EmergencyAccounts::ABILITY], $where('audit', true));
         // die Benutzerverwaltung und die Genehmigung vergibt auch niemand allein (1325, 1368)
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm', 'accounts.view', 'accounts.lock', 'accounts.reset_factor'], $where('approval', true));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'transition_assignments.grant'], $where('approval', true));
     }
 
     public function test_grundregeln_je_recht(): void

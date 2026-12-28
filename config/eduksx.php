@@ -162,6 +162,9 @@ return [
             'account.deletion_' => 'roles',
             'account.kept' => 'roles',
             'account.reopening_' => 'roles',   // Öffnen nach Prüfung zu zweit (#484)
+            // Zugänge abgebender Schulgemeinden über EduKSX-Ident (#510 Paket 6): Beginn und Ende
+            'transition_access.lead_' => 'roles',
+            'transition_access.teacher_' => 'roles',
             'subject_access.role_' => 'roles',
             'primary_staff.admin_' => 'roles',
             'primary_staff.confirmed' => 'roles',

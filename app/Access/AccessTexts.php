@@ -18,7 +18,7 @@ final class AccessTexts implements DescribesRights
     private const ROLES = [
         'reader' => ['Lesen', 'Sieht Einschulungen und den Stand der Zuteilung, ohne besondere Angaben.'],
         'editor' => ['Bearbeiten', 'Tägliche Arbeit am Übertritt, ohne AHV-Nummer und besondere Angaben.'],
-        'secretariat' => ['Sekretariat', 'Wie «Bearbeiten», dazu AHV-Nummer und besondere Angaben der Gemeindeliste.'],
+        'secretariat' => ['Sekretariat', 'Wie «Bearbeiten», dazu AHV-Nummer, besondere Angaben der Gemeindeliste sowie Abteilung und Elternerklärung auf dem Formular.'],
         'manager' => ['Leitung der Schülerverwaltung', 'Führt die Einschulung fachlich, mit Zuteilung, Klasseneinteilung und Weitergabe.'],
         'technician' => ['Technik', 'Betreut Einstellungen und System, ohne Daten von Lernenden.'],
         'developer' => ['Entwicklung', 'Entwicklermodus, ohne Daten von Lernenden und nicht in Produktion.'],

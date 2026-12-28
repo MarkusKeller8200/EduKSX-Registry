@@ -274,6 +274,8 @@ final class LetterTest extends TestCase
 
     public function test_designer_vorschau_und_speichern(): void
     {
+        // Vorgabe: die öffentliche Demo (#737)
+        $this->assertSame('https://registry-demo.eduksx.ch/demo', RegistrySettings::demoAddress());
         app(Settings::class)->set([RegistrySettings::DEMO_URL => 'https://demo.schule.example'], null);
         $this->assertSame('https://demo.schule.example', RegistrySettings::demoAddress());
         $this->signIn('secretariat');

@@ -33,7 +33,7 @@ class PlacementExportController extends Controller
 
         return CsvDownload::stream(
             PlacementExport::fileName($round),
-            [PlacementExport::COLUMNS, ...array_map(fn (array $r): array => $r['row'], $rows)],
+            [PlacementExport::columns($round), ...array_map(fn (array $r): array => $r['row'], $rows)],
         );
     }
 }

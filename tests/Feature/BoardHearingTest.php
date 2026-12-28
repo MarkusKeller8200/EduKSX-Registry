@@ -41,7 +41,7 @@ final class BoardHearingTest extends TestCase
 {
     use RefreshDatabase, TransitionFixtures;
 
-    private const HEAD_EMAIL = 'schulleitung.beispiel@example.org';
+    private const HEAD_EMAIL = 'schulleitung.beispiel@primar.example';
 
     private const TEACHER_EMAIL = 'sek.beispiel@example.org';
 
@@ -65,6 +65,8 @@ final class BoardHearingTest extends TestCase
         Mail::fake();
         config(['registry.teacher_email.allowed_domains' => ['example.org']]);
         $this->createClassWithStudents();
+        // die Schulleitung ist immer jene der Primarschule des Kindes (#735)
+        SendingMunicipality::query()->update(['domain' => 'primar.example']);
     }
 
     /** Abgeschlossenes Formular, ZE1 und ZE2 «nicht einverstanden», Stufe 3 an die Schulpflege überwiesen. */
@@ -217,23 +219,57 @@ final class BoardHearingTest extends TestCase
             ->where('cases.0.hearing_defaults', null));
     }
 
-    public function test_schulleitung_der_primarschule_ist_einladbar(): void
+    public function test_nur_schulleitung_der_primarschule_ist_einladbar(): void
     {
         $this->signIn('admin');
         $this->referred();
-        $municipality = SendingMunicipality::query()->findOrFail($this->student->sending_municipality_id);
-        $municipality->forceFill(['domain' => 'primar.example'])->save();
         SendingSchoolHead::query()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->student->transitionClass?->sending_school_id,
             'given_name' => 'Beliebig', 'family_name' => 'Muster', 'email' => 'schulleitung@primar.example']);
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('cases.0.hearing_defaults.school_head_name', 'Beliebig Muster')
             ->where('cases.0.hearing_defaults.school_head_email', 'schulleitung@primar.example'));
         $this->put($this->url(), $this->data(0, ['school_head_email' => 'schulleitung@primar.example']))->assertSessionHasNoErrors();
-        // die Lehrperson der Sek nur mit einer Adresse der Sek, fremde Schulgemeinden nie
+        // die Lehrperson der Sek nur mit einer Adresse der Sek; Schulleitung nie von der Sek oder einer fremden Schulgemeinde (#735)
+        $this->put($this->url(), $this->data(1, ['school_head_email' => 'schulleitung@example.org']))->assertSessionHasErrors('school_head_email');
         $this->put($this->url(), $this->data(1, ['secondary_teacher_email' => 'person@primar.example']))->assertSessionHasErrors('secondary_teacher_email');
         $this->put($this->url(), $this->data(1, ['school_head_email' => 'person@andere-gemeinde.example']))->assertSessionHasErrors('school_head_email');
         $this->post($this->url().'/einladung')->assertSessionHas('status', 'Einladung an 2 Person(en) versendet.');
         Mail::assertSent(BoardHearingInvitationMail::class, fn (BoardHearingInvitationMail $mail): bool => $mail->hasTo('schulleitung@primar.example'));
+    }
+
+    /** #735: Termin von früher mit der Schulleitung Sek: niemand erhält eine Einladung, auch nicht aus einem wartenden Auftrag. */
+    public function test_frueherer_termin_mit_schulleitung_sek_laedt_niemanden_ein(): void
+    {
+        $this->referred();
+        $this->signIn('admin');
+        $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
+        $this->hearing()->forceFill(['school_head_email' => 'schulleitung@example.org'])->save();
+        $hearing = $this->hearing();
+
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.hearing_wrong_head', true));
+        $this->post($this->url(suffix: '/einladung'))->assertSessionHasErrors(['hearing' => BoardHearings::WRONG_HEAD]);
+        foreach ([SendBoardHearingInvitation::SCHOOL_HEAD, SendBoardHearingInvitation::SECONDARY_TEACHER] as $recipient) {
+            (new SendBoardHearingInvitation($hearing->id, $hearing->organization_id, $recipient, false, $hearing->lock_version))->handle();
+        }
+        Mail::assertNothingSent();
+        $this->assertNull($this->hearing()->notified_at);
+
+        $this->put($this->url(), $this->data($hearing->lock_version))->assertSessionHasNoErrors();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.hearing_wrong_head', false));
+        $this->post($this->url(suffix: '/einladung'))->assertSessionHasNoErrors();
+        Mail::assertSent(BoardHearingInvitationMail::class, 2);
+    }
+
+    /** #735: Eine Adresse der Sek aus dem ZE2 wird nicht vorgeschlagen. */
+    public function test_vorschlag_nie_mit_adresse_der_sek(): void
+    {
+        $this->referred();
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 2)->firstOrFail()
+            ->forceFill(['school_head_name' => 'Erfundene SL Sek', 'school_head_email' => 'schulleitung@example.org'])->save();
+        $this->signIn('admin');
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('cases.0.hearing_defaults.school_head_name', '')
+            ->where('cases.0.hearing_defaults.school_head_email', ''));
     }
 
     public function test_einladungsbrief_an_die_eltern(): void
@@ -397,7 +433,7 @@ final class BoardHearingTest extends TestCase
         $this->referred();
         $this->signIn('admin');
         $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
-        config(['registry.teacher_email.allowed_domains' => ['andere-schule.example']]);
+        SendingMunicipality::query()->update(['domain' => 'andere-schule.example']);
         $this->post($this->url(suffix: '/einladung'))->assertSessionHasErrors('hearing');
         Mail::assertNothingSent();
         $this->assertNull($this->hearing()->notified_at);

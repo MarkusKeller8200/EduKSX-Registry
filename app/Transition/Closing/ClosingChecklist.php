@@ -23,7 +23,7 @@ use Carbon\CarbonImmutable;
 final class ClosingChecklist
 {
     /**
-     * @param  array{exportable: int, not_entering: int, without_placement: int, without_house: int, without_class: int}  $counts  PlacementExport::count
+     * @param  array{exportable: int, not_entering: int, without_placement: int, without_house: int, without_class: int, without_teacher: int}  $counts  PlacementExport::count
      * @param  'no_download'|'open'|'outdated'|'confirmed'  $transfer
      * @return list<array{key: string, state: 'done'|'open'|'none'|'hidden', open: int}>
      */

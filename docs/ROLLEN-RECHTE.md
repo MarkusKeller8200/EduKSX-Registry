@@ -23,6 +23,7 @@
 | `parent_reports.write` | Meldungen der Eltern zu den Personalien übernehmen oder verwerfen | `registry:parent_reports.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `placement_decisions.board_write` | Überweisung und Entscheid der Schulpflege erfassen | `registry:placement_decisions.write` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `placement_decisions.read` | Stand der Zuteilungsentscheide lesen | `registry:placement_decisions.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
+| `placement_decisions.read_form_sensitive` | Abteilung und Elternerklärung auf dem Formular lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  | ✓ |  |  |  | – |
 | `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
 | `placement_wishes.write` | Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen | `registry:placement_wishes.write` | normal |  |  | ✓ | ✓ |  | ✓ |  |  |  | ✓ |
 | `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ |  | ✓ |

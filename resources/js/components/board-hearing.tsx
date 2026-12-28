@@ -29,6 +29,8 @@ export type HearingCase = {
     hearing?: Hearing | null;
     hearing_open?: boolean;
     hearing_defaults?: HearingDefaults | null;
+    /** Termin nennt eine Schulleitung ausserhalb der Primarschule (#735) */
+    hearing_wrong_head?: boolean;
     /** Angaben zum Kind, wie sie in der Einladung stehen */
     class?: string;
     mail_child?: string;

@@ -91,6 +91,7 @@ return [
         'transition_statistics.read' => $right('Übersicht des Übertritts: Dashboard und Statistik (Aggregate, ohne Abteilungen und Zuteilungsentscheide)', protection: 'privileged'),
 
         // Besondere Angaben
+        'placement_decisions.read_form_sensitive' => $sensitive('Abteilung und Elternerklärung auf dem Formular lesen'),
         'placement_decisions.read_sensitive' => $sensitive('Zuteilung, Elternerklärung und Bemerkungen lesen'),
         // Eigenes Recht, nie zusammen mit anderen besonderen Angaben (DB-Standard SE1, SE5)
         'transition_students.read_ahv_sensitive' => $sensitive('AHV-Nummer lesen (K3)'),
@@ -163,12 +164,14 @@ return [
             'transition_students.read_protected',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected',
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write', 'learners.delete',
+            // prüft das ganze Formular (#747)
+            'placement_decisions.read_form_sensitive',
             'transition_statistics.read',
         ],
         // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
         'manager' => [
             ...$editor,
-            'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
+            'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
             'transition_students.read_protected', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
@@ -180,7 +183,7 @@ return [
         'account_manager' => ['users.manage'],
         'school_head' => [
             ...$reader,
-            'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'transition_students.read_special_needs',
+            'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'transition_students.read_special_needs',
             'signature_requests.write_special_needs', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read', 'career_events.read_sensitive',
             'career_measures.read', 'career_measures.write', 'transition_students.mark_not_entering', 'second_talks.write', 'second_talk_teachers.write',
             'placement_wishes.write', 'class_assignments.write',

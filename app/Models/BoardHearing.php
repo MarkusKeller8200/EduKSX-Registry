@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Anhörung vor der Schulpflege (#203, Paket Z8, Entscheid U45): Gesprächstermin mit den Eltern je Kind mit Stufe 3
- * (an die Schulpflege überwiesen), dazu Schulleitung Sek und (freiwillig) Lehrperson Sek als Eingeladene. Nur über
+ * (an die Schulpflege überwiesen), dazu Schulleitung der Primarschule und (freiwillig) Lehrperson Sek als Eingeladene. Nur über
  * App\Transition\Process\BoardHearings (Rechte placement_decisions.board_write und read_sensitive, Auflage 639).
  * Adressen verschlüsselt. Gelöscht mit dem Kind bzw. sofort bei «nicht eintretend».
  *

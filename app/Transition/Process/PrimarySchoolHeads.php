@@ -2,6 +2,7 @@
 
 namespace App\Transition\Process;
 
+use App\Access\AccountAdministration;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\SendingSchoolHead;
@@ -64,10 +65,25 @@ final class PrimarySchoolHeads
         return $municipality !== null && $municipality->archived_at === null ? TeacherEmailDomains::own($municipality) : [];
     }
 
-    /** Adresse der Schulleitung zur Anhörung: Primarschule des Kindes oder Sek (Schlusstest, Auflage 638) */
-    public static function allowsHearing(TransitionStudent $student, string $email): bool
+    /** Adresse der Schulleitung zu Zweitgespräch und Anhörung: immer jene der Primarschule des Kindes (#735, Auflage 638) */
+    public static function allowsEmail(TransitionStudent $student, string $email): bool
     {
-        return SecondTalkPlanning::allowsSecondaryEmail($email) || TeacherEmailDomains::matches($email, self::domains($student));
+        return TeacherEmailDomains::matches($email, self::domains($student));
+    }
+
+    /**
+     * Adresse der Schulleitung im ZE2, auch für die digitale Unterschrift (#735, Auflage 1984): aus den Domains der
+     * Schulgemeinde. Ist dort noch keine erfasst, genügt, dass sie weder zur Sek noch zu einem Freemail-Anbieter gehört;
+     * sonst könnte die Klassenlehrperson das Formular nicht abschliessen.
+     */
+    public static function allowsSecondTalk(TransitionStudent $student, string $email): bool
+    {
+        $domains = self::domains($student);
+
+        return $domains !== []
+            ? TeacherEmailDomains::matches($email, $domains)
+            : ! SecondTalkPlanning::allowsSecondaryEmail($email)
+                && ! in_array(TeacherEmailDomains::domain($email), AccountAdministration::FREEMAIL_DOMAINS, true);
     }
 
     private static function allows(SendingSchoolHead $head, ?SendingMunicipality $municipality): bool

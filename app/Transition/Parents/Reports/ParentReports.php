@@ -385,7 +385,7 @@ final class ParentReports
      * Stand für die KLP für mehrere Kinder in zwei Abfragen (Seite «Eltern», keine Abfrage je Kind).
      *
      * @param  list<string>  $studentIds
-     * @return array<string, array{open: bool, confirmed_on: string|null, partial: bool}> partial = nur ohne Brief bestätigt, also nur Namen und Kontaktangaben (#745, Auflage 2185)
+     * @return array<string, array{open: bool, confirmed_on: string|null, partial: bool}> partial = nur ohne Brief bestätigt, also nur Namen und Kontaktangaben (#745, Auflage 2187)
      */
     public static function teacherStatuses(array $studentIds): array
     {

@@ -42,7 +42,7 @@ use Tests\Concerns\ParentAccessFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
-/** Anmeldung im Elternzugang ohne Brief, Einmalcode auf Anforderung (#745, U113, Auflagen 2182–2187). Nur erfundene Daten. */
+/** Anmeldung im Elternzugang ohne Brief, Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189). Nur erfundene Daten. */
 final class ParentLoginWithoutLetterTest extends TestCase
 {
     use ParentAccessFixtures, RefreshDatabase, TransitionFixtures;
@@ -503,7 +503,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
             }
         }
         $this->assertSame(LoginWithoutLetter::MAIL, $this->access()->login_mode);
-        $migration = require database_path('migrations/2026_12_28_100700_add_login_mode_to_parent_accesses.php');
+        $migration = require database_path('migrations/2026_12_28_100800_add_login_mode_to_parent_accesses.php');
         try {
             $migration->down();
             $this->fail('Rückbau trotz Zugang ohne Brief.');

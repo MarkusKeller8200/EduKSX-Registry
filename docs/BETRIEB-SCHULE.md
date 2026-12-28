@@ -393,7 +393,7 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person Link und Brief: Zugang widerrufen,
   neuen Brief drucken und neuen Link senden.
 - **Anmeldung ohne Brief (#745):** Der Schalter «Anmeldung im Elternzugang ohne Brief erlauben» (Administration › Einstellungen) ist aus und
-  bleibt es, bis alle Punkte der Auflage 2182 erledigt sind (Datenschutz-Folgenabschätzung samt Vorabkontrolle, Rechtsgrundlage, Sorgerecht,
+  bleibt es, bis alle Punkte der Auflage 2184 erledigt sind (Datenschutz-Folgenabschätzung samt Vorabkontrolle, Rechtsgrundlage, Sorgerecht,
   Protokolle, Wortlaut, Vertrag mit dem Mailanbieter). Danach stellt die Klassenlehrperson einzelne Personen um, die
   das wünschen: Sie vergleicht die Adresse mit der Person, sagt ihr, dass sich anmelden kann, wer ihr Postfach liest, und sendet den Link neu.
   Die Person fordert den Code auf der Seite an und sieht weniger als mit Brief. Zuteilung, Klasse und Datum des Standortgesprächs erfährt sie

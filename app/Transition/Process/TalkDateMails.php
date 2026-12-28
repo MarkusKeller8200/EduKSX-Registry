@@ -82,7 +82,7 @@ final class TalkDateMails
                     'name' => trim($g->first_name.' '.$g->last_name),
                     'reason' => match (true) {
                         ! ParentInvitations::mailable($access, $g) => ParentAccessService::status($access, $g)['label'],
-                        // ohne Brief weist nur das Postfach aus (#745, Auflage 2185)
+                        // ohne Brief weist nur das Postfach aus (#745, Auflage 2187)
                         $access !== null && LoginWithoutLetter::applies($access) => 'ohne Brief, bitte selbst informieren',
                         default => null,
                     },

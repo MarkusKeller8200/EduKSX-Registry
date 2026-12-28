@@ -12,8 +12,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Anmeldung mit Einmalcode auf Anforderung (#745, U113, Auflagen 2182–2187, eine Migration). Eine neue Seite im Elternzugang ist ohne Brief gesperrt, bis sie in `LoginWithoutLetter::ROUTES` steht. Neue Mails an Eltern: prüfen, ob sie ohne Brief hinausgehen dürfen | Im Test |
-| Einschalten erst nach Ergänzung der DSFA (2182); Entscheid zur Abweichung von Core E71/E103 in EduKSX-Architektur #484 | Offen |
+| Anmeldung mit Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189, eine Migration). Eine neue Seite im Elternzugang ist ohne Brief gesperrt, bis sie in `LoginWithoutLetter::ROUTES` steht. Neue Mails an Eltern: prüfen, ob sie ohne Brief hinausgehen dürfen | Im Test |
+| Einschalten erst nach Ergänzung der DSFA (2184); Entscheid zur Abweichung von Core E71/E103 in EduKSX-Architektur #484 | Offen |
 
 ## Nachtrag 2026-12-28: Bestätigungen von Schule und Schulpflege
 

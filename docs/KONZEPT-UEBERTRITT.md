@@ -610,7 +610,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-28: U110 Klasseneinteilung je Schulhaus (#439 Paket 5c); Datenschutz-Auflagen 1559, 2171.
 - 2026-12-28: U111 Schullaufbahn je Schulhaus (#439 Paket 5d); Datenschutz-Auflagen 1331, 1551, 1553, 1560, 2169, 2172, 2173.
 - 2026-12-28: U112 Bestätigungen der Schule und der Schulpflege (#780); Datenschutz-Auflagen 2179–2181, 1985, 1989, 2042 ergänzt.
-- 2026-12-28: U113 Elternzugang ohne Brief (#745), vorläufige Lösung der Registry; Datenschutz-Auflagen 2182–2187, 747 und 1283 ergänzt.
+- 2026-12-28: U113 Elternzugang ohne Brief (#745), vorläufige Lösung der Registry; Datenschutz-Auflagen 2184–2189, 747 und 1283 ergänzt.
 - 2026-12-27: U85 Terminfenster als Wochenkalender (#679, #680); Datenschutz-Auflagen 1850–1857.
 - 2026-12-27: U86 Gespräche planen der Klassenlehrperson (#684); Datenschutz-Auflagen 1870–1872, 1874–1878.
 - 2026-12-27: U92 «Schulpflege und Rekurse» als Verfahrensverlauf (#706, ändert U29 und U45); Datenschutz-Auflagen 1930–1936.
@@ -1215,7 +1215,7 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
 - **Ohne Brief (#745, U113):** `LoginWithoutLetter` hält Bedingungen, Wortlaut, erlaubte Routen (`ROUTES`) und Felder (`FIELDS`);
   `EnsureParentSession` lässt nur diese Routen zu, neue sind darum von selbst gesperrt. `POST /eltern/code/anfordern` stellt immer denselben
   Auftrag `SendParentLoginCode` ein (Hash des Links, Hash der Bestätigung); erst er prüft `usable()`, drosselt und sendet. Einlösen wie bisher
-  mit `redeemOneTimeCode()`. Spalten `login_mode`, `login_mode_confirmed_at`, `login_mode_reset_at` (Migration `2026_12_28_100700`, CHECK: ohne
+  mit `redeemOneTimeCode()`. Spalten `login_mode`, `login_mode_confirmed_at`, `login_mode_reset_at` (Migration `2026_12_28_100800`, CHECK: ohne
   Brief nie mit Code vom Brief). Neue Adresse, Widerruf und «kein Elternzugang» stellen auf Brief zurück.
 - **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht, mit 755), 745 (Webserver-Logs;
   das Sicherheitsprotokoll von eduksx/core speichert keine IP), 746 (Wortlaut mit der Schule), 750, 751, strenge CSP aus

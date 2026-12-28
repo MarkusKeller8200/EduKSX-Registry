@@ -490,7 +490,7 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um dieses Formular ergänzt hat. An: Eltern stellen ihr Gesuch (Schulhaus, mit oder nicht mit einem Kind, Lehrperson) im Elternzugang bis zur Frist «Einteilungsgesuche bis» im Terminplan; ohne Frist ist die Eingabe geschlossen. Aus: Eltern sehen die Seite nicht, eingegangene Gesuche bleiben unter «Zuteilungswünsche», zurückziehen lassen sie sich dann nur über die Verwaltung. Wirkt nur mit eingeschaltetem Elternzugang.',
         ]);
-        // Anmeldung ohne Brief (#745, U113): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 2182)
+        // Anmeldung ohne Brief (#745, U113): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 2184)
         $settings->define(self::PARENT_LOGIN_WITHOUT_LETTER, [
             'type' => 'bool', 'label' => 'Anmeldung im Elternzugang ohne Brief erlauben', 'group' => self::GROUP_PARENTS,
             'default' => false,

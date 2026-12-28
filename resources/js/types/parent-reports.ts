@@ -3,7 +3,7 @@ export type ParentMessage = {
     id: string;
     /** IDs der enthaltenen Felder; der Server entscheidet nur, was angezeigt war */
     items: string[];
-    kind: 'person' | 'address' | 'phone' | 'email' | 'second_guardian';
+    kind: 'person' | 'address' | 'phone' | 'email' | 'note' | 'second_guardian';
     /** Adresse ohne «/uebernehmen» bzw. «/verwerfen» */
     url: string;
     student_id: string;
@@ -19,6 +19,8 @@ export type ParentMessage = {
     blocked: string | null;
     /** weitere offene Meldungen zur Adresse desselben Kindes */
     related: string[];
+    /** danach gleiche Anschrift wie das Kind oder die andere Person: Der Elternzugang zeigt mehr */
+    reveals: boolean;
     changes: {
         field: string;
         label: string;

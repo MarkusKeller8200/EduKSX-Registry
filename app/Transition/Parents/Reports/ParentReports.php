@@ -2,6 +2,7 @@
 
 namespace App\Transition\Parents\Reports;
 
+use App\Access\AccountRights;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
@@ -13,8 +14,11 @@ use App\Support\Organization;
 use App\Transition\Form\FormReviewService;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Details\DetailFields;
+use App\Transition\Parents\Details\DetailRights;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -22,7 +26,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -30,8 +33,8 @@ use Illuminate\Validation\ValidationException;
  *
  * - «Angaben stimmen» speichert nur den Zeitpunkt am Zugang (`personal_data_confirmed_at`), keine Kopie der Daten.
  * - «Korrektur melden» und «zweite erziehungsberechtigte Person» legen je Feld eine Meldung an (Wert verschlüsselt),
- *   ändern aber nie die Personalien. Erlaubt sind nur die Felder aus FIELDS (nie AHV, K4, K5, Abteilung); die zweite
- *   Person nur mit den bestehenden Spalten von transition_guardians.
+ *   ändern aber nie die Personalien. Erlaubt sind nur die Felder aus DetailFields, soweit die Person sie sieht (DetailRights);
+ *   die AHV-Nummer nur, wenn sie fehlt; nie K4, K5 und Abteilung. Die zweite Person nur mit SECOND_FIELDS.
  * - Das Sekretariat (Recht `parent_reports.write`) übernimmt oder lehnt ab, je Meldung bzw. alle eines Kindes. Erst
  *   «übernehmen» ändert die Personalien. Beim Entscheid wird der Wert geleert. Eine übernommene neue E-Mail-Adresse gilt
  *   erst nach erneuter Bestätigung (E1a, HMAC passt nicht mehr) als Zustelladresse.
@@ -56,19 +59,8 @@ final class ParentReports
         self::SECOND_GUARDIAN => 'Neue zweite erziehungsberechtigte Person',
     ];
 
-    /** @var array<string, string> Felder des Kindes (ohne AHV-Nummer, ohne Nationalität/Erstsprache als Code) */
-    public const STUDENT_FIELDS = [
-        'family_name' => 'Name',
-        'given_name' => 'Vorname',
-        'born_on' => 'Geburtsdatum',
-        'street_address' => 'Strasse und Nummer',
-        'postal_code' => 'PLZ',
-        'locality' => 'Ort',
-        'phone' => 'Telefon',
-    ];
-
-    /** @var array<string, string> Felder einer erziehungsberechtigten Person (nur bestehende Spalten) */
-    public const GUARDIAN_FIELDS = [
+    /** @var array<string, string> Felder einer gemeldeten zweiten Person (nur bestehende Spalten) */
+    public const SECOND_FIELDS = [
         'last_name' => 'Name',
         'first_name' => 'Vorname',
         'relationship_type' => 'Beziehung zum Kind',
@@ -76,76 +68,105 @@ final class ParentReports
         'mobile_phone' => 'Telefon mobil',
     ];
 
+    public const NO_RIGHT = 'Diese Angabe übernimmt nur, wer sie auch sonst bearbeiten darf, zum Beispiel das Sekretariat.';
+
     /** Frist bis zum Löschen entschiedener Meldungen (Tage) */
     public const RETENTION_DAYS = 30;
 
     /** @return array<string, string> */
     public static function fields(string $target): array
     {
-        return $target === self::STUDENT ? self::STUDENT_FIELDS : self::GUARDIAN_FIELDS;
+        return $target === self::SECOND_GUARDIAN ? self::SECOND_FIELDS : DetailFields::labels($target);
     }
 
     /**
-     * Prüfregeln je Feld (wie das Formular der KLP).
+     * «Angaben stimmen»: nur der Zeitpunkt (wie Auflage 602), je Bereich oder für alle gezeigten Angaben.
      *
-     * @return list<mixed>
+     * @param  list<string>  $areas
      */
-    public static function rules(string $field): array
-    {
-        return match ($field) {
-            'family_name', 'given_name', 'last_name' => ['required', 'string', 'max:100'],
-            'first_name', 'locality' => ['required', 'string', 'max:100'],
-            'born_on' => ['required', 'date_format:Y-m-d', 'before:today', 'after:'.now()->subYears(25)->toDateString()],
-            'street_address' => ['required', 'string', 'max:200'],
-            'postal_code' => ['required', 'string', 'max:10'],
-            'phone', 'mobile_phone' => ['required', 'string', 'max:40'],
-            'email' => ['required', 'email', 'max:254'],
-            'relationship_type' => ['required', Rule::enum(RelationshipType::class)],
-            default => ['prohibited'],
-        };
-    }
-
-    /** «Angaben stimmen»: nur der Zeitpunkt (wie Auflage 602). */
-    public function confirm(ParentAccess $access): void
+    public function confirm(ParentAccess $access, array $areas, bool $all = true): void
     {
         self::assertOpen($access);
-        $access->forceFill(['personal_data_confirmed_at' => now()])->save();
-        self::log('parent_report.confirmed', $access, []);
+        self::markAreas($access, $areas, $all);
+        self::log('parent_report.confirmed', $access, $all ? [] : ['areas' => $areas]);
+    }
+
+    /** @param list<string> $areas */
+    private static function markAreas(ParentAccess $access, array $areas, bool $all = false): void
+    {
+        DB::transaction(function () use ($access, $areas, $all): void {
+            LoginWithoutLetter::lock($access);
+            $access->forceFill(['confirmed_areas' => array_fill_keys($areas, now()->toIso8601String()) + ($access->confirmed_areas ?? [])]
+                + ($all ? ['personal_data_confirmed_at' => now()] : []))->save();
+        });
+    }
+
+    /** Name und E-Mail-Adresse der anderen erziehungsberechtigten Person zeigen oder nicht mehr (#841, Auflage 2216). */
+    public function share(ParentAccess $access, bool $share): void
+    {
+        self::assertOpen($access);
+        if (($access->contact_shared_at !== null) === $share) {
+            return;
+        }
+        $access->forceFill(['contact_shared_at' => $share ? now() : null])->save();
+        self::log('parent_access.contact_shared', $access, ['shared' => $share]);
     }
 
     /**
-     * Korrektur eines Feldes melden (Kind oder eigene Angaben). Eine noch offene Meldung desselben Feldes wird ersetzt.
+     * Korrekturen eines Bereichs melden (Kind oder eigene Angaben), alle oder keine. Leere Felder bleiben unverändert, eine noch offene
+     * Meldung desselben Feldes wird ersetzt.
+     *
+     * @param  array<string, string>  $values  Feld → neuer Wert
      *
      * @throws ValidationException
      */
-    public function report(ParentAccess $access, string $target, string $field, string $value): ParentReportItem
+    public function report(ParentAccess $access, string $target, array $values): int
     {
         self::assertOpen($access);
-        if (! in_array($target, [self::STUDENT, self::GUARDIAN], true) || ! array_key_exists($field, self::fields($target))) {
-            abort(404);
+        $rights = new DetailRights($access);
+        $clean = [];
+        $errors = [];
+        foreach ($values as $field => $value) {
+            abort_unless(in_array($target, [self::STUDENT, self::GUARDIAN], true) && $rights->allows($target, $field), 404);
+            if (trim($value) === '') {
+                continue;
+            }
+            try {
+                $clean[$field] = self::validated($target, $field, $value);
+            } catch (ValidationException $e) {
+                $errors['values.'.$field] = $e->validator->errors()->first('value');
+            }
         }
-        $value = self::validated($field, $value);
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+        if ($clean === []) {
+            throw ValidationException::withMessages(['report' => 'Bitte mindestens eine Angabe eintragen.']);
+        }
         $student = $access->student;
         $guardianId = $target === self::GUARDIAN ? $access->transition_guardian_id : null;
 
-        $write = fn (): ParentReportItem => DB::transaction(function () use ($access, $student, $target, $field, $value, $guardianId): ParentReportItem {
-            RoundLock::assertAccessible($student->transition_round_id, 'value');
+        $write = fn () => DB::transaction(function () use ($access, $student, $target, $clean, $guardianId): void {
+            RoundLock::assertAccessible($student->transition_round_id, 'report');
             ParentReportItem::query()->where('transition_student_id', $student->id)->where('target', $target)
-                ->where('field', $field)->where('status', ParentReportItem::OPEN)
+                ->whereIn('field', array_keys($clean))->where('status', ParentReportItem::OPEN)
                 ->where('parent_access_id', $access->id)->get()->each->delete();
-
-            return $this->create($access, $target, $field, $value, $guardianId);
+            foreach ($clean as $field => $value) {
+                $this->create($access, $target, $field, $value, $guardianId);
+            }
+            // wer korrigiert, hat den Bereich geprüft
+            self::markAreas($access, array_values(array_unique(array_filter(array_map(fn (string $f): ?string => DetailFields::area($target, $f), array_keys($clean))))));
         });
         try {
-            $item = $write();
+            $write();
         } catch (UniqueConstraintViolationException) {
             // gleichzeitige Meldung derselben Person (Doppelklick): ausserhalb der abgebrochenen Transaktion noch einmal;
             // die neuere Meldung ersetzt die andere
-            $item = $write();
+            $write();
         }
-        self::log('parent_report.reported', $access, ['target' => $target, 'fields' => [$field]]);
+        self::log('parent_report.reported', $access, ['target' => $target, 'fields' => array_keys($clean)]);
 
-        return $item;
+        return count($clean);
     }
 
     /**
@@ -164,12 +185,12 @@ final class ParentReports
             throw $taken();
         }
         $clean = [];
-        foreach (array_keys(self::GUARDIAN_FIELDS) as $field) {
+        foreach (array_keys(self::SECOND_FIELDS) as $field) {
             $raw = $values[$field] ?? null;
             $raw = is_string($raw) ? trim($raw) : null;
             if ($field === 'last_name' || ($raw !== null && $raw !== '')) {
                 try {
-                    $clean[$field] = self::validated($field, (string) $raw);
+                    $clean[$field] = self::validated(self::GUARDIAN, $field, (string) $raw);
                 } catch (ValidationException $e) {
                     throw ValidationException::withMessages([$field => $e->validator->errors()->first('value')]);
                 }
@@ -334,7 +355,8 @@ final class ParentReports
     private function acceptLocked(ParentReportItem $item, ?User $user, Carbon $at): void
     {
         $fresh = self::lockOpen($item);
-        $this->apply($fresh);
+        self::assertRight($fresh, $user);
+        $this->apply($fresh, $user);
         FormReviewService::outdated($fresh->transition_student_id);
         $this->decide($fresh, ParentReportItem::ACCEPTED, $user, $at);
         $item->setRawAttributes($fresh->getAttributes(), true);
@@ -350,6 +372,19 @@ final class ParentReports
         $fresh = self::lockOpen($item);
         $this->decide($fresh, ParentReportItem::REJECTED, $user, $at);
         $item->setRawAttributes($fresh->getAttributes(), true);
+    }
+
+    /**
+     * AHV-Nummer, Nationalität und Sprachen übernimmt nur, wer sie auch sonst bearbeiten darf (RS7, RS11, Auflage 2215).
+     *
+     * @throws ValidationException
+     */
+    private static function assertRight(ParentReportItem $item, ?User $user): void
+    {
+        $rights = DetailFields::rights($item->target, $item->field);
+        if ($rights !== null && ! ($user instanceof User && AccountRights::grantedFor($user, $rights[1], [$item->transition_student_id]))) {
+            throw ValidationException::withMessages(['report' => self::NO_RIGHT]);
+        }
     }
 
     /** @throws ValidationException */
@@ -411,49 +446,44 @@ final class ParentReports
     }
 
     /**
-     * Eigene Meldungen für die Eltern: Feld, Stand, bei offenen der gemeldete Wert (ihr eigener).
+     * Eigene Meldungen für die Eltern: Feld, Stand, bei offenen der gemeldete Wert (ihr eigener), die AHV-Nummer nie. Nur zu Feldern,
+     * welche die Person sieht (Auflagen 751, 1247).
      *
-     * @return list<array{id: string, target: string, field: string, label: string, status: string, value: string|null}>
+     * @return list<array{id: string, target: string, field: string, label: string, status: string, value: string|null, decided_at: string|null}>
      */
-    public static function forParent(ParentAccess $access): array
+    public static function forParent(ParentAccess $access, DetailRights $rights): array
     {
         return array_values(ParentReportItem::query()->where('parent_access_id', $access->id)->orderBy('created_at')->get()
+            ->filter(fn (ParentReportItem $item): bool => $rights->allows($item->target, $item->field)
+                || ! $rights->limited && ($item->target === self::SECOND_GUARDIAN || $item->field === DetailFields::SOCIAL_SECURITY_NUMBER))
             ->map(fn (ParentReportItem $item): array => [
                 'id' => $item->id,
                 'target' => $item->target,
                 'field' => $item->field,
                 'label' => self::fields($item->target)[$item->field] ?? $item->field,
                 'status' => $item->status,
-                'value' => $item->status === ParentReportItem::OPEN ? self::display($item->field, $item->new_value) : null,
+                'value' => $item->status === ParentReportItem::OPEN && $item->field !== DetailFields::SOCIAL_SECURITY_NUMBER
+                    ? self::display($item, $item->new_value) : null,
+                'decided_at' => $item->decided_at?->toIso8601String(),
             ])->values()->all());
     }
 
-    /** Wert zur Anzeige (Beziehung als Text, Datum Schweizer Schreibweise). */
-    public static function display(string $field, ?string $value): ?string
+    /** Wert zur Anzeige (Beziehung und Kürzel als Text, Datum Schweizer Schreibweise). */
+    public static function display(ParentReportItem $item, ?string $value): ?string
     {
-        if ($value === null) {
-            return null;
-        }
-
-        return match ($field) {
-            'relationship_type' => RelationshipType::tryFrom($value)?->label() ?? $value,
-            'born_on' => Carbon::createFromFormat('Y-m-d', $value)?->format('d.m.Y') ?? $value,
-            default => $value,
-        };
+        return DetailFields::display(self::fieldTarget($item), $item->field, $value);
     }
 
     /** Aktueller Wert der Personalien zu einer Meldung (Verwaltung). */
     public static function currentValue(ParentReportItem $item): ?string
     {
-        $value = match ($item->target) {
-            self::STUDENT => $item->field === 'born_on' ? $item->student->born_on->toDateString() : $item->student->getAttribute($item->field),
-            default => $item->guardian?->getAttribute($item->field),
-        };
-        if ($value instanceof RelationshipType) {
-            $value = $value->value;
-        }
+        return self::display($item, DetailFields::current(self::fieldTarget($item), $item->field, $item->student, $item->guardian));
+    }
 
-        return self::display($item->field, is_scalar($value) ? (string) $value : null);
+    /** Die Felder der zweiten Person sind jene einer erziehungsberechtigten Person. */
+    private static function fieldTarget(ParentReportItem $item): string
+    {
+        return $item->target === self::STUDENT ? self::STUDENT : self::GUARDIAN;
     }
 
     /** Meldungen eines Kindes löschen («nicht eintretend»); Anzahl. */
@@ -517,25 +547,33 @@ final class ParentReports
     }
 
     /** @throws ValidationException */
-    private function apply(ParentReportItem $item): void
+    private function apply(ParentReportItem $item, ?User $user): void
     {
         $value = (string) $item->new_value;
         if ($item->target === self::STUDENT) {
             $student = TransitionStudent::query()->whereKey($item->transition_student_id)->lockForUpdate()->firstOrFail();
-            $student->forceFill([$item->field => $value])->save();
+            if ($item->field === DetailFields::SOCIAL_SECURITY_NUMBER) {
+                // Eltern tragen nur eine fehlende Nummer nach
+                if ($student->social_security_number !== null) {
+                    throw ValidationException::withMessages(['report' => 'Die AHV-Nummer ist inzwischen erfasst. Bitte die Meldung ablehnen.']);
+                }
+                SecurityLog::record('social_security_numbers.changed', $student->organization_id, ['student_id' => $student->id, 'change' => 'recorded'],
+                    actor: $user === null ? null : new Actor('user', $user->id));
+            }
+            DetailFields::write(self::STUDENT, $item->field, $value, $student);
 
             return;
         }
         if ($item->target === self::GUARDIAN) {
             $guardian = TransitionGuardian::query()->whereKey($item->transition_guardian_id)->lockForUpdate()->firstOrFail();
-            $guardian->forceFill([$item->field => $value])->save();
+            DetailFields::write(self::GUARDIAN, $item->field, $value, $guardian);
 
             return;
         }
         // zweite Person: zuerst mit dem Namen anlegen, danach die übrigen Felder auf diese Person
         if ($item->transition_guardian_id !== null) {
             $guardian = TransitionGuardian::query()->whereKey($item->transition_guardian_id)->lockForUpdate()->firstOrFail();
-            $guardian->forceFill([$item->field => $value])->save();
+            DetailFields::write(self::GUARDIAN, $item->field, $value, $guardian);
 
             return;
         }
@@ -571,14 +609,18 @@ final class ParentReports
     }
 
     /** @throws ValidationException */
-    private static function validated(string $field, string $value): string
+    private static function validated(string $target, string $field, string $value): string
     {
         $value = trim($value);
-        Validator::make(['value' => $value], ['value' => self::rules($field)], [
+        Validator::make(['value' => $value], ['value' => DetailFields::rules($target, $field)], [
             'value.required' => 'Bitte einen Wert eintragen.',
             'value.max' => 'Der Wert ist zu lang.',
+            'value.regex' => 'Bitte eine vollständige Telefonnummer eintragen, zum Beispiel 079 000 00 00.',
             'value.email' => 'Bitte eine gültige E-Mail-Adresse eintragen.',
             'value.date_format' => 'Bitte ein gültiges Datum eintragen.',
+            'value.in' => 'Bitte einen Eintrag wählen.',
+            'value.enum' => 'Bitte einen Eintrag wählen.',
+            'value.before_or_equal' => 'Bitte ein gültiges Datum eintragen.',
             'value.before' => 'Bitte ein gültiges Datum eintragen.',
             'value.after' => 'Bitte ein gültiges Datum eintragen.',
         ])->validate();

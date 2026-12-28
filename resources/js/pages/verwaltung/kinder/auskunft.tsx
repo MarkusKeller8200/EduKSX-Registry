@@ -20,6 +20,8 @@ type Props = {
         class: string;
         class_id: string | null;
         not_entering: boolean;
+        /** Schutzvermerk am Kind oder bei einer Person (#841) */
+        contact_protected: boolean;
     };
     guardians: { position: number; label: string }[];
     /** Kategorien, die ohne eigenes Leserecht nicht in die Datei kommen (Auflage 952) */
@@ -200,6 +202,15 @@ export default function SubjectAccess({
                                 : p,
                         )}
                     />
+                    {student.contact_protected ? (
+                        <Alert variant="warning">
+                            Für dieses Kind oder eine erziehungsberechtigte
+                            Person gilt ein Schutzvermerk. Die Datei enthält
+                            auch Adresse und Kontakte. Bitte vor der Abgabe
+                            klären, was die gesuchstellende Person erhalten
+                            darf.
+                        </Alert>
+                    ) : null}
                     {forStudent ? (
                         <RadioGroup
                             legend="Gesuch gestellt von"

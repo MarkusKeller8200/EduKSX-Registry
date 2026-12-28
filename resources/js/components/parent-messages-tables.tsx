@@ -9,7 +9,7 @@ import {
 } from '@/components/parent-message-parts';
 import { MESSAGE_HEADING, messageRowId } from '@/hooks/use-parent-messages';
 import { FOCUS_RING } from '@/lib/focus';
-import { hintsOf } from '@/lib/parent-message';
+import { acceptLabel, hintsOf } from '@/lib/parent-message';
 import type {
     DecidedMessage,
     ParentMessage,
@@ -174,7 +174,7 @@ function OpenRow({
                                 run: () => inbox.decide(message, false),
                             },
                             {
-                                label: 'Übernehmen',
+                                label: acceptLabel(message),
                                 blocked: message.blocked,
                                 run: () => inbox.decide(message, true),
                                 primary: true,

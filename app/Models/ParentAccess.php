@@ -35,6 +35,8 @@ use Illuminate\Support\Carbon;
  * @property int $session_version
  * @property Carbon|null $no_access_at
  * @property Carbon|null $personal_data_confirmed_at
+ * @property array<string, string>|null $confirmed_areas Bereich der Angaben → Zeitpunkt der Prüfung (#841)
+ * @property Carbon|null $contact_shared_at Name und E-Mail-Adresse für die andere Person freigegeben (#841)
  * @property Carbon|null $invited_at
  * @property Carbon|null $class_announced_at zuletzt über die Klassenzuteilung benachrichtigt (#739)
  * @property Carbon|null $talk_mail_at Mail mit dem Datum des Standortgesprächs ausgelöst (#744)
@@ -86,6 +88,8 @@ class ParentAccess extends Model
             'session_version' => 'integer',
             'no_access_at' => 'datetime',
             'personal_data_confirmed_at' => 'datetime',
+            'confirmed_areas' => 'array',
+            'contact_shared_at' => 'datetime',
             'invited_at' => 'datetime',
             'invited_for' => 'datetime',
             'class_announced_at' => 'datetime',

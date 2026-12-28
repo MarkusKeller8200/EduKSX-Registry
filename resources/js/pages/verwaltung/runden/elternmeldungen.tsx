@@ -13,8 +13,12 @@ import { RoundPicker } from '@/components/round-picker';
 import { RuleDetails, RuleNote } from '@/components/rule-notes';
 import { useParentMessages } from '@/hooks/use-parent-messages';
 import AdminLayout from '@/layouts/admin-layout';
-import { siblingsOf } from '@/lib/parent-message';
-import type { DecidedMessage, ParentMessage } from '@/types/parent-reports';
+import { revealText, siblingsOf } from '@/lib/parent-message';
+import type {
+    DecidedMessage,
+    ParentMessage,
+    ParentMessages,
+} from '@/types/parent-reports';
 
 const RULES_TITLE = 'Entscheid und Löschung';
 
@@ -40,7 +44,20 @@ export default function ParentReports({
     const classic = useStil() === 'klassisch';
     const [tab, setTab] = usePageTab(['offen', 'entschieden']);
     const [all, setAll] = useState<ParentMessage | null>(null);
-    const inbox = useParentMessages(messages);
+    const [revealing, setRevealing] = useState<ParentMessage | null>(null);
+    const direct = useParentMessages(messages);
+    const inbox: ParentMessages = {
+        ...direct,
+        // neu gleiche Anschrift: zuerst nachfragen
+        decide: (message, accept) =>
+            accept && message.reveals
+                ? setRevealing(message)
+                : direct.decide(message, accept),
+        acceptAll: setAll,
+    };
+    const revealsAll = all
+        ? siblingsOf(messages, all).siblings.find((m) => m.reveals)
+        : undefined;
     const count = all ? siblingsOf(messages, all).siblings.length : 0;
     const rules = [
         'Erst mit «Übernehmen» ändern sich die Personalien.',
@@ -75,7 +92,7 @@ export default function ParentReports({
             ) : null}
             {classic ? (
                 <ParentMessagesTables
-                    inbox={{ ...inbox, acceptAll: setAll }}
+                    inbox={inbox}
                     decided={decided}
                     rules={rules}
                 />
@@ -90,12 +107,7 @@ export default function ParentReports({
                                 id: 'offen',
                                 title: 'Offen',
                                 count: messages.length,
-                                content: (
-                                    <ParentMessagesInbox
-                                        {...inbox}
-                                        acceptAll={setAll}
-                                    />
-                                ),
+                                content: <ParentMessagesInbox {...inbox} />,
                             },
                             {
                                 id: 'entschieden',
@@ -121,13 +133,26 @@ export default function ParentReports({
                 open={all !== null}
                 onOpenChange={(open) => (open ? null : setAll(null))}
                 title="Alle Meldungen übernehmen?"
-                description={`Die Personalien werden mit allen ${count} Meldungen zu ${all?.student ?? ''} geändert.`}
+                description={`Die Personalien werden mit allen ${count} Meldungen zu ${all?.student ?? ''} geändert.${revealsAll ? ` ${revealText(revealsAll)}` : ''}`}
                 confirmLabel="Alle übernehmen"
                 onConfirm={() => {
                     if (all) {
-                        inbox.acceptAll(all);
+                        direct.acceptAll(all);
                     }
                     setAll(null);
+                }}
+            />
+            <AlertDialog
+                open={revealing !== null}
+                onOpenChange={(open) => (open ? null : setRevealing(null))}
+                title="Neu gleiche Anschrift übernehmen?"
+                description={revealing ? revealText(revealing) : ''}
+                confirmLabel="Übernehmen"
+                onConfirm={() => {
+                    if (revealing) {
+                        direct.decide(revealing, true);
+                    }
+                    setRevealing(null);
                 }}
             />
         </AdminLayout>

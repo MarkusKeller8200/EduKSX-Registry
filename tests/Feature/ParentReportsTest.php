@@ -63,21 +63,33 @@ final class ParentReportsTest extends TestCase
         return array_values(ParentReportItem::query()->where('status', 'open')->pluck('id')->all());
     }
 
+    /** @return array<string, mixed> Props der Seite «Angaben», nur erlaubte */
+    private function details(): array
+    {
+        return $this->assertParentProps($this->get('/eltern/angaben')->assertOk(), DetailsController::PROPS);
+    }
+
+    /** @param array<string, mixed> $props */
+    private function detail(array $props, string $field, string $target = 'student'): ?string
+    {
+        return collect($props['areas'])->flatMap(fn (array $a): array => $a['rows'])->where('target', $target)->where('field', $field)->sole()['value'];
+    }
+
     public function test_angaben_nur_allowlist_ohne_ahv_und_ohne_andere_person(): void
     {
         $this->signInParent();
         $response = $this->get('/eltern/angaben')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('eltern/angaben')
-            ->where('child.family_name', 'Bärtschi')
-            ->where('child.street_address', 'Musterweg 1')
-            ->where('person.email', 'erika.elternteil@eltern.example')
-            ->where('other_person.recorded', true)
+            ->where('other_person', ['recorded' => true, 'name' => null, 'email' => null])
             ->where('can_report_second', false));
         $props = $this->assertParentProps($response, DetailsController::PROPS);
+        $this->assertSame('Bärtschi', $this->detail($props, 'family_name'));
+        $this->assertSame('Musterweg 1', $this->detail($props, 'street_address'));
+        $this->assertSame('erika.elternteil@eltern.example', $this->detail($props, 'email', 'guardian'));
         $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
         $ahv = (string) $this->student->refresh()->social_security_number;
         $this->assertNotSame('', $ahv);
-        foreach ([$ahv, 'social_security', '6a', 'Vaterteil', 'Emil', 'emil.vaterteil', '+41 79 000 00 02', 'Léa', 'Fremdklasse', 'Klara', 'division', $this->student->id, $this->class->id, $this->father->id] as $value) {
+        foreach ([$ahv, 'Vaterteil', 'Emil', 'emil.vaterteil', '+41 79 000 00 02', 'Léa', 'Fremdklasse', 'division', $this->student->id, $this->class->id, $this->father->id] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
     }
@@ -85,28 +97,26 @@ final class ParentReportsTest extends TestCase
     public function test_adresse_des_kindes_nur_bei_gleicher_adresse(): void
     {
         $this->signInParent();
-        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('address_hidden', false)->where('child.postal_code', '9999')->where('child.locality', 'Testdorf'));
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'street_address', 'value' => 'Musterweg 2'])->assertSessionHasNoErrors();
+        $props = $this->details();
+        $this->assertSame(['9999', 'Testdorf'], [$this->detail($props, 'postal_code'), $this->detail($props, 'locality')]);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['street_address' => 'Musterweg 2']])->assertSessionHasNoErrors();
 
         $this->student->forceFill(['phone' => '099 111 22 33'])->save();
-        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('child.phone', '099 111 22 33'));
+        $this->assertSame('099 111 22 33', $this->detail($this->details(), 'phone'));
 
         // Adresse der Mutter weicht ab: nichts von Adresse und Telefon des Kindes, keine Korrektur (Auflagen 751, 1247)
         $this->mother->forceFill(['details' => ['street_address' => 'Anderweg 7', 'postal_code' => '9999']])->save();
-        $response = $this->get('/eltern/angaben')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('address_hidden', true)->where('child.street_address', null)->where('child.postal_code', null)
-            ->where('child.locality', null)->where('child.phone', null)->where('child.family_name', 'Bärtschi'));
-        $props = $this->assertParentProps($response, DetailsController::PROPS);
+        $props = $this->details();
+        $this->assertSame(['contact', 'hidden', []], [$props['areas'][1]['key'], $props['areas'][1]['status'], $props['areas'][1]['rows']]);
+        $this->assertSame('Bärtschi', $this->detail($props, 'family_name'));
         $json = (string) json_encode($props, JSON_UNESCAPED_UNICODE);
-        $this->assertSame([], $props['reports'], 'Offene Meldung zur Adresse erscheint nicht mehr');
         foreach (['Musterweg', 'Testdorf', '099 111 22 33'] as $value) {
             $this->assertStringNotContainsString($value, $json, $value);
         }
         foreach (['street_address', 'postal_code', 'locality', 'phone'] as $field) {
-            $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => $field, 'value' => 'x'])->assertNotFound();
+            $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => [$field => 'x']])->assertNotFound();
         }
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']])->assertSessionHasNoErrors();
 
         // Schreibweisen: «Str.» und «Strasse», ß, PLZ als Zahl gelten als gleich; andere PLZ nicht
         $guardian = (new TransitionGuardian)->forceFill(['details' => ['street_address' => 'Bahnhofstr. 5', 'postal_code' => 9999]]);
@@ -117,13 +127,13 @@ final class ParentReportsTest extends TestCase
 
         // ohne Adresse in der Gemeindeliste: ebenfalls verborgen
         $this->mother->forceFill(['details' => null])->save();
-        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('address_hidden', true)->where('child.street_address', null));
+        $this->assertSame('hidden', $this->details()['areas'][1]['status']);
     }
 
     public function test_schalter_aus_und_ohne_sitzung(): void
     {
         $this->get('/eltern/angaben')->assertRedirect('/eltern/abgemeldet');
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertRedirect('/eltern/abgemeldet');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']])->assertRedirect('/eltern/abgemeldet');
         config(['registry.parents.enabled' => false]);
         $this->get('/eltern/angaben')->assertNotFound();
         $this->post('/eltern/angaben/bestaetigen')->assertNotFound();
@@ -154,10 +164,10 @@ final class ParentReportsTest extends TestCase
     public function test_korrektur_bleibt_meldung_bis_uebernahme_und_nicht_im_pdf(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'family_name', 'value' => 'Bärtschi-Muster'])->assertSessionHasNoErrors();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'mobile_phone', 'value' => '+41 79 000 00 09'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['family_name' => 'Bärtschi-Muster']])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['mobile_phone' => '+41 79 000 00 09']])->assertSessionHasNoErrors();
         // ein zweites Mal ersetzt die offene Meldung desselben Feldes
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'family_name', 'value' => 'Bärtschi-Neu'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['family_name' => 'Bärtschi-Neu']])->assertSessionHasNoErrors();
         $this->assertSame(2, ParentReportItem::query()->where('status', 'open')->count());
 
         // Personalien unverändert, Wert nur verschlüsselt gespeichert
@@ -170,7 +180,9 @@ final class ParentReportsTest extends TestCase
         $this->assertStringNotContainsString('Bärtschi-Neu', (string) json_encode(app(FormPdf::class)->documentValues($this->student, DocumentCodes::FORM), JSON_UNESCAPED_UNICODE));
 
         // Eltern sehen ihre offene Meldung
-        $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $page) => $page->where('reports.0.status', 'open')->has('reports', 2));
+        $props = $this->details();
+        $this->assertSame(['submitted', 'submitted'], [$props['areas'][0]['status'], $props['areas'][3]['status']]);
+        $this->assertStringContainsString('Bärtschi-Neu', (string) json_encode($props, JSON_UNESCAPED_UNICODE));
 
         // KLP sieht nur «Korrektur offen», keinen Inhalt
         $this->flushSession();
@@ -220,13 +232,13 @@ final class ParentReportsTest extends TestCase
     public function test_feld_allowlist_und_pruefung(): void
     {
         $this->signInParent();
-        // nie AHV, K5, Abteilung oder Ziel «zweite Person» über die Korrektur
-        foreach (['social_security_number', 'nationality_code', 'division', 'special_attention'] as $field) {
-            $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => $field, 'value' => 'x'])->assertNotFound();
+        // nie K5, Abteilung, interne Felder oder Ziel «zweite Person» über die Korrektur; die AHV-Nummer nicht, wenn sie erfasst ist
+        foreach (['social_security_number', 'division', 'special_attention', 'allergies', 'title', 'external_ref', 'custody'] as $field) {
+            $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => [$field => 'x']])->assertNotFound();
         }
-        $this->post('/eltern/angaben/korrektur', ['target' => 'second_guardian', 'field' => 'last_name', 'value' => 'x'])->assertSessionHasErrors('target');
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'keine-adresse'])->assertSessionHasErrors('value');
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'born_on', 'value' => '2099-01-01'])->assertSessionHasErrors('value');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'second_guardian', 'values' => ['last_name' => 'x']])->assertSessionHasErrors('target');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['email' => 'keine-adresse']])->assertSessionHasErrors('values.email');
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['born_on' => '2099-01-01']])->assertSessionHasErrors('values.born_on');
         $this->assertSame(0, ParentReportItem::query()->count());
     }
 
@@ -262,7 +274,7 @@ final class ParentReportsTest extends TestCase
     {
         $this->signInParent();
         $this->assertTrue(ParentAccessService::confirmed($this->access(), $this->mother));
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['email' => 'erika.neu@eltern.example']])->assertSessionHasNoErrors();
         $this->assertTrue(ParentAccessService::confirmed($this->access(), $this->mother->refresh()));
         app(ParentReports::class)->accept(ParentReportItem::query()->sole(), null);
         $this->assertSame('erika.neu@eltern.example', $this->mother->refresh()->email);
@@ -276,7 +288,7 @@ final class ParentReportsTest extends TestCase
         $this->inviteTeacher();
         $reminders = app(Reminders::class);
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['email' => 'erika.neu@eltern.example']])->assertSessionHasNoErrors();
         // gemeldet, aber noch nicht übernommen
         $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
         app(ParentReports::class)->accept(ParentReportItem::query()->sole(), null);
@@ -300,7 +312,7 @@ final class ParentReportsTest extends TestCase
         $this->inviteTeacher();
         $reminders = app(Reminders::class);
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['email' => 'erika.neu@eltern.example']])->assertSessionHasNoErrors();
         app(ParentReports::class)->accept(ParentReportItem::query()->sole(), null);
         $access = $this->access();
         $hash = $access->email_hash;
@@ -334,7 +346,7 @@ final class ParentReportsTest extends TestCase
     public function test_rechte_nur_sekretariat_und_admin(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']]);
         $item = ParentReportItem::query()->sole();
         $this->flushSession();
         $this->signIn('editor');
@@ -352,8 +364,8 @@ final class ParentReportsTest extends TestCase
     public function test_loeschen_nicht_eintretend_abschluss_und_frist(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'phone', 'value' => '+41 44 000 00 09']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']]);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['phone' => '+41 44 000 00 09']]);
         // Frist: 30 Tage nach dem Entscheid
         app(ParentReports::class)->reject(ParentReportItem::query()->where('field', 'phone')->sole(), null);
         $this->travel(29)->days();
@@ -372,7 +384,7 @@ final class ParentReportsTest extends TestCase
     {
         ['token' => $token, 'code' => $code] = $this->prepareAccess();
         $this->loginParent($token, $code);
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']]);
         $this->flushSession();
         $this->signIn('admin');
         $this->post('/verwaltung/einschulungen/'.$this->round->id.'/abschliessen', ['confirm' => true, 'lock_version' => $this->round->refresh()->lock_version])
@@ -383,8 +395,8 @@ final class ParentReportsTest extends TestCase
     public function test_offene_meldung_hoechstens_einmal_je_person_und_feld(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zora'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zora']])->assertSessionHasNoErrors();
         $this->assertSame(1, ParentReportItem::query()->where('status', 'open')->count());
         // Teil-UNIQUE (DB2): eine zweite offene Zeile derselben Person für dasselbe Feld scheitert
         $item = ParentReportItem::query()->sole();
@@ -419,7 +431,7 @@ final class ParentReportsTest extends TestCase
     {
         $this->father->delete();
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']])->assertSessionHasNoErrors();
         // Meldung der zweiten Person ohne Namen: Übernehmen scheitert
         $item = new ParentReportItem;
         $item->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $this->access()->id, 'target' => 'second_guardian', 'field' => 'email', 'new_value' => 'zweit@eltern.example', 'status' => 'open'])->save();
@@ -513,7 +525,7 @@ final class ParentReportsTest extends TestCase
     public function test_entschiedene_nach_der_frist_nicht_sichtbar(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']])->assertSessionHasNoErrors();
         app(ParentReports::class)->reject(ParentReportItem::query()->sole(), null);
         $this->flushSession();
         $this->travel(31)->days();
@@ -535,7 +547,7 @@ final class ParentReportsTest extends TestCase
     public function test_entschiedene_ohne_wert_mit_stand_der_neuen_adresse(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['email' => 'erika.neu@eltern.example']])->assertSessionHasNoErrors();
         $this->flushSession();
         $this->signIn('secretariat');
         $page = '/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen';
@@ -554,8 +566,8 @@ final class ParentReportsTest extends TestCase
     public function test_anzahl_im_menue_nur_mit_recht_und_zusammengehoerende_adresse(): void
     {
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'street_address', 'value' => 'Musterweg 2'])->assertSessionHasNoErrors();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'locality', 'value' => 'Musterhausen'])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['street_address' => 'Musterweg 2']])->assertSessionHasNoErrors();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['locality' => 'Musterhausen']])->assertSessionHasNoErrors();
         $this->get('/eltern/angaben')->assertInertia(fn (AssertableInertia $p) => $p->missing('navCounts')->missing('secondaryHouses'));
         $this->flushSession();
         $this->signIn('editor');
@@ -577,7 +589,7 @@ final class ParentReportsTest extends TestCase
         /** @var Migration $migration */
         $migration = require base_path('database/migrations/2026_12_16_030300_create_parent_report_items.php');
         $this->signInParent();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'given_name', 'value' => 'Zoe']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['given_name' => 'Zoe']]);
         try {
             $migration->down();
             $this->fail('Rückbau trotz Meldungen');

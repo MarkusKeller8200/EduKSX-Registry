@@ -13,7 +13,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2210–2212, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
-| «Angaben» nach der Vorlage V8 mit Berechtigung je Feld, zweite Person sehen und einladen (#841, `triage`): zuerst Plan und Prüfung Datenschutz | Offen |
+| «Angaben» nach der Vorlage V8 (#841, U121, Auflagen 2213–2216, eine Migration). Neues Feld: `DetailFields` und CHECK von `parent_report_items` | Im Test |
+| Zweite erziehungsberechtigte Person mit Link und Code einladen (#846), eigener Schalter, Vorgabe aus | Offen |
 | Mehrsprachigkeit (#842, `triage`): Sprachen und wer die Übersetzungen prüft | Offen |
 
 ## Nachtrag 2026-12-28: Release 0.7.0

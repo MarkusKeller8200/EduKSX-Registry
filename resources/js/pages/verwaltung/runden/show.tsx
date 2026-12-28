@@ -658,7 +658,7 @@ export default function RoundShow({
                 open={confirmingState}
                 onOpenChange={setConfirmingState}
                 title="Stand nach dem Zurückspielen bestätigen?"
-                description="Alle Zugänge aus der Sicherung gelten danach wieder, auch solche, die seither beendet und noch nicht erneut widerrufen wurden. Prüft auch die Vermerke «keine Zustellung» bei den Eltern: Spätere fehlen. Das Bestätigen wird protokolliert."
+                description="Alle Zugänge aus der Sicherung gelten danach wieder, auch solche, die seither beendet und noch nicht erneut widerrufen wurden. Prüft auch die Vermerke «keine Zustellung» bei den Eltern und «Kontaktangaben geschützt» bei den Kindern: Spätere fehlen. Das Bestätigen wird protokolliert."
                 confirmLabel="Stand bestätigen"
                 onConfirm={() => {
                     router.post(

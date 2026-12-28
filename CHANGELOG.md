@@ -7,6 +7,15 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Angaben im Elternzugang nach dem Formular «Personaldaten» (#841):** Eltern prüfen alle Angaben in Bereichen zum Aufklappen, jeder mit seinem
+  Stand. Sie bestätigen oder korrigieren je Bereich und sehen bisherige und neue Angabe nebeneinander. Fehlendes ergänzen sie. Das Sekretariat
+  prüft jede Meldung wie bisher unter «Rückmeldungen der Eltern». Adresse, Telefon und Notfallkontakte des Kindes erscheinen nur Personen an der
+  gleichen Adresse. Name und E-Mail-Adresse der anderen erziehungsberechtigten Person erscheinen bei gleicher Adresse sofort, sonst nach
+  deren Freigabe. Beim Kind lässt sich «Kontaktangaben schützen» setzen: Dann zeigt der Elternzugang all dies niemandem.
+  **Vor dem Update:** eine Migration.
+
 ### Geändert
 
 - **Elternzugang neu gestaltet (#838, #839, #840):** Die Seiten der Eltern sind für das Handy gebaut und sehen einheitlich aus. Die Übersicht

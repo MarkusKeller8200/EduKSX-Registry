@@ -17,6 +17,7 @@ import {
     Info,
     Mail,
     MapPin,
+    MessageSquareText,
     Phone,
     UserPlus,
     UserRound,
@@ -34,7 +35,12 @@ import { SplitPane } from '@/components/split-pane';
 import { TextButton } from '@/components/text-button';
 import { MESSAGE_HEADING } from '@/hooks/use-parent-messages';
 import { FOCUS_RING } from '@/lib/focus';
-import { hintsOf, siblingsOf, subjectOf } from '@/lib/parent-message';
+import {
+    acceptLabel,
+    hintsOf,
+    siblingsOf,
+    subjectOf,
+} from '@/lib/parent-message';
 import type {
     DecidedMessage,
     ParentMessage,
@@ -47,6 +53,7 @@ const ICONS: Record<ParentMessage['kind'], LucideIcon> = {
     address: MapPin,
     phone: Phone,
     email: Mail,
+    note: MessageSquareText,
     second_guardian: UserPlus,
 };
 
@@ -195,7 +202,9 @@ function MessageReview({
                 focusable
                 detail={subjectOf(message)}
             >
-                {message.label} prüfen
+                {message.kind === 'note'
+                    ? message.label
+                    : `${message.label} prüfen`}
             </CardTitle>
             <Changes message={message} />
             {hintsOf(message).map((hint) => (
@@ -211,8 +220,9 @@ function MessageReview({
                 </p>
             ))}
             <p>
-                Erst mit «Übernehmen» ändern sich die Personalien. Mit dem
-                Entscheid wird der gemeldete Wert gelöscht.
+                {message.kind === 'note'
+                    ? 'Mit dem Entscheid wird der Hinweis gelöscht.'
+                    : 'Erst mit «Übernehmen» ändern sich die Personalien. Mit dem Entscheid wird der gemeldete Wert gelöscht.'}
             </p>
             {allBlocked !== null && message.blocked === null ? (
                 <p className="text-sm text-muted-foreground">
@@ -241,7 +251,7 @@ function MessageReview({
                         onClick={() => decide(message, true)}
                     >
                         <Check className="size-4" aria-hidden />
-                        Übernehmen
+                        {acceptLabel(message)}
                     </Button>
                 </ButtonRow>
             </div>
@@ -258,8 +268,17 @@ function Changes({ message }: { message: ParentMessage }) {
 
     return (
         <dl className="flex flex-col gap-3">
-            {message.changes.length === 1 &&
-            message.kind !== 'second_guardian' ? (
+            {message.kind === 'note' ? (
+                <div className={cn(ROW, NEW)}>
+                    <dt className="px-4 py-3 font-semibold text-value-emerald-foreground">
+                        Hinweis
+                    </dt>
+                    <dd className="px-4 py-3 wrap-anywhere">
+                        {first.reported ?? '–'}
+                    </dd>
+                </div>
+            ) : message.changes.length === 1 &&
+              message.kind !== 'second_guardian' ? (
                 <>
                     <div className={cn(ROW, 'border-border')}>
                         <dt className="bg-muted px-4 py-3 font-semibold text-muted-foreground">

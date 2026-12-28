@@ -510,6 +510,8 @@ final class RegistryDataClasses
                 // Übernahme in die Schullaufbahn (#81)
                 'learner_id' => self::I,
                 'career_transferred_at' => self::I,
+                // «Kontaktangaben geschützt» (#841): ohne Grund, Historie ohne Wert
+                'contact_protected_at' => self::S,
                 // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
                 'not_entering_at' => self::P,
                 // Resultat nach dem Abschluss (#324, Auflage 1231): Historie ohne Wert
@@ -959,6 +961,8 @@ final class RegistryDataClasses
                 'session_version' => self::I,
                 'no_access_at' => self::S,
                 'personal_data_confirmed_at' => self::P,
+                'confirmed_areas' => self::P,
+                'contact_shared_at' => self::P,
                 'invited_at' => self::P,
                 'invited_for' => self::P,
                 'class_announced_at' => self::P,

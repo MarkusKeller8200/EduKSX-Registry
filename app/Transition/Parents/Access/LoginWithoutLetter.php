@@ -91,7 +91,7 @@ final class LoginWithoutLetter
      */
     public static function reset(ParentAccess $access): array
     {
-        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null] + (self::applies($access) ? ['personal_data_confirmed_at' => null] : []);
+        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null, 'contact_shared_at' => null] + (self::applies($access) ? ['personal_data_confirmed_at' => null, 'confirmed_areas' => null] : []);
     }
 
     /** Warum sich die Anmeldung ohne Brief nicht einrichten lässt; null = möglich. */
@@ -126,7 +126,9 @@ final class LoginWithoutLetter
         if ($reset && ! $knowsReset) {
             throw ValidationException::withMessages(['parent_access' => 'Die Verwaltung hat diese Person auf Brief zurückgestellt. Bitte klären Sie das zuerst mit ihr.']);
         }
-        $this->change($access, ['login_mode' => self::MAIL, 'login_mode_confirmed_at' => now(), 'login_mode_reset_at' => null],
+        $this->change($access, ['login_mode' => self::MAIL, 'login_mode_confirmed_at' => now(), 'login_mode_reset_at' => null,
+            // ohne Brief liesse sich die Freigabe nicht widerrufen (Auflage 2216)
+            'contact_shared_at' => null],
             fn () => self::assertPossible($access, $guardian->refresh()));
         SecurityLog::record('parent_access.login_without_letter', Organization::id(), [
             'parent_access_id' => $access->id, 'student_id' => $access->transition_student_id, 'after_reset' => $reset,

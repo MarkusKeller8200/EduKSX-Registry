@@ -43,7 +43,6 @@ export function ParentHero({
                 still={paused}
                 className="absolute! inset-x-0 bottom-0 h-32 mask-t-from-60% mask-t-to-100% sm:inset-y-0 sm:left-auto sm:h-full sm:w-3/4 sm:mask-t-from-100% sm:mask-l-from-55% sm:mask-l-to-100% dark:brightness-75"
             />
-            <SeasonControl className="absolute right-3 bottom-3" />
             <div
                 className={cn(
                     'relative flex w-full flex-col gap-1 px-4 pt-5 pb-32 sm:min-h-52 sm:justify-center sm:px-6 sm:py-8',
@@ -64,6 +63,8 @@ export function ParentHero({
                     </p>
                 ) : null}
             </div>
+            {/* nach dem Text, sonst liegt dieser über dem Knopf */}
+            <SeasonControl className="absolute right-3 bottom-3" />
         </header>
     );
 }
@@ -91,16 +92,19 @@ export function PortalIcon({
 
 /** Zustand als Farbe, Symbol und Text */
 export function PortalStatus({
+    as: Tag = 'p',
     icon: Icon,
     color,
     children,
 }: {
+    /** `span` innerhalb eines Knopfs */
+    as?: 'p' | 'span';
     icon: LucideIcon;
     color: ValueColor;
     children: ReactNode;
 }) {
     return (
-        <p
+        <Tag
             className={cn(
                 'inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 font-semibold',
                 VALUE_COLOR_CLASSES[color].badge,
@@ -108,7 +112,7 @@ export function PortalStatus({
         >
             <Icon className="size-5 shrink-0" aria-hidden />
             {children}
-        </p>
+        </Tag>
     );
 }
 

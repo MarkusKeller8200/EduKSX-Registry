@@ -24,12 +24,27 @@ export function siblingsOf(messages: ParentMessage[], message: ParentMessage) {
     };
 }
 
+/** Beschriftung des Entscheids; ein Hinweis ändert keine Personalien. */
+export function acceptLabel(message: ParentMessage): string {
+    return message.kind === 'note' ? 'Erledigt' : 'Übernehmen';
+}
+
+/** Folge einer neu gleichen Anschrift, im Hinweis und in der Nachfrage (Auflage 2216). */
+export function revealText(message: ParentMessage): string {
+    return `Mit den gemeldeten Angaben wohnen Personen bei ${message.student} neu an der gleichen Anschrift. Im Elternzugang sehen sie dann Anschrift, Telefon, Notfallkontakte, Schulhaus und Klasse des Kindes oder Name und E-Mail-Adresse der anderen Person. Bitte prüfen, ob sie wirklich dort wohnen.`;
+}
+
 /** Hinweise zum Fall, vor dem Entscheid zu lesen. */
 export function hintsOf(message: ParentMessage): string[] {
     if (message.blocked !== null) {
         return [message.blocked];
     }
     const hints: string[] = [];
+    if (message.kind === 'note') {
+        return [
+            'Dieser Hinweis ändert keine Personalien. Was nötig ist, tragen Sie selbst nach.',
+        ];
+    }
     if (message.changes.every((c) => c.current === c.reported)) {
         hints.push('Der gemeldete Wert steht bereits in den Personalien.');
     }
@@ -44,9 +59,12 @@ export function hintsOf(message: ParentMessage): string[] {
         );
     }
     if (message.kind === 'address') {
+        if (message.reveals) {
+            hints.push(revealText(message));
+        }
         hints.push(
             message.related.length > 0
-                ? `Zur Adresse von ${message.student} ist auch gemeldet: ${message.related.join(', ')}. Bitte zusammen prüfen.`
+                ? `Zur Adresse von ${message.person ?? message.student} ist auch gemeldet: ${message.related.join(', ')}. Bitte zusammen prüfen.`
                 : 'Von der Adresse ist nur diese Angabe gemeldet. Bitte prüfen, ob Strasse, PLZ und Ort danach zusammenpassen.',
         );
     }

@@ -13,6 +13,8 @@
 >
 > 2026-12-28: Elternzugang neu gestaltet: Übersicht, Termin mit Kalenderdatei, Rückmeldung (#838–#840, U120, Auflagen 2210–2212). Keine Migration. Status: Im Test.
 >
+> 2026-12-28: «Angaben» im Elternzugang nach der Vorlage V8, Schutz der Kontaktangaben (#841, U121, Auflagen 2213–2216). Eine Migration. Status: Im Test.
+>
 > 2026-12-28: Elternzugang ohne Brief mit Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189), Schalter aus. Eine Migration. Status: Im Test.
 >
 > 2026-12-28: Bestätigungen von Schule und Schulpflege mit Wirkung auf digitale Unterschrift und zwei Briefe (#780, U112, Auflagen 2179–2181). Eine Migration. Status: Im Test.

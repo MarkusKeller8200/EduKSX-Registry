@@ -12,7 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Schlusstest über alle Rollen (#721, Auflagen 1970–1979, eine Migration `2026_12_27_016000`): Befundliste, Drehbuch und Testumgebung liegen in den Projektdateien unter `schlusstest/`. Offen für Projektverantwortliche:r: Entscheidliste (E1 ff.), darunter Gültigkeit der Zugänge (1972) und Schreiben der Schulpflege | In Arbeit |
+| Schlusstest über alle Rollen (#721, Auflagen 1970–1979, eine Migration `2026_12_27_016000`): alle vier Durchgänge abgeschlossen, der letzte ohne Fehler der Registry. Befundliste, Bilder je Rolle, Drehbuch und Testumgebung liegen in den Projektdateien unter `schlusstest/`. Offen für Projektverantwortliche:r: Entscheidliste (E1–E25), darunter Gültigkeit der Zugänge (1972) und Schreiben der Schulpflege | Im Test |
 | `@eduksx/ui` 0.17.0: Ansicht ohne «Mobil», Modul-Icon in Kopfzeile und Seitenleiste, Kurzwörter der eingeklappten Seitenleiste. Mit axe in allen drei Stilen geprüft | Im Test |
 | Gerätevorschau für Entwickler (#550), Recht `system.develop`, nur local, staging und testing. In Layouts mit Seitenleiste steht sie in der Pfad-Leiste und überdeckt die Seitenleiste | Im Test |
 | Elternzugänge neu gestaltet (#635, AD59): Leerzustand, Suche, Filter, Status vom Server. Bilder der Seitenköpfe erzeugt `scripts/sekundarschule-bilder.py` | Im Test |

@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-27: Schlusstest über alle Rollen, Durchgang 1 und 2 (Sonderfälle) mit 89 Befunden: Korrekturen in allen Bereichen, Einladungsbriefe als PDF, Schulleitungen durch die Primarverwaltung, Unterschriften in der Abschlusskontrolle, Aufräumen der Sicherungen (#721, Auflagen 1970–1979). Eine Migration, Manifest unverändert. Der Schlussdurchgang läuft. Status: Im Test.
+> 2026-12-27: Schlusstest über alle Rollen in vier Durchgängen mit 94 Befunden, davon 77 behoben: Korrekturen in allen Bereichen, Einladungsbriefe als PDF, Schulleitungen durch die Primarverwaltung, Unterschriften in der Abschlusskontrolle, Aufräumen der Sicherungen (#721, Auflagen 1970–1979). Eine Migration, Manifest unverändert. Der letzte Durchgang lief ohne Programmänderung und ohne Fehler der Registry durch (Schritte 11 bis 15 wegen eines Fehlers im Testskript wiederholt); offen sind Entscheide (E1–E25) sowie #723 und #724. Status: Im Test.
 >
 > 2026-12-27: Automatische Anfrage für das Zweitgespräch bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919). Eine Migration, Manifest unverändert. Status: Im Test.
 >

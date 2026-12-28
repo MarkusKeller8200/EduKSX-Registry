@@ -102,6 +102,8 @@ final class AccessTest extends TestCase
         $this->assertContains('transition_students.read_ahv_sensitive', $roles['secretariat']);
         $this->assertNotContains('transition_students.read_special_needs', $roles['secretariat']);
         $this->assertNotContains('placement_decisions.read_sensitive', $roles['secretariat']);
+        $this->assertContains('placement_decisions.read_form_sensitive', $roles['secretariat']);
+        $this->assertNotContains('placement_decisions.read_form_sensitive', $roles['editor']);
         $this->assertContains('imports.write', $roles['secretariat']);
         $this->assertNotContains('transition_students.read_special_needs', $roles['admin']);
         $this->assertNotContains('transition_students.read_special_needs', $roles['reader']);

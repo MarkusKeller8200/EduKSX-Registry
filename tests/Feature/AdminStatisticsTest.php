@@ -168,6 +168,34 @@ final class AdminStatisticsTest extends TestCase
         }
     }
 
+    /** #743: Ein entschiedener Rekurs «geändert» zählt mit seiner Abteilung; hängig, bestätigt oder ohne Datum zählt der Entscheid. */
+    public function test_rekurs_zaehlt_mit_seiner_abteilung(): void
+    {
+        $round = TransitionRound::factory()->open()->create(['school_year_start' => 2031]);
+        $class = $this->classIn($round, 'Beispielhausen', 1);
+        $students = TransitionStudent::factory()->count(18)
+            ->sequence(fn ($sequence) => ['family_name' => 'Statistikkind'.$sequence->index, 'given_name' => 'Testa'])
+            ->create(['transition_class_id' => $class->id]);
+        $appeals = [
+            ...array_fill(0, 6, ['appeal_outcome' => 'changed', 'appeal_division' => 'A', 'appeal_decided_on' => '2031-06-10']),
+            ...array_fill(0, 2, ['appeal_outcome' => 'changed', 'appeal_division' => 'A', 'appeal_decided_on' => null]),
+            ...array_fill(0, 2, ['appeal_outcome' => 'confirmed', 'appeal_division' => null, 'appeal_decided_on' => '2031-06-10']),
+            ...array_fill(0, 8, []),
+        ];
+        foreach ($students as $i => $student) {
+            PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'B',
+                'referred_on' => '2031-04-01', 'decided_on' => '2031-05-01'] + ($appeals[$i] === [] ? [] : ['appeal_filed_on' => '2031-05-20'] + $appeals[$i]));
+        }
+
+        $this->signIn('admin');
+        $response = $this->get('/verwaltung/statistik?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('statistics.tables.1.rows.0.cells.A', 6)
+            ->where('statistics.tables.1.rows.0.cells.B', 12)
+            ->where('statistics.round_totals.0.value', 18));
+        // keine eigene Zahl der Rekurse
+        $this->assertStringNotContainsString('appeal', json_encode($response->viewData('page')['props']['statistics'], JSON_THROW_ON_ERROR));
+    }
+
     public function test_statistik_nur_fuer_rollen_mit_einzelzugriff(): void
     {
         // Auflagen 120, 121, 183, 1564: Live-Werte nur, solange jede Rolle mit Statistik die Einschulungen lesen darf, und die

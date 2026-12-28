@@ -241,7 +241,7 @@ final class SchoolModelBoardTest extends TestCase
 
     // ── Schullaufbahn (Auflage 323) ──────────────────────────────────────────────────────────────────────────────
 
-    public function test_uebernahme_schreibt_stufen_ohne_outbox_und_ohne_export(): void
+    public function test_uebernahme_schreibt_stufen_ohne_outbox_und_export_mit_stufen(): void
     {
         $this->useLevels();
         $this->round->forceFill(['school_year_start' => 2027, 'status' => 'closed', 'closed_at' => '2027-06-30 12:00:00'])->save();
@@ -250,13 +250,16 @@ final class SchoolModelBoardTest extends TestCase
         $other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
         $this->agreed($other, 'B', null);
 
-        // CSV-Export der Einteilung ohne Stufen (Auflage 323)
-        $this->assertSame(['Registry-ID', 'Escola-ID', 'Nachname', 'Vorname', 'Geburtsdatum', 'Abteilung', 'Primarschule', 'Klasse Primar', 'Schulhaus Sek', 'Klasse Sek'], PlacementExport::COLUMNS);
-        $rows = PlacementExport::rows($this->round->refresh());
+        // Datei der Einteilung mit einer Spalte je Niveaufach (#733), aus der massgebenden Zuteilung, ohne deren Quelle
+        $round = $this->round->refresh();
+        $this->assertSame(['Schulhaus Sek', 'Klasse Sek', 'Niveau Mathematik', 'Niveau Englisch'], array_slice(PlacementExport::columns($round), -4));
+        $rows = PlacementExport::rows($round);
         $this->assertCount(2, $rows);
+        $this->assertSame(['II', 'I'], array_slice($rows[0]['row'], -2));
+        // ohne erfasste Stufe leer
+        $this->assertSame(['', ''], array_slice($rows[1]['row'], -2));
         foreach ($rows as $row) {
-            $this->assertNotContains('II', $row['row']);
-            $this->assertStringNotContainsString('Mathematik', implode(';', $row['row']));
+            $this->assertCount(count(PlacementExport::columns($round)), $row['row']);
         }
 
         $this->signIn('admin');

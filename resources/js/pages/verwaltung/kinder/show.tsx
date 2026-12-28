@@ -204,6 +204,10 @@ type Props = {
         | null;
     /** Prozess nach VSA (#66), nur mit Recht «Zuteilung lesen» nach dem Abschluss */
     preliminary_talk_on: string | null;
+    /** PDF der Zuteilungsentscheide nach VSA (mit Bemerkungen zum Gespräch) */
+    decision_pdfs: boolean;
+    /** massgebende Zuteilung samt Schulpflege und Rekurs sichtbar (#747) */
+    effective_visible: boolean;
     board: Board | null;
     placement: string | null;
     gymnasium: boolean | null;
@@ -937,6 +941,16 @@ function StudentPage(props: Props) {
                               </div>
                           ))
                         : null}
+                    {props.decisions && !props.effective_visible ? (
+                        <>
+                            <dt className="font-medium">Hinweis</dt>
+                            <dd>
+                                Gezeigt ist die Zuteilung auf dem Formular. Die
+                                massgebende Zuteilung kann bei jedem Kind davon
+                                abweichen.
+                            </dd>
+                        </>
+                    ) : null}
                     {props.form_paper_confirmed_on ? (
                         <>
                             <dt className="font-medium">Formular</dt>
@@ -1385,7 +1399,10 @@ function StudentPage(props: Props) {
                             PDF Formular
                         </a>
                     ) : null}
-                    {(notEntering ? [] : (props.decisions ?? [])).map((d) => (
+                    {(notEntering || !props.decision_pdfs
+                        ? []
+                        : (props.decisions ?? [])
+                    ).map((d) => (
                         <a
                             key={d.stage}
                             href={`/verwaltung/kinder/${student.id}/zuteilungsentscheid-${d.stage}.pdf`}
@@ -1412,7 +1429,11 @@ function StudentPage(props: Props) {
                     id="review-heading"
                     number={sectionNumber(6)}
                     title="Prüfstand"
-                    description="Prüfung des Formulars durch die Verwaltung."
+                    description={
+                        props.review.decisions_visible
+                            ? 'Prüfung des Formulars durch die Verwaltung. «Geprüft» bestätigt das ganze Formular, auch Zuteilung und Einverständnis.'
+                            : 'Prüfung des Formulars durch die Verwaltung.'
+                    }
                     columns={1}
                 >
                     <p>

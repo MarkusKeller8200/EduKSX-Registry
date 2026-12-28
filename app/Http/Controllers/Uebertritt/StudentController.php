@@ -159,6 +159,8 @@ class StudentController extends Controller
                 'secondary_teacher_email' => self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email),
                 'school_head_email' => self::filled($second?->school_head_email, $head?->email),
             ],
+            // Hinweis, wer die Schulleitung des Schulhauses erfasst (#735)
+            'school_head_missing' => $plan !== null && $head === null,
             // Vorausgefüllte Lehrperson gilt erst mit dem Speichern: «Entwurf speichern» bleibt dafür aktiv (#598)
             'ze2_prefilled' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name) !== ($second->secondary_teacher_name ?? '')
                 || self::filled($second?->secondary_teacher_email, $plan?->secondary_teacher_email) !== ($second->secondary_teacher_email ?? '')
@@ -247,7 +249,7 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round)));
+        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round), $student));
         $personal = (array) ($data['personal'] ?? []);
         if (! TransitionFormService::originOpen($student)) {
             // nicht angezeigt, also auch nicht überschreiben
@@ -487,7 +489,7 @@ class StudentController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function rules(SchoolModel $model): array
+    private function rules(SchoolModel $model, TransitionStudent $student): array
     {
         $decision = fn (string $prefix): array => [
             // Abteilungen und Niveaus aus dem Sek-Modell der Einschulung (#124)
@@ -547,7 +549,12 @@ class StudentController extends Controller
             'ze2.school_head_name' => ['nullable', 'string', 'max:200'],
             // ZE2 über Deepsign (E3): Adressen für die Einladung zur Unterschrift
             'ze2.secondary_teacher_email' => ['nullable', 'email', 'max:254'],
-            'ze2.school_head_email' => ['nullable', 'email', 'max:254'],
+            'ze2.school_head_email' => ['nullable', 'email', 'max:254', function (string $attribute, mixed $value, \Closure $fail) use ($student): void {
+                // immer die Schulleitung der Primarschule (#735): nie eine Adresse der Sekundarschule
+                if (is_string($value) && SecondTalkPlanning::allowsSecondaryEmail($value) && ! PrimarySchoolHeads::allowsEmail($student, $value)) {
+                    $fail('Das ist eine Adresse der Sekundarschule. Bitte die Schulleitung der Primarschule eintragen.');
+                }
+            }],
             // Aktennotiz zum Zweitgespräch (#325, U68, Auflage 1234): höchstens 1000 Zeichen
             'ze2.file_note' => ['nullable', 'string', 'max:1000'],
         ] + ($model->schoolForm ? [

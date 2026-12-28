@@ -27,6 +27,9 @@ return [
         'imports.write' => ['scope_action' => 'write', 'label' => 'Schülerlisten importieren'],
         'invitations.write' => ['scope_action' => 'write', 'label' => 'Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden'],
         'placement_decisions.read' => ['scope_action' => 'read', 'label' => 'Stand der Zuteilungsentscheide lesen'],
+        // Nur Abteilung und Elternerklärung aus ZE1/ZE2 auf Kinderseite und Formular-PDF (#747, Auflage 1980): nie Schulpflege, Rekurs,
+        // Notizen, Grund des Wiederöffnens, negative Wünsche. Wer read_sensitive hat, braucht es zusätzlich.
+        'placement_decisions.read_form_sensitive' => ['scope_action' => 'read', 'label' => 'Abteilung und Elternerklärung auf dem Formular lesen', 'sensitive' => true],
         'placement_decisions.read_sensitive' => ['scope_action' => 'read', 'label' => 'Zuteilung, Elternerklärung und Bemerkungen lesen', 'sensitive' => true],
         'transition_students.read_personal' => ['scope_action' => 'read', 'label' => 'Erweiterte Personalien und Eltern lesen (K2)'],
         // erhöhter Schutz (DB-Standard B2b RS7, #322): je Zweck ein Recht, nur Sekretariat und bis zum Umschalten admin
@@ -135,7 +138,7 @@ return [
         // die Rolle admin, nicht secretariat (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
         // (eigene Rolle subject_access, Auflage 949)
         'admin' => [
-            'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.board_write',
+            'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write',
             'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read', 'system.develop',
@@ -150,7 +153,7 @@ return [
         ],
         // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
         'school_head' => [
-            'reader', 'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive',
+            'reader', 'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive',
             'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'placement_decisions.board_write',
             'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
             'career_events.read_sensitive',
@@ -165,6 +168,8 @@ return [
         // Markus 14.12.2026)
         'secretariat' => ['editor', 'transition_rounds.open_close', 'transition_students.read_protected', 'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_details', 'transition_students.write_special_details', 'placement_wishes.write', 'parent_access.write', 'parent_reports.write',
             'learners.delete',
+            // prüft das ganze Formular (#747, Entscheid Markus 28.12.2026)
+            'placement_decisions.read_form_sensitive',
             // Dashboard und Statistik ohne Abteilungen und Zuteilungsentscheide (#564)
             'transition_statistics.read'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die

@@ -132,7 +132,7 @@ final class PlacementExportTest extends TestCase
 
         $this->signIn('admin');
         $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('export', ['exportable' => 4, 'not_entering' => 1, 'without_placement' => 1, 'without_house' => 4, 'without_class' => 4]));
+            ->where('export', ['exportable' => 4, 'not_entering' => 1, 'without_placement' => 1, 'without_house' => 4, 'without_class' => 4, 'without_teacher' => 0]));
         $this->travel(11)->minutes();
         $this->get($this->url())->assertRedirect('/admin/bestaetigen');
         $this->assertSame([], DB::table('security_events')->where('action', 'transition_students.exported')->pluck('id')->all());
@@ -233,7 +233,7 @@ final class PlacementExportTest extends TestCase
         $round = TransitionRound::factory()->open()->create(['school_year_start' => 2029]);
         $this->signIn('admin');
         $this->get('/verwaltung/abschluss?einschulung='.$round->id)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('export', ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0, 'without_house' => 0, 'without_class' => 0]));
+            ->where('export', ['exportable' => 0, 'not_entering' => 0, 'without_placement' => 0, 'without_house' => 0, 'without_class' => 0, 'without_teacher' => 0]));
         $content = $this->content($this->get('/verwaltung/einschulungen/'.$round->id.'/export/einteilung.csv')->assertOk());
         $this->assertSame("\xEF\xBB\xBF".self::HEADER."\n", $content);
     }

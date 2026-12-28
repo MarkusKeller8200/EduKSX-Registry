@@ -98,8 +98,8 @@ export function StatisticsClassic({
                                     <p>
                                         Gezählt wird je Kind der jüngste
                                         eingereichte Entscheid, auch jener der
-                                        Schulpflege. Ein Rekurs verschiebt die
-                                        Verteilung der Abteilungen nicht.
+                                        Schulpflege. Hat ein Rekurs die
+                                        Abteilung geändert, zählt die neue.
                                     </p>
                                 )}
                             </>

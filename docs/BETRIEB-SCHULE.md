@@ -236,14 +236,29 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
 - Nachweis je Lauf im Sicherheitsprotokoll: `retention.run` (Summen), `retention.deleted` (je Einschulung und
   Kategorie).
 
-## 7. Erstes Konto
+## 7. Die ersten zwei Personen
 
 ```bash
 cd /docker/<instanz>
 docker compose exec app php artisan registry:konto-anlegen verwaltung@<domain-der-schule> --rolle=admin
 ```
 
-Dienstliche Funktionsadresse, einmaliges Passwort, TOTP beim ersten Anmelden. Weitere Konten legt die Administration
+Beim Einrichten entstehen auf dem Server zwei Konten: zuerst die Administration (oben), dann die Schulleitung der Sekundarschule.
+
+```bash
+docker compose exec app php artisan registry:konto-anlegen <adresse-der-schulleitung> --rolle=school_head --auftrag=<Geschäftsnummer>
+```
+
+`--auftrag` nennt den schriftlichen Auftrag der Schule (Geschäfts- oder Beschlussnummer, keine Namen). Der Befehl zeigt je Konto ein
+einmaliges Passwort: der Person persönlich übergeben, nie per E-Mail. Den zweiten Faktor richtet sie beim ersten Anmelden ein.
+
+**Warum zwei:** Sensible Rollen (Schulleitung, Fachstelle, Sekretariat) beantragt die eine Person und bestätigt die andere. Mit nur einem
+Konto liesse sich keine dieser Rollen in der Oberfläche vergeben. Die zwei Konten gehören darum zwei verschiedenen Personen. Alle weiteren
+Personen entstehen in der Oberfläche, nicht mehr auf dem Server.
+
+Läuft die Schule schon mit dem Rollenmodell aus dem Core, vergibt der Befehl keine Rollen mehr; dann gilt `DEPLOY.md`.
+
+Für die Administration eine dienstliche Funktionsadresse verwenden. Weitere Konten legt die Administration
 unter `/admin/benutzer` an (Vier-Augen-Prinzip für sensible Rollen, README).
 
 Auskunftsgesuche nach § 20 IDG erstellt nur, wer die Zusatzrolle «Auskunft» hat (README, DATENSCHUTZ § 6). Vergeben
@@ -316,7 +331,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
 10. **Briefe der Einschulung** (#579): unter Mail - Kommunikation › Dokumente die drei Vorlagen anpassen und die offenen Punkte ausfüllen
     (Auflage 1583). Herunterladen unter «Übertritt › Korrespondenzvorlagen» als Word (selbst versenden) oder PDF. Die Ferien kommen aus der Einstellung
     «Ferien der Schule» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
-    berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus den Angaben der Schule (freiwillig). Die Verantwortlichen für
+    berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus «Adresse der Demo (Link)» unter
+    Administration › Einstellungen (Vorgabe `https://registry-demo.eduksx.ch/demo`, leer = ohne). Die Verantwortlichen für
     Administration und Technik kommen aus «Planung prüfen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den
     Vermerk «ENTWURF».
     - **Eigene Vorlagen, Briefpapier, Fassungen (#640–#642):** «Neue Vorlage» und «Briefpapier» stehen unter «Mail - Kommunikation › Dokumente».

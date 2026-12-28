@@ -24,6 +24,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     nicht mehr verloren.
   - Betrieb: Sicherungen vor einem Update werden nach 30 Tagen gelöscht. Mit SQLite warten gleichzeitige Speichervorgänge, statt abzubrechen.
     Grenzen zählen je Aktion und Zugang statt je Schulhausnetz; erfolgreiche Anmeldungen mit Code zählen bei Klassenlehrpersonen nicht mehr mit. **Vor dem Update:** eine Migration.
+- **Entscheide aus dem Schlusstest, erster Teil (#733–#738, #743, #747):**
+  - Das Sekretariat sieht beim Prüfen eines Formulars Abteilung und Elternerklärung, nur lesend. «Geprüft» bestätigt damit das ganze Formular.
+    Schulpflege, Rekurs und Notizen bleiben Schulleitung und Administration vorbehalten.
+  - Zweitgespräch und Anhörung nennen immer die Schulleitung der Primarschule. Fehlt sie, sagt die Seite, wer sie erfasst. Steht in einem
+    früheren Anhörungstermin noch die Schulleitung der Sekundarschule, muss er vor der Einladung geändert werden.
+  - Die Datei «Einteilung» enthält je Niveaufach die Anforderungsstufe, die CMI-Datei in der Spalte «LP» die Klassenlehrperson der Sek-Klasse.
+  - Die Statistik zählt einen Rekurs, der die Abteilung geändert hat, mit der neuen Abteilung.
+  - Einladungen an Schulverwaltungen der Primarschulen und Bestätigungen neuer E-Mail-Adressen gelten 14 Tage statt 3.
+  - Der Brief an die Klassenlehrpersonen nennt die Adresse der öffentlichen Demo; sie lässt sich in den Einstellungen ändern.
+  - Die Betriebsanleitung beschreibt, wie die ersten zwei Personen entstehen.
 - **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule
   ohne weiteren Klick eine Anfrage. Eine Nachricht dazu ist freiwillig. Die E-Mail an die zuständige Stelle geht nach zehn Minuten und nur,
   wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit

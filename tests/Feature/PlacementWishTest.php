@@ -135,7 +135,8 @@ final class PlacementWishTest extends TestCase
         // Partial Reload verrät nichts mehr
         $this->get($this->pageUrl(), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'verwaltung/runden/zuteilungswuensche', 'X-Inertia-Partial-Data' => 'wishes'])
             ->assertJsonPath('props.wishes.0.outcome_reason', null);
-        $this->assertSame($before, DB::table('security_events')->where('action', ReadLog::ACTION)->count());
+        // nur die Seite des Kindes: Abteilung und Elternerklärung auf dem Formular (#747); die Wünsche verraten nichts davon
+        $this->assertSame($before + 1, DB::table('security_events')->where('action', ReadLog::ACTION)->count());
 
         $this->signIn('school_head');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page

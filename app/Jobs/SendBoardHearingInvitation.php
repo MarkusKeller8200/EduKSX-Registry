@@ -8,7 +8,7 @@ use App\Models\EmailDispatch;
 use App\Models\TransitionStudent;
 use App\Support\MailRouting;
 use App\Transition\Process\BoardHearings;
-use App\Transition\Process\SecondTalkPlanning;
+use App\Transition\Process\PrimarySchoolHeads;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -73,7 +73,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
         }
         $scheduled = $hearing->scheduled_at->copy();
         $scheduled->locale('de');
-        $participants = [$hearing->school_head_name.' ('.(SecondTalkPlanning::allowsSecondaryEmail($hearing->school_head_email) ? 'Schulleitung Sekundarschule' : 'Schulleitung Primarschule').')'];
+        $participants = [$hearing->school_head_name.' (Schulleitung Primarschule)'];
         if ($hearing->secondary_teacher_name !== null) {
             $participants[] = $hearing->secondary_teacher_name.' (Lehrperson Sekundarschule)';
         }
@@ -138,6 +138,10 @@ final class SendBoardHearingInvitation implements ShouldQueue
 
     private function address(BoardHearing $hearing, TransitionStudent $student): ?string
     {
+        // die Mail nennt die Schulleitung der Primarschule: Gehört die Adresse nicht dazu, erhält auch die Lehrperson keine (#735)
+        if (! PrimarySchoolHeads::allowsEmail($student, $hearing->school_head_email)) {
+            return null;
+        }
         $email = BoardHearings::addresses($hearing)[$this->recipient] ?? null;
 
         return $email !== null && BoardHearings::allows($this->recipient, $student, $email) ? $email : null;

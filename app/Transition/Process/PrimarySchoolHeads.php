@@ -64,10 +64,10 @@ final class PrimarySchoolHeads
         return $municipality !== null && $municipality->archived_at === null ? TeacherEmailDomains::own($municipality) : [];
     }
 
-    /** Adresse der Schulleitung zur Anhörung: Primarschule des Kindes oder Sek (Schlusstest, Auflage 638) */
-    public static function allowsHearing(TransitionStudent $student, string $email): bool
+    /** Adresse der Schulleitung zu Zweitgespräch und Anhörung: immer jene der Primarschule des Kindes (#735, Auflage 638) */
+    public static function allowsEmail(TransitionStudent $student, string $email): bool
     {
-        return SecondTalkPlanning::allowsSecondaryEmail($email) || TeacherEmailDomains::matches($email, self::domains($student));
+        return TeacherEmailDomains::matches($email, self::domains($student));
     }
 
     private static function allows(SendingSchoolHead $head, ?SendingMunicipality $municipality): bool

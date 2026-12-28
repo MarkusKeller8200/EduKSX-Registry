@@ -64,7 +64,8 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Reihenfolge der Regeln im automatischen Vorschlag (#742): Schulhausregel vor den übrigen Wünschen, Entscheid vom 28.12.2026 | Erledigt |
 | Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117). Vor dem Ausrollen `EDUKSX_ACCOUNT_CONTACT` und die Schritte in `DEPLOY.md` | Im Test |
 | Core #532: Befehl ohne auftraggebende Person, 7 Tage und Meldung beim Sperren prüft vorerst die Registry oder der Betrieb; folgt mit #726, #728 (0.8.0) | Offen |
-| Noch offen in 0.6.0: #242, #506, #510 | In Arbeit |
+| Noch offen in 0.6.0: #242, #506 | In Arbeit |
+| Übertritt an Ident, Fall A und C (Pakete 7 und 8 aus #510, Entscheid vom 28.12.2026): #777 (`triage`, 0.8.0), wartet auf E4, eigenen Plan und rechtliche Prüfung (UT13) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0
 
@@ -102,7 +103,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; Entscheide in EduKSX-Architektur #459 | Im Test |
-| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
+| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #777, früher #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
 | «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
@@ -121,7 +122,7 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 | Geschlossen: #272, #322, #371, #389, #394, #395, #420, #425, #430–#434, #436, #441–#443, #446, #461, #477, #481, #484, #486, #488, #492, #497, #501, #503, #504, #508, #513, #529, #533, #534 | Erledigt (25.12.2026) |
 | Escola und Deepsign gegen einen Connector-Server mit Vertrag 2.0 erproben (aus #371): steht in #145 (`triage`) | Offen |
 | Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
-| Übertritt an EduKSX-Ident melden (#510): bleibt offen, Paket 6 gebaut (6a bis 6h Im Test, ab Werk aus, mit echtem Ident nicht erprobt), Pakete 7 und 8 offen. Vor dem Einschalten: 1513, 1516, 2128, 2130, 2138, 2145 und Ergänzung der DSFA | In Arbeit |
+| Übertritt an EduKSX-Ident melden (#510): Pakete 1 bis 6 gebaut (ab Werk aus, mit echtem Ident nicht erprobt), Pakete 7 und 8 in #777. Vor dem Einschalten: 1513, 1516, 2128, 2130, 2138, 2145 und Ergänzung der DSFA | Im Test |
 | Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
 | Fertige Core-Version 0.13.0 übernehmen (#540, 0.6.0). `assignable_roles` und `overview_roles` erst, wenn EduKSX-Ident mit Core 0.13.0 veröffentlicht und im Einsatz ist (1548) | Im Test |
 | Schulleitung sieht nur ihr Schulhaus: aus der Testliste von #322 nach #439 (`triage`) | Offen |
@@ -160,7 +161,7 @@ Testlisten hakt Projektverantwortliche:r ab. Nächste freie Auflage: **1505**.
 | Lokaler Test im Docker per Skript, Container `eduksx-registry` (#501; `docker/compose.lokal.yaml`, Ausrollen unverändert) | Im Test |
 | Nachtrag zu GR11 (EduKSX-Architektur #422, #508): Konto nur für den Halt, Öffnen nach jeder Sperre von Hand, Löschen 12 Monate nach dem Ende der Zuordnung. ZU PRÜFEN bleiben die Dauern (1472, 1505, EduKSX-Architektur #22) | Im Test |
 | Konto nur für den Halt: vier Folgefragen im Konzept klären (EduKSX-Architektur #426), darunter die Grenze aus 1505 vor dem Einschalten | Offen |
-| Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E4 offen), Pakete 1 bis 8. Pakete 1 bis 5 und die Sperre nach dem Zurückspielen einer Sicherung (1516, 1534–1536) im Test; Paket 6 ist vom Konzept her frei (EduKSX-Architektur #439, UT14, IA13), [Detailplan](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md) geprüft, Entscheide P1 bis P4 getroffen (25.12.2026; Leitung über Ident: Abschnitt 3a; Klärungen UT16 eingearbeitet, offen nur die Frist für die Rolle der Leitung (ZU PRÜFEN)), Auflagen 1537–1546; gebaut wird nach EduKSX-Ident #37; die Grenze für das Schuljahr beim Eröffnen (UT15) ist im Test; Gesamttest von 4 und 5, sobald EduKSX-Ident #37 den Endpunkt hat; 5 und 6 ändern das Manifest (neue Freigabe der Rechte nötig). | In Arbeit |
+| Übertritt führen und an EduKSX-Ident melden (#510): [Plan](plan/PLAN-510-UEBERTRITT-IDENT-2026-12.md), Entscheide E1 bis E5 (E4 offen, neu in #777). Pakete 1 bis 6 und die Sperre nach dem Zurückspielen einer Sicherung (1516, 1534–1536) im Test. Paket 6: [Detailplan](plan/PLAN-510-PAKET-6-VORSCHLAEGE-2026-12.md) geprüft, Entscheide P1 bis P4 getroffen (25.12.2026; Leitung über Ident: Abschnitt 3a; Klärungen UT16 eingearbeitet, offen nur die Frist für die Rolle der Leitung (ZU PRÜFEN)), Auflagen 1537–1546; die Grenze für das Schuljahr beim Eröffnen (UT15) ist im Test; Gesamttest von 4 und 5, sobald EduKSX-Ident #37 den Endpunkt hat; 5 und 6 ändern das Manifest (neue Freigabe der Rechte nötig). | Im Test |
 | Umstieg auf Core 0.13.0-beta.1 (#529): «Rollen vergeben» bleibt zu, `assignable_roles` und `overview_roles` kommen erst ins Manifest, wenn EduKSX-Ident auf Core 0.13.0 läuft; danach die fertige 0.13.0. Projektverantwortliche:r gab den Stand am 25.12.2026 für registry-test frei; weil sich das Rechte-Manifest geändert hat, unter «Freigabe» die Rechte neu beantragen und durch eine zweite Person bestätigen, danach `eduksx:rollen-uebernehmen` ([DEPLOY.md](../DEPLOY.md), #322). `REGISTRY_…`-Schalter lesen `off` seit #534 als aus (Im Test). Rechteübersicht #530, Notfallkonten #531, Benutzerverwaltung #532 (`triage`) | Im Test |
 | Entwicklermodus (#537, AD34): Im heutigen Rollenmodell hat ihn die Administration. Mit `REGISTRY_ACCESS_CORE=vorbereiten` oder `ein` das geänderte Rechte-Manifest unter «Freigabe» neu bestätigen; danach die Rolle `developer` auf «Zuordnung» einer Funktion geben, sonst fehlt der Modus, auch den Testpersonen. Allein begründet sie kein Konto aus EduKSX-Ident | Im Test |
 | Neue Anmeldung nach unvollständiger Abmeldung bei Ident (#533, 1501): Sitzungen nur mit `Federation::invalidate()` verwerfen (`SessionInvalidateTest`); nur mit Rollen aus Ident, Ablauf der Sitzung noch offen (1501, EduKSX-Core #538); mit echtem Ident nicht erprobt | Im Test |

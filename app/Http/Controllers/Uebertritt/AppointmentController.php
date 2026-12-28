@@ -93,6 +93,7 @@ class AppointmentController extends Controller
         $request->merge(['place' => is_string($place) ? trim($place) : $place]);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
+            'appointment_id' => ['nullable', 'uuid'],
             // eigenes Gesprächsfenster (#684): Datum, Zeit und Dauer kommen dann vom Fenster
             'slot' => ['nullable', 'uuid'],
             'date' => ['required_without:slot', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(2)->toDateString()],
@@ -114,7 +115,7 @@ class AppointmentController extends Controller
             // gelöschte und fremde Fenster gleich melden, das verrät nichts über andere Klassen (Auflage 1871)
             $slot = ConversationSlot::query()->whereKey($data['slot'])->where('transition_class_id', $student->transition_class_id)->first()
                 ?? throw ValidationException::withMessages(['slot' => ConversationAppointments::SLOT_GONE]);
-            $appointments->planInSlot($student, $slot, $place, (int) $data['lock_version']);
+            $appointments->planInSlot($student, $slot, $place, (int) $data['lock_version'], $data['appointment_id'] ?? null);
 
             return back()->with('status', 'Termin gespeichert. Das Terminfenster ist vergeben.');
         }
@@ -124,7 +125,7 @@ class AppointmentController extends Controller
             throw ValidationException::withMessages(['date' => 'Bitte ein gültiges Datum und eine gültige Zeit eintragen.']);
         }
         $appointments->save($student, $scheduledAt, $place, (int) $data['lock_version'],
-            isset($data['duration']) ? (int) $data['duration'] : null);
+            isset($data['duration']) ? (int) $data['duration'] : null, $data['appointment_id'] ?? null);
 
         return back()->with('status', 'Termin gespeichert.');
     }
@@ -164,8 +165,8 @@ class AppointmentController extends Controller
     public function destroy(Request $request, TransitionStudent $student, ConversationAppointments $appointments): RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
-        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
-        $appointments->delete($student, (int) $data['lock_version']);
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0'], 'appointment_id' => ['nullable', 'uuid']]);
+        $appointments->delete($student, (int) $data['lock_version'], $data['appointment_id'] ?? null);
 
         return back()->with('status', 'Termin gelöscht.');
     }
@@ -173,13 +174,15 @@ class AppointmentController extends Controller
     /**
      * Termin als Props (Datum und Zeit getrennt in Europe/Zurich, unabhängig von der Zeitzone des Browsers).
      *
-     * @return array{date: string|null, time: string|null, duration: int, place: string|null, lock_version: int}
+     * @return array{appointment_id: string|null, date: string|null, time: string|null, duration: int, place: string|null, lock_version: int}
      */
     public static function appointmentProps(?ConversationAppointment $appointment): array
     {
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
 
         return [
+            // Kennung: unterscheidet eine Neubuchung vom bisherigen Termin (#697)
+            'appointment_id' => $appointment?->id,
             'date' => $at?->toDateString(),
             'time' => $at?->format('H:i'),
             'duration' => $appointment?->minutes() ?? ConversationAppointment::DEFAULT_MINUTES,

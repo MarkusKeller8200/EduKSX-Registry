@@ -26,7 +26,8 @@ use Illuminate\Validation\ValidationException;
 final class AppointmentConfirmations
 {
     /**
-     * Stand je Kind: «none» (kein Termin), «open» (Termin, noch nicht bestätigt), «sent», «changed».
+     * Stand je Kind: «none» (kein Termin), «open» (mindestens eine Person mit bestätigter Adresse hat noch keine
+     * Bestätigung, #696), «sent», «changed».
      *
      * @param  Collection<string, ParentAccess>  $accesses  Zugänge nach Person
      */
@@ -37,13 +38,20 @@ final class AppointmentConfirmations
             return 'none';
         }
         $key = self::key($appointment);
-        $sent = $student->guardians->map(fn (TransitionGuardian $g): ?ParentAccess => $accesses->get($g->id))
-            ->filter(fn (?ParentAccess $a): bool => $a?->appointment_mail_at !== null);
-        if ($sent->isEmpty()) {
-            return 'open';
+        $known = $student->guardians->mapWithKeys(fn (TransitionGuardian $g): array => [$g->id => $accesses->get($g->id)])->filter();
+        // Wer jetzt eine Bestätigung erhalten kann, zählt; ist das niemand mehr, zählen die früher gesendeten
+        $mailable = $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($known->get($g->id), $g))
+            ->map(fn (TransitionGuardian $g): ?ParentAccess => $known->get($g->id));
+        $relevant = ($mailable->isEmpty() ? $known : $mailable)->filter();
+        $sent = $relevant->filter(fn (ParentAccess $a): bool => $a->appointment_mail_at !== null);
+        if ($sent->contains(fn (ParentAccess $a): bool => $a->appointment_mail_key !== $key)) {
+            return 'changed';
         }
 
-        return $sent->contains(fn (ParentAccess $a): bool => $a->appointment_mail_key !== $key) ? 'changed' : 'sent';
+        // Nach dem Gespräch geht keine Bestätigung mehr hinaus: Dann bleibt es beim gesendeten Stand
+        $missing = $appointment->scheduled_at->isFuture() && $mailable->isNotEmpty() && $sent->count() < $mailable->count();
+
+        return $sent->isEmpty() || $missing ? 'open' : 'sent';
     }
 
     /**

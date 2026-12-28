@@ -166,7 +166,7 @@ class StudentController extends Controller
                 || self::filled($second?->school_head_email, $head?->email) !== ($second->school_head_email ?? ''),
             // Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; nur dieses Kind der eigenen Klasse
             'conversation_appointment' => $student->conversationAppointment === null ? null
-                : array_diff_key(AppointmentController::appointmentProps($student->conversationAppointment), ['lock_version' => true]),
+                : array_diff_key(AppointmentController::appointmentProps($student->conversationAppointment), ['lock_version' => true, 'appointment_id' => true]),
             // Hinweis «Geplant durch die Sekundarschule»: Termin, Ort, Lehrperson (#114)
             'second_talk' => $plan === null ? null : [
                 // Termin durch die KLP (#215): Stand der Planung für «Termin speichern»

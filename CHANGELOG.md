@@ -689,6 +689,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Elternzugang nach einem Widerruf wieder öffnen (#694):** «Widerruf aufheben» bei der Klassenlehrperson und unter «Elternzugänge». Wer
+  inzwischen eine andere E-Mail-Adresse hat, blieb bisher ausgeschlossen. Zugang gibt es erst wieder mit neuem Link und neuem Code.
+  «Link senden» hebt einen Widerruf nicht mehr nebenbei auf.
+- **Terminbestätigung für beide Eltern (#696):** Bestätigt die zweite Person ihre Adresse erst später, zeigt «Gespräche planen» wieder
+  «Bestätigung offen», und nur sie erhält die E-Mail. Wer die Adresse wechselt, erhält die Bestätigung nochmals.
+- **Neue Buchung nach einer Absage wird nicht mehr überschrieben (#697):** Ein noch offenes Formular der Klassenlehrperson meldet «inzwischen
+  geändert».
 - **Kinder nicht mehr doppelt importiert (#630):** Waren zwei Importe derselben Liste gleichzeitig offen, entstand jedes Kind zweimal. Beim
   Importieren gleicht der Assistent jetzt nochmals mit den erfassten Kindern ab. Hat sich seit der Prüfung etwas geändert, führt er zu «Daten
   prüfen» zurück und sagt, warum. Keine Migration.

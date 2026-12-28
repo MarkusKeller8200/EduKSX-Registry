@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
  * Einladung der Eltern zum Gespräch ZE1 (#226, Paket E3, Auflagen 740, 747, 605): je Kind oder für die ganze Klasse.
  *
  * - Mail nur an bestätigte Adressen (E1a), je Person eine eigene Mail mit neuem Link (der bisherige gilt nicht mehr,
- *   der Code vom Brief bleibt). Ausgenommen: Vermerk «kein Elternzugang», gesperrt, widerrufen (nur «Zugang senden»
- *   hebt einen Widerruf auf).
+ *   der Code vom Brief bleibt). Ausgenommen: Vermerk «kein Elternzugang», gesperrt, widerrufen (bis
+ *   der Widerruf aufgehoben ist, #694).
  * - Termin aus «Gespräche planen» (Z3) bzw. «Bitte wählen Sie online einen Termin»; in der Mail nur Datum und Zeit.
  * - Stand je Kind: nicht eingeladen / eingeladen am … / Termin seither geändert (`invited_at`, `invited_for` am Zugang).
  * - Personen ohne bestätigte Adresse brauchen einen Brief (ohne Code, kein Online-Zugang, F2).

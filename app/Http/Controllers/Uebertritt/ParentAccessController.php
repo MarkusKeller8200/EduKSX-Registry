@@ -135,6 +135,9 @@ class ParentAccessController extends Controller
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
         }
         $access = ParentAccessService::find($guardian);
+        if ($access?->revoked_at !== null) {
+            throw ValidationException::withMessages(['parent_access' => ParentAccessService::REVOKED]);
+        }
         $withCode = $access !== null && $access->no_access_at === null && ParentAccessService::confirmed($access, $guardian);
         $replace = (bool) ($data['new_code'] ?? false);
         $student = $guardian->student;
@@ -234,6 +237,18 @@ class ParentAccessController extends Controller
         }
 
         return back()->with('status', 'Zugang widerrufen. Link und Code gelten nicht mehr.');
+    }
+
+    /** Widerruf aufheben (#694): gibt noch keinen Zugang, macht aber Bestätigung, Link und Brief wieder möglich. */
+    public function restore(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
+    {
+        $this->authorizeGuardian($request, $guardian);
+        $access = ParentAccessService::find($guardian);
+        if ($access !== null) {
+            $accesses->restore($access, $this->actor($request));
+        }
+
+        return back()->with('status', 'Widerruf aufgehoben. Einen Zugang gibt es erst mit neuem Link und Code.');
     }
 
     public function noAccess(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse

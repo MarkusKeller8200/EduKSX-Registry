@@ -99,7 +99,9 @@ export function AppointmentForm({
         isChanged(student, draft, carry) ||
         (chosen !== undefined && !student.in_slot);
     // Die Eltern oder ein anderes Fenster haben den Termin inzwischen geändert
-    const stale = draft.lock_version !== student.lock_version;
+    const stale =
+        draft.lock_version !== student.lock_version ||
+        draft.appointment_id !== student.appointment_id;
     // der Server gibt das Fenster nur bei anderem Beginn frei
     const unmoved = draft.date === student.date && draft.time === student.time;
     const hints = hintsFor(draft, student, calendar);
@@ -142,6 +144,7 @@ export function AppointmentForm({
                     url,
                     {
                         lock_version: draft.lock_version,
+                        appointment_id: draft.appointment_id,
                         place: draft.place,
                         ...(chosen
                             ? { slot: chosen.id }
@@ -395,7 +398,10 @@ export function AppointmentForm({
                 onConfirm={() => {
                     setDeleting(false);
                     router.delete(url, {
-                        data: { lock_version: student.lock_version },
+                        data: {
+                            lock_version: student.lock_version,
+                            appointment_id: student.appointment_id,
+                        },
                         ...options,
                         onSuccess: () => {
                             onDraft(null);

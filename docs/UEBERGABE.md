@@ -16,7 +16,9 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | --- | --- |
 | Am 28.12.2026 geschlossen und 0.6.0 zugeordnet: #510, #532, #540, #694, #696, #697, #719, #731, #733–#740, #742, #743, #747, #754–#758 | Erledigt (28.12.2026) |
 | Vor dem Update: Abschnitt «Vor dem Update» im CHANGELOG und `DEPLOY.md`, besonders `EDUKSX_ACCOUNT_CONTACT` setzen und gesperrte Konten durchsehen | Offen |
-| Nach 0.7.0 verschoben: #506 (Fristenlauf bei eingeschränkter Bearbeitung) sowie #732, #744 und #746, deren erste Fassung 0.6.0 enthält; die Erweiterung folgt | In Arbeit |
+| Fristenlauf bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149, eine Migration `2026_12_28_090500`), kommt mit 0.7.0. Jede Löschung nach einer Frist fragt zuerst `RestrictionHold`; neue Löschwege dort anschliessen. Ohne Wirkung bis zum Einschalten | Im Test |
+| Einschränkung einschalten: #783 (`triage`, 0.8.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
+| Nach 0.7.0 verschoben: #732, #744 und #746, deren erste Fassung 0.6.0 enthält; die Erweiterung folgt | In Arbeit |
 | Ausgelagert nach #780 (`triage`, 0.7.0): Bestätigung der digitalen Unterschrift, Prüfung des Entscheidbriefs durch die Schulpflege, Wortlaut des Briefs «Klassenzuteilung» | Offen |
 | Demo (#242): steht im Meilenstein «Echtbetrieb» (Vertrag mit dem Hoster, Vorabkontrolle) | Offen |
 
@@ -115,7 +117,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; Entscheide in EduKSX-Architektur #459 | Im Test |
-| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #777, früher #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
+| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #783 (Core #523), #777, früher #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
 | «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |

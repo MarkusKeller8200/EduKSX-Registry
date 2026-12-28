@@ -31,6 +31,15 @@ final class RetentionRunner
      */
     public function run(CarbonImmutable $asOf, bool $apply): array
     {
+        if ($apply) {
+            try {
+                RestrictionHold::reconcile();   // vor dem ersten Löschen (#506); scheitert es, wird nichts gelöscht
+            } catch (Throwable $e) {
+                SecurityLog::record('retention.failed', Organization::id(), ['round_id' => null, 'category' => 'restriction_periods', 'failed' => 1, 'errors' => [class_basename($e)]]);
+
+                throw $e;
+            }
+        }
         $rows = DataChanges::withSource('job', fn (): array => $this->collect($asOf, $apply));
         if (! $apply) {
             return $rows;
@@ -54,7 +63,7 @@ final class RetentionRunner
                 ]);
             }
         }
-        SecurityLog::record('retention.run', Organization::id(), ['rounds' => count(array_unique(array_filter(array_column($rows, 'round_id'))))] + $total->toArray());
+        SecurityLog::record('retention.run', Organization::id(), ['rounds' => count(array_unique(array_filter(array_column($rows, 'round_id'))))] + $total->toArray() + ['deferred_restricted' => $total->deferredRestricted]);
 
         return $rows;
     }

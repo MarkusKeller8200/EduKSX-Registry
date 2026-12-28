@@ -50,14 +50,20 @@ class RetentionCommand extends Command implements Isolatable
 
         $rows = $runner->run($now, true);
         $failed = 0;
+        $restricted = 0;
         $table = [];
         foreach ($rows as $row) {
             $failed += $row['count']->failed;
+            $restricted += $row['count']->deferredRestricted;
             if ($row['count']->any()) {
                 $table[] = [$row['round'], $labels[$row['category']] ?? $row['category'], $row['active'] ? $row['count']->deleted : 'nur gezählt: '.$row['count']->deleted, $row['count']->deferred(), $row['count']->failed];
             }
         }
         $this->table(['Einschulung', 'Kategorie', 'gelöscht', 'zurückgestellt', 'Fehler'], $table);
+        if ($restricted > 0) {
+            // nur als Summe: je Einschulung und Kategorie wäre eine 1 oft ein bestimmtes Kind (#506)
+            $this->info("Zurückgestellt wegen eingeschränkter Bearbeitung: {$restricted}.");
+        }
         if ($failed > 0) {
             $this->error("Fehler: {$failed} (Sicherheitsprotokoll retention.failed).");
 

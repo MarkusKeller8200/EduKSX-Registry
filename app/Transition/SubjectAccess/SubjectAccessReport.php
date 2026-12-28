@@ -38,6 +38,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Retention\RetentionCatalog;
 use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
@@ -360,6 +361,7 @@ final class SubjectAccessReport
         ]);
         $categories[] = $report->careerCategory($learner);
         $categories[] = $report->careerMeasuresCategory($learner);
+        $categories[] = $report->restrictionCategory(RestrictionHold::LEARNERS, $learner->id);
 
         return $report->wrap(['type' => 'learner'], $reference, $categories);
     }
@@ -919,6 +921,8 @@ final class SubjectAccessReport
                 'Verzichtet am' => self::date($w->waived_at),
             ]))->all());
 
+        $categories[] = $this->restrictionCategory(RestrictionHold::STUDENTS, $s->id);
+
         $learner = $s->learner_id !== null ? Learner::query()->find($s->learner_id) : null;
         $this->learnerId = $learner?->id;
         $categories[] = $this->careerCategory($learner);
@@ -994,6 +998,15 @@ final class SubjectAccessReport
                 'Bis' => self::isoDate($m->ends_on),
             ]))->values()->all();
         });
+    }
+
+    /** @return array<string, mixed> Zeiten eingeschränkter Bearbeitung (#506), solange sie gespeichert sind */
+    private function restrictionCategory(string $resource, string $id): array
+    {
+        return $this->category('restriction', 'Eingeschränkte Bearbeitung', null, fn (): array => array_map(fn (array $period): array => $this->fields([
+            'Eingeschränkt seit' => self::date($period['from']),
+            'Aufgehoben am' => self::date($period['to']),
+        ]), RestrictionHold::periodsOf($resource, $id)));
     }
 
     /** Verknüpftes Kind im Übertritt (learner_id) vorhanden: nur Hinweis, keine Daten (Auflage 1018). */

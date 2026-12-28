@@ -13,6 +13,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klasse. **Vor dem Update:** eine Migration.
 - **Hinweis zum Einteilungsgesuch (#746):** Eltern können zum Grund ihres Gesuchs einen kurzen Hinweis schreiben. **Vor dem Update:** eine
   Migration.
+- **Löschfristen bei eingeschränkter Bearbeitung (#506):** Vorbereitet ist, dass Angaben nicht gelöscht werden, solange ihre Bearbeitung eingeschränkt ist, und
+  danach noch 30 Tage bleiben. Ohne Wirkung, weil sich eine Einschränkung in der Registry noch nicht setzen lässt. Neu nennen die Knöpfe zum Löschen der
+  Übertrittsdaten die zurückgestellten Kinder als eine Zahl. Eine Migration.
 
 ### Geändert
 

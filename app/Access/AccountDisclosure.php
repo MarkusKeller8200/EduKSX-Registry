@@ -18,6 +18,7 @@ use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Transition\Calendar\ScheduleSubscriptions;
 use App\Transition\Planning\PlanningChecklist;
 use DateTimeInterface;
@@ -69,6 +70,7 @@ final class AccountDisclosure
         'requests' => ['Ihre Anmeldung dem richtigen Konto zuordnen.', self::SECURITY, 'Bis zur neuen Verknüpfung, höchstens 7 Tage.'],
         'planning' => ['Verantwortliche Personen je Einschulung benennen und die Planung vor dem Eröffnen nachweisen; Funktion und Telefon erscheinen in Briefen an Primarschulen.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis 30 Tage nach dem Stichtag der Einschulung, spätestens mit dem Konto.'],
         'factor_resets' => ['Einen verlorenen zweiten Faktor sicher ersetzen.', self::SECURITY, 'Anträge höchstens 7 Tage, abgeschlossene Vorgänge 30 Tage, der letzte bis zum neuen zweiten Faktor, spätestens mit dem Konto.'],
+        'restriction' => ['Ihr Konto nicht löschen, solange seine Bearbeitung eingeschränkt ist.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', '30 Tage nach dem Ende der Einschränkung, spätestens mit dem Konto.'],
         'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
         'transition_access' => ['Zugang zum Übertritt über EduKSX-Ident, als Leitung der Schulverwaltung oder als Klassenlehrperson.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis der Zugang endet, längstens bis zum Enddatum oder zum Abschluss der Einschulung.'],
         'role_requests' => ['Erweiterte Rechte nur mit Zustimmung einer zweiten Person vergeben.', self::SECURITY, '1 Jahr nach dem Entscheid, spätestens mit dem Konto.'],
@@ -100,6 +102,8 @@ final class AccountDisclosure
             self::section('requests', 'Anfrage zur Zuordnung der Anmeldung', self::linkRequests($user)),
             self::section('planning', 'Planung der Einschulungen', self::planning($user)),
             self::section('factor_resets', 'Zurücksetzen des zweiten Faktors', self::factorResets($user)),
+            self::section('restriction', 'Eingeschränkte Bearbeitung', array_map(fn (array $period): array => [
+                'Eingeschränkt seit' => self::time($period['from']), 'Aufgehoben am' => self::time($period['to'])], RestrictionHold::periodsOf(RestrictionHold::ACCOUNTS, $user->id))),
             self::section('functions', 'Funktionen', self::functions($user)),
             self::section('transition_access', 'Zugang zum Übertritt über EduKSX-Ident', self::transitionAccess($user)),
             self::section('role_requests', 'Rollenanträge', self::roleRequests($user)),

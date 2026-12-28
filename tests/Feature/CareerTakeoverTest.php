@@ -263,7 +263,7 @@ final class CareerTakeoverTest extends TestCase
         $this->flushSession();
         $this->signIn('admin');
         $this->delete('/verwaltung/schullaufbahn/uebernahme/'.$this->round->id.'/uebertrittsdaten')
-            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1') && str_contains($s, 'Zurückgestellt 1: Dokument') && str_contains($s, 'Zurückgestellt 1: Verfahren'));
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gelöscht: 1') && str_contains($s, 'Zurückgestellt 2: Ein Verfahren'));
         $this->assertTrue(TransitionStudent::query()->whereKey($appeal->id)->exists(), 'Rekurs hängig: zurückgestellt (Auflage 91)');
 
         $this->assertFalse(TransitionStudent::query()->whereKey($student->id)->exists());

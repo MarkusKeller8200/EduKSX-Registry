@@ -21,6 +21,7 @@ use App\Escola\FakeEscolaClient;
 use App\Http\Middleware\CameraPermission;
 use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
@@ -168,6 +169,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(fn (JobFailed $event) => JobOrganization::leave($event->job));
 
         AccessReviewNotice::register();
+        RestrictionHold::register();
 
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());

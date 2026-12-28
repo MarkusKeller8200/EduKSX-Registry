@@ -25,6 +25,7 @@ final class CareerCategory implements OrganizationRetentionCategory
         $proposals = LearnerDeletion::proposals($asOf);
         $count->deleted = count($proposals['items']);
         $count->deferredAppeal = $proposals['held'];
+        $count->deferredRestricted = $proposals['restricted'];
 
         return $count;
     }

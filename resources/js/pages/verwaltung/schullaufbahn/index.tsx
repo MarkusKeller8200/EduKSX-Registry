@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Alert,
     Badge,
     Button,
     Dialog,
@@ -45,6 +46,8 @@ type Props = {
         prev_url: string | null;
         next_url: string | null;
     };
+    /** nur für die Verwaltung bei mehreren Schulhäusern (#439) */
+    without_house?: number | null;
     filters: { q: string; status: string };
     options: CareerOptions;
     today: string;
@@ -60,6 +63,7 @@ type NewLearnerForm = CareerEventFormData & {
 export default function CareerIndex({
     learners,
     pagination,
+    without_house = null,
     filters,
     options,
     today,
@@ -119,6 +123,20 @@ export default function CareerIndex({
                     </>
                 }
             />
+            {without_house ? (
+                <Alert
+                    variant="info"
+                    title={
+                        without_house === 1
+                            ? '1 Person ohne Schulhaus'
+                            : `${without_house} Personen ohne Schulhaus`
+                    }
+                >
+                    Personen ohne Schulhaus sehen alle Schulleitungen. Das
+                    Schulhaus kommt aus der Klasseneinteilung oder der Regel des
+                    Primarschulhauses.
+                </Alert>
+            ) : null}
             <PageSection
                 title="Suchen"
                 description="Nach Name oder Vorname und Stand."

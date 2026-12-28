@@ -18,7 +18,6 @@ use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
@@ -176,22 +175,13 @@ class SubjectAccessController extends Controller
         ]);
     }
 
-    /** Bis die Schullaufbahn das Schulhaus kennt (#439 Paket 5d), erteilt eine Schulleitung keine Auskunft daraus (Auflage 2169). */
-    private static function assertWholeSchool(User $user, Learner $learner): void
-    {
-        if (HouseScope::sight($user, 'career_events.read', 'career_events.read_sensitive', 'career_measures.read')->limited()) {
-            throw (new ModelNotFoundException)->setModel(Learner::class, [$learner->id]);
-        }
-    }
-
     /** Auskunft über eine Person nur aus der Schullaufbahn (#267): Seite mit Auswahl, ohne Daten und ohne Protokoll. */
     public function showLearner(Request $request, Learner $learner): Response
     {
         $user = $this->user($request);
-        self::assertWholeSchool($user, $learner);
         // Übertrittsdaten nur als Hinweis mit Link, ohne Daten (Auflage 1018)
         // Bei mehreren verknüpften Kindern das zuletzt erfasste, deterministisch
-        $studentId = TransitionStudent::query()->where('learner_id', $learner->id)
+        $studentId = HouseScope::sight($user, 'placement_decisions.read')->students(TransitionStudent::query())->where('learner_id', $learner->id)
             ->orderByDesc('created_at')->orderByDesc('id')->value('id');
 
         return Inertia::render('verwaltung/schullaufbahn/auskunft', [
@@ -202,7 +192,7 @@ class SubjectAccessController extends Controller
             'transition_student_id' => is_string($studentId) ? $studentId : null,
             'transition_notice' => ['title' => SubjectAccessReport::LEARNER_TRANSITION_TITLE, 'text' => SubjectAccessReport::LEARNER_TRANSITION_TEXT],
             'requesters' => array_map(fn (string $key): array => ['value' => $key, 'label' => SubjectAccessReport::REQUESTERS[$key]], SubjectAccessReport::LEARNER_REQUESTERS),
-            'omitted' => SubjectAccessReport::omittedForLearner($user),
+            'omitted' => SubjectAccessReport::omittedForLearner($user, $learner),
             'not_included' => SubjectAccessReport::LEARNER_NOT_INCLUDED,
             'part_notice' => SubjectAccessReport::LEARNER_PART_NOTICE,
             'handling' => SubjectAccessReport::HANDLING,
@@ -215,7 +205,6 @@ class SubjectAccessController extends Controller
     public function exportLearner(Request $request, Learner $learner, SubjectAccessPdf $pdf): HttpResponse
     {
         $user = $this->user($request);
-        self::assertWholeSchool($user, $learner);
         $data = $request->validate([
             'requester' => ['required', Rule::in(SubjectAccessReport::LEARNER_REQUESTERS)],
             'format' => ['required', Rule::in(self::FORMATS)],

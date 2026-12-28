@@ -7,7 +7,6 @@ use App\Access\HouseScope;
 use App\Access\HouseSight;
 use App\Auth\TwoFactor;
 use App\Http\Middleware\OwnSchoolHouse;
-use App\Models\CareerEvent;
 use App\Models\ClassAssignmentVariant;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -56,6 +55,7 @@ final class HousePagesTest extends TestCase
         'GET verwaltung/einschulungen/{round}/zuteilungswuensche',
         'GET verwaltung/einschulungen/{round}/klasseneinteilung', 'GET verwaltung/einschulungen/{round}/klasseneinteilung/planer',
         'GET verwaltung/einschulungen/{round}/klasseneinteilung/uebersicht', 'GET verwaltung/einschulungen/{round}/klasseneinteilung/briefe',
+        'GET verwaltung/schullaufbahn',
     ];
 
     /** IDs im Formular oder Sammelaktion: der Dienst wirkt nur auf sichtbare Kinder */
@@ -72,9 +72,6 @@ final class HousePagesTest extends TestCase
         'GET verwaltung/einschulungen/{round}/klasseneinteilung/varianten', 'POST verwaltung/einschulungen/{round}/klasseneinteilung/varianten',
         'POST verwaltung/klassenvarianten/{variant}/verschieben', 'POST verwaltung/klassenvarianten/{variant}/uebernehmen', 'DELETE verwaltung/klassenvarianten/{variant}',
     ];
-
-    /** Schullaufbahn (Paket 5d) ruht bis dahin */
-    private const LATER = '#^\w+ verwaltung/schullaufbahn#';
 
     /** Rollen und Rechte aus dem Core mit eigener Prüfung: Konten, keine Kinder */
     private const RIGHTS = '#^\w+ verwaltung/rechte(/|$)#';
@@ -152,12 +149,12 @@ final class HousePagesTest extends TestCase
         $missing = [];
         $routes = $this->reachable($this->schoolHead());
         foreach ($routes as $key => $route) {
-            $bound = array_intersect($route->parameterNames(), ['student', 'wish', 'secondTalkRequest'])
+            $bound = array_intersect($route->parameterNames(), ['student', 'learner', 'wish', 'secondTalkRequest'])
                 || str_starts_with($route->uri(), 'verwaltung/klassen/{class}');
             if ($bound) {
                 // zentrale Sperre je Kind
                 $this->assertContains(OwnSchoolHouse::class, app('router')->gatherRouteMiddleware($route), $key);
-            } elseif (! in_array($key, $listed, true) && preg_match(self::LATER, $key) !== 1 && preg_match(self::RIGHTS, $key) !== 1) {
+            } elseif (! in_array($key, $listed, true) && preg_match(self::RIGHTS, $key) !== 1) {
                 $missing[] = $key;
             }
         }
@@ -271,10 +268,6 @@ final class HousePagesTest extends TestCase
         $unknown = $this->getJson('/verwaltung/kinder/01999999-9999-7999-8999-999999999999/auskunft')->assertNotFound()->json('message');
         $foreign = $this->getJson('/verwaltung/kinder/'.$this->foreign->id.'/auskunft')->assertNotFound()->json('message');
         $this->assertSame(str_replace('01999999-9999-7999-8999-999999999999', $this->foreign->id, (string) $unknown), $foreign);
-
-        // Schullaufbahn: bis Paket 5d gesperrt (Auflage 2169)
-        $learner = CareerEvent::factory()->create(['division' => 'B'])->learner;
-        $this->get('/verwaltung/schullaufbahn/'.$learner->id.'/auskunft')->assertNotFound();
 
         $this->assertTrue(PaperScans::mayView($user, $this->own, DocumentCodes::SECOND_DECISION));
         $this->assertFalse(PaperScans::mayView($user, $this->foreign, DocumentCodes::SPECIAL_NEEDS));

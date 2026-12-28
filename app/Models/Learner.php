@@ -59,6 +59,12 @@ class Learner extends Model
         return $this->hasMany(CareerClassAssignment::class);
     }
 
+    /** @return HasMany<TransitionStudent, $this> verknüpfte Kinder im Übertritt, bis ihre Daten gelöscht sind */
+    public function students(): HasMany
+    {
+        return $this->hasMany(TransitionStudent::class);
+    }
+
     /**
      * Ereignisse in zeitlicher Reihenfolge (Datum, dann Erfassung).
      *

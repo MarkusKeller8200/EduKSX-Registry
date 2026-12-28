@@ -68,7 +68,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        // Elternseiten nennen nie Konto, Menü und Hinweise der Verwaltung, auch wenn im selben Browser jemand angemeldet ist (Auflage 2173)
+        // Elternseiten nennen nie Konto, Menü und Hinweise der Verwaltung, auch wenn im selben Browser jemand angemeldet ist (Auflage 2175)
         $user = $request->is('eltern', 'eltern/*') ? null : $request->user();
 
         return [

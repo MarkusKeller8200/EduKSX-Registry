@@ -51,7 +51,7 @@ final class TestMode
     /** Sitzung: Sicht der Klassenlehrperson wurde über den Testmodus geöffnet (Auflage 113). */
     public const SESSION_TRANSITION = 'testmode.transition';
 
-    /** Sitzung: ID des Elternzugangs, dessen Sicht der Testmodus geöffnet hat (#804, Auflage 2173). */
+    /** Sitzung: ID des Elternzugangs, dessen Sicht der Testmodus geöffnet hat (#804, Auflage 2175). */
     public const SESSION_PARENT = 'testmode.parent';
 
     /** Sitzung: ID der echten, angemeldeten Tester:in während des Wechsels. */
@@ -279,7 +279,7 @@ final class TestMode
         return $tester instanceof User && self::isTester($tester) ? $tester : null;
     }
 
-    /** Zugang der laufenden Elternsitzung, wenn der Testmodus sie geöffnet hat; sonst null (Auflage 2173). */
+    /** Zugang der laufenden Elternsitzung, wenn der Testmodus sie geöffnet hat; sonst null (Auflage 2175). */
     public static function parentAccessId(Request $request): ?string
     {
         $id = $request->hasSession() ? $request->session()->get(self::SESSION_PARENT) : null;
@@ -287,7 +287,7 @@ final class TestMode
         return is_string($id) && (ParentSession::data($request)['access_id'] ?? null) === $id ? $id : null;
     }
 
-    /** Darf diese Elternsitzung ohne Link, Code und bestätigte Adresse bestehen? Nur die Sicht, die eine Tester:in geöffnet hat (Auflage 2172). */
+    /** Darf diese Elternsitzung ohne Link, Code und bestätigte Adresse bestehen? Nur die Sicht, die eine Tester:in geöffnet hat (Auflage 2174). */
     public static function parentView(Request $request, ParentAccess $access): bool
     {
         return self::parentAccessId($request) === $access->id
@@ -296,7 +296,7 @@ final class TestMode
     }
 
     /**
-     * Schulhaus der Testperson Schulleitung bzw. Schulgemeinde der Testperson Primar-Verwaltung setzen (#804, Auflage 2175). Null: passt
+     * Schulhaus der Testperson Schulleitung bzw. Schulgemeinde der Testperson Primar-Verwaltung setzen (#804, Auflage 2177). Null: passt
      * nicht zur Testperson, archiviert oder unbekannt; dann ändert sich nichts. Bewusst nicht über
      * SecondarySchoolHouseHeads: nur Testpersonen, protokolliert als testmode.switch.
      *
@@ -308,7 +308,7 @@ final class TestMode
             return null;
         }
         if ($houseId !== null) {
-            if ($persona->role !== 'school_head' || SecondarySchoolHouse::query()->whereNull('archived_at')->whereKey($houseId)->doesntExist()) {
+            if (! AccountRights::isSchoolHead($persona) || SecondarySchoolHouse::query()->whereNull('archived_at')->whereKey($houseId)->doesntExist()) {
                 return null;
             }
 
@@ -352,7 +352,7 @@ final class TestMode
     public static function scopeLabel(User $persona): ?string
     {
         $names = match (true) {
-            $persona->role === 'school_head' => SecondarySchoolHouse::query()->whereKey(HouseScope::housesOf($persona))->orderBy('name')->pluck('name')->all(),
+            AccountRights::isSchoolHead($persona) => SecondarySchoolHouse::query()->whereKey(HouseScope::housesOf($persona))->orderBy('name')->pluck('name')->all(),
             $persona->isPrimaryOffice() => SendingMunicipality::query()->whereKey($persona->sending_municipality_id)->pluck('name')->all(),
             default => [],
         };
@@ -369,13 +369,14 @@ final class TestMode
     public static function choice(User $persona): array
     {
         $entry = array_find(self::PERSONAS, fn (array $p): bool => self::email($p['key']) === $persona->email);
-        $changed = $entry === null || ($entry['role'] !== $persona->role && ! ($entry['key'] === 'primar' && $persona->isPrimaryOffice()));
+        $role = AccountRights::label($persona);
+        $changed = $entry === null || ($role !== User::ROLE_LABELS[$entry['role']] && ! ($entry['key'] === 'primar' && $persona->isPrimaryOffice()));
 
         return [
-            'label' => ($persona->role === User::TEST_ALL && DemoMode::enabled() ? 'Alle Rollen' : ($entry['label'] ?? $persona->name)).($changed ? ', jetzt '.AccountRights::label($persona) : ''),
+            'label' => (($entry['key'] ?? null) === 'alle' && DemoMode::enabled() ? 'Alle Rollen' : ($entry['label'] ?? $persona->name)).($changed ? ', jetzt '.$role : ''),
             'more' => $entry === null || isset($entry['more']),
             'needs' => match (true) {
-                $persona->role === 'school_head' => 'house',
+                AccountRights::isSchoolHead($persona) => 'house',
                 $persona->isPrimaryOffice() => 'municipality',
                 default => null,
             },

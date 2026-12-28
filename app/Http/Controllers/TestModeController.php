@@ -50,7 +50,7 @@ final class TestModeController extends Controller
             SecurityLog::record('testmode.denied', $tester->organization_id, ['tester_id' => $tester->id, 'target_id' => $user->id], null, new Actor('user', $tester->id));
             abort(404);
         }
-        // Schulhaus bzw. Schulgemeinde (#804, Auflage 2175): nur bei der passenden Testperson, sonst weder Änderung noch Wechsel
+        // Schulhaus bzw. Schulgemeinde (#804, Auflage 2177): nur bei der passenden Testperson, sonst weder Änderung noch Wechsel
         $house = $request->input('schulhaus');
         $municipality = $request->input('gemeinde');
         $valid = array_all([$house, $municipality], fn (mixed $id): bool => $id === null || (is_string($id) && Str::isUuid($id)));
@@ -164,7 +164,7 @@ final class TestModeController extends Controller
     }
 
     /**
-     * Erziehungsberechtigte einer Klasse zur Wahl (#804, Auflage 2174): erst nach der Wahl der Klasse geladen, damit Kindernamen nicht in den
+     * Erziehungsberechtigte einer Klasse zur Wahl (#804, Auflage 2176): erst nach der Wahl der Klasse geladen, damit Kindernamen nicht in den
      * gemeinsamen Angaben jeder Seite stehen. Nur ID und Bezeichnung, kein Stand des Zugangs.
      */
     public function guardians(Request $request, TransitionClass $class): JsonResponse
@@ -186,7 +186,7 @@ final class TestModeController extends Controller
     }
 
     /**
-     * Sicht einer erziehungsberechtigten Person ohne Mail und Code (#804, Auflagen 2172, 2173). Link, Code und bestätigte Adresse bleiben, wie
+     * Sicht einer erziehungsberechtigten Person ohne Mail und Code (#804, Auflagen 2174, 2175). Link, Code und bestätigte Adresse bleiben, wie
      * sie sind: Die Sitzung gilt nur wegen des Merkers ({@see TestMode::parentView()}). Was den Zugang ausschliesst, schliesst auch die Sicht aus.
      */
     public function parents(Request $request, TransitionGuardian $guardian): RedirectResponse
@@ -220,7 +220,7 @@ final class TestModeController extends Controller
         return redirect('/eltern/uebersicht')->with('status', 'Testmodus: Sicht der Eltern.');
     }
 
-    /** Elternsitzung beenden, bevor eine andere Sicht beginnt (Auflage 2173). */
+    /** Elternsitzung beenden, bevor eine andere Sicht beginnt (Auflage 2175). */
     private function endParents(Request $request): void
     {
         if ($request->session()->hasAny([ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE])) {

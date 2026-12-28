@@ -52,7 +52,7 @@ final class TestModeGuard
 
             return redirect('/uebertritt')->with('status', 'Der Testmodus ist beendet.');
         }
-        // Sicht der Eltern aus dem Testmodus (#804, Auflage 2173): ebenso; der Merker gilt nur für den Zugang der laufenden Sitzung
+        // Sicht der Eltern aus dem Testmodus (#804, Auflage 2175): ebenso; der Merker gilt nur für den Zugang der laufenden Sitzung
         $parent = TestMode::parentAccessId($request);
         $tester ??= $parent !== null ? TestMode::tester($request) : null;
         if ($parent !== null && $tester === null) {

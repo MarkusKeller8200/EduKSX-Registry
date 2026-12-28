@@ -16,7 +16,7 @@ const UNCHANGED = 'unveraendert';
 /**
  * Rolle im Testmodus und in der Demo wechseln (#804, KONZEPT-ADMIN AD23): Rollen nach Umfang der Einsicht, dazu die Wahl, die
  * zur Rolle gehört (Schulhaus, Schulgemeinde, Klasse, Elternteil). Die Eltern einer Klasse kommen erst nach der Wahl der
- * Klasse vom Server, damit keine Kindernamen in den Angaben jeder Seite stehen (Auflage 2174).
+ * Klasse vom Server, damit keine Kindernamen in den Angaben jeder Seite stehen (Auflage 2176).
  */
 export default function RolePicker({ testMode }: { testMode: TestMode }) {
     const [role, setRole] = useState('');

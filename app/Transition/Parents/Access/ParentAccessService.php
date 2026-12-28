@@ -99,7 +99,7 @@ final class ParentAccessService
     }
 
     /**
-     * Sicht der Eltern im Testmodus (#804, Auflage 2172): wie {@see usable()}, aber ohne Link, Code und Bestätigung der Adresse. Alles, was
+     * Sicht der Eltern im Testmodus (#804, Auflage 2174): wie {@see usable()}, aber ohne Link, Code und Bestätigung der Adresse. Alles, was
      * den Zugang ausschliesst, gilt weiter. Nur über {@see TestMode::parentView()}.
      */
     public static function viewable(?ParentAccess $access, TransitionGuardian $guardian): bool

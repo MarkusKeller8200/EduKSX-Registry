@@ -93,7 +93,7 @@ final class DemoController extends Controller
             throw ValidationException::withMessages(['demo' => self::BUSY_MESSAGE]);
         }
 
-        // auch eine offene Sicht der Eltern endet mit der bisherigen Spielwiese (Auflage 2173)
+        // auch eine offene Sicht der Eltern endet mit der bisherigen Spielwiese (Auflage 2175)
         $request->session()->forget(['url.intended', TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE]);
         Auth::guard('web')->login($visitor);
         $request->session()->regenerate(true);

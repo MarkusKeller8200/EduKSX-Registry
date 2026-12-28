@@ -9,9 +9,9 @@
 
 > 2026-12-28: Sitemap: Seiten ohne feste Adresse verlinken auf die letzte Einstiegsseite davor (#796). Keine Migration. Status: Im Test.
 
-> 2026-12-28: Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2176). Keine Migration. Status: Im Test.
+> 2026-12-28: Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2178). Keine Migration. Status: Im Test.
 
-> 2026-12-28: Rollen im Testmodus nach Umfang der Einsicht, mit Wahl von Schulhaus, Schulgemeinde, Klasse und Elternteil (#804, AD23, Auflagen 2172–2175). Keine Migration. Status: Im Test.
+> 2026-12-28: Rollen im Testmodus nach Umfang der Einsicht, mit Wahl von Schulhaus, Schulgemeinde, Klasse und Elternteil (#804, AD23, Auflagen 2174–2177). Keine Migration. Status: Im Test.
 
 > 2026-12-28: Leiste «Testmodus» zuoberst und ganz einklappbar (#802, AD23). Keine Migration. Status: Im Test.
 
@@ -19,6 +19,8 @@
 
 > 2026-12-28: Textvorschläge nach der rechtlichen Prüfung übernommen (#730, #748, #780): Vorinformation und Terminplan ohne offene Stellen, Hinweis an die Schulleitungen, Brief «Entscheid der
 > Schulpflege» mit Bezirksrat aus den Einstellungen, Feld zum Rekurs, zwei Unterschriften und Kopien. Keine Migration, Manifest unverändert. Status: Im Test.
+
+> 2026-12-28: Titelbild «Schulgemeinde» im Format aller Titelbilder, 1000 × 230 (#798, AD66). Keine Migration. Status: Im Test.
 
 > 2026-12-28: Löschfristen bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149): Löschen wartet bis zum Ende der Einschränkung und 30 Tage danach. Ohne
 > Wirkung, bis sich eine Einschränkung setzen lässt (Plan `docs/plan/PLAN-506-*.md`, Abschnitt 3). Eine Migration, Manifest unverändert. Status: Im Test.
@@ -46,6 +48,8 @@
 > 2026-12-28: Eigenes Recht für Schulhäuser und Schulleitungen (#439, Paket 5a, U108, Auflagen 520, 521, 703, 711, 1552, 1554–1556) und Sperre der Klassenlehrperson nach 10 Fehlversuchen (#440, Auflage 1976). Keine Migration, Manifest geändert (neue Freigabe nötig). Status: Im Test.
 >
 > 2026-12-28: Schulleitung sieht im Übertritt nur Kinder ihres Schulhauses (#439, Paket 5b, U109, Auflagen 1551, 1553, 1554, 1557, 1558, 2167–2170), allgemeiner Hinweis zum Brief der Schulpflege nach dem Abschluss (#771) und Barrierefreiheit je Pull Request im Stil «Campus» (#791). Keine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Schullaufbahn je Schulhaus (#439, Paket 5d, U111, Auflagen 1331, 1551, 1553, 1560, 2169, 2172, 2173). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Klasseneinteilung je Schulhaus (#439, Paket 5c, U110, Auflagen 1559, 2171). Keine Migration, Manifest unverändert. Status: Im Test.
 >

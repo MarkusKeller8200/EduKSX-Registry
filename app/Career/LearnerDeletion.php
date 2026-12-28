@@ -2,6 +2,7 @@
 
 namespace App\Career;
 
+use App\Access\HouseSight;
 use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
@@ -103,9 +104,10 @@ final class LearnerDeletion
     /**
      * Ausgetretene Personen, deren Löschvorschlag gilt, ohne Rekurs-Sperre; dazu die Zahl der gesperrten (ohne Namen).
      *
+     * @param  HouseSight|null  $sight  nur sichtbare Personen (#439 R2); null: Lösch-Job, ganze Schule
      * @return array{items: list<array{learner: Learner, exit_on: CarbonImmutable, due_on: CarbonImmutable}>, held: int, restricted: int}
      */
-    public static function proposals(CarbonImmutable $asOf): array
+    public static function proposals(CarbonImmutable $asOf, ?HouseSight $sight = null): array
     {
         // letztes Ereignis (Datum, dann Erfassung) ist ein Austritt; wie die Übersicht der Schullaufbahn
         $last = CareerEvent::query()->select('event_type')
@@ -115,7 +117,7 @@ final class LearnerDeletion
         $held = 0;
         $restricted = 0;
         $tracked = RestrictionHold::tracked(RestrictionHold::LEARNERS);
-        Learner::query()->with('timeline')
+        ($sight ?? new HouseSight(null))->learners(Learner::query())->with('timeline')
             // Unterabfrage aus dem Query-Builder (mit Bindungen und Organisations-Scope), kein Benutzertext im SQL
             // @phpstan-ignore argument.type
             ->whereRaw('('.$last->toSql().') = ?', [...$last->getBindings(), CareerEventType::Exit->value])

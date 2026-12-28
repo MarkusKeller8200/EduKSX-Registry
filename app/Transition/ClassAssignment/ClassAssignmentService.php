@@ -9,6 +9,7 @@ use App\Http\Middleware\OwnSchoolHouse;
 use App\Models\CareerClassAssignment;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -405,6 +406,33 @@ final class ClassAssignmentService
         }
 
         return $updated;
+    }
+
+    /**
+     * Vor dem Löschen eines übernommenen Kindes das Schulhaus aus Einteilung oder Regel in der Schullaufbahn festhalten, wenn dort keines
+     * steht: Sonst gälte die Person als «ohne Schulhaus» und alle Schulleitungen sähen sie (#439, Auflage 2172). Auch archivierte.
+     */
+    public static function keepHouse(TransitionStudent $student): void
+    {
+        if ($student->learner_id === null || CareerClassAssignment::query()->where('learner_id', $student->learner_id)->exists()) {
+            return;
+        }
+        // mehrere verknüpfte Kinder: die späteste Einschulung, die eines bestimmt, sonst öffnete das Löschen des früheren das spätere Kind
+        $students = TransitionStudent::query()->where('learner_id', $student->learner_id)->with(['round', 'transitionClass'])->get()
+            ->sortByDesc(fn (TransitionStudent $s): string => $s->round->school_year_start.$s->created_at?->toIso8601String().$s->id);
+        foreach ($students as $linked) {
+            $assignment = SecondaryClassAssignment::query()->where('transition_student_id', $linked->id)->with(['house', 'secondaryClass'])->first();
+            $house = $assignment?->house;
+            if ($house === null && $linked->transitionClass !== null) {
+                $rule = SecondaryHouseRule::query()->where('transition_round_id', $linked->transition_round_id)->where('sending_school_id', $linked->transitionClass->sending_school_id);
+                $house = SecondarySchoolHouse::query()->whereKey($rule->value('secondary_school_house_id'))->first();
+            }
+            if ($house !== null) {
+                self::writeCareer($student->learner_id, TransitionTakeover::schoolYearBegin($linked->round)->toDateString(), $house, $assignment?->secondaryClass, null);
+
+                return;
+            }
+        }
     }
 
     /**

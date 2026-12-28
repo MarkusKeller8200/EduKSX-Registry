@@ -87,7 +87,7 @@ final class ParentSession
     {
         $now = now()->getTimestamp();
         $request->session()->forget([self::PENDING, self::CHALLENGE, TestMode::SESSION_PARENT]);
-        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2173)
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2175)
         $request->session()->put(self::KEY, [
             'access_id' => $access->id,
             'version' => $access->session_version,
@@ -99,7 +99,7 @@ final class ParentSession
     public static function end(Request $request): void
     {
         $request->session()->forget([self::KEY, self::PENDING, self::CHALLENGE, TestMode::SESSION_PARENT]);
-        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2173)
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2175)
         // Browser-Historie der Elternseiten (verschlüsselt) beim nächsten Seitenaufruf leeren (Auflage 736)
         Inertia::clearHistory();
     }

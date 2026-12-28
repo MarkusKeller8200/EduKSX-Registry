@@ -8,13 +8,19 @@ Ergebnis: resources/images/titelbilder/schulgemeinde-*.svg, Ebenen wie in script
 import colorsys
 import importlib.util
 import re
+from itertools import groupby
 from pathlib import Path
 
 _quelle = importlib.util.spec_from_file_location('sekundarschule_bilder', Path(__file__).with_name('sekundarschule-bilder.py'))
 sek = importlib.util.module_from_spec(_quelle)
 _quelle.loader.exec_module(sek)
 
-W, H = 1200, 420
+# Format wie alle Titelbilder. Die Vorlage misst 1200 x 420: gezeigt wird ihr Streifen von OBEN bis UNTEN, bündig am rechten Rand.
+W, H = 1000, 230
+BREITE, OBEN, UNTEN = 1200, 44, 416
+MASS = H / (UNTEN - OBEN)
+# Alpen und Hügel reichen in der Vorlage nur über deren Breite, links braucht es mehr: Sie werden in die Breite gezogen
+DEHNUNG = W / MASS / BREITE
 VORLAGE = Path(__file__).with_name('vorlagen') / 'schulgemeinde.svg'
 STAMM = '#7a5a3e'
 DACH = {'#c9593e': '#f7fafd', '#b14a33': '#dbe6ef', '#45626b': '#e3ebf2'}
@@ -62,6 +68,26 @@ def umfaerben(name, laub=False):
             return neu(farbe, ton + 4, lambda l: l + .09, lambda s: s * 1.05)
         return neu(farbe, 24 + (ton - 65) * .1 if laub else 50, lambda l: l + (.03 if laub else 0), lambda s: s * (1.7 if laub else .95))
     return regel
+
+
+def ist_weit(t):
+    """Alpen, Hügel und Wiesen laufen über die ganze Breite, alles andere behält seine Form."""
+    return t.startswith(('<polygon', '<path d="M0 ', '<path d="M400 246c'))
+
+
+def weit(x):
+    return BREITE - (BREITE - x) * DEHNUNG
+
+
+def einpassen(teile):
+    """Setzt Elemente der Vorlage in das Format der Titelbilder."""
+    # Waldrand: Die Tannen rücken mit dem gedehnten Hügel, ohne breiter zu werden
+    teile = [re.sub(r'^<path d="M(\d+)(?= \d+l\d+ \d+h-)', lambda m: f'<path d="M{weit(int(m.group(1))):.0f}', t) for t in teile]
+    inhalt = ''
+    for gedehnt, gruppe in groupby(teile, ist_weit):
+        text = ''.join(gruppe)
+        inhalt += f'<g transform="translate({weit(0):.1f}) scale({DEHNUNG:.4f} 1)">{text}</g>' if gedehnt else text
+    return [f'<g transform="translate({W - BREITE * MASS:.2f} {-OBEN * MASS:.2f}) scale({MASS:.4f})">{inhalt}</g>']
 
 
 def lies():
@@ -114,10 +140,10 @@ def baum_bild(name, baum):
 
 if __name__ == '__main__':
     verlaeufe, hinten, schulhaus, garten, baum = lies()
-    sek.schreibe('schulgemeinde-wolken', W, H, [sek.wolke(x, y, k) for x, y, k in ((536, 70, 1.6), (745, 104, 1), (310, 100, 1.1))])
-    sek.schreibe('schulgemeinde-motiv', W, H, schulhaus, verlaeufe)
+    sek.schreibe('schulgemeinde-wolken', W, H, [sek.wolke(x, y, k) for x, y, k in ((455, 28, 1), (560, 44, .7), (250, 58, .6))])
+    sek.schreibe('schulgemeinde-motiv', W, H, einpassen(schulhaus), verlaeufe)
     for name in sek.JAHRESZEITEN:
         farben = dict(zip(verlaeufe, tausche(verlaeufe.values(), umfaerben(name))))
-        sek.schreibe(f'schulgemeinde-hinten-{name}', W, H, [tausche([t], umfaerben(name, laub=t.startswith('<circle')))[0] for t in hinten], farben)
-        sek.schreibe(f'schulgemeinde-vorn-{name}', W, H, ([SCHNEE] if name == 'winter' else []) + garten_bild(name, garten))
-        sek.schreibe(f'schulgemeinde-baum-{name}', W, H, baum_bild(name, baum))
+        sek.schreibe(f'schulgemeinde-hinten-{name}', W, H, einpassen([tausche([t], umfaerben(name, laub=t.startswith('<circle')))[0] for t in hinten]), farben)
+        sek.schreibe(f'schulgemeinde-vorn-{name}', W, H, einpassen(([SCHNEE] if name == 'winter' else []) + garten_bild(name, garten)))
+        sek.schreibe(f'schulgemeinde-baum-{name}', W, H, einpassen(baum_bild(name, baum)))

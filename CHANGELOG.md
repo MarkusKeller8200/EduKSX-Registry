@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Elternzugang ohne Brief (#745):** Wenn die Schule es einschaltet, stellt die Klassenlehrperson einzelne Personen mit bestätigter
+  E-Mail-Adresse, die das wünschen, auf «ohne Brief». Sie öffnen den Link und fordern auf der Anmeldeseite einen Code per E-Mail an. Weil nur
+  das Postfach sie ausweist, sehen sie weniger: Namen, eigene Kontaktangaben und den Gesprächstermin. Die Verwaltung kann jederzeit auf Brief
+  zurückstellen. **Vor dem Update:** eine Migration. **Nach dem Update:** ausgeschaltet lassen, bis die Datenschutz-Folgenabschätzung ergänzt ist.
 - **Bestätigungen von Schule und Schulpflege (#780):** Unter Administration › Einstellungen › «Bestätigungen» hält die Administration fest, wer was wann
   bestätigt hat: die digitale Unterschrift statt Papier, den Wortlaut der Briefe «Entscheid der Schulpflege» und «Klassenzuteilung» und die
   Information der Schulleitungen der Primarschulen. Ohne Bestätigung tragen die zwei Briefe «ENTWURF», und die digitale Unterschrift lässt

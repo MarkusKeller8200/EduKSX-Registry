@@ -343,7 +343,7 @@ final class ParentAccessTest extends TestCase
             $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternzugaenge')->assertOk()
                 ->assertInertia(function (AssertableInertia $page) use (&$seen): void {
                     $row = $page->toArray()['props']['accesses'][0];
-                    $this->assertEqualsCanonicalizing(['id', 'guardian_id', 'class_name', 'student', 'person', 'status', 'state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on', 'usable'], array_keys($row));
+                    $this->assertEqualsCanonicalizing(['id', 'guardian_id', 'class_name', 'student', 'person', 'status', 'state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on', 'usable', 'without_letter'], array_keys($row));
                     $seen = $row['status'];
                 });
 

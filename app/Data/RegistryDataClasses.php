@@ -970,6 +970,10 @@ final class RegistryDataClasses
                 'otp_challenge_hash' => self::X,
                 'otp_expires_at' => self::I,
                 'otp_attempts' => self::I,
+                // Anmeldung ohne Brief (#745): Angaben der Person gegenüber der Klassenlehrperson, darum Personendaten
+                'login_mode' => self::P,
+                'login_mode_confirmed_at' => self::P,
+                'login_mode_reset_at' => self::P,
                 'lock_version' => self::I,
             ],
             // Gesprächsfenster (#227, Paket E4): ohne Kindbezug intern; die Buchung verbindet Fenster und Termin (I)

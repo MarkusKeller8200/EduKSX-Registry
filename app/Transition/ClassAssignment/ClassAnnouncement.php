@@ -187,6 +187,8 @@ final class ClassAnnouncement
         [$state, $label] = match (true) {
             $status['no_delivery'] => [self::NONE, 'keine Zustellung'],
             in_array($status['state'], ['no_access', 'locked', 'revoked'], true) || ! $status['confirmed'] => [self::NONE, $status['label']],
+            // ohne Brief zeigt der Elternzugang die Klasse nicht (#745)
+            $status['without_letter'] => [self::NONE, 'per Brief'],
             // auch mit Link kein Zugang: Die Anmeldung verlangt den Code vom Brief
             ! $status['has_code'] => [self::NONE, 'Brief mit Code fehlt'],
             // ohne gültigen Link (Widerruf, neue Adresse) nützt die frühere Mail nichts mehr

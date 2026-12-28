@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\EmailConfirmations;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentCode;
 use App\Transition\Parents\Access\ParentOneTimeCode;
@@ -29,6 +30,9 @@ class AccessController extends Controller
 
     /** Eine Meldung für alle Fehlerfälle in Schritt 2 (#322) */
     public const ONE_TIME_FAILED = 'Das hat nicht geklappt. Der Code passt nicht oder gilt nicht mehr. Bitte prüfen Sie den Code aus der E-Mail. Sie können auch einen neuen Code anfordern.';
+
+    /** Eine Antwort für jeden Link (#745) */
+    public const REQUESTED = 'Falls der Link gilt und die Anmeldung ohne Brief für Sie eingerichtet ist, ist ein Code per E-Mail unterwegs.';
 
     public const CONFIRM_FAILED = 'Das hat nicht geklappt. Der Link gilt nicht mehr. Bitte wenden Sie sich an die Klassenlehrperson.';
 
@@ -108,6 +112,24 @@ class AccessController extends Controller
         return redirect('/eltern/einmalcode');
     }
 
+    /**
+     * Code per E-Mail anfordern (#745), ohne Brief. Antwort und Aufwand sind für jeden Link gleich: Ob ein Code ausgeht, entscheidet erst
+     * der Auftrag. Eben erst angefordert: Die Bestätigung der Sitzung bleibt, damit der Code aus der letzten E-Mail noch passt.
+     */
+    public function requestCode(Request $request): RedirectResponse
+    {
+        abort_unless(LoginWithoutLetter::allowed(), 404);
+        $pending = ParentSession::pendingHash($request);
+        if ($pending === null) {
+            throw ValidationException::withMessages(['code' => 'Bitte öffnen Sie zuerst den Link aus der E-Mail.']);
+        }
+        if (! ParentSession::challengedWithin($request, LoginWithoutLetter::KEEP_SECONDS)) {
+            ParentSession::challenge($request, LoginWithoutLetter::request($pending), '');
+        }
+
+        return redirect('/eltern/einmalcode')->with('status', self::REQUESTED);
+    }
+
     /** Schritt 2: Eingabe des Einmalcodes; ohne gültigen Schritt 1 zurück zur Code-Seite. */
     public function oneTimeCode(Request $request): Response|RedirectResponse
     {
@@ -119,6 +141,7 @@ class AccessController extends Controller
         return Inertia::render('eltern/einmalcode', [
             'maskedEmail' => $pending['masked'],
             'minutes' => ParentOneTimeCode::minutes(),
+            'withoutLetter' => LoginWithoutLetter::allowed(),
         ]);
     }
 
@@ -158,6 +181,8 @@ class AccessController extends Controller
         return Inertia::render('eltern/code', [
             'pending' => ParentSession::pendingHash($request) !== null,
             'signedIn' => ParentSession::data($request) !== null,
+            // nur nach dem Systemschalter, nie nach dem Zugang (#745)
+            'withoutLetter' => LoginWithoutLetter::allowed(),
             'contact' => RegistrySettings::contact(),
         ]);
     }

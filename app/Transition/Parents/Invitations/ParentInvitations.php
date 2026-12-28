@@ -6,6 +6,7 @@ use App\Jobs\SendParentMail;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Carbon;
@@ -61,6 +62,11 @@ final class ParentInvitations
             return 'plain';
         }
         if ($access === null || $access->no_access_at !== null || $access->revoked_at !== null || $guardian->no_delivery_at !== null) {
+            return null;
+        }
+
+        // ohne Brief (#745): Der Einmalcode kommt auf Anforderung
+        if (LoginWithoutLetter::applies($access)) {
             return null;
         }
 

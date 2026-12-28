@@ -374,7 +374,7 @@ final class Purposes
             ],
             // Elternzugang ohne Konto (#224, Paket E1, Entscheid U55, Auflagen 730–750)
             'parent_accesses' => [
-                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224); Zeitpunkt der Mail zur Klassenzuteilung (#739) und der Mail mit dem Datum des Standortgesprächs samt diesem Datum (#744)',
+                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224); Zeitpunkt der Mail zur Klassenzuteilung (#739) und der Mail mit dem Datum des Standortgesprächs samt diesem Datum (#744); Anmeldung mit oder ohne Brief und wann die Klassenlehrperson bzw. die Verwaltung das festgelegt hat (#745)',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang und elektronische Kommunikation ZU PRÜFEN, Auflagen 732, 733)',
                 'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744); spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,

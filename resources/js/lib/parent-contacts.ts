@@ -61,7 +61,7 @@ export function accessSteps(guardians: Guardian[]) {
     return {
         total: eligible.length,
         confirm: done((g) => g.confirmed),
-        letter: done((g) => g.confirmed && g.has_code),
+        letter: done((g) => g.confirmed && (g.has_code || g.without_letter)),
         link: done((g) => g.confirmed && g.link_active),
     };
 }
@@ -69,6 +69,8 @@ export function accessSteps(guardians: Guardian[]) {
 const SHORT: Record<string, string> = {
     'Neuen Link senden …': 'Neuer Link …',
     'Bestätigung anfordern': 'Anfrage senden',
+    'Ohne Brief anmelden …': 'Ohne Brief …',
+    'Auf Brief umstellen …': 'Auf Brief …',
     'Zugang widerrufen …': 'Widerrufen …',
     'Widerruf aufheben …': 'Aufheben …',
 };
@@ -80,6 +82,8 @@ export type ContactAction =
     | 'new_code'
     | 'revoke'
     | 'restore'
+    | 'without_letter'
+    | 'with_letter'
     | 'no_access';
 
 export type ContactActionItem = {
@@ -106,10 +110,12 @@ export function contactActions(g: Guardian): ContactActionItem[] {
         ? null
         : g.has_email && !g.confirmed
           ? 'confirm'
-          : !g.has_code
+          : !g.has_code && !g.without_letter
             ? 'letter'
             : g.confirmed && !g.link_active
-              ? 'send'
+              ? g.state === 'blocked'
+                  ? 'with_letter'
+                  : 'send'
               : null;
     const items: [ContactAction, string, boolean][] = [
         [
@@ -123,15 +129,29 @@ export function contactActions(g: Guardian): ContactActionItem[] {
         [
             'letter',
             g.confirmed ? 'Codebrief drucken' : 'Brief ohne Code',
-            !g.has_code && !g.no_delivery && !revoked,
+            !g.has_code && !g.without_letter && !g.no_delivery && !revoked,
         ],
         [
             'send',
             g.link_active ? 'Neuen Link senden …' : 'Link senden',
-            g.confirmed && !g.locked && !g.no_delivery && !revoked,
+            g.confirmed &&
+                !g.locked &&
+                !g.no_delivery &&
+                !revoked &&
+                g.state !== 'blocked',
         ],
         ['new_code', 'Neuer Code …', g.has_code && !g.no_delivery && !revoked],
-        ['revoke', 'Zugang widerrufen …', g.link_active || g.has_code],
+        [
+            'without_letter',
+            'Ohne Brief anmelden …',
+            g.without_letter_email !== null,
+        ],
+        ['with_letter', 'Auf Brief umstellen …', g.without_letter],
+        [
+            'revoke',
+            'Zugang widerrufen …',
+            g.link_active || g.has_code || g.without_letter,
+        ],
         ['restore', 'Widerruf aufheben …', revoked],
         ['no_access', 'Kein Zugang …', true],
     ];
@@ -159,6 +179,10 @@ export function contactNote(g: Guardian): string | null {
 
     if (g.locked) {
         return 'Entsperren kann nur die Verwaltung der Sekundarschule.';
+    }
+
+    if (g.state === 'blocked') {
+        return 'Der Weg ist ausgeschaltet, oder die andere Person hat dieselbe E-Mail-Adresse.';
     }
 
     return g.state === 'revoked'

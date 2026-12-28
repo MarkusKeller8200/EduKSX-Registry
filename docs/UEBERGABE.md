@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Elternzugang ohne Brief
+
+| Punkt | Status |
+| --- | --- |
+| Anmeldung mit Einmalcode auf Anforderung (#745, U113, Auflagen 2182–2187, eine Migration). Eine neue Seite im Elternzugang ist ohne Brief gesperrt, bis sie in `LoginWithoutLetter::ROUTES` steht | Im Test |
+| Einschalten erst nach Ergänzung der DSFA (2182); Entscheid zur Abweichung von Core E71/E103 in EduKSX-Architektur #484 | Offen |
+
 ## Nachtrag 2026-12-28: Bestätigungen von Schule und Schulpflege
 
 | Punkt | Status |

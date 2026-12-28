@@ -23,6 +23,9 @@ final class ParentInvitationMail extends Mailable
     /** Einleitung ohne eigenen Text der KLP */
     public const INTRO = 'Wir laden Sie zum Gespräch über den Übertritt in die Sekundarstufe ein.';
 
+    /** Einleitung ohne Brief: nennt den Zweck nicht (#745) */
+    public const NEUTRAL_INTRO = 'Wir laden Sie zum nächsten Gespräch mit der Klassenlehrperson ein.';
+
     public function __construct(
         public readonly ?string $firstName,
         public readonly string $link,
@@ -34,11 +37,13 @@ final class ParentInvitationMail extends Mailable
         public readonly array $texts = ['subject' => null, 'intro' => null],
         /** Hinweis «provisorische Zuteilung im Elternzugang» (#294, nur mit Freigabe; nie die Zuteilung selbst) */
         public readonly bool $provisional = false,
+        /** Anmeldung ohne Brief (#745) */
+        public readonly bool $withoutLetter = false,
     ) {}
 
     protected function template(): array
     {
-        return ['eltern-einladung', MailTemplateCatalog::STANDARD];
+        return ['eltern-einladung', $this->withoutLetter ? MailTemplateCatalog::WITHOUT_LETTER : MailTemplateCatalog::STANDARD];
     }
 
     /**
@@ -60,7 +65,7 @@ final class ParentInvitationMail extends Mailable
         return [
             'anrede' => ParentAccessMail::greeting($this->firstName),
             'hinweis_aenderung' => $this->changed ? "Der Termin hat sich geändert.\n\n" : '',
-            'einladungstext' => $intro !== '' ? $intro : self::INTRO,
+            'einladungstext' => $intro !== '' ? $intro : ($this->withoutLetter ? self::NEUTRAL_INTRO : self::INTRO),
             'termin_hinweis' => match (true) {
                 $this->appointment !== null && $this->appointment !== '' => 'Termin: '.$this->appointment,
                 $this->canChoose => 'Bitte wählen Sie online einen Termin.',
@@ -71,7 +76,7 @@ final class ParentInvitationMail extends Mailable
                 ? "\n\nIm Elternzugang sehen Sie zudem die provisorische Zuteilung der Klassenlehrperson. Massgebend ist der Zuteilungsentscheid nach dem Gespräch."
                 : '',
             'gueltig_bis' => $this->validUntil,
-            'schutzhinweis' => ParentAccessMail::accessNotice($this->validUntil),
+            'schutzhinweis' => ParentAccessMail::accessNotice($this->validUntil, $this->withoutLetter),
         ];
     }
 

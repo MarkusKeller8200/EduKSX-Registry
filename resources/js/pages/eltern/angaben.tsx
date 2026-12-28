@@ -30,7 +30,8 @@ type Report = {
 type Props = {
     child: Record<string, string | null>;
     person: Record<string, string | null>;
-    other_person: { recorded: boolean };
+    /** null bei der Anmeldung ohne Brief (#745) */
+    other_person: { recorded: boolean } | null;
     confirmed_on: string | null;
     reports: Report[];
     can_report_second: boolean;
@@ -41,6 +42,8 @@ type Props = {
     relationships: { value: string; label: string }[];
     session: ParentSessionTime;
     address_hidden: boolean;
+    /** Anmeldung ohne Brief: nur ein Teil der Angaben (#745) */
+    limited: boolean;
 };
 
 /** Adresse des Kindes: nur bei gleicher Adresse der Person (Auflage 751) */
@@ -69,6 +72,7 @@ export default function ParentDetails({
     relationships,
     session,
     address_hidden: addressHidden,
+    limited,
 }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [editing, setEditing] = useState<{
@@ -193,6 +197,9 @@ export default function ParentDetails({
             >
                 Bitte prüfen Sie die Angaben. Stimmt etwas nicht, melden Sie
                 eine Korrektur. Die Schule prüft jede Meldung.
+                {limited
+                    ? ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.'
+                    : null}
             </PageBand>
             {/* Fehler zu Korrektur bzw. zweiter Person erscheinen im jeweiligen Dialog (U4) */}
             <FocusMessage
@@ -236,38 +243,46 @@ export default function ParentDetails({
             >
                 {rows('guardian', person)}
             </PageSection>
+            {otherPerson ? (
+                <PageSection
+                    number={3}
+                    title="Zweite erziehungsberechtigte Person"
+                    columns={1}
+                    description={
+                        <p>
+                            Angaben zur zweiten Person sehen Sie hier nicht. Sie
+                            hat einen eigenen Zugang.
+                        </p>
+                    }
+                >
+                    <p>
+                        {otherPerson.recorded
+                            ? 'Eine zweite erziehungsberechtigte Person ist erfasst.'
+                            : 'Es ist keine zweite erziehungsberechtigte Person erfasst.'}
+                    </p>
+                    {canReportSecond ? (
+                        <div>
+                            <Button
+                                variant="outline"
+                                onClick={() => setSecond(true)}
+                            >
+                                Zweite Person melden
+                            </Button>
+                        </div>
+                    ) : null}
+                </PageSection>
+            ) : null}
             <PageSection
-                number={3}
-                title="Zweite erziehungsberechtigte Person"
+                number={otherPerson ? 4 : 3}
+                title="Angaben bestätigen"
                 columns={1}
                 description={
                     <p>
-                        Angaben zur zweiten Person sehen Sie hier nicht. Sie hat
-                        einen eigenen Zugang.
+                        {limited
+                            ? 'Bestätigen Sie, wenn die gezeigten Angaben stimmen.'
+                            : 'Bestätigen Sie, wenn alle Angaben stimmen.'}
                     </p>
                 }
-            >
-                <p>
-                    {otherPerson.recorded
-                        ? 'Eine zweite erziehungsberechtigte Person ist erfasst.'
-                        : 'Es ist keine zweite erziehungsberechtigte Person erfasst.'}
-                </p>
-                {canReportSecond ? (
-                    <div>
-                        <Button
-                            variant="outline"
-                            onClick={() => setSecond(true)}
-                        >
-                            Zweite Person melden
-                        </Button>
-                    </div>
-                ) : null}
-            </PageSection>
-            <PageSection
-                number={4}
-                title="Angaben bestätigen"
-                columns={1}
-                description={<p>Bestätigen Sie, wenn alle Angaben stimmen.</p>}
             >
                 {confirmedOn ? (
                     <p>Sie haben am {formatDate(confirmedOn)} bestätigt.</p>

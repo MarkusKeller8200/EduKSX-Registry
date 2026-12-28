@@ -9,6 +9,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Http\RedirectResponse;
@@ -76,6 +77,14 @@ class ParentAccessController extends Controller
         return back()->with('status', 'Widerruf aufgehoben. Link und Brief löst die Klassenlehrperson neu aus.');
     }
 
+    /** Zurück auf Brief (#745): Ohne Brief einrichten kann nur die Klassenlehrperson. */
+    public function requireLetter(Request $request, ParentAccess $access, LoginWithoutLetter $login, ParentAccessService $accesses): RedirectResponse
+    {
+        $login->disable($access, true, $accesses, self::actor($request));
+
+        return back()->with('status', 'Auf Brief umgestellt. Brief und Link löst die Klassenlehrperson neu aus.');
+    }
+
     /** Vermerk «kein Elternzugang» setzen, auch während der Sperre nach dem Zurückspielen einer Sicherung (Auflage 1536). */
     public function denyAccess(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
     {
@@ -113,7 +122,7 @@ class ParentAccessController extends Controller
                 default => 'unusable',
             },
             'usable' => $usable,
-        ] + array_intersect_key($status, array_flip(['state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on']));
+        ] + array_intersect_key($status, array_flip(['state', 'label', 'link_active', 'has_code', 'without_letter', 'locked', 'no_access', 'last_used_on']));
     }
 
     /** Angemeldete Person der Verwaltung als Handelnde in Protokoll und Historie (wie ParentReportController::user()). */

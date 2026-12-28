@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\ParentAccess;
 use App\Testing\TestMode;
 use App\Transition\ClassAssignment\ClassAnnouncement;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentSession;
 use Closure;
@@ -46,6 +47,11 @@ final class EnsureParentSession
                     $data !== null => 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und geben Sie den Code ein.',
                     default => 'Bitte öffnen Sie den Link aus der E-Mail und geben Sie den Code vom Brief ein.',
                 });
+        }
+
+        // ohne Brief (#745): nur die Seiten und Aktionen der Liste, das Menü richtet sich danach
+        if (LoginWithoutLetter::applies($access)) {
+            abort_unless($request->routeIs(...LoginWithoutLetter::ROUTES), 404);
         }
 
         // Klassenzuteilung (#739, Auflage 2044): In diesen Tagen gibt es nur diese Seite, auch in laufenden Sitzungen; sonst gibt es sie nicht

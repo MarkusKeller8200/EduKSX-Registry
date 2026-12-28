@@ -93,7 +93,7 @@ final class ParentAccessService
             && $access->no_access_at === null
             && $access->link_token_hash !== null
             && $access->link_expires_at !== null && $access->link_expires_at->isFuture()
-            && $access->code_hash !== null
+            && ($access->code_hash !== null || LoginWithoutLetter::holds($access, $access->guardian))
             && self::confirmed($access, $access->guardian)
             && self::studentOpen($access->student);
     }
@@ -117,7 +117,7 @@ final class ParentAccessService
      * Stand eines Zugangs für die Seiten der KLP und der Verwaltung: nur Zustände und Daten, nie Hashes. Die Adresse
      * nur gekürzt.
      *
-     * @return array{state: string, label: string, has_email: bool, masked_email: string|null, confirmed: bool, confirmation_pending: bool, link_active: bool, link_valid_until: string|null, has_code: bool, code_issued_on: string|null, locked: bool, no_access: bool, no_delivery: bool, last_used_on: string|null}
+     * @return array{state: string, label: string, has_email: bool, masked_email: string|null, confirmed: bool, confirmation_pending: bool, link_active: bool, link_valid_until: string|null, has_code: bool, without_letter: bool, code_issued_on: string|null, locked: bool, no_access: bool, no_delivery: bool, last_used_on: string|null}
      */
     public static function status(?ParentAccess $access, TransitionGuardian $guardian): array
     {
@@ -128,6 +128,7 @@ final class ParentAccessService
             && $access->confirm_expires_at !== null && $access->confirm_expires_at->isFuture();
         $linkActive = $access !== null && $access->link_token_hash !== null && $access->link_expires_at !== null && $access->link_expires_at->isFuture();
         $hasCode = $access?->code_hash !== null;
+        $withoutLetter = $access !== null && LoginWithoutLetter::applies($access);
         $date = fn (?Carbon $at): ?string => $at?->copy()->setTimezone('Europe/Zurich')->toDateString();
 
         [$state, $label] = match (true) {
@@ -137,6 +138,9 @@ final class ParentAccessService
             ! $hasEmail => ['no_email', 'keine E-Mail-Adresse'],
             ! $confirmed && $pending => ['pending', 'Bestätigung angefragt'],
             ! $confirmed => ['unconfirmed', 'nicht bestätigt'],
+            // Schalter aus oder inzwischen dieselbe Adresse wie die andere Person (#745)
+            $withoutLetter && ! LoginWithoutLetter::holds($access, $guardian) => ['blocked', 'Anmeldung ohne Brief nicht möglich'],
+            $withoutLetter => $linkActive ? ['ready', 'Zugang bereit, ohne Brief'] : ['link_missing', 'ohne Brief, Link fehlt'],
             $linkActive && $hasCode => ['ready', 'Zugang bereit'],
             $linkActive => ['link_sent', 'Link gesendet, Brief fehlt'],
             $hasCode => ['code_issued', 'Brief gedruckt, Link fehlt'],
@@ -153,6 +157,7 @@ final class ParentAccessService
             'link_active' => $linkActive,
             'link_valid_until' => $linkActive ? $date($access->link_expires_at) : null,
             'has_code' => $hasCode,
+            'without_letter' => $withoutLetter,
             'code_issued_on' => $date($access?->code_issued_at),
             'locked' => $access?->locked_at !== null,
             'no_access' => $access?->no_access_at !== null,
@@ -284,6 +289,9 @@ final class ParentAccessService
         if (! self::confirmed($access, $guardian)) {
             throw ValidationException::withMessages(['parent_access' => 'Ohne bestätigte E-Mail-Adresse gibt es keinen Online-Zugang und keinen Code.']);
         }
+        if (LoginWithoutLetter::applies($access)) {
+            throw ValidationException::withMessages(['parent_access' => 'Diese Person meldet sich ohne Brief an. Für einen Brief mit Code zuerst auf Brief umstellen.']);
+        }
         $existing = $access->code_hash !== null;
         if ($existing && ! $replace) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist bereits ein Brief mit Code gedruckt. Mit «Neuer Code» entsteht ein neuer Brief; der bisherige gilt dann nicht mehr.']);
@@ -350,6 +358,19 @@ final class ParentAccessService
      */
     public function issueOneTimeCode(ParentAccess $access): string
     {
+        ['challenge' => $challenge, 'hash' => $hash] = ParentOneTimeCode::challenge();
+        $this->sendOneTimeCode($access, $hash);
+
+        return $challenge;
+    }
+
+    /**
+     * Einmalcode zu einer schon erzeugten Bestätigung ausstellen: nach Schritt 1 oder auf Anforderung (#745, SendParentLoginCode).
+     *
+     * @throws ValidationException bei zu vielen Einmalcodes
+     */
+    public function sendOneTimeCode(ParentAccess $access, #[\SensitiveParameter] string $hash): void
+    {
         $minute = 'parent-otp:'.$access->id;
         $day = 'parent-otp-day:'.$access->id;
         // zuerst zählen, dann prüfen: zwei gleichzeitige Anfragen kommen nicht beide durch
@@ -360,7 +381,6 @@ final class ParentAccessService
             throw ValidationException::withMessages(['wait' => 'Heute wurden schon zu viele Codes gesendet. Bitte versuchen Sie es morgen wieder oder wenden Sie sich an die Klassenlehrperson.']);
         }
 
-        ['challenge' => $challenge, 'hash' => $hash] = ParentOneTimeCode::challenge();
         DB::transaction(function () use ($access, $hash): void {
             $access->forceFill([
                 'otp_hash' => null,
@@ -373,8 +393,6 @@ final class ParentAccessService
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::ONE_TIME_CODE, $hash)->afterCommit();
         });
         SecurityLog::record('parent_access.one_time_code_issued', Organization::id(), ['parent_access_id' => $access->id, 'channel' => 'mail'], null, self::actor($access));
-
-        return $challenge;
     }
 
     /**
@@ -474,7 +492,7 @@ final class ParentAccessService
                 'confirm_expires_at' => null,
                 'code_hash' => null,
                 'code_issued_at' => null,
-            ] + ParentOneTimeCode::CLEARED)->save();
+            ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::RESET)->save();
             self::endSessions($access);
         });
         $this->log('parent_access.revoked', $access, $actor);
@@ -543,7 +561,7 @@ final class ParentAccessService
                 'link_expires_at' => null,
                 'code_hash' => null,
                 'code_issued_at' => null,
-            ] + ParentOneTimeCode::CLEARED)->save();
+            ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::RESET)->save();
             self::endSessions($access);
         });
         $this->log('parent_access.no_access_set', $access, $actor);
@@ -674,7 +692,7 @@ final class ParentAccessService
      * Laufende Sitzungen beenden: `session_version` atomar in der Datenbank erhöhen (gleichzeitige Änderungen gehen nicht
      * verloren) und am Modell nachführen; Eintrag in der Historie von Hand, weil am Modell vorbei.
      */
-    private static function endSessions(ParentAccess $access): void
+    public static function endSessions(ParentAccess $access): void
     {
         ParentAccess::query()->whereKey($access->id)->toBase()->update(['session_version' => DB::raw('session_version + 1')]);
         $version = (int) ParentAccess::query()->whereKey($access->id)->value('session_version');
@@ -699,7 +717,7 @@ final class ParentAccessService
     }
 
     /** @throws ValidationException */
-    private function assertWritable(TransitionStudent $student): void
+    public function assertWritable(TransitionStudent $student): void
     {
         if (! self::enabled()) {
             abort(404);

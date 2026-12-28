@@ -4,6 +4,7 @@ import { useStil } from '@eduksx/ui/experimental';
 import { Lock } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
+import { LoginWithoutLetter } from '@/components/login-without-letter';
 import { InvitationDispatch } from '@/components/invitation-dispatch';
 import {
     InvitationText,
@@ -29,7 +30,13 @@ const TABS = ['zugaenge', 'text', 'einladungen'] as const;
 type Question =
     | { kind: 'confirm_all' | 'invite_all' | 'new_codes' }
     | {
-          kind: 'send' | 'new_code' | 'revoke' | 'restore' | 'no_access';
+          kind:
+              | 'send'
+              | 'new_code'
+              | 'revoke'
+              | 'restore'
+              | 'with_letter'
+              | 'no_access';
           guardian: Guardian;
       };
 
@@ -44,6 +51,7 @@ export default function TransitionParents({
     info,
     confirmable,
     preview,
+    without_letter_statement: statement,
     students,
 }: {
     class: { name: string; school: string };
@@ -51,6 +59,8 @@ export default function TransitionParents({
     info: ParentInfo;
     confirmable: number;
     preview: InvitationPreview;
+    /** Wortlaut für «Ohne Brief anmelden» (#745), null = nicht eingeschaltet */
+    without_letter_statement: string | null;
     students: ParentStudent[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -58,22 +68,23 @@ export default function TransitionParents({
     const [tab, setTab] = usePageTab(TABS);
     const draft = useInvitationText(info);
     const [question, setQuestion] = useState<Question | null>(null);
+    const [withoutLetter, setWithoutLetter] = useState<Guardian | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
 
-    const post = (path: string, busyId: string | null = null) =>
-        router.post(
-            `/uebertritt/eltern/${path}`,
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setLetterError(null);
-                    setBusy(busyId);
-                },
-                onFinish: () => setBusy(null),
+    const post = (
+        path: string,
+        busyId: string | null = null,
+        data: Record<string, string> = {},
+    ) =>
+        router.post(`/uebertritt/eltern/${path}`, data, {
+            preserveScroll: true,
+            onStart: () => {
+                setLetterError(null);
+                setBusy(busyId);
             },
-        );
+            onFinish: () => setBusy(null),
+        });
 
     /** Brief einer Person oder, ohne Person, der ganzen Klasse */
     const print = async (guardian: Guardian | null, newCode: boolean) => {
@@ -106,6 +117,8 @@ export default function TransitionParents({
             post(`${guardian.id}/zugang`, guardian.id);
         } else if (kind === 'letter') {
             void print(guardian, false);
+        } else if (kind === 'without_letter') {
+            setWithoutLetter(guardian);
         } else {
             setQuestion({ kind, guardian });
         }
@@ -127,6 +140,10 @@ export default function TransitionParents({
                 return post(`${asked.guardian.id}/widerruf`);
             case 'restore':
                 return post(`${asked.guardian.id}/widerruf-aufheben`);
+            case 'with_letter':
+                return post(`${asked.guardian.id}/anmeldung`, null, {
+                    mode: 'letter',
+                });
             case 'no_access':
                 return post(`${asked.guardian.id}/kein-zugang`);
         }
@@ -216,6 +233,13 @@ export default function TransitionParents({
                     ]}
                 />
             )}
+            {withoutLetter && statement ? (
+                <LoginWithoutLetter
+                    guardian={withoutLetter}
+                    statement={statement}
+                    onClose={() => setWithoutLetter(null)}
+                />
+            ) : null}
             <AlertDialog
                 open={question !== null}
                 onOpenChange={(open) => (open ? null : setQuestion(null))}
@@ -328,6 +352,13 @@ function questionText(
                 title: 'Widerruf aufheben?',
                 description: `${question.guardian.name} kann danach wieder einen Elternzugang erhalten. Zugang gibt es erst mit bestätigter E-Mail-Adresse, neuem Link und neuem Code. Ist die E-Mail-Adresse noch bestätigt, gehen ab sofort wieder E-Mails an diese Person, zum Beispiel Einladung und Terminbestätigung. Soll sie dauerhaft keinen Zugang haben, vermerken Sie stattdessen «Kein Elternzugang».`,
                 confirmLabel: 'Widerruf aufheben',
+                tone: 'default',
+            };
+        case 'with_letter':
+            return {
+                title: 'Auf Brief umstellen?',
+                description: `${question.guardian.name} meldet sich danach wieder mit dem Code vom Brief an. Der Link gilt nicht mehr, eine laufende Anmeldung endet sofort. Bitte drucken Sie danach den Codebrief und senden Sie den Link neu.`,
+                confirmLabel: 'Auf Brief umstellen',
                 tone: 'default',
             };
         case 'no_access':

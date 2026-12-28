@@ -1,0 +1,386 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
+use App\Http\Controllers\Eltern\DetailsController;
+use App\Http\Controllers\Eltern\OverviewController;
+use App\Jobs\SendParentLoginCode;
+use App\Mail\ParentAccessMail;
+use App\Mail\ParentInvitationMail;
+use App\Mail\ParentOneTimeCodeMail;
+use App\Models\ParentAccess;
+use App\Models\TransitionStudent;
+use App\Support\RegistrySettings;
+use App\Transition\ClassAssignment\ClassAnnouncement;
+use App\Transition\Parents\Access\EmailConfirmations;
+use App\Transition\Parents\Access\LoginWithoutLetter;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\Invitations\ParentInvitations;
+use EduKSX\Core\Settings\Settings;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ParentAccessFixtures;
+use Tests\Concerns\TransitionFixtures;
+use Tests\TestCase;
+
+/** Anmeldung im Elternzugang ohne Brief, Einmalcode auf Anforderung (#745, U113, Auflagen 2182–2187). Nur erfundene Daten. */
+final class ParentLoginWithoutLetterTest extends TestCase
+{
+    use ParentAccessFixtures, RefreshDatabase, TransitionFixtures;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $this->allow(true);
+    }
+
+    private function allow(bool $on): void
+    {
+        app(Settings::class)->set([RegistrySettings::PARENT_LOGIN_WITHOUT_LETTER => $on], null);
+    }
+
+    private function access(): ParentAccess
+    {
+        return ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole();
+    }
+
+    private function enable(bool $knowsReset = false): void
+    {
+        app(LoginWithoutLetter::class)->enable($this->mother->fresh() ?? $this->mother, $knowsReset, app(ParentAccessService::class));
+    }
+
+    /** Adresse bestätigt, ohne Brief eingerichtet, Link gesendet: Token. */
+    private function prepareWithoutLetter(): string
+    {
+        $this->confirmAddress($this->mother);
+        $this->enable();
+        $this->travel(2)->minutes();
+        app(ParentAccessService::class)->sendLink($this->mother);
+        $mail = Mail::sent(ParentAccessMail::class)->last();
+        $this->assertInstanceOf(ParentAccessMail::class, $mail);
+
+        return self::fragmentToken($mail->link);
+    }
+
+    private function askForCode(string $token): TestResponse
+    {
+        $this->flushSession();
+        $this->clearOneTimeCodeLimits();
+        $this->post('/eltern', ['token' => $token])->assertRedirect('/eltern/code');
+
+        return $this->post('/eltern/code/anfordern');
+    }
+
+    private function signInWithoutLetter(): void
+    {
+        $this->askForCode($this->prepareWithoutLetter())->assertRedirect('/eltern/einmalcode');
+        $this->post('/eltern/einmalcode', ['code' => $this->lastOneTimeCode()])->assertRedirect('/eltern/uebersicht');
+    }
+
+    public function test_ablauf_ohne_brief(): void
+    {
+        $token = $this->prepareWithoutLetter();
+        $this->askForCode($token)->assertRedirect('/eltern/einmalcode')->assertSessionHas('status', ParentLoginController::REQUESTED);
+        // die Adresse steht auf diesem Weg nie auf der Seite, auch nicht gekürzt
+        $this->get('/eltern/einmalcode')->assertInertia(fn (AssertableInertia $p) => $p->where('maskedEmail', '')->where('withoutLetter', true));
+        $this->post('/eltern/einmalcode', ['code' => $this->lastOneTimeCode()])->assertRedirect('/eltern/uebersicht');
+        $this->get('/eltern/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('parentLimited', true));
+        $this->assertSame(0, $this->access()->failed_attempts);
+        // der Weg mit dem Code vom Brief führt nicht hinein
+        $this->flushSession();
+        $this->post('/eltern', ['token' => $token]);
+        $this->post('/eltern/code', ['code' => 'ABCDE-FGHJK-M'])->assertSessionHasErrors('code');
+    }
+
+    public function test_antwort_und_auftrag_fuer_jeden_link_gleich(): void
+    {
+        $token = $this->prepareWithoutLetter();
+        ['token' => $letter] = $this->prepareAccess($this->father);
+        $sent = Mail::sent(ParentOneTimeCodeMail::class)->count();
+        $answers = [];
+        foreach (['ohne Brief' => $token, 'mit Brief' => $letter, 'unbekannt' => 'registry_par_'.str_repeat('A', 43)] as $name => $link) {
+            Queue::fake();
+            $response = $this->askForCode($link);
+            Queue::assertPushed(SendParentLoginCode::class, 1);
+            Queue::assertCount(1);
+            $answers[$name] = [$response->getStatusCode(), $response->headers->get('Location'), session('status'), array_keys((array) session(ParentSession::CHALLENGE))];
+            $page = $this->get('/eltern/einmalcode')->viewData('page')['props'];
+            $answers[$name][] = [$page['maskedEmail'], $page['minutes'], $page['withoutLetter']];
+        }
+        $this->assertCount(1, array_unique(array_map(serialize(...), $answers)));
+        $this->assertSame($sent, Mail::sent(ParentOneTimeCodeMail::class)->count());
+    }
+
+    public function test_nur_zugaenge_ohne_brief_erhalten_auf_anforderung_einen_code(): void
+    {
+        ['token' => $letter] = $this->prepareAccess($this->father);
+        $this->askForCode($letter)->assertRedirect('/eltern/einmalcode');
+        $this->askForCode('registry_par_'.str_repeat('A', 43))->assertRedirect('/eltern/einmalcode');
+        Mail::assertNotSent(ParentOneTimeCodeMail::class);
+
+        $token = $this->prepareWithoutLetter();
+        $this->access()->forceFill(['locked_at' => now()])->save();
+        $this->askForCode($token)->assertRedirect('/eltern/einmalcode');
+        Mail::assertNotSent(ParentOneTimeCodeMail::class);
+    }
+
+    public function test_erneut_anfordern_behaelt_die_bestaetigung_und_drossel_bleibt_still(): void
+    {
+        $token = $this->prepareWithoutLetter();
+        $this->askForCode($token);
+        $code = $this->lastOneTimeCode();
+        $this->post('/eltern/code/anfordern')->assertRedirect('/eltern/einmalcode')->assertSessionHasNoErrors();
+        Mail::assertSent(ParentOneTimeCodeMail::class, 1);
+        // anderes Gerät in derselben Minute: gleiche Antwort, kein zweiter Code, der erste gilt weiter
+        $challenge = session(ParentSession::CHALLENGE);
+        $this->flushSession();
+        $this->post('/eltern', ['token' => $token]);
+        $this->post('/eltern/code/anfordern')->assertRedirect('/eltern/einmalcode')->assertSessionHas('status', ParentLoginController::REQUESTED)->assertSessionHasNoErrors();
+        Mail::assertSent(ParentOneTimeCodeMail::class, 1);
+        $this->withSession([ParentSession::PENDING => hash('sha256', $token), ParentSession::CHALLENGE => $challenge]);
+        $this->post('/eltern/einmalcode', ['code' => $code])->assertRedirect('/eltern/uebersicht');
+    }
+
+    public function test_schalter_aus_schliesst_weg_und_laufende_sitzung(): void
+    {
+        $this->signInWithoutLetter();
+        $this->get('/eltern/uebersicht')->assertOk();
+        $this->allow(false);
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+        $this->post('/eltern/code/anfordern')->assertNotFound();
+        $this->get('/eltern/code')->assertInertia(fn (AssertableInertia $p) => $p->where('withoutLetter', false));
+        $this->assertSame('blocked', ParentAccessService::status($this->access(), $this->mother)['state']);
+    }
+
+    /** @return array<string, array{array<string, mixed>, array<string, mixed>}> */
+    public static function endings(): array
+    {
+        return [
+            'keine Zustellung' => [[], ['no_delivery_at' => '2027-01-10 08:00:00']],
+            'neue Adresse' => [[], ['email' => 'neu@eltern.example']],
+            'gesperrt' => [['locked_at' => '2027-01-10 08:00:00'], []],
+            'widerrufen' => [['revoked_at' => '2027-01-10 08:00:00'], []],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $access
+     * @param  array<string, mixed>  $guardian
+     */
+    #[DataProvider('endings')]
+    public function test_zugang_endet_sobald_eine_bedingung_wegfaellt(array $access, array $guardian): void
+    {
+        $this->signInWithoutLetter();
+        $this->access()->forceFill($access)->save();
+        $this->mother->forceFill($guardian)->save();
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+    }
+
+    public function test_gleiche_adresse_der_anderen_person_sperrt_auch_nachtraeglich(): void
+    {
+        $this->signInWithoutLetter();
+        // unbestätigt und anders geschrieben genügt
+        $this->father->forceFill(['email' => ' Erika.Elternteil@eltern.example'])->save();
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+        app(LoginWithoutLetter::class)->disable($this->access(), false, app(ParentAccessService::class));
+        $this->expectException(ValidationException::class);
+        $this->enable();
+    }
+
+    public function test_bedingungen_beim_einrichten(): void
+    {
+        $denied = function (): void {
+            try {
+                $this->enable();
+                $this->fail('Anmeldung ohne Brief liess sich einrichten.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('parent_access', $e->errors());
+            }
+        };
+        $denied();
+        $this->confirmAddress($this->mother);
+        foreach (['locked_at', 'revoked_at', 'no_access_at'] as $column) {
+            $this->access()->forceFill([$column => now()])->save();
+            $denied();
+            $this->access()->forceFill([$column => null])->save();
+        }
+        $this->mother->forceFill(['no_delivery_at' => now()])->save();
+        $denied();
+        $this->mother->forceFill(['no_delivery_at' => null])->save();
+        $this->allow(false);
+        $denied();
+        $this->allow(true);
+        $this->enable();
+        $this->assertSame(LoginWithoutLetter::MAIL, $this->access()->login_mode);
+    }
+
+    public function test_klp_richtet_ein_und_stellt_zurueck_nur_eigene_klasse(): void
+    {
+        ['code' => $code, 'token' => $token] = $this->prepareAccess();
+        $this->loginParent($token, $code);
+        $version = $this->access()->session_version;
+        $this->flushSession();
+        $this->signInTeacher();
+        $this->get('/uebertritt/eltern')->assertInertia(fn (AssertableInertia $p) => $p->where('without_letter_statement', LoginWithoutLetter::STATEMENT)
+            ->where('students', fn ($students): bool => collect($students)->flatMap(fn ($s) => $s['guardians'])->firstWhere('id', $this->mother->id)['without_letter_email'] === 'erika.elternteil@eltern.example'
+                && collect($students)->flatMap(fn ($s) => $s['guardians'])->firstWhere('id', $this->father->id)['without_letter_email'] === null));
+        $url = "/uebertritt/eltern/{$this->mother->id}/anmeldung";
+        $this->post($url, ['mode' => 'mail'])->assertSessionHasErrors('statement');
+        $this->post("/uebertritt/eltern/{$this->foreignGuardian->id}/anmeldung", ['mode' => 'mail', 'statement' => true])->assertNotFound();
+        $this->post($url, ['mode' => 'mail', 'statement' => true])->assertSessionHasNoErrors();
+        $access = $this->access();
+        $this->assertSame([LoginWithoutLetter::MAIL, null, null], [$access->login_mode, $access->code_hash, $access->link_token_hash]);
+        $this->assertNotNull($access->login_mode_confirmed_at);
+        $this->assertGreaterThan($version, $access->session_version);
+        $event = (string) DB::table('security_events')->where('action', 'parent_access.login_without_letter')->value('details');
+        $this->assertStringContainsString($access->id, $event);
+        $this->assertStringNotContainsString('eltern.example', $event);
+        // kein Brief mit Code, weder einzeln noch im Sammeldruck
+        $this->postJson("/uebertritt/eltern/{$this->mother->id}/brief")->assertJsonValidationErrors('parent_access');
+        $this->assertNull(ParentInvitations::classLetter($access, $this->mother, true));
+
+        $this->post($url, ['mode' => 'letter'])->assertSessionHasNoErrors();
+        $this->assertSame([LoginWithoutLetter::LETTER, null], [$this->access()->login_mode, $this->access()->login_mode_confirmed_at]);
+    }
+
+    public function test_verwaltung_stellt_zurueck_und_klp_kehrt_es_nicht_unbemerkt_um(): void
+    {
+        $this->prepareWithoutLetter();
+        $this->signIn('secretariat');
+        $this->post("/verwaltung/elternzugaenge/{$this->access()->id}/auf-brief")->assertSessionHasNoErrors();
+        $this->assertSame(LoginWithoutLetter::LETTER, $this->access()->login_mode);
+        $this->assertNotNull($this->access()->login_mode_reset_at);
+        try {
+            $this->enable();
+            $this->fail('Rückstellung der Verwaltung übergangen.');
+        } catch (ValidationException) {
+        }
+        $this->enable(knowsReset: true);
+        $this->assertStringContainsString('"after_reset":true', str_replace(' ', '', (string) DB::table('security_events')->where('action', 'parent_access.login_without_letter')->orderByDesc('occurred_at')->orderByDesc('id')->pluck('details')->implode('|')));
+    }
+
+    public function test_neue_adresse_widerruf_und_vermerk_fuehren_zurueck_auf_brief(): void
+    {
+        $service = app(ParentAccessService::class);
+        $ways = [
+            function (): void {
+                $this->mother->forceFill(['email' => 'neu@eltern.example'])->save();
+                app(EmailConfirmations::class)->request($this->mother);
+            },
+            fn () => $service->revoke($this->access()),
+            fn () => $service->setNoAccess($this->mother, true),
+        ];
+        foreach ($ways as $way) {
+            $this->travel(1)->days();
+            ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->get()->each->delete();
+            $this->mother->forceFill(['email' => 'erika.elternteil@eltern.example'])->save();
+            $this->prepareWithoutLetter();
+            $this->travel(2)->minutes();
+            $way();
+            $this->assertSame([LoginWithoutLetter::LETTER, null], [$this->access()->login_mode, $this->access()->login_mode_confirmed_at]);
+        }
+    }
+
+    public function test_sicht_ist_auf_die_liste_beschraenkt(): void
+    {
+        app(Settings::class)->set([RegistrySettings::PARENT_WISHES => true], null);
+        $this->signInWithoutLetter();
+        // jede Route des Elternzugangs mit Sitzung, die nicht auf der Liste steht, gibt 404
+        $checked = 0;
+        foreach (Route::getRoutes() as $route) {
+            $name = (string) $route->getName();
+            if (! str_starts_with($name, 'eltern.') || ! in_array('App\Http\Middleware\EnsureParentSession', $route->gatherMiddleware(), true) || in_array($name, LoginWithoutLetter::ROUTES, true)) {
+                continue;
+            }
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $this->call($method, '/'.str_replace('{wish}', $this->mother->id, $route->uri()))->assertNotFound();
+                $checked++;
+            }
+        }
+        $this->assertGreaterThanOrEqual(6, $checked);
+
+        $overview = $this->get('/eltern/uebersicht')->viewData('page')['props'];
+        $this->assertSame([], array_diff(array_keys($overview), ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', 'parentWishes', 'parentLimited', ...OverviewController::PROPS]));
+        $this->assertNull($overview['other_person']);
+        $this->assertNull($overview['preliminary_talk']);
+        $this->assertNull($overview['provisional']);
+        $this->assertNull($overview['sections']['response']);
+        $this->assertNull($overview['sections']['wishes']);
+
+        $details = $this->get('/eltern/angaben')->viewData('page')['props'];
+        $this->assertSame([], array_diff(DetailsController::PROPS, array_keys($details)));
+        $this->assertSame(['family_name', 'given_name'], array_keys($details['child']));
+        $this->assertSame(['last_name', 'first_name', 'email', 'mobile_phone'], array_keys($details['person']));
+        $this->assertSame('… 01', $details['person']['mobile_phone']);
+        $this->assertNull($details['other_person']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'born_on', 'value' => '2015-03-12'])->assertNotFound();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'mobile_phone', 'value' => '079 000 00 77'])->assertSessionHasNoErrors();
+        $reports = $this->get('/eltern/angaben')->viewData('page')['props']['reports'];
+        $this->assertSame('… 77', $reports[0]['value']);
+        $this->get('/eltern/termin')->assertOk();
+    }
+
+    public function test_klassenzuteilung_nur_per_brief(): void
+    {
+        $this->prepareWithoutLetter();
+        $student = TransitionStudent::query()->with('guardians')->findOrFail($this->student->id);
+        $person = (new \ReflectionMethod(ClassAnnouncement::class, 'person'))->invoke(null, $student, $this->mother, $this->access(), null);
+        $this->assertSame(['none', 'per Brief'], [$person['state'], $person['label']]);
+    }
+
+    public function test_mails_nennen_weder_kind_noch_zweck_und_code_steht_nie_im_betreff(): void
+    {
+        $token = $this->prepareWithoutLetter();
+        $this->askForCode($token);
+        $this->travel(2)->minutes();
+        app(ParentInvitations::class)->invite($this->student->refresh());
+        foreach ([ParentAccessMail::class, ParentOneTimeCodeMail::class, ParentInvitationMail::class] as $class) {
+            $mail = Mail::sent($class)->last();
+            $text = $mail->envelope()->subject."\n".$mail->render();
+            $body = (string) preg_replace('/Freundliche Grüsse.*/s', '', $text);
+            foreach (['Übertritt', 'Zoë', 'Bärtschi'] as $word) {
+                $this->assertStringNotContainsString($word, $body, $class);
+            }
+        }
+        $code = Mail::sent(ParentOneTimeCodeMail::class)->last();
+        $this->assertInstanceOf(ParentOneTimeCodeMail::class, $code);
+        $this->assertStringNotContainsString($code->code, (string) $code->envelope()->subject);
+        $this->assertStringContainsString('nicht angefordert', $code->render());
+    }
+
+    public function test_datenbank_verlangt_bestaetigung_und_verbietet_code(): void
+    {
+        $this->prepareWithoutLetter();
+        foreach ([['login_mode_confirmed_at' => null], ['code_hash' => str_repeat('a', 64)], ['login_mode' => 'x']] as $values) {
+            try {
+                DB::transaction(fn () => DB::table('parent_accesses')->where('id', $this->access()->id)->update($values));
+                $this->fail('CHECK fehlt: '.array_key_first($values));
+            } catch (QueryException) {
+            }
+        }
+        $this->assertSame(LoginWithoutLetter::MAIL, $this->access()->login_mode);
+        $migration = require database_path('migrations/2026_12_28_100700_add_login_mode_to_parent_accesses.php');
+        try {
+            $migration->down();
+            $this->fail('Rückbau trotz Zugang ohne Brief.');
+        } catch (\RuntimeException) {
+        }
+        app(LoginWithoutLetter::class)->disable($this->access(), false, app(ParentAccessService::class));
+        $migration->down();
+        $migration->up();
+        $this->assertSame(LoginWithoutLetter::LETTER, $this->access()->login_mode);
+    }
+}

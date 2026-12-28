@@ -116,7 +116,7 @@ final class EmailConfirmations
                 'confirm_expires_at' => now()->addHours((int) config('registry.parents.confirm_hours', 72)),
                 'confirm_sent_at' => now(),
                 // die Terminbestätigung ging an die frühere Adresse (#696)
-            ] + ($changed ? ParentOneTimeCode::CLEARED + ['appointment_mail_at' => null, 'appointment_mail_for' => null, 'appointment_mail_key' => null] : []))->save();
+            ] + ($changed ? ParentOneTimeCode::CLEARED + LoginWithoutLetter::RESET + ['appointment_mail_at' => null, 'appointment_mail_for' => null, 'appointment_mail_key' => null] : []))->save();
             $dispatch = ParentAccessService::dispatchRecord($student, $email, SendParentMail::EMAIL_CONFIRM);
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::EMAIL_CONFIRM, $token)->afterCommit();
         });

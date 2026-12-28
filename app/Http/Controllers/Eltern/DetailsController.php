@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Eltern;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
@@ -24,11 +26,14 @@ use Inertia\Response;
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session', 'address_hidden'];
+    public const PROPS = ['child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session', 'address_hidden', 'limited'];
 
     public function show(Request $request): Response
     {
         $access = ParentSession::access($request);
+        if (LoginWithoutLetter::applies($access)) {
+            return self::limited($request, $access);
+        }
         $student = $access->student;
         $guardian = $access->guardian;
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
@@ -63,6 +68,37 @@ class DetailsController extends Controller
             'relationships' => array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
             'session' => ParentSession::remaining($request),
             'address_hidden' => ! $address,
+            'limited' => false,
+        ]);
+    }
+
+    /** Ohne Brief (#745): nur Namen und eigene Kontaktangaben, die Mobilnummer gekürzt; nichts über die andere Person. */
+    private static function limited(Request $request, ParentAccess $access): Response
+    {
+        $guardian = $access->guardian;
+        $fields = LoginWithoutLetter::FIELDS;
+        $reports = array_filter(ParentReports::forParent($access), fn (array $r): bool => in_array($r['field'], $fields[$r['target']] ?? [], true));
+
+        return Inertia::render('eltern/angaben', [
+            'child' => ['family_name' => $access->student->family_name, 'given_name' => $access->student->given_name],
+            'person' => [
+                'last_name' => $guardian->last_name,
+                'first_name' => $guardian->first_name,
+                'email' => $guardian->email,
+                'mobile_phone' => LoginWithoutLetter::maskedPhone($guardian->mobile_phone),
+            ],
+            'other_person' => null,
+            'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+            'reports' => array_values(array_map(fn (array $r): array => $r['field'] === 'mobile_phone' ? ['value' => LoginWithoutLetter::maskedPhone($r['value'])] + $r : $r, $reports)),
+            'can_report_second' => false,
+            'fields' => [
+                'student' => array_intersect_key(ParentReports::STUDENT_FIELDS, array_flip($fields['student'])),
+                'guardian' => array_intersect_key(ParentReports::GUARDIAN_FIELDS, array_flip($fields['guardian'])),
+            ],
+            'relationships' => [],
+            'session' => ParentSession::remaining($request),
+            'address_hidden' => false,
+            'limited' => true,
         ]);
     }
 
@@ -81,6 +117,8 @@ class DetailsController extends Controller
             'value' => ['nullable', 'string', 'max:300'],
         ]);
         $access = ParentSession::access($request);
+        // ohne Brief (#745): nur zu den gezeigten Feldern
+        abort_if(LoginWithoutLetter::applies($access) && ! in_array($data['field'], LoginWithoutLetter::FIELDS[$data['target']], true), 404);
         // Adresse und Telefon des Kindes: Korrektur nur, wenn die Person sie auch sieht (Auflagen 751, 1247)
         if ($data['target'] === ParentReports::STUDENT && in_array($data['field'], ChildAddress::FIELDS, true)
             && ! ChildAddress::visibleTo($access->guardian, $access->student)) {

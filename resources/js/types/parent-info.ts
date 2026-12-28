@@ -5,6 +5,10 @@ export type Guardian = ParentAccessStatus & {
     id: string;
     position: number;
     name: string;
+    /** ganze Adresse, nur wenn sich die Anmeldung ohne Brief einrichten lässt (#745) */
+    without_letter_email: string | null;
+    /** Die Verwaltung hat zuletzt auf Brief zurückgestellt */
+    login_reset_on: string | null;
 };
 
 export type ParentStudent = {

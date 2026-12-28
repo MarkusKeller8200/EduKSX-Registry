@@ -57,6 +57,13 @@ final class ParentSession
         $request->session()->put(self::CHALLENGE, ['challenge' => $challenge, 'at' => now()->getTimestamp(), 'masked' => $maskedEmail]);
     }
 
+    /** Liegt die letzte Bestätigung erst so kurz zurück? Dann gibt es noch keinen neuen Einmalcode (#745), entschieden nur nach der Sitzung. */
+    public static function challengedWithin(Request $request, int $seconds): bool
+    {
+        return self::pendingChallenge($request) !== null
+            && now()->getTimestamp() - (int) $request->session()->get(self::CHALLENGE.'.at') < $seconds;
+    }
+
     /**
      * Gültige Bestätigung aus Schritt 1 oder null (fehlt, abgelaufen oder ohne Link).
      *

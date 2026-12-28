@@ -7,20 +7,6 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
-## [0.7.0] – 2026-12-28
-
-**In Kürze**
-
-- Bei mehreren Schulhäusern sehen Schulleitungen nur noch Kinder ihres Schulhauses und solche ohne Schulhaus.
-- Die Schule und jede Schulgemeinde hinterlegen ein Logo für Briefe und eines für die Signatur der Mails.
-- Die Administration hält fest, wer die digitale Unterschrift und den Wortlaut wichtiger Briefe bestätigt hat. Ohne Bestätigung steht auf den Briefen «ENTWURF».
-- Eltern können den Elternzugang auf Wunsch ohne Brief nutzen, mit einem Code per E-Mail. Das ist vorbereitet, aber ausgeschaltet.
-- Das Erscheinungsbild ist neu «Campus» in Blau. Die Schule legt es fest, jede Person kann für sich etwas anderes wählen. Neu gibt es den Stil «Clay».
-- Eingaben gehen nicht mehr verloren, wenn zwei Personen gleichzeitig am selben Formular arbeiten.
-- Die Fristen zum Löschen sind beschlossen. Konten und Anmeldung sind besser geschützt.
-- **Vor dem Update:** Datenbank sichern, `EDUKSX_EMERGENCY_CONTACTS` setzen und die Schritte in `DEPLOY.md` lesen. Das Update bringt mehrere Migrationen mit.
-- **Nach dem Update:** Schulleitungen ihrem Schulhaus zuordnen und vorliegende Bestätigungen erfassen.
-
 ### Neu
 
 - **Elternzugang ohne Brief (#745):** Wenn die Schule es einschaltet, stellt die Klassenlehrperson einzelne Personen mit bestätigter

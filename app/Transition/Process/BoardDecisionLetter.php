@@ -117,7 +117,7 @@ final class BoardDecisionLetter
             'eltern_name' => self::name($guardian),
             'eltern_adresse' => self::address($guardian),
             'kind_name' => trim($student->given_name.' '.$student->family_name),
-            'kind_geburtsdatum' => (string) $student->born_on?->format('d.m.Y'),
+            'kind_geburtsdatum' => $student->born_on->format('d.m.Y'),
             'entscheid' => $board->decided_on?->format('d.m.Y').($reference !== '' ? ', Geschäft '.$reference : ''),
             'zuteilung' => 'Abteilung '.$board->division.($levels !== '' ? ', '.$levels : ''),
             'anhoerung_am' => (string) $board->hearing_held_on?->format('d.m.Y'),

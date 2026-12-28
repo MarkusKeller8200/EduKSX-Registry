@@ -1165,6 +1165,18 @@ final class RegistryDataClasses
                 'sha256' => self::I,
                 'content' => self::S,
             ],
+            // Bestätigungen der Schule und der Schulpflege (#780, Auflage 2179): Funktion statt Name; die Grundlage ist Freitext
+            'school_approvals' => $standard + [
+                'subject' => self::I,
+                'scope' => self::I,
+                'approved_by' => self::I,
+                'approved_on' => self::I,
+                'reference' => self::P,
+                'text_hash' => self::I,
+                'recorded_by_id' => self::I,
+                'withdrawn_at' => self::I,
+                'withdrawn_by_id' => self::I,
+            ],
             // Eigene Korrespondenzvorlagen und Fassungen (#640, #642, Auflagen 1754, 1756): Freitext, kann entgegen dem Hinweis
             // Namen enthalten; die Historie hält nur «changed» fest
             'letter_templates' => $standard + ['label' => self::P, 'recipients' => self::P, 'body' => self::P],

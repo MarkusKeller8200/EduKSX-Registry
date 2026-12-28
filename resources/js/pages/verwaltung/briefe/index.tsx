@@ -59,9 +59,13 @@ export default function Letters({
     letters: Letter[];
     gaps: LetterGap[];
     /** Entscheid der Schulpflege (#740): nur der Stand der Vorlage, der Brief entsteht beim Kind */
-    board_letter: { open: number; council_missing: boolean };
+    board_letter: {
+        open: number;
+        approved: boolean;
+        council_missing: boolean;
+    };
     /** Klassenzuteilung (#739): ebenso; null = die Klasseneinteilung läuft nicht über die Registry */
-    class_letter: { open: number } | null;
+    class_letter: { open: number; approved: boolean } | null;
     /** darf eigene Vorlagen anlegen (#640) */
     can_edit_template: boolean;
 }) {
@@ -294,6 +298,7 @@ export default function Letters({
                     <ChildLetterNote
                         letterKey="entscheid-schulpflege"
                         open={boardLetter.open}
+                        approved={boardLetter.approved}
                         canEdit={canEdit}
                     >
                         Der Brief «Entscheid der Schulpflege» entsteht beim
@@ -306,6 +311,7 @@ export default function Letters({
                         <ChildLetterNote
                             letterKey="klassenzuteilung-eltern"
                             open={classLetter.open}
+                            approved={classLetter.approved}
                             canEdit={canEdit}
                         >
                             Der Brief «Klassenzuteilung» entsteht unter
@@ -323,11 +329,13 @@ export default function Letters({
 function ChildLetterNote({
     letterKey,
     open,
+    approved,
     canEdit,
     children,
 }: {
     letterKey: string;
     open: number;
+    approved: boolean;
     canEdit: boolean;
     children: ReactNode;
 }) {
@@ -336,7 +344,9 @@ function ChildLetterNote({
             {children}{' '}
             {open > 0
                 ? `Er trägt den Vermerk «ENTWURF», solange die Vorlage offene Punkte hat (${open}). `
-                : null}
+                : approved
+                  ? null
+                  : 'Er trägt den Vermerk «ENTWURF», bis der Wortlaut bestätigt ist (Administration › Einstellungen › Bestätigungen). '}
             {canEdit ? (
                 <TextLink href={`/admin/mail/dokumente/${letterKey}`}>
                     Vorlage bearbeiten

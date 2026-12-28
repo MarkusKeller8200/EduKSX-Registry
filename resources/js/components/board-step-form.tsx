@@ -643,7 +643,7 @@ function Notice({ children }: { children: ReactNode }) {
     return (
         <p className="flex items-start gap-3 rounded-lg bg-info-soft px-4 py-3 text-foreground">
             <Info className="mt-0.5 size-5 shrink-0 text-link" aria-hidden />
-            {children}
+            <span className="min-w-0">{children}</span>
         </p>
     );
 }

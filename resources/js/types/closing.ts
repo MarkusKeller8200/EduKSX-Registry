@@ -20,6 +20,8 @@ export type ExportCounts = {
     /** davon noch ohne Sek-Schulhaus bzw. ohne Sek-Klasse */
     without_house: number;
     without_class: number;
+    /** mit Sek-Klasse, aber ohne erfasste Klassenlehrperson (#736) */
+    without_teacher: number;
 };
 
 export type FileKind = 'list' | 'cmi' | 'escola';

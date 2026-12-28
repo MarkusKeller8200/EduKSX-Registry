@@ -63,7 +63,7 @@ class RoundExportController extends Controller
             'transfer' => $transfer,
             // Vergleich der Dateien (#644): nur Spaltennamen, keine Werte
             'fields' => $compare ? [
-                DataTransfers::LIST => array_map(fn (string $name): array => ['name' => $name, 'sensitive' => false, 'empty' => false], PlacementExport::COLUMNS),
+                DataTransfers::LIST => array_map(fn (string $name): array => ['name' => $name, 'sensitive' => false, 'empty' => false], $round !== null ? PlacementExport::columns($round) : []),
                 DataTransfers::CMI => EscolaImportFile::fields('cmi'),
                 DataTransfers::ESCOLA => EscolaImportFile::fields('escola'),
             ] : null,

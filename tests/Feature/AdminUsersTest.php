@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Access\PasswordLinks;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
 use App\Auth\TwoFactor;
@@ -11,9 +12,12 @@ use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
 use App\Mail\RoleRequestMail;
 use App\Models\RoleRequest;
+use App\Models\SendingMunicipality;
 use App\Models\User;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -117,6 +121,28 @@ final class AdminUsersTest extends TestCase
 
         $this->travel(73)->hours();
         $this->get($link)->assertForbidden();
+    }
+
+    /** #734: 14 Tage nur für Konten der Schulverwaltung Primar, die sich noch nie angemeldet haben; der Notfall-Widerruf findet sie bis zuletzt. */
+    public function test_einladungslink_der_schulverwaltung_primar_gilt_14_tage(): void
+    {
+        $admin = $this->signIn('admin');
+        $municipality = SendingMunicipality::factory()->create();
+        $new = User::factory()->role('primary_office')->create(['last_login_on' => null, 'sending_municipality_id' => $municipality->id]);
+        $used = User::factory()->role('primary_office')->create(['last_login_on' => now(), 'sending_municipality_id' => $municipality->id]);
+        $staff = User::factory()->role('reader')->create(['last_login_on' => null]);
+        $this->assertSame([336, 72, 72], array_map(AccountAdministration::invitationHours(...), [$new, $used, $staff]));
+        $this->assertStringContainsString(now()->addDays(14)->timezone('Europe/Zurich')->format('d.m.Y, H:i'), AccountAdministration::linkValidUntil($new));
+        SecurityLog::record('account.created', null, ['user_id' => $new->id], null, new Actor('user', $admin->id));
+        $links = array_map(AccountAdministration::passwordLink(...), [$new, $used]);
+        auth()->logout();
+
+        $this->travel(13)->days();
+        $this->get($links[0])->assertOk();
+        $this->get($links[1])->assertForbidden();
+        $this->assertSame([$new->id], PasswordLinks::open());
+        $this->travel(25)->hours();
+        $this->get($links[0])->assertForbidden();
     }
 
     public function test_sensible_rolle_nicht_direkt(): void

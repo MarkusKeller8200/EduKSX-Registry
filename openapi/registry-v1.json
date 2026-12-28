@@ -898,7 +898,7 @@
                     "Stand"
                 ],
                 "summary": "Kind im Detail",
-                "description": "Grunddaten (K1) für alle mit Leserecht; weitere Teile nur mit dem jeweiligen Recht (Kategorien in `StudentView`): `personal` (K2) mit `transition_students.read_personal`, `social_security_number` (K3) mit `transition_students.read_ahv_sensitive`, `special_needs` (K4) mit `transition_students.read_special_needs` und erst nach bestätigter Unterschrift, `decisions` mit `placement_decisions.read_sensitive` und erst nach dem Abschluss durch die Klassenlehrperson. Fehlt ein Recht, fehlt das Feld.",
+                "description": "Grunddaten (K1) für alle mit Leserecht; weitere Teile nur mit dem jeweiligen Recht (Kategorien in `StudentView`): `personal` (K2) mit `transition_students.read_personal`, `social_security_number` (K3) mit `transition_students.read_ahv_sensitive`, `special_needs` (K4) mit `transition_students.read_special_needs` und erst nach bestätigter Unterschrift, `decisions` mit `placement_decisions.read_form_sensitive` (Aktennotiz mit `placement_decisions.read_sensitive`) und erst nach dem Abschluss durch die Klassenlehrperson. Fehlt ein Recht, fehlt das Feld.",
                 "security": [
                     {
                         "oidc": []
@@ -919,7 +919,7 @@
                         "when": "Feld `student.special_needs` (K4)"
                     },
                     {
-                        "ability": "placement_decisions.read_sensitive",
+                        "ability": "placement_decisions.read_form_sensitive",
                         "when": "Felder `decisions`, `gymnasium`, `private_school`"
                     }
                 ],
@@ -1050,7 +1050,7 @@
                         "oidc": []
                     }
                 ],
-                "x-eduksx-ability": "placement_decisions.read_sensitive",
+                "x-eduksx-ability": "placement_decisions.read_form_sensitive",
                 "x-registry-additional-abilities": [
                     {
                         "ability": "transition_students.read_personal",
@@ -5184,7 +5184,7 @@
                             "array",
                             "null"
                         ],
-                        "description": "Nur mit `placement_decisions.read_sensitive` und nach dem Abschluss, sonst null.",
+                        "description": "Nur mit `placement_decisions.read_form_sensitive` und nach dem Abschluss, sonst null. Aktennotiz nur mit `placement_decisions.read_sensitive`.",
                         "items": {
                             "$ref": "#/components/schemas/PlacementDecision"
                         }

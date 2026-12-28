@@ -239,6 +239,11 @@ export function TransferFiles({
             ? `${kinder(counts.without_placement)} ohne Abteilung (nicht enthalten)`
             : null,
     ].filter(Boolean);
+    // Spalte «LP» der CMI-Datei (#736)
+    const teacherHint =
+        classAssignment && counts !== null && counts.without_teacher > 0
+            ? `${kinder(counts.without_teacher)} ohne erfasste Klassenlehrperson der Sek: In der CMI-Datei bleibt die Spalte «LP» leer.`
+            : null;
     const allocation = `/verwaltung/zuteilung?einschulung=${round.id}`;
 
     const classic = useStil() === 'klassisch';
@@ -291,7 +296,10 @@ export function TransferFiles({
                 ? (['cmi', 'escola'] as const).map((kind) => ({
                       kind,
                       ready: importReady,
-                      text: importText,
+                      text:
+                          kind === 'cmi' && importReady && teacherHint !== null
+                              ? `${importText} ${teacherHint}`
+                              : importText,
                       next: importNext,
                   }))
                 : []),
@@ -468,6 +476,9 @@ export function TransferFiles({
                                         ? ', Sek-Schulhaus und Sek-Klasse.'
                                         : '. Sek-Schulhaus und Sek-Klasse bleiben leer, weil die Klasseneinteilung nicht über die Registry läuft.'}
                                 </p>
+                                {teacherHint !== null ? (
+                                    <p>{teacherHint}</p>
+                                ) : null}
                                 <p>
                                     Letzter Export für CMI:{' '}
                                     {lastExport(transfer, 'cmi')}

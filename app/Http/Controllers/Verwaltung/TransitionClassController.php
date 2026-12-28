@@ -340,6 +340,8 @@ class TransitionClassController extends Controller
         $student->load(['round', 'form', 'placementDecisions', 'signatureRequests.signees', 'guardians',
             'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)]);
         $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
+        // Abteilung und Elternerklärung aus ZE1/ZE2 (#747): auch das Sekretariat; alles andere zur Zuteilung hängt an $sensitive
+        $formSensitive = AccountRights::granted($user, 'placement_decisions.read_form_sensitive');
         // Zusatzformular (Z7, #202, Auflage 632): Stand der Rückseite (auch ob sie erforderlich ist) nur mit dem Recht dafür
         $specialNeeds = SchoolModel::specialNeedsRequiredFor($student) && AccountRights::granted($user, 'transition_students.read_special_needs');
         $schoolForm = SchoolModel::schoolFormFor($student);
@@ -350,7 +352,8 @@ class TransitionClassController extends Controller
             ? Deadline::forStudent($student)
             : Deadline::forClass($student->transitionClass);
         // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
-        if ($sensitive && $student->form?->submitted_at !== null) {
+        // bei «nicht eintretend» gibt es nichts mehr zu prüfen: dann nur mit read_sensitive (#747)
+        if (($sensitive || ($formSensitive && $student->not_entering_at === null)) && $student->form?->submitted_at !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
             $decisions = $student->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage')->map(fn (PlacementDecision $d): array => [
                 'stage' => $d->stage,
@@ -363,7 +366,7 @@ class TransitionClassController extends Controller
                 // «Papier liegt vor» über Papier zuordnen (Entscheid 11.12.2026)
                 'paper_received_on' => $d->signed_form_received_on?->toDateString(),
                 // Aktennotiz zum Zweitgespräch (#325, Auflage 1234): nur read_sensitive, im Leseprotokoll oben
-                'file_note' => $d->stage === 2 ? $d->file_note : null,
+                'file_note' => $sensitive && $d->stage === 2 ? $d->file_note : null,
             ])->values()->all();
         }
         $view = StudentView::forUser($user, $student);
@@ -375,10 +378,14 @@ class TransitionClassController extends Controller
             'status' => $stage->value,
             'status_label' => $stage->label(),
             'decisions' => $decisions,
-            // Prozess nach VSA (#66): nur mit read_sensitive nach dem Abschluss (Leseprotokoll oben)
+            // die PDF nach VSA enthalten die Bemerkungen zum Gespräch: nur mit read_sensitive (#747)
+            'decision_pdfs' => $sensitive,
+            // massgebende Zuteilung samt Schulpflege und Rekurs sichtbar? Sonst sagt die Seite, dass sie abweichen kann (#747)
+            'effective_visible' => $sensitive,
             'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
-            'board' => $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
-            'placement' => $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
+            // Prozess nach VSA (#66): nur mit read_sensitive nach dem Abschluss (Leseprotokoll oben)
+            'board' => $sensitive && $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
+            'placement' => $sensitive && $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
             // nur auf dem Formular der Sekundarschule (#124, M6, Auflage 328)
             'gymnasium' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_gymnasium : null,
             'private_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_private_school : null,
@@ -422,7 +429,7 @@ class TransitionClassController extends Controller
                 'reviewed_at' => ReviewState::of($student->form) === ReviewState::Reviewed ? $student->form?->reviewed_at?->toIso8601String() : null,
                 'version' => FormReviewService::version($student),
                 // Zuteilung und Elternerklärung sichtbar? Sonst bestätigt «geprüft» nur Personalien und Vollständigkeit (Auflage 1907)
-                'decisions_visible' => $sensitive,
+                'decisions_visible' => $formSensitive,
             ],
             'review_queue' => self::reviewQueue($request, $user, $student),
             'round_closed' => $student->round->isClosed(),
@@ -563,8 +570,10 @@ class TransitionClassController extends Controller
             && AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id]);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        // Unterschriften vor Ort (#201, Auflage 607) nur mit denselben Rechten wie die Personalien im PDF
-        return $pdf->form($student, $withPersonal, $withPersonal, true, $withProtected);
+        // Unterschriften vor Ort (#201, Auflage 607) nur mit read_sensitive und den Personalien im PDF, nie fürs Sekretariat (#747)
+        $withOnsite = $withPersonal && AccountRights::granted($user, 'placement_decisions.read_sensitive');
+
+        return $pdf->form($student, $withPersonal, $withOnsite, true, $withProtected);
     }
 
     /**

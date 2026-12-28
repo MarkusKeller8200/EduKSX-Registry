@@ -105,7 +105,7 @@ final class OnsiteSignatures
 
     /**
      * Nötige Personen: Erziehungsberechtigte an Position 1 und 2 (wie im Formular erfasst) und die Klassenlehrperson; beim
-     * ZE2 bzw. beim Formular mit ZE2 zusätzlich Lehrperson der Sekundarschule und Schulleitung (#217, Auflage 685).
+     * ZE2 bzw. beim Formular mit ZE2 zusätzlich Lehrperson der Sekundarschule und Schulleitung der Primarschule (#217, Auflage 685).
      *
      * @param  string|null  $document  Dokument (DocumentCodes); ohne nur die Personen jedes Dokuments
      * @return array<string, string> Rolle → Bezeichnung (ohne Namen)
@@ -122,7 +122,7 @@ final class OnsiteSignatures
         $signers[self::TEACHER] = 'Klassenlehrperson';
         if ($document !== null && self::withSecondTalk($student, $document)) {
             $signers[self::SECONDARY_TEACHER] = 'Lehrperson Sekundarschule';
-            $signers[self::SCHOOL_HEAD] = 'Schulleitung';
+            $signers[self::SCHOOL_HEAD] = 'Schulleitung Primarschule';
         }
 
         return $signers;

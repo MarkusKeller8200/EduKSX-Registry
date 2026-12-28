@@ -36,13 +36,13 @@ class BoardHearingController extends Controller
                     : 'Nur Adressen der Schule. Erlaubt: '.implode(', ', $allowed).'.');
             }
         };
-        // die Schulleitung ist jene der Primarschule des Kindes oder der Sek
+        // die Schulleitung ist immer jene der Primarschule des Kindes (#735)
         $headDomain = function (string $attribute, mixed $value, Closure $fail) use ($student): void {
-            if ((string) $value !== '' && ! PrimarySchoolHeads::allowsHearing($student, (string) $value)) {
-                $allowed = array_values(array_unique([...PrimarySchoolHeads::domains($student), ...SecondTalkPlanning::allowedDomains()]));
+            if ((string) $value !== '' && ! PrimarySchoolHeads::allowsEmail($student, (string) $value)) {
+                $allowed = PrimarySchoolHeads::domains($student);
                 $fail($allowed === []
-                    ? 'Für die Schulleitung ist noch keine Domain freigegeben. Bitte die Administration informieren.'
-                    : 'Nur Adressen der Schulen. Erlaubt: '.implode(', ', $allowed).'.');
+                    ? 'Bei der Schulgemeinde ist noch keine E-Mail-Domain erfasst. Die Administration trägt sie unter «Schulen» ein.'
+                    : 'Nur Adressen der Schulleitung der Primarschule. Erlaubt: '.implode(', ', $allowed).'.');
             }
         };
         $data = $request->validate([
@@ -57,8 +57,8 @@ class BoardHearingController extends Controller
         ], [
             'date.required' => 'Bitte das Datum eintragen.',
             'time.required' => 'Bitte die Zeit eintragen.',
-            'school_head_name.required' => 'Bitte den Namen der Schulleitung eintragen.',
-            'school_head_email.required' => 'Bitte die E-Mail-Adresse der Schulleitung eintragen.',
+            'school_head_name.required' => 'Bitte den Namen der Schulleitung der Primarschule eintragen.',
+            'school_head_email.required' => 'Bitte die E-Mail-Adresse der Schulleitung der Primarschule eintragen.',
             'secondary_teacher_name.required_with' => 'Bitte auch den Namen der Lehrperson eintragen.',
             'secondary_teacher_email.required_with' => 'Bitte auch die E-Mail-Adresse der Lehrperson eintragen.',
         ]);

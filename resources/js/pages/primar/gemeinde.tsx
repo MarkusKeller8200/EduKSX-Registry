@@ -19,6 +19,7 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { LogoFields, type Logos } from '@/components/logo-fields';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -59,6 +60,7 @@ type Municipality = {
     mail_signature: string | null;
     secondary_signature: string;
     signature_max: number;
+    logos: Logos;
 };
 
 const STATUS: Record<Person['status'], string> = {
@@ -360,10 +362,29 @@ export default function PrimaryMunicipality({
             ) : null}
 
             {municipality !== null ? (
-                <SignatureSection
-                    municipality={municipality}
-                    canManage={canManage}
-                />
+                <>
+                    <SignatureSection
+                        municipality={municipality}
+                        canManage={canManage}
+                    />
+                    <PageSection
+                        id="logos"
+                        number={5}
+                        title="Logos"
+                        columns={1}
+                    >
+                        <LogoFields
+                            logos={municipality.logos}
+                            base="/primar/gemeinde"
+                            owner="municipality"
+                            signed={
+                                (municipality.mail_signature ?? '').trim() !==
+                                ''
+                            }
+                            editable={canManage}
+                        />
+                    </PageSection>
+                </>
             ) : null}
 
             <Dialog

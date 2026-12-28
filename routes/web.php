@@ -41,6 +41,7 @@ use App\Http\Controllers\OwnRightsController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
+use App\Http\Controllers\Primar\LogoController as PrimaryLogoController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
 use App\Http\Controllers\Primar\ProposalController as PrimaryProposalController;
@@ -99,6 +100,7 @@ use App\Http\Controllers\Verwaltung\LeadInvitationController;
 use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityImageController;
+use App\Http\Controllers\Verwaltung\MunicipalityLogoController;
 use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
@@ -398,6 +400,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Mail-Signatur der Gemeinde (#315): Primar-Admin mit frischem zweitem Faktor (60 Minuten, #590)
         Route::put('/gemeinde/signatur', [PrimaryMunicipalityController::class, 'updateSignature'])
             ->middleware(['can:primary_staff.manage', 'two-factor.fresh:extended', 'throttle:20,1'])->name('gemeinde.signature');
+        // Logos der Gemeinde (#812): Primar-Admin mit frischem zweitem Faktor
+        Route::get('/gemeinde/logo/{purpose}', [PrimaryLogoController::class, 'show'])->name('gemeinde.logo.show');
+        Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->group(function (): void {
+            Route::post('/gemeinde/logo/{purpose}', [PrimaryLogoController::class, 'update'])->name('gemeinde.logo.update');
+            Route::delete('/gemeinde/logo/{purpose}', [PrimaryLogoController::class, 'destroy'])->name('gemeinde.logo.destroy');
+        });
         Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->prefix('gemeinde/personen')->name('gemeinde.')->group(function (): void {
             Route::post('/', [PrimaryMunicipalityController::class, 'store'])->name('store');
             Route::put('/{person}', [PrimaryMunicipalityController::class, 'update'])->whereUuid('person')->name('update');
@@ -548,6 +556,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/{municipality}/bild', [MunicipalityImageController::class, 'show'])->whereUuid('municipality')->name('bild.show');
             Route::post('/{municipality}/bild', [MunicipalityImageController::class, 'update'])->whereUuid('municipality')->middleware('throttle:20,1')->name('bild.update');
             Route::delete('/{municipality}/bild', [MunicipalityImageController::class, 'destroy'])->whereUuid('municipality')->name('bild.destroy');
+            // Logos für Briefe und Mail-Signatur (#812): stehen auf Post an Eltern, darum mit frischem zweitem Faktor
+            Route::get('/{municipality}/logo/{purpose}', [MunicipalityLogoController::class, 'show'])->whereUuid('municipality')->name('logo.show');
+            Route::middleware(['two-factor.fresh', 'throttle:20,1'])->whereUuid('municipality')->group(function (): void {
+                Route::post('/{municipality}/logo/{purpose}', [MunicipalityLogoController::class, 'update'])->name('logo.update');
+                Route::delete('/{municipality}/logo/{purpose}', [MunicipalityLogoController::class, 'destroy'])->name('logo.destroy');
+            });
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
             // Schulhäuser und 6. Klassen von Hand (#596, AD48): keine Kontoänderung, darum ohne frischen zweiten Faktor
             Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'school', 'class'])->name('klassen.')->group(function (): void {
@@ -1024,8 +1038,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Einstellungen, System, Entwickler (#63, KONZEPT-ADMIN AD11–AD13) und Statistik (#64, AD17, AD18)
         Route::get('/einstellungen', [SettingsController::class, 'show'])->middleware('can:settings.write')->name('einstellungen');
         Route::put('/einstellungen', [SettingsController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.update');
-        Route::post('/einstellungen/logo', [SchoolLogoController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.update');
-        Route::delete('/einstellungen/logo', [SchoolLogoController::class, 'destroy'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.destroy');
+        // Logos für Briefe und Mail-Signatur (#578, #812)
+        Route::get('/einstellungen/logo/{purpose}', [SchoolLogoController::class, 'preview'])->middleware('can:settings.write')->name('einstellungen.logo.show');
+        Route::post('/einstellungen/logo/{purpose}', [SchoolLogoController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.update');
+        Route::delete('/einstellungen/logo/{purpose}', [SchoolLogoController::class, 'destroy'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.destroy');
         // Bestätigungen der Schule und der Schulpflege (#780)
         Route::get('/einstellungen/bestaetigungen', [SchoolApprovalController::class, 'index'])->middleware('can:settings.write')->name('bestaetigungen');
         Route::middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->group(function (): void {

@@ -19,6 +19,9 @@ trait TemplatedMail
     /** Signatur der Schulverwaltung Primar; null = Signatur der Sek. */
     public ?string $signatureText = null;
 
+    /** @var array{id: string, organization_id: string, name: string}|null Gemeinde mit eigener Signatur, für ihr Logo (#812) */
+    public ?array $signatureMunicipality = null;
+
     /** @return array{0: string, 1: string} Vorlage und Fassung */
     abstract protected function template(): array;
 
@@ -28,7 +31,9 @@ trait TemplatedMail
     /** Signatur der Schulverwaltung Primar der Gemeinde (nur Vorlagen mit Signatur «municipality»); Modell oder ID. */
     public function signedBy(SendingMunicipality|string|null $municipality): static
     {
-        $this->signatureText = MailSignatures::forMunicipality($municipality, $this->template()[0]);
+        $signer = MailSignatures::signer($municipality, $this->template()[0]);
+        $this->signatureText = $signer === null ? null : trim((string) $signer->mail_signature);
+        $this->signatureMunicipality = $signer === null ? null : ['id' => $signer->id, 'organization_id' => $signer->organization_id, 'name' => $signer->name];
 
         return $this;
     }
@@ -41,13 +46,19 @@ trait TemplatedMail
     public function content(): Content
     {
         $mail = $this->rendered();
+        $signature = $this->signatureText !== null && $this->signatureMunicipality === null
+            ? null   // vor #812 eingereiht: Signatur einer Gemeinde ohne Angabe welcher
+            : DocumentLogo::forSignature($this->signatureMunicipality);
 
         return new Content(html: 'mail.custom-html', text: 'mail.custom-text', with: [
             'body' => $mail['body'],
             'blocks' => MailMarkup::blocks($mail['source'], $mail['values']),
             'title' => $mail['subject'],
             'school' => $mail['values']['schule'] ?? '',
-            'logo' => DocumentLogo::forMail(),
+            // ein Logo je Mail: mit Logo in der Signatur steht im Kopf der Name der Schule
+            'logo' => $signature === null ? DocumentLogo::forMail() : null,
+            'signature_logo' => $signature,
+            'signature_name' => $this->signatureMunicipality['name'] ?? $mail['values']['schule'] ?? '',
         ]);
     }
 

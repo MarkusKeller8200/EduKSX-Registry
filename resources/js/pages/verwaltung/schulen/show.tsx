@@ -40,6 +40,7 @@ import {
     useMunicipalitySheet,
     type Municipality,
 } from '@/components/municipality-details';
+import { LogoFields, type Logos } from '@/components/logo-fields';
 import { OwnPictureSheet } from '@/components/own-picture-sheet';
 import {
     fullName,
@@ -75,6 +76,8 @@ const TABS = ['schulhaeuser', 'kontakte', 'vereinbarung'];
 export default function SchoolShow({
     municipality,
     image_url: imageUrl,
+    logos,
+    has_signature: signed,
     show_details: showDetails,
     agreement,
     school_classes: { schools, rounds },
@@ -82,6 +85,9 @@ export default function SchoolShow({
 }: {
     municipality: Municipality;
     image_url: string | null;
+    logos: Logos;
+    /** eigene Mail-Signatur, gepflegt von der Schulgemeinde */
+    has_signature: boolean;
     agreement: Agreement;
     /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
     show_details: boolean;
@@ -333,6 +339,16 @@ export default function SchoolShow({
         </div>
     );
 
+    const logoFields = (
+        <LogoFields
+            logos={logos}
+            base={base}
+            owner="municipality"
+            signed={signed}
+            editable={!archived}
+        />
+    );
+
     const contacts = (
         <div className="flex flex-col gap-8">
             <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -379,6 +395,13 @@ export default function SchoolShow({
                     ]}
                 />
             </div>
+            <section
+                aria-labelledby="logos-titel"
+                className="flex flex-col gap-3 border-t border-border pt-6"
+            >
+                <SectionHead id="logos-titel" title="Logos" action={null} />
+                {logoFields}
+            </section>
             {teachers !== null && round !== null ? (
                 <section
                     aria-labelledby="lehrpersonen-titel"
@@ -550,6 +573,7 @@ export default function SchoolShow({
                     showDetails={showDetails}
                     agreement={agreement}
                     agreementError={errors.agreement}
+                    logos={logoFields}
                     school_classes={{ schools, rounds }}
                     people={people}
                     actions={{

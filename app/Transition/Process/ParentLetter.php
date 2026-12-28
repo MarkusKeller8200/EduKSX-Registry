@@ -2,6 +2,8 @@
 
 namespace App\Transition\Process;
 
+use App\Documents\DocumentLogo;
+use App\Documents\LogoHead;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
@@ -33,10 +35,21 @@ final class ParentLetter
         $pdf->AddPage();
 
         // Kopf der Schule
-        $pdf->SetFont('dejavusans', 'B', 11);
-        $pdf->MultiCell(0, 0, $school['name'], 0, 'L');
-        $pdf->SetFont('dejavusans', '', 9);
-        $pdf->MultiCell(0, 0, implode("\n", array_filter([$school['office'], $school['street'], $school['locality'], trim($school['phone'].'  '.$school['email'])])), 0, 'L');
+        $logo = DocumentLogo::current();
+        LogoHead::draw($pdf, $logo, 20);
+        $contact = array_filter([$school['office'], $school['street'], $school['locality'], trim($school['phone'].'  '.$school['email'])]);
+        if (LogoHead::full($logo)) {
+            // unter dem Band bleibt bis zum Fenster des Kuverts nur eine Zeile (#812)
+            $pdf->SetFont('dejavusans', '', 7.5);
+            $pdf->SetXY(25, LogoHead::band($logo) + 2);
+            $pdf->Cell(0, 4, implode(' · ', [$school['name'], ...$contact]), 0, 0, 'L', false, '', 1);
+        } else {
+            $pdf->SetXY(25, 20);
+            $pdf->SetFont('dejavusans', 'B', 11);
+            $pdf->MultiCell(0, 0, $school['name'], 0, 'L');
+            $pdf->SetFont('dejavusans', '', 9);
+            $pdf->MultiCell(0, 0, implode("\n", $contact), 0, 'L');
+        }
 
         $pdf->SetY(50);
         $pdf->SetFont('dejavusans', '', 10);

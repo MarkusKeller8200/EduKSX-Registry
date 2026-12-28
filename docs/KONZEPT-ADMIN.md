@@ -112,6 +112,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD86 | Pflichtseiten eines Moduls (#397, EduKSX-Architektur MV8) | «Versionen» zeigt den Block «In Kürze» je Version aus `CHANGELOG.md`. «Impressum» und «Datenschutz» lesen Name, Anschrift und Kontakt aus den Einstellungen. `/api/docs` ist eine eigene Übersicht aus der OpenAPI-Datei: Scalar und Postman (API-Standard D4) folgen mit der ersten freigeschalteten Operation, bis dahin gibt es nichts aufzurufen. Datenlizenz: keine Daten freigegeben, sichtbar in der Fusszeile und unter «Rechtliches» (Entscheid Projektverantwortliche:r 28.12.2026, Kachel) | Im Test (Auflage 2166) |
 | AD87 | Vorgaben des Erscheinungsbilds (#785, ergänzt AD21) | Die Schule legt alle Angaben des Fensters «Erscheinungsbild» fest. Ab Werk: Stil «Campus», Modul-Symbole «Wie Stil», Theme «EduKSX - Blau», Dichte «Normal», Ausrichtung «Automatisch» und in der Kopfzeile gezeigt, Animationen und Transparenz unverändert. Eine eigene Wahl im Browser geht vor. Ersetzt die Vorgabe «Klassisch» aus #545. Farbschema und Kontrast bleiben Sache der Person (Entscheid 28.12.2026) | Im Test |
 | AD88 | Ort der Eingabefenster (#810, ergänzt AD51, AD56, AD58) | Ab 1024 Pixel Breite öffnet ein Fenster bis 480 Pixel Höhe unterhalb und linksbündig zum angeklickten Element; fehlt der Platz, oberhalb bzw. rechtsbündig. Ein höheres steht in der Mitte, auch eines, dessen Inhalt nach dem Öffnen über den Platz hinaus wächst. Darunter und auf dem Handy bleibt das Fenster am rechten Rand, die Hilfe des Leitfadens immer. «Gespräche planen», «Schulpflege und Rekurse» und «Rückmeldungen der Eltern» haben im Stil «Campus» eine Trennlinie zwischen Liste und Eingabe (ziehen, Pfeiltasten, Doppelklick stellt zurück). Ihre Stellung steht je Seite im `localStorage` (`registry:teilung-…`), nur eine Zahl. Eigene Fassung, bis EduKSX-UI#468 und EduKSX-UI#469 veröffentlicht sind | Entscheid Projektverantwortliche:r 2026-12-28 nach Klickbeispiel; umgesetzt, Im Test |
+| AD89 | Logos der Absender (#812, ergänzt #578) | Die Sekundarschule und jede Primarschulgemeinde haben je zwei Logos: eines für Briefe und PDF, wahlweise rechts oben oder über die ganze Seitenbreite, und eines unter der Signatur der Mails. Das Logo gehört dem Absender: Elternbriefe der Klassenlehrperson tragen das der Schulgemeinde, ohne eigenes das der Sekundarschule; der Name im Kopf bleibt immer die Sekundarschule. Unter einer Signatur steht nur das Logo der Stelle, die unterschreibt. SVG wandelt der Browser in ein PNG um, der Server nimmt keines an. Die Schulgemeinde pflegt ihre Logos selbst (Primar-Admin) oder die Sek im Dossier. Formulare und Auskunft bleiben unverändert | Entscheid Projektverantwortliche:r 2026-12-28; umgesetzt, Im Test (Auflagen 1574, 2182, 2183) |
 
 ## 4. Umsetzung
 
@@ -300,19 +301,19 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-27: AD56 Übersicht der Schulgemeinden (#632).
 - 2026-12-27: AD19 und AD21 ohne «Mobil», AD34 mit Gerätevorschau (#550); Datenschutz-Auflage 860 ergänzt.
 
-## Logo der Sekundarschule (#578, umgesetzt 26.12.2026)
+## Logos der Absender (#578, #812, Stand 28.12.2026)
 
-- **Ort und Recht:** «Einstellungen › Kontakt und Anschrift Sekundarschule», Recht `settings.write` mit frischem zweitem Faktor wie die übrigen
-  Angaben. Die Schulverwaltung (Sekretariat) hat dieses Recht nicht; ob sie das Logo selbst pflegen soll, ist OFFEN.
-- **Prüfung:** Art und Abmessungen aus dem Inhalt (PNG, JPEG), höchstens 1 MB und 2000 × 2000 Pixel, mit GD neu geschrieben (ohne Metadaten und
-  Angehängtes), kein SVG. EXIF-Drehung eines Fotos wird nicht angewendet; die Vorschau zeigt das Ergebnis.
-- **Ablage:** Tabelle `school_logos` (je Organisation höchstens eine Zeile, Base64). Datenbank statt Datei, weil die Sicherung die Datenbank
-  enthält, die Dateien im Volume nicht (BETRIEB-SCHULE § 6); gilt damit auch je Mandant und je Spielwiese der Demo.
-- **Auslieferung:** `GET /schullogo`, öffentlich (keine Personenangabe), fester Content-Type, `nosniff`, Zwischenspeicher nur unter der Adresse
-  mit dem aktuellen Stand (`?v=`).
-- **Protokoll:** `settings.updated` mit `school.logo` und «changed» bzw. «removed»; die Historie ohne Bildinhalt.
-- **Verwendung:** Kopf der gedruckten Terminliste. Brief- und Mailmodul später über `App\Models\SchoolLogo` (`current()`, `bytes()`, `mime`,
-  `width`, `height`).
+- **Ort und Recht:** Sekundarschule unter «Einstellungen › Kontakt und Anschrift Sekundarschule» (`settings.write`). Schulgemeinde im Dossier
+  (`organizations.write`) oder selbst unter Primar › Gemeinde (Primar-Admin, nur die eigene). Ändern immer mit frischem zweitem Faktor.
+- **Prüfung:** Art und Abmessungen aus dem Inhalt (PNG, JPEG), höchstens 2 MB und 2000 × 2000 Pixel, mit GD neu geschrieben (ohne Metadaten und
+  Angehängtes). Der Browser wandelt SVG vorher in ein PNG mit 2000 Pixel Länge um (`lib/logo-file.ts`) und verkleinert zu grosse Bilder.
+- **Ablage:** Tabellen `school_logos` und `sending_municipality_logos`, je Zweck (`document`, `mail`) höchstens eine Zeile, Base64. Datenbank statt
+  Datei, weil die Sicherung die Datenbank enthält, die Dateien im Volume nicht (BETRIEB-SCHULE § 6).
+- **Auslieferung:** öffentlich nur das Logo der Sekundarschule für Briefe (`GET /schullogo`); alle anderen nur für Angemeldete mit Recht. In Mails
+  reist das Bild als Anhang mit, nichts wird nachgeladen.
+- **Protokoll:** `settings.updated`, `municipality.logo_changed` und `municipality.logo_removed` mit dem Zweck; die Historie ohne Bildinhalt.
+- **Masse:** `App\Documents\LogoHead`: rechts oben höchstens 60 × 14 mm, als Band 210 mm breit und höchstens 40 mm hoch. Ein höheres Bild steht
+  verkleinert in der Mitte. Der Text beginnt unter dem Band.
 - 2026-12-27: AD61 Abschluss und Datenübernahme (#644, #645); Datenschutz-Auflagen 1760–1762.
 - 2026-12-27: AD68 Dashboard, Statistik und Ablauf (#662, #663, #664); Datenschutz-Auflagen 1569 (geändert), 1790, 1791.
 - 2026-12-27: AD67 Rückmeldungen der Eltern als Posteingang (#658); Datenschutz-Auflagen 1780–1784.
@@ -327,3 +328,4 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-28: AD85 System über den Core (#388); Datenschutz-Auflagen 2161, 2162.
 - 2026-12-28: AD87 Vorgaben des Erscheinungsbilds (#785); keine neue Datenschutz-Auflage.
 - 2026-12-28: AD88 Ort der Eingabefenster (#810); keine neue Datenschutz-Auflage, Auflage 96 ergänzt.
+- 2026-12-28: AD89 Logos der Absender (#812); Datenschutz-Auflage 1574 geändert, 2182 und 2183 neu.

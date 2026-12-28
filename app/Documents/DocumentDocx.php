@@ -10,6 +10,7 @@ use App\Support\MemoryZip;
  * Schule, Fusszeile mit Seitenzahl, echte Formatvorlagen (Titel, Überschrift 1, Aufzählungszeichen), Aufzählung über
  * `numbering.xml`, zweispaltige Zeilen als Tabelle ohne Rahmen. Jeder Text wird als XML maskiert.
  *
+ * @phpstan-import-type Logo from DocumentLogo
  * @phpstan-import-type Run from DocumentPdf
  * @phpstan-import-type Block from DocumentPdf
  * @phpstan-import-type Meta from DocumentPdf
@@ -72,7 +73,9 @@ final class DocumentDocx
      */
     private function document(array $blocks, array $meta): string
     {
-        $paper = $meta['paper'] ?? Letterhead::plain();
+        $paper = ['top' => DocumentPdf::contentTop($meta)] + ($meta['paper'] ?? Letterhead::plain());
+        // unter einem Band über die ganze Breite beginnt die Kopfzeile erst nach dem Bild (#812)
+        $band = LogoHead::band($meta['logo'] ?? null);
         $margins = implode(' ', array_map(fn (string $side): string => 'w:'.$side.'="'.(int) round($paper[$side] * self::MM).'"', ['top', 'right', 'bottom', 'left']));
         $body = '';
         $rows = '';
@@ -104,7 +107,7 @@ final class DocumentDocx
         return $this->xml('<w:document '.self::NAMESPACES.'><w:body>'.$body
             .'<w:sectPr><w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId4"/>'
             .'<w:pgSz w:w="11906" w:h="16838"/>'
-            .'<w:pgMar '.$margins.' w:header="567" w:footer="567" w:gutter="0"/>'
+            .'<w:pgMar '.$margins.' w:header="'.($band > 0 ? (int) round(($band + 1.5) * self::MM) : 567).'" w:footer="567" w:gutter="0"/>'
             .'</w:sectPr></w:body></w:document>');
     }
 
@@ -181,28 +184,43 @@ final class DocumentDocx
     {
         $sender = ($meta['paper'] ?? Letterhead::plain())['sender'];
         $logo = $meta['logo'] ?? null;
-        $content = $logo === null ? $this->run($meta['sender']) : $this->image($logo);
-        if ($meta['draft']) {
-            $content .= '<w:r><w:tab/></w:r>'.$this->run('ENTWURF', true, self::RED);
-        }
+        $tab = '<w:r><w:tab/></w:r>';
+        $draft = $meta['draft'] ? $this->run('ENTWURF', true, self::RED) : '';
+        // Logo rechts oben: der Vermerk steht links davon; sonst Name bzw. Band und der Vermerk rechts
+        $content = match (true) {
+            $logo === null => $this->run($meta['sender']).($draft !== '' ? $tab.$draft : ''),
+            LogoHead::full($logo) => $this->image($logo).($draft !== '' ? $tab.$draft : ''),
+            default => $draft.$tab.$this->image($logo),
+        };
 
         return $this->xml('<w:hdr '.self::NAMESPACES.'><w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr>'.$content.'</w:p>'
             .($sender !== '' ? '<w:p><w:pPr><w:pStyle w:val="Absender"/></w:pPr>'.$this->run($sender).'</w:p>' : '').'</w:hdr>');
     }
 
-    /** @param  array{bytes: string, mime: string, width: int, height: int}  $logo */
+    /**
+     * Rechts oben im Text der Kopfzeile, als Band über die ganze Breite an die Seite geheftet.
+     *
+     * @param  Logo  $logo
+     */
     private function image(array $logo): string
     {
-        [$width, $height] = DocumentPdf::logoSize($logo);
-        $size = 'cx="'.(int) round($width * 36000).'" cy="'.(int) round($height * 36000).'"';   // EMU je mm
+        ['x' => $x, 'width' => $width, 'height' => $height] = LogoHead::box($logo, 0);
+        $emu = fn (float $mm): int => (int) round($mm * 36000);
+        $size = 'cx="'.$emu($width).'" cy="'.$emu($height).'"';
+        $space = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"';
+        $full = LogoHead::full($logo);
+        $open = $full
+            ? '<wp:anchor '.$space.' simplePos="0" relativeHeight="1" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
+                .'<wp:positionH relativeFrom="page"><wp:posOffset>'.$emu($x).'</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
+            : '<wp:inline '.$space.'>';
 
-        return '<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">'
-            .'<wp:extent '.$size.'/><wp:docPr id="1" name="Logo" descr="Logo der Schule"/>'
+        return '<w:r><w:drawing>'.$open
+            .'<wp:extent '.$size.'/>'.($full ? '<wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>' : '').'<wp:docPr id="1" name="Logo" descr="Logo der Schule"/>'
             .'<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
             .'<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr>'
             .'<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
             .'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext '.$size.'/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
-            .'</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+            .'</pic:pic></a:graphicData></a:graphic>'.($full ? '</wp:anchor>' : '</wp:inline>').'</w:drawing></w:r>';
     }
 
     /** @param  Meta  $meta */

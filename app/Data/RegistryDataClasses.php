@@ -1142,9 +1142,22 @@ final class RegistryDataClasses
                 'code_hash' => self::X,
                 'may_show_social_security_number' => self::I,
             ],
-            // Logo der Sekundarschule (#578): öffentlich, keine Personendaten. content als «sensitive» nur, damit die
+            // Logos der Sekundarschule (#578, #812): das für Briefe öffentlich, keine Personendaten. content als «sensitive» nur, damit die
             // Historie das Bild nie übernimmt, sondern «changed»
             'school_logos' => $standard + [
+                'purpose' => self::I,
+                'placement' => self::I,
+                'mime' => self::I,
+                'width' => self::I,
+                'height' => self::I,
+                'sha256' => self::I,
+                'content' => self::S,
+            ],
+            // Logos einer Primarschulgemeinde (#812): keine Personendaten; content wie beim Logo der Schule
+            'sending_municipality_logos' => $standard + [
+                'sending_municipality_id' => self::I,
+                'purpose' => self::I,
+                'placement' => self::I,
                 'mime' => self::I,
                 'width' => self::I,
                 'height' => self::I,

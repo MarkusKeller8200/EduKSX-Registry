@@ -26,6 +26,8 @@
 > 2026-12-28: Textvorschläge nach der rechtlichen Prüfung übernommen (#730, #748, #780): Vorinformation und Terminplan ohne offene Stellen, Hinweis an die Schulleitungen, Brief «Entscheid der
 > Schulpflege» mit Bezirksrat aus den Einstellungen, Feld zum Rekurs, zwei Unterschriften und Kopien. Keine Migration, Manifest unverändert. Status: Im Test.
 
+> 2026-12-28: Logos für Briefe und Mail-Signatur, je für die Sekundarschule und jede Schulgemeinde (#812, AD89, Auflagen 1574, 2182, 2183). Eine Migration, Manifest unverändert. Status: Im Test.
+
 > 2026-12-28: Titelbild «Schulgemeinde» im Format aller Titelbilder, 1000 × 230 (#798, AD66). Keine Migration. Status: Im Test.
 
 > 2026-12-28: Löschfristen bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149): Löschen wartet bis zum Ende der Einschränkung und 30 Tage danach. Ohne

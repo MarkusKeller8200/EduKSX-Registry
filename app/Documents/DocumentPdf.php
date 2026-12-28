@@ -6,7 +6,7 @@ use TCPDF;
 
 /**
  * PDF aus den Blöcken einer Dokumentvorlage (#585), A4 hoch, nur im Arbeitsspeicher. Der Kopf entsteht an einer Stelle
- * (`header`) mit dem Logo der Schule (#578), ohne Logo mit dem Namen; Absenderzeile, Fusszeile und Ränder aus `Letterhead` (#641). Ein Entwurf trägt den Vermerk auf jeder Seite.
+ * (`header`) mit dem Logo der Schule (#578, #812), ohne Logo mit dem Namen; Absenderzeile, Fusszeile und Ränder aus `Letterhead` (#641). Ein Entwurf trägt den Vermerk auf jeder Seite.
  *
  * Zeilen bricht die Klasse selbst um, weil ein Absatz normale und fette Stücke mischt. Zwei Durchgänge, damit die
  * Fusszeile die Anzahl Seiten kennt.
@@ -14,8 +14,8 @@ use TCPDF;
  * @phpstan-type Run array{text: string, bold: bool, open: bool}
  * @phpstan-type Party array{name: string}
  * @phpstan-type Block array{type: string, runs: list<Run>, right?: list<Run>}
- * @phpstan-type Logo array{bytes: string, mime: string, width: int, height: int}
  *
+ * @phpstan-import-type Logo from DocumentLogo
  * @phpstan-import-type Paper from Letterhead
  *
  * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>, logo?: Logo|null, paper?: Paper}
@@ -32,11 +32,6 @@ final class DocumentPdf
 
     /** Breite der linken Spalte einer zweispaltigen Zeile; passt «15.02.2027–26.02.2027». */
     private const COLUMN = 48.0;
-
-    /** Grösste Masse des Logos im Kopf. */
-    public const LOGO_WIDTH = 60.0;
-
-    public const LOGO_HEIGHT = 11.0;
 
     /** Satzspiegel aus den Rändern des Briefpapiers (#641). */
     private float $left = 25.0;
@@ -93,7 +88,7 @@ final class DocumentPdf
         $paper = $meta['paper'] ?? Letterhead::plain();
         $this->left = (float) $paper['left'];
         $this->width = self::PAGE_WIDTH - $paper['left'] - $paper['right'];
-        $this->top = (float) $paper['top'];
+        $this->top = self::contentTop($meta);
         $this->bottom = self::PAGE_HEIGHT - $paper['bottom'];
         foreach ($documents as $number => $blocks) {
             $this->page = 0;
@@ -149,49 +144,51 @@ final class DocumentPdf
     }
 
     /**
-     * Logo auf die Höchstmasse verkleinert, Seitenverhältnis erhalten.
+     * Beginn des Texts: der obere Rand, mit einem Band über die ganze Breite mindestens dessen Unterkante samt Kopfzeile (#812).
      *
-     * @param  array{width: int, height: int}  $logo
-     * @return array{0: float, 1: float} Breite und Höhe in mm
+     * @param  Meta  $meta
      */
-    public static function logoSize(array $logo): array
+    public static function contentTop(array $meta): float
     {
-        $scale = min(self::LOGO_WIDTH / max(1, $logo['width']), self::LOGO_HEIGHT / max(1, $logo['height']));
+        $band = LogoHead::band($meta['logo'] ?? null);
 
-        return [round($logo['width'] * $scale, 2), round($logo['height'] * $scale, 2)];
+        return max((float) ($meta['paper'] ?? Letterhead::plain())['top'], $band > 0 ? $band + 12 : 0.0);
     }
 
     /**
-     * Kopf jeder Seite: Logo der Schule, sonst ihr Name; beim Entwurf der Vermerk.
+     * Kopf jeder Seite: Logo rechts oben oder über die ganze Breite, sonst der Name der Schule; beim Entwurf der Vermerk.
      *
      * @param  Meta  $meta
      */
     private function header(TCPDF $pdf, array $meta): void
     {
-        $pdf->SetTextColor(90, 90, 90);
-        $pdf->SetFont(self::FONT, '', 8.5);
+        $paper = $meta['paper'] ?? Letterhead::plain();
         $logo = $meta['logo'] ?? null;
+        $band = LogoHead::band($logo);
+        LogoHead::draw($pdf, $logo, (float) $paper['right']);
+        $pdf->SetTextColor(90, 90, 90);
         if ($logo === null) {
+            $pdf->SetFont(self::FONT, '', 8.5);
             $pdf->SetXY($this->left, 14);
             $pdf->Cell(100, 5, $meta['sender'], 0, 0, 'L', false, '', 1);
-        } else {
-            [$width, $height] = self::logoSize($logo);
-            $pdf->Image('@'.$logo['bytes'], $this->left, 19.5 - $height, $width, $height, $logo['mime'] === 'image/png' ? 'PNG' : 'JPEG');
         }
         if ($meta['draft']) {
             $pdf->SetTextColor(180, 30, 20);
             $pdf->SetFont(self::FONT, 'B', 10);
-            $pdf->SetXY($this->left + 100, 14);
-            $pdf->Cell($this->width - 100, 5, 'ENTWURF', 0, 0, 'R');
+            // neben dem Logo ist links Platz, sonst rechts
+            $beside = $logo !== null && $band === 0.0;
+            $pdf->SetXY($beside ? $this->left : $this->left + $this->width - 40, $band > 0 ? $band + 1.5 : 14);
+            $pdf->Cell(40, 5, 'ENTWURF', 0, 0, $beside ? 'L' : 'R');
         }
-        $pdf->SetDrawColor(180, 180, 180);
-        $pdf->Line($this->left, 21, $this->left + $this->width, 21);
-        $sender = ($meta['paper'] ?? Letterhead::plain())['sender'];
-        if ($sender !== '') {
+        if ($band === 0.0) {
+            $pdf->SetDrawColor(180, 180, 180);
+            $pdf->Line($this->left, 21, $this->left + $this->width, 21);
+        }
+        if ($paper['sender'] !== '') {
             $pdf->SetTextColor(90, 90, 90);
             $pdf->SetFont(self::FONT, '', 7.5);
-            $pdf->SetXY($this->left, 22);
-            $pdf->Cell($this->width, 4, $sender, 0, 0, 'L', false, '', 1);
+            $pdf->SetXY($this->left, $band > 0 ? $band + 2 : 22);
+            $pdf->Cell($this->width - ($band > 0 && $meta['draft'] ? 42 : 0), 4, $paper['sender'], 0, 0, 'L', false, '', 1);
         }
     }
 

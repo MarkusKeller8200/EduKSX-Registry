@@ -76,17 +76,11 @@ class SettingsController extends Controller
             }
         }
 
-        $logo = SchoolLogo::current();
-
         return Inertia::render('admin/einstellungen/index', [
             'groups' => $result,
-            // Logo der Schule (#578), gezeigt in der Rubrik der Angaben der Schule
-            'logo' => [
-                'group' => RegistrySettings::GROUP_SCHOOL,
-                'url' => SchoolLogo::url(),
-                'width' => $logo?->width,
-                'height' => $logo?->height,
-            ],
+            // Logos für Briefe und Mail-Signatur (#578, #812), gezeigt in der Rubrik der Angaben der Schule
+            'logo_group' => RegistrySettings::GROUP_SCHOOL,
+            'logos' => SchoolLogo::describe(),
         ]);
     }
 

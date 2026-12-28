@@ -64,6 +64,9 @@ final class SitemapTest extends TestCase
         '/verwaltung/einschulungen/{round}/erinnerungen-unterschriften',
         '/verwaltung/sek-schulhaeuser/{house}/bild',   // Bilddatei, keine Seite (#720)
         '/verwaltung/schulen/{municipality}/bild',   // Bilddatei, keine Seite (#621)
+        '/verwaltung/schulen/{municipality}/logo/{purpose}',   // Bilddatei, keine Seite (#812)
+        '/primar/gemeinde/logo/{purpose}',   // Bilddatei, keine Seite (#812)
+        '/admin/einstellungen/logo/{purpose}',   // Bilddatei, keine Seite (#812)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung

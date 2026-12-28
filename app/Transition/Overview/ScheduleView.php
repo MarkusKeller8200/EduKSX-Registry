@@ -85,7 +85,7 @@ final class ScheduleView
      */
     public static function sheet(TransitionRound $round): array
     {
-        return ['school' => RegistrySettings::school()['name'], 'logo' => SchoolLogo::url(), 'school_year' => $round->schoolYearLabel('lang')];
+        return ['school' => RegistrySettings::school()['name'], 'logo' => SchoolLogo::url(), 'logo_placement' => SchoolLogo::placement()->value, 'school_year' => $round->schoolYearLabel('lang')];
     }
 
     /** @return list<array{name: string, from: string, until: string}> */

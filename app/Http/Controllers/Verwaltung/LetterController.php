@@ -83,7 +83,7 @@ class LetterController extends Controller
             'letter' => ['key' => $key, 'label' => $template['label'], 'recipients' => $template['recipients']] + ['status' => $review['status'], 'customized' => $review['customized'], 'open' => $review['open']],
             'gaps' => LetterGaps::group($round, $review['missing'], $settings),
             'blocks' => DocumentTemplates::blocks(DocumentTemplates::text($key), $values, false),
-            'sender' => ['name' => $values['schule'], 'logo' => SchoolLogo::url(), 'line' => $paper['sender'], 'footer' => $paper['footer']],
+            'sender' => ['name' => $values['schule'], 'logo' => SchoolLogo::url(), 'logo_placement' => SchoolLogo::placement()->value, 'line' => $paper['sender'], 'footer' => $paper['footer']],
             'can_edit_template' => $settings,
         ]);
     }

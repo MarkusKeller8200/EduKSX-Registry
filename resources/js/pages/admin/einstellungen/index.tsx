@@ -1,9 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Alert, Checkbox, Field, Input, Textarea } from '@eduksx/ui';
 import { ChoiceGroup } from '@/components/choice-group';
-import SchoolLogoField, {
-    type SchoolLogo,
-} from '@/components/school-logo-field';
+import { LogoFields, type Logos } from '@/components/logo-fields';
 import SettingsTabs from '@/components/settings-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -43,15 +41,18 @@ type Group = { id: string; label: string; settings: Setting[] };
  */
 export default function SettingsIndex({
     groups,
-    logo,
+    logos,
+    logo_group: logoGroup,
 }: {
     groups: Group[];
-    logo: SchoolLogo;
+    logos: Logos;
+    /** Rubrik, in der die Logos stehen */
+    logo_group: string;
 }) {
     return (
         <AdministrationLayout>
             <Head title="Administration – Einstellungen" />
-            <SettingsForm groups={groups} logo={logo} />
+            <SettingsForm groups={groups} logos={logos} logoGroup={logoGroup} />
         </AdministrationLayout>
     );
 }
@@ -67,7 +68,15 @@ function storedValues(groups: Group[]): { values: Record<string, string> } {
     };
 }
 
-function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
+function SettingsForm({
+    groups,
+    logos,
+    logoGroup,
+}: {
+    groups: Group[];
+    logos: Logos;
+    logoGroup: string;
+}) {
     const stored = storedValues(groups);
     const form = useForm<{ values: Record<string, string> }>(stored);
     useStoredValues(form, stored);
@@ -238,8 +247,14 @@ function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
                                 </Field>
                             );
                         })}
-                        {group.label === logo.group ? (
-                            <SchoolLogoField logo={logo} />
+                        {group.label === logoGroup ? (
+                            <div id="logos" className="scroll-mt-24">
+                                <LogoFields
+                                    logos={logos}
+                                    base="/admin/einstellungen"
+                                    owner="school"
+                                />
+                            </div>
                         ) : null}
                     </PageSection>
                 ))}

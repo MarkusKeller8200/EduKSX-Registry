@@ -21,6 +21,7 @@ import MailPlaceholders, {
 } from '@/components/mail-placeholders';
 import type { Placeholder } from '@/components/mail-placeholders';
 import { StepUpAlert } from '@/components/mail-step-up';
+import { TextLink } from '@/components/text-link';
 import MailTabs from '@/components/mail-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -221,7 +222,12 @@ function SignatureSection({
                     </p>
                     <p>
                         Platzhalter mit den Angaben aus «Kontakt und Anschrift
-                        Sekundarschule»; leere Zeilen entfallen.
+                        Sekundarschule»; leere Zeilen entfallen. Das Logo unter
+                        der Signatur steht in den{' '}
+                        <TextLink href="/admin/einstellungen#logos">
+                            Einstellungen
+                        </TextLink>
+                        .
                     </p>
                 </>
             }

@@ -2,6 +2,8 @@
 
 namespace App\Transition\Parents\Letter;
 
+use App\Documents\DocumentLogo;
+use App\Documents\LogoHead;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
@@ -22,6 +24,8 @@ use TCPDF;
  * Zugang, nur mit dem Hinweis, wie man ihn erhält. Der Code kommt nur als
  * Argument herein und wird nirgends gespeichert (nur sein Hash, Entscheid F5). Metadaten und Dateiname ohne Namen.
  * Sammelbrief einer Klasse (#226 E3): `classBytes`, eine Seite je Brief.
+ *
+ * @phpstan-import-type Logo from DocumentLogo
  */
 class ParentLetterPdf
 {
@@ -40,6 +44,14 @@ class ParentLetterPdf
     private const LEFT = 25.0;
 
     private const WIDTH = 160.0;
+
+    private const RIGHT = 25.0;
+
+    /** @var array<string, Logo|null> je Schulgemeinde, für den Sammelbrief */
+    private array $logos = [];
+
+    /** Faktor für die Abstände zwischen den Absätzen */
+    private float $spacing = 1.0;
 
     /** PDF-Bytes; $code null = Brief ohne Code (kein Online-Zugang). */
     public function bytes(TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, #[\SensitiveParameter] ?string $code): string
@@ -83,16 +95,37 @@ class ParentLetterPdf
         return $pdf;
     }
 
+    /**
+     * Logo der Schulgemeinde, ohne eigenes das der Sekundarschule (#812). Der Name im Kopf bleibt immer der der Sekundarschule:
+     * Ein Logo ändert nicht, welche Stelle der Brief als «die Schule» nennt (Auflage 2175).
+     *
+     * @return Logo|null
+     */
+    private function logo(?string $municipalityId): ?array
+    {
+        $key = $municipalityId ?? '';
+        if (! array_key_exists($key, $this->logos)) {
+            $this->logos[$key] = ($municipalityId === null ? null : DocumentLogo::ofMunicipality($municipalityId)) ?? DocumentLogo::current();
+        }
+
+        return $this->logos[$key];
+    }
+
     private function page(TCPDF $pdf, TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, #[\SensitiveParameter] ?string $code): void
     {
         $pdf->AddPage();
-
-        $y = 20.0;
+        $logo = $this->logo($student->sending_municipality_id);
+        LogoHead::draw($pdf, $logo, self::RIGHT);
+        $band = LogoHead::band($logo);
+        // unter einem Band enger und mit kleinerem unterem Rand: ein Brief bleibt eine Seite, auch im Sammelbrief
+        $pdf->SetAutoPageBreak(true, $band > 0 ? 10 : 20);
+        $this->spacing = $band > 0 ? 0.6 : 1.0;
+        $y = max(20.0, $band + 4);
         $school = trim(RegistrySettings::school()['name']);
         if ($school !== '') {
             $y = $this->text($pdf, $y, $school, 9, '', 4);
         }
-        $y = $this->text($pdf, $y + 6, self::TITLE, 18, 'B', 8);
+        $y = $this->text($pdf, $y + ($band > 0 ? 1 : 6), self::TITLE, 18, 'B', 8);
         $y = $this->text($pdf, $y + 2, self::salutation($guardian), 11, '', 4);
         $child = trim($student->given_name);
         $y = $this->text($pdf, $y, 'Dieser Brief betrifft den Übertritt von '.$child.' in die Sekundarstufe.', 11, '', 6);
@@ -160,6 +193,6 @@ class ParentLetterPdf
         $pdf->SetFont(OverlayPdf::FONT, $style, $size);
         $pdf->MultiCell(self::WIDTH, 0, $text, 0, 'L', false, 1, self::LEFT, $y, true);
 
-        return $pdf->GetY() + $gap;
+        return $pdf->GetY() + $gap * $this->spacing;
     }
 }

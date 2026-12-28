@@ -329,9 +329,14 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    im Formular, in allen Mails, auf Hilfe, Rechtliches (Impressum) und den Info-Seiten sowie im Titel bei Deepsign. Ohne `REGISTRY_FORM_LOGO` steht im Kopf des
    Formulars der Name der Schule.
 
-   **Logo der Schule** (in derselben Rubrik, sofort gespeichert): PNG oder JPEG, höchstens 1 MB und 2000 × 2000 Pixel, kein SVG. Es ist
-   öffentlich abrufbar (`/schullogo`), steht im Kopf der gedruckten Terminliste (ohne Logo der Name der Schule) und liegt in der Datenbank, ist
-   also in deren Sicherung (§ 6) enthalten. Es ändert das Übertrittsformular nicht; dafür gilt weiter `REGISTRY_FORM_LOGO`.
+   **Logos der Schule** (in derselben Rubrik, sofort gespeichert): eines für Briefe und PDF, eines unter der Signatur der Mails. SVG, PNG oder
+   JPEG, höchstens 2 MB; ein SVG wandelt der Browser in ein PNG um (Schriften vorher in Pfade umwandeln). Nur das Logo hochladen: keine
+   Personen, keine Web-Adresse, kein QR-Code. Das Logo für Briefe steht rechts oben oder über die ganze Seitenbreite auf Briefen, PDF, Word und
+   der gedruckten Terminliste und ist öffentlich abrufbar (`/schullogo`). Beide liegen in der Datenbank, sind also in deren Sicherung (§ 6)
+   enthalten. Das Übertrittsformular ändern sie nicht; dafür gilt weiter `REGISTRY_FORM_LOGO`.
+
+   **Logos der Schulgemeinden:** im Dossier der Schulgemeinde oder durch deren Primar-Admin unter «Gemeinde». Das Logo für Briefe steht auf den
+   Elternbriefen der Klassenlehrpersonen, das für Mails erst, wenn die Schulgemeinde eine eigene Mail-Signatur hat.
 2. **Adressen und Domains:** erlaubte Domains der Schule (Konten, Absender, E-Mail der Schule; in Produktion Pflicht,
    keine Freemail-Domain), Domains der Sek-Lehrpersonen (Mitteilungen zum zweiten Gespräch und zur Anhörung),
    Funktionsadressen der Schulverwaltung und der Schulleitung (Mitteilungen ohne Link). Nur Funktionsadressen.

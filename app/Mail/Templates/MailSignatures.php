@@ -17,8 +17,11 @@ final class MailSignatures
 {
     public const MAX = 1000;
 
-    /** Signatur der Gemeinde für eine Vorlage mit Signatur «municipality»; null = Signatur der Sek. */
-    public static function forMunicipality(SendingMunicipality|string|null $municipality, string $templateKey): ?string
+    /**
+     * Gemeinde, deren eigene Signatur eine Vorlage mit Signatur «municipality» trägt; null = die Sek unterschreibt. Ihr gehört
+     * auch das Logo unter der Signatur (#812).
+     */
+    public static function signer(SendingMunicipality|string|null $municipality, string $templateKey): ?SendingMunicipality
     {
         if ((MailTemplateCatalog::get($templateKey)['signature'] ?? null) !== 'municipality' || $municipality === null || $municipality === '') {
             return null;
@@ -30,13 +33,9 @@ final class MailSignatures
             } catch (Throwable) {
                 return null;   // ohne Gemeinde: Signatur der Sek
             }
-            if (! $municipality instanceof SendingMunicipality) {
-                return null;
-            }
         }
-        $signature = trim((string) $municipality->mail_signature);
 
-        return $signature !== '' ? $signature : null;
+        return $municipality instanceof SendingMunicipality && trim((string) $municipality->mail_signature) !== '' ? $municipality : null;
     }
 
     /** Signatur bereinigen: Zeilenenden, Leerzeichen am Zeilenende, höchstens eine Leerzeile, Länge. */

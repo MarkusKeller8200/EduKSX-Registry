@@ -35,6 +35,10 @@
 </ul>
 @endif
 @endforeach
+@if ($signature_logo)
+{{-- Logo unter der Signatur (#812) --}}
+<p style="margin:0 0 16px 0;"><span style="display:inline-block;background-color:#ffffff;padding:6px;border-radius:4px;"><img src="{{ $message->embedData($signature_logo['bytes'], $signature_logo['mime'] === 'image/png' ? 'signatur.png' : 'signatur.jpg', $signature_logo['mime']) }}" alt="{{ $signature_name }}" width="{{ $signature_logo['display_width'] }}" height="{{ $signature_logo['display_height'] }}" style="display:block;border:0;"></span></p>
+@endif
 </div>
 </body>
 </html>

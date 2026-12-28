@@ -10,6 +10,7 @@ use App\Mail\Templates\MailSignatures;
 use App\Mail\Templates\MailTemplates;
 use App\Models\MunicipalityDelivery;
 use App\Models\PrimaryOfficeProfile;
+use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use EduKSX\Core\Data\Actor;
@@ -48,6 +49,8 @@ class MunicipalityController extends Controller
                 'mail_signature' => $municipality->mail_signature,
                 'secondary_signature' => MailTemplates::secondarySignature(),
                 'signature_max' => MailSignatures::MAX,
+                // Logos für Briefe und Mail-Signatur (#812)
+                'logos' => SendingMunicipalityLogo::describe($municipality->id, route('primar.gemeinde', absolute: false)),
             ],
             'people' => $people->map(function (User $person) use ($user): array {
                 $profile = $person->primaryProfile;

@@ -22,7 +22,7 @@ final class SchoolLogoTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = '/admin/einstellungen/logo';
+    private const URL = '/admin/einstellungen/logo/document';
 
     private function image(string $type, int $width = 120, int $height = 40, int $red = 200): string
     {
@@ -38,7 +38,7 @@ final class SchoolLogoTest extends TestCase
 
     private function upload(string $bytes, string $name = 'logo.png'): TestResponse
     {
-        return $this->from('/admin/einstellungen')->post(self::URL, ['logo' => UploadedFile::fake()->createWithContent($name, $bytes)]);
+        return $this->from('/admin/einstellungen')->post(self::URL, ['image' => UploadedFile::fake()->createWithContent($name, $bytes)]);
     }
 
     public function test_nur_administration_mit_frischem_zweitem_faktor(): void
@@ -65,7 +65,7 @@ final class SchoolLogoTest extends TestCase
         $logo = SchoolLogo::current();
         $this->assertSame(['image/png', 120, 40], [$logo?->mime, $logo?->width, $logo?->height]);
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('logo.url', $first)->where('logo.width', 120)->where('logo.height', 40));
+            ->where('logos.document.width', 120)->where('logos.document.height', 40)->where('logos.document.placement', 'right')->where('logos.mail', null));
 
         $this->upload($this->image('jpeg', 60, 60, 10), 'neu.jpg')->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('school_logos')->count());
@@ -96,7 +96,7 @@ final class SchoolLogoTest extends TestCase
         $response = $this->get($url)->assertOk()
             ->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->assertStringContainsString('max-age=31536000', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=86400', (string) $response->headers->get('Cache-Control'));
         $image = imagecreatefromstring((string) $response->getContent());
         $this->assertNotFalse($image);
         $this->assertSame(127, (imagecolorat($image, 0, 0) >> 24) & 0x7F);
@@ -151,10 +151,10 @@ final class SchoolLogoTest extends TestCase
             'breit.png' => $this->image('png', SchoolLogo::MAX_SIDE + 1, 1),
             'gross.png' => $this->image('png').str_repeat('x', SchoolLogo::MAX_KILOBYTES * 1024),
         ] as $name => $bytes) {
-            $this->upload($bytes, $name)->assertSessionHasErrors('logo');
+            $this->upload($bytes, $name)->assertSessionHasErrors('image');
             $this->assertNull(SchoolLogo::current(), $name);
         }
-        $this->from('/admin/einstellungen')->post(self::URL)->assertSessionHasErrors('logo');
+        $this->from('/admin/einstellungen')->post(self::URL)->assertSessionHasErrors('image');
     }
 
     public function test_druckblatt_erhaelt_das_logo_und_andere_schule_nicht(): void

@@ -6,6 +6,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Datum des Standortgesprächs per E-Mail (#744):** Wenn die Schule es einschaltet, teilen Klassenlehrpersonen das geplante Datum per Knopf
+  mit: den Eltern und einer Lehrperson der Sekundarschule, die die Schulleitung dafür freigegeben hat. Die E-Mails nennen weder Kind noch
+  Klasse. **Vor dem Update:** eine Migration.
+- **Hinweis zum Einteilungsgesuch (#746):** Eltern können zum Grund ihres Gesuchs einen kurzen Hinweis schreiben. **Vor dem Update:** eine
+  Migration.
+
+### Geändert
+
+- **Unterschriebene Entscheide je Klasse (#732):** Neben der Administration laden auch Schulleitung und Sekretariat die unterschriebenen
+  Entscheide einer Klasse in einem Zug.
+
 ## [0.6.0] – 2026-12-28
 
 **In Kürze**
@@ -98,19 +111,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     Bestätigung bleibt alles wie bisher. Die Rückseite braucht weiterhin Papier oder eine eigene digitale Unterschrift.
   - Nach dem Entscheid der Schulpflege gibt es je Elternteil einen Brief als Word. Entscheid und Rechtsmittel stehen darin, die Begründung
     schreibt die Schule in Word. Der Brief trägt «ENTWURF», bis die Schulpflege die Vorlage geprüft hat.
-- **Entscheide aus dem Schlusstest, dritter Teil (#732):** Unter «Abschluss und Datenübernahme» laden Administration, Schulleitung und Sekretariat die unterschriebenen
+- **Entscheide aus dem Schlusstest, dritter Teil (#732):** Unter «Abschluss und Datenübernahme» lädt die Administration die unterschriebenen
   Entscheide einer Klasse in einem Zug, ein PDF je Kind. Wählbar sind 6. Klassen und Sek-Klassen. Bei welchem Kind noch etwas fehlt und
   warum, steht vorher da.
 - **Entscheide aus dem Schlusstest, fünfter Teil (#744):** Klassenlehrpersonen planen das Datum des Standortgesprächs auf der Seite des
   Kindes und können es den Eltern im Elternzugang zeigen. Gespeichert wird nur das Datum; es entfällt, sobald das Gespräch
-  stattgefunden hat. Wenn die Schule es einschaltet, teilen sie das Datum
-  auch per E-Mail mit: den Eltern und einer Lehrperson der Sekundarschule, die die Schulleitung dafür freigegeben hat. Die E-Mails nennen
-  weder Kind noch Klasse. **Vor dem Update:** zwei Migrationen.
+  stattgefunden hat. **Vor dem Update:** eine Migration.
 - **Entscheide aus dem Schlusstest, vierter Teil (#746):** Eltern können ihr Einteilungsgesuch im Elternzugang stellen, ersetzen und
   zurückziehen, bis zur Frist im Terminplan. Gesuche aus einer E-Mail erfasst die Verwaltung mit Herkunft, Datum und Grund aus einer Liste. Alle
   Wege führen in «Zuteilungswünsche». Nennen Eltern ein Kind, ordnet die Verwaltung den Namen zu. Die Eingabe im Elternzugang ist
-  ausgeschaltet, bis die Schule sie in den Einstellungen erlaubt. Zum Grund können Eltern einen
-  kurzen Hinweis schreiben. **Vor dem Update:** zwei Migrationen.
+  ausgeschaltet, bis die Schule sie in den Einstellungen erlaubt. **Vor dem Update:** eine Migration.
 - **Entscheide aus dem Schlusstest, sechster Teil (#739):** Nach dem Abschluss der Klasseneinteilung gibt es Briefe an die Eltern als PDF zum
   Drucken, je Klasse oder für alle zusammen. Sie nennen Klasse, Schulhaus und Klassenlehrperson. Eltern an derselben Adresse erhalten
   einen gemeinsamen Brief, sonst je einen eigenen. Wer keinen Brief erhält, steht vorher in der Liste, zum Beispiel bei einem offenen

@@ -176,6 +176,17 @@ export function sekNav(
                 href: '/verwaltung/zuteilung/klassen',
                 icon: icon(Users),
             },
+            // Vorschläge abgebender Schulgemeinden (#510; Anzahl offener: `navCounts`): Recht fehlt, solange die Zugänge aus sind
+            has(
+                can,
+                'transition_rounds.read',
+                'transition_proposals.decide',
+            ) && {
+                id: 'vorschlaege',
+                label: 'Vorgeschlagene Zugänge',
+                href: '/verwaltung/einschulung/vorschlaege',
+                icon: icon(UserCheck),
+            },
             // Elternzugänge (#224 E1c): Recht fehlt in den gemeinsamen Angaben, solange der Elternzugang aus ist
             has(can, 'transition_rounds.read', 'parent_access.write') && {
                 id: 'elternzugaenge',
@@ -690,6 +701,7 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     import: [new RegExp(`${ROUND_PAGE}import(/|$)`)],
     'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}klassen(/|$)`)],
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],
+    vorschlaege: [new RegExp(`${ROUND_PAGE}vorschlaege(/|$)`)],
     elternzugaenge: [new RegExp(`${ROUND_PAGE}elternzugaenge(/|$)`)],
     elternmeldungen: [new RegExp(`${ROUND_PAGE}elternmeldungen(/|$)`)],
     'zuteilung-ze1': [new RegExp(`${ROUND_PAGE}pruefstand(/|$)`)],

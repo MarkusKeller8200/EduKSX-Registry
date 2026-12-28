@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $sending_municipality_id
  * @property Carbon|null $proposed_at erster Vorschlag aus dieser Gemeinde
  * @property string $reference
+ * @property-read SendingMunicipality $municipality
  */
 class TransitionScopeMunicipality extends Model
 {
@@ -28,5 +30,11 @@ class TransitionScopeMunicipality extends Model
     protected function casts(): array
     {
         return ['proposed_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<SendingMunicipality, $this> */
+    public function municipality(): BelongsTo
+    {
+        return $this->belongsTo(SendingMunicipality::class, 'sending_municipality_id');
     }
 }

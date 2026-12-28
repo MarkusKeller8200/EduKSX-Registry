@@ -34,6 +34,8 @@ type ClassTeacher = {
     name: string | null;
     own: boolean;
     invited_on: string | null;
+    /** offener Vorschlag für einen Zugang über EduKSX-Ident */
+    proposed: boolean;
     detachable: boolean;
 };
 
@@ -63,6 +65,8 @@ type Teacher = {
     note: string | null;
     lock_version: number;
     invited: boolean;
+    /** Adresse ändert nur noch die Sekundarschule */
+    email_fixed: boolean;
     classes: string[];
     deletable: boolean;
 };
@@ -77,6 +81,8 @@ type Props = {
     teachers: Teacher[];
     heads: SchoolHead[];
     domains: string[];
+    /** nur für die Leitung: Zugang über EduKSX-Ident vorschlagen */
+    proposing: 'open' | 'after_completion' | null;
 };
 
 type Confirm = {
@@ -134,6 +140,7 @@ export default function PrimaryClasses({
     teachers,
     heads,
     domains,
+    proposing,
 }: Props) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -149,6 +156,11 @@ export default function PrimaryClasses({
     const [assigning, setAssigning] = useState<Klass | null>(null);
     const [teacherEditing, setTeacherEditing] = useState<Teacher | null>(null);
     const [confirm, setConfirm] = useState<Confirm | null>(null);
+    const [candidate, setProposing] = useState<{
+        url: string;
+        name: string;
+        klass: string;
+    } | null>(null);
     const schoolForm = useForm({ name: '' });
     const classForm = useForm({
         name: '',
@@ -165,7 +177,11 @@ export default function PrimaryClasses({
         lock_version: 0 as number,
     });
     const pageError =
-        errors.delivery ?? errors.school ?? errors.class ?? errors.teacher;
+        errors.delivery ??
+        errors.school ??
+        errors.class ??
+        errors.teacher ??
+        errors.proposal;
     const domainHint =
         domains.length > 0
             ? `Dienstliche Adresse (${domains.join(', ')}). Mit ihr erhält die Lehrperson den Zugang zum Formular.`
@@ -247,7 +263,7 @@ export default function PrimaryClasses({
             return;
         }
         teacherForm.transform((data) =>
-            teacherEditing.invited ? { ...data, email: '' } : data,
+            teacherEditing.email_fixed ? { ...data, email: '' } : data,
         );
         teacherForm.put(
             `${base}/lehrpersonen/${teacherEditing.id}`,
@@ -318,6 +334,14 @@ export default function PrimaryClasses({
             ) : null}
             {pageError !== undefined ? (
                 <Alert variant="destructive">{pageError}</Alert>
+            ) : null}
+
+            {proposing !== null ? (
+                <Alert variant="info" title="Zugang mit eigenem Konto">
+                    {proposing === 'open'
+                        ? 'Sie können einer Klassenlehrperson einen Zugang mit ihrem eigenen Konto bei EduKSX-Ident vorschlagen. Die Sekundarschule entscheidet und meldet sich direkt bei der Lehrperson. Ein Vorschlag bleibt höchstens 14 Tage offen.'
+                        : 'Sobald die Lieferung abgeschlossen ist, können Sie Klassenlehrpersonen einen Zugang mit ihrem eigenen Konto bei EduKSX-Ident vorschlagen. Bestehende Klassen, Zuordnungen und Adressen ändert danach nur noch die Sekundarschule.'}
+                </Alert>
             ) : null}
 
             {schools.length === 0 ? (
@@ -409,6 +433,35 @@ export default function PrimaryClasses({
                                                                             t,
                                                                         )}
                                                                     </span>
+                                                                    {t.proposed ? (
+                                                                        <Badge variant="outline">
+                                                                            Zugang
+                                                                            vorgeschlagen
+                                                                        </Badge>
+                                                                    ) : proposing ===
+                                                                          'open' &&
+                                                                      t.own ? (
+                                                                        <Button
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            aria-label={`Zugang für ${t.name ?? 'die Lehrperson'} vorschlagen, Klasse ${klass.name}`}
+                                                                            onClick={() =>
+                                                                                setProposing(
+                                                                                    {
+                                                                                        url: `${base}/klassen/${klass.id}/lehrpersonen/${t.id}/vorschlag`,
+                                                                                        name:
+                                                                                            t.name ??
+                                                                                            '',
+                                                                                        klass: klass.name,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            Zugang
+                                                                            vorschlagen
+                                                                            …
+                                                                        </Button>
+                                                                    ) : null}
                                                                     {editable &&
                                                                     t.detachable ? (
                                                                         <Button
@@ -927,16 +980,18 @@ export default function PrimaryClasses({
                         hint={
                             teacherEditing?.invited
                                 ? 'Die Lehrperson ist schon eingeladen. Die Adresse ändert jetzt nur die Sekundarschule.'
-                                : domainHint
+                                : teacherEditing?.email_fixed
+                                  ? 'Diese Adresse ändert jetzt nur die Sekundarschule.'
+                                  : domainHint
                         }
                         error={teacherErrors.email}
-                        required={!teacherEditing?.invited}
+                        required={!teacherEditing?.email_fixed}
                     >
                         <Input
                             type="email"
                             maxLength={254}
                             autoComplete="off"
-                            readOnly={teacherEditing?.invited ?? false}
+                            readOnly={teacherEditing?.email_fixed ?? false}
                             value={teacherForm.data.email}
                             onChange={(e) =>
                                 teacherForm.setData('email', e.target.value)
@@ -990,6 +1045,23 @@ export default function PrimaryClasses({
                             onFinish: () => setConfirm(null),
                         });
                     }
+                }}
+            />
+            <AlertDialog
+                open={candidate !== null}
+                onOpenChange={(o) => (o ? null : setProposing(null))}
+                title="Zugang vorschlagen?"
+                description={`${candidate?.name ?? ''} soll die Übertrittsformulare der Klasse ${candidate?.klass ?? ''} mit dem eigenen Konto bei EduKSX-Ident bearbeiten. Bitte sprechen Sie das vorher mit der Lehrperson ab. Bestehende Klassen, Zuordnungen und Adressen dieser Einschulung ändert danach nur noch die Sekundarschule.`}
+                confirmLabel="Vorschlagen"
+                onConfirm={() => {
+                    if (candidate !== null) {
+                        router.post(
+                            candidate.url,
+                            {},
+                            { preserveScroll: true },
+                        );
+                    }
+                    setProposing(null);
                 }}
             />
         </PrimaryLayout>

@@ -53,6 +53,7 @@ class MailCommunicationController extends Controller
     private const MAIL_TYPES = [
         'access_link' => 'Zugang',
         'one_time_code' => 'Einmalcode',
+        'access_code' => 'Code EduKSX-Ident',
         'reminder' => 'Erinnerung',
         'signature_reminder' => 'Erinnerung Unterschriften',
         'task_reminder' => 'Erinnerung Termine',

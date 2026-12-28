@@ -13,6 +13,8 @@ use App\Models\PlanningConfirmation;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\RoleRequest;
 use App\Models\SecondarySchoolHouseHead;
+use App\Models\TransitionAssignmentBinding;
+use App\Models\TransitionLeadBinding;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Calendar\ScheduleSubscriptions;
@@ -67,6 +69,7 @@ final class AccountDisclosure
         'planning' => ['Verantwortliche Personen je Einschulung benennen und die Planung vor dem Eröffnen nachweisen; Funktion und Telefon erscheinen in Briefen an Primarschulen.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis 30 Tage nach dem Stichtag der Einschulung, spätestens mit dem Konto.'],
         'factor_resets' => ['Einen verlorenen zweiten Faktor sicher ersetzen.', self::SECURITY, 'Anträge höchstens 7 Tage, abgeschlossene Vorgänge 30 Tage, der letzte bis zum neuen zweiten Faktor, spätestens mit dem Konto.'],
         'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
+        'transition_access' => ['Zugang zum Übertritt über EduKSX-Ident, als Leitung der Schulverwaltung oder als Klassenlehrperson.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis der Zugang endet, längstens bis zum Enddatum oder zum Abschluss der Einschulung.'],
         'role_requests' => ['Erweiterte Rechte nur mit Zustimmung einer zweiten Person vergeben.', self::SECURITY, '1 Jahr nach dem Entscheid, spätestens mit dem Konto.'],
     ];
 
@@ -97,6 +100,7 @@ final class AccountDisclosure
             self::section('planning', 'Planung der Einschulungen', self::planning($user)),
             self::section('factor_resets', 'Zurücksetzen des zweiten Faktors', self::factorResets($user)),
             self::section('functions', 'Funktionen', self::functions($user)),
+            self::section('transition_access', 'Zugang zum Übertritt über EduKSX-Ident', self::transitionAccess($user)),
             self::section('role_requests', 'Rollenanträge', self::roleRequests($user)),
         ], fn (?array $section): bool => $section !== null));
     }
@@ -120,6 +124,36 @@ final class AccountDisclosure
         [$purpose, $basis, $retention] = self::PURPOSES[$key];
 
         return ['key' => $key, 'title' => $title, 'purpose' => $purpose, 'legal_basis' => $basis, 'retention' => $retention, 'entries' => $rows];
+    }
+
+    /**
+     * Bindungen der Leitung und der Lehrperson (#510, Auflage 1542).
+     *
+     * @return list<array<string, string|null>>
+     */
+    private static function transitionAccess(User $user): array
+    {
+        $rows = [];
+        foreach (TransitionLeadBinding::query()->where('user_id', $user->id)->with('municipality.municipality')->orderBy('created_at')->get() as $lead) {
+            $rows[] = ['Zugang' => 'Leitung der Schulverwaltung', 'Schulgemeinde' => $lead->municipality?->municipality->name] + self::binding($lead);
+        }
+        foreach (TransitionAssignmentBinding::query()->where('user_id', $user->id)->with('transitionClass.school')->orderBy('created_at')->get() as $binding) {
+            $class = $binding->transitionClass;
+            $rows[] = ['Zugang' => 'Klassenlehrperson', 'Klasse' => $class->name.' ('.$class->school->name.')'] + self::binding($binding);
+        }
+
+        return $rows;
+    }
+
+    /** @return array<string, string|null> */
+    private static function binding(TransitionLeadBinding|TransitionAssignmentBinding $binding): array
+    {
+        return [
+            'Seit' => self::time($binding->created_at),
+            'Gilt bis' => self::date($binding->ends_on),
+            'Gesperrt nach dem Zurückspielen einer Sicherung seit' => self::time($binding->held_at),
+            'Kennung des Zugangs bei EduKSX-Ident' => $binding->assignment_id,
+        ];
     }
 
     /** @return array<string, string|null> */

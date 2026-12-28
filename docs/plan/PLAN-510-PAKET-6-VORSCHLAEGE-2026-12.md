@@ -37,8 +37,8 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 | Nr. | Wer | Schritt | Zustand | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Schulverwaltung, Rechteverwaltung | Einladung und Bestätigung der Leitung, siehe Abschnitt 3a | Leitung bestätigt | Offen |
-| 2 | Leitung | Wählt bei einer eigenen Klasse eine erfasste Lehrperson: «Zugang vorschlagen» | vorgeschlagen | Offen |
-| 3 | Schulverwaltung | Lehnt ab, sendet stattdessen einen Link oder verfolgt weiter. Beim Weiterverfolgen wird zuerst der Code bei Ident hinterlegt, dann geht die Mail an die Lehrperson. Sie nennt, wer vorgeschlagen hat, wo es Auskunft gibt und bis wann der Code gilt | gelöscht oder weiterverfolgt | Offen |
+| 2 | Leitung | Wählt bei einer eigenen Klasse eine erfasste Lehrperson: «Zugang vorschlagen» | vorgeschlagen | Im Test |
+| 3 | Schulverwaltung | Lehnt ab, sendet stattdessen einen Link oder verfolgt weiter. Beim Weiterverfolgen wird zuerst der Code bei Ident hinterlegt, dann geht die Mail an die Lehrperson. Sie nennt, wer vorgeschlagen hat, wo es Auskunft gibt und bis wann der Code gilt | gelöscht oder weiterverfolgt | Im Test |
 | 4 | Lehrperson | Meldet sich bei Ident an und löst den Code ein; noch keine Rechte. Sie kann den Vorschlag bei Ident zurückziehen | «eingelöst», nur für die Rechteverwaltung sichtbar | Offen |
 | 5 | Rechteverwaltung | Wählt in einer Sitzung über Ident eine Person, prüft Klasse und Prüfkennzeichen, übergibt | übergeben, höchstens 10 Minuten | Offen |
 | 6 | Dieselbe Person | Bestätigt auf der Seite von Ident mit Passkey | Ident entscheidet | Offen |
@@ -149,20 +149,32 @@ Einschulung, Lieferung, Klasse, Lehrperson, Übertritt bei Ident, dann Code, Vor
 | --- | --- | --- |
 | Link einzeln senden | Ein neuer Vorschlag ist damit entschieden und gelöscht. Ist er weiterverfolgt oder besteht eine Bindung: abgelehnt, zuerst zurückziehen oder beenden | Im Test |
 | Links gesammelt senden | Überspringt Vorschläge und Bindungen, nennt nur die Zahl | Im Test |
-| Weiterverfolgen, Übergeben | Nur ohne gültigen Link und ohne bestehende Bindung, beide Male geprüft | Offen |
+| Weiterverfolgen, Übergeben | Nur ohne gültigen Link und ohne bestehende Bindung, beide Male geprüft | Weiterverfolgen Im Test (6e), Übergeben Offen |
 | Übernahme aus Ident | Erneut geprüft; bei gültigem Link entsteht keine Bindung, Hinweis an die Rechteverwaltung, sie dort zu beenden | Offen |
 | Adresse ändern (Schulverwaltung) | Offener Vorschlag endet samt Code; bei einer Bindung geht kein neuer Link hinaus | Im Test |
-| Adresse ändern, Lehrperson lösen (Gemeinde) | Bis zur abgeschlossenen Lieferung frei, danach gesperrt, unabhängig vom Ausgang (1537). Vorher endet ein offener Vorschlag samt Code | Offen |
+| Adresse ändern, Lehrperson lösen (Gemeinde) | Bis zur abgeschlossenen Lieferung frei, danach gesperrt, unabhängig vom Ausgang (1537). Vorher endet ein offener Vorschlag samt Code | Im Test |
 
 Restrisiko: dieselbe Person mit zwei Adressen; die Schulverwaltung prüft den Namen.
+
+Festgelegt beim Bau (6e):
+
+- Vorschlagen geht erst, wenn die Lieferung der Gemeinde abgeschlossen ist. Ab dem ersten Vorschlag bleiben bestehende Klassen, Zuordnungen und Adressen
+  für die Gemeinde gesperrt, auch wenn die Schule die Lieferung oder die Einschulung wieder öffnet, immer mit demselben Text. Kinder, neue Klassen und neue
+  Lehrpersonen erfasst sie weiter (1537, 2127).
+- Alle Leitungen einer Gemeinde sehen deren offene Vorschläge, damit niemand doppelt vorschlägt.
+- Ein erneuter Vorschlag ist gleich lang offen wie jeder andere. Verfällt der ältere mit seinem Code, bleibt der erneute ohne Code stehen (2125).
+- Klicken zwei Personen gleichzeitig auf «Weiterverfolgen» oder «Neuer Code», geht nur ein Code hinaus; die zweite sieht einen Hinweis.
+- Nach dem Ausschalten bleibt die Seite der Schulverwaltung, solange Vorschläge offen sind, zum Ablehnen und Zurückziehen.
+- Beim Weiterverfolgen und bei einem neuen Code liest die Registry zuerst die Zuweisungen. Gilt jene der Leitung nicht mehr, endet sie samt Vorschlag.
+- «Neuer Code» heisst auf der Seite so, weil der Link den Code enthält und «Link» schon den Zugang ohne Konto meint.
 
 ## 7. Schnittstelle zu Ident (IA13)
 
 | Aufruf | Wann | Bei Fehlern | Status |
 | --- | --- | --- | --- |
-| Code hinterlegen, mit dem Fristende des Vorschlags oder der Einladung (`expires_at`) | Weiterverfolgen, Einladen, neuer Link | Mail erst nach Erfolg. Antwort unklar: Code verwerfen, Löschen vormerken, neue Kennung; das zählt nicht als Versuch | Client Im Test (6d) |
-| Stand der Codes lesen | Ansicht der Schulverwaltung | Fehlende Kennung gilt als «offen» | Offen |
-| Code löschen, samt offener Übergabe | Ablehnung, Rückzug, Verfall, vor einem neuen Link | Wiederholen bis Erfolg oder Abschluss | Client Im Test (6d) |
+| Code hinterlegen, mit dem Fristende des Vorschlags oder der Einladung (`expires_at`) | Weiterverfolgen, Einladen, neuer Link | Mail erst nach Erfolg. Antwort unklar: Code verwerfen, Löschen vormerken, neue Kennung; das zählt nicht als Versuch | Im Test (6d; Weiterverfolgen und neuer Code 6e), Einladen Offen (6h) |
+| Stand der Codes lesen | Ansicht der Schulverwaltung | Fehlende Kennung gilt als «offen» | Offen (6f, nur für die Rechteverwaltung) |
+| Code löschen, samt offener Übergabe | Ablehnung, Rückzug, Verfall, vor einem neuen Link | Wiederholen bis Erfolg oder Abschluss | Im Test (6d, 6e) |
 | Auswahl übergeben | je Person ein Eintrag mit Funktionsrolle (`function_role`), nie mit Modulrolle; den Bereich `transition` ergänzt Ident | Gleicher Einmalwert mit gleichem Inhalt hat keine zweite Wirkung | Offen |
 | Zuweisung beenden | Rechteverwaltung, einzeln | Später wiederholen, auch bei 429; «unbekannt» gilt erst als beendet, wenn die Liste ohne die Kennung kommt. Der Zugang ist unabhängig davon gesperrt | Offen |
 | Zuweisungen lesen | Rückkehr von Ident, bei offener Übergabe, täglich | Ein Ausfall beendet keine Bindung | Client, täglicher Abgleich und Hinweis Im Test (6d); Rückkehr Offen (6f) |
@@ -196,8 +208,8 @@ Restrisiko: dieselbe Person mit zwei Adressen; die Schulverwaltung prüft den Na
 | Abschluss, auch durch Ident | Sofort gelöscht, auch bei Ident; wartende Mails verworfen | Endet sofort | Offen |
 | Wiederöffnen | Lebt nicht auf, keine neuen | Bleibt beendet, nur neuer Link | Offen |
 | Klasse fällt weg oder wechselt die Gemeinde; Lehrperson wird gelöst | Gelöscht | Endet sofort | Offen |
-| Ablehnung, Rückzug durch die Schule, Verfall | Gelöscht | – | Offen |
-| Rolle der Leitung endet | Ihre unbestätigten Vorschläge gelöscht, samt Codes und wartenden Mails | Jene der Lehrpersonen bleiben | Offen |
+| Ablehnung, Rückzug durch die Schule, Verfall | Gelöscht | – | Im Test |
+| Rolle der Leitung endet | Ihre unbestätigten Vorschläge gelöscht, samt Codes und wartenden Mails | Jene der Lehrpersonen bleiben | Im Test |
 | Sicherung zurückgespielt (1516), auch für Einladung und Bindung der Leitung | Alle offenen gelöscht, bevor die Sperre endet, auch nicht verfallene, samt Codes bei Ident und wartenden Mails. Codes, die nur noch Ident kennt, werden gelesen und gelöscht | Gesperrt, bis die Schulverwaltung jede einzeln bestätigt **und** Ident sie als gültig führt | Offen |
 
 ## 9. Pull Requests
@@ -208,7 +220,7 @@ Restrisiko: dieselbe Person mit zwei Adressen; die Schulverwaltung prüft den Na
 | 6b | Tabellen, Löschen, Abschluss, Sicherung, gemeinsame Prüfung (Abschnitt 6) | nein | nein | Im Test |
 | 6c | Alle neuen Rechte und Rollen, noch ohne Seiten | Freigabe der Rechte | ja, einmal | Im Test |
 | 6d | Client, Codes, Abgleich gegen einen Ersatz | Gesamttest | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
-| 6e | Vorschlagen, prüfen, weiterverfolgen, Mail | Gesamttest | nein | Offen |
+| 6e | Vorschlagen, prüfen, weiterverfolgen, Mail | Gesamttest | nein | Im Test |
 | 6f | Übergabe, Rückkehr, Bindung | ja | nein | Offen |
 | 6g | Konto und Anmeldung der Lehrperson | ja, evtl. Ergänzung im Core | nein | Offen |
 | 6h | Einladung, Bindung und Konto der Leitung; vor dem Einschalten von 6e | ja | nein | Offen |
@@ -219,8 +231,8 @@ Hinweise aus der Prüfung von 6c und 6d für die folgenden Teile:
 
 | Hinweis | Gilt für | Status |
 | --- | --- | --- |
-| Schutz der Versuche (2119) vor der ersten Seite | 6e | Offen |
-| Was die Schulverwaltung vom Stand «eingelöst» sieht (1538) | 6e | Offen |
+| Schutz der Versuche (2119) vor der ersten Seite | 6e | Im Test |
+| Was die Schulverwaltung vom Stand «eingelöst» sieht (1538) | 6e | Im Test: nichts; der Stand kommt mit 6f nur für die Rechteverwaltung |
 | Zugänge vergeben nur in einer Sitzung über EduKSX-Ident | 6f | Offen |
 | Eine in Ident bestätigte, hier noch nicht übernommene Zuweisung zählt bis zum nächsten Abgleich als «nur EduKSX-Ident kennt» | 6f | Offen |
 | Nach dem Ausschalten auch bestehende Zugänge zählen, bevor das Token weg darf (2123) | 6f | Offen |

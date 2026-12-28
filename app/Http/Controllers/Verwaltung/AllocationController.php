@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Signature\DigitalSignature;
 use App\Support\Features;
+use App\Transition\Access\TransitionProposals;
 use App\Transition\Assistant\Assistant;
 use App\Transition\Assistant\StepState;
 use App\Transition\Assistant\TaskStatus;
@@ -77,6 +78,8 @@ class AllocationController extends Controller
         'elternzugaenge' => 'elternzugaenge',
         // Meldungen der Eltern (#225 E2): nur mit eingeschaltetem Elternzugang (sonst 404)
         'elternmeldungen' => 'elternmeldungen',
+        // Vorgeschlagene Zugänge (#510): nur mit eingeschalteten Zugängen über EduKSX-Ident (sonst 404)
+        'vorschlaege' => 'vorschlaege',
     ];
 
     public function index(Request $request, Assistant $assistant, Reminders $reminders): Response|RedirectResponse
@@ -183,6 +186,7 @@ class AllocationController extends Controller
     {
         $target = self::ROUND_TARGETS[$part] ?? null;
         abort_if(in_array($part, ['elternzugaenge', 'elternmeldungen'], true) && ! ParentAccessService::enabled(), 404);
+        abort_if($part === 'vorschlaege' && ! TransitionProposals::visible(), 404);
         // ruhender Bereich (#344): keine Weiterleitung auf eine Adresse, die es nicht gibt
         abort_if(in_array($part, ['klasseneinteilung', 'klassenplaner', 'einteilung-stand'], true) && ! Features::classAssignment(), 404);
         abort_if($part === 'escola-sammellauf' && ! Features::escolaTransfer(), 404);

@@ -13,6 +13,8 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Access\TeacherEmailDomains;
+use App\Transition\Access\TransitionAccesses;
+use App\Transition\Access\TransitionCodes;
 use App\Transition\ClassStatus;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
@@ -42,6 +44,9 @@ final class ManualEntry
     public const EXPIRED = 'Die Frist dieser Lieferung ist abgelaufen, sie ist geschlossen. Für Änderungen braucht es eine neue Frist der Sekundarschule.';
 
     public const CLASS_INVITED = 'Für diese Klasse ist schon eine Einladung versendet. Ändern oder löschen kann sie nur die Sekundarschule.';
+
+    /** Seit dem ersten Vorschlag für einen Zugang über EduKSX-Ident, unabhängig davon, was daraus wurde (Auflage 1537) */
+    public const FIXED = 'Bestehende Klassen, Zuordnungen und Adressen dieser Einschulung ändert jetzt die Sekundarschule.';
 
     public const CLASS_NOT_PENDING = 'Die Klasse ist nicht mehr offen. Ändern oder löschen kann sie nur die Sekundarschule.';
 
@@ -200,13 +205,26 @@ final class ManualEntry
     public static function classLocked(TransitionClass $class): ?string
     {
         if (AccessLink::query()->where('transition_class_id', $class->id)->exists()) {
-            return self::CLASS_INVITED;
+            return TransitionCodes::wanted() ? self::CLASS_NOT_PENDING : self::CLASS_INVITED;
         }
         if ($class->status !== ClassStatus::Pending) {
             return self::CLASS_NOT_PENDING;
         }
 
         return null;
+    }
+
+    /** Ändert die Klassen, Zuordnungen und Adressen dieser Gemeinde nur noch die Sek (Auflage 1537)? */
+    public static function fixed(MunicipalityDelivery $delivery): bool
+    {
+        return TransitionAccesses::municipalityFixed($delivery->transition_round_id, $delivery->sending_municipality_id);
+    }
+
+    public static function assertNotFixed(MunicipalityDelivery $delivery, string $field): void
+    {
+        if (self::fixed($delivery)) {
+            throw ValidationException::withMessages([$field => self::FIXED]);
+        }
     }
 
     /** Hat die Lehrperson einen Zugang (auch widerrufen)? Dann ändert nur die Sek die Adresse (Auflage 502, 509). */

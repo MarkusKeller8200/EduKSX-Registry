@@ -3,6 +3,7 @@
 namespace App\Transition\Access;
 
 use App\Access\AccessFunctions;
+use App\Jobs\SendTransitionCode;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionClaim;
@@ -77,6 +78,12 @@ final class TransitionCodes
         return ['claim' => $claim, 'url' => $answer['redeem_url'].'#'.$code];
     }
 
+    /** Code nicht oder nicht mehr verwenden: keine Mail damit, und ohne Verweis beim nächsten Lauf löschen, ohne die Wartezeit. */
+    public static function release(TransitionClaim $claim): void
+    {
+        TransitionClaim::query()->whereKey($claim->id)->update(['next_attempt_at' => null]);
+    }
+
     /**
      * Verwaiste Codes bei Ident löschen und vorgemerkte Zuweisungen beenden. Auch nach dem Ausschalten, damit dort nichts bestehen bleibt; in
      * einem abgeschlossenen Übertritt hat Ident alles beendet.
@@ -85,6 +92,7 @@ final class TransitionCodes
      */
     public static function cleanUp(): array
     {
+        self::dropFailedMails();
         $result = ['done' => 0, 'failed' => 0];
         if (! TransitionReporting::allowed() || ! IdentAccessClient::configured()) {
             return $result;
@@ -114,6 +122,15 @@ final class TransitionCodes
         }
 
         return $result;
+    }
+
+    /** Bricht der Prozess mitten im Versand ab, legt Laravel den Auftrag samt verschlüsseltem Code ab; er wird nie wiederholt (Auflage 2129). */
+    private static function dropFailedMails(): void
+    {
+        $table = config('queue.failed.table');
+        if (is_string($table) && config('queue.failed.driver') !== 'null') {
+            DB::table($table)->where('payload', 'like', '%'.class_basename(SendTransitionCode::class).'%')->delete();
+        }
     }
 
     /** @return Builder<TransitionClaim> Kennungen ohne Vorschlag und ohne Einladung */

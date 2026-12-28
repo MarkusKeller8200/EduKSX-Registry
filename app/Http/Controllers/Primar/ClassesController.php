@@ -11,10 +11,14 @@ use App\Models\TransitionClassTeacher;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Transition\Access\TransitionAccesses;
+use App\Transition\Access\TransitionCodes;
+use App\Transition\Access\TransitionProposals;
 use App\Transition\ClassStatus;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Manual\MunicipalityPeople;
 use App\Transition\NameKey;
+use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -52,6 +56,12 @@ class ClassesController extends Controller
         $classesOfTeacher = TransitionClassTeacher::query()->whereIn('transition_teacher_id', $ownIds)->get()->groupBy('transition_teacher_id');
         $classNames = $classes->mapWithKeys(fn (TransitionClass $c): array => [$c->id => $c->name]);
 
+        $fixed = ManualEntry::fixed($delivery);
+        // mit Zugängen über EduKSX-Ident zeigt die Gemeinde nie, ob eine Lehrperson einen Zugang hat (Auflage 1537)
+        $neutral = $fixed || TransitionCodes::wanted();
+        $lead = TransitionAccesses::lead($user, $round->id, $delivery->sending_municipality_id);
+        $open = $lead === null ? [] : TransitionProposals::openFor($lead);
+
         ManualEntry::log('classes_read', $user, $delivery, ['classes' => $classes->count(), 'teachers' => count($ownIds)]);
 
         return Inertia::render('primar/klassen', [
@@ -69,10 +79,11 @@ class ClassesController extends Controller
                     'id' => $class->id,
                     'name' => $class->name,
                     'students' => (int) $class->getAttribute('students_count'),
-                    'lock_version' => $class->lock_version,
+                    // steigt mit einem Link, darum nie, wenn die Klasse gesperrt ist (Auflage 2124)
+                    'lock_version' => $fixed ? 0 : $class->lock_version,
                     // Ändern und Löschen nur offen und ohne Einladung (Auflage 509)
-                    'deletable' => $class->status === ClassStatus::Pending && ! $links->contains('transition_class_id', $class->id),
-                    'teachers' => self::teacherRows($class, $links, $ownIds),
+                    'deletable' => ! $fixed && $class->status === ClassStatus::Pending && ! $links->contains('transition_class_id', $class->id),
+                    'teachers' => self::teacherRows($class, $links, $ownIds, $neutral, $fixed, $open),
                 ])->values()->all(),
             ])->values()->all(),
             'teachers' => $teachers->map(fn (TransitionTeacher $teacher): array => [
@@ -82,15 +93,18 @@ class ClassesController extends Controller
                 'email' => $teacher->email,
                 'phone' => $teacher->phone,
                 'note' => $teacher->note,
-                'lock_version' => $teacher->lock_version,
-                'invited' => in_array($teacher->id, $invitedTeachers, true),
+                'lock_version' => $neutral ? self::stamp($teacher) : $teacher->lock_version,
+                'invited' => ! $neutral && in_array($teacher->id, $invitedTeachers, true),
+                'email_fixed' => $fixed || in_array($teacher->id, $invitedTeachers, true),
                 'classes' => $classesOfTeacher->get($teacher->id, collect())
                     ->map(fn (TransitionClassTeacher $ct): ?string => $classNames->get($ct->transition_class_id))->filter()->sort()->values()->all(),
-                'deletable' => ! $classesOfTeacher->has($teacher->id) && ! in_array($teacher->id, $invitedTeachers, true),
+                'deletable' => ! $fixed && ! $classesOfTeacher->has($teacher->id) && ! in_array($teacher->id, $invitedTeachers, true),
             ])->values()->all(),
             // Kontakt für Einladungen zu den Gesprächen, erfasst je Schulhaus (Auflage 1595)
             'heads' => $people->headRows($delivery->municipality, $round->id),
             'domains' => ManualEntry::allowedDomains($delivery),
+            // Zugang über EduKSX-Ident vorschlagen (#510): nur für die Leitung, erst nach dem Abschluss der Lieferung
+            'proposing' => $lead === null ? null : ($delivery->isClosed() ? 'open' : 'after_completion'),
         ]);
     }
 
@@ -170,6 +184,7 @@ class ClassesController extends Controller
         $target = ManualEntry::transitionClass($delivery, $class);
         [$name, $schoolId] = $this->classInput($request);
         $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $name, $schoolId, $request): array {
+            ManualEntry::assertNotFixed($delivery, 'class');
             $fresh = TransitionClass::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $fresh->assertLockVersion($request->input('lock_version'));
             // nur offen und ohne Einladung; sonst ändert die Sek (Auflage 509)
@@ -196,7 +211,8 @@ class ClassesController extends Controller
         $user = $this->user($request);
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::transitionClass($delivery, $class);
-        $students = $this->entry->write($user, $delivery, function () use ($target): int {
+        $students = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): int {
+            ManualEntry::assertNotFixed($delivery, 'class');
             $fresh = TransitionClass::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $locked = ManualEntry::classLocked($fresh);
             if ($locked !== null) {
@@ -278,13 +294,14 @@ class ClassesController extends Controller
         $user = $this->user($request);
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::transitionClass($delivery, $class);
-        $this->entry->write($user, $delivery, function () use ($target, $teacher): void {
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $teacher): void {
+            ManualEntry::assertNotFixed($delivery, 'teacher');
             $row = TransitionClassTeacher::query()->where('transition_class_id', $target->id)->where('transition_teacher_id', $teacher)->first();
             if (! $row instanceof TransitionClassTeacher) {
                 abort(404);
             }
             if (AccessLink::query()->where('transition_class_id', $target->id)->where('transition_teacher_id', $teacher)->whereNull('revoked_at')->exists()) {
-                throw ValidationException::withMessages(['teacher' => 'Die Lehrperson ist für diese Klasse schon eingeladen. Den Zugang widerruft die Sekundarschule.']);
+                throw ValidationException::withMessages(['teacher' => TransitionCodes::wanted() ? 'Diese Zuordnung ändert jetzt nur die Sekundarschule.' : 'Die Lehrperson ist für diese Klasse schon eingeladen. Den Zugang widerruft die Sekundarschule.']);
             }
             $row->delete();
         });
@@ -302,11 +319,19 @@ class ClassesController extends Controller
         $data = $this->teacherInput($request, false);
         $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $data, $request): array {
             $fresh = TransitionTeacher::query()->whereKey($target->id)->firstOrFail();
-            $fresh->assertLockVersion($request->input('lock_version'));
+            if (ManualEntry::fixed($delivery) || TransitionCodes::wanted()) {
+                $seen = $request->input('lock_version');
+                if ($seen !== null && $seen !== '' && (int) $seen !== self::stamp($fresh)) {
+                    throw new StaleModel($fresh);
+                }
+            } else {
+                $fresh->assertLockVersion($request->input('lock_version'));
+            }
             $email = isset($data['email']) ? TransitionTeacher::normalizeEmail((string) $data['email']) : $fresh->email_normalized;
             if ($email !== $fresh->email_normalized) {
+                ManualEntry::assertNotFixed($delivery, 'email');
                 if (ManualEntry::invited($fresh)) {
-                    throw ValidationException::withMessages(['email' => 'Die Lehrperson ist schon eingeladen. Die Adresse ändert jetzt nur die Sekundarschule.']);
+                    throw ValidationException::withMessages(['email' => TransitionCodes::wanted() ? 'Diese Adresse ändert jetzt nur die Sekundarschule.' : 'Die Lehrperson ist schon eingeladen. Die Adresse ändert jetzt nur die Sekundarschule.']);
                 }
                 if (TransitionTeacher::query()->where('transition_round_id', $fresh->transition_round_id)->where('email_normalized', $email)->exists()) {
                     throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
@@ -339,16 +364,26 @@ class ClassesController extends Controller
         return back()->with('status', 'Lehrperson gespeichert.');
     }
 
+    /**
+     * Stand der sichtbaren Angaben statt der Versionsnummer: Diese steigt auch, wenn die Lehrperson mit ihrem Link etwas speichert, und verriete der
+     * Gemeinde den Zugang (Auflage 2124).
+     */
+    private static function stamp(TransitionTeacher $teacher): int
+    {
+        return crc32((string) json_encode([$teacher->given_name, $teacher->family_name, $teacher->email, $teacher->phone, $teacher->note]));
+    }
+
     /** Nur ohne Klasse und ohne Einladung, unter Sperre geprüft (Auflage 509). */
     public function destroyTeacher(Request $request, TransitionRound $round, string $teacher): RedirectResponse
     {
         $user = $this->user($request);
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::teacher($delivery, $teacher);
-        $this->entry->write($user, $delivery, function () use ($target): void {
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
+            ManualEntry::assertNotFixed($delivery, 'teacher');
             $fresh = TransitionTeacher::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             if (TransitionClassTeacher::query()->where('transition_teacher_id', $fresh->id)->exists() || ManualEntry::invited($fresh)) {
-                throw ValidationException::withMessages(['teacher' => 'Die Lehrperson ist noch einer Klasse zugeordnet oder schon eingeladen und lässt sich nicht löschen.']);
+                throw ValidationException::withMessages(['teacher' => TransitionCodes::wanted() ? 'Diese Lehrperson lässt sich hier nicht löschen.' : 'Die Lehrperson ist noch einer Klasse zugeordnet oder schon eingeladen und lässt sich nicht löschen.']);
             }
             $fresh->delete();
         });
@@ -449,11 +484,12 @@ class ClassesController extends Controller
      *
      * @param  Collection<int, AccessLink>  $links
      * @param  array<int, mixed>  $ownIds
-     * @return array<int, array{id: string, name: string|null, own: bool, invited_on: string|null, detachable: bool}>
+     * @param  array<string, true>  $open  offene Vorschläge
+     * @return array<int, array{id: string, name: string|null, own: bool, invited_on: string|null, detachable: bool, proposed: bool}>
      */
-    private static function teacherRows(TransitionClass $class, Collection $links, array $ownIds): array
+    private static function teacherRows(TransitionClass $class, Collection $links, array $ownIds, bool $neutral, bool $fixed, array $open): array
     {
-        return $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $ownIds): array {
+        return $class->teachers->map(function (TransitionTeacher $teacher) use ($class, $links, $ownIds, $neutral, $fixed, $open): array {
             $classLinks = $links->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id);
             $sent = $classLinks->max(fn (AccessLink $l) => $l->sent_at?->toDateString());
             $own = in_array($teacher->id, $ownIds, true);
@@ -463,8 +499,9 @@ class ClassesController extends Controller
                 // LP einer anderen Gemeinde: weder Name noch Adresse (Auflage 502)
                 'name' => $own ? trim($teacher->given_name.' '.$teacher->family_name) : null,
                 'own' => $own,
-                'invited_on' => is_string($sent) ? $sent : null,
-                'detachable' => ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null),
+                'invited_on' => is_string($sent) && ! $neutral ? $sent : null,
+                'proposed' => isset($open[$class->id.'|'.$teacher->id]),
+                'detachable' => ! $fixed && ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null),
             ];
         })->values()->all();
     }

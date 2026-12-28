@@ -277,6 +277,12 @@ Rolle Administration können sie erhalten (Entscheid 13.12.2026); nie Testperson
 Primar-Verwaltung. Wer sie hat, zeigt der Filter «Auskunft» der Benutzerliste; jede Vergabe geht als Mitteilung an
 die Schulleitung.
 
+**Auskunft an eine vorgeschlagene Lehrperson (#510, Auflage 1542):** Schlägt die Leitung einer Primarschulgemeinde jemanden für einen Zugang über
+EduKSX-Ident vor, steht alles dazu unter Übertritt › Vorgeschlagene Zugänge: Name, Adresse, Klasse, wer wann vorgeschlagen hat, Stand, Zahl der Codes
+und Tag der Löschung. Verlangt die Person Auskunft, diese Angaben am selben Tag festhalten und schriftlich mitteilen, denn ein Vorschlag wird spätestens
+nach 14 Tagen gelöscht. Danach bleiben Einträge mit Kennungen im Sicherheitsprotokoll und, wenn ein Code gesendet wurde, im Versandprotokoll die
+Adresse, die Art «Code EduKSX-Ident» und der Zeitpunkt, bis 30 Tage nach dem Stichtag. Auch das gehört in die Auskunft.
+
 **Zweiter Faktor verloren (#532):** Zurückgesetzt wird unter Administration › Benutzer. Geschützte Konten brauchen eine zweite Person der
 Benutzerverwaltung; darum mindestens zwei Konten mit der Rolle Administration führen. Konten der Administration selbst setzt nur der Betrieb
 auf dem Server zurück. Davor in der `.env` die Funktionsadresse für die Kontrolle setzen (`EDUKSX_ACCOUNT_CONTACT`), siehe `DEPLOY.md`.

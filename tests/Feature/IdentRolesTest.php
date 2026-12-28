@@ -17,6 +17,7 @@ use App\Auth\TwoFactor;
 use App\Http\Middleware\RequireIdentLogin;
 use App\Jobs\SendSecondTalkRequestNotice;
 use App\Mail\SecondTalkRequestMail;
+use App\Models\AccessLink;
 use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryHouseRule;
@@ -25,10 +26,16 @@ use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondTalkRequest;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
+use App\Models\TransitionAssignmentProposal;
+use App\Models\TransitionClaim;
+use App\Models\TransitionClass;
+use App\Models\TransitionClassTeacher;
 use App\Models\TransitionForm;
+use App\Models\TransitionLeadBinding;
 use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeMunicipality;
+use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\SchoolYear;
@@ -737,6 +744,98 @@ final class IdentRolesTest extends TestCase
         $this->viaIdent();
         $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', false)
             ->where('data.roles', fn (mixed $roles): bool => collect($roles)->pluck('name')->sort()->values()->all() === ['Schulverwaltung Primarschule', 'Zugänge vorschlagen']));
+    }
+
+    /**
+     * #510 Paket 6e: Die Leitung schlägt vor, immer mit derselben Antwort, und erkennt nie, was daraus wurde (Auflagen 1537, 2119).
+     */
+    public function test_leitung_schlaegt_einen_zugang_vor(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $round = $this->transition;
+        $this->assertNotNull($round);
+        $school = SendingSchool::factory()->create(['sending_municipality_id' => $user->sending_municipality_id]);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'name' => '6a']);
+        [$first, $second] = [$this->ownTeacher($round, $user, $class, 'a.blum@beispielhausen.example'), $this->ownTeacher($round, $user, $class, 'b.kern@beispielhausen.example')];
+        TransitionScopes::sync($round->id);
+        config(['registry.ident_transitions' => ['enabled' => true, 'access' => true, 'url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0002', 'assign_token' => 'fake-token-0003']]);
+        $delivery = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->where('sending_municipality_id', $user->sending_municipality_id)->sole();
+        $page = "/primar/einschulungen/{$round->id}/klassen";
+        $propose = fn (TransitionTeacher $teacher) => $this->post("{$page}/{$class->id}/lehrpersonen/{$teacher->id}/vorschlag");
+
+        // Rolle ohne Bindung: nichts
+        $this->primaryRole($this->bound());
+        $this->viaIdent();
+        $this->get($page)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('proposing', null));
+        $propose($first)->assertNotFound();
+        $lead = new TransitionLeadBinding;
+        $lead->forceFill(['transition_scope_municipality_id' => TransitionScopeMunicipality::query()->where('sending_municipality_id', $user->sending_municipality_id)->sole()->id,
+            'assignment_id' => (string) Str::uuid(), 'user_id' => $user->id, 'ends_on' => now()->addMonth()->toDateString()])->save();
+
+        // erst nach dem Abschluss der Lieferung
+        $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('proposing', 'after_completion'));
+        $propose($first)->assertSessionHasErrors('proposal');
+        $delivery->forceFill(['delivered_at' => now(), 'completed_at' => now()])->save();
+        $answer = $propose($first)->assertSessionHasNoErrors()->getSession()->get('status');
+        $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('proposing', 'open')->where('schools.0.classes.0.teachers', fn (mixed $rows): bool => collect($rows)->pluck('proposed', 'id')->all() == [$first->id => true, $second->id => false]));
+        $this->assertDatabaseCount('transition_assignment_proposals', 1);
+        // nochmals: gleiche Antwort, kein zweiter
+        $this->assertSame($answer, $propose($first)->getSession()->get('status'));
+        $this->assertDatabaseCount('transition_assignment_proposals', 1);
+
+        // schon ein Link oder weiterverfolgt: gleiche Antwort, für die Leitung offen
+        AccessLink::query()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $second->id, 'token_hash' => str_repeat('b', 64), 'expires_at' => now()->addMonth()]);
+        $this->assertSame($answer, $propose($second)->getSession()->get('status'));
+        $claim = new TransitionClaim;
+        $claim->forceFill(['transition_scope_id' => TransitionScope::query()->sole()->id, 'claim_id' => (string) Str::uuid()])->save();
+        $row = TransitionAssignmentProposal::query()->where('transition_teacher_id', $first->id)->sole();
+        $row->forceFill(['state' => TransitionAssignmentProposal::PURSUED, 'transition_claim_id' => $claim->id, 'codes_sent' => 1])->save();
+        $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('schools.0.classes.0.teachers', fn (mixed $rows): bool => collect($rows)->pluck('proposed', 'id')->all() == [$first->id => false, $second->id => true]
+            && collect($rows)->every(fn (array $r): bool => $r['invited_on'] === null && $r['detachable'] === false))
+            ->where('teachers', fn (mixed $rows): bool => collect($rows)->every(fn (array $r): bool => $r['invited'] === false && $r['email_fixed'] && ! $r['deletable'])));
+        $this->assertSame($answer, $propose($first)->getSession()->get('status'));
+        $this->assertNotNull($row->refresh()->proposed_again_at);
+
+        // Lieferung wieder offen: für beide dieselbe Sperre mit demselben Text
+        $delivery->forceFill(['completed_at' => null])->save();
+        $texts = [];
+        foreach ([$first, $second] as $teacher) {
+            $texts[] = $this->delete("{$page}/{$class->id}/lehrpersonen/{$teacher->id}")->assertSessionHasErrors('teacher')->getSession()->get('errors')->first('teacher');
+            $texts[] = $this->put("/primar/einschulungen/{$round->id}/lehrpersonen/{$teacher->id}", ['given_name' => 'A', 'family_name' => 'B', 'email' => $teacher->id.'@beispielhausen.example'])
+                ->assertSessionHasErrors('email')->getSession()->get('errors')->first('email');
+        }
+        // auch die Versionsnummer verrät keinen Link (Auflage 2124)
+        $stamp = null;
+        $this->get($page)->assertInertia(function (AssertableInertia $p) use (&$stamp): void {
+            $stamp = $p->toArray()['props']['teachers'][0];
+        });
+        TransitionTeacher::query()->whereKey($stamp['id'])->update(['lock_version' => 9]);
+        $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('teachers.0.lock_version', $stamp['lock_version']));
+        $change = ['given_name' => 'Neu', 'family_name' => $stamp['family_name'], 'lock_version' => $stamp['lock_version']];
+        $this->put("/primar/einschulungen/{$round->id}/lehrpersonen/{$stamp['id']}", $change)->assertSessionHasNoErrors();
+        $this->put("/primar/einschulungen/{$round->id}/lehrpersonen/{$stamp['id']}", $change)->assertSessionHasErrors();
+        TransitionClass::query()->whereKey($class->id)->update(['lock_version' => 7]);
+        $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('schools.0.classes.0.lock_version', 0));
+        $texts[] = $this->put("{$page}/{$class->id}", ['name' => '6b', 'school_id' => $school->id, 'lock_version' => 1])->assertSessionHasErrors('class')->getSession()->get('errors')->first('class');
+        $texts[] = $this->delete("{$page}/{$class->id}")->assertSessionHasErrors('class')->getSession()->get('errors')->first('class');
+        $this->assertCount(1, array_unique($texts));
+        $delivery->forceFill(['completed_at' => now()])->save();
+
+        // Auflage 2119: gesperrt oder abgelaufen gibt nichts, bei jeder Anfrage geprüft
+        foreach ([['held_at' => now()], ['held_at' => null, 'ends_on' => now()->subDay()->toDateString()], ['ends_on' => now()->addMonth()->toDateString(), 'user_id' => null]] as $change) {
+            $lead->forceFill($change)->save();
+            $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('proposing', null));
+            $propose($first)->assertNotFound();
+        }
+    }
+
+    private function ownTeacher(TransitionRound $round, User $user, TransitionClass $class, string $email): TransitionTeacher
+    {
+        $teacher = TransitionTeacher::factory()->create(['transition_round_id' => $round->id, 'sending_municipality_id' => $user->sending_municipality_id, 'email' => $email]);
+        TransitionClassTeacher::factory()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teacher->id]);
+
+        return $teacher;
     }
 
     /** #530: Die Übersicht zeigt nur Rollen, die zum Konto passen, mit der Herkunft EduKSX-Ident. */

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
@@ -108,6 +110,7 @@ class AllocationController extends Controller
         if ($archived !== null) {
             $round = null;
         }
+        $sight = HouseScope::sight($user, 'transition_rounds.read');
         $tasks = [];
         if ($round !== null) {
             $tasks = $assistant->cockpit($assistant->snapshot($round, $user), self::STEPS);
@@ -124,9 +127,9 @@ class AllocationController extends Controller
             'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'tasks' => $tasks,
             // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine
-            'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round),
+            'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round, $sight),
             // fehlende Unterschriften der Eltern je Klasse (#326, U69): nur Zahlen, keine Namen
-            'signatures' => $round === null ? null : $this->signatureProps($round, $reminders),
+            'signatures' => $round === null ? null : $this->signatureProps($round, $reminders, $sight),
             'can_remind' => AccountRights::has($user, 'invitations.write'),
         ]);
     }
@@ -136,14 +139,14 @@ class AllocationController extends Controller
      *
      * @return array{due_on: string|null, blocked: string|null, missing: int, paper_hint: string, classes: list<array{id: string, name: string, school: string, students: int, signed: int, missing: int, total: int, status: string|null, status_label: string|null}>}
      */
-    private function signatureProps(TransitionRound $round, Reminders $reminders): array
+    private function signatureProps(TransitionRound $round, Reminders $reminders, HouseSight $sight): array
     {
-        $counts = $reminders->missingSignatures($round);
+        $counts = $reminders->missingSignatures($round, $sight);
         $due = $round->signatures_due_on;
         $overdue = $due !== null && Deadline::passed($due);
         $dueSoon = $due !== null && Deadline::soon($due);
         $rows = [];
-        foreach (TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->withCount('students')->get() as $class) {
+        foreach (TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->withCount(['students' => $sight->counts()['students']])->get() as $class) {
             ['missing' => $missing, 'total' => $total] = $counts[$class->id];
             $signed = $total - $missing;
             $state = match (true) {

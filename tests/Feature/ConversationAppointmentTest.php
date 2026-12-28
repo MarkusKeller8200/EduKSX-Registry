@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Models\ConversationAppointment;
 use App\Models\TransitionStudent;
 use App\Transition\Process\ConversationAppointments;
@@ -157,7 +158,7 @@ final class ConversationAppointmentTest extends TestCase
         foreach (['Bärtschi', 'Zoë', 'Fremdklasse', 'Schulzimmer 6a', '2027-01-20'] as $value) {
             $response->assertDontSee($value);
         }
-        $this->assertSame(2, ConversationAppointments::plannedCount($this->round));
+        $this->assertSame(2, ConversationAppointments::plannedCount($this->round, HouseSight::everyone()));
     }
 
     public function test_nicht_eintretend_loescht_den_termin_sofort(): void
@@ -167,7 +168,7 @@ final class ConversationAppointmentTest extends TestCase
         $this->post('/verwaltung/kinder/'.$this->student->id.'/nicht-eintretend', ['confirm' => true])->assertSessionHasNoErrors();
 
         $this->assertNull($this->appointment($this->student));
-        $this->assertSame(0, ConversationAppointments::plannedCount($this->round));
+        $this->assertSame(0, ConversationAppointments::plannedCount($this->round, HouseSight::everyone()));
         $event = DB::table('security_events')->where('action', 'student.not_entering')->first();
         $this->assertNotNull($event);
         $details = json_decode((string) $event->details, true);

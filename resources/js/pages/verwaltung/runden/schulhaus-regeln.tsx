@@ -46,6 +46,7 @@ import { useFooterHeight } from '@/hooks/use-footer-height';
 import AdminLayout from '@/layouts/admin-layout';
 import { forecast, suggestion, takeOver, totalOf } from '@/lib/house-forecast';
 import type {
+    Elsewhere,
     RuleHouse,
     RuleSchool,
     Rules,
@@ -57,6 +58,7 @@ type Props = {
     round: { id: string; name: string; status: string; lock_version: number };
     schools: RuleSchool[];
     without_school: SchoolCounts;
+    elsewhere: Elsewhere;
     houses: RuleHouse[];
     divisions: string[];
     class_sizes: Record<string, number>;
@@ -76,6 +78,7 @@ export default function SchoolHouseRules({
     round,
     schools,
     without_school: withoutSchool,
+    elsewhere,
     houses,
     divisions,
     class_sizes: sizes,
@@ -103,10 +106,21 @@ export default function SchoolHouseRules({
     const withRule = schools.filter(
         (s) => suggestion(rules, houses, s.id) !== null,
     ).length;
+    const note =
+        elsewhere === null
+            ? SUGGESTION_NOTE
+            : `${SUGGESTION_NOTE} Je Primarschulhaus zählen nur Kinder, die Sie sehen; andere Schulhäuser erscheinen nur mit der Gesamtzahl.`;
     const changed = schools.some(
         (s) => (rules[s.id] ?? '') !== (s.house_id ?? ''),
     );
-    const result = forecast(schools, withoutSchool, houses, rules, sizes);
+    const result = forecast(
+        schools,
+        withoutSchool,
+        houses,
+        rules,
+        sizes,
+        elsewhere,
+    );
     const deviating = result.houses.reduce((n, h) => n + h.deviating, 0);
     const canAssign = features?.class_assignment === true;
     const ruleCount = `${withRule} von ${schools.length} Primarschulhäusern mit Regel`;
@@ -271,9 +285,7 @@ export default function SchoolHouseRules({
                         number={1}
                         title="Sek-Schulhaus je Primarschulhaus"
                         panel={false}
-                        description={
-                            <SectionNote>{SUGGESTION_NOTE}</SectionNote>
-                        }
+                        description={<SectionNote>{note}</SectionNote>}
                     >
                         {notice ? (
                             <Alert variant="info" announce>
@@ -548,7 +560,7 @@ export default function SchoolHouseRules({
                                 aria-hidden
                             />
                             <span>
-                                {SUGGESTION_NOTE}
+                                {note}
                                 {canAssign
                                     ? ' Die Zuteilung erfolgt unter «Lernende einteilen».'
                                     : ''}

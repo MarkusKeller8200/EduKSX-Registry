@@ -456,7 +456,7 @@ final class RegistrySettings
         $settings->define(self::OFFICE_EMAIL, [
             'type' => 'email', 'label' => 'Funktionsadresse der Schulverwaltung', 'group' => self::GROUP_ADDRESSES,
             'default' => fn (): string => (string) config('registry.teacher_email.office_email', ''),
-            'hint' => 'Erhält Mitteilungen ohne Link, z. B. wenn sich die Adresse einer Klassenlehrperson ändert oder eine Schulverwaltung Primar ein Konto beantragt. Nur Funktionsadresse, keine persönliche Adresse. Leer = keine Mitteilung (in Produktion bitte setzen). Früher REGISTRY_OFFICE_EMAIL.',
+            'hint' => 'Erhält Mitteilungen ohne Link, z. B. wenn sich die Adresse einer Klassenlehrperson ändert oder eine Schulverwaltung Primar ein Konto beantragt; dazu Anfragen für ein Zweitgespräch ohne zuständige Schulleitung (mit Link auf die Übersicht, ohne Personendaten). Nur Funktionsadresse, keine persönliche Adresse. Leer = keine Mitteilung (in Produktion bitte setzen). Früher REGISTRY_OFFICE_EMAIL.',
         ]);
         $settings->define(self::SCHOOL_HEAD_EMAIL, [
             'type' => 'email', 'label' => 'Funktionsadresse der Schulleitung', 'group' => self::GROUP_ADDRESSES,

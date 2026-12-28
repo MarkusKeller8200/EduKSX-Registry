@@ -36,6 +36,7 @@ import {
     type SekClass,
     divisionLabel,
     houseSeats,
+    classFill,
     withoutClass,
 } from '@/lib/house-seats';
 import { FOCUS_RING } from '@/lib/focus';
@@ -67,7 +68,7 @@ export function ClassName({
 
 /** Grund, warum eine Klasse nicht löschbar ist */
 export const classDeleteBlocked = (c: SekClass): string | null =>
-    c.assigned > 0
+    c.assigned !== null && c.assigned > 0
         ? `${kinder(c.assigned)} zugeteilt. Bitte zuerst umteilen.`
         : null;
 
@@ -198,7 +199,7 @@ function ClassesTable({
                             {c.teacher_name ?? '–'}
                         </TableCell>
                         <TableCell numeric className="max-md:hidden">
-                            {c.assigned}
+                            {c.assigned ?? '–'}
                         </TableCell>
                         <TableCell numeric className="max-md:hidden">
                             {c.seats ?? '–'}
@@ -206,9 +207,7 @@ function ClassesTable({
                         <TableCell>
                             {/* schmal: Belegung und Kapazität über dem Balken statt in eigenen Spalten */}
                             <span className="mb-1 block text-sm tabular-nums md:hidden">
-                                {c.seats === null
-                                    ? kinder(c.assigned)
-                                    : `${c.assigned} von ${c.seats}`}
+                                {classFill(c)}
                             </span>
                             <SeatsBar
                                 assigned={c.assigned}

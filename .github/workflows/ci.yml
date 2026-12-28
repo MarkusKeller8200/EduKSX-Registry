@@ -186,7 +186,7 @@ jobs:
         run: vendor/bin/phpunit
 
   # Barrierefreiheit (#252, KONZEPT-DESIGN §7, DS7): axe-core prüft die Hauptseiten einer laufenden Registry im
-  # Demo-Modus (erfundene Zufallsdaten), hell und dunkel. «serious»/«critical» lassen den Job scheitern, «moderate»/
+  # Demo-Modus (erfundene Zufallsdaten), hell und dunkel, im Stil der Vorgabe «Campus» (#791). «serious»/«critical» lassen den Job scheitern, «moderate»/
   # «minor» sind Warnungen. playwright und @axe-core/playwright nur hier (npm install --no-save), keine Abhängigkeit.
   barrierefreiheit:
     needs: aenderungen
@@ -246,7 +246,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Hauptseiten prüfen
-        run: node scripts/barrierefreiheit.mjs http://127.0.0.1:8000
+        run: node scripts/barrierefreiheit.mjs http://127.0.0.1:8000 campus
 
       - name: Serverprotokoll bei Fehler
         if: ${{ failure() }}

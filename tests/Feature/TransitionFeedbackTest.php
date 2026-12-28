@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Mail\SignatureReminderMail;
 use App\Mail\TaskReminderMail;
 use App\Models\EmailDispatch;
@@ -107,7 +108,7 @@ final class TransitionFeedbackTest extends TestCase
         $this->round->forceFill(['signatures_due_on' => now()->addDays(3)->toDateString(), 'reminder_days_before' => 5])->save();
 
         $reminders = app(Reminders::class);
-        $counts = $reminders->missingSignatures($this->round->refresh());
+        $counts = $reminders->missingSignatures($this->round->refresh(), HouseSight::everyone());
         $this->assertSame(['missing' => 2, 'total' => 2], $counts[$this->class->id]);
 
         $this->assertSame(1, $reminders->sendSignaturesDue($this->round));
@@ -127,7 +128,7 @@ final class TransitionFeedbackTest extends TestCase
 
         // «nicht einzuteilen» zählt nicht
         $this->student->forceFill(['exit_outcome' => 'sport_school', 'exit_outcome_at' => now()])->save();
-        $this->assertSame(['missing' => 1, 'total' => 1], $reminders->missingSignatures($this->round)[$this->class->id]);
+        $this->assertSame(['missing' => 1, 'total' => 1], $reminders->missingSignatures($this->round, HouseSight::everyone())[$this->class->id]);
     }
 
     public function test_erinnerung_an_vorgespraech_und_empfehlung_nur_zahlen(): void

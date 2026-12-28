@@ -2,6 +2,7 @@
 
 namespace App\Transition;
 
+use App\Access\HouseSight;
 use App\Jobs\SendTransitionMail;
 use App\Mail\ParentAddressNoticeMail;
 use App\Mail\QueryNoticeMail;
@@ -220,10 +221,10 @@ final class Reminders
      *
      * @return array<string, array{missing: int, total: int}> Klasse → Zahlen
      */
-    public function missingSignatures(TransitionRound $round): array
+    public function missingSignatures(TransitionRound $round, HouseSight $sight): array
     {
         $counts = [];
-        foreach ($this->signatureClasses($round) as $class) {
+        foreach ($this->signatureClasses($round, sight: $sight) as $class) {
             $counts[$class->id] = ['missing' => $this->missingCount($class), 'total' => $class->students->count()];
         }
 
@@ -364,10 +365,11 @@ final class Reminders
     }
 
     /** @return iterable<TransitionClass> Klassen mit den eingeteilten Kindern und allem für die Unterschrift */
-    private function signatureClasses(TransitionRound $round, ?TransitionClass $only = null): iterable
+    private function signatureClasses(TransitionRound $round, ?TransitionClass $only = null, ?HouseSight $sight = null): iterable
     {
-        $query = TransitionClass::query()->where('transition_round_id', $round->id)
-            ->with(['school', 'students' => fn ($q) => $q->placeable()->with(['form', 'placementDecisions', 'signatureRequests', 'onsiteSignatures', 'round'])]);
+        $sight ??= HouseSight::everyone();
+        $query = $sight->classes(TransitionClass::query())->where('transition_round_id', $round->id)
+            ->with(['school', 'students' => fn ($q) => $sight->students($q)->placeable()->with(['form', 'placementDecisions', 'signatureRequests', 'onsiteSignatures', 'round'])]);
         if ($only !== null) {
             $query->whereKey($only->id);
         }

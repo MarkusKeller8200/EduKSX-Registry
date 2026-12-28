@@ -76,7 +76,7 @@ final class SubmitClasses extends BaseStep
         }
 
         return $snapshot->remember('only_second_decisions_open', function () use ($snapshot): bool {
-            $open = TransitionStudent::query()->where('transition_round_id', $snapshot->round->id)->entering()
+            $open = $snapshot->sight('placement_decisions.read_sensitive')->students(TransitionStudent::query())->where('transition_round_id', $snapshot->round->id)->entering()
                 ->whereDoesntHave('form', fn (Builder $q) => $q->whereNotNull('submitted_at'))->with('placementDecisions')->get();
 
             return $open->isNotEmpty() && $open->every(fn (TransitionStudent $s): bool => $s->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value);

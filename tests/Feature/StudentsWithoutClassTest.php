@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
@@ -77,7 +78,7 @@ final class StudentsWithoutClassTest extends TestCase
             'sending_municipality_id' => $class->sending_municipality_id,
         ]);
 
-        $counts = MunicipalityCounts::forRound($class->round);
+        $counts = MunicipalityCounts::forRound($class->round, HouseSight::everyone());
 
         $this->assertSame(1, $counts['classes'][$class->sending_municipality_id]);
         $this->assertSame(2, $counts['students'][$class->sending_municipality_id]);

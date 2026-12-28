@@ -201,7 +201,8 @@ final class SecondTalkRequestTest extends TestCase
         $this->post($this->url(), ['lock_version' => 0, 'message' => self::MESSAGE])->assertSessionHasNoErrors();
         $users = Queue::pushed(SendSecondTalkRequestNotice::class)->map(fn (SendSecondTalkRequestNotice $job): string => $job->userId)->all();
         $this->assertContains($admin->id, $users);
-        $this->assertContains($unassigned->id, $users);
+        // andere Schulleitungen erhalten sie nicht mehr (#439 H2)
+        $this->assertNotContains($unassigned->id, $users);
         $this->assertNotContains($editor->id, $users);
     }
 
@@ -224,8 +225,8 @@ final class SecondTalkRequestTest extends TestCase
             ->where('requests.0.id', $mine->id)
             ->where('requests.0.status', 'open')
             ->where('requests.0.house', 'Schulhaus Ahorn')
-            // fremde Anfrage: auch der Bearbeitungsstand verrät sie nicht (Auflage 1911)
-            ->where('students', fn (Collection $rows): bool => $rows->firstWhere('id', $this->foreignStudent->id)['state'] === 'recorded'
+            // fremdes Kind: weder Anfrage noch Zeile (Auflage 1911, #439)
+            ->where('students', fn (Collection $rows): bool => $rows->firstWhere('id', $this->foreignStudent->id) === null
                 && $rows->firstWhere('id', $this->student->id)['state'] === 'requested'));
         $this->put('/verwaltung/ze2-anfragen/'.$foreign->id.'/erledigt', ['lock_version' => 1, 'done' => true])->assertNotFound();
         $this->put('/verwaltung/ze2-anfragen/'.$mine->id.'/erledigt', ['lock_version' => 1, 'done' => true])->assertSessionHasNoErrors();
@@ -235,7 +236,7 @@ final class SecondTalkRequestTest extends TestCase
         $this->actAs($headB);
         $this->get($index)->assertInertia(fn (AssertableInertia $page) => $page->has('requests', 1)->where('requests.0.id', $foreign->id));
 
-        // Schulleitung ohne Schulhaus: sieht nur Anfragen ohne zuständige Schulleitung
+        // Schulleitung ohne Schulhaus: sieht nur Anfragen zu Kindern ohne Schulhaus
         $this->signIn('school_head');
         $this->get($index)->assertInertia(fn (AssertableInertia $page) => $page->has('requests', 0));
         SecondaryHouseRule::query()->where('secondary_school_house_id', $this->otherHouse->id)->delete();
@@ -292,7 +293,7 @@ final class SecondTalkRequestTest extends TestCase
         $this->assertSame(self::MESSAGE, SecondTalkRequest::query()->sole()->message);
     }
 
-    public function test_regel_auf_archiviertes_schulhaus_zaehlt_nicht(): void
+    public function test_archiviertes_schulhaus_bestimmt_ohne_schulleitung(): void
     {
         $this->disagreed($this->student);
         $this->rule($this->student, $this->house);
@@ -300,7 +301,7 @@ final class SecondTalkRequestTest extends TestCase
         $this->assertSame($this->house->id, SecondTalkRequests::houseOf($this->student->fresh() ?? $this->student)?->id);
         $this->house->forceFill(['archived_at' => now()])->save();
         $student = $this->student->fresh() ?? $this->student;
-        $this->assertNull(SecondTalkRequests::houseOf($student));
+        $this->assertSame($this->house->id, SecondTalkRequests::houseOf($student)?->id);
         $this->assertTrue(SecondTalkRequests::heads($student)->isEmpty());
     }
 }

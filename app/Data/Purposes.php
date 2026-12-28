@@ -454,14 +454,14 @@ final class Purposes
             ],
             // Schulleitung je Schulhaus (#221, Auflagen 700–703)
             'secondary_school_house_heads' => [
-                'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229) und dafür, welche Sek-Klassen eine Schulleitung pflegt (#439)',
+                'purpose' => 'Zuständige Schulleitung je Schulhaus der Sekundarschule (Konto mit Rolle Schulleitung), für die Weiterleitung von Anfragen zu Zweitgesprächen an die zuständige Schulleitung (#221, #229) und dafür, welche Kinder eine Schulleitung sieht und welche Sek-Klassen sie pflegt (#439)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Zuständigkeit gilt; gelöscht mit dem Konto bzw. dem Schulhaus',
                 'proposal' => true,
             ],
             // Regel Primarschulhaus → Sek-Schulhaus (#223, Auflagen 708–711): keine Personendaten
             'secondary_house_rules' => [
-                'purpose' => 'Optionale Regel je Einschulung, welches Sek-Schulhaus für Kinder eines Primarschulhauses vorgeschlagen wird (nur Vorschlag beim Einteilen, #223; Grundlage der Verteilungsprognose, #709)',
+                'purpose' => 'Optionale Regel je Einschulung, welches Sek-Schulhaus für Kinder eines Primarschulhauses vorgeschlagen wird (nur Vorschlag beim Einteilen, #223; Grundlage der Verteilungsprognose, #709) und dafür, welche Schulleitung ein noch nicht eingeteiltes Kind sieht (#439)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der Einschulung',
                 'proposal' => true,
@@ -473,7 +473,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'secondary_class_assignments' => [
-                'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11) und Mitteilung an ihre Eltern im Brief «Klassenzuteilung» und, falls eingeschaltet, im Elternzugang (#739)',
+                'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11) und Mitteilung an ihre Eltern im Brief «Klassenzuteilung» und, falls eingeschaltet, im Elternzugang (#739); bestimmt, welche Schulleitung das Kind sieht (#439)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
                 'retention' => 'mit dem Kind bzw. den Übertrittsdaten der Einschulung (Stichtag + 3 Monate, Auflage 1628); sofort bei «nicht eintretend» (U31, Auflage 535)',
                 'proposal' => true,

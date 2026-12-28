@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementDecision;
 use App\Models\SecondarySchoolHouse;
@@ -25,7 +26,6 @@ use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
 use Closure;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -85,15 +85,18 @@ class SecondTalkController extends Controller
     /** @return array<string, mixed> Fälle mit Planung, Anfragen und Prüfliste; mit Leseprotokoll */
     private function cases(Request $request, User $user, TransitionRound $round): array
     {
-        $students = SecondTalkPlanning::students($round);
-        // Einladung der Eltern (#230): Schulhausregel wie bei den Anfragen, vorgeladen
+        $sight = HouseScope::sight($user, 'second_talks.write', 'placement_decisions.read_sensitive');
+        // Schulleitung: Gespräche je Lehrperson nur aus dem eigenen Schulhaus gezählt (#439)
+        $partial = $sight->limited();
+        $students = SecondTalkPlanning::students($round, $sight);
+        // Zuständigkeit der Anfragen, vorgeladen
         $context = SecondTalkRequests::context($round);
-        $requests = SecondTalkRequests::forUser($user, $round, $context);
+        $requests = SecondTalkRequests::forUser($user, $round);
         $parentMail = ParentDecisionMail::enabled();
         if ($parentMail) {
             $students->load('guardians');
         }
-        $review = AccountRights::granted($user, 'placement_decisions.read') ? new FormReviewQueue($round, true) : null;
+        $review = AccountRights::granted($user, 'placement_decisions.read') ? FormReviewQueue::secondTalks($user, $round) : null;
         ReadLog::placementDecisions('list', $students->pluck('id')->merge($requests->pluck('transition_student_id'))
             ->merge($review?->students()->pluck('id') ?? [])->unique()->values()->all(), $round->id);
         // Auswahl (#216): gemeldete Lehrpersonen der Einschulung mit Anzahl zugeteilter Gespräche (nur hier, Auflage
@@ -112,6 +115,7 @@ class SecondTalkController extends Controller
             'takes_first_class' => $t->takes_first_class,
             'listed' => true,
             'talks' => $counts[mb_strtolower($t->email)] ?? 0,
+            'talks_partial' => $partial,
         ]);
         $known = $listed->pluck('email')->map(fn (string $e): string => mb_strtolower($e))->all();
         $used = $plans->map(fn (SecondTalkPlan $p): array => [
@@ -124,13 +128,14 @@ class SecondTalkController extends Controller
             'takes_first_class' => false,
             'listed' => false,
             'talks' => $counts[mb_strtolower($p->secondary_teacher_email)] ?? 0,
+            'talks_partial' => $partial,
         ])->reject(fn (array $t): bool => in_array(mb_strtolower($t['email']), $known, true))
             ->unique(fn (array $t): string => mb_strtolower($t['name'].'|'.$t['email']))->sortBy('name');
         $heads = PrimarySchoolHeads::ofRound($round);
         $requested = $requests->pluck('transition_student_id')->flip();
 
         return [
-            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $user, $context, $parentMail) + [
+            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $parentMail) + [
                 // Schulleitung des Primarschulhauses (#703): Name und ob eine Mitteilung möglich ist (Auflage 1913)
                 'primary_heads' => $heads[(string) $student->transitionClass?->sending_school_id] ?? [],
                 'state' => SecondTalkState::of($student, $requested->has($student->id))->value,
@@ -198,9 +203,12 @@ class SecondTalkController extends Controller
         return back()->with('status', $message);
     }
 
-    public function notifyAll(TransitionRound $round, SecondTalkPlanning $planning): RedirectResponse
+    public function notifyAll(Request $request, TransitionRound $round, SecondTalkPlanning $planning): RedirectResponse
     {
-        $result = $planning->notifyPending($round);
+        /** @var User $user */
+        $user = $request->user();
+        // nur Gespräche von Kindern, die das Konto sieht (Auflage 1557)
+        $result = $planning->notifyPending($round, HouseScope::sight($user, 'second_talks.write', 'placement_decisions.read_sensitive'));
         if ($result['plans'] === 0) {
             return back()->with('status', 'Keine Mitteilung versendet: Es gibt keine Planung ohne Mitteilung.');
         }
@@ -221,12 +229,12 @@ class SecondTalkController extends Controller
     }
 
     /**
-     * @param  array{assign: array<string, string>, rules: array<string, string>, houses: array<string, SecondarySchoolHouse>, heads: array<string, Collection<int, User>>}  $context
      * @return array<string, mixed>
      */
-    private function row(TransitionStudent $student, User $user, array $context, bool $parentMail): array
+    private function row(TransitionStudent $student, bool $parentMail): array
     {
-        $canInvite = $student->not_entering_at === null && SecondTalkRequests::visibleTo($user, $student, $context);
+        // die Liste enthält nur Kinder, die das Konto sieht (Auflage 718)
+        $canInvite = $student->not_entering_at === null;
         $plan = $student->secondTalkPlan;
         /** @var PlacementDecision|null $first */
         $first = $student->placementDecisions->firstWhere('stage', 1);

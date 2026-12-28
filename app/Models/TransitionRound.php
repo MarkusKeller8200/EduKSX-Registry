@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Access\HouseSight;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Retention\RetentionDates;
 use App\Support\SchoolYear;
@@ -303,9 +304,9 @@ class TransitionRound extends Model
     }
 
     /** Kinder ohne abgeschlossenes Formular; «nicht eintretend» (#67) zählt nicht als offen. */
-    public function openStudentsCount(): int
+    public function openStudentsCount(HouseSight $sight): int
     {
-        return $this->students()->entering()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
+        return $sight->students($this->students())->entering()->whereDoesntHave('form', fn ($q) => $q->whereNotNull('submitted_at'))->count();
     }
 
     /** @return HasMany<SecondaryClass, $this> geplante Sek-Klassen (#31) */

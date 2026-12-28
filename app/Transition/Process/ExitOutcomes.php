@@ -3,6 +3,7 @@
 namespace App\Transition\Process;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -31,9 +32,9 @@ use InvalidArgumentException;
 final class ExitOutcomes
 {
     /** Darf die Person den Wert sehen (Auflage 1233)? */
-    public static function mayRead(User $user): bool
+    public static function mayRead(User $user, TransitionStudent $student): bool
     {
-        return AccountRights::granted($user, 'transition_rounds.write') || AccountRights::granted($user, 'placement_decisions.read_sensitive');
+        return AccountRights::granted($user, 'transition_rounds.write') || HouseScope::granted($user, $student, 'placement_decisions.read_sensitive');
     }
 
     /**
@@ -48,7 +49,7 @@ final class ExitOutcomes
         if ($outcome === null && ! $editable) {
             return null;
         }
-        $read = self::mayRead($user);
+        $read = self::mayRead($user, $student);
         if ($read && $outcome !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
         }

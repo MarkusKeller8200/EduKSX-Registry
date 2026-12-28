@@ -368,6 +368,11 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         entscheiden.
                     </li>
                 </ol>
+                <p>
+                    Hat Ihre Schule mehrere Schulhäuser, sehen Sie nur Kinder
+                    Ihres Schulhauses und Kinder ohne Schulhaus. Fehlt ein Kind,
+                    fragen Sie die Verwaltung.
+                </p>
                 <Shot
                     src={IMG_EINTEILEN}
                     alt="Seite «Schulhaus- und Klasseneinteilung» mit Filtern nach Abteilung, Schulhaus und Klasse"

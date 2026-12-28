@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HoldOnlySession;
+use App\Http\Middleware\OwnSchoolHouse;
 use App\Http\Middleware\RenewCalendarSubscription;
 use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
@@ -27,6 +28,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
@@ -70,12 +72,15 @@ return Application::configure(basePath: dirname(__DIR__))
             RequireIdentLogin::class,
             // nur eine Funktion für den Halt: nur dessen Seiten (#508)
             HoldOnlySession::class,
+            // Schulleitung: nur Kinder des eigenen Schulhauses (#439); Priorität direkt nach der Routenbindung (unten)
+            OwnSchoolHouse::class,
             RenewCalendarSubscription::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
         $middleware->appendToPriorityList(StartSession::class, UseDemoSandbox::class);
+        $middleware->appendToPriorityList(SubstituteBindings::class, OwnSchoolHouse::class);
 
         // Lokales Login der Verwaltung (Entscheid U6): Verwaltung nur mit bestätigtem zweitem Faktor
         $middleware->alias([

@@ -725,8 +725,9 @@ pflegt den Grund nicht. Diese Konten entsperrt danach die Schule von Hand.
 3. Mit dem neuen Rollenmodell (`REGISTRY_ACCESS_CORE`): das Manifest erneut freigeben. Bis dahin wirkt das neue Recht nicht, und niemand kann
    Schulleitungen zuordnen.
 
-Der nächste Schritt (Paket 5b) begrenzt die Sicht der Schulleitung auf ihr Schulhaus. Ohne Zuordnung sieht sie dann nur noch
-Kinder ohne Schulhaus.
+**Sicht der Schulleitung:** Führt die Registry mehr als ein Schulhaus (archivierte zählen mit), sieht eine Schulleitung ab dem Update nur noch Kinder
+ihres Schulhauses und solche ohne Schulhaus. Die Zuordnung darum gleich nach dem Update erledigen; bis dahin steht auf jeder Seite ein Hinweis.
+`REGISTRY_OFFICE_EMAIL` bzw. «E-Mail der Verwaltung» in den Einstellungen setzen: Dorthin gehen Anfragen zu Zweitgesprächen ohne zuständige Schulleitung.
 
 **Sperre nach 10 Fehlversuchen (#440):** Zugänge von Klassenlehrpersonen, die beim Update schon 10 bis 14 Fehlversuche haben, sperren beim nächsten
 falschen Code. Entsperren wie bisher unter «Klassen und Zugänge».

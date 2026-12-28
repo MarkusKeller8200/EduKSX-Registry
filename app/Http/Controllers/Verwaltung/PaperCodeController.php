@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
-use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
 use App\Models\SignatureRequest;
@@ -182,7 +182,7 @@ class PaperCodeController extends Controller
     /** ZE2 verrät eine Nichteinigung: nur mit read_sensitive (Auflagen 600, 604, 1948) */
     private function mayReadDocument(Request $request, DocumentCode $row): bool
     {
-        return $row->document !== DocumentCodes::SECOND_DECISION || ($request->user()?->can('placement_decisions.read_sensitive') ?? false);
+        return $row->document !== DocumentCodes::SECOND_DECISION || (($user = $request->user()) instanceof User && HouseScope::granted($user, $row->student, 'placement_decisions.read_sensitive'));
     }
 
     /** Stand der digitalen Unterschrift der Rückseite nur mit dem Recht für die Rückseite (Auflagen 632, 1948) */
@@ -191,7 +191,7 @@ class PaperCodeController extends Controller
         $user = $request->user();
 
         return $row->document !== DocumentCodes::SPECIAL_NEEDS
-            || ($user instanceof User && AccountRights::has($user, 'transition_students.read_special_needs'));
+            || ($user instanceof User && HouseScope::has($user, $row->student, 'transition_students.read_special_needs'));
     }
 
     private function signatureRunning(DocumentCode $row): bool

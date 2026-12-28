@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Models\ConversationAppointment;
 use App\Models\DocumentCode;
 use App\Models\OnsiteSignature;
@@ -252,7 +253,7 @@ final class TeacherCockpitTest extends TestCase
             ->where('signatures.channels', ['paper' => 1, 'digital' => 1, 'onsite' => 1])
             ->where('unsigned', [['id' => $open->id, 'name' => 'Kim Offen', 'submitted' => false]]));
         // dieselbe Zahl wie in der Erinnerung und in der Übersicht der Verwaltung
-        $this->assertSame(['missing' => 1, 'total' => 4], app(Reminders::class)->missingSignatures($this->round)[$this->class->id]);
+        $this->assertSame(['missing' => 1, 'total' => 4], app(Reminders::class)->missingSignatures($this->round, HouseSight::everyone())[$this->class->id]);
         $this->assertSame('paper', TeacherChecklist::channel($paper->fresh()));
     }
 

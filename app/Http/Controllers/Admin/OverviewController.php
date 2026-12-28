@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Statistics\SmallCounts;
 use App\Transition\CurrentRound;
 use App\Transition\ImportStatus;
@@ -32,12 +35,16 @@ class OverviewController extends Controller
         // Zahlen zu Klassen und Kindern nur mit Fachrecht: Technik und Benutzerverwaltung sehen sie nicht (#322, Auflage 1330)
         $visible = AccountRights::granted(request()->user(), 'transition_rounds.read');
         $round = $visible ? CurrentRound::find() : null;
+        /** @var User $user */
+        $user = request()->user();
+        // Schulleitung: nur Kinder, die sie auch einzeln sieht, und keine Zahlen zu Importen (#439 H4)
+        $sight = HouseScope::sight($user, 'administration.access', 'transition_rounds.read');
 
         return Inertia::render('admin/uebersicht', [
             'rounds_visible' => $visible,
             'round' => $round !== null ? $this->roundProps($round) : null,
-            ...$this->countsByMunicipality($round),
-            'counts' => $round !== null ? $this->counts($round) : null,
+            ...$this->countsByMunicipality($round, $sight),
+            'counts' => $round !== null && ! $sight->limited() ? $this->counts($round) : null,
             'system' => AccountRights::granted(request()->user(), 'system.read') ? $this->system() : null,
         ]);
     }
@@ -88,12 +95,12 @@ class OverviewController extends Controller
      *
      * @return array{municipalities: list<array{name: string, classes_count: int, students_count: int|array{suppressed: string}}>, totals: array{classes: int, students: int|array{suppressed: string}}|null}
      */
-    private function countsByMunicipality(?TransitionRound $round): array
+    private function countsByMunicipality(?TransitionRound $round, HouseSight $sight): array
     {
         if ($round === null) {
             return ['municipalities' => [], 'totals' => null];
         }
-        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
+        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round, $sight);
 
         $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get();
         $classCounts = [];

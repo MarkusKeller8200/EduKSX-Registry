@@ -61,6 +61,7 @@ class SecondarySchoolController extends Controller
         $user = $request->user();
         $manage = AccountRights::has($user, HouseScope::MANAGE);
         $own = HouseScope::classHouses($user);
+        $visible = HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive')->houses;
         $counts = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
             ->selectRaw('secondary_class_id, secondary_school_house_id, count(*) as n')
             ->groupBy('secondary_class_id', 'secondary_school_house_id')->toBase()->get();
@@ -75,6 +76,7 @@ class SecondarySchoolController extends Controller
         $classesInRounds = SecondaryClass::query()->selectRaw('secondary_school_house_id, count(*) as n')->groupBy('secondary_school_house_id')
             ->toBase()->pluck('n', 'secondary_school_house_id');
         $housesWithChildren = SecondaryClassAssignment::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
+        $housesWithRules = SecondaryHouseRule::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
 
         $houses = SecondarySchoolHouse::query()->ordered()->get();
         $images = SecondarySchoolHouseImage::urls();
@@ -95,8 +97,8 @@ class SecondarySchoolController extends Controller
                 'image_url' => $images[$house->id] ?? null,
                 'lock_version' => $house->lock_version,
                 'assigned' => $byHouse[$house->id] ?? 0,
-                // Klassen oder eingeteilte Kinder in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
-                'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id),
+                // Klassen, eingeteilte Kinder oder Regeln in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
+                'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id) || $housesWithRules->has($house->id),
                 'can_edit_classes' => $own === null || in_array($house->id, $own, true),
                 'heads' => $heads->get($house->id, collect())->map(fn (SecondarySchoolHouseHead $head): array => [
                     'id' => $head->user_id,
@@ -117,7 +119,8 @@ class SecondarySchoolController extends Controller
                     'capacity' => $class->capacity,
                     'seats' => $class->seats($round->planned_class_sizes),
                     'lock_version' => $class->lock_version,
-                    'assigned' => $byClass[$class->id] ?? 0,
+                    // Klassen anderer Schulhäuser: Zahl nur je Schulhaus (#439)
+                    'assigned' => $visible === null || in_array($house->id, $visible, true) ? ($byClass[$class->id] ?? 0) : null,
                 ])->values()->all(),
             ])->values()->all(),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
@@ -182,24 +185,25 @@ class SecondarySchoolController extends Controller
         $archived = false;
         $classes = 0;
         $children = 0;
+        $rules = 0;
         $gone = [];
-        $this->guarded(function () use ($house, $data, &$archived, &$classes, &$children, &$gone): void {
-            DB::transaction(function () use ($house, $data, &$archived, &$classes, &$children, &$gone): void {
+        $this->guarded(function () use ($house, $data, &$archived, &$classes, &$children, &$rules, &$gone): void {
+            DB::transaction(function () use ($house, $data, &$archived, &$classes, &$children, &$rules, &$gone): void {
                 /** @var SecondarySchoolHouse $fresh */
                 $fresh = SecondarySchoolHouse::query()->whereKey($house->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($data['lock_version']);
                 $classes = SecondaryClass::query()->where('secondary_school_house_id', $fresh->id)->count();
                 $children = SecondaryClassAssignment::query()->where('secondary_school_house_id', $fresh->id)->count();
-                if ($classes > 0 || $children > 0) {
+                // mit Regeln bestimmt das Schulhaus, wer Kinder sieht: gelöscht sähen es alle Schulleitungen (Auflage 1553)
+                $rules = SecondaryHouseRule::query()->where('secondary_school_house_id', $fresh->id)->count();
+                if ($classes > 0 || $children > 0 || $rules > 0) {
                     $fresh->forceFill(['archived_at' => now()])->save();
                     $archived = true;
                 } else {
                     ClassAssignmentVariants::removePlaces('secondary_school_house_id', $fresh->id);
-                    // Schulleitungen und Regeln gehen mit dem Schulhaus: vorher festhalten (Auflage 1556)
+                    // Schulleitungen gehen mit dem Schulhaus: vorher festhalten (Auflage 1556)
                     $gone = [
                         'removed' => SecondarySchoolHouseHead::query()->where('secondary_school_house_id', $fresh->id)->pluck('user_id')->all(),
-                        'changes' => SecondaryHouseRule::query()->where('secondary_school_house_id', $fresh->id)->get()
-                            ->map(fn (SecondaryHouseRule $rule): array => ['round_id' => $rule->transition_round_id, 'school_id' => $rule->sending_school_id, 'from' => $fresh->id, 'to' => null])->all(),
                     ];
                     $fresh->delete();
                 }
@@ -209,7 +213,8 @@ class SecondarySchoolController extends Controller
 
         return back()->with('status', $archived
             ? 'Schulhaus archiviert statt gelöscht: Es hat '.($classes === 1 ? '1 Klasse' : $classes.' Klassen')
-                .' (alle Einschulungen) und '.($children === 1 ? '1 eingeteiltes Kind' : $children.' eingeteilte Kinder')
+                .', '.($children === 1 ? '1 eingeteiltes Kind' : $children.' eingeteilte Kinder').' und '.($rules === 1 ? '1 Schulhausregel' : $rules.' Schulhausregeln')
+                .' (alle Einschulungen)'
                 .'. Es nimmt keine neuen Kinder auf; bestehende Einteilungen bleiben.'
             : 'Schulhaus gelöscht.');
     }

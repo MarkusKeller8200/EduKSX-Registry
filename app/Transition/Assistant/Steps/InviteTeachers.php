@@ -55,7 +55,7 @@ final class InviteTeachers extends BaseStep
     /** Ohne Klassenlehrperson geht für die Klasse keine Einladung. */
     public function attention(RoundSnapshot $snapshot): ?string
     {
-        $missing = $snapshot->remember('classes_without_teacher', fn (): int => TransitionClass::query()
+        $missing = $snapshot->remember('classes_without_teacher', fn (): int => $snapshot->sight()->classes(TransitionClass::query())
             ->where('transition_round_id', $snapshot->round->id)->where('status', '!=', ClassStatus::Submitted->value)->whereDoesntHave('teachers')->count());
 
         return match ($missing) {

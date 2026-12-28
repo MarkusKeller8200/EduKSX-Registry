@@ -9,6 +9,7 @@ import {
 import { ArchivedNotice } from '@/components/archived-notice';
 import { ClassicTable } from '@/components/classic-table';
 import { RoundSelect } from '@/components/overview-layout';
+import { StatisticsScope } from '@/components/statistics-scope';
 import { PageBand, PageSection } from '@/components/page-layout';
 import { RoundProgress } from '@/components/round-progress';
 import StatBars, { visibleMax } from '@/components/stat-bars';
@@ -24,6 +25,8 @@ export function DashboardClassic({
     round,
     statistics,
     threshold,
+    archive_hidden,
+    own_houses,
     progress,
     tasks,
     closed,
@@ -48,7 +51,17 @@ export function DashboardClassic({
                 denen sie sich zurückrechnen liessen, als «–»; beide ohne
                 Balken.
             </PageBand>
-            {round === null || statistics === null ? (
+            <StatisticsScope
+                ownHouses={own_houses}
+                archiveHidden={archive_hidden}
+            />
+            {archive_hidden && round !== null ? (
+                <RoundSelect
+                    url="/verwaltung/dashboard"
+                    rounds={rounds}
+                    round={round}
+                />
+            ) : round === null || statistics === null ? (
                 <Alert variant="info">Es gibt noch keine Einschulung.</Alert>
             ) : (
                 <>

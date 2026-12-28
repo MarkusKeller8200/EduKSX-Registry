@@ -93,6 +93,8 @@ final class AccountRights
     /** Gezielter Zugriff auf eine Angabe mit erhöhtem Schutz eines Kindes: 403 ohne Recht, die Ablehnung steht im Protokoll. */
     public static function authorizeStudent(User $user, string $ability, string $studentId): void
     {
+        // nur mit der Funktion Schulleitung und fremdes Schulhaus: wie unbekannt (#439 R8)
+        abort_unless(HouseScope::sight($user, $ability)->includesId($studentId), 404);
         if (! self::grantedOrFail($user, $ability, [$studentId])) {
             RoleModel::allowsRecords($user, $ability, [$studentId]);
             abort(403);

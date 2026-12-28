@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Escola\EscolaTransfers;
 use App\Jobs\SendSecondTalkNotice;
 use App\Jobs\SendTransitionMail;
@@ -207,7 +208,7 @@ final class RestoreHoldTest extends TestCase
         $user = User::factory()->withTwoFactor()->create(['role' => 'secretariat']);
         $calls = [
             fn () => app(SecondTalkPlanning::class)->notify($student),
-            fn () => app(SecondTalkPlanning::class)->notifyPending($this->round->refresh()),
+            fn () => app(SecondTalkPlanning::class)->notifyPending($this->round->refresh(), HouseSight::everyone()),
             fn () => app(BoardHearings::class)->invite($student),
             fn () => app(SecondTalkInvitation::class)->mail($student, []),
             fn () => app(ParentDecisionMail::class)->send($student, 'ze1', []),

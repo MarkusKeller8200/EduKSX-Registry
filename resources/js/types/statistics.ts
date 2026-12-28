@@ -46,4 +46,8 @@ export type AdminStatistics = {
     /** mit Abteilungen, Stufen und Zuteilungsentscheiden */
     sensitive: boolean;
     threshold: number;
+    /** festgehaltene Zahlen gelten für die ganze Schule, die Schulleitung sieht nur ihr Schulhaus (#439) */
+    archive_hidden: boolean;
+    /** nur Kinder der eigenen Schulhäuser und ohne Schulhaus */
+    own_houses: boolean;
 };

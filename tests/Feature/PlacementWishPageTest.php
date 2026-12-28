@@ -6,8 +6,10 @@ use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Retention\RetentionRunner;
 use App\Transition\ClassAssignment\ClassTeachers;
@@ -162,7 +164,7 @@ final class PlacementWishPageTest extends TestCase
         $this->place('Anna', $this->class1a);
         $this->place('Ben', $this->class2a);
         $this->place('Cleo', $this->class2a);
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
             // nur Kinder aus den Wünschen, nicht Cleo
             ->has('assignment', 2)
@@ -274,13 +276,18 @@ final class PlacementWishPageTest extends TestCase
         $this->assertSame('considered', $wish->refresh()->outcome);
     }
 
+    private function leads(User $head): void
+    {
+        (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $this->houseA->id, 'user_id' => $head->id])->save();
+    }
+
     public function test_einteilung_fehlt_ohne_recht_zum_einteilen(): void
     {
         $this->wish('Anna', 'school_house', ['secondary_school_house_id' => $this->houseA->id]);
         $this->place('Anna', $this->class1a);
         $rights = (array) config('eduksx.access.roles.school_head');
         config(['eduksx.access.roles.school_head' => array_values(array_diff($rights, ['class_assignments.write']))]);
-        $this->signIn('school_head');
+        $this->leads($this->signIn('school_head'));
         $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('wishes', 1)->where('assignment', null));
         $this->assertSame(0, DB::table('security_events')->where('action', ReadLog::ACTION_CLASS_ASSIGNMENTS)->count());
     }
@@ -288,7 +295,7 @@ final class PlacementWishPageTest extends TestCase
     public function test_einteilung_nur_ins_schulhaus_und_ohne_einteilung(): void
     {
         $this->wish('Anna', 'school_house', ['secondary_school_house_id' => $this->houseA->id]);
-        $this->signIn('school_head');
+        $this->leads($this->signIn('school_head'));
         // niemand eingeteilt: leer, nichts gelesen
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('assignment', []));
         $this->assertSame(0, DB::table('security_events')->where('action', ReadLog::ACTION_CLASS_ASSIGNMENTS)->count());

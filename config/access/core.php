@@ -101,7 +101,7 @@ return [
         'career_events.read_sensitive' => $sensitive('Abteilung und Bemerkungen der Schullaufbahn lesen'),
         'career_measures.read' => $sensitive('Sonderpädagogische Massnahmen der Schullaufbahn lesen'),
         'career_measures.write' => $sensitive('Sonderpädagogische Massnahmen der Schullaufbahn erfassen'),
-        'class_assignments.write' => $sensitive('Sek-Schulhäuser und Sek-Klassen erfassen, Kinder einteilen und die Einteilung abschliessen'),
+        'class_assignments.write' => $sensitive('Sek-Schulhäuser und Sek-Klassen erfassen, Lernende einteilen und die Einteilung abschliessen'),
         'placement_decisions.board_write' => $sensitive('Überweisung und Entscheid der Schulpflege erfassen'),
 
         // Weitergabe und Auswertung

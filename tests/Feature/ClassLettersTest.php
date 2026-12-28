@@ -97,6 +97,14 @@ final class ClassLettersTest extends TestCase
         return $this->postJson($this->assignmentUrl('/briefe'), $extra + ['klasse' => $class, 'stand' => $this->selected($class)['version']]);
     }
 
+    public function test_vorschau_mit_beispielangaben_ohne_leseprotokoll(): void
+    {
+        $this->signIn('admin');
+        $reads = DB::table('security_events')->count();
+        $this->get($this->assignmentUrl('/briefe/vorschau.pdf'))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame($reads, DB::table('security_events')->count());
+    }
+
     private static function pages(string $pdf): int
     {
         return (int) preg_match_all('#/Type\s*/Page\b(?!s)#', $pdf);

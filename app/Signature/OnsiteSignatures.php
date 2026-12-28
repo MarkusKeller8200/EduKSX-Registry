@@ -229,7 +229,7 @@ final class OnsiteSignatures
             throw ValidationException::withMessages(['onsite' => Deadline::lockedMessage($deadline)]);
         }
         if ($document === DocumentCodes::SPECIAL_NEEDS && $form->special_needs_completed_at === null) {
-            throw ValidationException::withMessages(['onsite' => 'Die Rückseite ist noch nicht ausgefüllt.']);
+            throw ValidationException::withMessages(['onsite' => 'Die Beilage «Fördermassnahmen» ist noch nicht ausgefüllt.']);
         }
         if ($document === DocumentCodes::SECOND_DECISION
             && $student->placementDecisions->firstWhere('stage', 1)?->parent_consent !== ParentConsent::Disagreed->value) {
@@ -293,7 +293,7 @@ final class OnsiteSignatures
      * Unterschriften für das PDF eines Dokuments: je unterschreibende Person das Feld der Vorlage (wie bei Deepsign
      * SignatureFields; zwei Erziehungsberechtigte teilen sich ein Feld) mit Bild oder Name.
      *
-     * @return list<array{x: float, y: float, width: float, height: float, image: string|null, text: string|null}>
+     * @return list<array{page: int, x: float, y: float, width: float, height: float, image: string|null, text: string|null}>
      */
     public static function marks(TransitionStudent $student, string $document): array
     {
@@ -307,6 +307,7 @@ final class OnsiteSignatures
             return [];
         }
         $schoolForm = SchoolModel::schoolFormFor($student);
+        $v8 = SchoolModel::v8For($student);
         $second = $kind === SignatureRequest::KIND_FORM && $schoolForm
             && $student->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value
             && $student->placementDecisions->firstWhere('stage', 2) !== null;
@@ -319,13 +320,13 @@ final class OnsiteSignatures
                 self::SCHOOL_HEAD => 'school_head',
                 default => 'guardian',
             };
-            $field = SignatureFields::field($kind, $fieldRole, $second, $schoolForm);
+            $field = SignatureFields::field($kind, $fieldRole, $second, $schoolForm, $v8, $role === self::GUARDIAN_2 ? 2 : 1);
             if ($field !== null) {
                 $roles[] = $role;
                 $fields[] = $field;
             }
         }
-        $positions = SignatureFields::positions($kind, $fields, $second, $schoolForm);
+        $positions = SignatureFields::positions($kind, $fields, $second, $schoolForm, $v8);
         $marks = [];
         foreach ($roles as $index => $role) {
             $row = $rows[$role] ?? null;
@@ -334,6 +335,7 @@ final class OnsiteSignatures
             }
             $position = $positions[$index];
             $marks[] = [
+                'page' => $position->page,
                 'x' => (float) $position->x,
                 'y' => (float) $position->y,
                 'width' => (float) $position->width,

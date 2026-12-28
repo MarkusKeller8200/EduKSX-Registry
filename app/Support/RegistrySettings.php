@@ -108,6 +108,9 @@ final class RegistrySettings
 
     public const INVITATION_TEXT = 'invitation.primary_text';
 
+    /** Platzhalter von DeepSign für das Hochladen von Hand (#825, Auflage 2196). */
+    public const SIGNATURE_PLACEHOLDERS = 'signatures.placeholders';
+
     /** Formular der Sekundarschule verwenden (#124, M6). */
     public const SCHOOL_FORM = 'school_form.enabled';
 
@@ -364,15 +367,15 @@ final class RegistrySettings
         ]);
         // Sek-Formular wählbar (#124, M6): Vorgabe an (config/registry.php), seit #320 ohne Umgebungsvariable
         $settings->define(self::SCHOOL_FORM, [
-            'type' => 'bool', 'label' => 'Formular der Sekundarschule verwenden', 'group' => self::GROUP_FORM,
+            'type' => 'bool', 'label' => 'Formular der Sekundarschule verwenden (Blätter vor V8)', 'group' => self::GROUP_FORM,
             'default' => fn (): bool => (bool) config('registry.school.form', true),
-            'hint' => 'An: Übertrittsformular der Schule mit Gymnasium/Privatschule und Bemerkungen; digital unterschrieben wird das Formular. Aus: nur Zuteilungsentscheid 1 und 2 (VSA); digital unterschrieben werden die Zuteilungsentscheide. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand. Weitere Schulen: aus (Entscheid 08.12.2026).',
+            'hint' => 'Nur für Einschulungen, die noch die Blätter vor V8 verwenden; neue Einschulungen haben immer Zuteilungsentscheid 1 und 2 als eigene Dokumente. An: Übertrittsformular der Schule mit Gymnasium/Privatschule und Bemerkungen; digital unterschrieben wird das Formular. Aus: nur Zuteilungsentscheid 1 und 2 (VSA); digital unterschrieben werden die Zuteilungsentscheide.',
         ]);
         // Rückseite K4 wählbar (#124, M6, Entscheid B), unabhängig vom Formular: Vorgabe an, seit #320 ohne Umgebungsvariable
         $settings->define(self::SPECIAL_NEEDS_PAGE, [
-            'type' => 'bool', 'label' => 'Rückseite «Sonderpädagogische Massnahmen» verwenden', 'group' => self::GROUP_FORM,
+            'type' => 'bool', 'label' => 'Formular «Fördermassnahmen» verwenden', 'group' => self::GROUP_FORM,
             'default' => fn (): bool => (bool) config('registry.school.special_needs_page', true),
-            'hint' => 'An: Die Klassenlehrperson füllt die Rückseite aus; sie wird als eigenes Dokument von Klassenlehrperson und Eltern unterschrieben. Aus: keine Rückseite und keine sonderpädagogischen Angaben im Übertritt. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand.',
+            'hint' => 'An: Die Klassenlehrperson füllt das Formular aus, wenn es für ein Kind nötig ist; es wird als eigenes Dokument von Klassenlehrperson und Eltern unterschrieben. Aus: kein Formular und keine sonderpädagogischen Angaben im Übertritt. Gilt für neue Einschulungen; laufende Einschulungen behalten ihren Stand.',
         ]);
         $settings->define('school_model.divisions', [
             'type' => 'choice', 'label' => 'Abteilungen', 'options' => SchoolModel::DIVISION_CHOICES, 'default' => 'A,B,C',
@@ -476,7 +479,12 @@ final class RegistrySettings
         $settings->define(self::DIGITAL_SIGNATURE, [
             'type' => 'choice', 'label' => 'Digitale Unterschrift ersetzt das Papier', 'options' => DigitalSignature::CHOICES,
             'default' => DigitalSignature::NONE, 'group' => self::GROUP_SIGNATURE,
-            'hint' => 'Zuerst im Reiter «Bestätigungen» festhalten, für welche Wege die digitale Unterschrift nach rechtlicher Prüfung genügt. Gilt für das Übertrittsformular und die Zuteilungsentscheide 1 und 2, nicht für die Rückseite. Auf Papier unterschreiben bleibt immer möglich. Danach bitte den Terminplan und die Vorinformation der Klassenlehrpersonen unter «Korrespondenzvorlagen» und eigene Fassungen der Mail-Vorlage «Erinnerung fehlende Unterschriften» anpassen.',
+            'hint' => 'Zuerst im Reiter «Bestätigungen» festhalten, für welche Wege die digitale Unterschrift nach rechtlicher Prüfung genügt. Gilt für das Übertrittsformular und die Zuteilungsentscheide 1 und 2, nicht für die Beilage «Fördermassnahmen». Auf Papier unterschreiben bleibt immer möglich. Danach bitte den Terminplan und die Vorinformation der Klassenlehrpersonen unter «Korrespondenzvorlagen» und eigene Fassungen der Mail-Vorlage «Erinnerung fehlende Unterschriften» anpassen.',
+        ]);
+        // DeepSign von Hand (#825, Auflage 2196): erst nach Klärung von Vertrag, Ablage und Löschung
+        $settings->define(self::SIGNATURE_PLACEHOLDERS, [
+            'type' => 'bool', 'label' => 'Platzhalter von DeepSign in den Zuteilungsentscheiden', 'default' => false, 'group' => self::GROUP_SIGNATURE,
+            'hint' => 'Nur für Schulen, die Dokumente von Hand bei DeepSign hochladen. An: Die Vorschau zeigt in jedem Unterschriftsfeld den Platzhalter #deepsign#, und beim Zuteilungsentscheid 1 und 2 gibt es zusätzlich eine Datei zum Hochladen, in der die Platzhalter unsichtbar sind. Ausdruck, Versand über die Schnittstelle und E-Mails an Eltern enthalten nie Platzhalter. Zuerst Vertrag, Ablage und Löschung bei DeepSign klären.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [
@@ -718,6 +726,16 @@ final class RegistrySettings
         $value = config($key, []);
 
         return TeacherEmailDomains::split(implode(',', array_map(fn (mixed $d): string => is_string($d) ? $d : '', is_array($value) ? $value : [])));
+    }
+
+    /** Platzhalter von DeepSign eingeschaltet (#825)? Unlesbare Einstellungen zählen als aus. */
+    public static function signaturePlaceholders(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::SIGNATURE_PLACEHOLDERS);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** Für welche Wege die digitale Unterschrift das Papier ersetzt (#731); unlesbar oder unbekannt = keiner. */

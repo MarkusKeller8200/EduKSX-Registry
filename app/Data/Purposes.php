@@ -214,13 +214,13 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Rückseite (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Prüfstand der Verwaltung mit Anlass der erneuten Prüfung (#691); Anmeldung Sportschule (#324, U67); geplantes Datum des Standortgesprächs, mit Freigabe im Elternzugang (#744, U103)',
+                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Beilage «Fördermassnahmen» (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Prüfstand der Verwaltung mit Anlass der erneuten Prüfung (#691); Anmeldung Sportschule (#324, U67); geplantes Datum des Standortgesprächs, mit Freigabe im Elternzugang (#744, U103)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
-                'retention' => 'Rückseite (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by, review_cause) und geplantes Datum des Standortgesprächs (sonst leer, sobald das Gespräch stattgefunden hat) Stichtag + 30 Tage (Entscheid Projektverantwortliche:r 28.12.2026); übrige Angaben mit dem Kind; Rückseite, Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung (geplant und durchgeführt) sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => 'Beilage «Fördermassnahmen» (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by, review_cause) und geplantes Datum des Standortgesprächs (sonst leer, sobald das Gespräch stattgefunden hat) Stichtag + 30 Tage (Entscheid Projektverantwortliche:r 28.12.2026); übrige Angaben mit dem Kind; Beilage «Fördermassnahmen», Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung (geplant und durchgeführt) sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'transition_measures' => [
-                'purpose' => 'Sonderpädagogische Massnahmen der 6. Klasse (Rückseite, befristete Ausnahme U14)',
+                'purpose' => 'Sonderpädagogische Massnahmen der 6. Klasse (Beilage «Fördermassnahmen», befristete Ausnahme U14)',
                 'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN)',
                 'retention' => 'spätestens 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich), U14); keine Übernahme in die Schullaufbahn; sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
@@ -302,7 +302,7 @@ final class Purposes
             'signature_requests' => [
                 'purpose' => 'Auftrag und Nachweis der digitalen Unterschrift (Prüfsummen, Zeitpunkte, ohne Personendaten)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (wenn beim Dienst gelöscht); Nachweis der übrigen Aufträge Stichtag + 3 Monate, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); mit dem Kind; bei «nicht eintretend» (U31) sofort nur die signierten Dokumente, der Nachweis bleibt bis zu diesen Fristen (ZU PRÜFEN, Auflage 1504)',
+                'retention' => 'Beilage «Fördermassnahmen» am 31.10. des ersten Sek-Jahres (wenn beim Dienst gelöscht); Nachweis der übrigen Aufträge Stichtag + 3 Monate, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); mit dem Kind; bei «nicht eintretend» (U31) sofort nur die signierten Dokumente, der Nachweis bleibt bis zu diesen Fristen (ZU PRÜFEN, Auflage 1504)',
                 'proposal' => true,
             ],
             'signature_signees' => [
@@ -312,9 +312,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'signed_documents' => [
-                'purpose' => 'Signiertes Formular und signierte Rückseite bis zur Ablage im Schülerdossier, über Escola oder als Download je Kind bzw. je Klasse (#732; ohne Rückseite), verschlüsselt',
+                'purpose' => 'Signiertes Formular und signierte Beilage «Fördermassnahmen» bis zur Ablage im Schülerdossier, über Escola oder als Download je Kind bzw. je Klasse (#732; ohne Beilage «Fördermassnahmen»), verschlüsselt',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 3 Monate nach dem Stichtag (Beginn des Sek-Schuljahrs), Rekurs-Sperre; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (Auflage 154; Rückseite zusätzlich Löschjob registry:loeschfristen (#22, täglich)); sofort bei «nicht eintretend» (#67, U31)',
+                'retention' => '30 Tage nach Übertragung nach Escola, spätestens 3 Monate nach dem Stichtag (Beginn des Sek-Schuljahrs), Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (Auflage 154; Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich)); sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
             'escola_transfers' => [
@@ -492,9 +492,9 @@ final class Purposes
             ],
             // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
             'document_codes' => [
-                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Rückseite, ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
+                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'retention' => 'Beilage «Fördermassnahmen» am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             // Logos der Sekundarschule (#578, #812)
@@ -547,16 +547,16 @@ final class Purposes
             ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
-                'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Rückseite, ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt), und für die Ablage im Schülerdossier (#732; ohne Rückseite)',
+                'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt), und für die Ablage im Schülerdossier (#732; ohne Beilage «Fördermassnahmen»)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 779)',
-                'retention' => '3 Monate nach Beginn des Sek-Schuljahrs, Rekurs-Sperre; Rückseite spätestens 31. Oktober des ersten Sek-Jahres (wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31); Rückseite zusätzlich Löschjob registry:loeschfristen (#22, täglich); alte Formulare, auf denen die AHV-Nummer stehen kann, beim nächsten täglichen Lauf (#520)',
+                'retention' => '3 Monate nach Beginn des Sek-Schuljahrs, Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31); Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich); alte Formulare, auf denen die AHV-Nummer stehen kann, beim nächsten täglichen Lauf (#520)',
                 'proposal' => true,
             ],
             // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)
             'onsite_signatures' => [
                 'purpose' => 'Einfache elektronische Unterschrift der Erziehungsberechtigten und der Klassenlehrperson im Gespräch, beim ZE2 auch der Schulleitung und der Lehrperson der Sekundarschule (#217) (Bild oder eingetippter Name), nur um sie in das PDF des Dokuments zu setzen, auch im Download je Klasse für das Schülerdossier (#732); Rechtswirkung ZU PRÜFEN (Auflage 610)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 260, 610)',
-                'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort beim Wiederöffnen und bei «nicht eintretend» (U31)',
+                'retention' => 'Beilage «Fördermassnahmen» am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort beim Wiederöffnen und bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
             'career_class_assignments' => [

@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Button, Dialog, Field, Input } from '@eduksx/ui';
+import { MailPreview } from '@/components/mail-preview';
 import { InitialPasswordField } from '@/components/initial-password-field';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
@@ -108,6 +109,14 @@ export function DirectPrimaryAccount({
                     Laden Sie sie ein, bevor sie ihre Adresse bestätigt hat,
                     gilt statt des Startpassworts der Link aus der Einladung.
                 </p>
+                <MailPreview
+                    mails={[
+                        {
+                            template: 'konto-bestaetigung',
+                            values: { name: form.data.name || undefined },
+                        },
+                    ]}
+                />
                 {accountError !== undefined ? (
                     <Alert variant="destructive">{accountError}</Alert>
                 ) : null}

@@ -127,7 +127,7 @@ function detail(
                 ? `Bei ${point.open === 1 ? '1 Kind' : `${point.open} Kindern`} fehlt eine Unterschrift auf dem Formular (digital, vor Ort oder auf Papier).`
                 : point.state === 'open'
                   ? 'Es gibt noch keine Kinder, die eingeteilt werden.'
-                  : 'Auf allen Formularen liegen die Unterschriften vor (ohne Rückseite).';
+                  : 'Auf allen Formularen liegen die Unterschriften vor (ohne Beilage «Fördermassnahmen»).';
         case 'proceedings':
             return point.open === 0
                 ? 'Kein Verfahren hängig, keine Rekursfrist läuft.'
@@ -285,7 +285,7 @@ export function ClosingPanel({
                     </li>
                     <li>
                         ab {formatDate(effects.special_needs_deleted_on)}:
-                        Rückseite «Sonderpädagogische Massnahmen»
+                        Beilage «Fördermassnahmen»
                     </li>
                     <li>
                         ab {formatDate(effects.personal_deleted_on)}: alle
@@ -300,10 +300,10 @@ export function ClosingPanel({
                 Diese Fristen zählen ab Beginn des Sek-Schuljahrs und gelten
                 auch ohne Abschluss. Ein erfasster Rekurs oder eine laufende
                 Rekursfrist hält die Löschung der Angaben dieses Kindes zurück,
-                ausser bei der Rückseite und den Versandprotokollen. Bis dahin
-                sind alle übrigen Angaben nur noch lesbar, und die Dateien oben
-                lassen sich weiter herunterladen. Die Zahlen der Statistik
-                bleiben.
+                ausser bei der Beilage «Fördermassnahmen» und den
+                Versandprotokollen. Bis dahin sind alle übrigen Angaben nur noch
+                lesbar, und die Dateien oben lassen sich weiter herunterladen.
+                Die Zahlen der Statistik bleiben.
             </p>
         </>
     );

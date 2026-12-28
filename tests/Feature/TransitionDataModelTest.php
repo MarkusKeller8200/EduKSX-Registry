@@ -291,7 +291,7 @@ final class TransitionDataModelTest extends TestCase
         $this->assertNotSame(Crypt::getKey(), SpecialNeedsEncrypted::encrypter()->getKey());
         try {
             Crypt::decryptString((string) $rawMeasure['measure_type']);
-            $this->fail('Rückseite darf mit dem App-Schlüssel nicht lesbar sein.');
+            $this->fail('Beilage «Fördermassnahmen» darf mit dem App-Schlüssel nicht lesbar sein.');
         } catch (DecryptException) {
             $this->addToAssertionCount(1);
         }

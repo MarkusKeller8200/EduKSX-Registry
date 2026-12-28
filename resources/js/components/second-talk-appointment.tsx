@@ -1,9 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Field, Input } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
+import { MailPreview } from '@/components/mail-preview';
 import { SaveButton } from '@/components/save-button';
 import { useStoredValues } from '@/hooks/use-stored-values';
 import { keepTyping } from '@/lib/after-save';
+import { talkLabel } from '@/lib/second-talk';
 
 export type SecondTalkProps = {
     /** Stand der Planung für «Termin speichern» (#215) */
@@ -179,6 +181,32 @@ export function SecondTalkAppointment({
                             />
                         </Field>
                     </div>
+                    {form.data.date ? (
+                        <MailPreview
+                            mails={[
+                                {
+                                    variant: 'secondary',
+                                    label: 'An die Lehrperson der Sekundarschule',
+                                },
+                                {
+                                    variant: 'primary_head',
+                                    label: 'An die Schulleitung, sofern erfasst',
+                                },
+                            ].map((mail) => ({
+                                ...mail,
+                                template: 'zweites-gespraech',
+                                values: {
+                                    lehrperson_sek: talk.secondary_teacher_name,
+                                    termin: talkLabel(
+                                        form.data.date,
+                                        form.data.time,
+                                    ),
+                                    ort: form.data.place,
+                                    von_klassenlehrperson: 'ja',
+                                },
+                            }))}
+                        />
+                    ) : null}
                     <div>
                         <SaveButton
                             changed={

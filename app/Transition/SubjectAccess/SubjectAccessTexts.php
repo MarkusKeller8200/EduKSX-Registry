@@ -75,7 +75,7 @@ final class SubjectAccessTexts
         $withMaster = 'Zusammen mit den Stammdaten des Kindes.'.$notEntering;
         $personal = "{$months} Monate {$start}.{$hold}{$notEntering}";
         $work = "{$days} Tage {$start}.{$hold}{$notEntering}";
-        $back = 'Angaben zur Rückseite spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule';
+        $back = 'Angaben zur Beilage «Fördermassnahmen» spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule';
         $closing = "spätestens {$months} Monate {$start}.{$hold}{$notEntering}";
         $decision = "Zusammen mit den Stammdaten, spätestens {$months} Monate {$start}.{$hold} Die Schule bewahrt den Entscheid danach im Schülerdossier auf.";
         $law = self::TRANSITION_LAW;

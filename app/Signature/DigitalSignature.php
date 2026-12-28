@@ -68,7 +68,7 @@ final class DigitalSignature
     {
         return match (true) {
             ! self::onsiteSufficient() => OnsiteSignatures::LEGAL_NOTE,
-            $withSpecialNeeds => 'Die Unterschrift vor Ort genügt, ausser für die Rückseite: Lassen Sie diese bitte zusätzlich auf Papier unterschreiben.',
+            $withSpecialNeeds => 'Die Unterschrift vor Ort genügt, ausser für die Beilage «Fördermassnahmen»: Lassen Sie diese bitte zusätzlich auf Papier unterschreiben.',
             default => null,
         };
     }

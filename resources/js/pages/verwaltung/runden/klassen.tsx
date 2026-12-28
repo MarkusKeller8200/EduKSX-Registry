@@ -36,7 +36,7 @@ import {
     type ClassRowActions,
     ClassesTable,
     canRemind,
-    remind,
+    RemindDialog,
 } from '@/components/classes-classic';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
@@ -150,7 +150,7 @@ function ClassRow({
                         {canRemind(klass, actions) ? (
                             <TextButton
                                 aria-label={`Lehrpersonen der Klasse ${klass.name} erinnern`}
-                                onClick={() => remind(klass)}
+                                onClick={() => actions.onRemind(klass)}
                             >
                                 Erinnern
                             </TextButton>
@@ -319,6 +319,7 @@ export default function RoundClasses({
         tab: AccessTab;
     }>();
     const deadline = useOpened<ListedClass>();
+    const [reminding, setReminding] = useState<ListedClass | null>(null);
     const assign = useOpened<ListedClass>();
 
     const query = search.trim().toLocaleLowerCase('de');
@@ -351,6 +352,7 @@ export default function RoundClasses({
         onAccess: (klass, teacher, tab) => access.show({ klass, teacher, tab }),
         onDeadline: deadline.show,
         onAssign: assign.show,
+        onRemind: setReminding,
     };
 
     return (
@@ -521,6 +523,10 @@ export default function RoundClasses({
                     onClose={deadline.close}
                 />
             ) : null}
+            <RemindDialog
+                klass={reminding}
+                onClose={() => setReminding(null)}
+            />
             {assign.value ? (
                 <AssignTeacherSheet
                     key={`lehrperson-${assign.key}`}

@@ -138,6 +138,8 @@ final class MunicipalityAgreementTest extends TestCase
         $response = $this->get($url.'/vereinbarung.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', (string) $response->getContent());
         $this->assertStringContainsString('Vereinbarung-Uebertritt-testgemeinde-e.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('attachment', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('inline', (string) $this->get($url.'/vereinbarung.pdf?vorschau=1')->assertOk()->headers->get('Content-Disposition'));
         $this->post($url.'/vereinbarung/senden', ['email' => $municipality->contact_email])->assertSessionHasErrors('agreement');
 
         // unvollständiger offener Punkt sperrt auch dann, wenn er am Formular vorbei gespeichert wurde

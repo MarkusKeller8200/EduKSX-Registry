@@ -137,10 +137,10 @@ function CaseActions({
                     href={`/verwaltung/kinder/${row.id}/gespraech/einladung.pdf`}
                     target="_blank"
                     rel="noreferrer noopener"
-                    aria-label={`Einladung als PDF für die Eltern von ${row.name}`}
+                    aria-label={`Vorschau und Druck: Einladung als PDF für die Eltern von ${row.name}`}
                     className={buttonClasses({ variant: 'outline' })}
                 >
-                    Einladung (PDF)
+                    Vorschau und Druck (PDF)
                 </a>
             ) : null}
             {invite && parentMail && editable ? (

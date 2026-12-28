@@ -172,7 +172,7 @@ final class SubjectAccessReport
     public const COPIES_FOLDER = 'Kopien';
 
     /** Ohne Recht K4: keine Kopie der Rückseite, ohne Angabe, ob es eine gibt (Auflage 1006, wie U61) */
-    public const COPIES_SPECIAL_OMITTED = 'Kopien der Rückseite «Sonderpädagogische Massnahmen»: nicht enthalten – separat durch eine berechtigte Person.';
+    public const COPIES_SPECIAL_OMITTED = 'Kopien der Beilage «Fördermassnahmen»: nicht enthalten – separat durch eine berechtigte Person.';
 
     /** Das Formular zeigt Nationalität und Erstsprache (#322, Auflage 1357) */
     public const COPIES_FORM_OMITTED = 'Kopien des Formulars: nicht enthalten, weil es Nationalität und Erstsprache zeigt – separat durch eine berechtigte Person.';
@@ -188,10 +188,10 @@ final class SubjectAccessReport
     ];
 
     /** @var list<string> Angaben der Gemeindeliste zur Verständigung (RS7) */
-    private const LANGUAGE_DETAILS = ['first_language_text', 'colloquial_language'];
+    public const LANGUAGE_DETAILS = ['first_language_text', 'colloquial_language'];
 
     /** @var list<string> Angaben der Gemeindeliste zur Herkunft */
-    private const ORIGIN_DETAILS = ['nationality_text', 'place_of_origin', 'origin_country'];
+    public const ORIGIN_DETAILS = ['nationality_text', 'place_of_origin', 'origin_country'];
 
     /** Aufenthaltsbewilligung: nicht mehr erfasst und gelöscht (#322); ein Rest, etwa aus einer Sicherung, erscheint nirgends (1431) */
     private const REMOVED_DETAIL = 'residence_permit';
@@ -263,7 +263,7 @@ final class SubjectAccessReport
     private const KIND_LABELS = [
         SignatureRequest::KIND_FORM => 'Übertrittsformular',
         SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2',
-        SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite (Sonderpädagogische Massnahmen)',
+        SignatureRequest::KIND_SPECIAL_NEEDS => 'Beilage «Fördermassnahmen»',
     ];
 
     /** @var array<string, true> Leseprotokolle nach dem Erstellen */
@@ -414,7 +414,7 @@ final class SubjectAccessReport
         'Herkunft' => 'student_origins.read_protected',
         'Kopien des Übertrittsformulars' => 'transition_students.read_protected',
         'AHV-Nummer' => 'transition_students.read_ahv_sensitive',
-        'Rückseite «Sonderpädagogische Massnahmen»' => 'transition_students.read_special_needs',
+        'Beilage «Fördermassnahmen»' => 'transition_students.read_special_needs',
         'Besondere Angaben der Gemeindeliste' => 'transition_students.read_special_details',
         'Formular, Zuteilung, Stufe 3, Gespräche, Wünsche und Klasseneinteilung' => 'placement_decisions.read_sensitive',
         'Schullaufbahn' => 'career_events.read',
@@ -585,7 +585,7 @@ final class SubjectAccessReport
         $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
             ->map(fn (TransitionGuardian $g): array => $this->guardianEntry($g))->values()->all());
 
-        $categories[] = $this->category('form', 'Übertrittsformular (ohne Rückseite)', 'placement_decisions.read_sensitive', function () use ($s): array {
+        $categories[] = $this->category('form', 'Übertrittsformular (ohne Beilage «Fördermassnahmen»)', 'placement_decisions.read_sensitive', function () use ($s): array {
             $f = $s->form;
             if ($f === null) {
                 return [];
@@ -596,6 +596,7 @@ final class SubjectAccessReport
                 'Angemeldet für das Gymnasium' => $f->is_registered_gymnasium ? 'ja' : null,
                 'Angemeldet für eine Privatschule' => $f->is_registered_private_school ? 'ja' : null,
                 'Angemeldet für eine Sportschule' => $f->is_registered_sport_school ? 'ja' : null,
+                'Weitere Beilagen vorhanden' => $f->has_attachments ? 'ja' : null,
                 'Bemerkungen' => $this->free($f->remarks),
                 'Bemerkungen unterschrieben in' => $f->remarks_signed_place,
                 'Bemerkungen unterschrieben am' => self::date($f->remarks_signed_on),
@@ -615,14 +616,14 @@ final class SubjectAccessReport
             ])]);
         });
 
-        $categories[] = $this->category('special_needs', 'Rückseite «Sonderpädagogische Massnahmen»', 'transition_students.read_special_needs', function () use ($s): array {
+        $categories[] = $this->category('special_needs', 'Beilage «Fördermassnahmen»', 'transition_students.read_special_needs', function () use ($s): array {
             $f = $s->form;
             if ($f === null || ! ($f->special_needs_required || $f->special_needs_completed_at !== null || $s->measures->isNotEmpty() || $f->disadvantage_compensation !== null)) {
                 return [];
             }
             $this->reads['special_needs'] = true;
             $entries = [$this->fields([
-                'Rückseite erforderlich' => $f->special_needs_required ? 'ja' : 'nein',
+                'Beilage «Fördermassnahmen» erforderlich' => $f->special_needs_required ? 'ja' : 'nein',
                 'Abgeschlossen am' => self::date($f->special_needs_completed_at),
                 'Unterschrift Lehrperson am' => self::date($f->special_needs_teacher_signed_on),
                 'Nachteilsausgleich' => $f->disadvantage_compensation === null ? null : ($f->disadvantage_compensation ? 'ja' : 'nein'),
@@ -1182,11 +1183,11 @@ final class SubjectAccessReport
         }
         if ($this->specialNeedsShareLeft($key)) {
             $remote = $key === 'signatures' && Holds::remotePending($this->student()->id, SignatureRequest::KIND_SPECIAL_NEEDS);
-            $share = self::deferredNote($due, $remote ? 'signature_service' : 'pending', 'Rückseite: ');
+            $share = self::deferredNote($due, $remote ? 'signature_service' : 'pending', 'Beilage «Fördermassnahmen»: ');
         } elseif ($this->retentionRanSince($due)) {
             $this->retentionDeleted = true;
             // Signierte Dokumente können schon früher gelöscht sein; das Datum ist die Fälligkeit
-            $share = ['retention_note' => 'Allfällige Angaben zur Rückseite wurden gelöscht (Löschfrist bis '.$due->format('d.m.Y').').', 'partially_deleted_on' => $due->toDateString()];
+            $share = ['retention_note' => 'Allfällige Angaben zur Beilage «Fördermassnahmen» wurden gelöscht (Löschfrist bis '.$due->format('d.m.Y').').', 'partially_deleted_on' => $due->toDateString()];
         } else {
             return $note;
         }

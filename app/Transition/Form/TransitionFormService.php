@@ -49,7 +49,7 @@ final class TransitionFormService
     public const REOPEN_BOARD = 'Die Schulpflege ist mit diesem Kind befasst. Das Formular lässt sich deshalb nicht mehr wieder öffnen.';
 
     /** Rückfrage vor dem Ausschalten des Zusatzformulars mit vorhandenen Angaben (Z7, #202). */
-    public const DISCARD_CONFIRM = 'Für die Rückseite sind schon Angaben erfasst. Bitte bestätigen, dass sie gelöscht werden sollen.';
+    public const DISCARD_CONFIRM = 'Für die Beilage «Fördermassnahmen» sind schon Angaben erfasst. Bitte bestätigen, dass sie gelöscht werden sollen.';
 
     /**
      * Stand eines Kindes für Listen (ohne Inhalte). Ohne `$withResult` (Rolle ohne placement_decisions.read_sensitive)
@@ -161,11 +161,11 @@ final class TransitionFormService
                 }
             }
 
-            // Gymnasium/Privatschule und Bemerkungen gibt es nur auf dem Formular der Sekundarschule (#124, M6)
-            if (SchoolModel::schoolFormFor($student)) {
+            // Gymnasium/Privatschule und Bemerkungen gibt es nur auf dem Formular der Sekundarschule (#124, M6) und auf dem ZE1 V8 (#825)
+            if (SchoolModel::schoolFieldsFor($student->round)) {
                 /** @var array<string, mixed> $ze1 */
                 $ze1 = (array) ($data['ze1'] ?? []);
-                $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school', 'is_registered_sport_school'])));
+                $form->fill(array_intersect_key($ze1, array_flip(['is_registered_gymnasium', 'is_registered_private_school', 'is_registered_sport_school', 'has_attachments'])));
                 /** @var array<string, mixed> $remarks */
                 $remarks = (array) ($data['remarks'] ?? []);
                 $form->fill(array_intersect_key($remarks, array_flip(['remarks', 'remarks_signed_place', 'remarks_signed_on'])));
@@ -268,7 +268,7 @@ final class TransitionFormService
         // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B: eigene Einstellung) und sie für
         // dieses Kind erforderlich ist (Zusatzformular, Z7, #202)
         if (SchoolModel::specialNeedsRequiredFor($student) && $form?->special_needs_completed_at === null) {
-            $missing['special_needs'] = 'Bitte die Rückseite «Sonderpädagogische Massnahmen» ausfüllen und abschliessen (auch wenn keine Massnahmen bestehen).';
+            $missing['special_needs'] = 'Bitte die Beilage «Fördermassnahmen» ausfüllen und abschliessen (auch wenn keine Massnahmen bestehen).';
         }
 
         return $missing;

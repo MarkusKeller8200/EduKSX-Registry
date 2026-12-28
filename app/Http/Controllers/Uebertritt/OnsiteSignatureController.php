@@ -40,7 +40,7 @@ class OnsiteSignatureController extends Controller
         $document = (string) $data['document'];
         abort_if($document === DocumentCodes::SPECIAL_NEEDS && ! TransitionSession::access($request)->protectedData(), 404);
         if ($document === DocumentCodes::SPECIAL_NEEDS && ! TransitionSession::specialNeedsAllowed($request)) {
-            throw ValidationException::withMessages(['onsite' => 'Für die Rückseite brauchen Sie einen neuen Code.']);
+            throw ValidationException::withMessages(['onsite' => 'Für die Beilage «Fördermassnahmen» brauchen Sie einen neuen Code.']);
         }
         $png = null;
         $typed = null;
@@ -66,11 +66,11 @@ class OnsiteSignatureController extends Controller
         if (TransitionSession::specialNeedsSessionExpired($request)) {
             TransitionSession::end($request);
 
-            return redirect('/uebertritt')->with('status', 'Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
+            return redirect('/uebertritt')->with('status', 'Für die Beilage «Fördermassnahmen» melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
         $request->session()->put('url.intended', '/uebertritt/kinder/'.$student->id);
 
-        return redirect('/uebertritt/code')->with('status', 'Für die Unterschrift auf der Rückseite brauchen Sie einen neuen Code. Bitte fordern Sie ihn an.');
+        return redirect('/uebertritt/code')->with('status', 'Für die Unterschrift auf der Beilage «Fördermassnahmen» brauchen Sie einen neuen Code. Bitte fordern Sie ihn an.');
     }
 
     /** Data-URL → geprüftes, neu kodiertes PNG; Fehler unter «image» (Bytes nie in der Meldung). */

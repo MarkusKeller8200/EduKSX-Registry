@@ -89,7 +89,7 @@ class AccessController extends Controller
     {
         $link = $this->currentOrPending($request);
         if (self::windowTooLate($request)) {
-            return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
+            return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Beilage «Fördermassnahmen» melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
         if ($link === null) {
             return self::ended($request, self::INVALID);
@@ -114,7 +114,7 @@ class AccessController extends Controller
         $stepUp = TransitionSession::data($request) !== null;
         $link = $this->currentOrPending($request);
         if (self::windowTooLate($request)) {
-            return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
+            return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Beilage «Fördermassnahmen» melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
         if ($link === null) {
             return self::ended($request, self::INVALID);

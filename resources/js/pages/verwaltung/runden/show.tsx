@@ -11,6 +11,7 @@ import {
 import { useStil } from '@eduksx/ui/experimental';
 import { CalendarDays } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import type { Holiday } from '@/components/month-calendar';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
@@ -617,8 +618,9 @@ export default function RoundShow({
                 <div className="flex flex-col gap-3 text-sm">
                     <p>
                         Gelöscht werden alle Kinder dieser Einschulung mit
-                        Formular, Eltern, Rückseite, Zuteilungsentscheiden und
-                        Unterschriften, dazu die internen Hinweise je Termin.
+                        Formular, Eltern, Beilage «Fördermassnahmen»,
+                        Zuteilungsentscheiden und Unterschriften, dazu die
+                        internen Hinweise je Termin.
                     </p>
                     <p>
                         Es bleiben Kinder mit laufendem Rekurs und Kinder, deren
@@ -732,7 +734,9 @@ export default function RoundShow({
                     );
                     setReminding(false);
                 }}
-            />
+            >
+                <MailPreview mails={[{ template: 'erinnerung-klp' }]} />
+            </AlertDialog>
         </AdminLayout>
     );
 }

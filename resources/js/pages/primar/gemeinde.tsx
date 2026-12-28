@@ -18,6 +18,7 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import { LogoFields, type Logos } from '@/components/logo-fields';
 import PrimaryLayout from '@/layouts/primary-layout';
@@ -556,7 +557,16 @@ export default function PrimaryMunicipality({
                         );
                     }
                 }}
-            />
+            >
+                <MailPreview
+                    mails={[
+                        {
+                            template: 'passwort-primar',
+                            values: { name: resetting?.name },
+                        },
+                    ]}
+                />
+            </AlertDialog>
         </PrimaryLayout>
     );
 }

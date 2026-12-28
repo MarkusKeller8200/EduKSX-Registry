@@ -285,7 +285,7 @@ export default function SubjectAccess({
                             <Alert variant="warning" title="Kopien prüfen">
                                 {copies.notice}
                                 {copies.special_omitted
-                                    ? ' Kopien der Rückseite sind nicht enthalten – separat durch eine berechtigte Person.'
+                                    ? ' Kopien der Beilage «Fördermassnahmen» sind nicht enthalten – separat durch eine berechtigte Person.'
                                     : null}
                                 {copies.old_form_omitted
                                     ? ' Der Scan des Formulars ist nicht enthalten, weil darauf die AHV-Nummer stehen kann – auf Anfrage ab dem Original auf Papier.'

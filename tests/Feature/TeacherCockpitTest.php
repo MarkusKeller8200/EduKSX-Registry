@@ -270,7 +270,7 @@ final class TeacherCockpitTest extends TestCase
         $this->submit($signed, paper: true);
         $this->submit($this->foreignStudent);
         $pdf = app(FormPdf::class);
-        $pdf->formBytes($first->fresh());
+        $pdf->placementDecisionBytes($first->fresh(), 1);
         $code = DocumentCode::query()->sole();
         $this->signInTeacher();
 
@@ -278,12 +278,13 @@ final class TeacherCockpitTest extends TestCase
         $response = $this->get('/uebertritt/unterschriften/blaetter.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('uebertritt-unterschriften-klasse.pdf', (string) $response->headers->get('Content-Disposition'));
-        $this->assertSame(2, preg_match_all('#/Type\s*/Page\b(?!s)#', (string) $response->getContent()));
+        // je Kind ein Zuteilungsentscheid 1 mit zwei Seiten (V8)
+        $this->assertSame(4, preg_match_all('#/Type\s*/Page\b(?!s)#', (string) $response->getContent()));
         // derselbe Code wie einzeln gedruckt, keine Rückseite, nur die eigene Klasse
         $codes = DocumentCode::query()->get();
         $this->assertEqualsCanonicalizing([$first->id, $second->id], $codes->pluck('transition_student_id')->all());
         $this->assertTrue($codes->contains('id', $code->id));
-        $this->assertSame(['formular'], $codes->pluck('document')->unique()->values()->all());
+        $this->assertSame(['ze1'], $codes->pluck('document')->unique()->values()->all());
         $event = DB::table('security_events')->where('action', ReadLog::ACTION)->where('details', 'like', '%"pdf"%')->sole();
         $this->assertStringContainsString('"count":2', (string) $event->details);
     }

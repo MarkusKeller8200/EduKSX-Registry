@@ -2,6 +2,7 @@
 
 namespace App\Transition\Form;
 
+use App\Documents\DocumentLogo;
 use RuntimeException;
 
 /**
@@ -15,12 +16,21 @@ use RuntimeException;
  * und image (Bilddatei, Wert = Pfad, ins Feld eingepasst). Platzhalter der Schule (Kopf, Hinweise) nutzen font
  * «helvetica» (Metrik wie Arial der Vorlage) und style «B» für fett.
  *
- * @phpstan-type Field array{type: 'text'|'area'|'check'|'cover'|'coverarea'|'blank'|'image', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string}
- * @phpstan-type Signature array{label: string, x: float|int, y: float|int, width: float|int, height: float|int}
- * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}}
- * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot}
- * @phpstan-type Page array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>}
- * @phpstan-type Mark array{x: float, y: float, width: float, height: float, image: string|null, text: string|null}
+ * @phpstan-type Field array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
+ * @phpstan-type Signature array{label: string, page?: int, x: float|int, y: float|int, width: float|int, height: float|int}
+ * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}, size?: float, label?: bool, page?: bool}
+ * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot, style?: string, dash?: bool, logo?: Logo|null}
+ * @phpstan-type Options array{preview?: bool, placeholders?: 'visible'|'hidden'|null}
+ * @phpstan-type Page array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>, 4?: Options}
+ * @phpstan-type Mark array{x: float, y: float, width: float, height: float, image: string|null, text: string|null, page?: int}
+ *
+ * @phpstan-import-type Logo from DocumentLogo
+ *
+ * Formulare V8 (#825): `style` des Layouts gilt für alle Einträge ohne eigenen Stil (fett), `dash` setzt für einen vorhandenen,
+ * aber leeren Wert «-»; ein fehlender Wert bleibt leer. Die Feldart box zeichnet das Kästchen immer und das Kreuz nach Wert.
+ * Mit `preview` trägt jede Seite den Vermerk der Vorschau; `placeholders` setzt den Platzhalter von DeepSign in die
+ * Unterschriftsfelder, sichtbar in der Vorschau, unsichtbar in der Datei zum Hochladen (Auflagen 2196, 2199).
+ * Eingesetzte Werte können keinen Befehl von DeepSign auslösen (Auflage 2195).
  *
  * Dokumentcode (#199, Z5): Mit einem Code setzt render() auf jede Seite «Dokumentcode (für die Verwaltung):
  * XXXX-XXXX-XXXX» in Monospace (CODE_SIZE) und einen QR-Code nur mit dem Code an die Stelle «code» des Layouts – auf
@@ -52,6 +62,14 @@ final class OverlayPdf
     public const CODE_FONT = 'dejavusansmono';
 
     public const CODE_SIZE = 11.0;
+
+    /** Platzhalter von DeepSign für ein Unterschriftsfeld, ohne Adresse (Auflage 2196) */
+    public const PLACEHOLDER = '#deepsign#';
+
+    public const PREVIEW = 'VORSCHAU – nicht unterschreiben';
+
+    /** Eintrag für «nicht erfasst» (Formulare V8) */
+    public const DASH = '-';
 
     /** Text vor dem Code auf jeder Seite */
     public const CODE_LABEL = 'Dokumentcode (für die Verwaltung):';
@@ -99,7 +117,7 @@ final class OverlayPdf
      *
      * Mit $password wird das PDF verschlüsselt (#205).
      *
-     * @param  list<array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>}>  $pages
+     * @param  list<array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>, 4?: Options}>  $pages
      */
     public function renderPages(array $pages, #[\SensitiveParameter] ?string $password = null): string
     {
@@ -117,9 +135,24 @@ final class OverlayPdf
             $this->page($pdf, $layout);
             foreach ($layout['fields'] as $key => $field) {
                 $value = $values[$key] ?? null;
-                if ($value === null || $value === false || $value === '') {
+                if ($field['type'] === 'box') {
+                    $this->box($pdf, $field, $value === true);
+
                     continue;
                 }
+                if ($field['type'] === 'logo') {
+                    $this->logo($pdf, $field, $layout['logo'] ?? null);
+
+                    continue;
+                }
+                if ($value === null || $value === false || trim((string) $value) === '') {
+                    if (! ($layout['dash'] ?? false) || ! ($field['dash'] ?? true) || ! array_key_exists($key, $values)) {
+                        continue;
+                    }
+                    $value = self::DASH;
+                }
+                $field += ['style' => $layout['style'] ?? ''];
+                $value = is_string($value) ? self::defused($value) : $value;
                 match ($field['type']) {
                     'check' => $this->check($pdf, $field),
                     'area' => $this->area($pdf, $field, (string) $value),
@@ -136,6 +169,13 @@ final class OverlayPdf
             $code = $entry[2] ?? null;
             if ($code !== null) {
                 $this->code($pdf, $layout, $code);
+            }
+            $options = $entry[4] ?? [];
+            if (($options['placeholders'] ?? null) !== null) {
+                $this->placeholders($pdf, $layout, $options['placeholders'] === 'visible');
+            }
+            if ($options['preview'] ?? false) {
+                $this->previewNote($pdf);
             }
         }
 
@@ -257,9 +297,11 @@ final class OverlayPdf
         $w = (float) ($field['w'] ?? 0);
         $pdf->SetFont($field['font'] ?? self::FONT, $field['style'] ?? '', $fit['size']);
         $pdf->setFontStretching($fit['stretch']);
+        $pdf->SetTextColor(...($field['color'] ?? [0, 0, 0]));
         $pdf->SetXY((float) $field['x'], (float) $field['y']);
         $pdf->Cell($w, (float) ($field['h'] ?? 4), $fit['text'], 0, 0, $field['align'] ?? 'L', false, '', 0, true, 'T', 'B');
         $pdf->setFontStretching(100);
+        $pdf->SetTextColor(0, 0, 0);
     }
 
     /** @param  Field  $field */
@@ -338,7 +380,7 @@ final class OverlayPdf
             return;
         }
         if ($mark['text'] !== null && $mark['text'] !== '') {
-            $this->text($pdf, ['type' => 'text', 'x' => $mark['x'], 'y' => $mark['y'], 'w' => $mark['width'], 'h' => $mark['height'], 'size' => 11.0, 'style' => 'I'], $mark['text']);
+            $this->text($pdf, ['type' => 'text', 'x' => $mark['x'], 'y' => $mark['y'], 'w' => $mark['width'], 'h' => $mark['height'], 'size' => 11.0, 'style' => 'I'], self::defused($mark['text']));
         }
     }
 
@@ -351,19 +393,21 @@ final class OverlayPdf
     private function code(TemplatePdf $pdf, array $layout, string $code): void
     {
         $spot = $layout['code'] ?? throw new RuntimeException('Layout ohne Stelle für den Dokumentcode.');
-        $line = self::CODE_LABEL.' '.DocumentCode::format($code);
+        $size = $spot['size'] ?? self::CODE_SIZE;
+        $line = (($spot['label'] ?? true) ? self::CODE_LABEL.' ' : '').DocumentCode::format($code);
         $qr = $spot['qr'];
-        $pdf->write2DBarcode($code, 'QRCODE,M', (float) $qr['x'], (float) $qr['y'], (float) $qr['size'], (float) $qr['size'], [
+        // mehrseitige Dokumente: Seitenzahl nur im QR-Code, damit der Scan beide Seiten zusammenführt (Auflage 2200)
+        $pdf->write2DBarcode(($spot['page'] ?? false) ? DocumentCode::withPage($code, $layout['page']) : $code, 'QRCODE,M', (float) $qr['x'], (float) $qr['y'], (float) $qr['size'], (float) $qr['size'], [
             'border' => false,
             'padding' => 0,
             'fgcolor' => [0, 0, 0],
             'bgcolor' => false,
         ], 'N');
-        $pdf->SetFont(self::CODE_FONT, '', self::CODE_SIZE);
+        $pdf->SetFont(self::CODE_FONT, '', $size);
         $pdf->setFontStretching(100);
         $x = (float) $spot['text']['x'];
         $y = (float) $spot['text']['y'];
-        $width = self::width($pdf, $line, self::CODE_SIZE, self::CODE_FONT);
+        $width = self::width($pdf, $line, $size, self::CODE_FONT);
         if (($spot['text']['rotate'] ?? 0) === 90) {
             // senkrecht von unten nach oben: (x, y) ist der Anfang der Zeile unten links
             $pdf->StartTransform();
@@ -376,6 +420,46 @@ final class OverlayPdf
         }
         $pdf->SetXY($x, $y);
         $pdf->Cell($width, self::codeHeight(), $line, 0, 0, 'L', false, '', 0, false, 'T', 'T');
+    }
+
+    /**
+     * Freitext kann Befehle von DeepSign enthalten (Beobachter, Signaturstufe): das Rautezeichen davor trennen (Auflage 2195).
+     */
+    public static function defused(string $text): string
+    {
+        return (string) preg_replace('/#(?=\s*deepsign)/iu', '# ', $text);
+    }
+
+    /** @param  Layout  $layout */
+    private function placeholders(TemplatePdf $pdf, array $layout, bool $visible): void
+    {
+        $pdf->SetFont('helvetica', '', 10);
+        $pdf->SetTextColor(0, 88, 130);
+        // unsichtbar: Der Text steht in der Datei, wird aber nicht gezeichnet
+        $pdf->setTextRenderingMode(0, $visible, false);
+        foreach ($layout['signatures'] ?? [] as $field) {
+            $pdf->SetXY((float) $field['x'] + 2, (float) $field['y'] + 2);
+            $pdf->Cell((float) $field['width'] - 4, 5, self::PLACEHOLDER, 0, 0, 'L', false, '', 0, false, 'T', 'T');
+        }
+        $pdf->setTextRenderingMode(0, true, false);
+        $pdf->SetTextColor(0, 0, 0);
+    }
+
+    private function previewNote(TemplatePdf $pdf): void
+    {
+        $width = $pdf->getPageWidth();
+        $height = $pdf->getPageHeight();
+        $pdf->StartTransform();
+        $pdf->setAlpha(0.16);
+        $pdf->SetFont('helvetica', 'B', 34);
+        $pdf->SetTextColor(160, 0, 0);
+        $pdf->Rotate(52, $width / 2, $height / 2);
+        // nie links vom Rand: negative Werte zählt TCPDF von rechts
+        $pdf->SetXY(0, $height / 2 - 10);
+        $pdf->Cell($width, 20, self::PREVIEW, 0, 0, 'C', false, '', 0, false, 'T', 'M');
+        $pdf->setAlpha(1);
+        $pdf->StopTransform();
+        $pdf->SetTextColor(0, 0, 0);
     }
 
     /** Höhe der Code-Zeile in mm. */
@@ -397,11 +481,43 @@ final class OverlayPdf
     }
 
     /**
+     * Kästchen mit oder ohne Kreuz.
+     *
+     * @param  Field  $field
+     */
+    private function box(TemplatePdf $pdf, array $field, bool $checked): void
+    {
+        $size = (float) ($field['size'] ?? 3);
+        $pdf->SetLineWidth(0.25);
+        $pdf->SetDrawColor(61, 87, 107);
+        $pdf->Rect((float) $field['x'], (float) $field['y'], $size, $size);
+        $pdf->SetDrawColor(0, 0, 0);
+        if ($checked) {
+            $this->check($pdf, $field, 0.7);
+        }
+    }
+
+    /**
+     * Logo der Schule, links bündig ins Feld eingepasst.
+     *
+     * @param  Field  $field
+     * @param  Logo|null  $logo
+     */
+    private function logo(TemplatePdf $pdf, array $field, ?array $logo): void
+    {
+        if ($logo === null) {
+            return;
+        }
+        $scale = min((float) ($field['w'] ?? 0) / max(1, $logo['width']), (float) ($field['h'] ?? 0) / max(1, $logo['height']));
+        $pdf->Image('@'.$logo['bytes'], (float) $field['x'], (float) $field['y'], $logo['width'] * $scale, $logo['height'] * $scale, $logo['mime'] === 'image/png' ? 'PNG' : 'JPEG');
+    }
+
+    /**
      * Kreuz im Kästchen (x/y = linke obere Ecke, size = Kantenlänge).
      *
      * @param  Field  $field
      */
-    private function check(TemplatePdf $pdf, array $field): void
+    private function check(TemplatePdf $pdf, array $field, float $line = 0.35): void
     {
         $size = (float) ($field['size'] ?? 3);
         $inset = $size * 0.18;
@@ -409,7 +525,7 @@ final class OverlayPdf
         $y1 = (float) $field['y'] + $inset;
         $x2 = (float) $field['x'] + $size - $inset;
         $y2 = (float) $field['y'] + $size - $inset;
-        $pdf->SetLineWidth(0.35);
+        $pdf->SetLineWidth($line);
         $pdf->Line($x1, $y1, $x2, $y2);
         $pdf->Line($x1, $y2, $x2, $y1);
     }

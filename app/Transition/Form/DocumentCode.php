@@ -53,6 +53,8 @@ final class DocumentCode
      */
     public static function normalize(string $input): ?string
     {
+        // mehrseitige Blätter: Seitenzahl nach dem Code (withPage); das Prüfzeichen sichert die Zuordnung
+        $input = (string) preg_replace(self::PAGE, '$1', trim($input));
         $code = strtr(strtoupper($input), ['O' => '0', 'I' => '1', 'L' => '1']);
         $code = (string) preg_replace('/[^0-9A-Z*~$=]/', '', $code);
         if (strlen($code) !== self::LENGTH + 1) {
@@ -72,6 +74,21 @@ final class DocumentCode
         }
 
         return $code;
+    }
+
+    /** Code mit angehängter Seitenzahl; Handscanner liefern je nach Tastatur ein anderes Zeichen als «/» */
+    private const PAGE = '/^(.{12,16})[^0-9A-Za-z]([1-9])$/u';
+
+    /** Inhalt des QR-Codes einer Seite mehrseitiger Dokumente: «CODE/2» (Auflage 2200). */
+    public static function withPage(string $code, int $page): string
+    {
+        return $code.'/'.$page;
+    }
+
+    /** Seitenzahl aus dem Inhalt eines QR-Codes, null ohne Angabe (einseitige und ältere Blätter). */
+    public static function page(string $input): ?int
+    {
+        return preg_match(self::PAGE, trim($input), $match) === 1 && self::normalize($match[1]) !== null ? (int) $match[2] : null;
     }
 
     /** Anzeige in Vierergruppen: XXXX-XXXX-XXXX. */

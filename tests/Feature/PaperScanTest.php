@@ -46,6 +46,8 @@ final class PaperScanTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         $this->requireSpecialNeeds($this->student);
     }
 

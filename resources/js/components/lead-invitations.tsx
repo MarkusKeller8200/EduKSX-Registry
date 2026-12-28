@@ -18,6 +18,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { ButtonRow } from '@/components/button-row';
 import { TablePanel } from '@/components/page-layout';
 import { RuleNote } from '@/components/rule-notes';
@@ -297,6 +298,19 @@ export function LeadInvitations({
                             }
                         />
                     </Field>
+                    <MailPreview
+                        mails={[
+                            {
+                                template: 'zugang-leitung-ident',
+                                values: {
+                                    gemeinde: choices.find(
+                                        (c) =>
+                                            c.id === form.data.municipality_id,
+                                    )?.name,
+                                },
+                            },
+                        ]}
+                    />
                 </div>
             </Dialog>
             <AlertDialog
@@ -311,7 +325,20 @@ export function LeadInvitations({
                     }
                     setQuestion(null);
                 }}
-            />
+            >
+                {question?.action === 'neuer-code' ? (
+                    <MailPreview
+                        mails={[
+                            {
+                                template: 'zugang-leitung-ident',
+                                values: {
+                                    gemeinde: question.invitation.municipality,
+                                },
+                            },
+                        ]}
+                    />
+                ) : null}
+            </AlertDialog>
         </section>
     );
 }

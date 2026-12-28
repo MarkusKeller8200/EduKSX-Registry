@@ -11,7 +11,6 @@ import {
     AlertDialog,
     Badge,
     Button,
-    buttonClasses,
     Checkbox,
     Field,
     Input,
@@ -52,6 +51,11 @@ import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import {
+    FormDocuments,
+    decisionDocument,
+    personalDocuments,
+} from '@/components/form-documents';
 import { DOCUMENT_PATH } from '@/lib/document-path';
 import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
 import { StickyActions } from '@/components/sticky-actions';
@@ -119,6 +123,8 @@ type FormData = {
         is_registered_gymnasium?: boolean;
         is_registered_private_school?: boolean;
         is_registered_sport_school?: boolean;
+        /** «Weitere Beilagen vorhanden», nur Formulare V8 (#825) */
+        has_attachments?: boolean;
     };
     ze2: Decision & {
         secondary_teacher_name: string;
@@ -162,6 +168,11 @@ type Props = Omit<FormData, 'remarks'> & {
      * kein PDF des Formulars; digital unterschrieben werden dann die Zuteilungsentscheide
      */
     school_form: boolean;
+    /** Formulare V8 (#825): je Dokument ein Blatt, dazu die Personaldaten */
+    forms_v8: boolean;
+    signature_placeholders: boolean;
+    /** Erziehungsberechtigte mit eigenem Blatt der Personaldaten (Auflage 2192) */
+    personal_sheets: { position: number; name: string }[];
     /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular */
     special_needs_page: boolean;
     /** Für die Rückseite sind Angaben gespeichert (Rückfrage vor dem Ausschalten, Z7) */
@@ -333,7 +344,7 @@ function signatureIntro(
           ? ['der Zuteilungsentscheid 1', 'der Zuteilungsentscheid 2']
           : ['der Zuteilungsentscheid 1'];
     if (specialNeedsPage) {
-        documents.push('die Rückseite');
+        documents.push('die Beilage «Fördermassnahmen»');
     }
     const verb = documents.length > 1 ? 'werden' : 'wird';
     const separate = documents.length > 1 ? ', je als eigenes Dokument' : '';
@@ -346,7 +357,9 @@ function signatureIntro(
         );
     }
     if (specialNeedsPage) {
-        notes.push('Die Rückseite unterschreiben nur Sie und die Eltern.');
+        notes.push(
+            'Die Beilage «Fördermassnahmen» unterschreiben nur Sie und die Eltern.',
+        );
     }
     notes.push('Alle erhalten die Einladung per E-Mail von Deepsign.');
     return notes.join(' ');
@@ -527,6 +540,17 @@ export default function TransitionStudentForm(props: Props) {
         remarks: props.remarks ?? EMPTY_REMARKS,
     });
     const schoolForm = props.school_form;
+    const formsV8 = props.forms_v8;
+    /** gemeinsames Dokument «Formular» für beide Zuteilungsentscheide (Blätter vor V8) */
+    const combinedForm = schoolForm && !formsV8;
+    const documentBase = `/uebertritt/kinder/${props.student.id}`;
+    const decisionPdf = (stage: 1 | 2) =>
+        decisionDocument(
+            documentBase,
+            stage,
+            formsV8,
+            props.signature_placeholders,
+        );
     const specialNeedsPage = props.special_needs_page;
     // Zusatzformular (Z7, #202): gespeicherter Stand; die Rückseite gibt es nur, wenn sie erforderlich ist
     const specialNeedsRequired =
@@ -1186,15 +1210,16 @@ export default function TransitionStudentForm(props: Props) {
                                 />
                                 <p className="text-sm">
                                     Bei «Ja» folgt der Schritt «Sonderpädagogik»
-                                    mit dem Zusatzformular (Rückseite). Aus
-                                    Datenschutzgründen wird es getrennt vom
-                                    übrigen Formular gedruckt und abgelegt; die
-                                    Registry versendet es nie per E-Mail.
+                                    mit dem Zusatzformular (Beilage
+                                    «Fördermassnahmen»). Aus Datenschutzgründen
+                                    wird es getrennt vom übrigen Formular
+                                    gedruckt und abgelegt; die Registry
+                                    versendet es nie per E-Mail.
                                 </p>
                                 {discard ? (
                                     <Alert variant="warning">
                                         Beim Speichern werden die Angaben der
-                                        Rückseite gelöscht.
+                                        Beilage «Fördermassnahmen» gelöscht.
                                     </Alert>
                                 ) : null}
                             </StepPart>
@@ -1495,6 +1520,34 @@ export default function TransitionStudentForm(props: Props) {
                                     />
                                 </fieldset>
                             ) : null}
+                            {formsV8 ? (
+                                <fieldset className="flex flex-col gap-2">
+                                    <legend className="mb-1 text-sm font-medium">
+                                        Beilagen
+                                    </legend>
+                                    <Checkbox
+                                        label="Weitere Beilagen vorhanden"
+                                        checked={
+                                            form.data.ze1.has_attachments ??
+                                            false
+                                        }
+                                        disabled={readOnly}
+                                        onChange={(e) =>
+                                            set(
+                                                'ze1',
+                                                'has_attachments',
+                                                e.target.checked,
+                                            )
+                                        }
+                                    />
+                                    <p className="text-sm text-muted-foreground">
+                                        Zum Beispiel Berichte, Anmeldungen oder
+                                        ergänzende Formulare. Das Kästchen steht
+                                        auf dem Zuteilungsentscheid 1, ohne die
+                                        Art der Beilage zu nennen.
+                                    </p>
+                                </fieldset>
+                            ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {ze1.field('decided_place', 'Ort')}
                                 {ze1.field('decided_on', 'Datum', 'date')}
@@ -1655,18 +1708,7 @@ export default function TransitionStudentForm(props: Props) {
                                 />
                             </Field>
                         </StepPart>
-                        <div className="flex flex-wrap gap-2">
-                            <a
-                                href={`/uebertritt/kinder/${student.id}/entscheid-a.pdf`}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                PDF Zuteilungsentscheid 1 (VSA)
-                            </a>
-                        </div>
+                        <FormDocuments documents={[decisionPdf(1)]} />
                     </>
                 ) : null}
 
@@ -1859,26 +1901,15 @@ export default function TransitionStudentForm(props: Props) {
                                 />
                             </Field>
                         </StepPart>
-                        <div className="flex flex-wrap gap-2">
-                            <a
-                                href={`/uebertritt/kinder/${student.id}/entscheid-b.pdf`}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                PDF Zuteilungsentscheid 2 (VSA)
-                            </a>
-                        </div>
+                        <FormDocuments documents={[decisionPdf(2)]} />
                     </>
                 ) : null}
 
                 {step === 'sonderpaedagogik' && specialNeedsVisible ? (
                     <StepPart title="Zusatzformular «Sonderpädagogische Massnahmen»">
                         <p className="text-sm">
-                            Die Rückseite füllen Sie auf einer eigenen Seite
-                            aus; sie wird von Ihnen und den Eltern
+                            Die Beilage «Fördermassnahmen» füllen Sie auf einer
+                            eigenen Seite aus; sie wird von Ihnen und den Eltern
                             unterschrieben.
                             {deepsign
                                 ? ' Für die digitale Unterschrift lädt Deepsign per Link ein.'
@@ -1888,8 +1919,8 @@ export default function TransitionStudentForm(props: Props) {
                             specialNeedsRequired ? (
                                 <p>
                                     {student.submitted
-                                        ? 'Nach dem Abschluss ist die Rückseite für Sie nicht mehr einsehbar.'
-                                        : 'Nach Ablauf der Frist ist die Rückseite für Sie nicht mehr einsehbar.'}
+                                        ? 'Nach dem Abschluss ist die Beilage «Fördermassnahmen» für Sie nicht mehr einsehbar.'
+                                        : 'Nach Ablauf der Frist ist die Beilage «Fördermassnahmen» für Sie nicht mehr einsehbar.'}
                                 </p>
                             ) : null
                         ) : specialNeedsRequired ? (
@@ -1901,13 +1932,13 @@ export default function TransitionStudentForm(props: Props) {
                                     href={`/uebertritt/kinder/${student.id}/rueckseite`}
                                     className="underline underline-offset-4"
                                 >
-                                    Rückseite öffnen
+                                    Beilage «Fördermassnahmen» öffnen
                                 </Link>
                             </p>
                         ) : (
                             <p>
-                                Bitte speichern; danach können Sie die Rückseite
-                                öffnen.
+                                Bitte speichern; danach können Sie die Beilage
+                                «Fördermassnahmen» öffnen.
                             </p>
                         )}
                     </StepPart>
@@ -1920,7 +1951,7 @@ export default function TransitionStudentForm(props: Props) {
                                     label="Bemerkungen"
                                     hint={
                                         specialNeedsPage
-                                            ? 'Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Rückseite.'
+                                            ? 'Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Beilage «Fördermassnahmen».'
                                             : 'Höchstens 500 Zeichen. Keine Gesundheitsangaben und keine sonderpädagogischen Massnahmen.'
                                     }
                                     error={errors['remarks.remarks']}
@@ -1960,48 +1991,41 @@ export default function TransitionStudentForm(props: Props) {
                         ) : null}
 
                         <StepPart title="Dokumente">
-                            <div className="flex flex-wrap gap-2">
-                                {schoolForm ? (
-                                    <a
-                                        href={`/uebertritt/kinder/${student.id}/formular.pdf`}
-                                        target="_blank"
-                                        rel="noreferrer noopener"
-                                        className={buttonClasses({
-                                            variant: 'outline',
-                                        })}
-                                    >
-                                        PDF Formular der Sekundarschule
-                                    </a>
-                                ) : null}
-                                <a
-                                    href={`/uebertritt/kinder/${student.id}/entscheid-a.pdf`}
-                                    target="_blank"
-                                    rel="noreferrer noopener"
-                                    className={buttonClasses({
-                                        variant: 'outline',
-                                    })}
-                                >
-                                    PDF Zuteilungsentscheid 1 (VSA)
-                                </a>
-                                {ze2Visible ? (
-                                    <a
-                                        href={`/uebertritt/kinder/${student.id}/entscheid-b.pdf`}
-                                        target="_blank"
-                                        rel="noreferrer noopener"
-                                        className={buttonClasses({
-                                            variant: 'outline',
-                                        })}
-                                    >
-                                        PDF Zuteilungsentscheid 2 (VSA)
-                                    </a>
-                                ) : null}
-                            </div>
+                            <FormDocuments
+                                documents={[
+                                    ...(formsV8
+                                        ? personalDocuments(
+                                              documentBase,
+                                              props.personal_sheets,
+                                          )
+                                        : []),
+                                    ...(combinedForm
+                                        ? [
+                                              {
+                                                  label: 'Formular der Sekundarschule',
+                                                  href: `${documentBase}/formular.pdf`,
+                                              },
+                                          ]
+                                        : []),
+                                    decisionPdf(1),
+                                    ...(ze2Visible ? [decisionPdf(2)] : []),
+                                ]}
+                            />
+                            <p className="text-sm text-muted-foreground">
+                                Alle Blätter zeigen den gespeicherten Stand. Die
+                                Vorschau dient der Kontrolle; zum Unterschreiben
+                                das PDF verwenden.
+                                {props.signature_placeholders
+                                    ? ' «Für DeepSign» ist die Datei zum Hochladen von Hand.'
+                                    : ''}
+                            </p>
                             {specialNeedsRequired ? (
                                 <p className="text-sm text-muted-foreground">
-                                    Die Rückseite ist ein eigenes PDF. Für die
-                                    Unterschrift auf Papier drucken Sie sie vor
-                                    dem Abschluss unter «Rückseite öffnen» und
-                                    geben sie zusammen mit dem Formular ab.
+                                    Die Beilage «Fördermassnahmen» ist ein
+                                    eigenes PDF. Für die Unterschrift auf Papier
+                                    drucken Sie sie vor dem Abschluss unter
+                                    «Beilage öffnen» und geben sie zusammen mit
+                                    dem Formular ab.
                                 </p>
                             ) : null}
                         </StepPart>
@@ -2028,7 +2052,7 @@ export default function TransitionStudentForm(props: Props) {
                             >
                                 <p className="text-sm">
                                     {signatureIntro(
-                                        schoolForm,
+                                        combinedForm,
                                         specialNeedsRequired,
                                         props.signature.documents.some(
                                             (d) => d.kind === 'ze2',
@@ -2181,7 +2205,7 @@ export default function TransitionStudentForm(props: Props) {
                 title="Formular abschliessen?"
                 description={
                     specialNeedsRequired
-                        ? 'Ihre Eingaben werden gespeichert. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Rückseite ist für Sie nicht mehr einsehbar.'
+                        ? 'Ihre Eingaben werden gespeichert. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen, und die Beilage «Fördermassnahmen» ist für Sie nicht mehr einsehbar.'
                         : 'Ihre Eingaben werden gespeichert. Danach können Sie das Formular nur noch über die Verwaltung ändern lassen.'
                 }
                 confirmLabel="Abschliessen"
@@ -2190,8 +2214,8 @@ export default function TransitionStudentForm(props: Props) {
             <AlertDialog
                 open={discardAsk}
                 onOpenChange={setDiscardAsk}
-                title="Angaben der Rückseite löschen?"
-                description="Für die Rückseite sind schon Angaben erfasst. Ist das Zusatzformular nicht erforderlich, werden sie beim Speichern gelöscht (Massnahmen, Nachteilsausgleich, besonderes Augenmerk, Daten und Dokumentcodes). Das lässt sich nicht rückgängig machen."
+                title="Angaben der Beilage «Fördermassnahmen» löschen?"
+                description="Für die Beilage «Fördermassnahmen» sind schon Angaben erfasst. Ist das Zusatzformular nicht erforderlich, werden sie beim Speichern gelöscht (Massnahmen, Nachteilsausgleich, besonderes Augenmerk, Daten und Dokumentcodes). Das lässt sich nicht rückgängig machen."
                 confirmLabel="Beim Speichern löschen"
                 onConfirm={() => {
                     setDiscard(true);

@@ -27,7 +27,7 @@ export type ScanPage = {
     /** fortlaufend über alle Dateien, ab 1 */
     page: number;
     file: string;
-    /** Code kompakt (12 Zeichen) oder null, wenn keiner erkannt */
+    /** Code kompakt (12 Zeichen, bei mehrseitigen Blättern mit «/Seite») oder null, wenn keiner erkannt */
     code: string | null;
     /** ohne Code und fast ohne dunkle Bildpunkte, z. B. eine leere Rückseite */
     blank: boolean;
@@ -39,9 +39,15 @@ export type ReadProgress = { file: string; done: number; total: number };
 
 /**
  * Eingabe tolerant vereinheitlichen wie DocumentCode::normalize (Gross/klein, Trennzeichen, O → 0, I/L → 1) und das
- * Prüfzeichen prüfen. Gibt den kompakten Code oder null zurück.
+ * Prüfzeichen prüfen. Gibt den kompakten Code oder null zurück; bei mehrseitigen Blättern mit der Seite dahinter («…/2», #825).
  */
 export function normalizeCode(input: string): string | null {
+    // Seite nach dem Code wie DocumentCode::PAGE
+    const paged = /^(.{12,16})[^0-9A-Z]([1-9])$/i.exec(input.trim());
+    const whole = paged === null ? null : normalizeCode(paged[1]);
+    if (paged !== null && whole !== null) {
+        return `${whole}/${paged[2]}`;
+    }
     const code = input
         .toUpperCase()
         .replace(/O/g, '0')
@@ -66,7 +72,10 @@ export function normalizeCode(input: string): string | null {
 
 /** Anzeige in Vierergruppen */
 export function formatCode(code: string): string {
-    return code.match(/.{1,4}/g)?.join('-') ?? code;
+    const [value, part] = code.split('/');
+    const groups = value.match(/.{1,4}/g)?.join('-') ?? value;
+
+    return part ? `${groups} (Seite ${part})` : groups;
 }
 
 function canvasOf(width: number, height: number): HTMLCanvasElement {

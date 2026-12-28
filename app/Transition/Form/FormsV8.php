@@ -1,0 +1,424 @@
+<?php
+
+namespace App\Transition\Form;
+
+use App\Documents\DocumentLogo;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
+use App\Models\TransitionTeacher;
+use App\Signature\OnsiteSignatures;
+use App\Support\CodeNames;
+use App\Support\RegistrySettings;
+use App\Support\SchoolYear;
+use App\Transition\MeasureType;
+use App\Transition\Parents\ChildAddress;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use InvalidArgumentException;
+
+/**
+ * Formulare V8 (#825, U114): Personaldaten, Zuteilungsentscheid 1 und 2 und Fördermassnahmen, je zwei Seiten und je ein eigenes
+ * Dokument. Sie ersetzen Formular und Rückseite für Einschulungen mit TransitionRound::FORMS_V8.
+ *
+ * Werte: Fehlt ein Schlüssel, bleibt das Feld leer (nicht enthalten oder von Hand auszufüllen); ein leerer Wert heisst «nicht
+ * erfasst» und erscheint als «-» (Auflage 2194). Der Dokumentcode folgt immer den vollständigen Werten, nie dem Recht der
+ * abrufenden Person. Schlüssel mit `header_` sind Angaben der Schule und zählen nicht zum Stand.
+ *
+ * @phpstan-import-type Page from OverlayPdf
+ * @phpstan-import-type Layout from OverlayPdf
+ */
+final class FormsV8
+{
+    /** @var array<string, string> Dokument → Name der Layouts (v8-{name}-{seite}.php) */
+    public const LAYOUTS = [
+        DocumentCodes::PERSONAL_DATA => 'personal',
+        DocumentCodes::FIRST_DECISION => 'ze1',
+        DocumentCodes::SECOND_DECISION => 'ze2',
+        DocumentCodes::SPECIAL_NEEDS => 'foerder',
+    ];
+
+    public const PAGES = 2;
+
+    /** Lesehilfe in der Fusszeile */
+    public const LEGEND = '- = nicht erfasst; leer = in dieser Ausgabe nicht enthalten oder von Hand auszufüllen';
+
+    /** Felder der Personaldaten für alle mit Zugang zum Kind */
+    private const BASE = ['family_name', 'given_name', 'born_on', 'municipality', 'school', 'class',
+        'teacher_family_name', 'teacher_given_name', 'teacher_phone', 'teacher_email', 'placement_requests_due'];
+
+    /** Dazu mit Personalien (K2), wie auf der Seite des Kindes */
+    private const PERSONAL = ['street_address', 'postal_code', 'locality', 'phone'];
+
+    private const GUARDIAN = ['last_name', 'first_name', 'relationship', 'email', 'mobile_phone'];
+
+    /** Bemerkungen nur mit read_sensitive (Auflage 2197) */
+    private const REMARKS = ['remarks', 'conversation_remark'];
+
+    public function __construct(
+        private readonly OverlayPdf $overlay = new OverlayPdf,
+        private readonly DocumentCodes $codes = new DocumentCodes,
+    ) {}
+
+    /** @return list<Layout> */
+    public static function layouts(string $document): array
+    {
+        $name = self::LAYOUTS[$document] ?? throw new InvalidArgumentException("Dokument {$document} gibt es nicht.");
+
+        return array_map(fn (int $page): array => OverlayPdf::layout("v8-{$name}-{$page}"), range(1, self::PAGES));
+    }
+
+    /**
+     * Unterschriftsfelder beider Seiten.
+     *
+     * @return array<string, array{label: string, page: int, x: float|int, y: float|int, width: float|int, height: float|int}>
+     */
+    public static function signatures(string $document): array
+    {
+        $fields = [];
+        foreach (self::layouts($document) as $layout) {
+            foreach ($layout['signatures'] ?? [] as $key => $field) {
+                $fields[$key] = ['page' => $layout['page']] + $field;
+            }
+        }
+
+        return $fields;
+    }
+
+    public function bytes(TransitionStudent $student, string $document, FormView $view = new FormView, #[\SensitiveParameter] ?string $password = null): string
+    {
+        return $this->overlay->renderPages($this->pages($student, $document, $view), $password);
+    }
+
+    /**
+     * Leere Vorlage mit den Angaben der Schule, ohne Daten eines Kindes und ohne Dokumentcode.
+     */
+    public function blankBytes(string $document): string
+    {
+        $school = Arr::except(self::schoolValues(), 'header_legend');
+
+        return $this->overlay->renderPages(array_map(fn (array $layout): array => [self::withLogo($layout), $school], self::layouts($document)));
+    }
+
+    /** @return list<Page> */
+    public function pages(TransitionStudent $student, string $document, FormView $view): array
+    {
+        $values = $this->values($student, $document);
+        // Vorschau ohne Wirkung: kein neuer Code (Auflage 2199)
+        $code = $view->output === Output::Preview ? null : $this->codes->codeFor($student, $document, $values);
+        $values = self::limit($student, $document, $values, $view) + self::schoolValues();
+        $marks = [];
+        // Datei zum Hochladen: unterschrieben wird erst digital (Auflagen 607, 2196)
+        if ($view->onsite && $view->remarks && $view->output !== Output::Upload && $document !== DocumentCodes::PERSONAL_DATA) {
+            $student->loadMissing(['guardians', 'placementDecisions', 'round']);
+            $marks = OnsiteSignatures::marks($student, $document);
+        }
+        // Platzhalter nie auf den Fördermassnahmen und nie auf den Personaldaten (Auflage 2196)
+        $placeholders = RegistrySettings::signaturePlaceholders() && in_array($document, [DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION], true)
+            ? match ($view->output) {
+                Output::Preview => 'visible',
+                Output::Upload => 'hidden',
+                Output::Document => null,
+            } : null;
+
+        return array_map(fn (array $layout): array => [
+            self::withLogo($layout),
+            $values,
+            $code,
+            array_values(array_filter($marks, fn (array $mark): bool => $mark['page'] === $layout['page'])),
+            ['preview' => $view->output === Output::Preview, 'placeholders' => $placeholders],
+        ], self::layouts($document));
+    }
+
+    /**
+     * Alle Einträge des Dokuments, auch solche, die nur ein Teil der Personen sehen darf; massgebend für den Dokumentcode.
+     *
+     * @return array<string, string|bool|null>
+     */
+    public function values(TransitionStudent $student, string $document): array
+    {
+        return match ($document) {
+            DocumentCodes::PERSONAL_DATA => $this->personalValues($student),
+            DocumentCodes::FIRST_DECISION => $this->decisionValues($student, 1),
+            DocumentCodes::SECOND_DECISION => $this->decisionValues($student, 2),
+            DocumentCodes::SPECIAL_NEEDS => $this->specialNeedsValues($student),
+            default => throw new InvalidArgumentException("Dokument {$document} gibt es nicht."),
+        };
+    }
+
+    /**
+     * Nur, was diese Ausgabe enthalten darf. Zuerst das Recht, dann der Wert: Zurückgehaltenes fehlt immer, auch wenn nichts
+     * erfasst ist (Auflage 2194).
+     *
+     * @param  array<string, string|bool|null>  $values
+     * @return array<string, string|bool|null>
+     */
+    public static function limit(TransitionStudent $student, string $document, array $values, FormView $view): array
+    {
+        if ($document !== DocumentCodes::PERSONAL_DATA) {
+            if (! $view->remarks) {
+                $values = Arr::except($values, self::REMARKS);
+            }
+
+            return $view->personal ? $values : array_filter($values, fn (string $key): bool => ! str_starts_with($key, 'gender_') && ! str_starts_with($key, 'guardian_'), ARRAY_FILTER_USE_KEY);
+        }
+        if (! ($view->personal && $view->office)) {
+            $allowed = self::BASE;
+            if ($view->personal) {
+                $allowed = [...$allowed, ...self::PERSONAL];
+                foreach ([1, 2] as $position) {
+                    $allowed = [...$allowed, ...array_map(fn (string $key): string => "guardian_{$position}_{$key}", self::GUARDIAN)];
+                }
+            }
+            $values = Arr::only($values, [...$allowed, 'nationality', 'first_language']);
+        }
+        if (! $view->nationality) {
+            $values = Arr::except($values, ['nationality', 'origin_country', 'place_of_origin']);
+        }
+        if (! $view->language) {
+            $values = Arr::except($values, ['first_language', 'colloquial_language']);
+        }
+
+        return $view->guardian === null ? $values : self::forGuardian($student, $values, $view->guardian);
+    }
+
+    /**
+     * Blatt für eine erziehungsberechtigte Person (Auflage 2192): ohne die andere Person, Notfallkontakte und interne Angaben;
+     * Adresse und Telefon des Kindes nur bei gleicher Adresse (Auflage 751).
+     *
+     * @param  array<string, string|bool|null>  $values
+     * @return array<string, string|bool|null>
+     */
+    private static function forGuardian(TransitionStudent $student, array $values, int $position): array
+    {
+        $guardian = $student->guardians->firstWhere('position', $position);
+        $hidden = ['external_ref', 'email', 'mobile_phone', 'emergency1_person', 'emergency1_phone', 'emergency2_person', 'emergency2_phone'];
+        if ($guardian === null || ! ChildAddress::visibleTo($guardian, $student)) {
+            $hidden = [...$hidden, ...ChildAddress::FIELDS, 'address_type', 'country', 'moved_in_on'];
+        }
+        $other = 'guardian_'.($position === 1 ? 2 : 1).'_';
+
+        return array_filter(Arr::except($values, $hidden), fn (string $key): bool => ! str_starts_with($key, $other), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** @return array<string, string|bool|null> */
+    private function decisionValues(TransitionStudent $student, int $stage): array
+    {
+        $student->loadMissing(['municipality', 'transitionClass.school', 'transitionClass.teachers', 'placementDecisions', 'guardians', 'details', 'form', 'round']);
+        $decision = $student->placementDecisions->firstWhere('stage', $stage);
+        $gender = $student->details?->gender;
+        $values = $this->head($student) + [
+            // das laufende Schuljahr der Primarschule, ein Jahr vor dem Eintritt in die Sekundarschule
+            'school_year' => SchoolYear::format($student->round->school_year_start - 1),
+            'birth_year' => $student->born_on->format('Y'),
+            'gender_female' => $gender === 'female',
+            'gender_male' => $gender === 'male',
+            'conversation_on' => null,
+            'conversation_remark' => null,
+        ];
+        foreach ([1, 2] as $position) {
+            $guardian = $student->guardians->firstWhere('position', $position);
+            // die zweite Zeile bleibt ohne zweite Person frei: sie kann von Hand ausgefüllt werden
+            if ($guardian !== null || $position === 1) {
+                $values["guardian_{$position}_first_name"] = $guardian?->first_name;
+                $values["guardian_{$position}_last_name"] = $guardian?->last_name;
+            }
+        }
+        if ($stage === 1) {
+            $values += [
+                'gymnasium' => (bool) $student->form?->is_registered_gymnasium,
+                'private_school' => (bool) $student->form?->is_registered_private_school,
+                'sport_school' => $student->form?->is_registered_sport_school ? 'X Sportschule' : null,
+                'has_attachments' => (bool) $student->form?->has_attachments,
+                'remarks' => $student->form?->remarks,
+            ];
+        } else {
+            $values += ['school_head_name' => $decision?->school_head_name, 'secondary_teacher_name' => $decision?->secondary_teacher_name];
+        }
+        if ($decision === null) {
+            return $values;
+        }
+
+        return array_merge(
+            $values,
+            FormPdf::divisions('division', $decision, ''),
+            FormPdf::levels($decision),
+            FormPdf::consent('', $decision),
+            ['conversation_on' => FormPdf::conversationOn($decision), 'conversation_remark' => $decision->conversation_remark],
+            // Ort und Datum fehlen, solange nichts erfasst ist: Das Feld ist dann von Hand auszufüllen
+            array_filter([
+                'decided_place_date' => FormPdf::placeDate($decision->decided_place, $decision->decided_on),
+                'conversation_place_date' => FormPdf::placeDate($decision->conversation_place, $decision->conversation_held_on),
+                'parents_place_date' => FormPdf::placeDate($decision->parents_declared_place, $decision->parents_declared_on),
+            ], fn (?string $value): bool => $value !== null),
+        );
+    }
+
+    /** @return array<string, string|bool|null> */
+    private function specialNeedsValues(TransitionStudent $student): array
+    {
+        $student->loadMissing(['municipality', 'transitionClass.school', 'transitionClass.teachers', 'guardians', 'measures', 'form', 'round']);
+        $form = $student->form;
+        $values = $this->head($student);
+        foreach ([1, 2] as $position) {
+            $guardian = $student->guardians->firstWhere('position', $position);
+            if ($guardian !== null || $position === 1) {
+                $values["guardian_{$position}_first_name"] = $guardian?->first_name;
+                $values["guardian_{$position}_last_name"] = $guardian?->last_name;
+            }
+        }
+        $notes = [];
+        $measures = $student->measures->groupBy('measure_type');
+        foreach (MeasureType::cases() as $type) {
+            $key = $type->value;
+            $rows = $measures->get($key, new Collection);
+            $measure = $rows->first();
+            $values[$key] = $measure !== null;
+            $values[$key.'_since'] = $measure?->started_in;
+            $values[$key.'_person'] = $measure?->provider_name;
+            foreach (['continue', 'suspend', 'complete'] as $recommendation) {
+                $values[$key.'_'.$recommendation] = $measure?->recommendation === $recommendation;
+            }
+            // nähere Beschreibung und weitere Einträge derselben Art: im Formular gibt es je Art eine Zeile
+            foreach ($rows as $index => $row) {
+                $text = implode(', ', array_filter([$row->detail, ...($index > 0 ? [$row->started_in, $row->provider_name] : [])]));
+                if ($text !== '') {
+                    $notes[] = $type->label().': '.$text;
+                }
+            }
+        }
+        $values += [
+            'measures_note' => implode("\n", $notes),
+            'disadvantage_compensation' => (bool) $form?->disadvantage_compensation,
+            'disadvantage_compensation_note' => $form?->disadvantage_compensation_note,
+            'special_attention_note' => $form?->special_attention_note,
+        ];
+
+        return $values + array_filter([
+            'teacher_place_date' => FormPdf::date($form?->special_needs_teacher_signed_on),
+            'completeness_place_date' => FormPdf::date($form?->parents_confirmed_completeness_on),
+            'records_access_place_date' => FormPdf::date($form?->records_access_acknowledged_on),
+        ], fn (?string $value): bool => $value !== null);
+    }
+
+    /**
+     * Personaldaten: alle Angaben der Gemeindeliste ausser AHV-Nummer und besonderen Angaben (K5). Beide stehen nie im
+     * Dokument und nie im Stand des Codes (Auflagen 1423, 2193).
+     *
+     * @return array<string, string|bool|null>
+     */
+    private function personalValues(TransitionStudent $student): array
+    {
+        $student->loadMissing(['municipality', 'transitionClass.school', 'transitionClass.teachers', 'guardians', 'details', 'round']);
+        $personal = $student->details->personal ?? [];
+        $schooling = $student->details->schooling ?? [];
+        $values = $this->head($student) + [
+            'teacher_email' => $this->teachers($student)->pluck('email')->filter()->first(),
+            'placement_requests_due' => FormPdf::date($student->round->placement_requests_due_on),
+            'street_address' => $student->street_address,
+            'postal_code' => $student->postal_code,
+            'locality' => $student->locality,
+            'phone' => $student->phone,
+            'nationality' => ($personal['nationality_text'] ?? '') !== '' ? $personal['nationality_text'] : CodeNames::country($student->nationality_code),
+            'first_language' => ($personal['first_language_text'] ?? '') !== '' ? $personal['first_language_text'] : CodeNames::language($student->first_language_code),
+            'gender' => self::gender($student->details?->gender),
+            'external_ref' => $student->external_ref,
+        ];
+        foreach (['salutation', 'title', 'call_name', 'all_given_names', 'email', 'mobile_phone', 'address_type', 'country', 'origin_country', 'place_of_origin',
+            'moved_in_on', 'image_use', 'colloquial_language', 'emergency1_phone', 'emergency1_person', 'emergency2_phone', 'emergency2_person'] as $key) {
+            $values[$key] = $personal[$key] ?? null;
+        }
+        foreach (['curriculum', 'division', 'curriculum_status', 'external_school', 'entry_on', 'kindergarten_entry_on', 'previous_school_location', 'bista_school_type'] as $key) {
+            $values[$key] = $schooling[$key] ?? null;
+        }
+        foreach ([1, 2] as $position) {
+            $values += self::guardianValues($student->guardians->firstWhere('position', $position), "guardian_{$position}_");
+        }
+
+        return $values;
+    }
+
+    /** @return array<string, string|bool|null> */
+    private static function guardianValues(?TransitionGuardian $guardian, string $prefix): array
+    {
+        $details = is_array($guardian?->details) ? $guardian->details : [];
+        $values = [
+            'last_name' => $guardian?->last_name,
+            'first_name' => $guardian?->first_name,
+            'relationship' => $guardian?->relationship_type->label(),
+            'email' => $guardian?->email,
+            'mobile_phone' => $guardian?->mobile_phone,
+            'gender' => self::gender($details['gender'] ?? null),
+        ];
+        foreach (['salutation', 'title', 'call_name', 'all_given_names', 'born_on', 'phone', 'work_phone', 'work_email', 'care_of', 'street_address', 'postal_code', 'locality', 'address_type'] as $key) {
+            $values[$key] = $details[$key] ?? null;
+        }
+        foreach (['custody', 'correspondence'] as $key) {
+            $values[$key.'_yes'] = ($details[$key] ?? null) === 'yes';
+            $values[$key.'_no'] = ($details[$key] ?? null) === 'no';
+        }
+
+        return array_combine(array_map(fn (string $key): string => $prefix.$key, array_keys($values)), array_values($values));
+    }
+
+    /** @return array<string, string|bool|null> */
+    private function head(TransitionStudent $student): array
+    {
+        $teachers = $this->teachers($student);
+
+        return [
+            'municipality' => $student->municipality->name,
+            'school' => $student->schoolName(),
+            'teacher_family_name' => $teachers->pluck('family_name')->implode(' / '),
+            'teacher_given_name' => $teachers->pluck('given_name')->implode(' / '),
+            'teacher_phone' => $teachers->pluck('phone')->filter()->first(),
+            'family_name' => $student->family_name,
+            'given_name' => $student->given_name,
+            'born_on' => FormPdf::date($student->born_on),
+            'class' => $student->transitionClass?->name,
+        ];
+    }
+
+    /** @return Collection<int, TransitionTeacher> */
+    private function teachers(TransitionStudent $student): Collection
+    {
+        return ($student->transitionClass->teachers ?? new Collection)->sortBy(['family_name', 'given_name'])->values();
+    }
+
+    /**
+     * Angaben der Schule aus den Einstellungen: Name (ohne Logo), Fusszeile, Adresse für Gesuche und Hinweis der Fördermassnahmen.
+     *
+     * @return array<string, string>
+     */
+    public static function schoolValues(): array
+    {
+        $school = RegistrySettings::school();
+        $line = fn (array $parts): string => implode(', ', array_filter($parts, fn (string $part): bool => $part !== ''));
+
+        return array_filter([
+            'header_name' => DocumentLogo::current() === null ? $school['name'] : '',
+            'header_legend' => self::LEGEND,
+            'header_address' => $line([$school['name'], $school['office'], $school['street'], $school['locality']]),
+            'header_contact' => $line([$school['phone'], $school['email'], $school['website']]),
+            'header_requests' => 'Gut begründete Wünsche schriftlich an die '.($school['office'] !== '' ? $school['office'].' der '.$school['name'] : $school['name']).' senden.',
+            'header_special_needs_note' => 'Der '.$school['name'].' liegen die bei der Primarschule hinterlegten Angaben noch nicht vor.',
+        ], fn (string $value): bool => $value !== '');
+    }
+
+    /**
+     * @param  Layout  $layout
+     * @return Layout
+     */
+    private static function withLogo(array $layout): array
+    {
+        return ['logo' => DocumentLogo::current()] + $layout;
+    }
+
+    private static function gender(mixed $value): ?string
+    {
+        return match ($value) {
+            'female' => 'weiblich',
+            'male' => 'männlich',
+            default => null,
+        };
+    }
+}

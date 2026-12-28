@@ -17,9 +17,11 @@ use App\Transition\Form\DocumentCode as Code;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormsV8;
 use App\Transition\ReadLog;
 use App\Transition\Scan\PaperScans;
 use App\Transition\Scan\ScanPdf;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -72,7 +74,7 @@ class PaperScanController extends Controller
     /** HMAC der in dieser Sitzung bereits gezählten Codes (Tagesgrenze, Auflage 772), nie der Code selbst */
     private const SESSION_COUNTED = 'zuteilung_scan_gezaehlt';
 
-    private const STATUSES = ['ready', 'confirmed', 'scan_missing', 'paper_only', 'stale', 'not_confirmable', 'no_right', 'unknown'];
+    private const STATUSES = ['ready', 'confirmed', 'scan_missing', 'paper_only', 'stale', 'not_confirmable', 'incomplete', 'no_right', 'unknown'];
 
     public function __construct(private readonly PaperCodeState $state) {}
 
@@ -112,12 +114,15 @@ class PaperScanController extends Controller
             'pages.*.code' => ['required', 'string', 'max:64'],
         ], ['pages.required' => 'Im Scan wurde kein Dokumentcode gefunden.']);
 
-        /** @var array<string, list<int>> $groups normalisierter Code bzw. «?n» → Seiten */
+        /** @var array<string, list<int>> $groups normalisierter Code bzw. «?n» → Seiten des Stapels */
         $groups = [];
+        /** @var array<int, int|null> $parts Seite des Stapels → Seite des Blatts laut QR-Code (V8, Auflage 2200) */
+        $parts = [];
         foreach ((array) $request->input('pages') as $i => $item) {
             $page = (int) $item['page'];
             $code = Code::normalize((string) $item['code']);
             $groups[$code ?? '?'.$i][] = $page;
+            $parts[$page] = Code::page((string) $item['code']);
         }
         $this->countCodes($request, array_keys($groups));
 
@@ -128,6 +133,11 @@ class PaperScanController extends Controller
             sort($pages);
             $row = str_starts_with($key, '?') ? null : DocumentCodes::find($key);
             $status = $row === null ? 'unknown' : $this->status($request, $row);
+            if ($row !== null && in_array($status, ['ready', 'scan_missing'], true) && SchoolModel::v8For($row->student)) {
+                $ordered = self::inOrder($pages, $parts);
+                $status = $ordered === null ? 'incomplete' : $status;
+                $pages = $ordered ?? $pages;
+            }
             // «kein Recht» zählt wie «unbekannt» für den Abbruch (Auflage 772)
             if (in_array($status, ['unknown', 'no_right'], true)) {
                 $unknown++;
@@ -184,7 +194,8 @@ class PaperScanController extends Controller
         $row = $entry !== null && $entry['row'] !== null
             ? DocumentCode::query()->with('student.form', 'student.round')->find($entry['row'])
             : null;
-        if ($entry === null || $row === null) {
+        // unvollständiges Blatt V8: Der Stand des Codes allein genügt nicht (Auflage 2200)
+        if ($entry === null || $row === null || $entry['status'] === 'incomplete') {
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
         $status = $this->status($request, $row);
@@ -310,6 +321,29 @@ class PaperScanController extends Controller
         return $allowed && $user instanceof User && HouseScope::has($user, $row->student, 'placement_decisions.read_sensitive');
     }
 
+    /**
+     * Seiten eines Blatts V8 in seiner Reihenfolge; null, wenn eine Seite fehlt oder doppelt ist (Auflage 2200). Ohne Seitenzahl
+     * (Code von Hand eingegeben) zählt die Reihenfolge im Stapel.
+     *
+     * @param  list<int>  $pages
+     * @param  array<int, int|null>  $parts
+     * @return list<int>|null
+     */
+    private static function inOrder(array $pages, array $parts): ?array
+    {
+        if (count($pages) !== FormsV8::PAGES) {
+            return null;
+        }
+        $free = array_values(array_diff(range(1, FormsV8::PAGES), array_map(fn (int $page): ?int => $parts[$page], $pages)));
+        $ordered = [];
+        foreach ($pages as $page) {
+            $ordered[$parts[$page] ?? array_shift($free)] = $page;
+        }
+        ksort($ordered);
+
+        return array_keys($ordered) === range(1, FormsV8::PAGES) ? array_values($ordered) : null;
+    }
+
     /** Stand eines Codes für den Stapel. */
     private function status(Request $request, DocumentCode $row): string
     {
@@ -405,6 +439,8 @@ class PaperScanController extends Controller
                 default => IntakeState::Invalid,
             },
             'stores_scan' => $storesScan,
+            // V8: Seiten geprüft und geordnet, keine Rückfrage zu mehreren Seiten mit demselben Code
+            'complete' => $student !== null && SchoolModel::v8For($student),
             'student' => $student === null ? null : [
                 'id' => $student->id,
                 'name' => trim($student->given_name.' '.$student->family_name),

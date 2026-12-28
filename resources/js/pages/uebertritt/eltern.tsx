@@ -4,6 +4,8 @@ import { useStil } from '@eduksx/ui/experimental';
 import { Lock } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
+import { MailPreview, letterVariants } from '@/components/mail-preview';
 import { LoginWithoutLetter } from '@/components/login-without-letter';
 import { InvitationDispatch } from '@/components/invitation-dispatch';
 import {
@@ -28,9 +30,12 @@ const TABS = ['zugaenge', 'text', 'einladungen'] as const;
 
 /** Rückfrage vor einer Aktion, die Mails auslöst oder einen Zugang bzw. Brief ungültig macht */
 type Question =
-    | { kind: 'confirm_all' | 'invite_all' | 'new_codes' }
+    | { kind: 'confirm_all' | 'invite_all' | 'new_codes' | 'letters' }
+    | { kind: 'invite'; student: ParentStudent }
     | {
           kind:
+              | 'confirm'
+              | 'letter'
               | 'send'
               | 'new_code'
               | 'revoke'
@@ -111,13 +116,7 @@ export default function TransitionParents({
     };
 
     const onAction = (kind: ContactAction, guardian: Guardian) => {
-        if (kind === 'confirm') {
-            post(`${guardian.id}/bestaetigung`, guardian.id);
-        } else if (kind === 'send' && !guardian.link_active) {
-            post(`${guardian.id}/zugang`, guardian.id);
-        } else if (kind === 'letter') {
-            void print(guardian, false);
-        } else if (kind === 'without_letter') {
+        if (kind === 'without_letter') {
             setWithoutLetter(guardian);
         } else {
             setQuestion({ kind, guardian });
@@ -130,6 +129,17 @@ export default function TransitionParents({
                 return post('bestaetigungen');
             case 'invite_all':
                 return post('einladen');
+            case 'letters':
+                return void print(null, false);
+            case 'invite':
+                return post(`kinder/${asked.student.id}/einladen`);
+            case 'confirm':
+                return post(
+                    `${asked.guardian.id}/bestaetigung`,
+                    asked.guardian.id,
+                );
+            case 'letter':
+                return void print(asked.guardian, false);
             case 'new_codes':
                 return void print(null, true);
             case 'send':
@@ -159,7 +169,7 @@ export default function TransitionParents({
             busy={busy}
             onAction={onAction}
             onConfirmAll={() => setQuestion({ kind: 'confirm_all' })}
-            onPrintAll={() => void print(null, false)}
+            onPrintAll={() => setQuestion({ kind: 'letters' })}
         />
     );
     const text = <InvitationText info={info} draft={draft} classic={classic} />;
@@ -171,9 +181,9 @@ export default function TransitionParents({
             preview={preview}
             freeSlots={freeSlots}
             busy={busy}
-            onInvite={(student) => post(`kinder/${student.id}/einladen`)}
+            onInvite={(student) => setQuestion({ kind: 'invite', student })}
             onInviteAll={() => setQuestion({ kind: 'invite_all' })}
-            onPrintAll={() => void print(null, false)}
+            onPrintAll={() => setQuestion({ kind: 'letters' })}
             onNewCodes={() => setQuestion({ kind: 'new_codes' })}
             onShowContacts={() => setTab('zugaenge')}
         />
@@ -258,7 +268,15 @@ export default function TransitionParents({
                     }
                     setQuestion(null);
                 }}
-            />
+            >
+                {question ? (
+                    <QuestionPreview
+                        question={question}
+                        info={info}
+                        students={students}
+                    />
+                ) : null}
+            </AlertDialog>
         </TransitionLayout>
     );
 }
@@ -270,6 +288,79 @@ type QuestionText = Pick<
 
 const mails = (count: number): string =>
     count === 1 ? '1 E-Mail geht' : `${count} E-Mails gehen`;
+
+/** Vorschau zur Rückfrage: E-Mail oder Brief, wie er danach entsteht (#837) */
+function QuestionPreview({
+    question,
+    info,
+    students,
+}: {
+    question: Question;
+    info: ParentInfo;
+    students: ParentStudent[];
+}) {
+    const kinds = (guardians: Guardian[]): [boolean, boolean] => [
+        guardians.length === 0 || guardians.some((g) => !g.without_letter),
+        guardians.some((g) => g.without_letter),
+    ];
+
+    switch (question.kind) {
+        case 'confirm_all':
+        case 'confirm':
+            return <MailPreview mails={[{ template: 'eltern-bestaetigen' }]} />;
+        case 'invite_all':
+        case 'invite':
+            return (
+                <MailPreview
+                    mails={letterVariants(
+                        'eltern-einladung',
+                        ...kinds(
+                            question.kind === 'invite'
+                                ? question.student.guardians
+                                : students.flatMap((s) => s.guardians),
+                        ),
+                    ).map((mail) => ({
+                        ...mail,
+                        subject: info.subject,
+                        values: {
+                            einladungstext: info.intro || info.preview.intro,
+                            hinweis_aenderung: '',
+                            ...(info.provisional_released
+                                ? {}
+                                : { hinweis_provisorisch: '' }),
+                        },
+                    }))}
+                />
+            );
+        case 'send':
+            return (
+                <MailPreview
+                    mails={letterVariants(
+                        'eltern-zugang',
+                        ...kinds([question.guardian]),
+                    )}
+                />
+            );
+        case 'letter':
+        case 'new_code':
+            return (
+                <PdfPreviewLink
+                    href={`/uebertritt/eltern/${question.guardian.id}/brief/vorschau.pdf`}
+                    subject={`Brief an ${question.guardian.name}`}
+                />
+            );
+        case 'letters':
+        case 'new_codes':
+            return (
+                <PdfPreviewLink
+                    href={`/uebertritt/eltern/briefe/vorschau.pdf${question.kind === 'new_codes' ? '?neu=1' : ''}`}
+                    subject="Briefe der Klasse"
+                />
+            );
+        default:
+            return null;
+    }
+}
 
 function questionText(
     question: Question,
@@ -319,6 +410,34 @@ function questionText(
                 confirmLabel: 'Einladungen senden',
                 tone: 'default',
             };
+        case 'invite':
+            return {
+                title: 'Eltern einladen?',
+                description: `${mails(question.student.invitation.mails)} an die Eltern von ${question.student.given_name} ${question.student.family_name}. Jede E-Mail enthält einen neuen Link; ein früherer Link gilt nicht mehr.${unsaved ? ' Ihr geänderter Einladungstext ist nicht gespeichert und wird nicht verwendet.' : ''}`,
+                confirmLabel: 'Einladung senden',
+                tone: 'default',
+            };
+        case 'confirm':
+            return {
+                title: 'Bestätigung anfordern?',
+                description: `${question.guardian.name} erhält eine E-Mail und bestätigt damit nur die E-Mail-Adresse.`,
+                confirmLabel: 'Anfrage senden',
+                tone: 'default',
+            };
+        case 'letter':
+            return {
+                title: 'Brief drucken?',
+                description: `Das PDF für ${question.guardian.name} enthält den Code, wenn die E-Mail-Adresse bestätigt ist. Der Code erscheint nur dieses eine Mal.`,
+                confirmLabel: 'PDF erstellen',
+                tone: 'default',
+            };
+        case 'letters':
+            return {
+                title: 'Briefe der Klasse drucken?',
+                description: `Das PDF enthält ${preview.letters + preview.code_letters === 1 ? '1 Brief' : `${preview.letters + preview.code_letters} Briefe`}. Codes erscheinen nur dieses eine Mal.`,
+                confirmLabel: 'PDF erstellen',
+                tone: 'default',
+            };
         case 'new_codes':
             return {
                 title: 'Alle Briefe mit neuem Code drucken?',
@@ -328,9 +447,15 @@ function questionText(
             };
         case 'send':
             return {
-                title: 'Neuen Link senden?',
-                description: `${question.guardian.name} erhält eine E-Mail mit einem neuen Link. Der bisherige Link gilt danach nicht mehr.`,
-                confirmLabel: 'Neuen Link senden',
+                title: question.guardian.link_active
+                    ? 'Neuen Link senden?'
+                    : 'Link senden?',
+                description: question.guardian.link_active
+                    ? `${question.guardian.name} erhält eine E-Mail mit einem neuen Link. Der bisherige Link gilt danach nicht mehr.`
+                    : `${question.guardian.name} erhält eine E-Mail mit einem persönlichen Link.`,
+                confirmLabel: question.guardian.link_active
+                    ? 'Neuen Link senden'
+                    : 'Link senden',
                 tone: 'default',
             };
         case 'new_code':

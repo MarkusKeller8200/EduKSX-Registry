@@ -388,7 +388,7 @@ final class EscolaTransferTest extends TestCase
             $response = $this->call($method, $url, $data)->assertOk();
             $props = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
             $this->assertIsString($props);
-            $this->assertStringNotContainsString('Rückseite', $props, $url);
+            $this->assertStringNotContainsString('Beilage «Fördermassnahmen»', $props, $url);
             $this->assertStringNotContainsString('"special_needs"', $props, $url);
             $this->assertStringNotContainsString('Rueckseite', $props, $url);
         };
@@ -468,7 +468,7 @@ final class EscolaTransferTest extends TestCase
         $this->assertCount(2, $real);
         $special = $real->firstWhere('folder', 65);
         $this->assertIsArray($special);
-        $this->assertStringContainsString(self::K4_MARKER, $special['pdf'], 'Rückseite serverseitig entschlüsselt übertragen');
+        $this->assertStringContainsString(self::K4_MARKER, $special['pdf'], 'Beilage «Fördermassnahmen» serverseitig entschlüsselt übertragen');
 
         // Protokoll nur mit IDs und festen Codes; Dokumente als übertragen vermerkt (Löschfrist ≤ 30 Tage)
         $transfers = EscolaTransfer::query()->where('dry_run', false)->get();

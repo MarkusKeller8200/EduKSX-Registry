@@ -131,7 +131,7 @@ export function PaperCamera({
             if (
                 code !== null &&
                 code !== last &&
-                handler.current(formatCode(code))
+                handler.current(formatCode(code.split('/')[0]))
             ) {
                 last = code;
             }

@@ -1,3 +1,4 @@
+import { MailPreview } from '@/components/mail-preview';
 import { DOCUMENT_PATH } from '@/lib/document-path';
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Checkbox } from '@eduksx/ui';
@@ -252,7 +253,9 @@ function DocumentBlock({
                 description="Das PDF geht mit Passwort an die gewählten Personen. Das Passwort erscheint danach einmal hier."
                 confirmLabel="Senden"
                 onConfirm={() => void send()}
-            />
+            >
+                <MailPreview mails={[{ template: 'entscheid-pdf' }]} />
+            </AlertDialog>
             <AlertDialog
                 open={deleting}
                 onOpenChange={setDeleting}

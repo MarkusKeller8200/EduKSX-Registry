@@ -93,6 +93,7 @@ final class RoleModelOutputTest extends TestCase
     public function test_ausgabe_steht_mit_dem_kind_im_protokoll_und_unterbleibt_ohne_protokoll(string $file): void
     {
         $this->documents();
+        $this->useLegacyForms();
         $this->switchOn();
         $this->login($this->account('pedagogy.principal'));
         $url = '/verwaltung/kinder/'.$this->student->id.'/'.$file;

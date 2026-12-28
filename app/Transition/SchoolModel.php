@@ -57,16 +57,31 @@ final readonly class SchoolModel
         );
     }
 
-    /** Eingefrorene Kopie der Einschulung. */
+    /** Eingefrorene Kopie der Einschulung; `schoolForm` heisst hier: Anmeldungen und Bemerkungen werden erfasst (auch in V8). */
     public static function fromRound(TransitionRound $round): self
     {
-        return self::fromStrings((string) $round->divisions, (string) $round->level_subjects, (string) $round->levels, $round->school_form, $round->special_needs_page);
+        return self::fromStrings((string) $round->divisions, (string) $round->level_subjects, (string) $round->levels, self::schoolFieldsFor($round), $round->special_needs_page);
     }
 
-    /** Verwendet die Einschulung des Kindes das Formular der Sekundarschule (M6)? */
+    /**
+     * Ein gemeinsames Dokument «Formular» für ZE1 und ZE2 (M6)? Nur Einschulungen mit den Blättern vor V8, die das Formular der
+     * Sekundarschule verwenden. Sonst sind ZE1 und ZE2 je ein eigenes Dokument (VSA bzw. V8, #825).
+     */
     public static function schoolFormFor(TransitionStudent $student): bool
     {
-        return $student->round->school_form;
+        return $student->round->school_form && ! self::v8For($student);
+    }
+
+    /** Formulare V8 (#825)? */
+    public static function v8For(TransitionStudent $student): bool
+    {
+        return $student->round->form_version === TransitionRound::FORMS_V8;
+    }
+
+    /** Erfasst die Klassenlehrperson Anmeldungen (Gymnasium, Privatschule) und Bemerkungen? In V8 immer, sie stehen auf dem ZE1. */
+    public static function schoolFieldsFor(TransitionRound $round): bool
+    {
+        return $round->school_form || $round->form_version === TransitionRound::FORMS_V8;
     }
 
     /** Verwendet die Einschulung des Kindes die Rückseite «Sonderpädagogische Massnahmen» (K4, M6 Entscheid B)? */

@@ -11,6 +11,7 @@ use App\Mail\IdentHandoverMail;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\RoleModelMail;
 use App\Mail\Templates\MailMarkup;
+use App\Mail\Templates\MailPreview;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
@@ -389,14 +390,9 @@ class MailCommunicationController extends Controller
     {
         $list = [];
         foreach ($names as $name) {
-            [$label, $example] = MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, ''];
-            if ($name === 'signatur') {
-                $example = MailTemplates::secondarySignature();
-            } elseif (array_key_exists($name, MailTemplates::schoolValues()) && MailTemplates::schoolValues()[$name] !== '') {
-                $example = MailTemplates::schoolValues()[$name];   // Angaben der Schule: echte Funktionsangaben
-            }
+            $label = MailTemplateCatalog::PLACEHOLDERS[$name][0] ?? $name;
             $list[] = [
-                'name' => $name, 'label' => $label, 'example' => $example,
+                'name' => $name, 'label' => $label, 'example' => MailPreview::example($name),
                 'required' => in_array($name, $required, true),
                 'bodyOnly' => in_array($name, MailTemplateCatalog::NOT_IN_SUBJECT, true),
                 'group' => match (true) {

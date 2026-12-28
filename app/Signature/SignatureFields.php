@@ -3,7 +3,9 @@
 namespace App\Signature;
 
 use App\Models\SignatureRequest;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormsV8;
 
 /**
  * Unterschriftsfelder je Rolle (#16): Die Connectors-API nimmt je Person genau eine Position. registry gibt jeder
@@ -15,6 +17,8 @@ use App\Transition\Form\FormPdf;
  * eigenes Dokument «ze2» (Klassenlehrperson, Eltern, Lehrperson Sekundarschule, Schulleitung). Die Felder stehen in den
  * Layouts ze1/ze2 (FormPdf::placementDecisionSignatures). Lehrperson Sekundarschule und Schulleitung unterschreiben nur
  * auf dem ZE2 (Auflage 337).
+ * Formulare V8 (#825): ZE1, ZE2 und Fördermassnahmen haben je erziehungsberechtigte Person ein eigenes Feld (Schlüssel mit «_2»
+ * für die zweite Person), auf zwei Seiten verteilt (FormsV8::signatures).
  * ZU PRÜFEN (Connectors Z3): Einheit und Nullpunkt der Positionen bei Deepsign; Umrechnung im Treiber.
  */
 final class SignatureFields
@@ -47,16 +51,22 @@ final class SignatureFields
         ],
     ];
 
-    /** Erstes passendes Feld für eine Rolle; null = Rolle unterschreibt dieses Dokument nicht. */
-    public static function field(string $kind, string $role, bool $withSecondStage = false, bool $schoolForm = true): ?string
+    /**
+     * Erstes passendes Feld für eine Rolle; null = Rolle unterschreibt dieses Dokument nicht. $position: erste oder zweite
+     * erziehungsberechtigte Person (nur V8 mit eigenen Feldern).
+     */
+    public static function field(string $kind, string $role, bool $withSecondStage = false, bool $schoolForm = true, bool $v8 = false, int $position = 1): ?string
     {
-        $available = self::available($kind, $withSecondStage, $schoolForm);
+        $available = self::available($kind, $withSecondStage, $schoolForm, $v8);
         $candidates = match (true) {
             $kind === SignatureRequest::KIND_SECOND_DECISION,
             $kind === SignatureRequest::KIND_FORM && ! $schoolForm => self::PLACEMENT_DECISION_ROLE_FIELDS[$kind][$role] ?? [],
             default => self::ROLE_FIELDS[$kind][$role] ?? [],
         };
         foreach ($candidates as $field) {
+            if ($v8 && $role === 'guardian' && $position > 1 && isset($available[$field.'_'.$position])) {
+                return $field.'_'.$position;
+            }
             if (isset($available[$field])) {
                 return $field;
             }
@@ -71,9 +81,9 @@ final class SignatureFields
      * @param  array<int, string>  $fields
      * @return list<SignaturePosition>
      */
-    public static function positions(string $kind, array $fields, bool $withSecondStage = false, bool $schoolForm = true): array
+    public static function positions(string $kind, array $fields, bool $withSecondStage = false, bool $schoolForm = true, bool $v8 = false): array
     {
-        $available = self::available($kind, $withSecondStage, $schoolForm);
+        $available = self::available($kind, $withSecondStage, $schoolForm, $v8);
         $counts = array_count_values($fields);
         $seen = [];
         $positions = [];
@@ -89,8 +99,16 @@ final class SignatureFields
     }
 
     /** @return array<string, array{label: string, page: int, x: float|int, y: float|int, width: float|int, height: float|int, stage?: int}> */
-    public static function available(string $kind, bool $withSecondStage, bool $schoolForm = true): array
+    public static function available(string $kind, bool $withSecondStage, bool $schoolForm = true, bool $v8 = false): array
     {
+        if ($v8) {
+            return FormsV8::signatures(match ($kind) {
+                SignatureRequest::KIND_SPECIAL_NEEDS => DocumentCodes::SPECIAL_NEEDS,
+                SignatureRequest::KIND_SECOND_DECISION => DocumentCodes::SECOND_DECISION,
+                default => DocumentCodes::FIRST_DECISION,
+            });
+        }
+
         return match (true) {
             $kind === SignatureRequest::KIND_SPECIAL_NEEDS => FormPdf::SPECIAL_NEEDS_SIGNATURES,
             $kind === SignatureRequest::KIND_SECOND_DECISION => FormPdf::placementDecisionSignatures(2),

@@ -36,15 +36,17 @@ final class InfoPagesTest extends TestCase
             ->where('footer.helpHref', '/hilfe'));
     }
 
-    public function test_rechtliches_mit_impressum_und_lizenz(): void
+    public function test_rechtliches_mit_lizenz_und_impressum_als_eigene_seite(): void
     {
         app(Settings::class)->set(['school.name' => 'Sekundarschule Testschule', 'school.office' => 'Schulverwaltung', 'school.locality' => '8000 Testort']);
 
-        $this->withoutVite()->get('/rechtliches')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('rechtliches')
+        $this->withoutVite()->get('/impressum')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('impressum')
             ->where('school.name', 'Sekundarschule Testschule')
             ->where('school.office', 'Schulverwaltung')
-            ->where('school.locality', '8000 Testort')
+            ->where('school.locality', '8000 Testort'));
+        $this->withoutVite()->get('/rechtliches')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('rechtliches')->missing('school')
             ->where('licenseUrl', self::REPO.'/blob/main/LICENSE')
             ->where('thirdPartyUrl', self::REPO.'/blob/main/docs/LIZENZEN.md')
             ->where('auth', null)
@@ -70,7 +72,7 @@ final class InfoPagesTest extends TestCase
         $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'name' => 'Klasse Geheimtest']);
         TransitionStudent::factory()->create(['transition_class_id' => $class->id, 'family_name' => 'Erfundenname']);
 
-        foreach (['/hilfe', '/rechtliches'] as $url) {
+        foreach (['/hilfe', '/rechtliches', '/versionen', '/datenschutz', '/impressum', '/api/docs', '/entwickler', '/ki-hinweise'] as $url) {
             $response = $this->withoutVite()->get($url)->assertOk();
             foreach (['Geheimtest', 'Erfundenname'] as $secret) {
                 $this->assertStringNotContainsString($secret, (string) $response->getContent(), $url.': '.$secret);
@@ -96,7 +98,7 @@ final class InfoPagesTest extends TestCase
             $this->assertStringNotContainsString('Ortstest', (string) $response->getContent(), $url);
             $this->assertStringNotContainsString('Bülach', (string) $response->getContent(), $url);
         }
-        foreach (['pages/hilfe', 'pages/rechtliches', 'components/school-address', 'pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide', 'components/guide-blocks'] as $file) {
+        foreach (['pages/hilfe', 'pages/rechtliches', 'pages/versionen', 'pages/datenschutz', 'pages/impressum', 'pages/api-docs', 'pages/entwickler', 'pages/ki-hinweise', 'components/school-address', 'pages/info/index', 'pages/info/eltern', 'pages/info/lehrpersonen', 'pages/info/lehrpersonen-details', 'pages/info/primarschulverwaltung', 'pages/info/schritte', 'pages/info/verwaltung', 'pages/uebertritt/leitfaden', 'components/teacher-guide', 'components/guide-blocks'] as $file) {
             $this->assertStringNotContainsString('Bülach', (string) file_get_contents(resource_path('js/'.$file.'.tsx')), $file);
         }
         // Text des Leitfadens (#685)

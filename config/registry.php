@@ -107,7 +107,7 @@ return [
     /*
     | Kontakt und Anschrift der Sekundarschule: Vorgaben für Administration › Einstellungen › «Kontakt und Anschrift
     | Sekundarschule» (App\Support\RegistrySettings, #314). Gelten im Formular (Kopf, Hinweis Rückseite,
-    | Einteilungsgesuche), auf Hilfe, Rechtliches und den Info-Seiten und in den Mails; ersetzen das frühere
+    | Einteilungsgesuche), auf Hilfe, Impressum, Datenschutz und den Info-Seiten und in den Mails; ersetzen das frühere
     | REGISTRY_CONTACT. Nur Funktionsangaben (Auflagen 122, 801, 1170). Vorgaben erfunden (Musterhausen, #612): jede
     | Schule trägt ihre Angaben in den Einstellungen ein.
     | Logo: Datei je Instanz (REGISTRY_FORM_LOGO; JPEG oder PNG ohne Transparenz und nicht interlaced, ausserhalb von
@@ -134,7 +134,7 @@ return [
     /*
     | Fusszeile (#93, EduKSX-UI GUIDELINE §4.1): Version, Pflichtlinks und Quellcode der laufenden Version (AGPL-3.0 §13).
     | REGISTRY_BUILD setzt das Container-Image (Commit, .github/workflows/image.yml); ohne Commit zeigt der Quellcode-Link
-    | auf den Tag der Version. Hilfe und Rechtliches sind eigene Seiten (/hilfe, /rechtliches, #97, #98).
+    | auf den Tag der Version. Hilfe, Rechtliches und die Pflichtseiten sind eigene Seiten (#97, #98, #397).
     */
     /*
     | Suchmaschinen (#238, Entscheid Markus 12.12.2026): öffentliche Seiten nur in Produktion indexierbar
@@ -156,6 +156,9 @@ return [
         'build' => (string) env('REGISTRY_BUILD', ''),
         // «Fehler melden»: Vorgabe öffentliche GitHub-Issues; leer = Link entfällt (Auflage 168, Produktion vor Echtbetrieb)
         'issues' => (string) env('REGISTRY_ISSUES_URL', 'https://github.com/MarkusKeller8200/EduKSX-Registry/issues/new/choose'),
+        // Übersicht des Projekts und Unterstützung (#397, W11, W12): einfache Links; leer = Link entfällt
+        'pages' => (string) env('REGISTRY_PAGES_URL', 'https://markuskeller8200.github.io/EduKSX-Registry/'),
+        'sponsor' => (string) env('REGISTRY_SPONSOR_URL', 'https://ko-fi.com/markussxch'),
     ],
 
     /*

@@ -10,6 +10,7 @@ import {
 import { useStil } from '@eduksx/ui/experimental';
 import { Download } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { assignmentPath } from '@/components/assignment-parts';
 import { ButtonRow } from '@/components/button-row';
 import { ClassChoice } from '@/components/class-choice';
@@ -315,6 +316,10 @@ function Letters({
                         />
                     ) : null}
                     <ButtonRow>
+                        <PdfPreviewLink
+                            href={`${action}/vorschau.pdf`}
+                            subject="Brief mit Beispielangaben"
+                        />
                         <Button
                             disabled={confirm && !checked}
                             aria-disabled={busy || undefined}

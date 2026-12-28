@@ -11,6 +11,7 @@ import {
 import { CircleCheck, Download, Info, Send } from '@eduksx/ui/lucide';
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { hearingNoticeState } from '@/components/board-hearing';
 import { ButtonRow } from '@/components/button-row';
 import { ChoiceGroup } from '@/components/choice-group';
@@ -374,16 +375,25 @@ function DecisionLetters({
                                         </span>
                                     )}
                                 </span>
-                                <a
-                                    href={`/verwaltung/kinder/${row.id}/schulpflege/entscheid/${letter.id}.docx`}
-                                    aria-label={`Brief an ${letter.name} als Word herunterladen`}
-                                    className={buttonClasses({
-                                        variant: 'outline',
-                                    })}
-                                >
-                                    <Download className="size-4" aria-hidden />
-                                    Word
-                                </a>
+                                <ButtonRow>
+                                    <PdfPreviewLink
+                                        href={`/verwaltung/kinder/${row.id}/schulpflege/entscheid/${letter.id}/vorschau.pdf`}
+                                        subject={`Brief an ${letter.name}`}
+                                    />
+                                    <a
+                                        href={`/verwaltung/kinder/${row.id}/schulpflege/entscheid/${letter.id}.docx`}
+                                        aria-label={`Brief an ${letter.name} als Word herunterladen`}
+                                        className={buttonClasses({
+                                            variant: 'outline',
+                                        })}
+                                    >
+                                        <Download
+                                            className="size-4"
+                                            aria-hidden
+                                        />
+                                        Word
+                                    </a>
+                                </ButtonRow>
                             </li>
                         ))}
                     </ul>
@@ -569,7 +579,7 @@ function HearingPlan({
                         rel="noreferrer"
                         className="underline underline-offset-4"
                     >
-                        Einladungsbrief öffnen (PDF, neues Fenster)
+                        Einladungsbrief ansehen und drucken (PDF, neues Fenster)
                     </a>
                 ) : (
                     'Den Brief gibt es, sobald der Termin gespeichert ist.'

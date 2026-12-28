@@ -190,7 +190,7 @@ export default function CareerTakeover({ rounds }: { rounds: RoundRow[] }) {
                 open={deleting !== null}
                 onOpenChange={(value) => (value ? null : setDeleting(null))}
                 title="Übertrittsdaten löschen?"
-                description="Gelöscht werden alle Angaben des Übertritts der übernommenen Kinder: Formular, Eltern, Rückseite, Zuteilungsentscheide und Unterschriften. Die Schullaufbahn bleibt. Das lässt sich nicht rückgängig machen."
+                description="Gelöscht werden alle Angaben des Übertritts der übernommenen Kinder: Formular, Eltern, Beilage «Fördermassnahmen», Zuteilungsentscheide und Unterschriften. Die Schullaufbahn bleibt. Das lässt sich nicht rückgängig machen."
                 confirmLabel="Endgültig löschen"
                 tone="destructive"
                 onConfirm={() => {

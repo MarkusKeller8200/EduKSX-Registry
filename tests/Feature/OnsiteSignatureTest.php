@@ -50,6 +50,8 @@ final class OnsiteSignatureTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
         $this->requireSpecialNeeds($this->student);
         $this->fake = new FakeSignatureService;

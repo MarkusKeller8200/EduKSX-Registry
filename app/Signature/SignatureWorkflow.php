@@ -100,7 +100,7 @@ final class SignatureWorkflow
     public const KIND_LABELS = [
         SignatureRequest::KIND_FORM => 'Formular',
         SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2',
-        SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite',
+        SignatureRequest::KIND_SPECIAL_NEEDS => 'Beilage «Fördermassnahmen»',
     ];
 
     public function __construct(
@@ -348,7 +348,7 @@ final class SignatureWorkflow
         $signees = $request->signees()->with(['teacher', 'guardian'])->get();
         $second = $request->includes_second_stage ? $this->secondStage($student) : null;
         $fields = $signees->map(fn (SignatureSignee $s): string => $s->signature_field)->values()->all();
-        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage, $schoolForm);
+        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage, $schoolForm, SchoolModel::v8For($student));
         $inputs = [];
         foreach ($signees->values() as $index => $signee) {
             $email = $this->emailFor($signee, $second, $student);
@@ -1073,6 +1073,8 @@ final class SignatureWorkflow
         $kind = $request->document_kind;
         $second = $request->includes_second_stage;
         $schoolForm = SchoolModel::schoolFormFor($student);
+        $v8 = SchoolModel::v8For($student);
+        $positions = [];
         $rows = [];
         if ($teacher !== null) {
             $rows[] = ['role' => 'teacher', 'transition_teacher_id' => $teacher->id];
@@ -1080,6 +1082,7 @@ final class SignatureWorkflow
         foreach ($student->guardians as $guardian) {
             if ($guardian->receivesMail()) {
                 $rows[] = ['role' => 'guardian', 'transition_guardian_id' => $guardian->id];
+                $positions[$guardian->id] = $guardian->position;
             }
         }
         if ($second) {
@@ -1087,7 +1090,7 @@ final class SignatureWorkflow
             $rows[] = ['role' => 'school_head'];
         }
         foreach ($rows as $row) {
-            $field = SignatureFields::field($kind, $row['role'], $second, $schoolForm);
+            $field = SignatureFields::field($kind, $row['role'], $second, $schoolForm, $v8, $positions[$row['transition_guardian_id'] ?? ''] ?? 1);
             if ($field === null) {
                 continue;
             }

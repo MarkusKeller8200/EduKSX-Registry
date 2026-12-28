@@ -10,6 +10,7 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\Output;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\MeasureType;
 use App\Transition\ReadLog;
@@ -64,6 +65,7 @@ class SpecialNeedsController extends Controller
             'completed' => $form->special_needs_completed_at !== null,
             'lock_version' => $form->lock_version,
             'saved_version' => $request->session()->get('saved_version:'.$student->id),
+            'forms_v8' => SchoolModel::v8For($student),
             'types' => array_map(fn (MeasureType $t): array => ['value' => $t->value, 'label' => $t->label()], MeasureType::cases()),
             'recommendations' => array_map(fn (Recommendation $r): array => ['value' => $r->value, 'label' => $r->label()], Recommendation::cases()),
             'recordsAccess' => array_map(fn (RecordsAccessStatus $r): array => ['value' => $r->value, 'label' => $r->label()], RecordsAccessStatus::cases()),
@@ -99,7 +101,7 @@ class SpecialNeedsController extends Controller
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
 
-        return back()->with('saved_version:'.$student->id, $version)->with('status', ($data['complete'] ?? false) ? 'Rückseite ausgefüllt.' : 'Entwurf der Rückseite gespeichert.');
+        return back()->with('saved_version:'.$student->id, $version)->with('status', ($data['complete'] ?? false) ? 'Beilage «Fördermassnahmen» ausgefüllt.' : 'Entwurf der Beilage «Fördermassnahmen» gespeichert.');
     }
 
     public function pdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse|RedirectResponse|JsonResponse
@@ -109,7 +111,7 @@ class SpecialNeedsController extends Controller
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->specialNeeds($student);
+        return $pdf->specialNeeds($student, output: Output::fromRequest($request));
     }
 
     /**
@@ -126,7 +128,7 @@ class SpecialNeedsController extends Controller
         abort_unless(TransitionSession::access($request)->protectedData() && SchoolModel::specialNeedsRequiredFor($student), 404);
         if ($student->form?->submitted_at !== null) {
             return redirect('/uebertritt/kinder/'.$student->id)
-                ->with('status', 'Das Formular ist abgeschlossen. Die Rückseite ist nicht mehr einsehbar.');
+                ->with('status', 'Das Formular ist abgeschlossen. Die Beilage «Fördermassnahmen» ist nicht mehr einsehbar.');
         }
         $deadline = Deadline::forStudent($student);
         if (Deadline::passed($deadline)) {
@@ -135,13 +137,13 @@ class SpecialNeedsController extends Controller
         if (TransitionSession::specialNeedsSessionExpired($request)) {
             TransitionSession::end($request);
 
-            return redirect('/uebertritt')->with('status', 'Für die Rückseite melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
+            return redirect('/uebertritt')->with('status', 'Für die Beilage «Fördermassnahmen» melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
         if (! TransitionSession::specialNeedsAllowed($request)) {
             // beim Speichern: Seite und Eingaben bleiben stehen, der Code kommt in ein Fenster (#584)
             if (EnsureRecentTwoFactor::staysOnPage($request)) {
                 return response()->json([
-                    'message' => 'Für die Rückseite brauchen Sie einen neuen Code.',
+                    'message' => 'Für die Beilage «Fördermassnahmen» brauchen Sie einen neuen Code.',
                     'step_up' => 'mail',
                     'url' => route('uebertritt.code.verify', [], false),
                     'send_url' => route('uebertritt.code.send', [], false),
@@ -149,7 +151,7 @@ class SpecialNeedsController extends Controller
             }
             $request->session()->put('url.intended', '/uebertritt/kinder/'.$student->id.'/rueckseite');
 
-            return redirect('/uebertritt/code')->with('status', 'Für die Rückseite brauchen Sie einen neuen Code. Bitte fordern Sie ihn an.');
+            return redirect('/uebertritt/code')->with('status', 'Für die Beilage «Fördermassnahmen» brauchen Sie einen neuen Code. Bitte fordern Sie ihn an.');
         }
 
         return null;

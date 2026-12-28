@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $levels Stufen, «I,II,III» oder «I,II»
  * @property bool $school_form Formular der Sekundarschule (#124, M6); false = nur ZE1/ZE2
  * @property bool $special_needs_page Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B)
+ * @property int $form_version Fassung der Formulare (#825): FORMS_LEGACY oder FORMS_V8
  * @property string $id
  * @property string $organization_id
  * @property string $name
@@ -91,6 +92,12 @@ class TransitionRound extends Model
     /** @use HasFactory<TransitionRoundFactory> */
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges, SoftDeletes;
 
+    /** Formulare bis 0.6.0: Formular der Sekundarschule mit Rückseite bzw. ZE1/ZE2 nach VSA. */
+    public const FORMS_LEGACY = 1;
+
+    /** Formulare V8 (#825): Personaldaten, ZE1, ZE2 und Fördermassnahmen, je ein eigenes Dokument. */
+    public const FORMS_V8 = 8;
+
     /** Tage, bis eine wiedergeöffnete Einschulung selbsttätig schliesst (Entscheid 24.12.2026). */
     public const REOPEN_DAYS = 30;
 
@@ -110,7 +117,7 @@ class TransitionRound extends Model
         'technology_contact_id', 'technology_contact_function', 'technology_contact_phone'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III', 'school_form' => true, 'special_needs_page' => true];
+    protected $attributes = ['status' => 'draft', 'lock_version' => 0, 'divisions' => 'A,B,C', 'level_subjects' => '', 'levels' => 'I,II,III', 'school_form' => true, 'special_needs_page' => true, 'form_version' => self::FORMS_V8];
 
     protected static function booted(): void
     {
@@ -133,6 +140,7 @@ class TransitionRound extends Model
     {
         return [
             'school_year_start' => 'integer',
+            'form_version' => 'integer',
             'school_form' => 'boolean',
             'special_needs_page' => 'boolean',
             'submission_due_on' => 'date',

@@ -630,7 +630,7 @@ final class ParentAccessTest extends TestCase
         $props = $response->viewData('page')['props'];
         $allowed = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', ...OverviewController::PROPS];
         $this->assertSame([], array_values(array_diff(array_keys($props), $allowed)));
-        // Klassenlehrperson nur mit Name und dienstlicher Adresse (#838, Auflage 2200)
+        // Klassenlehrperson nur mit Name und dienstlicher Adresse (#838, Auflage 2210)
         $this->assertSame([['name' => 'Klara Lehrperson', 'email' => 'klp.6a@example.org']], $props['teachers']);
         $json = (string) json_encode(array_diff_key($props, ['teachers' => true]), JSON_UNESCAPED_UNICODE);
         $ahv = (string) $this->student->refresh()->social_security_number;

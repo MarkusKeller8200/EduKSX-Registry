@@ -214,6 +214,7 @@ final class FormPdfTest extends TestCase
 
     public function test_ze_formulare_verwaltung_nur_abgeschlossen_und_mit_recht(): void
     {
+        $this->useLegacyForms();
         $student = $this->studentWithDecisions(submitted: false);
         $url = '/verwaltung/kinder/'.$student->id.'/entscheid-';
 

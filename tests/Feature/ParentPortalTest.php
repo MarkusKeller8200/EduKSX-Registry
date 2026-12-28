@@ -23,7 +23,7 @@ use Tests\Concerns\ParentAccessFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
-/** Elternzugang (#838–#840, U120, Auflagen 2200–2202): Kopf, Kontakt, Kalenderdatei und Stand der Rückmeldung. Nur erfundene Daten. */
+/** Elternzugang (#838–#840, U120, Auflagen 2210–2212): Kopf, Kontakt, Kalenderdatei und Stand der Rückmeldung. Nur erfundene Daten. */
 final class ParentPortalTest extends TestCase
 {
     use ParentAccessFixtures, RefreshDatabase, TransitionFixtures;

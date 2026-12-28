@@ -50,7 +50,7 @@ final class EscolaTransfers
     public const KIND_LABELS = [
         SignatureRequest::KIND_FORM => 'Übertrittsformular bzw. Zuteilungsentscheid 1 (signiert)',
         SignatureRequest::KIND_SECOND_DECISION => 'Zuteilungsentscheid 2 (signiert)',
-        SignatureRequest::KIND_SPECIAL_NEEDS => 'Rückseite «Sonderpädagogische Massnahmen» (signiert)',
+        SignatureRequest::KIND_SPECIAL_NEEDS => 'Beilage «Fördermassnahmen» (signiert)',
     ];
 
     /** Meldungen je festem Code (Oberfläche). */

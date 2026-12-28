@@ -185,7 +185,7 @@ final class OverviewTest extends TestCase
             ->has('tables.1.rows', 4)
             ->has('tables.2.rows', 3));
         $props = (string) json_encode($response->viewData('page')['props']['tables']);
-        foreach (['Bärtschi', 'Fremdklasse', 'Rückseite', 'Sonderp', '%'] as $never) {
+        foreach (['Bärtschi', 'Fremdklasse', 'Beilage «Fördermassnahmen»', 'Sonderp', '%'] as $never) {
             $this->assertStringNotContainsString($never, $props);
         }
         foreach ([...self::SEK_PAGES, '/primar/statistik'] as $url) {

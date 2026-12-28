@@ -43,7 +43,7 @@ final class RetentionDates
         [$month, $day] = self::specialNeedsDay();
 
         return CarbonImmutable::create($round->school_year_start, $month, $day, 0, 0, 0, self::TIMEZONE)
-            ?? throw new \LogicException('Frist der Rückseite ungültig.');
+            ?? throw new \LogicException('Frist der Beilage «Fördermassnahmen» ungültig.');
     }
 
     /** Arbeitsstände der Einschulung (Wünsche, Planung, Termine, Prüfstand, Versandprotokoll): C + 30 Tage. */

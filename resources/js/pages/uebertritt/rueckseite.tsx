@@ -105,7 +105,7 @@ export default function TransitionSpecialNeeds(props: Props) {
 
     return (
         <TransitionLayout>
-            <Head title="Rückseite – Übertritt" />
+            <Head title="Beilage «Fördermassnahmen» – Übertritt" />
             <PageBand
                 title={`Sonderpädagogische Massnahmen – ${props.student.name}`}
                 back={{
@@ -121,7 +121,9 @@ export default function TransitionSpecialNeeds(props: Props) {
             <DemoHint />
             <SaveConflict message={errors.lock_version} />
             {props.completed ? (
-                <Alert variant="success">Die Rückseite ist ausgefüllt.</Alert>
+                <Alert variant="success">
+                    Die Beilage «Fördermassnahmen» ist ausgefüllt.
+                </Alert>
             ) : null}
 
             <PageSection
@@ -375,16 +377,23 @@ export default function TransitionSpecialNeeds(props: Props) {
                     Entwurf speichern
                 </SaveButton>
                 <Button variant="outline" onClick={() => save(true)}>
-                    Rückseite ausgefüllt
+                    Beilage «Fördermassnahmen» ausgefüllt
                 </Button>
-                <a
-                    href={`/uebertritt/kinder/${props.student.id}/rueckseite.pdf`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className={buttonClasses({ variant: 'outline' })}
-                >
-                    PDF Rückseite
-                </a>
+                {[
+                    { text: 'Vorschau', query: '?vorschau=1' },
+                    { text: 'PDF', query: '' },
+                ].map(({ text, query }) => (
+                    <a
+                        key={text}
+                        href={`/uebertritt/kinder/${props.student.id}/rueckseite.pdf${query}`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        aria-label={`${text}: Beilage «Fördermassnahmen»`}
+                        className={buttonClasses({ variant: 'outline' })}
+                    >
+                        {text}
+                    </a>
+                ))}
             </StickyActions>
         </TransitionLayout>
     );

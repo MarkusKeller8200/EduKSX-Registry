@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Avatar, Badge, Button, cn } from '@eduksx/ui';
 import { Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { InputWindow } from '@/components/input-window';
 
 export type Account = {
@@ -14,6 +15,8 @@ export type Account = {
         | 'disabled'
         | 'paused'
         | 'pending';
+    /** Bestätigung gilt einer geänderten Adresse eines benutzten Kontos */
+    address_changed: boolean;
     admin: boolean;
     /** Rolle gilt seit dem Rückweg vom neuen Rollenmodell nicht (#322) */
     dormant: boolean;
@@ -297,7 +300,29 @@ export function MunicipalityAccountsSheet({
                 confirmLabel={text?.label ?? ''}
                 tone={action?.kind === 'reject' ? 'destructive' : 'default'}
                 onConfirm={run}
-            />
+            >
+                {action?.kind === 'confirm' || action?.kind === 'resend' ? (
+                    <MailPreview
+                        mails={[
+                            {
+                                template:
+                                    action.kind === 'confirm'
+                                        ? 'konto-primar'
+                                        : 'konto-bestaetigung',
+                                variant:
+                                    action.kind === 'resend' &&
+                                    action.account.address_changed
+                                        ? 'changed'
+                                        : undefined,
+                                values: {
+                                    name: action.account.name,
+                                    gemeinde: municipality?.name,
+                                },
+                            },
+                        ]}
+                    />
+                ) : null}
+            </AlertDialog>
         </>
     );
 }

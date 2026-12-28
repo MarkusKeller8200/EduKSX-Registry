@@ -7,6 +7,7 @@ use App\Access\HouseSight;
 use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
+use App\Documents\Letters;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -113,6 +114,16 @@ class ClassLettersController extends Controller
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
             'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
+    }
+
+    /** Vorschau des Briefs mit Beispielangaben (#837): ohne Angaben eines Kindes, darum ohne Bestätigung und ohne Leseprotokoll. */
+    public function example(TransitionRound $round, Letters $letters): HttpResponse
+    {
+        return new HttpResponse($letters->example(DocumentTemplateCatalog::CLASS_ASSIGNMENT, logo: true), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="vorschau.pdf"',
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 

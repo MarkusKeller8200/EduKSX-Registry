@@ -129,13 +129,15 @@ function DocumentBlock({
         );
     } else if (doc.needs_completion) {
         body = (
-            <p className="text-sm">Die Rückseite ist noch nicht ausgefüllt.</p>
+            <p className="text-sm">
+                Die Beilage «Fördermassnahmen» ist noch nicht ausgefüllt.
+            </p>
         );
     } else if (doc.code_needed) {
         body = (
             <p className="text-sm">
-                Für die Unterschrift auf der Rückseite brauchen Sie einen neuen
-                Code.{' '}
+                Für die Unterschrift auf der Beilage «Fördermassnahmen» brauchen
+                Sie einen neuen Code.{' '}
                 <a
                     href={`/uebertritt/kinder/${studentId}/unterschrift-vor-ort/code`}
                     className="underline underline-offset-4"

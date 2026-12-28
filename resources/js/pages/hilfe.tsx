@@ -177,9 +177,9 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         weiterarbeiten.
                     </li>
                     <li>
-                        Die Rückseite «Sonderpädagogische Massnahmen» füllen Sie
-                        nur aus, wenn Massnahmen bestehen. Sie ist besonders
-                        geschützt: Dafür bestätigen Sie mit einem neuen Code.
+                        Die Beilage «Fördermassnahmen» füllen Sie nur aus, wenn
+                        Massnahmen bestehen. Sie ist besonders geschützt: Dafür
+                        bestätigen Sie mit einem neuen Code.
                     </li>
                     <li>
                         Ist ein Formular fertig, wählen Sie «Formular

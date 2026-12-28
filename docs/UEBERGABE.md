@@ -12,9 +12,19 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2200–2202, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
+| Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2210–2212, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
 | «Angaben» nach der Vorlage V8 mit Berechtigung je Feld, zweite Person sehen und einladen (#841, `triage`): zuerst Plan und Prüfung Datenschutz | Offen |
 | Mehrsprachigkeit (#842, `triage`): Sprachen und wer die Übersetzungen prüft | Offen |
+
+## Nachtrag 2026-12-28: Formulare V8 und Vorschau
+
+| Punkt | Status |
+| --- | --- |
+| Vier Formulare V8 (#825, U114, Auflagen 2190–2201, eine Migration). Neue Einschulungen: `form_version` 8, Werte in `FormsV8`, Layouts `resources/forms/v8-*`. Weiche für ältere Einschulungen: `SchoolModel::v8For` | Im Test |
+| Vorschau vor jedem Versand und Druck (#837). Neue Mail, neuer Brief oder neues Formular: immer `MailPreview` bzw. `PdfPreviewLink` einbauen; löst sie eine Klassenlehrperson oder die Schulverwaltung Primar aus, den Schlüssel in `MailPreviewController` ergänzen | Im Test |
+| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt) | Offen |
+| Platzhalter der digitalen Unterschrift erst nach Klärung von Vertrag, Ablage und Löschung einschalten (2196); DSFA um das Blatt «Personaldaten» ergänzen (#45) | Offen |
+| Zweck der besonderen Angaben (K5) auf dem Blatt «Personaldaten» (2193) und Umfang bei abweichender Adresse (2192) klären | Offen |
 
 ## Nachtrag 2026-12-28: `@eduksx/ui` 0.18.0
 

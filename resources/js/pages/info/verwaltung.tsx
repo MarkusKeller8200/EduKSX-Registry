@@ -251,7 +251,7 @@ const STEPS: Step[] = [
         ],
         result: 'Administrative und technische Eintrittsbereitschaft.',
         registry:
-            'Unterschriebene Formulare ins Schulverwaltungsprogramm übertragen (einzeln oder als Sammellauf); die Rückseite sehen nur berechtigte Rollen.',
+            'Unterschriebene Formulare ins Schulverwaltungsprogramm übertragen (einzeln oder als Sammellauf); die Beilage «Fördermassnahmen» sehen nur berechtigte Rollen.',
         extra: (
             <div className="flex flex-col gap-1">
                 <p className="font-semibold">

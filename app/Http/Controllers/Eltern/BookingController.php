@@ -68,7 +68,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Eigener Termin als Kalenderdatei (#839, Auflage 2201), wie in der Bestätigung per E-Mail: gleiche UID, damit im Kalender ein
+     * Eigener Termin als Kalenderdatei (#839, Auflage 2211), wie in der Bestätigung per E-Mail: gleiche UID, damit im Kalender ein
      * Eintrag bleibt. Ohne Brief (#745) mit neutralem Titel.
      */
     public function calendar(Request $request): HttpResponse

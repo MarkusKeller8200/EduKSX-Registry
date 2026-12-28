@@ -29,6 +29,8 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Form\FormReviewService;
+use App\Transition\Form\FormView;
+use App\Transition\Form\Output;
 use App\Transition\Form\ReviewState;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
@@ -51,6 +53,7 @@ use App\Transition\RoundLock;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use App\Transition\StudentView;
+use App\Transition\SubjectAccess\SubjectAccessReport;
 use Closure;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -58,6 +61,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -356,6 +360,8 @@ class TransitionClassController extends Controller
         // Zusatzformular (Z7, #202, Auflage 632): Stand der Rückseite (auch ob sie erforderlich ist) nur mit dem Recht dafür
         $specialNeeds = SchoolModel::specialNeedsRequiredFor($student) && HouseScope::granted($user, $student, 'transition_students.read_special_needs');
         $schoolForm = SchoolModel::schoolFormFor($student);
+        $schoolFields = SchoolModel::schoolFieldsFor($student->round);
+        $formsV8 = SchoolModel::v8For($student);
         $stage = StudentStage::of($student, $sensitive);
         $decisions = null;
         // ohne Klasse (#159 Teil B): Frist der Einschulung
@@ -389,8 +395,9 @@ class TransitionClassController extends Controller
             'status' => $stage->value,
             'status_label' => $stage->label(),
             'decisions' => $decisions,
-            // die PDF nach VSA enthalten die Bemerkungen zum Gespräch: nur mit read_sensitive (#747)
-            'decision_pdfs' => $sensitive,
+            // die PDF nach VSA enthalten die Bemerkungen zum Gespräch: nur mit read_sensitive (#747); V8 gibt es auch ohne sie (Auflage 2197)
+            'decision_pdfs' => $sensitive || $formsV8,
+            'forms_v8' => $formsV8,
             // massgebende Zuteilung samt Schulpflege und Rekurs sichtbar? Sonst sagt die Seite, dass sie abweichen kann (#747)
             'effective_visible' => $sensitive,
             'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
@@ -398,9 +405,10 @@ class TransitionClassController extends Controller
             'board' => $sensitive && $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
             'placement' => $sensitive && $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
             // nur auf dem Formular der Sekundarschule (#124, M6, Auflage 328)
-            'gymnasium' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_gymnasium : null,
-            'private_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_private_school : null,
-            'sport_school' => $decisions !== null && $schoolForm ? (bool) $student->form->is_registered_sport_school : null,
+            'gymnasium' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_gymnasium : null,
+            'private_school' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_private_school : null,
+            'sport_school' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_sport_school : null,
+            'has_attachments' => $decisions !== null && $formsV8 ? (bool) $student->form->has_attachments : null,
             // Resultat nach dem Abschluss (#324, U65, Auflage 1233): Wert nur mit transition_rounds.write oder read_sensitive
             'exit_outcome' => ExitOutcomes::props($user, $student),
             'exit_outcomes' => ExitOutcome::options(),
@@ -562,7 +570,7 @@ class TransitionClassController extends Controller
         // signature_requests.write_special_needs oder signature_requests.write (Z7, #202, Auflage 650)
         abort_unless(SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS), 403);
         RoundLock::assertWritable($student->round, 'form');
-        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Rückseite auf Papier vorliegt.']);
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die unterschriebene Beilage «Fördermassnahmen» auf Papier vorliegt.']);
 
         // Logik gemeinsam mit «Papier zuordnen» (#199)
         return back()->with('status', $paper->confirm($student, $this->user($request)));
@@ -585,7 +593,7 @@ class TransitionClassController extends Controller
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_sensitive und den Personalien im PDF, nie fürs Sekretariat (#747)
         $withOnsite = $withPersonal && HouseScope::granted($user, $student, 'placement_decisions.read_sensitive');
 
-        return $pdf->form($student, $withPersonal, $withOnsite, true, $withProtected);
+        return $pdf->form($student, $withPersonal, $withOnsite, true, $withProtected, output: Output::fromRequest($request));
     }
 
     /**
@@ -608,12 +616,47 @@ class TransitionClassController extends Controller
         if ($student->form?->submitted_at === null || $student->not_entering_at !== null || ! $student->placementDecisions()->where('stage', $stage)->exists()) {
             abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
         }
+        $user = $this->user($request);
+        $sensitive = HouseScope::granted($user, $student, 'placement_decisions.read_sensitive');
+        // das Blatt nach VSA enthält immer die Bemerkungen zum Gespräch; V8 gibt es auch ohne sie (Auflage 2197)
+        abort_unless($sensitive || SchoolModel::v8For($student), 403);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_personal wie die Personalien im Formular-PDF
-        $withOnsite = HouseScope::granted($this->user($request), $student, 'transition_students.read_personal');
+        $personal = HouseScope::granted($user, $student, 'transition_students.read_personal');
 
-        return $pdf->placementDecision($student, $stage, $withOnsite, true);
+        return $pdf->placementDecision($student, $stage, new FormView(
+            personal: $personal,
+            remarks: $sensitive,
+            onsite: $sensitive && $personal,
+            output: Output::fromRequest($request),
+        ), true);
+    }
+
+    /**
+     * Personaldaten V8 (#825, Auflagen 2191, 2192): nur, was die Person auch auf der Seite des Kindes sieht; weitere Angaben der
+     * Gemeindeliste zusätzlich mit read_special_details (Sekretariat). Mit `person` das Blatt für eine erziehungsberechtigte Person.
+     */
+    public function personalDataPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
+    {
+        abort_unless(SchoolModel::v8For($student) && $student->not_entering_at === null, 404);
+        $user = $this->user($request);
+        abort_unless(HouseScope::granted($user, $student, 'transition_students.read_personal'), 403);
+        $guardian = FormPdf::guardianPosition($request, $student);
+        // ohne Angaben kein Zugriff, also auch kein Eintrag (#322)
+        $details = $student->details->personal ?? [];
+        $protected = fn (string $ability, ?string $code, array $fields): bool => HouseScope::has($user, $student, $ability)
+            && (array_filter([$code, ...array_values(Arr::only($details, $fields))], filled(...)) === [] || AccountRights::grantedOrFail($user, $ability, [$student->id]));
+        $office = HouseScope::granted($user, $student, 'transition_students.read_special_details');
+        ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
+
+        return $pdf->personalData($student, new FormView(
+            nationality: $protected('student_origins.read_protected', $student->nationality_code, SubjectAccessReport::ORIGIN_DETAILS),
+            language: $protected('student_languages.read_protected', $student->first_language_code, SubjectAccessReport::LANGUAGE_DETAILS),
+            office: $office,
+            guardian: $guardian,
+            output: Output::fromRequest($request),
+        ), true);
     }
 
     private function user(Request $request): User
@@ -638,7 +681,7 @@ class TransitionClassController extends Controller
         return $withSpecialNeeds ? $summary : array_diff_key($summary, [SignatureRequest::KIND_SPECIAL_NEEDS => true]);
     }
 
-    public function specialNeedsPdf(TransitionStudent $student, FormPdf $pdf): HttpResponse
+    public function specialNeedsPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
     {
         $form = $student->form;
         // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16); nur mit Rückseite (#124, Entscheid B)
@@ -647,6 +690,6 @@ class TransitionClassController extends Controller
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->specialNeeds($student, true);
+        return $pdf->specialNeeds($student, true, Output::fromRequest($request));
     }
 }

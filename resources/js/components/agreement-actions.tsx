@@ -12,6 +12,8 @@ import {
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { MailPreview } from '@/components/mail-preview';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import type {
     DetailSection,
     Municipality,
@@ -120,7 +122,11 @@ function Blocked({ text, children }: { text: string; children?: ReactNode }) {
 
 function Downloads({ base, draft }: { base: string; draft: boolean }) {
     return (
-        <div className="flex flex-wrap gap-3">
+        <ButtonRow className="w-full *:gap-1.5 *:px-1">
+            <PdfPreviewLink
+                href={`${base}/vereinbarung.pdf?vorschau=1`}
+                subject="Vereinbarung"
+            />
             {(['PDF', 'Word'] as const).map((format) => (
                 <a
                     key={format}
@@ -132,7 +138,7 @@ function Downloads({ base, draft }: { base: string; draft: boolean }) {
                     {format}
                 </a>
             ))}
-        </div>
+        </ButtonRow>
     );
 }
 
@@ -195,7 +201,7 @@ export function AgreementCard({
 }
 
 /** Rückfrage und Versand der Vereinbarung an die Funktions-E-Mail */
-function useAgreementSend(base: string, email: string) {
+function useAgreementSend(base: string, email: string, name: string) {
     const [confirm, setConfirm] = useState(false);
     const [sending, setSending] = useState(false);
 
@@ -222,7 +228,22 @@ function useAgreementSend(base: string, email: string) {
                         },
                     );
                 }}
-            />
+            >
+                <div className="flex flex-wrap items-start gap-3">
+                    <MailPreview
+                        mails={[
+                            {
+                                template: 'vereinbarung-primar',
+                                values: { gemeinde: name },
+                            },
+                        ]}
+                    />
+                    <PdfPreviewLink
+                        href={`${base}/vereinbarung.pdf?vorschau=1`}
+                        subject="Vereinbarung, Beilage der E-Mail"
+                    />
+                </div>
+            </AlertDialog>
         ),
     };
 }
@@ -323,6 +344,7 @@ export function AgreementPanel({
     const { ask, sending, dialog } = useAgreementSend(
         base,
         municipality.contact_email,
+        municipality.name,
     );
     const draft = gaps(agreement) > 0;
 
@@ -435,6 +457,7 @@ export function AgreementClassic({
     const { ask, sending, dialog } = useAgreementSend(
         base,
         municipality.contact_email,
+        municipality.name,
     );
     const draft = gaps(agreement) > 0;
 
@@ -450,6 +473,10 @@ export function AgreementClassic({
                 />
             ) : null}
             <ButtonRow>
+                <PdfPreviewLink
+                    href={`${base}/vereinbarung.pdf?vorschau=1`}
+                    subject="Vereinbarung"
+                />
                 {(['PDF', 'Word'] as const).map((format) => (
                     <a
                         key={format}

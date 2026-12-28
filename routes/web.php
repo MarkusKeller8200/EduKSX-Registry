@@ -37,6 +37,7 @@ use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
 use App\Http\Controllers\Eltern\WishController as ParentWishController;
 use App\Http\Controllers\EmergencyController;
 use App\Http\Controllers\ListTemplateController;
+use App\Http\Controllers\MailPreviewController;
 use App\Http\Controllers\OwnRightsController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
@@ -307,6 +308,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::get('/anmelden/zwei-faktor/codes', [TwoFactorController::class, 'codes'])->name('two-factor.codes');
     // Startziel nach der Anmeldung über Ident: Rollen aus dem Token gelten ab dieser Anfrage (#432)
     Route::get('/anmelden/ziel', fn (Request $request) => redirect(HomeRoute::for($request->user())))->name('login.target');
+    // Vorschau einer Mail vor dem Versand (#837): geltende Vorlage mit Beispielwerten, liest und verschickt nichts
+    Route::post('/vorschau/mail/{key}/{variant?}', [MailPreviewController::class, 'office'])->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->middleware('throttle:120,1')->name('mail-preview');
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
     Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1,step-up')->name('step-up.verify');
@@ -549,7 +552,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
             // Vereinbarung als PDF (#585): herunterladen; senden mit frischem zweitem Faktor (Auflage 1622)
-            Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->name('agreement.download');
+            Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('agreement.download');
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
                 ->middleware(['two-factor.fresh', 'throttle:10,1'])->name('agreement.send');
             // Eigenes Bild im Seitenkopf (#621)
@@ -681,9 +684,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/unterschrift/signiert-formular.pdf', [SignatureController::class, 'form'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.form');
         Route::get('/kinder/{student}/unterschrift/signiert-b.pdf', [SignatureController::class, 'secondDecision'])->middleware('can:placement_decisions.read_sensitive')->name('kinder.signature.second-decision');
         Route::get('/kinder/{student}/unterschrift/signiert-rueckseite.pdf', [SignatureController::class, 'specialNeeds'])->middleware('can:transition_students.read_special_needs')->name('kinder.signature.special-needs');
-        Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware('can:placement_decisions.read_form_sensitive')->name('kinder.pdf');
-        Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware('can:transition_students.read_special_needs')->name('kinder.special-needs-pdf');
-        Route::get('/kinder/{student}/entscheid-{decision}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware('can:placement_decisions.read_sensitive')->name('kinder.placement-decision-pdf');
+        Route::get('/kinder/{student}/formular.pdf', [TransitionClassController::class, 'formPdf'])->middleware(['can:placement_decisions.read_form_sensitive', 'throttle:60,1'])->name('kinder.pdf');
+        Route::get('/kinder/{student}/rueckseite.pdf', [TransitionClassController::class, 'specialNeedsPdf'])->middleware(['can:transition_students.read_special_needs', 'throttle:60,1'])->name('kinder.special-needs-pdf');
+        Route::get('/kinder/{student}/entscheid-{decision}.pdf', [TransitionClassController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware(['can:placement_decisions.read_form_sensitive', 'throttle:60,1'])->name('kinder.placement-decision-pdf');
+        // Personaldaten V8 (#825), vollständig oder für eine erziehungsberechtigte Person (Auflagen 2191, 2192)
+        Route::get('/kinder/{student}/personaldaten.pdf', [TransitionClassController::class, 'personalDataPdf'])->middleware(['can:transition_students.read_personal', 'throttle:60,1'])->name('kinder.personal-data-pdf');
         // Scan des unterschriebenen Blatts (#231): Recht je Dokument im Controller (PaperScans::mayView), Leseprotokoll
         Route::get('/kinder/{student}/scan/{document}.pdf', [PaperScanController::class, 'view'])->whereIn('document', ['formular', 'rueckseite', ...DocumentPath::DECISIONS])->middleware('can:placement_decisions.read')->name('kinder.scan');
 
@@ -755,6 +760,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/kinder/{student}/anhoerung/einladung', [BoardHearingController::class, 'invite'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.hearing.invite');
             // Entscheid der Schulpflege als Word, je erziehungsberechtigte Person, nie gespeichert (#740)
             Route::get('/kinder/{student}/schulpflege/entscheid/{guardian}.docx', BoardDecisionLetterController::class)->whereUuid(['student', 'guardian'])->middleware('throttle:30,1')->name('kinder.board.letter');
+            Route::get('/kinder/{student}/schulpflege/entscheid/{guardian}/vorschau.pdf', [BoardDecisionLetterController::class, 'preview'])->whereUuid(['student', 'guardian'])->middleware('throttle:30,1')->name('kinder.board.letter-preview');
         });
         // «nicht eintretend» (#67, U31): löscht K2–K4 endgültig; eigenes Recht, frischer zweiter Faktor, Bestätigung
         Route::post('/kinder/{student}/nicht-eintretend', [NotEnteringController::class, 'store'])
@@ -949,6 +955,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 // Briefe «Klassenzuteilung» an die Eltern (#739, Auflagen 2039–2043): dazu die Personalien der Eltern
                 Route::controller(ClassLettersController::class)->prefix('einschulungen/{round}/klasseneinteilung/briefe')->whereUuid('round')->middleware('can:transition_students.read_personal')->name('klasseneinteilung.letters')->group(function (): void {
                     Route::get('/', 'index');
+                    Route::get('/vorschau.pdf', 'example')->middleware('throttle:60,1')->name('.preview');
                     Route::post('/', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.download');
                 });
                 // Klassenzuteilung im Elternzugang (#739, Auflagen 2044–2049): dazu die Elternzugänge
@@ -1202,8 +1209,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         // fehlende AHV-Nummer nachtragen (RS11): eigener Endpunkt, die Antwort enthält den Wert nie
         Route::put('/kinder/{student}/ahv-nummer', [StudentController::class, 'recordSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
-        Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->name('uebertritt.student.pdf');
-        Route::get('/kinder/{student}/entscheid-{decision}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->name('uebertritt.student.placement-decision-pdf');
+        Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->middleware('throttle:60,1')->name('uebertritt.student.pdf');
+        Route::get('/kinder/{student}/entscheid-{decision}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware('throttle:60,1')->name('uebertritt.student.placement-decision-pdf');
+        Route::get('/kinder/{student}/personaldaten.pdf', [StudentController::class, 'personalDataPdf'])->middleware('throttle:60,1')->name('uebertritt.student.personal-data-pdf');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
         Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware([EnsureFeatureEnabled::class.':'.Features::DEEPSIGN, 'throttle:10,1'])->name('uebertritt.student.signature');
         // Unterschrift vor Ort (#201, Z4, U44): nach dem Abschluss, Bild oder eingetippter Name je Person und Dokument
@@ -1218,7 +1226,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::post('/kinder/{student}/eltern-mail/{document}/senden', [ParentMailController::class, 'send'])->whereIn('document', DocumentPath::DECISIONS)->middleware('throttle:10,1')->name('uebertritt.student.parent-mail.send');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
-        Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->name('uebertritt.special-needs.pdf');
+        Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->middleware('throttle:60,1')->name('uebertritt.special-needs.pdf');
+        // Vorschau einer Mail vor dem Versand (#837)
+        Route::post('/vorschau/mail/{key}/{variant?}', [MailPreviewController::class, 'teacher'])->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->middleware('throttle:120,1')->name('uebertritt.mail-preview');
         // Elternzugang der eigenen Klasse (#224 E1): nur mit eingeschaltetem Elternzugang, sonst 404 (Auflage 730)
         Route::middleware(EnsureParentAccessEnabled::class)->prefix('eltern')->group(function (): void {
             Route::get('/', [TransitionParentAccessController::class, 'index'])->name('uebertritt.parents');
@@ -1226,6 +1236,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/bestaetigung', [TransitionParentAccessController::class, 'confirm'])->whereUuid('guardian')->name('uebertritt.parents.confirm');
                 Route::post('/{guardian}/zugang', [TransitionParentAccessController::class, 'send'])->whereUuid('guardian')->name('uebertritt.parents.send');
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
+                Route::get('/{guardian}/brief/vorschau.pdf', [TransitionParentAccessController::class, 'letterPreview'])->whereUuid('guardian')->name('uebertritt.parents.letter-preview');
+                Route::get('/briefe/vorschau.pdf', [TransitionParentAccessController::class, 'lettersPreview'])->name('uebertritt.parents.letters-preview');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
                 Route::post('/{guardian}/widerruf-aufheben', [TransitionParentAccessController::class, 'restore'])->whereUuid('guardian')->name('uebertritt.parents.restore');
                 Route::post('/{guardian}/anmeldung', [TransitionParentAccessController::class, 'loginMode'])->whereUuid('guardian')->name('uebertritt.parents.login-mode');

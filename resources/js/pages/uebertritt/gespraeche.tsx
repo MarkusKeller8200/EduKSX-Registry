@@ -43,6 +43,7 @@ import {
 } from '@eduksx/ui/lucide';
 import { useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
+import { MailPreview, letterVariants } from '@/components/mail-preview';
 import { AppointmentForm } from '@/components/appointment-form';
 import { AppointmentWeek, firstWeek } from '@/components/appointment-week';
 import { ButtonRow } from '@/components/button-row';
@@ -83,6 +84,7 @@ type Props = PlanningCalendar & {
     class: { name: string; school: string };
     /** Elternzugang eingeschaltet: Terminfenster, Bestätigung mit ICS (#292) */
     parents: boolean;
+    without_letter: boolean;
 };
 
 type View = 'liste' | 'woche';
@@ -112,7 +114,12 @@ const focusSoon = (find: () => HTMLElement | null | undefined) => {
  * Stil «Klassisch» steht je Kind ein Formular untereinander, mit denselben Funktionen. Gedruckt wird die Terminliste.
  */
 export default function Appointments(props: Props) {
-    const { class: klass, parents, students } = props;
+    const {
+        class: klass,
+        parents,
+        students,
+        without_letter: withoutLetter,
+    } = props;
     const classic = useStil() === 'klassisch';
     const [view, setView] = useState<View>('liste');
     const [filter, setFilter] = useState<PlanningFilter>('alle');
@@ -419,7 +426,11 @@ export default function Appointments(props: Props) {
                     />
                 ) : (
                     <>
-                        <Progress students={students} parents={parents} />
+                        <Progress
+                            students={students}
+                            parents={parents}
+                            withoutLetter={withoutLetter}
+                        />
                         {classic ? (
                             <PageSection
                                 title="Termine"
@@ -583,11 +594,14 @@ export default function Appointments(props: Props) {
 function Progress({
     students,
     parents,
+    withoutLetter,
 }: {
     students: PlanningStudent[];
     parents: boolean;
+    withoutLetter: boolean;
 }) {
     const [confirming, setConfirming] = useState(false);
+    const [asking, setAsking] = useState(false);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const planned = students.filter((s) => s.date !== null).length;
     const openCount = students.filter(isOpen).length;
@@ -627,17 +641,7 @@ function Progress({
                             disabled={toConfirm === 0}
                             loading={confirming}
                             icon={<Send aria-hidden className="size-4" />}
-                            onClick={() =>
-                                router.post(
-                                    '/uebertritt/gespraeche-bestaetigen',
-                                    {},
-                                    {
-                                        preserveScroll: true,
-                                        onStart: () => setConfirming(true),
-                                        onFinish: () => setConfirming(false),
-                                    },
-                                )
-                            }
+                            onClick={() => setAsking(true)}
                         >
                             {toConfirm === 0
                                 ? 'Keine Bestätigung offen'
@@ -658,6 +662,29 @@ function Progress({
                     </Alert>
                 ) : null}
             </div>
+            <AlertDialog
+                open={asking}
+                onOpenChange={setAsking}
+                title="Bestätigungen senden?"
+                description={`Die Eltern von ${kinder(toConfirm)} erhalten eine E-Mail mit dem Termin. Wer den aktuellen Termin schon bestätigt erhalten hat, erhält keine weitere.`}
+                confirmLabel="Senden"
+                onConfirm={() => {
+                    setAsking(false);
+                    router.post(
+                        '/uebertritt/gespraeche-bestaetigen',
+                        {},
+                        {
+                            preserveScroll: true,
+                            onStart: () => setConfirming(true),
+                            onFinish: () => setConfirming(false),
+                        },
+                    );
+                }}
+            >
+                <MailPreview
+                    mails={letterVariants('eltern-termin', true, withoutLetter)}
+                />
+            </AlertDialog>
         </Card>
     );
 }

@@ -22,6 +22,7 @@ import {
 } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { InputWindow } from '@/components/input-window';
 import { SaveButton } from '@/components/save-button';
 import { StateBadge, type StateTone } from '@/components/state-badge';
@@ -367,6 +368,18 @@ export function ClassAccessSheet({
                                                 Bleiben erhalten.
                                             </Effect>
                                         </ul>
+                                        <MailPreview
+                                            mails={[
+                                                {
+                                                    template: 'zugang-klp',
+                                                    values: {
+                                                        name: teacher.name,
+                                                        klasse: klass.name,
+                                                        schulhaus: klass.school,
+                                                    },
+                                                },
+                                            ]}
+                                        />
                                         {!closed && link && !link.revoked ? (
                                             <div className="flex flex-wrap gap-2 border-t border-border pt-4">
                                                 {link.locked ? (
@@ -471,6 +484,37 @@ export function ClassAccessSheet({
                                                 Link.
                                             </Effect>
                                         </ul>
+                                        <MailPreview
+                                            mails={[
+                                                ...(newLinks.length > 0
+                                                    ? [
+                                                          {
+                                                              template:
+                                                                  'zugang-klp',
+                                                              label: 'An die neue Adresse',
+                                                              values: {
+                                                                  name: teacher.name,
+                                                                  klasse: klass.name,
+                                                                  schulhaus:
+                                                                      klass.school,
+                                                              },
+                                                          },
+                                                      ]
+                                                    : []),
+                                                {
+                                                    template: 'klp-adresse',
+                                                    variant: 'teacher',
+                                                    label: 'An die bisherige Adresse',
+                                                    values: {
+                                                        name: teacher.name,
+                                                        hinweis_neuer_link:
+                                                            newLinks.length > 0
+                                                                ? ' Ein neuer Link ging an die neue Adresse.'
+                                                                : '',
+                                                    },
+                                                },
+                                            ]}
+                                        />
                                     </form>
                                 ),
                             },

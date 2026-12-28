@@ -474,7 +474,12 @@ export default function ClassShow({
                         { label: 'Zuteilung', width: 'w-40' },
                         { label: 'Unterschrift', width: 'w-[32%]' },
                         ...(specialNeedsPage
-                            ? [{ label: 'Rückseite auf Papier', width: 'w-44' }]
+                            ? [
+                                  {
+                                      label: 'Beilage «Fördermassnahmen» auf Papier',
+                                      width: 'w-44',
+                                  },
+                              ]
                             : []),
                     ]}
                 >
@@ -687,7 +692,8 @@ export default function ClassShow({
                                             <TableHead>Unterschrift</TableHead>
                                             {specialNeedsPage ? (
                                                 <TableHead>
-                                                    Rückseite auf Papier
+                                                    Beilage «Fördermassnahmen»
+                                                    auf Papier
                                                 </TableHead>
                                             ) : null}
                                         </TableRow>

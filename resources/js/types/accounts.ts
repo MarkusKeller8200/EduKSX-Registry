@@ -20,6 +20,8 @@ export type Account = {
     disabled: boolean;
     /** E-Mail-Adresse noch nicht bestätigt: Anmeldung erst danach (#593) */
     unconfirmed: boolean;
+    /** Schulgemeinde eines Kontos der Schulverwaltung Primar */
+    municipality: string | null;
     /** Aus EduKSX-Ident gemeldete, zurückgehaltene Löschung oder Sperre (#430) */
     ident_held: 'delete' | 'lock' | null;
     /** Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident (#431) */

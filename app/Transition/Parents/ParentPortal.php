@@ -21,7 +21,7 @@ final class ParentPortal
     }
 
     /**
-     * Klassenlehrpersonen des Kindes mit Name und dienstlicher E-Mail-Adresse, nie Telefon oder Notiz (Auflage 2200). Ohne Brief
+     * Klassenlehrpersonen des Kindes mit Name und dienstlicher E-Mail-Adresse, nie Telefon oder Notiz (Auflage 2210). Ohne Brief
      * (#745) null: Dort weist nur das Postfach aus, und wer unterrichtet, verrät die Klasse.
      *
      * @return list<array{name: string, email: string}>|null

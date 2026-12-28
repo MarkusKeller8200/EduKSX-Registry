@@ -195,27 +195,15 @@ class ParentAccessController extends Controller
     {
         $replace = (bool) ($request->validate(['new_code' => ['sometimes', 'boolean']])['new_code'] ?? false);
         $class = TransitionSession::access($request)->transitionClass();
-        $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])
-            ->orderBy('family_name')->orderBy('given_name')->get();
-        // Zugänge der Klasse vorab (keine Abfrage je Person)
-        $known = ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id');
+        $chosen = $this->classLetters($request, $replace);
         $actor = $this->actor($request);
-        [$bytes, $count, $withCode] = DB::transaction(function () use ($students, $known, $replace, $accesses, $letter, $actor): array {
+        [$bytes, $count, $withCode] = DB::transaction(function () use ($chosen, $replace, $accesses, $letter, $actor): array {
             $letters = [];
             $withCode = 0;
-            foreach ($students as $student) {
-                foreach ($student->guardians->sortBy('position') as $guardian) {
-                    $guardian->setRelation('student', $student);
-                    /** @var ParentAccess|null $access */
-                    $access = $known->get($guardian->id);
-                    $kind = ParentInvitations::classLetter($access, $guardian, $replace);
-                    if ($kind === null) {
-                        continue;
-                    }
-                    $code = $kind === 'code' ? $accesses->issueCode($guardian, $replace, $actor, $access) : null;
-                    $withCode += $code !== null ? 1 : 0;
-                    $letters[] = ['student' => $student, 'guardian' => $guardian, 'access' => $access, 'code' => $code];
-                }
+            foreach ($chosen as ['student' => $student, 'guardian' => $guardian, 'access' => $access, 'kind' => $kind]) {
+                $code = $kind === 'code' ? $accesses->issueCode($guardian, $replace, $actor, $access) : null;
+                $withCode += $code !== null ? 1 : 0;
+                $letters[] = ['student' => $student, 'guardian' => $guardian, 'access' => $access, 'code' => $code];
             }
             if ($letters === []) {
                 throw ValidationException::withMessages(['parent_access' => 'Es ist kein Brief zu drucken. Für einen Nachdruck «Alle Briefe mit neuem Code» wählen; die bisherigen Briefe gelten dann nicht mehr.']);
@@ -301,6 +289,70 @@ class ParentAccessController extends Controller
             'without_letter_email' => $possible ? trim((string) $guardian->email) : null,
             'login_reset_on' => $possible ? $access->login_mode_reset_at?->copy()->setTimezone('Europe/Zurich')->toDateString() : null,
         ];
+    }
+
+    /** Vorschau eines Briefs (#837): ohne neuen Code; der bisherige Brief gilt weiter. */
+    public function letterPreview(Request $request, TransitionGuardian $guardian, ParentLetterPdf $letter): Response
+    {
+        $this->authorizeGuardian($request, $guardian);
+        $access = ParentAccessService::find($guardian);
+        abort_if($guardian->no_delivery_at !== null || $access?->revoked_at !== null, 404);
+        $this->logPreview($request, 1, ['student_id' => $guardian->transition_student_id, 'guardian_id' => $guardian->id, 'parent_access_id' => $access?->id]);
+
+        return FormPdf::download($letter->previewBytes([[
+            'student' => $guardian->student,
+            'guardian' => $guardian,
+            'access' => $access,
+            'with_code' => $access !== null && $access->no_access_at === null && ParentAccessService::confirmed($access, $guardian),
+        ]]), 'vorschau.pdf');
+    }
+
+    /** Vorschau der Briefe der Klasse (#837): dieselbe Auswahl wie beim Druck. */
+    public function lettersPreview(Request $request, ParentLetterPdf $letter): Response
+    {
+        $letters = $this->classLetters($request, $request->boolean('neu'));
+        abort_if($letters === [], 404);
+        $this->logPreview($request, count($letters));
+
+        return FormPdf::download($letter->previewBytes(array_map(fn (array $l): array => [
+            'student' => $l['student'], 'guardian' => $l['guardian'], 'access' => $l['access'], 'with_code' => $l['kind'] === 'code',
+        ], $letters)), 'vorschau.pdf');
+    }
+
+    /**
+     * Briefe der Klasse in der Reihenfolge des Drucks.
+     *
+     * @return list<array{student: TransitionStudent, guardian: TransitionGuardian, access: ParentAccess|null, kind: string}>
+     */
+    private function classLetters(Request $request, bool $replace): array
+    {
+        $students = TransitionSession::access($request)->transitionClass()->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])
+            ->orderBy('family_name')->orderBy('given_name')->get();
+        // Zugänge der Klasse vorab (keine Abfrage je Person)
+        $known = ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id');
+        $letters = [];
+        foreach ($students as $student) {
+            foreach ($student->guardians->sortBy('position') as $guardian) {
+                $guardian->setRelation('student', $student);
+                /** @var ParentAccess|null $access */
+                $access = $known->get($guardian->id);
+                $kind = ParentInvitations::classLetter($access, $guardian, $replace);
+                if ($kind !== null) {
+                    $letters[] = ['student' => $student, 'guardian' => $guardian, 'access' => $access, 'kind' => $kind];
+                }
+            }
+        }
+
+        return $letters;
+    }
+
+    /** @param  array<string, string|null>  $person  bei einem einzelnen Brief */
+    private function logPreview(Request $request, int $letters, array $person = []): void
+    {
+        SecurityLog::record('parent_access.letters_previewed', Organization::id(), [
+            'class_id' => TransitionSession::access($request)->transitionClass()->id,
+            'letters' => $letters,
+        ] + $person, null, $this->actor($request));
     }
 
     /** Nur Personen von Kindern der eigenen Klasse, eintretend (BOLA); sonst 404. */

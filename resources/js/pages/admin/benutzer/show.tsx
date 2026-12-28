@@ -9,6 +9,7 @@ import {
     NativeSelect,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import AccountAccessSection from '@/components/account-access-section';
 import AccountDeletionSection from '@/components/account-deletion-section';
 import AccountDisclosureSection from '@/components/account-disclosure-section';
@@ -785,7 +786,31 @@ export default function UserShow({
                     setConfirm(null);
                     post(path);
                 }}
-            />
+            >
+                {confirm === 'confirmation' || confirm === 'invitation' ? (
+                    <MailPreview
+                        mails={[
+                            {
+                                template:
+                                    confirm === 'confirmation'
+                                        ? 'konto-bestaetigung'
+                                        : account.municipality
+                                          ? 'konto-primar'
+                                          : 'konto-einladung',
+                                variant:
+                                    confirm === 'confirmation' &&
+                                    account.last_login_on
+                                        ? 'changed'
+                                        : undefined,
+                                values: {
+                                    name: account.name,
+                                    gemeinde: account.municipality ?? undefined,
+                                },
+                            },
+                        ]}
+                    />
+                ) : null}
+            </AlertDialog>
         </AdministrationLayout>
     );
 }

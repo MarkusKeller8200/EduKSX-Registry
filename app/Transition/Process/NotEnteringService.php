@@ -204,6 +204,7 @@ final class NotEnteringService
                     'is_registered_private_school' => false,
                     // Sportschule (#324, U67, Auflage 1230) wie Gymnasium/Privatschule
                     'is_registered_sport_school' => false,
+                    'has_attachments' => false,
                     // Zusatzformular «erforderlich» ist K4 (Z7, #202, Auflage 632)
                     'special_needs_required' => false,
                 ])->save();

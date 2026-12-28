@@ -23,6 +23,8 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormView;
+use App\Transition\Form\Output;
 use App\Transition\Form\ProcessFields;
 use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
@@ -115,6 +117,13 @@ class StudentController extends Controller
             // Formular der Sekundarschule (#124, M6): ohne Formular kein Gymnasium/Privatschule, keine Bemerkungen und
             // kein PDF des Formulars (Auflage 328: Werte gar nicht senden); unterschrieben werden dann ZE1/ZE2
             'school_form' => $model->schoolForm,
+            // Formulare V8 (#825): ZE1, ZE2, Personaldaten und Fördermassnahmen je als eigenes Blatt; sonst Formular mit Rückseite
+            'forms_v8' => SchoolModel::v8For($student),
+            // Erziehungsberechtigte mit eigenem Blatt der Personaldaten; nicht bei «keine Zustellung» (Auflage 2192)
+            'personal_sheets' => ! SchoolModel::v8For($student) ? [] : $student->guardians->whereNull('no_delivery_at')->sortBy('position')
+                ->map(fn (TransitionGuardian $g): array => ['position' => $g->position, 'name' => trim($g->first_name.' '.$g->last_name)])->values()->all(),
+            // Datei mit unsichtbaren Platzhaltern zum Hochladen bei DeepSign (Auflage 2196)
+            'signature_placeholders' => SchoolModel::v8For($student) && RegistrySettings::signaturePlaceholders(),
             // Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular
             'special_needs_page' => $specialNeedsPage,
             // Zugang über EduKSX-Ident: überall derselbe Hinweis, unabhängig vom Kind (Auflage 1540)
@@ -165,6 +174,9 @@ class StudentController extends Controller
                 'is_registered_gymnasium' => (bool) $form?->is_registered_gymnasium,
                 'is_registered_private_school' => (bool) $form?->is_registered_private_school,
                 'is_registered_sport_school' => (bool) $form?->is_registered_sport_school,
+            ] : []) + (SchoolModel::v8For($student) ? [
+                // jede Art Beilage; sagt nichts darüber, welche es ist (Auflage 2190)
+                'has_attachments' => (bool) $form?->has_attachments,
             ] : []),
             // provisorische Zuteilung der Klasse (#288): Angebot «Übernehmen» im Schritt ZE1
             'ze1_proposal' => self::proposal($student, $first),
@@ -361,7 +373,7 @@ class StudentController extends Controller
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         // Unterschriften vor Ort (#201, Auflage 607) nach Ablauf der Frist nicht mehr an die KLP
-        return $pdf->form($student, true, ! Deadline::passed(Deadline::forStudent($student)), withOrigin: TransitionFormService::originOpen($student));
+        return $pdf->form($student, true, ! Deadline::passed(Deadline::forStudent($student)), withOrigin: TransitionFormService::originOpen($student), output: Output::fromRequest($request));
     }
 
     /**
@@ -377,7 +389,28 @@ class StudentController extends Controller
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->placementDecision($student, $stage, ! Deadline::passed(Deadline::forStudent($student)));
+        return $pdf->placementDecision($student, $stage, new FormView(
+            onsite: ! Deadline::passed(Deadline::forStudent($student)),
+            output: Output::fromRequest($request, SchoolModel::v8For($student)),
+        ));
+    }
+
+    /**
+     * Personaldaten V8 (#825, Auflagen 2191, 2192): dieselben Angaben wie auf der Seite des Kindes; weitere Angaben der Gemeindeliste
+     * bleiben der Verwaltung vorbehalten. Mit `person` das Blatt für eine erziehungsberechtigte Person.
+     */
+    public function personalDataPdf(Request $request, TransitionStudent $student, FormPdf $pdf): HttpResponse
+    {
+        $this->authorizeStudent($request, $student);
+        abort_unless(SchoolModel::v8For($student), 404);
+        $guardian = FormPdf::guardianPosition($request, $student);
+        ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
+
+        return $pdf->personalData($student, new FormView(
+            nationality: TransitionFormService::originOpen($student),
+            guardian: $guardian,
+            output: Output::fromRequest($request),
+        ));
     }
 
     /**
@@ -586,6 +619,8 @@ class StudentController extends Controller
             'ze1.is_registered_private_school' => $model->schoolForm ? ['boolean'] : ['prohibited'],
             // Sportschule (#324, U67)
             'ze1.is_registered_sport_school' => $model->schoolForm ? ['boolean'] : ['prohibited'],
+            // «Weitere Beilagen vorhanden» (#825), nur auf dem ZE1 V8
+            'ze1.has_attachments' => SchoolModel::v8For($student) ? ['boolean'] : ['prohibited'],
             // Abteilungswunsch der Eltern (#214): nur Abteilung, keine Begründung; geleert ausser bei «nicht einverstanden»
             'ze1.parent_division' => ['nullable', Rule::in($model->divisionValues()), function (string $attribute, mixed $value, \Closure $fail): void {
                 if ($value !== null && $value === request()->input('ze1.division')) {

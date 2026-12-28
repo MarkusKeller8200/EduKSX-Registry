@@ -45,8 +45,8 @@ export default function TransitionCode({
             </PageBand>
             {stepUp ? (
                 <Alert variant="info">
-                    Die Rückseite «Sonderpädagogische Massnahmen» ist besonders
-                    geschützt. Bitte bestätigen Sie mit einem neuen Code.
+                    Die Beilage «Fördermassnahmen» ist besonders geschützt.
+                    Bitte bestätigen Sie mit einem neuen Code.
                 </Alert>
             ) : null}
             <PageSection

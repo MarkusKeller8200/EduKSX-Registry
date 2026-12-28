@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Badge, Field, Textarea } from '@eduksx/ui';
+import { MailPreview } from '@/components/mail-preview';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { useStoredValues } from '@/hooks/use-stored-values';
@@ -92,6 +93,11 @@ export function SecondTalkRequest({
                             }
                         />
                     </Field>
+                    {request.lock_version === 0 ? (
+                        <MailPreview
+                            mails={[{ template: 'anfrage-zweitgespraech' }]}
+                        />
+                    ) : null}
                     <div>
                         <SaveButton
                             changed={form.isDirty || request.lock_version === 0}

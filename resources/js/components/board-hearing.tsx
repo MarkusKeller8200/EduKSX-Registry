@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { AlertDialog } from '@eduksx/ui';
+import { MailPreview } from '@/components/mail-preview';
 import { formatDate } from '@/types/shared';
 
 /** Anhörungstermin vor der Schulpflege (#203, U45); nur mit board_write und «Zuteilung lesen» vom Server. */
@@ -124,6 +125,25 @@ export function HearingInviteDialog({
                     <dt>Teilnehmende</dt>
                     <dd>{names}</dd>
                 </dl>
+            ) : null}
+            {hearing && row ? (
+                <MailPreview
+                    mails={[
+                        {
+                            template: 'gespraechstermin',
+                            values: {
+                                einleitung: hearing.notified_at
+                                    ? 'Die Angaben zum Gesprächstermin haben sich geändert. Aktuelle Angaben:'
+                                    : undefined,
+                                kind: row.mail_child,
+                                klasse: row.class,
+                                schulhaus: row.mail_school,
+                                termin: `${formatDate(hearing.date)}, ${hearing.time} Uhr`,
+                                ort: hearing.place ?? 'wird noch mitgeteilt',
+                            },
+                        },
+                    ]}
+                />
             ) : null}
         </AlertDialog>
     );

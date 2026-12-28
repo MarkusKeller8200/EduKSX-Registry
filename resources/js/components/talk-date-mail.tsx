@@ -9,6 +9,7 @@ import {
 } from '@eduksx/ui';
 import { Mail } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { ButtonRow } from '@/components/button-row';
 import { formatDate } from '@/types/shared';
 
@@ -226,6 +227,24 @@ function MailDialog({
                         Datum direkt mit ihr ab.
                     </p>
                 )}
+                <MailPreview
+                    mails={[
+                        {
+                            template: 'eltern-standortgespraech',
+                            label: 'An die Eltern',
+                            values: { datum: formatDate(date) },
+                        },
+                        ...(mail.teachers.length > 0
+                            ? [
+                                  {
+                                      template: 'standortgespraech',
+                                      label: 'An die Lehrperson der Sekundarschule',
+                                      values: { datum: formatDate(date) },
+                                  },
+                              ]
+                            : []),
+                    ]}
+                />
                 <p className="text-sm text-muted-foreground">
                     Was die Eltern im Elternzugang sehen, ändert sich dadurch
                     nicht.

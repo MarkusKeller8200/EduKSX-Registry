@@ -734,7 +734,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 path: '/uebertritt/code',
                 label: 'Code eingeben',
                 reach: 'flow',
-                via: 'nach dem Link aus der Mail; erneut vor der Unterschrift der Rückseite',
+                via: 'nach dem Link aus der Mail; erneut vor der Unterschrift der Beilage «Fördermassnahmen»',
             },
             {
                 path: '/uebertritt/uebersicht',
@@ -790,9 +790,9 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/kinder/{student}/rueckseite',
-                label: 'Rückseite (besondere Bedürfnisse)',
+                label: 'Beilage «Fördermassnahmen» (besondere Bedürfnisse)',
                 reach: 'link',
-                via: 'Kind › Rückseite',
+                via: 'Kind › Beilage «Fördermassnahmen»',
             },
             {
                 // nur mit einem Konto aus EduKSX-Ident (#510)

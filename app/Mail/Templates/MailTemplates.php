@@ -300,4 +300,17 @@ final class MailTemplates
 
         return array_values(array_diff(array_unique($matches[1]), $known));
     }
+
+    /**
+     * Der Dialog setzt die Signatur schon im Text ein. Ohne diesen Schritt gälte der Pflicht-Platzhalter als fehlend und die
+     * Signatur stünde ein zweites Mal am Schluss.
+     */
+    public static function unresolvedSignature(string $body, string $signature): string
+    {
+        $body = str_replace(["\r\n", "\r"], "\n", $body);
+        $signature = trim(str_replace(["\r\n", "\r"], "\n", $signature));
+        $at = $signature === '' || str_contains($body, '{signatur}') ? false : strrpos($body, $signature);
+
+        return $at === false ? $body : substr_replace($body, '{signatur}', $at, strlen($signature));
+    }
 }

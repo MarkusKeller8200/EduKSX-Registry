@@ -29,6 +29,8 @@ final class FormSensitiveReadTest extends TestCase
     {
         parent::setUp();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         TransitionForm::factory()->create(['transition_student_id' => $this->student->id])->forceFill([
             'submitted_at' => now()->subDays(40), 'special_needs_completed_at' => now()->subDays(41),
             'reopened_at' => now()->subDays(45), 'reopen_reason_category' => 'parents_changed',

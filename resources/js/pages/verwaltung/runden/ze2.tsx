@@ -8,6 +8,8 @@ import {
     UserPlus,
 } from '@eduksx/ui/lucide';
 import { useState, type ReactNode } from 'react';
+import { noticeMails } from '@/lib/second-talk';
+import { MailPreview } from '@/components/mail-preview';
 import { PageSection } from '@/components/page-layout';
 import { PageTabs, usePageTab, type PageTab } from '@/components/page-tabs';
 import { PictureHero } from '@/components/picture-hero';
@@ -350,7 +352,11 @@ export default function SecondTalks(props: Props) {
                     }
                     setNotifying(null);
                 }}
-            />
+            >
+                {notifying ? (
+                    <MailPreview mails={noticeMails(notifying)} />
+                ) : null}
+            </AlertDialog>
             <InviteDialog
                 key={`invite-${inviting?.id ?? 'none'}`}
                 row={inviting}
@@ -370,7 +376,9 @@ export default function SecondTalks(props: Props) {
                     );
                     setNotifyingAll(false);
                 }}
-            />
+            >
+                <MailPreview mails={noticeMails(null)} />
+            </AlertDialog>
         </AdminLayout>
     );
 }

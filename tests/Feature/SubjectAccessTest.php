@@ -612,7 +612,7 @@ final class SubjectAccessTest extends TestCase
         // nur der Anteil der Rückseite fällt weg (#272)
         foreach (['onsite_signatures', 'signed_documents', 'scans', 'signatures'] as $key) {
             $this->assertSame($year.'-10-31', $categories[$key]['partially_deleted_on'] ?? null, $key);
-            $this->assertStringContainsString('Allfällige Angaben zur Rückseite wurden gelöscht (Löschfrist bis 31.10.'.$year, $categories[$key]['retention_note']);
+            $this->assertStringContainsString('Allfällige Angaben zur Beilage «Fördermassnahmen» wurden gelöscht (Löschfrist bis 31.10.'.$year, $categories[$key]['retention_note']);
         }
         $this->assertArrayNotHasKey('retention_note', $categories['form']);
         // vom Job nicht gelöscht: weiter mit Angaben bzw. «Keine Angaben», ohne deleted_on
@@ -730,7 +730,7 @@ final class SubjectAccessTest extends TestCase
         $this->assertSame('empty', $categories['signatures']['status']);
         $this->assertArrayNotHasKey('deleted_on', $categories['signatures']);
         // kein Wort zur Rückseite, auch nicht dort, wo ihr Anteil gelöscht ist (#272)
-        $this->assertStringNotContainsString('Rückseite', $categories->pluck('retention_note')->implode(' '));
+        $this->assertStringNotContainsString('Beilage «Fördermassnahmen»', $categories->pluck('retention_note')->implode(' '));
         $this->assertSame([], $categories->pluck('partially_deleted_on')->filter()->all());
         $this->assertSame([], $categories->pluck('deferred_reason')->filter(fn (?string $r): bool => $r === 'signature_service')->all());
         $categories = collect($this->decode($this->post($this->url(), ['subject' => 'guardian_1', 'format' => 'json', 'reference' => 'DS 2028.2', 'confirmed' => '1'])->assertOk())['categories'])->keyBy('key');
@@ -744,7 +744,7 @@ final class SubjectAccessTest extends TestCase
         $this->assertSame('data', $categories['signatures']['status']);
         // Frist der Rückseite, nicht des Signaturnachweises (#272)
         $this->assertSame([$year.'-10-31', 'signature_service'], [$categories['signatures']['deferred_since'], $categories['signatures']['deferred_reason']]);
-        $this->assertStringStartsWith('Rückseite: Löschfrist am 31.10.'.$year.' abgelaufen.', $categories['signatures']['retention_note']);
+        $this->assertStringStartsWith('Beilage «Fördermassnahmen»: Löschfrist am 31.10.'.$year.' abgelaufen.', $categories['signatures']['retention_note']);
         $this->assertSame($year.'-10-31', $categories['scans']['partially_deleted_on']);
 
         // Auftrag entfernt und Rekurs entschieden: jetzt «gelöscht», auch in der Teilauskunft

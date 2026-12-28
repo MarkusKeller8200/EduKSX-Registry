@@ -268,8 +268,8 @@ function TestModeSection({ align }: { align: string }) {
                 {testMode.transition ? (
                     <p className="basis-full text-xs">
                         {isDemo
-                            ? 'Code für die Rückseite: der Bestätigungscode oben im Banner (statt Code per Mail).'
-                            : 'Code für die Rückseite: der aktuelle Code aus Ihrer Authenticator-App (statt Code per Mail).'}
+                            ? 'Code für die Beilage «Fördermassnahmen»: der Bestätigungscode oben im Banner (statt Code per Mail).'
+                            : 'Code für die Beilage «Fördermassnahmen»: der aktuelle Code aus Ihrer Authenticator-App (statt Code per Mail).'}
                     </p>
                 ) : null}
             </div>

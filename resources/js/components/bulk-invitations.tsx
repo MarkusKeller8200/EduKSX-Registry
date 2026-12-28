@@ -15,6 +15,7 @@ import {
 import { useStil } from '@eduksx/ui/experimental';
 import { Send } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { PageSection } from '@/components/page-layout';
 import { plural } from '@/lib/class-review';
 import type { BulkInvitations, ExclusionReason } from '@/types/class-review';
@@ -43,6 +44,7 @@ export function BulkInvitationsPanel({
     const classic = useStil() === 'klassisch';
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
+    const first = bulk.recipients.at(0);
     const waiting = bulk.skipped.not_reviewed;
     const text = [
         bulk.count > 0
@@ -156,6 +158,21 @@ export function BulkInvitationsPanel({
                 <div className="flex flex-col gap-6">
                     {blocked ? (
                         <Alert variant="warning">{blocked}</Alert>
+                    ) : null}
+                    {first ? (
+                        <MailPreview
+                            mails={[
+                                {
+                                    template: 'zugang-klp',
+                                    label: `Beispiel: ${first.name}, Klasse ${first.class}`,
+                                    values: {
+                                        name: first.name,
+                                        klasse: first.class,
+                                        schulhaus: first.school,
+                                    },
+                                },
+                            ]}
+                        />
                     ) : null}
                     <Table scrollLabel="Empfängerinnen und Empfänger">
                         <TableCaption>

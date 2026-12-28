@@ -95,9 +95,9 @@ export default function EscolaIndex({
                 title="Anmeldung bei Escola"
                 description={
                     <SectionNote>
-                        Die Rückseite «Sonderpädagogische Massnahmen» wird nur
-                        in den Ordner der Schulleitung und SHP übertragen und
-                        hier nie angezeigt.
+                        Die Beilage «Fördermassnahmen» wird nur in den Ordner
+                        der Schulleitung und SHP übertragen und hier nie
+                        angezeigt.
                     </SectionNote>
                 }
                 panel={false}

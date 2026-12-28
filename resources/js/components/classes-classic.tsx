@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
-import { TableCell, TableRow } from '@eduksx/ui';
+import { AlertDialog, TableCell, TableRow } from '@eduksx/ui';
 import type { ReactNode } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import {
     ClassicActions,
     type ClassicAction,
@@ -24,6 +25,7 @@ export type ClassRowActions = {
     ) => void;
     onDeadline: (klass: ListedClass) => void;
     onAssign: (klass: ListedClass) => void;
+    onRemind: (klass: ListedClass) => void;
 };
 
 /** Offene Bogen, und mindestens eine Lehrperson hat einen gültigen Link */
@@ -32,12 +34,50 @@ export const canRemind = (klass: ListedClass, actions: ClassRowActions) =>
     klass.submitted < klass.students &&
     klass.teachers.some((t) => t.link?.state === 'sent');
 
-export const remind = (klass: ListedClass) =>
+const remind = (klass: ListedClass) =>
     router.post(
         `/verwaltung/klassen/${klass.id}/erinnerung`,
         {},
         { preserveScroll: true },
     );
+
+/** Rückfrage mit Vorschau, bevor die Lehrpersonen einer Klasse erinnert werden (#837) */
+export function RemindDialog({
+    klass,
+    onClose,
+}: {
+    klass: ListedClass | null;
+    onClose: () => void;
+}) {
+    return (
+        <AlertDialog
+            open={klass !== null}
+            onOpenChange={(open) => (open ? null : onClose())}
+            title={`Klasse ${klass?.name ?? ''} erinnern?`}
+            description="Alle Lehrpersonen der Klasse mit gültigem Link erhalten eine E-Mail ohne Kindernamen. Wer heute schon erinnert wurde, erhält keine weitere."
+            confirmLabel="Erinnern"
+            onConfirm={() => {
+                if (klass) {
+                    remind(klass);
+                }
+                onClose();
+            }}
+        >
+            <MailPreview
+                mails={[
+                    {
+                        template: 'erinnerung-klp',
+                        values: {
+                            klasse: klass?.name,
+                            schulhaus: klass?.school,
+                            frist: klass ? formatDate(klass.due_on) : undefined,
+                        },
+                    },
+                ]}
+            />
+        </AlertDialog>
+    );
+}
 
 function actionsFor(
     klass: ListedClass,
@@ -76,7 +116,7 @@ function actionsFor(
         add('Frist ändern …', () => actions.onDeadline(klass), whole);
     }
     if (first && canRemind(klass, actions)) {
-        add('Klasse erinnern', () => remind(klass), whole);
+        add('Klasse erinnern', () => actions.onRemind(klass), whole);
     }
 
     return items;

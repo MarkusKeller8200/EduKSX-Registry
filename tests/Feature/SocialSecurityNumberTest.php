@@ -33,6 +33,8 @@ final class SocialSecurityNumberTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
     }
 
     private function url(): string

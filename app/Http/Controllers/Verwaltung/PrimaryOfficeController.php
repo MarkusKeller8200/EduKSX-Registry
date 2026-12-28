@@ -66,6 +66,8 @@ class PrimaryOfficeController extends Controller
                         'id' => $user->id,
                         'name' => $user->name,
                         'status' => $status,
+                        // benutztes Konto mit neuer Adresse: andere Fassung der Bestätigung (#837)
+                        'address_changed' => $user->last_login_on !== null,
                         'admin' => $user->isPrimaryOfficeAdmin(),
                         'dormant' => RoleModel::dormant($user),
                         // Funktion nur in der eigenen Sitzung bekannt (#433 P6)

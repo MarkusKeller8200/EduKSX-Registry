@@ -58,7 +58,7 @@ final class SchoolApprovals
     private const SUBJECTS = [
         self::DIGITAL_SIGNATURE => [
             'label' => 'Digitale Unterschrift statt Papier',
-            'statement' => 'Die digitale Unterschrift genügt nach rechtlicher Prüfung für das Übertrittsformular und die Zuteilungsentscheide 1 und 2. Für die Rückseite gilt immer das Papier.',
+            'statement' => 'Die digitale Unterschrift genügt nach rechtlicher Prüfung für das Übertrittsformular und die Zuteilungsentscheide 1 und 2. Für die Beilage «Fördermassnahmen» gilt immer das Papier.',
             'effect' => 'Danach lässt sich unter «Einstellungen» wählen, dass die digitale Unterschrift das Papier ersetzt.',
             'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
             'template' => null,

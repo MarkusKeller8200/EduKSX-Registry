@@ -51,4 +51,16 @@ final class DocumentCodeTest extends TestCase
             $this->assertNull(DocumentCode::normalize($input), $input);
         }
     }
+
+    /** Mehrseitige Blätter (#825, Auflage 2200): der QR-Code nennt die Seite, der Code selbst bleibt gleich. */
+    public function test_seitenzahl_nach_dem_code(): void
+    {
+        $code = '000000000011';
+        foreach ([DocumentCode::withPage($code, 2), '0000-0000-0011/2', '000000000011-2'] as $input) {
+            $this->assertSame([$code, 2], [DocumentCode::normalize($input), DocumentCode::page($input)], $input);
+        }
+        foreach ([$code, '0000-0000-0011', '0000000000112', '00000000001A/2', '000000000011/0'] as $input) {
+            $this->assertNull(DocumentCode::page($input), $input);
+        }
+    }
 }

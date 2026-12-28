@@ -5,6 +5,7 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import { forgetLinkToken, linkToken } from '@/lib/link-token';
 import type { SharedProps } from '@/types/shared';
+import { useParentText } from '@/lib/parent-language';
 
 /**
  * E-Mail-Adresse bestätigen (#224 E1a, Double-Opt-in): Das Token aus dem URL-Fragment bleibt nur im Speicher der Seite
@@ -12,6 +13,7 @@ import type { SharedProps } from '@/types/shared';
  * der Mailprogramme bestätigen nichts. Keine Personendaten auf der Seite.
  */
 export default function ParentAddress({ contact }: { contact: string }) {
+    const { t, ts } = useParentText();
     const page = usePage<SharedProps & { errors: Record<string, string> }>();
     const { errors, flash } = page.props;
     const [token] = useState(linkToken);
@@ -23,24 +25,26 @@ export default function ParentAddress({ contact }: { contact: string }) {
 
     return (
         <ParentLayout>
-            <Head title="E-Mail-Adresse bestätigen" />
-            <PageBand title="E-Mail-Adresse bestätigen" />
+            <Head title={t('E-Mail-Adresse bestätigen')} />
+            <PageBand title={t('E-Mail-Adresse bestätigen')} />
             {errors.token ? (
                 <Alert variant="destructive" announce>
-                    {errors.token}
+                    {ts(errors.token)}
                 </Alert>
             ) : null}
             {done ? null : token && !errors.token ? (
                 <PageSection
                     number={1}
-                    title="Adresse bestätigen"
+                    title={t('Adresse bestätigen')}
                     columns={1}
                     description={
                         <p>
-                            Die Schule möchte Ihnen Informationen zum Übertritt
-                            per E-Mail senden. Bitte bestätigen Sie, dass diese
-                            Adresse Ihnen gehört.
-                            {contact !== '' ? ` Absender: ${contact}.` : null}
+                            {t(
+                                'Die Schule möchte Ihnen Informationen zum Übertritt per E-Mail senden. Bitte bestätigen Sie, dass diese Adresse Ihnen gehört.',
+                            )}
+                            {contact !== ''
+                                ? t(' Absender: {0}.', contact)
+                                : null}
                         </p>
                     }
                 >
@@ -57,18 +61,20 @@ export default function ParentAddress({ contact }: { contact: string }) {
                                 );
                             }}
                         >
-                            Adresse bestätigen
+                            {t('Adresse bestätigen')}
                         </Button>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Haben Sie die E-Mail nicht erwartet? Dann schliessen Sie
-                        diese Seite einfach.
+                        {t(
+                            'Haben Sie die E-Mail nicht erwartet? Dann schliessen Sie diese Seite einfach.',
+                        )}
                     </p>
                 </PageSection>
             ) : errors.token ? null : (
                 <p>
-                    Bitte öffnen Sie den Link aus der E-Mail der Schule, um Ihre
-                    Adresse zu bestätigen.
+                    {t(
+                        'Bitte öffnen Sie den Link aus der E-Mail der Schule, um Ihre Adresse zu bestätigen.',
+                    )}
                 </p>
             )}
         </ParentLayout>

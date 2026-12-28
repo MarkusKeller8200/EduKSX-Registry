@@ -7,6 +7,7 @@ import {
 import type { ColorScheme } from '@eduksx/ui';
 import { migrateLegacyViewWidth } from '@/hooks/use-view-width';
 import { takeLinkToken } from '@/lib/link-token';
+import { parentLanguageReady } from '@/lib/parent-language';
 import { mountNewVersionNotice } from '@/new-version';
 import { mountRequestNotice } from '@/request-notice';
 import { mountStepUpDialog } from '@/step-up';
@@ -25,19 +26,23 @@ takeLinkToken();
 
 const pages = import.meta.glob('./pages/**/*.tsx');
 
-void createInertiaApp({
-    resolve: async (name: string) => {
-        const loader = pages[`./pages/${name}.tsx`];
-        if (!loader) {
-            throw new Error(`Page not found: ${name}`);
-        }
-        const module = (await loader()) as { default?: unknown };
+// Gemerkte Sprache des Elternzugangs zuerst laden (#842)
+void parentLanguageReady().then(() =>
+    createInertiaApp({
+        resolve: async (name: string) => {
+            const loader = pages[`./pages/${name}.tsx`];
+            if (!loader) {
+                throw new Error(`Page not found: ${name}`);
+            }
+            const module = (await loader()) as { default?: unknown };
 
-        return (module.default ?? module) as never;
-    },
-    title: (title) => testPrefix + (title ? `${title} – ${appName}` : appName),
-    strictMode: true,
-});
+            return (module.default ?? module) as never;
+        },
+        title: (title) =>
+            testPrefix + (title ? `${title} – ${appName}` : appName),
+        strictMode: true,
+    }),
+);
 
 /**
  * «Wie System» auch auf Seiten ohne Umschalter (Anmeldung, Start) dem Betriebssystem folgen lassen (#38). Das

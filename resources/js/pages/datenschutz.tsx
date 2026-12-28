@@ -228,7 +228,8 @@ export default function Datenschutz({ school, notice }: Props) {
                     </li>
                     <li>
                         Ihr Browser merkt sich Einstellungen zur Ansicht, zum
-                        Beispiel Farben und Breite. Sie bleiben auf Ihrem Gerät.
+                        Beispiel Farben, Breite und im Elternzugang die Sprache.
+                        Sie bleiben auf Ihrem Gerät.
                     </li>
                     <li>
                         Der Server hält technische Angaben zu Aufrufen fest, zum

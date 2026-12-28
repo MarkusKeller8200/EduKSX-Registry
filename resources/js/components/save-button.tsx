@@ -1,8 +1,9 @@
 import { Button } from '@eduksx/ui';
 import type { ButtonProps } from '@eduksx/ui';
 import { useId } from 'react';
+import { msg, useParentText } from '@/lib/parent-language';
 
-const REASON = 'Keine Änderungen zum Speichern';
+const REASON = msg('Keine Änderungen zum Speichern');
 
 /**
  * «Speichern» nur aktiv, wenn es etwas zu speichern gibt (#598). Ohne Änderung ist der Knopf inaktiv, bleibt aber mit der
@@ -23,6 +24,8 @@ export function SaveButton({
     ...rest
 }: ButtonProps & { changed: boolean }) {
     const reasonId = useId();
+    // nur im Elternzugang mit gewählter Sprache übersetzt
+    const { t } = useParentText();
     // Ist der Knopf aus einem anderen Grund gesperrt, sagt die Seite diesen Grund
     const idle = !changed && !loading && !disabled;
 
@@ -46,13 +49,13 @@ export function SaveButton({
                     }
                     onClick?.(event);
                 }}
-                {...(idle ? { 'aria-disabled': true, title: REASON } : {})}
+                {...(idle ? { 'aria-disabled': true, title: t(REASON) } : {})}
             >
                 {children}
             </Button>
             {idle ? (
                 <span id={reasonId} hidden>
-                    {REASON}
+                    {t(REASON)}
                 </span>
             ) : null}
         </>

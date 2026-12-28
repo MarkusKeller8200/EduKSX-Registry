@@ -34,6 +34,7 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\ParentLanguages;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\BoardCases;
 use Closure;
@@ -117,6 +118,8 @@ class HandleInertiaRequests extends Middleware
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
             // Menüpunkt «Einteilungsgesuch» im Elternzugang (#746): nur mit dem Systemschalter, sonst fehlt die Angabe ganz
             ...($request->is('eltern/*') && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
+            // Freigegebene Sprachen des Elternzugangs (#842): fehlt ohne Freigabe; die Wahl selbst bleibt im Browser (Auflage 2223)
+            ...($request->is('eltern', 'eltern/*') && ($languages = ParentLanguages::released()) !== [] ? ['parentLanguages' => $languages] : []),
             // Elternzugang ohne Brief (#745): kürzeres Menü; der Zugang steht erst nach der Prüfung der Sitzung fest
             ...($request->is('eltern/*') && LoginWithoutLetter::allowed() ? ['parentLimited' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access)] : []),
         ];

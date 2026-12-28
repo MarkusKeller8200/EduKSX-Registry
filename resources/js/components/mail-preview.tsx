@@ -3,6 +3,7 @@ import { Eye, EyeOff } from '@eduksx/ui/lucide';
 import { useEffect, useId, useState } from 'react';
 import TemplateBlocks from '@/components/template-preview';
 import type { Block } from '@/components/template-preview';
+import { useParentText } from '@/lib/parent-language';
 import { postJson } from '@/lib/post-json';
 
 export type PreviewedMail = {
@@ -60,6 +61,7 @@ export function MailPreview({
     mails: PreviewedMail[];
     disabled?: boolean;
 }) {
+    const { t } = useParentText();
     const [open, setOpen] = useState(false);
     const id = useId();
     const shown = open && !disabled;
@@ -74,7 +76,7 @@ export function MailPreview({
                 onClick={() => setOpen(!open)}
             >
                 {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                {shown ? 'Vorschau schliessen' : 'Vorschau'}
+                {shown ? t('Vorschau schliessen') : t('Vorschau')}
             </Button>
             {shown ? (
                 <div id={id} className="flex w-full min-w-0 flex-col gap-4">
@@ -85,8 +87,9 @@ export function MailPreview({
                         />
                     ))}
                     <p className="text-sm text-muted-foreground">
-                        Persönliche Links, Codes und Angaben, die hier fehlen,
-                        sind Beispiele. Registry setzt sie beim Versand ein.
+                        {t(
+                            'Persönliche Links, Codes und Angaben, die hier fehlen, sind Beispiele. Registry setzt sie beim Versand ein.',
+                        )}
                     </p>
                 </div>
             ) : null}
@@ -95,6 +98,7 @@ export function MailPreview({
 }
 
 function PreviewText({ mail }: { mail: PreviewedMail }) {
+    const { t } = useParentText();
     const [preview, setPreview] = useState<Preview | null>();
     const area = window.location.pathname.startsWith('/uebertritt')
         ? '/uebertritt'
@@ -133,21 +137,22 @@ function PreviewText({ mail }: { mail: PreviewedMail }) {
 
     return (
         <section
-            aria-label={`Vorschau der E-Mail${mail.label ? `: ${mail.label}` : ''}`}
+            aria-label={`${t('Vorschau der E-Mail')}${mail.label ? `: ${mail.label}` : ''}`}
             className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4"
         >
             {mail.label ? (
                 <p className="text-sm text-muted-foreground">{mail.label}</p>
             ) : null}
             {preview === undefined ? (
-                <Spinner label="Vorschau wird geladen" />
+                <Spinner label={t('Vorschau wird geladen')} />
             ) : preview === null ? (
                 <Alert variant="destructive">
-                    Die Vorschau ist zurzeit nicht erreichbar. Bitte später
-                    erneut öffnen.
+                    {t(
+                        'Die Vorschau ist zurzeit nicht erreichbar. Bitte später erneut öffnen.',
+                    )}
                 </Alert>
             ) : (
-                <>
+                <div lang="de-CH" className="contents">
                     <p className="font-semibold wrap-anywhere">
                         <span className="sr-only">Betreff: </span>
                         {preview.subject}
@@ -159,7 +164,7 @@ function PreviewText({ mail }: { mail: PreviewedMail }) {
                             beim Versand diese.
                         </p>
                     ) : null}
-                </>
+                </div>
             )}
         </section>
     );

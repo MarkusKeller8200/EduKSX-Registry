@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import { forgetLinkToken, linkToken } from '@/lib/link-token';
+import { useParentText } from '@/lib/parent-language';
 
 /**
  * Einstieg und Code-Eingabe des Elternzugangs (#224 E1b, Auflagen 734, 735), Schritt 1 von 2 (#322: danach
@@ -25,6 +26,7 @@ export default function ParentCode({
     withoutLetter: boolean;
     contact: string;
 }) {
+    const { t, ts } = useParentText();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [hasToken] = useState(() => linkToken() !== null);
     const form = useForm({ code: '' });
@@ -51,25 +53,25 @@ export default function ParentCode({
 
     return (
         <ParentLayout>
-            <Head title="Zugang Übertritt" />
-            <PageBand title="Zugang Übertritt">
-                Angaben zum Übertritt in die Sekundarstufe für
-                Erziehungsberechtigte.
-                {contact !== '' ? ` Absender: ${contact}.` : null}
+            <Head title={t('Zugang Übertritt')} />
+            <PageBand title={t('Zugang Übertritt')}>
+                {t(
+                    'Angaben zum Übertritt in die Sekundarstufe für Erziehungsberechtigte.',
+                )}
+                {contact !== '' ? t(' Absender: {0}.', contact) : null}
             </PageBand>
             {hasToken && !pending && !error ? (
-                <p aria-busy="true">Wird geladen …</p>
+                <p aria-busy="true">{t('Wird geladen …')}</p>
             ) : pending ? (
                 <PageSection
                     number={1}
-                    title="Code eingeben"
+                    title={t('Code eingeben')}
                     columns={1}
                     description={
                         <p>
-                            Den Code finden Sie auf dem Brief der Schule. Er
-                            gilt nur zusammen mit dem Link aus Ihrer E-Mail.
-                            Danach senden wir Ihnen einen kurzen Code per
-                            E-Mail.
+                            {t(
+                                'Den Code finden Sie auf dem Brief der Schule. Er gilt nur zusammen mit dem Link aus Ihrer E-Mail. Danach senden wir Ihnen einen kurzen Code per E-Mail.',
+                            )}
                         </p>
                     }
                 >
@@ -80,19 +82,23 @@ export default function ParentCode({
                     >
                         {wait ? (
                             <Alert variant="warning" announce>
-                                {wait}
+                                {ts(wait)}
                             </Alert>
                         ) : null}
                         {error ? (
                             <Alert variant="destructive" announce>
-                                {error}
+                                {ts(error)}
                             </Alert>
                         ) : null}
                         <Field
-                            label="Code vom Brief"
-                            hint="11 Zeichen, zum Beispiel ABCDE-FGHJK-M. Gross- oder Kleinschreibung spielt keine Rolle."
+                            label={t('Code vom Brief')}
+                            hint={t(
+                                '11 Zeichen, zum Beispiel ABCDE-FGHJK-M. Gross- oder Kleinschreibung spielt keine Rolle.',
+                            )}
                             error={
-                                error ? 'Bitte prüfen Sie den Code.' : undefined
+                                error
+                                    ? t('Bitte prüfen Sie den Code.')
+                                    : undefined
                             }
                             required
                         >
@@ -114,18 +120,18 @@ export default function ParentCode({
                             size="lg"
                             loading={form.processing}
                         >
-                            Weiter
+                            {t('Weiter')}
                         </Button>
                     </form>
                     {withoutLetter ? (
                         <div className="flex max-w-sm flex-col gap-3 border-t border-border pt-4">
                             <h3 className="font-semibold">
-                                Anmeldung ohne Brief
+                                {t('Anmeldung ohne Brief')}
                             </h3>
                             <p className="text-sm text-muted-foreground">
-                                Nur, wenn Sie das mit der Klassenlehrperson
-                                vereinbart haben: Wir senden Ihnen einen kurzen
-                                Code per E-Mail.
+                                {t(
+                                    'Nur, wenn Sie das mit der Klassenlehrperson vereinbart haben: Wir senden Ihnen einen kurzen Code per E-Mail.',
+                                )}
                             </p>
                             <Button
                                 variant="outline"
@@ -135,7 +141,7 @@ export default function ParentCode({
                                     request.post('/eltern/code/anfordern')
                                 }
                             >
-                                Code per E-Mail anfordern
+                                {t('Code per E-Mail anfordern')}
                             </Button>
                         </div>
                     ) : null}
@@ -143,33 +149,38 @@ export default function ParentCode({
             ) : (
                 <PageSection
                     number={1}
-                    title="So melden Sie sich an"
+                    title={t('So melden Sie sich an')}
                     columns={1}
                 >
                     {error ? (
                         <Alert variant="destructive" announce>
-                            {error}
+                            {ts(error)}
                         </Alert>
                     ) : null}
                     <ol className="flex list-decimal flex-col gap-2 pl-5">
                         <li>
-                            Öffnen Sie den persönlichen Link aus der E-Mail der
-                            Schule.
+                            {t(
+                                'Öffnen Sie den persönlichen Link aus der E-Mail der Schule.',
+                            )}
                         </li>
                         <li>
-                            Geben Sie den Code vom Brief der Schule ein.
+                            {t('Geben Sie den Code vom Brief der Schule ein.')}
                             {withoutLetter
-                                ? ' Ist die Anmeldung ohne Brief vereinbart, fordern Sie stattdessen einen Code per E-Mail an.'
+                                ? t(
+                                      ' Ist die Anmeldung ohne Brief vereinbart, fordern Sie stattdessen einen Code per E-Mail an.',
+                                  )
                                 : null}
                         </li>
                         <li>
-                            Geben Sie den kurzen Code ein, den wir Ihnen dann
-                            per E-Mail senden.
+                            {t(
+                                'Geben Sie den kurzen Code ein, den wir Ihnen dann per E-Mail senden.',
+                            )}
                         </li>
                     </ol>
                     <p className="text-sm text-muted-foreground">
-                        Fehlt die E-Mail oder der Brief, wenden Sie sich bitte
-                        an die Klassenlehrperson.
+                        {t(
+                            'Fehlt die E-Mail oder der Brief, wenden Sie sich bitte an die Klassenlehrperson.',
+                        )}
                     </p>
                 </PageSection>
             )}

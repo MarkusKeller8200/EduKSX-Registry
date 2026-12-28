@@ -13,6 +13,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   E-Mail-Adresse ein. Diese erhält einen Link per E-Mail und den Code direkt von der ersten Person. Sie trägt nur ihre eigenen Angaben ein und
   sieht nichts zum Kind. Das Sekretariat prüft alles unter «Rückmeldungen der Eltern». Ab Werk ausgeschaltet.
   **Vor dem Update:** zwei Migrationen. **Vor dem Einschalten:** Datenschutz-Folgenabschätzung ergänzen.
+- **Elternzugang in acht weiteren Sprachen (#842):** Eltern wählen oben auf jeder Seite ihre Sprache, auch vor der Anmeldung: Albanisch,
+  Englisch, Italienisch, Portugiesisch, Serbisch, Tamil, Türkisch oder Ukrainisch. Die Wahl bleibt im Browser. Verbindlich ist die deutsche
+  Fassung, E-Mails und Briefe bleiben deutsch. Jede Sprache hat einen eigenen Schalter, ab Werk aus.
+  **Vor dem Einschalten:** Übersetzung durch eine sprachkundige Person prüfen lassen.
 - **Angaben im Elternzugang nach dem Formular «Personaldaten» (#841):** Eltern prüfen alle Angaben in Bereichen zum Aufklappen, jeder mit seinem
   Stand. Sie bestätigen oder korrigieren je Bereich und sehen bisherige und neue Angabe nebeneinander. Fehlendes ergänzen sie. Das Sekretariat
   prüft jede Meldung wie bisher unter «Rückmeldungen der Eltern». Adresse, Telefon und Notfallkontakte des Kindes erscheinen nur Personen an der

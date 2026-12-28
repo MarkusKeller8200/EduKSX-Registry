@@ -19,6 +19,7 @@ import {
     PortalStatus,
 } from '@/components/parent-portal';
 import { formatDate } from '@/types/shared';
+import { msg, useParentText } from '@/lib/parent-language';
 
 /** App\Transition\Parents\Second\PersonInvitations::stateFor */
 export type PersonInvitation = {
@@ -34,11 +35,13 @@ export type PersonInvitation = {
 
 const ENDED: Partial<Record<NonNullable<PersonInvitation['status']>, string>> =
     {
-        checked:
+        checked: msg(
             'Die Schule hat die Angaben der eingeladenen Person geprüft. Sie ist nicht erfasst. Bei Fragen wenden Sie sich bitte an das Sekretariat.',
-        withdrawn: 'Sie haben die Einladung zurückgezogen.',
-        expired:
+        ),
+        withdrawn: msg('Sie haben die Einladung zurückgezogen.'),
+        expired: msg(
             'Die letzte Einladung gilt nicht mehr. Der Link ist abgelaufen, oder der Code war mehrmals falsch.',
+        ),
     };
 
 /**
@@ -50,6 +53,7 @@ export function PersonInvitationPanel({
 }: {
     invitation: PersonInvitation;
 }) {
+    const { t, ts } = useParentText();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [inviting, setInviting] = useState(false);
     const [withdrawing, setWithdrawing] = useState(false);
@@ -64,31 +68,33 @@ export function PersonInvitationPanel({
         <div className="flex flex-col gap-4">
             {errors.invitation && !inviting ? (
                 <Alert variant="destructive" announce>
-                    {errors.invitation}
+                    {ts(errors.invitation)}
                 </Alert>
             ) : null}
             {invitation.status === 'open' ? (
                 <>
                     <PortalStatus icon={Clock} color="sky">
-                        Einladung gesendet
+                        {t('Einladung gesendet')}
                     </PortalStatus>
                     <p className="wrap-anywhere">
-                        Die E-Mail an {invitation.name} ({invitation.email}) ist
-                        unterwegs. Link und Code gelten bis{' '}
-                        {formatDate(invitation.expires_on)}.
+                        {t(
+                            'Die E-Mail an {0} ({1}) ist unterwegs. Link und Code gelten bis {2}.',
+                            invitation.name,
+                            invitation.email,
+                            formatDate(invitation.expires_on),
+                        )}
                     </p>
                     <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/40 p-4">
                         <p className="font-semibold">
-                            Diesen Code bitte selbst weitergeben
+                            {t('Diesen Code bitte selbst weitergeben')}
                         </p>
                         <p className="font-mono text-3xl font-bold tracking-widest">
                             {invitation.code}
                         </p>
                         <p>
-                            Am besten persönlich oder am Telefon. Der Code steht
-                            nicht in der E-Mail an die andere Person. So
-                            geschieht nichts, wenn die Adresse einen Tippfehler
-                            hat.
+                            {t(
+                                'Am besten persönlich oder am Telefon. Der Code steht nicht in der E-Mail an die andere Person. So geschieht nichts, wenn die Adresse einen Tippfehler hat.',
+                            )}
                         </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -106,7 +112,7 @@ export function PersonInvitationPanel({
                                 )
                             }
                         >
-                            Code per E-Mail an mich
+                            {t('Code per E-Mail an mich')}
                         </Button>
                         <Button
                             size="lg"
@@ -115,7 +121,7 @@ export function PersonInvitationPanel({
                             disabled={busy}
                             onClick={() => setWithdrawing(true)}
                         >
-                            Einladung zurückziehen
+                            {t('Einladung zurückziehen')}
                         </Button>
                     </div>
                     <MailPreview mails={[{ template: 'eltern-person-code' }]} />
@@ -123,32 +129,32 @@ export function PersonInvitationPanel({
             ) : invitation.status === 'submitted' ? (
                 <>
                     <PortalStatus icon={CircleCheck} color="emerald">
-                        Angaben eingereicht
+                        {t('Angaben eingereicht')}
                     </PortalStatus>
                     <p>
-                        Die eingeladene Person hat ihre Angaben gesendet. Die
-                        Schule prüft sie. Was sie eingetragen hat, sehen Sie
-                        hier nicht.
+                        {t(
+                            'Die eingeladene Person hat ihre Angaben gesendet. Die Schule prüft sie. Was sie eingetragen hat, sehen Sie hier nicht.',
+                        )}
                     </p>
                 </>
             ) : (
                 <>
                     {invitation.status ? (
-                        <p>{ENDED[invitation.status]}</p>
+                        <p>{t(ENDED[invitation.status] ?? '')}</p>
                     ) : null}
                     {invitation.possible ? (
                         <PortalNote>
                             <p>
-                                Sie können die zweite erziehungsberechtigte
-                                Person einladen. Sie trägt ihre Angaben selbst
-                                ein. Angaben zu Ihrem Kind oder zu Ihnen sieht
-                                sie dabei nicht.
+                                {t(
+                                    'Sie können die zweite erziehungsberechtigte Person einladen. Sie trägt ihre Angaben selbst ein. Angaben zu Ihrem Kind oder zu Ihnen sieht sie dabei nicht.',
+                                )}
                             </p>
                         </PortalNote>
                     ) : (
                         <p>
-                            Eine Einladung ist hier nicht möglich. Bitte wenden
-                            Sie sich an das Sekretariat.
+                            {t(
+                                'Eine Einladung ist hier nicht möglich. Bitte wenden Sie sich an das Sekretariat.',
+                            )}
                         </p>
                     )}
                 </>
@@ -161,16 +167,18 @@ export function PersonInvitationPanel({
                     icon={<UserPlus className="size-5" aria-hidden />}
                     onClick={() => setInviting(true)}
                 >
-                    Zweite Person einladen
+                    {t('Zweite Person einladen')}
                 </Button>
             ) : null}
             <InviteDialog open={inviting} onOpenChange={setInviting} />
             <AlertDialog
                 open={withdrawing}
                 onOpenChange={setWithdrawing}
-                title="Einladung zurückziehen?"
-                description="Link und Code gelten sofort nicht mehr. Danach können Sie neu einladen, zum Beispiel mit einer anderen Adresse."
-                confirmLabel="Zurückziehen"
+                title={t('Einladung zurückziehen?')}
+                description={t(
+                    'Link und Code gelten sofort nicht mehr. Danach können Sie neu einladen, zum Beispiel mit einer anderen Adresse.',
+                )}
+                confirmLabel={t('Zurückziehen')}
                 onConfirm={() => {
                     setWithdrawing(false);
                     router.delete('/eltern/angaben/einladung', options);
@@ -181,12 +189,12 @@ export function PersonInvitationPanel({
 }
 
 const FIELDS = [
-    { name: 'first_name', label: 'Vorname', type: 'text', max: 100 },
-    { name: 'last_name', label: 'Name', type: 'text', max: 100 },
-    { name: 'email', label: 'E-Mail', type: 'email', max: 254 },
+    { name: 'first_name', label: msg('Vorname'), type: 'text', max: 100 },
+    { name: 'last_name', label: msg('Name'), type: 'text', max: 100 },
+    { name: 'email', label: msg('E-Mail'), type: 'email', max: 254 },
     {
         name: 'email_repeat',
-        label: 'E-Mail wiederholen',
+        label: msg('E-Mail wiederholen'),
         type: 'email',
         max: 254,
     },
@@ -199,6 +207,7 @@ function InviteDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t, ts } = useParentText();
     const form = useForm({
         first_name: '',
         last_name: '',
@@ -222,20 +231,22 @@ function InviteDialog({
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title="Zweite Person einladen"
-            description="Sie erhält eine E-Mail mit einem Link. Den Code dazu sehen danach nur Sie und geben ihn selbst weiter."
+            title={t('Zweite Person einladen')}
+            description={t(
+                'Sie erhält eine E-Mail mit einem Link. Den Code dazu sehen danach nur Sie und geben ihn selbst weiter.',
+            )}
         >
             <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
                 {failed ? (
                     <Alert variant="destructive" announce>
-                        {failed}
+                        {ts(failed)}
                     </Alert>
                 ) : null}
                 {FIELDS.map((field) => (
                     <Field
                         key={field.name}
-                        label={field.label}
-                        error={form.errors[field.name]}
+                        label={t(field.label)}
+                        error={ts(form.errors[field.name])}
                         required
                     >
                         <Input
@@ -258,10 +269,10 @@ function InviteDialog({
                         variant="outline"
                         onClick={() => onOpenChange(false)}
                     >
-                        Abbrechen
+                        {t('Abbrechen')}
                     </Button>
                     <Button type="submit" loading={form.processing}>
-                        Einladung senden
+                        {t('Einladung senden')}
                     </Button>
                 </div>
             </form>

@@ -29,6 +29,8 @@ import type {
     PortalTeacher,
 } from '@/lib/parent-portal';
 import { formatDate } from '@/types/shared';
+import { msg, useParentText } from '@/lib/parent-language';
+import type { ParentTexts } from '@/lib/parent-language';
 
 type Props = {
     portal: PortalHeader;
@@ -46,6 +48,8 @@ type Props = {
         label: string;
         from: string;
         to: string | null;
+        /** von der Schule eingetragen, wird nie übersetzt */
+        place: string | null;
         note: string | null;
     }[];
     session: ParentSessionTime;
@@ -68,6 +72,7 @@ export default function ParentOverview({
     dates,
     session,
 }: Props) {
+    const { locale, t, ts, tx } = useParentText();
     const step = nextStep(sections, appointment);
     const name = portal.given_name;
     const coming = upcoming(dates, todayIso());
@@ -79,13 +84,16 @@ export default function ParentOverview({
             session={session}
             hero={{
                 eyebrow: person.first_name
-                    ? `Guten Tag, ${person.first_name}`
-                    : 'Guten Tag',
-                title: `Übertritt von ${name}`,
-                subtitle: `In die Sekundarstufe · ${portal.school_year}`,
+                    ? t('Guten Tag, {0}', person.first_name)
+                    : t('Guten Tag'),
+                title: t('Übertritt von {0}', name),
+                subtitle: t(
+                    'In die Sekundarstufe · {0}',
+                    ts(portal.school_year),
+                ),
             }}
         >
-            <Head title="Übersicht – Zugang Übertritt" />
+            <Head title={t('Übersicht – Zugang Übertritt')} />
             <StepCard
                 step={step}
                 name={name}
@@ -93,19 +101,25 @@ export default function ParentOverview({
                 note={
                     step === 'details' && otherPerson
                         ? otherPerson.recorded
-                            ? 'Eine zweite erziehungsberechtigte Person ist erfasst.'
-                            : 'Eine zweite erziehungsberechtigte Person ist nicht erfasst.'
+                            ? t(
+                                  'Eine zweite erziehungsberechtigte Person ist erfasst.',
+                              )
+                            : t(
+                                  'Eine zweite erziehungsberechtigte Person ist nicht erfasst.',
+                              )
                         : null
                 }
             />
             {preliminaryTalk ? (
                 <PortalNote icon={CalendarDays}>
                     <p>
-                        <span className="font-semibold">
-                            Standortgespräch zum Übertritt:
-                        </span>{' '}
-                        {longDate(preliminaryTalk)}. Zeit und Ort erfahren Sie
-                        von der Klassenlehrperson.
+                        {tx(
+                            '{0} {1}. Zeit und Ort erfahren Sie von der Klassenlehrperson.',
+                            <span className="font-semibold">
+                                {t('Standortgespräch zum Übertritt:')}
+                            </span>,
+                            longDate(preliminaryTalk, locale),
+                        )}
                     </p>
                 </PortalNote>
             ) : null}
@@ -115,30 +129,39 @@ export default function ParentOverview({
                         href="/eltern/angaben"
                         icon={User}
                         color="teal"
-                        title="Angaben"
-                        action="Angaben ansehen"
+                        title={t('Angaben')}
+                        action={t('Angaben ansehen')}
                     >
                         {details.open_reports > 0
-                            ? 'Ihre Korrektur ist eingegangen. Die Schule prüft sie.'
-                            : `Von Ihnen bestätigt am ${formatDate(details.confirmed_on)}.`}
+                            ? t(
+                                  'Ihre Korrektur ist eingegangen. Die Schule prüft sie.',
+                              )
+                            : t(
+                                  'Von Ihnen bestätigt am {0}.',
+                                  formatDate(details.confirmed_on),
+                              )}
                     </PortalCard>
                 ) : null}
                 <PortalCard
                     href="/eltern/termin"
                     icon={CalendarDays}
                     color="sky"
-                    title="Gesprächstermin"
+                    title={t('Gesprächstermin')}
                     action={
                         appointment === null &&
                         !booking.waived &&
                         booking.free_slots > 0
-                            ? 'Termin auswählen'
-                            : 'Termin ansehen'
+                            ? t('Termin auswählen')
+                            : t('Termin ansehen')
                     }
                 >
                     {appointment ? (
                         <>
-                            {longDate(appointment.date)}, {appointment.time} Uhr
+                            {t(
+                                '{0}, {1} Uhr',
+                                longDate(appointment.date, locale),
+                                appointment.time,
+                            )}
                             {appointment.place ? (
                                 <span className="block text-muted-foreground">
                                     {appointment.place}
@@ -146,11 +169,11 @@ export default function ParentOverview({
                             ) : null}
                         </>
                     ) : booking.waived ? (
-                        'Sie verzichten auf einen Termin.'
+                        t('Sie verzichten auf einen Termin.')
                     ) : booking.free_slots > 0 ? (
-                        'Sie können einen Termin auswählen.'
+                        t('Sie können einen Termin auswählen.')
                     ) : (
-                        'Noch kein Termin festgelegt.'
+                        t('Noch kein Termin festgelegt.')
                     )}
                 </PortalCard>
                 {response ? (
@@ -158,20 +181,20 @@ export default function ParentOverview({
                         href="/eltern/rueckmeldung"
                         icon={MessageCircleMore}
                         color="violet"
-                        title="Rückmeldung"
+                        title={t('Rückmeldung')}
                         action={
                             !response.editable
-                                ? 'Rückmeldung ansehen'
+                                ? t('Rückmeldung ansehen')
                                 : response.given
-                                  ? 'Rückmeldung ansehen oder ändern'
-                                  : 'Rückmeldung geben'
+                                  ? t('Rückmeldung ansehen oder ändern')
+                                  : t('Rückmeldung geben')
                         }
                     >
                         {response.given
-                            ? 'Sie haben eine Rückmeldung gegeben.'
+                            ? t('Sie haben eine Rückmeldung gegeben.')
                             : response.editable
-                              ? 'Sie haben noch keine Rückmeldung gegeben.'
-                              : 'Es ist keine Rückmeldung mehr nötig.'}
+                              ? t('Sie haben noch keine Rückmeldung gegeben.')
+                              : t('Es ist keine Rückmeldung mehr nötig.')}
                     </PortalCard>
                 ) : null}
                 {wishes ? (
@@ -179,46 +202,53 @@ export default function ParentOverview({
                         href="/eltern/gesuch"
                         icon={ClipboardPenLine}
                         color="amber"
-                        title="Einteilungsgesuch"
+                        title={t('Einteilungsgesuch')}
                         action={
                             wishes.open
-                                ? 'Gesuch stellen oder ändern'
-                                : 'Gesuch ansehen'
+                                ? t('Gesuch stellen oder ändern')
+                                : t('Gesuch ansehen')
                         }
                     >
                         {wishes.count > 0
                             ? wishes.count === 1
-                                ? 'Ihr Gesuch ist eingegangen.'
-                                : `Ihre ${wishes.count} Gesuche sind eingegangen.`
+                                ? t('Ihr Gesuch ist eingegangen.')
+                                : t(
+                                      'Ihre {0} Gesuche sind eingegangen.',
+                                      wishes.count,
+                                  )
                             : wishes.open
-                              ? 'Freiwillig: Wünsche zur Einteilung in der Sekundarschule.'
-                              : 'Zurzeit ist kein Gesuch möglich.'}
+                              ? t(
+                                    'Freiwillig: Wünsche zur Einteilung in der Sekundarschule.',
+                                )
+                              : t('Zurzeit ist kein Gesuch möglich.')}
                     </PortalCard>
                 ) : null}
             </ul>
             {provisional ? (
-                <PortalPanel title="Provisorische Zuteilung">
+                <PortalPanel title={t('Provisorische Zuteilung')}>
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-lg">
-                        <dt className="text-muted-foreground">Abteilung</dt>
+                        <dt className="text-muted-foreground">
+                            {t('Abteilung')}
+                        </dt>
                         <dd className="font-semibold">
                             {provisional.division || '–'}
                         </dd>
-                        <dt className="text-muted-foreground">Stufen</dt>
+                        <dt className="text-muted-foreground">{t('Stufen')}</dt>
                         <dd className="font-semibold">
                             {provisional.levels || '–'}
                         </dd>
                     </dl>
                     <PortalNote>
                         <p>
-                            Das ist die Einschätzung der Klassenlehrperson vor
-                            dem Gespräch. Sie kann sich noch ändern. Massgebend
-                            ist der Zuteilungsentscheid nach dem Gespräch.
+                            {t(
+                                'Das ist die Einschätzung der Klassenlehrperson vor dem Gespräch. Sie kann sich noch ändern. Massgebend ist der Zuteilungsentscheid nach dem Gespräch.',
+                            )}
                         </p>
                     </PortalNote>
                 </PortalPanel>
             ) : null}
             {coming.length > 0 ? (
-                <PortalPanel title="Wichtige Termine">
+                <PortalPanel title={t('Wichtige Termine')}>
                     <ul className="flex flex-col gap-4">
                         {coming.map((date) => (
                             <li
@@ -228,22 +258,30 @@ export default function ParentOverview({
                                 <DateSheet date={date.from} />
                                 <div className="min-w-0 pt-1">
                                     <h3 className="text-lg font-semibold">
-                                        {date.label}
+                                        {ts(date.label)}
                                         <span className="sr-only">
                                             {' '}
-                                            {longDate(date.from)}
+                                            {longDate(date.from, locale)}
                                         </span>
                                     </h3>
                                     {date.to !== null &&
                                     date.to !== date.from ? (
                                         <p>
-                                            {formatDate(date.from)} bis{' '}
-                                            {formatDate(date.to)}
+                                            {t(
+                                                '{0} bis {1}',
+                                                formatDate(date.from),
+                                                formatDate(date.to),
+                                            )}
+                                        </p>
+                                    ) : null}
+                                    {date.place ? (
+                                        <p className="text-muted-foreground">
+                                            {date.place}
                                         </p>
                                     ) : null}
                                     {date.note ? (
                                         <p className="text-muted-foreground">
-                                            {date.note}
+                                            {ts(date.note)}
                                         </p>
                                     ) : null}
                                 </div>
@@ -263,52 +301,64 @@ const STEPS: Record<
 > = {
     details: {
         icon: ClipboardCheck,
-        title: 'Angaben prüfen',
+        title: msg('Angaben prüfen'),
         href: '/eltern/angaben',
-        action: 'Angaben prüfen',
+        action: msg('Angaben prüfen'),
     },
     'choose-date': {
         icon: CalendarDays,
-        title: 'Termin auswählen',
+        title: msg('Termin auswählen'),
         href: '/eltern/termin',
-        action: 'Termin auswählen',
+        action: msg('Termin auswählen'),
     },
     response: {
         icon: MessageCircleMore,
-        title: 'Rückmeldung geben',
+        title: msg('Rückmeldung geben'),
         href: '/eltern/rueckmeldung',
-        action: 'Rückmeldung geben',
+        action: msg('Rückmeldung geben'),
     },
     'view-date': {
         icon: CalendarCheck,
-        title: 'Ihr Gesprächstermin',
+        title: msg('Ihr Gesprächstermin'),
         href: '/eltern/termin',
-        action: 'Termin ansehen',
+        action: msg('Termin ansehen'),
     },
 };
 
 function stepText(
+    { t, locale }: ParentTexts,
     step: NextStep,
     name: string,
     appointment: PortalAppointment | null,
 ): string {
     const at = appointment
-        ? `${longDate(appointment.date)}, ${appointment.time} Uhr`
+        ? t(
+              '{0}, {1} Uhr',
+              longDate(appointment.date, locale),
+              appointment.time,
+          )
         : null;
 
     switch (step) {
         case 'details':
-            return `Bitte prüfen Sie die Angaben zu ${name} und zu Ihnen.`;
+            return t('Bitte prüfen Sie die Angaben zu {0} und zu Ihnen.', name);
         case 'choose-date':
-            return 'Die Klassenlehrperson hat Termine für das Gespräch freigegeben.';
+            return t(
+                'Die Klassenlehrperson hat Termine für das Gespräch freigegeben.',
+            );
         case 'response':
             return at
-                ? `Sagen Sie der Klassenlehrperson vor dem Gespräch, wie Sie zur voraussichtlichen Zuteilung stehen. Möglich bis ${at}.`
-                : 'Sagen Sie der Klassenlehrperson vor dem Gespräch, wie Sie zur voraussichtlichen Zuteilung stehen.';
+                ? t(
+                      'Sagen Sie der Klassenlehrperson vor dem Gespräch, wie Sie zur voraussichtlichen Zuteilung stehen. Möglich bis {0}.',
+                      at,
+                  )
+                : t(
+                      'Sagen Sie der Klassenlehrperson vor dem Gespräch, wie Sie zur voraussichtlichen Zuteilung stehen.',
+                  );
         case 'view-date':
             return `${at}${appointment?.place ? `, ${appointment.place}` : ''}`;
         case 'done':
-            return 'Schauen Sie später wieder vorbei.';
+            return t('Schauen Sie später wieder vorbei.');
     }
 }
 
@@ -324,6 +374,8 @@ function StepCard({
     appointment: PortalAppointment | null;
     note: string | null;
 }) {
+    const texts = useParentText();
+    const { t } = texts;
     const info = step === 'done' ? null : STEPS[step];
     const Icon = info?.icon ?? CircleCheck;
 
@@ -342,14 +394,17 @@ function StepCard({
                 <div className="flex min-w-0 flex-col gap-1">
                     <h2 id="naechster-schritt" className="flex flex-col gap-1">
                         <span className="text-sm font-bold tracking-wide text-success uppercase">
-                            Ihr nächster Schritt
+                            {t('Ihr nächster Schritt')}
                         </span>
                         <span className="font-title text-2xl leading-tight font-bold sm:text-3xl">
-                            {info?.title ?? 'Aktuell ist nichts zu erledigen'}
+                            {t(
+                                info?.title ??
+                                    'Aktuell ist nichts zu erledigen',
+                            )}
                         </span>
                     </h2>
                     <p className="text-lg">
-                        {stepText(step, name, appointment)}
+                        {stepText(texts, step, name, appointment)}
                     </p>
                     {note ? <p>{note}</p> : null}
                 </div>
@@ -362,7 +417,7 @@ function StepCard({
                         className: cn(PORTAL_BUTTON, 'shrink-0 text-lg'),
                     })}
                 >
-                    {info.action}
+                    {t(info.action)}
                     <ArrowRight className="size-5" aria-hidden />
                 </Link>
             ) : null}
@@ -372,7 +427,8 @@ function StepCard({
 
 /** Kalenderblatt, nur zum Ansehen: Das Datum steht für Vorleseprogramme beim Titel. */
 function DateSheet({ date }: { date: string }) {
-    const { day, month, year } = dateParts(date);
+    const { locale } = useParentText();
+    const { day, month, year } = dateParts(date, locale);
 
     return (
         <span

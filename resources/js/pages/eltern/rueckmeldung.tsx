@@ -16,6 +16,7 @@ import type { ParentSessionTime } from '@/layouts/parent-layout';
 import { afterSave } from '@/lib/after-save';
 import type { PortalHeader } from '@/lib/parent-portal';
 import { formatDate } from '@/types/shared';
+import { msg, useParentText } from '@/lib/parent-language';
 
 type Answer = 'agreed' | 'discuss';
 
@@ -30,8 +31,8 @@ type Props = {
 };
 
 const LABELS: Record<Answer, string> = {
-    agreed: 'Ich bin mit der voraussichtlichen Zuteilung einverstanden.',
-    discuss: 'Ich möchte die Zuteilung im Gespräch besprechen.',
+    agreed: msg('Ich bin mit der voraussichtlichen Zuteilung einverstanden.'),
+    discuss: msg('Ich möchte die Zuteilung im Gespräch besprechen.'),
 };
 
 function statusOf(
@@ -40,18 +41,22 @@ function statusOf(
     editable: boolean,
 ): { icon: LucideIcon; color: ValueColor; label: string } {
     if (!editable) {
-        return { icon: Lock, color: 'slate', label: 'Abgeschlossen' };
+        return { icon: Lock, color: 'slate', label: msg('Abgeschlossen') };
     }
     if (response === null) {
-        return { icon: Clock, color: 'amber', label: 'Noch keine Rückmeldung' };
+        return {
+            icon: Clock,
+            color: 'amber',
+            label: msg('Noch keine Rückmeldung'),
+        };
     }
 
     return changed
-        ? { icon: RefreshCw, color: 'sky', label: 'Rückmeldung geändert' }
+        ? { icon: RefreshCw, color: 'sky', label: msg('Rückmeldung geändert') }
         : {
               icon: CircleCheck,
               color: 'emerald',
-              label: 'Rückmeldung gesendet',
+              label: msg('Rückmeldung gesendet'),
           };
 }
 
@@ -67,6 +72,7 @@ export default function ParentResponse({
     editable,
     session,
 }: Props) {
+    const { t, ts } = useParentText();
     const [editing, setEditing] = useState(false);
     const change = useRef<HTMLDivElement>(null);
     const [cancelled, setCancelled] = useState(false);
@@ -86,14 +92,18 @@ export default function ParentResponse({
             signedIn
             session={session}
             hero={{
-                title: 'Rückmeldung vor dem Gespräch',
-                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+                title: t('Rückmeldung vor dem Gespräch'),
+                subtitle: t(
+                    'Übertritt von {0} · {1}',
+                    portal.given_name,
+                    ts(portal.school_year),
+                ),
             }}
         >
-            <Head title="Rückmeldung – Zugang Übertritt" />
-            <PortalPanel title="Ihre Rückmeldung">
+            <Head title={t('Rückmeldung – Zugang Übertritt')} />
+            <PortalPanel title={t('Ihre Rückmeldung')}>
                 <PortalStatus icon={icon} color={color}>
-                    {label}
+                    {t(label)}
                 </PortalStatus>
                 {form ? (
                     <ResponseForm
@@ -109,11 +119,16 @@ export default function ParentResponse({
                     <>
                         {response ? (
                             <div className="rounded-lg border border-border p-4">
-                                <h3 className="font-semibold">Ihre Antwort</h3>
-                                <p className="text-lg">{LABELS[response]}</p>
+                                <h3 className="font-semibold">
+                                    {t('Ihre Antwort')}
+                                </h3>
+                                <p className="text-lg">{t(LABELS[response])}</p>
                                 {sentOn ? (
                                     <p className="text-sm text-muted-foreground">
-                                        Gesendet am {formatDate(sentOn)}
+                                        {t(
+                                            'Gesendet am {0}',
+                                            formatDate(sentOn),
+                                        )}
                                     </p>
                                 ) : null}
                             </div>
@@ -121,8 +136,9 @@ export default function ParentResponse({
                         {editable ? (
                             <>
                                 <p>
-                                    Sie können Ihre Antwort bis zum Gespräch
-                                    ändern.
+                                    {t(
+                                        'Sie können Ihre Antwort bis zum Gespräch ändern.',
+                                    )}
                                 </p>
                                 <div ref={change}>
                                     <Button
@@ -137,14 +153,15 @@ export default function ParentResponse({
                                         }
                                         onClick={() => setEditing(true)}
                                     >
-                                        Rückmeldung ändern
+                                        {t('Rückmeldung ändern')}
                                     </Button>
                                 </div>
                             </>
                         ) : (
                             <p>
-                                Eine Rückmeldung ist nicht mehr möglich. Es gilt
-                                der Zuteilungsentscheid.
+                                {t(
+                                    'Eine Rückmeldung ist nicht mehr möglich. Es gilt der Zuteilungsentscheid.',
+                                )}
                             </p>
                         )}
                     </>
@@ -152,14 +169,16 @@ export default function ParentResponse({
             </PortalPanel>
             <PortalNote>
                 <p>
-                    Ihre Antwort dient der Vorbereitung auf das Gespräch. Sie
-                    ersetzt die Unterschrift auf dem Zuteilungsentscheid nicht.
+                    {t(
+                        'Ihre Antwort dient der Vorbereitung auf das Gespräch. Sie ersetzt die Unterschrift auf dem Zuteilungsentscheid nicht.',
+                    )}
                 </p>
             </PortalNote>
             <PortalNote icon={Lock}>
                 <p>
-                    Die andere erziehungsberechtigte Person sieht Ihre Antwort
-                    nicht.
+                    {t(
+                        'Die andere erziehungsberechtigte Person sieht Ihre Antwort nicht.',
+                    )}
                 </p>
             </PortalNote>
         </ParentLayout>
@@ -177,6 +196,7 @@ function ResponseForm({
     onDone: () => void;
     onCancel: () => void;
 }) {
+    const { t, ts } = useParentText();
     const form = useForm<{ response: string }>({ response: response ?? '' });
     const errorId = useId();
     const error = form.errors.response;
@@ -210,7 +230,10 @@ function ResponseForm({
                 aria-describedby={error ? errorId : undefined}
             >
                 <legend className="mb-3 text-lg">
-                    Wie stehen Sie zur voraussichtlichen Zuteilung von {name}?
+                    {t(
+                        'Wie stehen Sie zur voraussichtlichen Zuteilung von {0}?',
+                        name,
+                    )}
                 </legend>
                 {(Object.keys(LABELS) as Answer[]).map((value) => (
                     <label
@@ -226,16 +249,16 @@ function ResponseForm({
                             onChange={() => form.setData('response', value)}
                             className="size-6 shrink-0 accent-primary outline-none"
                         />
-                        {LABELS[value]}
+                        {t(LABELS[value])}
                     </label>
                 ))}
             </fieldset>
             {error ? (
                 <p id={errorId} role="alert" className="text-destructive">
-                    {error}
+                    {ts(error)}
                 </p>
             ) : null}
-            <p>Sie können Ihre Antwort bis zum Gespräch ändern.</p>
+            <p>{t('Sie können Ihre Antwort bis zum Gespräch ändern.')}</p>
             <div className="grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col">
                 <SaveButton
                     changed={form.isDirty}
@@ -244,7 +267,7 @@ function ResponseForm({
                     className={PORTAL_BUTTON}
                     loading={form.processing}
                 >
-                    Rückmeldung senden
+                    {t('Rückmeldung senden')}
                 </SaveButton>
                 {response ? (
                     <Button
@@ -253,7 +276,7 @@ function ResponseForm({
                         className={PORTAL_BUTTON}
                         onClick={onCancel}
                     >
-                        Abbrechen
+                        {t('Abbrechen')}
                     </Button>
                 ) : null}
             </div>

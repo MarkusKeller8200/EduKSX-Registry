@@ -37,6 +37,7 @@ import type {
     PortalHeader,
     PortalTeacher,
 } from '@/lib/parent-portal';
+import { msg, useParentText } from '@/lib/parent-language';
 
 type Slot = {
     id: string;
@@ -63,25 +64,25 @@ const STATES: Record<
     BookingState,
     { icon: LucideIcon; color: ValueColor; label: string }
 > = {
-    none: { icon: Clock, color: 'amber', label: 'Noch kein Termin' },
+    none: { icon: Clock, color: 'amber', label: msg('Noch kein Termin') },
     available: {
         icon: CalendarDays,
         color: 'sky',
-        label: 'Termine verfügbar',
+        label: msg('Termine verfügbar'),
     },
     booked: {
         icon: CalendarCheck,
         color: 'emerald',
-        label: 'Termin bestätigt',
+        label: msg('Termin bestätigt'),
     },
-    assigned: { icon: User, color: 'violet', label: 'Termin zugewiesen' },
+    assigned: { icon: User, color: 'violet', label: msg('Termin zugewiesen') },
     locked: {
         icon: Lock,
         color: 'emerald',
-        label: 'Termin bestätigt, Änderungsfrist abgelaufen',
+        label: msg('Termin bestätigt, Änderungsfrist abgelaufen'),
     },
-    past: { icon: Check, color: 'slate', label: 'Gespräch vorbei' },
-    waived: { icon: Ban, color: 'slate', label: 'Kein Termin gewünscht' },
+    past: { icon: Check, color: 'slate', label: msg('Gespräch vorbei') },
+    waived: { icon: Ban, color: 'slate', label: msg('Kein Termin gewünscht') },
 };
 
 /**
@@ -100,6 +101,7 @@ export default function ParentBooking({
     waived,
     session,
 }: Props) {
+    const { t, ts } = useParentText();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [cancel, setCancel] = useState(false);
     const [waive, setWaive] = useState(false);
@@ -119,19 +121,23 @@ export default function ParentBooking({
             signedIn
             session={session}
             hero={{
-                title: 'Gesprächstermin',
-                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+                title: t('Gesprächstermin'),
+                subtitle: t(
+                    'Übertritt von {0} · {1}',
+                    portal.given_name,
+                    ts(portal.school_year),
+                ),
             }}
         >
-            <Head title="Termin – Zugang Übertritt" />
+            <Head title={t('Termin – Zugang Übertritt')} />
             <FocusMessage trigger={errors.slot ?? errors.shown}>
                 <Alert variant="destructive" announce>
-                    {errors.slot ?? errors.shown}
+                    {ts(errors.slot ?? errors.shown)}
                 </Alert>
             </FocusMessage>
-            <PortalPanel title="Ihr Termin">
+            <PortalPanel title={t('Ihr Termin')}>
                 <PortalStatus icon={icon} color={color}>
-                    {label}
+                    {t(label)}
                 </PortalStatus>
                 {appointment ? (
                     <AppointmentDetails
@@ -151,7 +157,7 @@ export default function ParentBooking({
                             })}
                         >
                             <CalendarPlus className="size-5" aria-hidden />
-                            In den Kalender übernehmen
+                            {t('In den Kalender übernehmen')}
                         </a>
                         {state === 'booked' ? (
                             <>
@@ -163,7 +169,7 @@ export default function ParentBooking({
                                         aria-expanded={changing}
                                         onClick={() => setChanging(!changing)}
                                     >
-                                        Anderen Termin wählen
+                                        {t('Anderen Termin wählen')}
                                     </Button>
                                 ) : null}
                                 <Button
@@ -172,7 +178,7 @@ export default function ParentBooking({
                                     className={PORTAL_BUTTON}
                                     onClick={() => setCancel(true)}
                                 >
-                                    Termin absagen
+                                    {t('Termin absagen')}
                                 </Button>
                             </>
                         ) : null}
@@ -189,7 +195,7 @@ export default function ParentBooking({
                             })
                         }
                     >
-                        Verzicht zurücknehmen
+                        {t('Verzicht zurücknehmen')}
                     </Button>
                 ) : null}
                 {writable && state === 'none' ? (
@@ -197,7 +203,7 @@ export default function ParentBooking({
                 ) : null}
                 {errors.waiver ? (
                     <p role="alert" className="text-destructive">
-                        {errors.waiver}
+                        {ts(errors.waiver)}
                     </p>
                 ) : null}
             </PortalPanel>
@@ -214,9 +220,10 @@ export default function ParentBooking({
             {state === 'none' || state === 'available' || state === 'booked' ? (
                 <PortalNote>
                     <p>
-                        Online gebuchte Termine können Sie bis {changeHours}{' '}
-                        Stunden vorher ändern oder absagen. Der Termin gilt für
-                        beide Erziehungsberechtigten.
+                        {t(
+                            'Online gebuchte Termine können Sie bis {0} Stunden vorher ändern oder absagen. Der Termin gilt für beide Erziehungsberechtigten.',
+                            changeHours,
+                        )}
                     </p>
                 </PortalNote>
             ) : null}
@@ -224,9 +231,11 @@ export default function ParentBooking({
             <AlertDialog
                 open={waive}
                 onOpenChange={setWaive}
-                title="Auf einen Termin verzichten?"
-                description="Die Klassenlehrperson sieht, dass Sie kein Gespräch wünschen. Sie kann trotzdem einen Termin vorschlagen. Den Verzicht können Sie bis zur Frist zurücknehmen."
-                confirmLabel="Verzichten"
+                title={t('Auf einen Termin verzichten?')}
+                description={t(
+                    'Die Klassenlehrperson sieht, dass Sie kein Gespräch wünschen. Sie kann trotzdem einen Termin vorschlagen. Den Verzicht können Sie bis zur Frist zurücknehmen.',
+                )}
+                confirmLabel={t('Verzichten')}
                 onConfirm={() => {
                     router.post(
                         '/eltern/termin/verzicht',
@@ -239,9 +248,11 @@ export default function ParentBooking({
             <AlertDialog
                 open={cancel}
                 onOpenChange={setCancel}
-                title="Termin absagen?"
-                description="Der Termin wird frei. Danach wählen Sie einen neuen Termin."
-                confirmLabel="Absagen"
+                title={t('Termin absagen?')}
+                description={t(
+                    'Der Termin wird frei. Danach wählen Sie einen neuen Termin.',
+                )}
+                confirmLabel={t('Absagen')}
                 tone="destructive"
                 onConfirm={() => {
                     router.delete('/eltern/termin', { preserveScroll: true });
@@ -253,13 +264,14 @@ export default function ParentBooking({
 }
 
 function WaiveButton({ onClick }: { onClick: () => void }) {
+    const { t } = useParentText();
     return (
         <Button
             variant="link"
             className="min-h-11 self-start px-0 text-base"
             onClick={onClick}
         >
-            Auf einen Termin verzichten
+            {t('Auf einen Termin verzichten')}
         </Button>
     );
 }
@@ -271,25 +283,29 @@ function AppointmentDetails({
     appointment: NonNullable<Props['appointment']>;
     teachers: PortalTeacher[] | null;
 }) {
+    const { locale, t } = useParentText();
     const rows: { icon: LucideIcon; label: string; value: string }[] = [
         {
             icon: CalendarDays,
-            label: 'Datum',
-            value: longDate(appointment.date),
+            label: t('Datum'),
+            value: longDate(appointment.date, locale),
         },
         {
             icon: Clock,
-            label: 'Uhrzeit',
-            value: `${timeSpan(appointment.time, appointment.duration)} Uhr`,
+            label: t('Uhrzeit'),
+            value: t(
+                '{0} Uhr',
+                timeSpan(appointment.time, appointment.duration),
+            ),
         },
         ...(appointment.place
-            ? [{ icon: MapPin, label: 'Ort', value: appointment.place }]
+            ? [{ icon: MapPin, label: t('Ort'), value: appointment.place }]
             : []),
         ...(teachers && teachers.length > 0
             ? [
                   {
                       icon: User,
-                      label: 'Klassenlehrperson',
+                      label: t('Klassenlehrperson'),
                       value: teachers.map((t) => t.name).join(', '),
                   },
               ]
@@ -319,40 +335,47 @@ function AppointmentDetails({
 }
 
 function StateText({ state }: { state: BookingState }) {
+    const { t } = useParentText();
     switch (state) {
         case 'none':
             return (
                 <>
                     <p>
-                        Die Klassenlehrperson teilt Ihnen den Termin mit oder
-                        gibt hier Termine zur Auswahl frei.
+                        {t(
+                            'Die Klassenlehrperson teilt Ihnen den Termin mit oder gibt hier Termine zur Auswahl frei.',
+                        )}
                     </p>
                     <p className="font-semibold">
-                        Sie müssen momentan nichts tun.
+                        {t('Sie müssen momentan nichts tun.')}
                     </p>
                 </>
             );
         case 'available':
-            return <p>Bitte wählen Sie unten eine Zeit, die Ihnen passt.</p>;
+            return (
+                <p>{t('Bitte wählen Sie unten eine Zeit, die Ihnen passt.')}</p>
+            );
         case 'assigned':
             return (
                 <p>
-                    Die Klassenlehrperson hat den Termin festgelegt. Passt er
-                    nicht, wenden Sie sich bitte an sie.
+                    {t(
+                        'Die Klassenlehrperson hat den Termin festgelegt. Passt er nicht, wenden Sie sich bitte an sie.',
+                    )}
                 </p>
             );
         case 'locked':
             return (
                 <p>
-                    Für eine Änderung wenden Sie sich bitte an die
-                    Klassenlehrperson.
+                    {t(
+                        'Für eine Änderung wenden Sie sich bitte an die Klassenlehrperson.',
+                    )}
                 </p>
             );
         case 'waived':
             return (
                 <p>
-                    Sie verzichten auf einen Termin. Die Klassenlehrperson sieht
-                    das und meldet sich bei Bedarf bei Ihnen.
+                    {t(
+                        'Sie verzichten auf einen Termin. Die Klassenlehrperson sieht das und meldet sich bei Bedarf bei Ihnen.',
+                    )}
                 </p>
             );
         default:
@@ -370,6 +393,7 @@ function SlotPicker({
     rebook: boolean;
     onBooked: () => void;
 }) {
+    const { locale, t } = useParentText();
     const [chosen, setChosen] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const slot = slots.find((s) => s.id === chosen) ?? null;
@@ -397,7 +421,9 @@ function SlotPicker({
     };
 
     return (
-        <PortalPanel title={rebook ? 'Anderen Termin wählen' : 'Termin wählen'}>
+        <PortalPanel
+            title={rebook ? t('Anderen Termin wählen') : t('Termin wählen')}
+        >
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 {samePlace ? (
                     <p className="flex items-center gap-2">
@@ -405,14 +431,14 @@ function SlotPicker({
                             className="size-5 shrink-0 text-muted-foreground"
                             aria-hidden
                         />
-                        <span className="sr-only">Ort: </span>
+                        <span className="sr-only">{t('Ort:')} </span>
                         {samePlace}
                     </p>
                 ) : null}
                 {slotsByDay(slots).map((day) => (
                     <fieldset key={day.date} className="min-w-0">
                         <legend className="mb-3 text-lg font-semibold">
-                            {longDate(day.date)}
+                            {longDate(day.date, locale)}
                         </legend>
                         <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3">
                             {day.slots.map((s) => (
@@ -437,7 +463,7 @@ function SlotPicker({
                                         {s.time}
                                         <span className="sr-only">
                                             {' '}
-                                            Uhr, {s.duration} Minuten
+                                            {t('Uhr, {0} Minuten', s.duration)}
                                         </span>
                                     </span>
                                     {!samePlace && s.place ? (
@@ -461,8 +487,12 @@ function SlotPicker({
                 >
                     <p aria-live="polite" className="font-semibold">
                         {slot
-                            ? `${longDate(slot.date)}, ${timeSpan(slot.time, slot.duration)} Uhr`
-                            : 'Noch keine Zeit gewählt'}
+                            ? t(
+                                  '{0}, {1} Uhr',
+                                  longDate(slot.date, locale),
+                                  timeSpan(slot.time, slot.duration),
+                              )
+                            : t('Noch keine Zeit gewählt')}
                     </p>
                     <Button
                         type="submit"
@@ -471,7 +501,7 @@ function SlotPicker({
                         loading={busy}
                         disabled={!slot}
                     >
-                        {rebook ? 'Termin umbuchen' : 'Termin buchen'}
+                        {rebook ? t('Termin umbuchen') : t('Termin buchen')}
                     </Button>
                 </div>
             </form>

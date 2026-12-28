@@ -128,6 +128,8 @@ describe('Anzeige', () => {
 
     it('schreibt das Datum aus', () => {
         expect(longDate('2027-03-10')).toBe('Mittwoch, 10. März 2027');
+        expect(longDate('2027-03-10', 'sq')).toBe('e mërkurë, 10 mars 2027');
+        expect(longDate('2027-03-10', 'uk')).toBe('середа, 10 березня 2027');
         expect(dateParts('2027-03-05')).toEqual({
             day: '5',
             month: 'Mär',

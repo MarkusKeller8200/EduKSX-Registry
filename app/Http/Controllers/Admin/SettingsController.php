@@ -234,6 +234,6 @@ class SettingsController extends Controller
      */
     private static function groups(): array
     {
-        return [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_ADDRESSES, RegistrySettings::GROUP_MUNICIPALITIES, RegistrySettings::GROUP_FORM, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_SIGNATURE, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_SEARCH, Appearance::GROUP];
+        return [RegistrySettings::GROUP_ROUND, RegistrySettings::GROUP_SCHOOL, RegistrySettings::GROUP_ADDRESSES, RegistrySettings::GROUP_MUNICIPALITIES, RegistrySettings::GROUP_FORM, RegistrySettings::GROUP_MODEL, RegistrySettings::GROUP_SIGNATURE, RegistrySettings::GROUP_PARENTS, RegistrySettings::GROUP_PARENT_LANGUAGES, RegistrySettings::GROUP_SEARCH, Appearance::GROUP];
     }
 }

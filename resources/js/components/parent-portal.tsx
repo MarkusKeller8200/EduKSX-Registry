@@ -11,6 +11,7 @@ import { useSeason } from '@/hooks/use-season';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalTeacher } from '@/lib/parent-portal';
 import { TITLE_PICTURES } from '@/lib/title-pictures';
+import { useParentText } from '@/lib/parent-language';
 
 /**
  * Bausteine des Elternzugangs (#838–#840, U120): mobil zuerst, grosse Flächen, in jedem Stil gleich aufgebaut. Farben nur
@@ -202,12 +203,13 @@ export function TeacherContact({
 }: {
     teachers: PortalTeacher[] | null;
 }) {
+    const { t } = useParentText();
     if (!teachers || teachers.length === 0) {
         return null;
     }
 
     return (
-        <PortalPanel title="Fragen? Schreiben Sie der Klassenlehrperson">
+        <PortalPanel title={t('Fragen? Schreiben Sie der Klassenlehrperson')}>
             <ul className="flex flex-col gap-3">
                 {teachers.map((teacher) => (
                     <li

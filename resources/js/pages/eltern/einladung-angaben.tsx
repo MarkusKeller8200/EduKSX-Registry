@@ -7,6 +7,7 @@ import {
     PortalPanel,
 } from '@/components/parent-portal';
 import ParentLayout from '@/layouts/parent-layout';
+import { msg, useParentText } from '@/lib/parent-language';
 
 type Fields = {
     first_name: string;
@@ -22,35 +23,35 @@ type Fields = {
 const OPTIONAL = [
     {
         name: 'street_address',
-        label: 'Strasse und Nummer',
+        label: msg('Strasse und Nummer'),
         type: 'text',
         max: 200,
         fill: 'street-address',
     },
     {
         name: 'postal_code',
-        label: 'PLZ',
+        label: msg('PLZ'),
         type: 'text',
         max: 10,
         fill: 'postal-code',
     },
     {
         name: 'locality',
-        label: 'Ort',
+        label: msg('Ort'),
         type: 'text',
         max: 100,
         fill: 'address-level2',
     },
     {
         name: 'mobile_phone',
-        label: 'Telefon mobil',
+        label: msg('Telefon mobil'),
         type: 'tel',
         max: 40,
         fill: 'tel',
     },
     {
         name: 'phone',
-        label: 'Telefon privat',
+        label: msg('Telefon privat'),
         type: 'tel',
         max: 40,
         fill: 'tel-national',
@@ -70,6 +71,7 @@ export default function PersonInvitationForm({
     relationships: { value: string; label: string }[];
     minutes: number;
 }) {
+    const { t, ts } = useParentText();
     const form = useForm<Fields>({
         first_name: person.first_name,
         last_name: person.last_name,
@@ -90,39 +92,38 @@ export default function PersonInvitationForm({
     return (
         <ParentLayout
             hero={{
-                title: 'Ihre Angaben für die Schule',
-                subtitle: 'Bitte nur Angaben zu Ihnen selbst eintragen.',
+                title: t('Ihre Angaben für die Schule'),
+                subtitle: t('Bitte nur Angaben zu Ihnen selbst eintragen.'),
             }}
         >
-            <Head title="Ihre Angaben – Zugang Übertritt" />
-            <PortalPanel title="Angaben zu Ihnen">
+            <Head title={t('Ihre Angaben – Zugang Übertritt')} />
+            <PortalPanel title={t('Angaben zu Ihnen')}>
                 <PortalNote>
                     <p>
-                        Die Schule braucht Ihre Angaben, um zu prüfen, ob Sie
-                        erziehungsberechtigt sind, und um Sie zu erfassen. Die
-                        Person, die Sie eingeladen hat, sieht nicht, was Sie
-                        hier eintragen. Sind Sie erfasst und wohnen beide an der
-                        gleichen Adresse, sieht sie Ihren Namen und Ihre
-                        E-Mail-Adresse.
+                        {t(
+                            'Die Schule braucht Ihre Angaben, um zu prüfen, ob Sie erziehungsberechtigt sind, und um Sie zu erfassen. Die Person, die Sie eingeladen hat, sieht nicht, was Sie hier eintragen. Sind Sie erfasst und wohnen beide an der gleichen Adresse, sieht sie Ihren Namen und Ihre E-Mail-Adresse.',
+                        )}
                     </p>
                     <p>
-                        Mehr dazu steht unter{' '}
+                        {t('Mehr dazu steht unter')}{' '}
                         <Link
                             href="/datenschutz"
                             className="underline underline-offset-4"
                         >
-                            Datenschutz
+                            {t('Datenschutz')}
                         </Link>
                         .
                     </p>
                     <p>
-                        Sie haben {minutes} Minuten Zeit, danach öffnen Sie
-                        bitte den Link nochmals.
+                        {t(
+                            'Sie haben {0} Minuten Zeit, danach öffnen Sie bitte den Link nochmals.',
+                            minutes,
+                        )}
                     </p>
                 </PortalNote>
                 {failed ? (
                     <Alert variant="destructive" announce>
-                        {failed}
+                        {ts(failed)}
                     </Alert>
                 ) : null}
                 <form
@@ -132,8 +133,8 @@ export default function PersonInvitationForm({
                 >
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field
-                            label="Vorname"
-                            error={errors.first_name}
+                            label={t('Vorname')}
+                            error={ts(errors.first_name)}
                             required
                         >
                             <Input
@@ -145,7 +146,11 @@ export default function PersonInvitationForm({
                                 }
                             />
                         </Field>
-                        <Field label="Name" error={errors.last_name} required>
+                        <Field
+                            label={t('Name')}
+                            error={ts(errors.last_name)}
+                            required
+                        >
                             <Input
                                 autoComplete="family-name"
                                 maxLength={100}
@@ -156,13 +161,13 @@ export default function PersonInvitationForm({
                             />
                         </Field>
                         <Field
-                            label="Beziehung zum Kind"
-                            error={errors.relationship_type}
+                            label={t('Beziehung zum Kind')}
+                            error={ts(errors.relationship_type)}
                             required
                         >
                             <NativeSelect
                                 value={form.data.relationship_type}
-                                placeholder="Bitte wählen"
+                                placeholder={t('Bitte wählen')}
                                 onChange={(e) =>
                                     form.setData(
                                         'relationship_type',
@@ -172,22 +177,22 @@ export default function PersonInvitationForm({
                             >
                                 {relationships.map((r) => (
                                     <option key={r.value} value={r.value}>
-                                        {r.label}
+                                        {ts(r.label)}
                                     </option>
                                 ))}
                             </NativeSelect>
                         </Field>
                         <Field
-                            label="E-Mail"
-                            hint="An diese Adresse ging der Link."
+                            label={t('E-Mail')}
+                            hint={t('An diese Adresse ging der Link.')}
                         >
                             <Input type="email" value={person.email} readOnly />
                         </Field>
                         {OPTIONAL.map((field) => (
                             <Field
                                 key={field.name}
-                                label={`${field.label} (freiwillig)`}
-                                error={errors[field.name]}
+                                label={t('{0} (freiwillig)', t(field.label))}
+                                error={ts(errors[field.name])}
                             >
                                 <Input
                                     type={field.type}
@@ -207,7 +212,7 @@ export default function PersonInvitationForm({
                         className={`${PORTAL_BUTTON} self-start`}
                         loading={form.processing}
                     >
-                        Angaben senden
+                        {t('Angaben senden')}
                     </Button>
                 </form>
             </PortalPanel>

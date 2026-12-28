@@ -9,6 +9,7 @@ import {
     NativeSelect,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import AccountAccessSection from '@/components/account-access-section';
 import AccountDeletionSection from '@/components/account-deletion-section';
 import AccountDisclosureSection from '@/components/account-disclosure-section';
 import AccountReopeningSection from '@/components/account-reopening-section';
@@ -19,6 +20,7 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import type {
     Account,
+    AccountAccess,
     DeletionState,
     ReopeningReview,
     IdentLinkState,
@@ -53,14 +55,7 @@ type Detail = Account & {
     protected_until: string | null;
 };
 
-type Confirm =
-    | 'enable'
-    | 'disable'
-    | 'reset'
-    | 'invitation'
-    | 'confirmation'
-    | 'revoke'
-    | null;
+type Confirm = 'enable' | 'invitation' | 'confirmation' | 'revoke' | null;
 
 /**
  * Administration › Benutzer › Konto (#43, Stories A10, A11). Die Oberfläche blendet nur aus, was nicht erlaubt ist;
@@ -68,6 +63,7 @@ type Confirm =
  */
 export default function UserShow({
     account,
+    access,
     roleRequests,
     deletion,
     reopeningReview,
@@ -83,6 +79,7 @@ export default function UserShow({
     requestDays,
 }: {
     account: Detail;
+    access: AccountAccess;
     roleRequests: RoleRequestRow[];
     deletion: DeletionState | null;
     reopeningReview: ReopeningReview | null;
@@ -127,6 +124,14 @@ export default function UserShow({
         ? ' Die Verknüpfung mit EduKSX-Ident wird gelöst; eine neue gibt danach eine andere Person der Administration hier frei.'
         : '';
 
+    const lockNote = !account.returns_by_login
+        ? 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden. Sie erhält eine Mitteilung.'
+        : account.reopening === 'never'
+          ? 'Danach öffnet weder EduKSX-Ident noch die Administration das Konto; es lässt sich nur noch löschen. Die Person erhält eine Mitteilung.'
+          : account.reopening === 'review'
+            ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr. Von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf, und nur, wenn die Schule es vor dem Ende der letzten Frist gesperrt hatte. Sonst lässt es sich nur noch löschen. Die Person erhält eine Mitteilung.'
+            : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.';
+
     const post = (path: string, data: Record<string, boolean> = {}) =>
         router.post(`${base}/${path}`, data, { preserveScroll: true });
     // das letzte Öffnen von Hand erst nach Bestätigung (#481)
@@ -161,11 +166,13 @@ export default function UserShow({
             <UserAdminTabs />
 
             {errors.account ||
+            errors.code ||
             errors.invitation ||
             errors.request ||
             errors.deletion ? (
                 <Alert variant="destructive">
                     {errors.account ??
+                        errors.code ??
                         errors.invitation ??
                         errors.request ??
                         errors.deletion}
@@ -182,8 +189,9 @@ export default function UserShow({
                     {account.protected_until && !escalating
                         ? `Geschütztes Konto bis ${account.protected_until} Uhr (Rolle mit erweiterten Rechten kürzlich entzogen): `
                         : 'Geschütztes Konto (Administration, sensible Rolle oder Zuweisung für den Halt im Sicherheitsprotokoll): '}
-                    E-Mail, Passwort und zweiter Faktor werden hier nicht
-                    geändert, nur per Befehl mit Auftragsreferenz.
+                    E-Mail und Passwort werden hier nicht geändert, nur per
+                    Befehl mit Auftragsreferenz. Den zweiten Faktor regelt der
+                    Abschnitt «Zugang».
                 </Alert>
             ) : null}
 
@@ -257,12 +265,9 @@ export default function UserShow({
                 </Alert>
             ) : account.returns_by_login ? (
                 <Alert variant="info">
-                    Gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist
-                    oder das Konto lange nicht benutzt wurde. Weisen Sie die
-                    Funktion dort wieder zu: Das Konto öffnet sich mit dem
-                    nächsten Abgleich oder der nächsten Anmeldung der Person,
-                    nach langer Nichtbenutzung nur mit der Anmeldung. Sonst
-                    bitte unter «Löschen» entscheiden.
+                    {access.locked_by_ident
+                        ? 'EduKSX-Ident hat dieses Konto gesperrt. Ist die Sperre dort aufgehoben, öffnet es sich mit der nächsten Anmeldung der Person über EduKSX-Ident. Von Hand geht es hier nicht. Hat auch die Schule gesperrt, bleibt ihre Sperre danach bestehen. Sonst bitte unter «Löschen» entscheiden.'
+                        : 'Gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Weisen Sie die Funktion dort wieder zu: Das Konto öffnet sich mit dem nächsten Abgleich oder der nächsten Anmeldung der Person, nach langer Nichtbenutzung nur mit der Anmeldung. Sonst bitte unter «Löschen» entscheiden.'}
                 </Alert>
             ) : null}
 
@@ -279,7 +284,13 @@ export default function UserShow({
                               : 'nicht eingerichtet'}
                     </dd>
                     <dt className="text-muted-foreground">Gesperrt</dt>
-                    <dd>{account.disabled ? 'ja' : 'nein'}</dd>
+                    <dd>
+                        {account.disabled
+                            ? access.cause
+                                ? `ja, Grund: ${access.cause}`
+                                : 'ja'
+                            : 'nein'}
+                    </dd>
                     {account.ident_hold_only_on && !account.disabled ? (
                         <>
                             <dt className="text-muted-foreground">
@@ -634,66 +645,54 @@ export default function UserShow({
             ) : null}
 
             {!account.is_self ? (
-                <PageSection id="zugang" title="Zugang" columns={1}>
-                    <div className="flex flex-wrap gap-2">
-                        {account.reopenable && account.returns_by_login ? (
-                            <Button variant="outline" onClick={enable}>
-                                Entsperren
-                            </Button>
-                        ) : null}
-                        {account.returns_by_login ? (
-                            <Button
-                                variant="destructive"
-                                onClick={() => setConfirm('disable')}
-                            >
-                                Dauerhaft sperren
-                            </Button>
-                        ) : !account.disabled ? (
-                            <Button
-                                variant="destructive"
-                                onClick={() => setConfirm('disable')}
-                            >
-                                Sperren
-                            </Button>
-                        ) : account.reopening !== 'never' &&
+                <AccountAccessSection
+                    base={base}
+                    access={access}
+                    lockLabel={
+                        account.returns_by_login && access.cause === null
+                            ? 'Dauerhaft sperren'
+                            : account.disabled
+                              ? null
+                              : 'Sperren'
+                    }
+                    lockNote={lockNote}
+                    identNote={identNote}
+                >
+                    {access.can_lock &&
+                    access.unlock_problem === null &&
+                    account.disabled &&
+                    (account.returns_by_login
+                        ? account.reopenable
+                        : account.reopening !== 'never' &&
                           account.reopening !== 'review' &&
-                          !account.replaced ? (
-                            <Button variant="outline" onClick={enable}>
-                                Entsperren
-                            </Button>
-                        ) : null}
-                        {!account.is_protected && account.two_factor ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => setConfirm('reset')}
-                            >
-                                Zweiten Faktor zurücksetzen
-                            </Button>
-                        ) : null}
-                        {!account.is_protected &&
-                        !account.ident_only &&
-                        account.never_signed_in ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => setConfirm('invitation')}
-                            >
-                                {account.unconfirmed
-                                    ? 'Stattdessen einladen'
-                                    : 'Einladung erneut senden'}
-                            </Button>
-                        ) : null}
-                        {account.unconfirmed &&
-                        !account.disabled &&
-                        !account.is_protected ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => setConfirm('confirmation')}
-                            >
-                                Bestätigung erneut senden
-                            </Button>
-                        ) : null}
-                    </div>
-                </PageSection>
+                          !account.replaced) ? (
+                        <Button variant="outline" onClick={enable}>
+                            Entsperren
+                        </Button>
+                    ) : null}
+                    {!account.is_protected &&
+                    !account.ident_only &&
+                    account.never_signed_in ? (
+                        <Button
+                            variant="outline"
+                            onClick={() => setConfirm('invitation')}
+                        >
+                            {account.unconfirmed
+                                ? 'Stattdessen einladen'
+                                : 'Einladung erneut senden'}
+                        </Button>
+                    ) : null}
+                    {account.unconfirmed &&
+                    !account.disabled &&
+                    !account.is_protected ? (
+                        <Button
+                            variant="outline"
+                            onClick={() => setConfirm('confirmation')}
+                        >
+                            Bestätigung erneut senden
+                        </Button>
+                    ) : null}
+                </AccountAccessSection>
             ) : null}
 
             {ident !== null ? (
@@ -726,55 +725,31 @@ export default function UserShow({
                         ? 'Zusatzrolle «Auskunft» entziehen?'
                         : confirm === 'enable'
                           ? 'Konto ein letztes Mal entsperren?'
-                          : confirm === 'disable'
-                            ? account.returns_by_login
-                                ? 'Konto dauerhaft sperren?'
-                                : 'Konto sperren?'
-                            : confirm === 'reset'
-                              ? 'Zweiten Faktor zurücksetzen?'
-                              : confirm === 'confirmation'
-                                ? 'Bestätigung erneut senden?'
-                                : account.unconfirmed
-                                  ? 'Stattdessen einladen?'
-                                  : 'Einladung erneut senden?'
+                          : confirm === 'confirmation'
+                            ? 'Bestätigung erneut senden?'
+                            : account.unconfirmed
+                              ? 'Stattdessen einladen?'
+                              : 'Einladung erneut senden?'
                 }
                 description={
                     confirm === 'revoke'
                         ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
                         : confirm === 'enable'
                           ? `Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und ${account.reopening === 'final' ? 'von Hand öffnet es niemand mehr' : 'von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf'}. Die Person erhält eine Mitteilung mit dem Datum.`
-                          : confirm === 'disable'
-                            ? account.returns_by_login
-                                ? account.reopening === 'never'
-                                    ? 'Danach öffnet weder EduKSX-Ident noch die Administration das Konto; es lässt sich nur noch löschen. Die Person erhält eine Mitteilung.'
-                                    : account.reopening === 'review'
-                                      ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr. Von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf, und nur, wenn die Schule es vor dem Ende der letzten Frist gesperrt hatte. Sonst lässt es sich nur noch löschen. Die Person erhält eine Mitteilung.'
-                                      : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.'
-                                : 'Die Person kann sich nicht mehr anmelden; laufende Sitzungen enden.'
-                            : confirm === 'reset'
-                              ? `Die Person richtet den zweiten Faktor beim nächsten Anmelden neu ein. Sie erhält eine Mitteilung; laufende Sitzungen enden.${identNote}`
-                              : confirm === 'confirmation'
-                                ? 'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.'
-                                : account.unconfirmed
-                                  ? 'Das Startpasswort gilt danach nicht mehr. Die Person setzt ihr Passwort über den Link in der E-Mail.'
-                                  : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
+                          : confirm === 'confirmation'
+                            ? 'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.'
+                            : account.unconfirmed
+                              ? 'Das Startpasswort gilt danach nicht mehr. Die Person setzt ihr Passwort über den Link in der E-Mail.'
+                              : 'Der bisherige Link wird ungültig; die Person erhält einen neuen.'
                 }
                 confirmLabel={
                     confirm === 'revoke'
                         ? 'Entziehen'
                         : confirm === 'enable'
                           ? 'Entsperren'
-                          : confirm === 'disable'
-                            ? 'Sperren'
-                            : confirm === 'reset'
-                              ? 'Zurücksetzen'
-                              : 'Senden'
+                          : 'Senden'
                 }
-                tone={
-                    confirm === 'disable' || confirm === 'revoke'
-                        ? 'destructive'
-                        : 'default'
-                }
+                tone={confirm === 'revoke' ? 'destructive' : 'default'}
                 onConfirm={() => {
                     if (confirm === 'revoke') {
                         setConfirm(null);
@@ -791,13 +766,9 @@ export default function UserShow({
                         return;
                     }
                     const path =
-                        confirm === 'disable'
-                            ? 'sperren'
-                            : confirm === 'reset'
-                              ? 'zwei-faktor-zuruecksetzen'
-                              : confirm === 'confirmation'
-                                ? 'bestaetigung'
-                                : 'einladung';
+                        confirm === 'confirmation'
+                            ? 'bestaetigung'
+                            : 'einladung';
                     setConfirm(null);
                     post(path);
                 }}

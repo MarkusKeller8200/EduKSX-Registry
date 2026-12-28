@@ -156,6 +156,8 @@ return [
             'account.email_confirmed' => 'roles',
             'account.disabled' => 'roles',
             'account.enabled' => 'roles',
+            'account.ident_lock_added' => 'roles',
+            'account.ident_lock_ended' => 'roles',
             // Löschung gesperrter Konten (#436): beantragt, ausgeführt, abgelehnt, behalten
             'account.deletion_' => 'roles',
             'account.kept' => 'roles',

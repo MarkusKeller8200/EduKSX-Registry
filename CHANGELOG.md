@@ -33,6 +33,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     nicht mehr verloren.
   - Betrieb: Sicherungen vor einem Update werden nach 30 Tagen gelöscht. Mit SQLite warten gleichzeitige Speichervorgänge, statt abzubrechen.
     Grenzen zählen je Aktion und Zugang statt je Schulhausnetz; erfolgreiche Anmeldungen mit Code zählen bei Klassenlehrpersonen nicht mehr mit. **Vor dem Update:** eine Migration.
+- **Konten sperren und zweiten Faktor zurücksetzen über den Core (#532):**
+  - Sperren verlangt einen Grund (Austritt, nicht mehr benutzt, auf Wunsch, Sicherheitsvorfall). In der Mitteilung an die Person steht er nicht.
+    Nach einem Sicherheitsvorfall entsperrt ein geschütztes Konto nur eine andere Person.
+  - Wird der zweite Faktor zurückgesetzt, erhält die Person einen Link, der 60 Minuten gilt. Sie weist sich mit ihrem Passwort oder einem
+    persönlich übergebenen Code aus. Das Passwort allein öffnet bis dahin nichts.
+  - Geschützte Konten (auch «Bearbeiten», Sekretariat, Schulleitung, Sonderpädagogik) lassen sich neu in der Oberfläche zurücksetzen: Eine zweite
+    Person der Benutzerverwaltung bestätigt. Konten der Administration setzt nur der Server zurück.
+  - Eine Sperre aus EduKSX-Ident hebt niemand von Hand auf; sie endet mit der nächsten Anmeldung über Ident. Eine Sperre der Schule bleibt daneben bestehen.
+  - `registry:konto-anlegen --zuruecksetzen` setzt nur noch das Passwort und lässt die Rolle stehen, neu öffnet `--entsperren` ein Konto mit Auftrag. Den zweiten Faktor
+    setzt `eduksx:zweiter-faktor` zurück. **Vor dem Update:** zwei Migrationen, die Variable `EDUKSX_ACCOUNT_CONTACT` und die Schritte in `DEPLOY.md`.
 - **Zuteilung als Cockpit (#758):** «Zuteilung › Übersicht» beginnt mit der aktuellen Aufgabe: Zuständigkeit, Fortschritt, Frist und Knopf zur
   Funktion. Die weiteren Aufgaben stehen darunter als kompakte Übersicht, nach Frist oder Ablauf sortiert und nach Zuständigkeit filterbar, mit
   Fortschrittsbalken und aufklappbaren Einzelheiten. Ein einheitlicher Stand zeigt, was aussteht, läuft, Handlung braucht (mit Grund), überfällig

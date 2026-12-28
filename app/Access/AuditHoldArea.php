@@ -132,6 +132,22 @@ final class AuditHoldArea
             && DB::transaction(fn (): int => Assignments::others($user->organization_id, '', [Assignments::ORG_ADMIN])) === 0;
     }
 
+    /** Ist dieses noch offene Konto das einzige mit wirksamem `org_admin` für die ganze Schule? Vor dem Sperren (#532), in einer Transaktion. */
+    public static function isOnlyOrgAdmin(User $user): bool
+    {
+        if (! AccessAdmin::available()) {
+            return false;
+        }
+        $organization = (string) $user->organization_id;
+        $all = Assignments::others($organization, '', [Assignments::ORG_ADMIN]);
+        $own = 0;
+        foreach (array_keys(Assignments::effective($organization, $user->id)) as $id) {
+            $own += $all - Assignments::others($organization, (string) $id, [Assignments::ORG_ADMIN]);   // 1, wenn diese zählt
+        }
+
+        return $own > 0 && $all === $own;
+    }
+
     /**
      * Offener Antrag auf einen Halt, den das Konto gestellt hat oder der es nennt: Die Löschung würde ihn verwerfen (#436).
      * Anträge auf Verlängern oder Aufheben nennen nur den Halt; dessen Einträge bleiben ohnehin geschützt (1285).

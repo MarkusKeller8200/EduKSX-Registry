@@ -20,6 +20,7 @@ use App\Transition\Planning\PlanningChecklist;
 use DateTimeInterface;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\LinkRequests;
 use Illuminate\Support\Carbon;
@@ -46,6 +47,7 @@ final class AccountDisclosure
         'created_by_id' => 'andere Person; steht als «eine andere Person»',
         'deletion_requested_by_id' => 'andere Person; steht als «eine andere Person»',
         'reopening_requested_by_id' => 'andere Person; steht als «eine andere Person»',
+        'locked_by_id' => 'andere Person; steht als «eine andere Person»',
         'emergency_no' => 'Notfallkonten gehören keiner Person',
         'is_test_persona' => 'Testkonten gehören keiner Person',
     ];
@@ -63,6 +65,7 @@ final class AccountDisclosure
         'blocks' => ['Verhindern, dass sich eine falsche Person mit dem Konto verknüpft oder ein zweites Konto entsteht.', self::SECURITY, 'Bis zur neuen Verknüpfung, der Prüfwert höchstens 12 Monate, spätestens mit dem Konto.'],
         'requests' => ['Ihre Anmeldung dem richtigen Konto zuordnen.', self::SECURITY, 'Bis zur neuen Verknüpfung, höchstens 7 Tage.'],
         'planning' => ['Verantwortliche Personen je Einschulung benennen und die Planung vor dem Eröffnen nachweisen; Funktion und Telefon erscheinen in Briefen an Primarschulen.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis 30 Tage nach dem Stichtag der Einschulung, spätestens mit dem Konto.'],
+        'factor_resets' => ['Einen verlorenen zweiten Faktor sicher ersetzen.', self::SECURITY, 'Anträge höchstens 7 Tage, abgeschlossene Vorgänge 30 Tage, der letzte bis zum neuen zweiten Faktor, spätestens mit dem Konto.'],
         'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
         'role_requests' => ['Erweiterte Rechte nur mit Zustimmung einer zweiten Person vergeben.', self::SECURITY, '1 Jahr nach dem Entscheid, spätestens mit dem Konto.'],
     ];
@@ -92,6 +95,7 @@ final class AccountDisclosure
             self::section('blocks', 'Gelöste Verknüpfung', self::blocks($user)),
             self::section('requests', 'Anfrage zur Zuordnung der Anmeldung', self::linkRequests($user)),
             self::section('planning', 'Planung der Einschulungen', self::planning($user)),
+            self::section('factor_resets', 'Zurücksetzen des zweiten Faktors', self::factorResets($user)),
             self::section('functions', 'Funktionen', self::functions($user)),
             self::section('role_requests', 'Rollenanträge', self::roleRequests($user)),
         ], fn (?array $section): bool => $section !== null));
@@ -135,6 +139,7 @@ final class AccountDisclosure
             'Bestätigung der E-Mail-Adresse steht aus seit' => self::time($user->email_unconfirmed_since),
             'Bisherige E-Mail-Adresse, bis die neue bestätigt ist' => $user->confirmed_email,
             'E-Mail-Adresse zuletzt geändert' => self::time($user->email_changed_at),
+            'Passwort zuletzt über einen Link oder durch eine andere Person gesetzt' => self::time($user->password_set_by_other_at),
             'Zuletzt geändert am' => self::time($user->updated_at),
             'Letzte Anmeldung am' => self::date($user->last_login_on) ?? 'noch nie',
             'Passwort' => $user->isIdentOnly() ? 'keines, Anmeldung nur über EduKSX-Ident' : 'gesetzt (nur als Prüfwert gespeichert)',
@@ -155,8 +160,14 @@ final class AccountDisclosure
                 IdentReturn::UNUSED => '12 Monate ohne Anmeldung',
                 IdentReturn::NOT_RETURNED => 'nach dem Öffnen nicht rechtzeitig angemeldet',
                 IdentReturn::REPLACED => 'durch ein neues Konto ersetzt',
-                default => 'von der Schule gesperrt oder nach einer Meldung aus EduKSX-Ident',
+                default => match (true) {
+                    $user->lock_cause !== null => 'von der Schule gesperrt: '.RegistryAccounts::causeLabel($user),
+                    $user->ident_locked_at !== null => 'von EduKSX-Ident gesperrt',
+                    default => 'von der Schule gesperrt oder nach einer Meldung aus EduKSX-Ident',
+                },
             },
+            'Von EduKSX-Ident gesperrt seit' => self::time($user->ident_locked_at),
+            'Gesperrt durch' => $user->locked_by_id !== null ? self::SOMEONE : null,
             'Zugang der Primarschule endet am' => self::date($user->primary_access_ends_on),
             'Danach wird der Zugang' => match ($user->primary_access_end) {
                 'pause' => 'ausgesetzt',
@@ -365,6 +376,27 @@ final class AccountDisclosure
                     default => 'verfallen',
                 },
                 'Entschieden am' => self::time($request->decided_at),
+            ])->all());
+    }
+
+    /** @return list<array<string, string|null>> ohne die Prüfwerte von Link und Code */
+    private static function factorResets(User $user): array
+    {
+        return array_values(FactorReset::query()->where('account_id', $user->id)->orderBy('created_at')->get()
+            ->map(fn (FactorReset $reset): array => [
+                'Begonnen am' => self::time($reset->created_at),
+                'Beantragt durch' => $reset->requested_by_id !== null ? self::SOMEONE : 'den Betrieb auf dem Server',
+                'Bestätigt durch' => $reset->confirmed_by_id !== null ? self::SOMEONE : null,
+                'Zurückgesetzt am' => self::time($reset->reset_at),
+                'Gültig bis' => self::time($reset->expires_at),
+                'Fehlversuche' => $reset->attempts > 0 ? (string) $reset->attempts : null,
+                'Stand' => match ($reset->status) {
+                    'pending' => 'wartet auf Bestätigung',
+                    'issued' => 'Link versendet',
+                    'used' => 'neu eingerichtet',
+                    'rejected' => 'abgelehnt oder zurückgezogen',
+                    default => 'verfallen',
+                },
             ])->all());
     }
 

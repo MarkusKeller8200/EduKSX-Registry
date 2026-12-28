@@ -49,6 +49,7 @@ FROM php:8.5-apache@sha256:482f5e761acf3dae9115046094165205ec33f6492de9d0f1fc714
 # (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto).
 # Abfragen von /version.json (Hinweis «Neue Version», alle 5 Minuten) nicht ins Zugriffsprotokoll (Auflage 862).
 # Abrufe des Kalenderabos ebenso: Die Adresse ist der Ausweis (#667, Auflage 1807).
+# Link zum Einrichten des zweiten Faktors ebenso (#532, Auflage 2110); das Sicherheitsprotokoll hält jeden Versuch fest.
 # Rückkehr von EduKSX-Ident (#430): ohne Abfrage und Referrer protokollieren, sie enthält den Code der Anmeldung.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev libpng-dev libjpeg62-turbo-dev sqlite3 \
@@ -65,6 +66,7 @@ RUN apt-get update \
         'ServerSignature Off' \
         'SetEnvIf Request_URI "^/version\.json$" dontlog' \
         'SetEnvIf Request_URI "^/kalender/" dontlog' \
+        'SetEnvIf Request_URI "^/konto/zweiter-faktor/" dontlog' \
         'SetEnvIf Request_URI "^/anmelden/extern/[a-z0-9]+/rueck" rueckkehr' \
         'LogFormat "%h %l %u %t \"%m %U %H\" %>s %O \"-\" \"%{User-Agent}i\"" rueckkehr' \
         '<Directory /var/www/html/public>' \

@@ -6,6 +6,7 @@ use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Auth\TwoFactor;
 use App\Mail\AccountConfirmationMail;
 use App\Mail\AccountInvitationMail;
 use App\Mail\AccountNoticeMail;
@@ -16,11 +17,18 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherEmailDomains;
+use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Data\Actor;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -33,8 +41,8 @@ use Illuminate\Validation\ValidationException;
  *   direkt; herabstufen ist direkt erlaubt, danach bleibt das Konto registry.accounts.downgrade_protection_hours
  *   geschützt, und beim Entzug einer sensiblen Rolle erhält die Schulleitung eine Mitteilung;
  * - das letzte aktive Konto mit Administration wird weder gesperrt noch herabgestuft;
- * - geschützte Konten: keine Änderung der E-Mail, kein Zurücksetzen von Passwort oder zweitem Faktor – nur per Befehl
- *   registry:konto-anlegen;
+ * - geschützte Konten: keine Änderung der E-Mail, kein Zurücksetzen des Passworts – nur per Befehl
+ *   registry:konto-anlegen; den zweiten Faktor setzen zwei Personen zurück, bei der Verwaltung nur der Server ({@see AccountRank}, #532);
  * - E-Mail-Adressen nur aus den erlaubten Domains (Administration › Einstellungen «Erlaubte Domains der Schule», #320; leer = alle);
  * - eine geänderte E-Mail-Adresse muss die Person bestätigen, vorher ist das Konto zu (#593);
  * - Adresse nur bei eingerichtetem zweitem Faktor ändern, und diesen danach EMAIL_CHANGE_DAYS Tage nicht zurücksetzen;
@@ -47,10 +55,18 @@ final class AccountAdministration
     /** So lange nach einer Adressänderung bleibt der zweite Faktor (#593, Auflage 1643). */
     public const EMAIL_CHANGE_DAYS = 7;
 
+    /** Sperren und Entsperrungen je handelnder Person innert 24 Stunden */
+    private const LOCKS_PER_DAY = 50;
+
     private const NOT_HERE = 'Neue Konten entstehen hier nicht mehr: Die Schule führt Personen und Funktionen in EduKSX-Ident.';
 
     /** {@see IdentReturn} */
     public const RETURN_BY_LOGIN = 'Dieses Konto ist gesperrt, weil die Funktion in EduKSX-Ident weggefallen ist oder das Konto lange nicht benutzt wurde. Es öffnet sich nur, wenn sich die Person mit einer gültigen Funktion über EduKSX-Ident anmeldet oder EduKSX-Ident eine weggefallene Funktion wieder meldet.';
+
+    public const AFTER_RESET = 'Sie haben den zweiten Faktor dieses Kontos vor Kurzem zurückgesetzt. Adresse und Passwort ändert so lange eine andere Person.';
+
+    /** ZF9: nie von Hand */
+    public const LOCKED_BY_IDENT = 'EduKSX-Ident hat dieses Konto gesperrt. Von Hand lässt es sich hier nicht öffnen: Sobald die Sperre dort aufgehoben ist, öffnet es sich mit der nächsten Anmeldung der Person über EduKSX-Ident.';
 
     /** VK4 a, #477 */
     public const REPLACED = 'Die Person hat ein neues Konto erhalten; dieses öffnet niemand mehr. Bitte unter «Löschen» entscheiden.';
@@ -268,6 +284,7 @@ final class AccountAdministration
         if (PrimaryStaff::isPending($target)) {
             $this->deny('invitation', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulgemeinde).');
         }
+        $this->denyAfterReset($actor, $target, 'invitation');
         if ($target->last_login_on !== null) {
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
         }
@@ -312,7 +329,11 @@ final class AccountAdministration
                 $this->deny('email', 'Die eigene E-Mail-Adresse ändert eine andere Person der Administration.');
             }
             $this->denyIdentOnly($target, 'email');
+            if (IdentReturn::lockedByIdent($target)) {
+                $this->deny('email', self::LOCKED_BY_IDENT);   // eine neue Adresse löste die Verknüpfung, die es dafür braucht
+            }
             $this->denyProtected($target, 'Bei diesem Konto ändert die Administration die E-Mail-Adresse nicht.', 'email');
+            $this->denyAfterReset($actor, $target, 'email');
             if ($target->isPrimaryOffice()) {
                 // Primar-Verwaltung (#111, Auflage 253): nur Adressen der eigenen Gemeinde
                 if ($target->municipality === null || ! self::isAllowedPrimaryEmail($target->municipality, $email)) {
@@ -420,41 +441,62 @@ final class AccountAdministration
         }
     }
 
-    public function disable(User $actor, User $target): void
+    /**
+     * Sperren mit Grund aus fester Liste (#532, ZF9). Ein offenes Konto sperrt der Core; hat es schon die Registry gesperrt, nimmt
+     * die Schule deren Grund weg.
+     *
+     * @param  string  $cause  Schlüssel aus {@see RegistryAccounts::CAUSES}
+     */
+    public function disable(Request $request, User $target, string $cause): void
     {
+        $actor = self::acting($request);
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target, 'account', 'Das eigene Konto lässt sich nicht sperren.');
+        $this->limit($actor);
         // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
         $previous = null;
-        $disabled = DB::transaction(function () use ($target, &$previous): bool {
-            if ($target->isActive() && $target->role === 'admin') {
-                $this->denyLastAdmin($target, 'account', 'Das letzte aktive Konto mit Administration lässt sich nicht sperren.');
-            }
+        $disabled = DB::transaction(function () use ($request, $actor, $target, $cause, &$previous): bool {
+            self::lockAdministrators($target->id);   // zuerst, in fester Reihenfolge
             // neu lesen: Eine Sperre oder Rückkehr über Ident kann dazwischenkommen
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
             $previous = $target->lock_reason;
-            if (! $target->isActive() && $previous === null) {
-                return false;   // schon von der Schule oder aus Ident gesperrt
+            if (! $target->isActive() && $previous === null && ($target->lock_cause !== null || ! IdentReturn::lockedByIdent($target))) {
+                return false;   // schon von der Schule gesperrt
             }
             if ($previous === IdentReturn::REPLACED) {
                 return false;   // bleibt ersetzt: Ohne den Grund liesse es sich wieder öffnen (1484)
             }
+            // vor der Sperre: Sie nimmt Rechte weg
+            $by = $cause === 'suspected_misuse' && AccountRank::of($target) >= AccountRank::PROTECTED ? $actor->id : null;
+            if ($target->isActive()) {
+                $this->core($request)->lock($request, $target->id, $cause);
+                $target->refresh();
+            } else {
+                $this->authorize($actor, $cause);
+                // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
+                $target->forceFill(['lock_reason' => null, 'lock_cause' => $cause, 'ident_ended_at' => null] + IdentReturn::keepsDeadline($target))->save();
+            }
 
-            // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
-            return $target->forceFill(['disabled_at' => $target->disabled_at ?? now(), 'lock_reason' => null, 'ident_ended_at' => null] + IdentReturn::keepsDeadline($target))->save();
+            return $target->forceFill(['locked_by_id' => $by])->save();
         });
         if (! $disabled) {
             return;
         }
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
+        // ohne Grund: Er steht am Konto und, wenn der Core gesperrt hat, in dessen Eintrag `accounts.locked`; nie in der Mitteilung
         AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($previous !== null ? ['previous_lock_reason' => $previous] : []));
         self::notify($target, new AccountNoticeMail('disabled', $target->name));
     }
 
-    /** @param  bool  $lastConfirmed  Die Kontoverwaltung hat bestätigt, dass es das letzte Öffnen von Hand ist (#481, 1472) */
-    public function enable(User $actor, User $target, bool $lastConfirmed = false): void
+    /**
+     * Entsperren über den Core (#532).
+     *
+     * @param  bool  $lastConfirmed  Die Kontoverwaltung hat bestätigt, dass es das letzte Öffnen von Hand ist (#481, 1472)
+     */
+    public function enable(Request $request, User $target, bool $lastConfirmed = false): void
     {
+        $actor = self::acting($request);
         $this->denyTestMode($actor, $target, 'change');
         $this->denySelf($actor, $target);
         if ($target->isActive()) {
@@ -467,16 +509,8 @@ final class AccountAdministration
         if ($target->primary_access_paused_at !== null) {
             $this->deny('account', 'Der Zugang ist nach dem Übertritt ausgesetzt. Die Einladung zum nächsten Lieferauftrag öffnet ihn wieder.');
         }
-        if ($target->lock_reason === IdentReturn::REPLACED) {
-            $this->deny('account', self::REPLACED);
-        }
-        if (IdentReturn::exhausted($target)) {
-            $this->deny('account', self::NO_REOPENING);
-        }
-        if (IdentReturn::onlyByLogin($target) && ! IdentReturn::reopenable($target)) {
-            $this->deny('account', self::RETURN_BY_LOGIN.(IdentRoles::enabled() ? '' : ' Zurzeit geht auch das nicht: Rollen aus EduKSX-Ident sind nicht wirksam (Administration › System).'));
-        }
-        $reopening = DB::transaction(function () use ($target, $lastConfirmed): ?array {
+        $this->limit($actor);
+        $reopening = DB::transaction(function () use ($request, $actor, $target, $lastConfirmed): ?array {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
             if ($target->lock_reason === IdentReturn::REPLACED) {
@@ -489,12 +523,19 @@ final class AccountAdministration
             if (IdentReturn::exhausted($target)) {
                 $this->deny('account', self::NO_REOPENING);
             }
+            if (IdentReturn::onlyByLogin($target) && ! IdentReturn::reopenable($target)) {
+                $this->deny('account', self::returnByLogin($target).(IdentRoles::enabled() ? '' : ' Zurzeit geht auch das nicht: Rollen aus EduKSX-Ident sind nicht wirksam (Administration › System).'));
+            }
+            if (($problem = self::unlockProblem($actor, $target)) !== null) {
+                $this->deny('account', $problem);
+            }
             // ohne belegte Funktion geöffnet: Es gilt wieder eine Frist bis zur Anmeldung (1469)
             $reopening = IdentReturn::reopening($target);
             if ($reopening !== null && $reopening['last'] && ! $lastConfirmed) {
                 $this->deny('account', 'Die Person hat sich lange nicht angemeldet: Es wäre das letzte Öffnen von Hand. Bitte die Seite neu laden und das bestätigen.');
             }
-            IdentReturn::open($target, $reopening);
+            $this->core($request)->unlock($request, $target->id);
+            $target->refresh();
 
             return $reopening;
         });
@@ -511,31 +552,136 @@ final class AccountAdministration
         Mail::to($target->email)->queue($due !== null ? new AccountNoticeMail($target->ident_reviewed_reopening ? 'ident_reopened_reviewed' : ($last ? 'ident_reopened_last' : 'ident_reopened'), $target->name, dueOn: $due->format('d.m.Y')) : new AccountNoticeMail('enabled', $target->name));
     }
 
-    /** Zweiten Faktor zurücksetzen: nicht bei geschützten Konten, nicht beim eigenen Konto. */
-    public function resetTwoFactor(User $actor, User $target): void
+    /**
+     * Nach einem Sicherheitsvorfall entsperrt ein geschütztes Konto nur eine andere Person als jene, die es gesperrt hat (ZF9). Steht sie
+     * nicht mehr fest, entsperrt der Betrieb. Nennt weder Rang noch Grund.
+     */
+    public static function unlockProblem(User $actor, User $target): ?string
     {
+        if ($target->isActive() || $target->lock_cause !== 'suspected_misuse') {
+            return null;
+        }
+
+        return match (true) {
+            $target->locked_by_id === $actor->id => 'Diese Sperre hebt eine andere Person der Benutzerverwaltung auf.',
+            $target->locked_by_id === null && AccountRank::of($target) >= AccountRank::PROTECTED => 'Diese Sperre hebt nur der Betrieb auf dem Server auf (registry:konto-anlegen --entsperren).',
+            default => null,
+        };
+    }
+
+    /**
+     * Zweiten Faktor zurücksetzen (#532, ZF1 bis ZF10): Die Person erhält einen Link und richtet ihn selbst neu ein. Bei einem geschützten
+     * Konto bestätigt eine zweite Person ({@see confirmReset()}); Konten der Verwaltung gehen nur auf dem Server.
+     *
+     * @return array{status: 'pending'|'issued', code: string|null} Den Code zeigt die Seite einmal; er wird persönlich übergeben
+     */
+    public function resetTwoFactor(Request $request, User $target, bool $withCode): array
+    {
+        $actor = self::acting($request);
         $this->denyTestMode($actor, $target, 'two_factor');
         $this->denySelf($actor, $target);
         $this->denyIdentOnly($target);
-        $this->denyProtected($target, 'Bei diesem Konto setzt die Administration den zweiten Faktor nicht zurück.');
-        // löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
-        DB::transaction(function () use ($actor, $target): void {
-            // gesperrt neu lesen: Dieselbe Person kann gleichzeitig die Adresse ändern
-            $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
-            // Neue Adresse und neuer zweiter Faktor zusammen ergäben das ganze Konto (#593, Auflage 1643)
-            if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
-                $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
+        $this->denyRecentAddress($target);
+        // vor dem Core: Seine Meldung nennt das Verhältnis der Rechte (ZF8)
+        if (AccountRank::of($target) > AccountRank::PROTECTED) {
+            $this->deny('account', 'Das geht hier nicht. Bitte an den Betrieb wenden.');
+        }
+        $result = $this->core($request)->resetFactor($request, $target->id, $withCode);
+        if ($result['status'] === 'issued') {
+            $this->factorReset($actor, $target);
+        } else {
+            AccountLog::log('mfa.reset_requested', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+        }
+
+        return $result;
+    }
+
+    /** Als zweite Person bestätigen, immer mit Code (ZF10). Es gelten auch die Regeln der Registry für Schritte zu zweit. */
+    public function confirmReset(Request $request, FactorReset $reset): string
+    {
+        $actor = self::acting($request);
+        $target = User::query()->findOrFail($reset->account_id);
+        $this->denyTestMode($actor, $target, 'two_factor');
+        $this->denyRecentAddress($target);
+        if (($reason = AssignmentApproval::managerBlockReason($actor, (string) $reset->requested_by_id)) !== null) {
+            $this->deny('account', $reason);
+        }
+        $code = DB::transaction(function () use ($request, $reset, $target): ?string {
+            $requester = User::query()->find($reset->requested_by_id);
+            $code = $this->core($request)->confirmReset($request, $reset->id, true)['code'];
+            if ($requester !== null) {
+                IdentLinks::noteMandator($target, $requester);   // auch die erste Person gibt eine neue Verknüpfung nicht frei (VK14)
             }
-            $target->forceFill([
-                'two_factor_secret' => null,
-                'two_factor_confirmed_at' => null,
-                'two_factor_recovery_codes' => null,
-                'two_factor_last_step' => null,
-            ])->save();
-            $this->endSessions($target);
-            AccountLog::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+
+            return $code;
         });
-        Mail::to($target->email)->queue(new AccountNoticeMail('mfa_reset', $target->name));
+        $this->factorReset($actor, $target);
+
+        return (string) $code;
+    }
+
+    /** Ablehnen oder als erste Person zurückziehen. */
+    public function rejectReset(Request $request, FactorReset $reset): void
+    {
+        $this->core($request)->rejectReset($request, $reset->id);
+    }
+
+    /** Die Mail mit dem Link an die Person verschickt der Core. */
+    private function factorReset(User $actor, User $target): void
+    {
+        $target->refresh();
+        AccountLog::log('mfa.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id]);
+    }
+
+    /** Neue Adresse und neuer zweiter Faktor zusammen ergäben das ganze Konto (#593, Auflage 1643). */
+    private function denyRecentAddress(User $target): void
+    {
+        if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
+            $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
+        }
+    }
+
+    /** Der Core prüft Recht und frische Bestätigung selbst; ihren Zeitpunkt kennt die Sitzung der Registry. */
+    private function core(Request $request): AccountManagement
+    {
+        if (! IdentRoles::session($request)) {
+            TwoFactor::shareWithCore($request);
+        }
+
+        return app(AccountManagement::class);
+    }
+
+    private static function acting(Request $request): User
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user : throw new AuthorizationException;
+    }
+
+    /** Für den Schritt, den der Core nicht kennt: ein schon gesperrtes Konto dauerhaft sperren. */
+    private function authorize(User $actor, string $cause): void
+    {
+        if (! isset(RegistryAccounts::CAUSES[$cause])) {
+            $this->deny('reason', 'Bitte einen Grund wählen.');
+        }
+        Gate::forUser($actor)->authorize(CoreAccountRights::LOCK);
+    }
+
+    /** Zahl der Sperren und Entsperrungen je handelnder Person (ZF7, ZF9) */
+    private function limit(User $actor): void
+    {
+        $key = 'registry.account-locks.'.$actor->id;
+        if (RateLimiter::tooManyAttempts($key, self::LOCKS_PER_DAY)) {
+            AccountLog::log('account.lock_limited', $actor->organization_id, self::actor($actor), ['limit' => self::LOCKS_PER_DAY]);
+            $this->deny('account', 'Zu viele Sperren und Entsperrungen innert 24 Stunden. Bitte später oder durch eine andere Person.');
+        }
+        RateLimiter::hit($key, 86400);
+    }
+
+    /** Warum sich das Konto nur mit einer Anmeldung öffnet. */
+    public static function returnByLogin(User $target): string
+    {
+        return IdentReturn::lockedByIdent($target) ? self::LOCKED_BY_IDENT : self::RETURN_BY_LOGIN;
     }
 
     /**
@@ -709,6 +855,14 @@ final class AccountAdministration
     {
         if ($target->isIdentOnly()) {
             $this->deny($field, IdentLinks::ONLY_LOGIN);
+        }
+    }
+
+    /** Wer den zweiten Faktor zurückgesetzt hat, bekommt nicht auch noch Adresse oder Passwort (ZF6, ZF10) */
+    private function denyAfterReset(User $actor, User $target, string $field): void
+    {
+        if (! RegistryAccounts::mayChangeCredentials($actor, $target)) {
+            $this->deny($field, self::AFTER_RESET);
         }
     }
 

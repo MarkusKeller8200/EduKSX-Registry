@@ -155,6 +155,9 @@ final class PrimaryStaff
         if ($target->isUnconfirmed()) {
             $this->deny('account', 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt. Die Sekundarschule kann die Bestätigung erneut senden.');
         }
+        if (! RegistryAccounts::mayChangeCredentials($actor, $target)) {
+            $this->deny('account', AccountAdministration::AFTER_RESET);
+        }
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
         AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));

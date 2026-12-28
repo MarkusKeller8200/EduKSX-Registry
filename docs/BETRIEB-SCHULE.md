@@ -271,6 +271,10 @@ Rolle Administration können sie erhalten (Entscheid 13.12.2026); nie Testperson
 Primar-Verwaltung. Wer sie hat, zeigt der Filter «Auskunft» der Benutzerliste; jede Vergabe geht als Mitteilung an
 die Schulleitung.
 
+**Zweiter Faktor verloren (#532):** Zurückgesetzt wird unter Administration › Benutzer. Geschützte Konten brauchen eine zweite Person der
+Benutzerverwaltung; darum mindestens zwei Konten mit der Rolle Administration führen. Konten der Administration selbst setzt nur der Betrieb
+auf dem Server zurück. Davor in der `.env` die Funktionsadresse für die Kontrolle setzen (`EDUKSX_ACCOUNT_CONTACT`), siehe `DEPLOY.md`.
+
 **Notweg** (Auflage 929), nur mit schriftlichem Auftrag der Schulleitung, z. B. wenn keine zweite
 berechtigte Person bestätigen kann:
 `docker compose exec app php artisan registry:auskunft-rolle <dienstliche-adresse> --auftrag=<Geschäftsnummer>`

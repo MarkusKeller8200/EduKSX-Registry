@@ -10,7 +10,10 @@ use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Access\PrimaryStaff;
+use App\Access\RegistryAccounts;
 use App\Access\RoleModel;
+use App\Mail\AccountNoticeMail;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
@@ -22,8 +25,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
- * Lokales Konto der Verwaltung Sek anlegen bzw. zurücksetzen (Entscheid U6). Gibt ein einmaliges Passwort aus; den
- * zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Keine Registrierung über die Oberfläche.
+ * Lokales Konto der Verwaltung Sek anlegen, sein Passwort zurücksetzen oder es entsperren (Entscheid U6, #532). Gibt ein einmaliges Passwort
+ * aus; den zweiten Faktor (TOTP) richtet die Person beim ersten Anmelden ein. Zurückgesetzt wird er nur über eduksx:zweiter-faktor. Keine Registrierung über die Oberfläche.
  * Sensible Rollen (school_head, special_needs, secretariat) nur mit --auftrag (Referenz des schriftlichen Auftrags, Auflage 84:
  * Geschäftsnummer, keine Namen), ebenso Konten mit einer Zuweisung für den Halt im Sicherheitsprotokoll (#415); die Referenz steht im Sicherheitsprotokoll. E-Mail nur aus den erlaubten Domains
  * (Administration › Einstellungen «Erlaubte Domains der Schule», #320). Ein Rollenwechsel setzt role_changed_at (Sperrfrist für Bestätigungen).
@@ -33,26 +36,29 @@ class CreateAccountCommand extends Command
     protected $signature = 'registry:konto-anlegen
         {email : Dienstliche E-Mail-Adresse}
         {--name= : Anzeigename (Vorgabe: Teil vor dem @)}
-        {--rolle=reader : reader, editor, admin, school_head, special_needs oder secretariat}
-        {--zuruecksetzen : Bestehendes Konto: neues Passwort, zweiten Faktor neu einrichten}
+        {--rolle= : Vorgabe für neue Konten reader, bei bestehenden bleibt die Rolle; reader, editor, admin, school_head, special_needs oder secretariat}
+        {--zuruecksetzen : Bestehendes Konto: neues Passwort; der zweite Faktor bleibt (dafür eduksx:zweiter-faktor)}
+        {--entsperren : Bestehendes, gesperrtes Konto öffnen, wenn es in der Benutzerverwaltung nicht geht; nur mit --auftrag}
         {--auftrag= : Referenz des schriftlichen Auftrags (Pflicht für school_head, special_needs, secretariat und Konten mit Zuweisung für den Halt)}
-        {--person= : E-Mail-Adresse der Person der Schule, die das Zurücksetzen beauftragt (Pflicht, wenn das Konto mit EduKSX-Ident verknüpft ist oder war)}';
+        {--person= : E-Mail-Adresse der Person der Schule, die das Zurücksetzen bzw. Entsperren beauftragt (Pflicht, wenn das Konto mit EduKSX-Ident verknüpft ist oder war oder nach einem Sicherheitsvorfall gesperrt wurde)}';
 
-    protected $description = 'Lokales Konto der Verwaltung anlegen oder zurücksetzen (einmaliges Passwort, TOTP beim ersten Anmelden)';
+    protected $description = 'Lokales Konto der Verwaltung anlegen, Passwort zurücksetzen oder entsperren';
 
     public function handle(): int
     {
         $email = Str::lower(trim($this->text($this->argument('email'))));
-        $role = $this->text($this->option('rolle'));
+        $given = $this->text($this->option('rolle'));
+        $user = User::query()->where('email', $email)->first();
+        $role = $given !== '' ? $given : $user->role ?? 'reader';
         $assigned = RoleModel::active();   // Rechte geben nur die Zuweisungen (#322 M18)
-        if ($assigned && $role !== 'reader') {
+        if ($assigned && ! in_array($given, ['', 'reader'], true)) {
             $this->error('--rolle gibt es nicht mehr. '.RoleModel::moved().' Ohne Organisations-Admin siehe DEPLOY.md.');
 
             return self::FAILURE;
         }
         $validator = Validator::make(['email' => $email, 'role' => $role], [
             'email' => ['required', 'email', 'max:254'],
-            'role' => ['required', 'in:'.implode(',', User::STAFF_ROLES)],
+            'role' => $given === '' && $user !== null ? [] : ['required', 'in:'.implode(',', User::STAFF_ROLES)],
         ], [
             'role.in' => 'Rolle muss reader, editor, admin, school_head, special_needs oder secretariat sein.',
         ]);
@@ -76,7 +82,7 @@ class CreateAccountCommand extends Command
         }
 
         $mandate = trim($this->text($this->option('auftrag')));
-        $sensitive = in_array($role, User::SENSITIVE_ROLES, true);
+        $sensitive = in_array($role, User::SENSITIVE_ROLES, true) && ! $assigned;
         if ($sensitive && mb_strlen($mandate) < 3) {
             $this->error('Für die Rolle '.$role.' ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
 
@@ -88,7 +94,6 @@ class CreateAccountCommand extends Command
             return self::FAILURE;
         }
 
-        $user = User::query()->where('email', $email)->first();
         if ($user?->isEmergency() === true) {
             $this->error('Das ist ein Notfallkonto. Dafür gibt es eduksx:notfallkonto.');
 
@@ -102,12 +107,23 @@ class CreateAccountCommand extends Command
         $password = $this->newPassword();
 
         if ($user !== null) {
-            if (! $this->option('zuruecksetzen')) {
-                $this->error('Das Konto besteht schon. Mit --zuruecksetzen neues Passwort und zweiten Faktor neu einrichten.');
+            $unlock = (bool) $this->option('entsperren');
+            if ($unlock === (bool) $this->option('zuruecksetzen')) {
+                $this->error('Das Konto besteht schon. Mit --zuruecksetzen ein neues Passwort setzen oder mit --entsperren öffnen. Den zweiten Faktor setzt eduksx:zweiter-faktor zurück.');
 
                 return self::FAILURE;
             }
-            if ($user->isIdentOnly()) {
+            if ($unlock && ($user->isActive() || mb_strlen($mandate) < 3)) {
+                $this->error($user->isActive() ? 'Das Konto ist nicht gesperrt.' : 'Für --entsperren ist --auftrag mit der Referenz des schriftlichen Auftrags nötig.');
+
+                return self::FAILURE;
+            }
+            if (PrimaryStaff::isPending($user) || $user->primary_access_paused_at !== null) {
+                $this->error('Der Zugang dieser Person ist noch nicht bestätigt oder ausgesetzt. Beides regelt die Seite «Schulgemeinde».');
+
+                return self::FAILURE;
+            }
+            if (! $unlock && $user->isIdentOnly()) {
                 $this->error(IdentLinks::ONLY_LOGIN);
 
                 return self::FAILURE;
@@ -123,7 +139,7 @@ class CreateAccountCommand extends Command
                 return self::FAILURE;
             }
             if (IdentReturn::onlyByLogin($user)) {
-                $this->error(AccountAdministration::RETURN_BY_LOGIN);
+                $this->error(AccountAdministration::returnByLogin($user));
 
                 return self::FAILURE;
             }
@@ -142,13 +158,52 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
+            if (! $unlock && ! $user->isActive()) {
+                $this->error('Das Konto ist gesperrt. Entsperren unter Administration › Benutzer; geht es dort nicht, mit --entsperren und --auftrag.');
+
+                return self::FAILURE;
+            }
+            // nach einem Sicherheitsvorfall nennt der Betrieb, wer es beauftragt: nie die Person, die gesperrt hat (ZF9)
+            $incident = $unlock && $user->lock_cause === 'suspected_misuse';
             $person = IdentLinks::mandators($user)->where('email', Str::lower(trim($this->text($this->option('person')))))->first();
-            if (! $person instanceof User && (trim($this->text($this->option('person'))) !== '' || (IdentLinks::needsMandator($user) && IdentLinks::mandators($user)->exists()))) {
+            if (! $person instanceof User && (trim($this->text($this->option('person'))) !== '' || ((IdentLinks::needsMandator($user) || $incident || (! $unlock && RegistryAccounts::recentlyReset($user))) && IdentLinks::mandators($user)->exists()))) {
                 $this->error('--person mit der E-Mail-Adresse eines anderen, aktiven Kontos der Verwaltung Sek angeben: die Person, die den Auftrag erteilt. Sie gibt eine neue Verknüpfung mit EduKSX-Ident nicht frei.');
 
                 return self::FAILURE;
             }
+            if ($incident && $person !== null && $person->id === $user->locked_by_id) {
+                $this->error('Diese Person hat das Konto gesperrt. Den Auftrag zum Entsperren gibt eine andere.');
+
+                return self::FAILURE;
+            }
+            if (! $unlock && $person !== null && ! RegistryAccounts::mayChangeCredentials($person, $user)) {
+                $this->error('Diese Person hat vor kurzem den zweiten Faktor dieses Kontos zurückgesetzt. Den Auftrag für ein neues Passwort gibt eine andere.');
+
+                return self::FAILURE;
+            }
             $actor = $person !== null ? new Actor('user', $person->id) : null;
+            if ($unlock) {
+                // alle Prüfungen oben gelten nur für den gelesenen Stand
+                $opened = DB::transaction(function () use ($user): bool {
+                    $locked = User::query()->lockForUpdate()->find($user->id);
+                    if (! $locked instanceof User || $locked->getAttributes() != $user->getAttributes()) {
+                        return false;
+                    }
+                    IdentReturn::open($user, null);
+
+                    return true;
+                });
+                if (! $opened) {
+                    $this->error('Das Konto hat sich eben geändert. Bitte nochmals ausführen.');
+
+                    return self::FAILURE;
+                }
+                AccountLog::log('account.enabled', $user->organization_id, $actor, ['user_id' => $user->id, 'via' => 'command'], $this->reason($mandate));
+                AccountAdministration::notify($user, new AccountNoticeMail('enabled', $user->name));
+                $this->info('Konto entsperrt. Passwort und zweiter Faktor sind unverändert.');
+
+                return self::SUCCESS;
+            }
             $previousRole = $user->role;
             $role = $assigned ? $previousRole : $role;
             $renewed = $previousRole !== $role || RoleModel::dormant($user);
@@ -158,25 +213,20 @@ class CreateAccountCommand extends Command
                 'email_unconfirmed_since' => null,   // Ausnahme (AD47): Notweg auf dem Server
                 'role' => $role,
                 'role_changed_at' => $renewed ? now() : $user->role_changed_at,
-                'two_factor_secret' => null,
-                'two_factor_confirmed_at' => null,
-                'two_factor_recovery_codes' => null,
-                'two_factor_last_step' => null,
-                'disabled_at' => null,
             ]);
             DB::transaction(function () use ($user, $person): void {
                 $user->save();
+                app(AccountAdministration::class)->endSessions($user);
                 if ($person !== null) {
                     IdentLinks::noteMandator($user, $person);
                 }
             });
             // ohne Person: PasswordLinks erkennt daran, dass kein Link zum Setzen offen ist
             AccountLog::log('password.reset', $user->organization_id, null, ['user_id' => $user->id], $this->reason($mandate));
-            AccountLog::log('mfa.reset', $user->organization_id, $actor, ['user_id' => $user->id], $this->reason($mandate));
             if ($renewed) {
                 AccountLog::log('roles.changed', $user->organization_id, $actor, ['user_id' => $user->id, 'from' => $previousRole, 'to' => $role, 'via' => 'command'], $this->reason($mandate));
             }
-            $this->info('Konto zurückgesetzt.');
+            $this->info('Neues Passwort gesetzt.');
         } else {
             $name = trim($this->text($this->option('name')));
             $user = new User;
@@ -193,7 +243,9 @@ class CreateAccountCommand extends Command
 
         $this->line($assigned ? 'Ohne Rechte, bis eine Funktion zugewiesen ist. '.RoleModel::moved() : 'Rolle: '.$role);
         $this->line('Einmaliges Passwort (wird nur jetzt angezeigt): '.$password);
-        $this->line('Beim ersten Anmelden unter /anmelden richtet die Person den zweiten Faktor (TOTP) ein.');
+        $this->line($user->hasTwoFactor()
+            ? 'Der zweite Faktor bleibt. Ist er verloren: php artisan eduksx:zweiter-faktor '.$user->id.' --organisation='.$user->organization_id.' --auftrag=…'
+            : 'Beim ersten Anmelden unter /anmelden richtet die Person den zweiten Faktor (TOTP) ein.');
 
         return self::SUCCESS;
     }

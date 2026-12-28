@@ -6,6 +6,7 @@ use App\Access\AccountLog;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentRoles;
 use App\Models\User;
+use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Auth\RecoveryCodes;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
@@ -91,6 +92,9 @@ final class TwoFactor
         if ($user->isEmergency()) {
             throw new LogicException('Den zweiten Faktor eines Notfallkontos setzt nur eduksx:notfallkonto.');
         }
+        if (AccountManagement::mustUseLink($user->id)) {
+            throw new LogicException('Nach dem Zurücksetzen entsteht der zweite Faktor nur über den Link.');
+        }
         $secret = Totp::secret();
         $user->forceFill([
             'two_factor_secret' => $secret,
@@ -112,6 +116,25 @@ final class TwoFactor
         if ($user->two_factor_secret === null || ! $this->verifyTotp($user, $code)) {
             return null;
         }
+
+        return $this->enable($user);
+    }
+
+    /**
+     * Neuer Faktor über den Link nach dem Zurücksetzen (#532); der Aufrufer hat Link, Passwort oder Code und den Code der App geprüft.
+     *
+     * @return list<string> Wiederherstellungscodes, nur dieses eine Mal
+     */
+    public function replace(User $user, #[\SensitiveParameter] string $secret, int $step): array
+    {
+        $user->forceFill(['two_factor_secret' => $secret, 'two_factor_last_step' => $step]);
+
+        return $this->enable($user);
+    }
+
+    /** @return list<string> */
+    private function enable(User $user): array
+    {
         ['plain' => $plain, 'hashes' => $hashes] = RecoveryCodes::generate();
         $user->forceFill(['two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => $hashes])->save();
         AccountLog::log('mfa.enabled', $user->organization_id, new Actor('user', $user->id), ['user_id' => $user->id]);
@@ -150,7 +173,7 @@ final class TwoFactor
         }
         $user = User::query()->find($id);
         // über EduKSX-Ident begonnen (#430): die Verknüpfung muss noch gelten, und Ident allein richtet nie einen Faktor ein
-        if ($user === null || ! $user->mayEnter() || $user->isIdentOnly() || (IdentLogin::awaiting($request) && ! IdentLogin::accepts($user))) {
+        if ($user === null || ! $user->mayEnter() || $user->isIdentOnly() || AccountManagement::mustUseLink($user->id) || (IdentLogin::awaiting($request) && ! IdentLogin::accepts($user))) {
             $this->forgetPending($request);
             IdentLogin::forget($request);
 

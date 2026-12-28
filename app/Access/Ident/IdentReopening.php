@@ -37,6 +37,7 @@ final class IdentReopening
     {
         return match (true) {
             ! IdentReturn::exhausted($target) || $target->lock_reason === IdentReturn::REPLACED => 'Dieses Konto lässt sich so nicht öffnen. Bitte die Seite neu laden.',
+            IdentReturn::lockedByIdent($target) => AccountAdministration::LOCKED_BY_IDENT,
             $target->ident_reviewed_reopening => 'Auch das Öffnen nach Prüfung ist gebraucht. Das Konto öffnet nur noch eine Anmeldung über EduKSX-Ident.',
             $target->ident_held !== null || IdentAbsence::pauses($target) => 'EduKSX-Ident hat zu diesem Konto etwas gemeldet. Bitte zuerst darüber entscheiden.',
             AccountErasure::isRequested($target) => 'Die Löschung ist beantragt. Bitte zuerst den Antrag ablehnen oder zurückziehen.',
@@ -118,7 +119,8 @@ final class IdentReopening
             ! AccountRights::has($actor, 'users.manage') => 'Für diesen Schritt fehlt das Recht.',
             ! $requester instanceof User || ! $requester->isInUse() || ! AccountRights::stillHas($requester, AccountRights::has($requester, 'users.manage')) => 'Die antragstellende Person ist nicht mehr berechtigt. Bitte ablehnen und neu beantragen.',
             $actor->is($requester) => 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.',
-            default => AssignmentApproval::managerBlockReason($actor, $requester->id) ?? self::blockReason($target, $target->reopening_reason),
+            // nach einem Sicherheitsvorfall ist auch dieser Weg für die sperrende Person zu (ZF9, #532)
+            default => AccountAdministration::unlockProblem($actor, $target) ?? AssignmentApproval::managerBlockReason($actor, $requester->id) ?? self::blockReason($target, $target->reopening_reason),
         };
     }
 

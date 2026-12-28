@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -111,6 +112,7 @@ final class PrimaryAccessEnd
     public static function pause(User $user): void
     {
         IdentityLinks::forgetAccount($user->id);
+        AccountManagement::forgetAccount($user->id);   // der Faktor entsteht mit der nächsten Einladung neu (#532)
         $user->forceFill([
             'name' => Str::limit('Schulverwaltung '.$user->municipality?->name, 100, ''),
             'password' => AccountAdministration::unusablePassword(),

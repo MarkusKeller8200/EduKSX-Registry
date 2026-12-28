@@ -53,6 +53,7 @@
         <env name="EDUKSX_MAIL_ENVIRONMENT" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="EDUKSX_ACCOUNT_CONTACT" value="kontrolle@example.org"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

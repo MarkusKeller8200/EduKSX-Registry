@@ -344,7 +344,7 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 | --- | --- |
 | Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>` |
 | Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
-| Zweiter Faktor verloren | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben. Mit EduKSX-Ident verknüpft: zusätzlich `--person=<E-Mail der auftraggebenden Person>` |
+| Zweiter Faktor verloren | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben (siehe «Sperren und zweiter Faktor über den Core») |
 | Anderes | Rückweg wie oben |
 
 ## Öffnen von Hand nach abgelaufener Frist (#481)
@@ -365,6 +365,39 @@ Die Migration `2026_12_23_001100_add_ident_login_due_on_to_users` läuft beim St
 erlaubter Sperrgrund. Konten, die der Bestandsabgleich vorher geöffnet hat, erhalten keine Frist. Abgelaufene Fristen sperrt
 `registry:ident-geloeschte-melden` (täglich 05:40). Haben Sie unter Einstellungen › Mail den Text «Entsperrt, weil EduKSX-Ident die
 Funktion wieder nennt» geändert, ergänzen Sie den Platzhalter `{frist}`; fehlt er, hängt die Registry das Datum am Schluss an.
+
+## Sperren und zweiter Faktor über den Core (#532)
+
+Status: Im Test.
+
+**Vor dem Update:**
+
+1. `EDUKSX_ACCOUNT_CONTACT` in der `.env` setzen: eine Funktionsadresse, die jedes Zurücksetzen zur Kontrolle erhält, ohne Name und Konto.
+   Sie gehört nicht einer Person, die selbst zurücksetzt (Auflage 2117). Ohne sie ist das Zurücksetzen gesperrt, alles andere geht.
+2. Im Protokoll des vorgelagerten Proxys `/konto/zweiter-faktor/` ausnehmen oder kürzen: Die Adresse enthält den Link (Auflage 2110). Das
+   Protokoll der Registry lässt sie schon weg.
+
+Zwei Migrationen laufen beim Start: `account_factor_resets` und vier Spalten in `users`. Schon gesperrte Konten ordnet
+die Migration nach dem Sicherheitsprotokoll zu: gesperrt durch die Schule («nicht erfasst») oder durch EduKSX-Ident. Ohne Eintrag bleibt es
+offen, und die Schule kann entsperren. Nach dem Update durchsehen: gesperrte Konten ohne Eintrag und alle verknüpften mit «nicht erfasst».
+Bei ihnen zuerst in EduKSX-Ident nachsehen, ob es das Konto ebenfalls gesperrt hat, und erst danach entsperren. Für bestehende Konten gilt das Passwort als eben
+gesetzt: Die ersten 7 Tage geht das Zurücksetzen nur mit dem persönlich übergebenen Code. Wessen zweiter Faktor vor dem Update zurückgesetzt
+wurde und noch fehlt, richtet ihn wie bisher beim Anmelden ein; solche Konten zählen und besser nochmals zurücksetzen.
+
+**Neues Rollenmodell:** Das Manifest hat drei neue Rechte (`accounts.view`, `accounts.lock`, `accounts.reset_factor`). Steht
+`REGISTRY_ACCESS_CORE` auf `ein`, müssen zwei Personen das Manifest nach dem Update freigeben; bis dahin sperrt niemand Konten.
+
+**Auf dem Server**, nur mit schriftlichem Auftrag und zu zweit (Auflage 2114):
+
+| Fall | Befehl |
+| --- | --- |
+| Zweiter Faktor eines Kontos der Administration, oder es fehlt die zweite Person | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer>`. Zeigt einmal den Code; ihn persönlich übergeben. Der Link geht per Mail an die Person. Die auftraggebende Person gibt eine neue Verknüpfung mit EduKSX-Ident nicht selbst frei |
+| Neues Passwort | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`. Zweiter Faktor und Rolle bleiben; in den 7 Tagen nach dem Zurücksetzen des zweiten Faktors mit `--person=<E-Mail>` einer Person, die ihn nicht zurückgesetzt hat; die Ausgabe nennt Konto-ID und Organisation für den Befehl oben |
+| Gesperrtes Konto, das sich in der Oberfläche nicht öffnen lässt | `registry:konto-anlegen <E-Mail> --entsperren --auftrag=<Geschäftsnummer>`, nach einem Sicherheitsvorfall mit `--person=<E-Mail>` einer anderen Person als jener, die gesperrt hat |
+
+Eine Sperre aus EduKSX-Ident hebt auch der Befehl nicht auf: zuerst in Ident klären, danach meldet sich die Person dort an (Auflage 2115).
+
+Zurück auf die vorherige Version: Die Migration von `users` lässt sich nur zurücknehmen, solange kein Konto mit Grund oder durch EduKSX-Ident gesperrt ist.
 
 ## Update auf `eduksx/core` 0.13.0 (#529, #540)
 
@@ -423,7 +456,7 @@ Sicherheitsprotokoll dazu, die Vorgangsnummer (`case`) weglassen: Sie verbindet 
 
 Ablauf unter Administration › Benutzer: Verknüpfung lösen, freigeben (für das bisherige oder ein anderes Konto), Code der Person prüfen,
 entscheiden. Es braucht zwei Personen mit dem Recht, Benutzer zu verwalten: Wer gelöst, freigegeben oder das Konto geändert hat,
-entscheidet nicht. Nach dem Lösen über `registry:konto-anlegen --zuruecksetzen` ist nicht festgehalten, wer beteiligt war; dann entscheidet
+entscheidet nicht. Nach dem Lösen über `eduksx:zweiter-faktor` ist nicht festgehalten, wer beteiligt war; dann entscheidet
 niemand aus der Administration. Die Person bestätigt ihr Konto mit dem neuen Passwort selbst, oder das Konto wird gelöscht. Ein neues
 Konto entsteht nur, wenn `REGISTRY_IDENT_NEW_ACCOUNTS` eingeschaltet ist.
 

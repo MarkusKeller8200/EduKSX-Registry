@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Documents\LetterGaps;
@@ -61,8 +62,8 @@ class LetterController extends Controller
             // jede fehlende Angabe nur einmal, auch wenn sie in mehreren Vorlagen vorkommt
             'gaps' => $round === null ? [] : LetterGaps::group($round, array_values(array_unique($missing)), $settings),
             // gehören zu einem Kind (#740, #739), hier nur der Stand der Vorlage
-            'board_letter' => ['open' => self::openPoints(DocumentTemplateCatalog::BOARD_DECISION), 'council_missing' => RegistrySettings::districtCouncil() === ''],
-            'class_letter' => Features::classAssignment() ? ['open' => self::openPoints(DocumentTemplateCatalog::CLASS_ASSIGNMENT)] : null,
+            'board_letter' => ['open' => self::openPoints(DocumentTemplateCatalog::BOARD_DECISION), 'approved' => SchoolApprovals::templateApproved(DocumentTemplateCatalog::BOARD_DECISION), 'council_missing' => RegistrySettings::districtCouncil() === ''],
+            'class_letter' => Features::classAssignment() ? ['open' => self::openPoints(DocumentTemplateCatalog::CLASS_ASSIGNMENT), 'approved' => SchoolApprovals::templateApproved(DocumentTemplateCatalog::CLASS_ASSIGNMENT)] : null,
             'can_edit_template' => $settings,
         ]);
     }

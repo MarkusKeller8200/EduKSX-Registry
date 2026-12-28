@@ -5,8 +5,6 @@
 
 # Klassenzuteilung für das Schuljahr {schuljahr}
 
-[OFFEN: Wortlaut durch die Schule bestätigen]
-
 Guten Tag
 
 Gerne teilen wir Ihnen mit, in welche Klasse {kind_name} auf Beginn des Schuljahres {schuljahr} eintritt.

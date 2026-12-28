@@ -77,6 +77,7 @@ export default function ClassLetters({
     classes,
     selected,
     open_points: openPoints,
+    approved,
     gaps,
     confirm,
 }: {
@@ -85,6 +86,8 @@ export default function ClassLetters({
     classes: LetterClass[];
     selected: Selected | null;
     open_points: number;
+    /** Wortlaut von der Schule bestätigt (#780) */
+    approved: boolean;
     /** fehlende Angaben der Schule */
     gaps: string[];
     confirm: boolean;
@@ -127,14 +130,14 @@ export default function ClassLetters({
                 <Alert variant="info">{refusal}</Alert>
             ) : (
                 <>
-                    {openPoints > 0 ? (
+                    {openPoints > 0 || !approved ? (
                         <Alert
                             variant="warning"
                             title="Die Briefe tragen den Vermerk «ENTWURF»"
                         >
-                            Der Wortlaut der Vorlage «Klassenzuteilung» ist noch
-                            nicht bestätigt. Das macht die Administration unter
-                            «Mail - Kommunikation», Reiter «Dokumente».
+                            {openPoints > 0
+                                ? 'Die Vorlage «Klassenzuteilung» hat noch offene Punkte. Die Administration ergänzt sie unter «Mail - Kommunikation», Reiter «Dokumente».'
+                                : 'Der Wortlaut der Vorlage «Klassenzuteilung» ist noch nicht bestätigt. Die Administration hält die Bestätigung der Schule unter «Einstellungen», Reiter «Bestätigungen», fest.'}
                         </Alert>
                     ) : null}
                     {gaps.length > 0 ? (

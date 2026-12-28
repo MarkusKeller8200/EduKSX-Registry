@@ -1,5 +1,6 @@
 import type { NavGroup, NavLink } from '@eduksx/ui';
 import {
+    BadgeCheck,
     Archive,
     ArrowRightLeft,
     BookOpen,
@@ -58,6 +59,7 @@ const icon = (symbol: LucideIcon) =>
 const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin': LayoutDashboard,
     '/admin/einstellungen': SlidersHorizontal,
+    '/admin/einstellungen/bestaetigungen': BadgeCheck,
     '/admin/system': Server,
     '/admin/entwickler': Code,
     '/admin/mail': Mail,

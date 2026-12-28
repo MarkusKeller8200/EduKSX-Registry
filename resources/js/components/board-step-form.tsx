@@ -391,12 +391,12 @@ function DecisionLetters({
                         In Word ergänzen Sie die Begründung und was während
                         eines Rekurses gilt. Der Brief trägt «ENTWURF», solange
                         das Datum der Anhörung oder der Bezirksrat in den
-                        Einstellungen fehlt oder die Vorlage offene Punkte hat.
-                        Registry speichert und versendet den Brief nicht.
-                        Entfernen Sie in der Kopie für die Schulleitungen die
-                        Adresse der Eltern und senden Sie sie nicht
-                        unverschlüsselt per E-Mail. Löschen Sie die Datei nach
-                        Gebrauch.
+                        Einstellungen fehlt, die Vorlage offene Punkte hat oder
+                        ihr Wortlaut nicht bestätigt ist. Registry speichert und
+                        versendet den Brief nicht. Entfernen Sie in der Kopie
+                        für die Schulleitungen die Adresse der Eltern und senden
+                        Sie sie nicht unverschlüsselt per E-Mail. Löschen Sie
+                        die Datei nach Gebrauch.
                     </p>
                 </>
             )}

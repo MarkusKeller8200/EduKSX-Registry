@@ -15,6 +15,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Division;
+use App\Transition\Parents\GuardianAddress;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -60,8 +61,8 @@ final class BoardDecisionLetter
 
         return array_values($student->guardians->sortBy('position')->map(fn (TransitionGuardian $g): array => [
             'id' => $g->id,
-            'name' => self::name($g),
-            'address' => self::address($g) !== '',
+            'name' => GuardianAddress::name($g),
+            'address' => GuardianAddress::of($g) !== '',
             // ohne Grund: ob jemand den Entscheid erhalten darf, klärt die Schule vor dem Zustellen
             'clarify' => $g->no_delivery_at !== null || $withoutAccess->contains($g->id),
         ])->all());
@@ -114,31 +115,16 @@ final class BoardDecisionLetter
         $start = $student->round->school_year_start;
 
         return MailTemplates::schoolValues() + [
-            'eltern_name' => self::name($guardian),
-            'eltern_adresse' => self::address($guardian),
+            'eltern_name' => GuardianAddress::name($guardian),
+            'eltern_adresse' => GuardianAddress::of($guardian),
             'kind_name' => trim($student->given_name.' '.$student->family_name),
             'kind_geburtsdatum' => $student->born_on->format('d.m.Y'),
             'entscheid' => $board->decided_on?->format('d.m.Y').($reference !== '' ? ', Geschäft '.$reference : ''),
             'zuteilung' => 'Abteilung '.$board->division.($levels !== '' ? ', '.$levels : ''),
             'anhoerung_am' => (string) $board->hearing_held_on?->format('d.m.Y'),
             'schuljahr' => $start.'/'.substr((string) ($start + 1), -2),
-            'ort' => trim((string) preg_replace('/^\s*(?:[A-Z]{1,2}-)?\d{4,5}\s+/', '', RegistrySettings::school()['locality'])),
+            'ort' => RegistrySettings::schoolPlace(),
             'datum' => now('Europe/Zurich')->format('d.m.Y'),
         ];
-    }
-
-    private static function name(TransitionGuardian $guardian): string
-    {
-        return trim(($guardian->first_name ?? '').' '.$guardian->last_name);
-    }
-
-    /** Nur die eigene Adresse, vollständig; sonst leer. */
-    private static function address(TransitionGuardian $guardian): string
-    {
-        $details = (array) $guardian->details;
-        $street = trim((string) ($details['street_address'] ?? ''));
-        $locality = trim(trim((string) ($details['postal_code'] ?? '')).' '.trim((string) ($details['locality'] ?? '')));
-
-        return $street !== '' && $locality !== '' ? $street."\n".$locality : '';
     }
 }

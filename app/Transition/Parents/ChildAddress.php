@@ -19,12 +19,17 @@ final class ChildAddress
     public static function visibleTo(TransitionGuardian $guardian, TransitionStudent $student): bool
     {
         $details = is_array($guardian->details) ? $guardian->details : [];
-        $street = self::normalize($details['street_address'] ?? null);
-        $postal = self::normalize($details['postal_code'] ?? null);
+        $own = self::key($details['street_address'] ?? null, $details['postal_code'] ?? null);
 
-        return $street !== '' && $postal !== ''
-            && $street === self::normalize($student->street_address)
-            && $postal === self::normalize($student->postal_code);
+        return $own !== '' && $own === self::key($student->street_address, $student->postal_code);
+    }
+
+    /** Vergleichswert einer Adresse (PLZ und Strasse); leer, wenn eine Angabe fehlt. */
+    public static function key(mixed $street, mixed $postalCode): string
+    {
+        [$street, $postalCode] = [self::normalize($street), self::normalize($postalCode)];
+
+        return $street !== '' && $postalCode !== '' ? $postalCode.'|'.$street : '';
     }
 
     /** Vergleich ohne Gross-/Kleinschreibung, Satzzeichen und Leerraum; «str.» und «strasse» gelten als gleich. */

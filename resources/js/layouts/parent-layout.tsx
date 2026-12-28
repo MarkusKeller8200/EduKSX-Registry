@@ -51,14 +51,22 @@ export default function ParentLayout({
     children,
     signedIn = false,
     session,
+    only,
 }: {
     children: ReactNode;
     signedIn?: boolean;
     session?: ParentSessionTime;
+    /** einzige erreichbare Seite (Klassenzuteilung, #739): kein Menü, die Startseite ist sie selbst */
+    only?: string;
 }) {
     const page = usePage<SharedProps>();
     const { flash, parentWishes } = page.props;
-    const nav = parentWishes ? [...PARENT_NAV, WISHES_NAV] : PARENT_NAV;
+    const nav =
+        only !== undefined
+            ? []
+            : parentWishes
+              ? [...PARENT_NAV, WISHES_NAV]
+              : PARENT_NAV;
     const url = page.url.split('?')[0];
     const [view, setView] = useViewWidth();
     const widthClass = pageWidthClass(view, page.component);
@@ -71,7 +79,7 @@ export default function ParentLayout({
                 product="Übertritt"
                 currentModule="registry"
                 brandActions={<DeveloperPreview />}
-                homeUrl={signedIn ? '/eltern/uebersicht' : '/eltern'}
+                homeUrl={signedIn ? (only ?? '/eltern/uebersicht') : '/eltern'}
             >
                 <HeaderTools
                     pages={[
@@ -91,7 +99,7 @@ export default function ParentLayout({
                     </Button>
                 ) : null}
             </AppHeader>
-            {signedIn ? (
+            {signedIn && nav.length > 0 ? (
                 <nav
                     aria-label="Elternzugang"
                     className="border-b border-border bg-background"
@@ -138,7 +146,7 @@ export default function ParentLayout({
                 )}
             >
                 {/* Pfad (#302): nur nach der Anmeldung; Code und Adresse sind Anmeldeschritte */}
-                {signedIn ? (
+                {signedIn && nav.length > 0 ? (
                     <PageTrail items={parentTrail(url, title, nav)} />
                 ) : null}
                 <FocusMessage trigger={flash.status}>

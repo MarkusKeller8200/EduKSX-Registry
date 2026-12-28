@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
 use App\Statistics\StatisticsArchive;
+use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\Closing\ClosingChecklist;
 use App\Transition\Closing\DataTransfers;
 use App\Transition\CurrentRound;
@@ -82,7 +83,7 @@ class RoundExportController extends Controller
     /**
      * Was der Abschluss auslöst (#645): offene Formulare und laufende Unterschriften als Zahl, Löschtermine aus RetentionDates.
      *
-     * @return array<string, int|string>
+     * @return array<string, int|string|null>
      */
     private function closing(TransitionRound $round): array
     {
@@ -92,6 +93,8 @@ class RoundExportController extends Controller
             'work_deleted_on' => RetentionDates::roundDue($round)->toDateString(),
             'special_needs_deleted_on' => RetentionDates::specialNeedsDue($round)->toDateString(),
             'personal_deleted_on' => RetentionDates::personalDue($round)->toDateString(),
+            // Der Abschluss löscht die Zugänge der Eltern, auch mitten in der Mitteilung der Klassen (#739)
+            'class_announcement_until' => ClassAnnouncement::endsOn($round),
             'primary_access_ends_on' => PrimaryAccessEnd::endsOn($round)->toDateString(),
         ];
     }

@@ -1,0 +1,23 @@
+{eltern_name}
+{eltern_adresse}
+
+{ort}, {datum}
+
+# Klassenzuteilung für das Schuljahr {schuljahr}
+
+[OFFEN: Wortlaut durch die Schule bestätigen]
+
+Guten Tag
+
+Gerne teilen wir Ihnen mit, in welche Klasse {kind_name} auf Beginn des Schuljahres {schuljahr} eintritt.
+
+| Schülerin, Schüler | {kind_name} |
+| Klasse | {sek_klasse} |
+| Schulhaus | {sek_schulhaus} |
+| Klassenlehrperson | {sek_klassenlehrperson} |
+
+Bei Fragen wenden Sie sich bitte an: {kontakt}
+
+Freundliche Grüsse
+
+{schule}

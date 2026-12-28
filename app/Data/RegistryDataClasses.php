@@ -287,6 +287,8 @@ final class RegistryDataClasses
                 'transfer_talks_to_on' => self::I,
                 'board_decision_due_on' => self::I,
                 'first_regrading_on' => self::I,
+                // Klassenzuteilung im Elternzugang (#739): nur Termin
+                'class_announcement_on' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
                 // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person
@@ -879,6 +881,7 @@ final class RegistryDataClasses
                 'personal_data_confirmed_at' => self::P,
                 'invited_at' => self::P,
                 'invited_for' => self::P,
+                'class_announced_at' => self::P,
                 // Terminbestätigung mit ICS (#292 L6): nur Zeitpunkte
                 'appointment_mail_at' => self::P,
                 'appointment_mail_for' => self::P,

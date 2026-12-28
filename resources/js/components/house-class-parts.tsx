@@ -414,7 +414,7 @@ export function ClassSheet({
             </Field>
             <Field
                 label="Klassenlehrperson (optional)"
-                hint="Vorname und Nachname. Damit zeigt die Klasseneinteilung, ob der Wunsch «Bei Lehrperson» erfüllt ist."
+                hint="Vorname und Nachname. Damit zeigt die Klasseneinteilung, ob der Wunsch «Bei Lehrperson» erfüllt ist. Der Name steht auch im Brief an die Eltern."
                 error={form.errors.teacher_name}
             >
                 <Input

@@ -66,6 +66,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $transfer_talks_to_on Terminplan (#580): Übertrittsgespräche bis
  * @property Carbon|null $board_decision_due_on Terminplan (#580): Entscheid der Behörde bei Uneinigkeit bis
  * @property Carbon|null $first_regrading_on Terminplan (#580): erster Umstufungstermin
+ * @property Carbon|null $class_announcement_on Klassenzuteilung im Elternzugang ab (#739, U105)
  * @property string|null $administration_contact_id verantwortliche Person Administration (#571)
  * @property string|null $administration_contact_function
  * @property string|null $administration_contact_phone
@@ -166,6 +167,7 @@ class TransitionRound extends Model
             'transfer_talks_to_on' => 'date',
             'board_decision_due_on' => 'date',
             'first_regrading_on' => 'date',
+            'class_announcement_on' => 'date',
             'schedule_notes' => 'array',
             'schedule_confirmations' => 'array',
             'planned_class_sizes' => 'array',

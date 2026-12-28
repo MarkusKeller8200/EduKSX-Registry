@@ -196,13 +196,14 @@ final class ParentAccessService
 
     /**
      * Neuen Link erzeugen und mit einer Mail der Art $type senden (Zugangslink E1b, Einladung E3). Der bisherige Link gilt
-     * nicht mehr; $fill ergänzt den Zugang (z. B. invited_at), $variant geht an die Mail (z. B. «Termin geändert»).
+     * nicht mehr; $fill ergänzt den Zugang (z. B. invited_at), $variant geht an die Mail (z. B. «Termin geändert»); $expires
+     * ersetzt die übliche Gültigkeit (#739).
      *
      * @param  array<string, mixed>  $fill
      *
      * @throws ValidationException
      */
-    public function mailLink(TransitionGuardian $guardian, string $type, array $fill, string $variant, string $event, ?Actor $actor = null, ?ParentAccess $known = null): ParentAccess
+    public function mailLink(TransitionGuardian $guardian, string $type, array $fill, string $variant, string $event, ?Actor $actor = null, ?ParentAccess $known = null, ?Carbon $expires = null): ParentAccess
     {
         $student = $guardian->student;
         $this->assertWritable($student);
@@ -226,7 +227,7 @@ final class ParentAccessService
         self::throttleMail($access);
 
         ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::LINK);
-        $expires = self::linkExpiry($student);
+        $expires ??= self::linkExpiry($student);
         DB::transaction(function () use ($access, $student, $guardian, $token, $hash, $expires, $type, $fill, $variant): void {
             RoundLock::assertAccessible($student->transition_round_id, 'parent_access');
             $access->forceFill([

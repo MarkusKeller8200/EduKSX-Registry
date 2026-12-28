@@ -1221,6 +1221,7 @@
                     {
                         "name": "person",
                         "in": "query",
+                        "example": 1,
                         "required": false,
                         "description": "Blatt nur für die erziehungsberechtigte Person 1 oder 2",
                         "schema": {

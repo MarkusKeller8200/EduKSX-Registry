@@ -873,6 +873,7 @@ final class ParentAccessTest extends TestCase
         (require base_path('database/migrations/2026_12_28_000300_add_class_announcement_for_parents.php'))->down();
         // abhängige Tabellen zuerst zurück (PostgreSQL verweigert sonst das Löschen wegen der Fremdschlüssel)
         $dependents = array_map(fn (string $name): Migration => require base_path("database/migrations/{$name}.php"), [
+            '2026_12_28_101100_create_parent_person_invitations',
             '2026_12_16_030800_add_student_unique_to_parent_accesses',
             '2026_12_16_030700_add_open_unique_to_parent_report_items',
             '2026_12_16_030500_create_parent_preliminary_responses',

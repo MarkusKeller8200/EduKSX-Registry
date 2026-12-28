@@ -46,6 +46,15 @@ final class OwnRightsTest extends TestCase
         $this->assertCount(count($granted), $data['roles'][0]['rights']);
     }
 
+    /** Auflage 1545: «Zugänge vorschlagen» gibt es nur aus EduKSX-Ident; ein Konto der Registry sieht weder die Rolle noch einen Hinweis. */
+    public function test_leitung_mit_konto_der_registry(): void
+    {
+        $this->switchOn();
+        $this->login($this->account('transition.administration_head'));
+        $this->get('/konto/rechte')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('misfit', false)
+            ->where('data.roles', fn (mixed $roles): bool => collect($roles)->pluck('name')->sort()->values()->all() === ['Personen der eigenen Schulgemeinde', 'Schulverwaltung Primarschule']));
+    }
+
     public function test_neues_modell_mit_befristung_und_nicht_wirksamen_rollen(): void
     {
         $this->switchOn();
@@ -57,7 +66,7 @@ final class OwnRightsTest extends TestCase
         $this->login($user);
 
         $data = $this->data();
-        $this->assertEqualsCanonicalizing(['Sekretariat', 'Schulgemeinden einladen'], array_column($data['roles'], 'name'));
+        $this->assertEqualsCanonicalizing(['Sekretariat', 'Schulgemeinden einladen', 'Zugänge der abgebenden Schulen'], array_column($data['roles'], 'name'));
         $secretariat = $data['roles'][array_search('Sekretariat', array_column($data['roles'], 'name'), true)];
         $this->assertSame('2031-07-31', $secretariat['valid_until']);
         $this->assertSame('local', $secretariat['origin']);

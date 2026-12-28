@@ -448,7 +448,7 @@ final class RoleModel
     {
         $claim = self::claim($user, null);
         $entries = $claim === null ? [] : self::fitting($user, $claim);
-        if ($claim === null || count($entries) === count(AccessState::allowed($claim))) {
+        if ($claim === null || count($entries) === count(self::fromSource($claim))) {
             return null;
         }
         $roles = [];
@@ -547,20 +547,44 @@ final class RoleModel
             ];
     }
 
+    /** @return list<ClaimEntry> ohne Rollen, die es aus dieser Quelle nie gibt: kein Fehler der Zuweisung, darum ohne Hinweis */
+    private static function fromSource(RoleClaim $claim): array
+    {
+        $never = self::neverFrom($claim);
+
+        return array_values(array_filter(AccessState::allowed($claim), fn (ClaimEntry $entry): bool => ! in_array($entry->role, $never, true)));
+    }
+
+    /** @return list<string> */
+    private static function neverFrom(RoleClaim $claim): array
+    {
+        return AccessState::sourceOf($claim) === AccessState::LOCAL ? array_keys(AccessFunctions::ONLY_FROM_IDENT) : AccessFunctions::NEVER_FROM_IDENT;
+    }
+
+    /** @return list<string> Rollen, die es aus der Quelle der laufenden Sitzung nie gibt (Auflagen 1544, 1545) */
+    public static function impossibleRoles(User $user): array
+    {
+        $claim = self::claim($user, null);
+
+        return $claim === null ? [] : self::neverFrom($claim);
+    }
+
     /**
      * Einträge, die zur Art des Kontos passen (#433 P2, P4, P5). Lokale Zuweisungen prüft die Registry bei der Vergabe
      * ({@see AccessFunctions::problem()}), solche aus Ident erst hier: Ein Konto einer Primarschulgemeinde erhält nur deren
      * Rollen, nur für die eigene Gemeinde im offenen Übertritt, den die Zuweisung nennt, und höchstens bis zum Ende des Schuljahrs; alle anderen
-     * Konten erhalten sie nie (KONZEPT-IDENT UT8, #510).
+     * Konten erhalten sie nie (KONZEPT-IDENT UT8, #510). Einzelne Rollen gibt es nur aus einer der beiden Quellen (Auflagen 1544, 1545);
+     * jene der abgebenden Lehrperson gilt erst mit ihrer Anmeldung (#510 Paket 6g).
      *
      * @return list<ClaimEntry>
      */
     private static function fitting(User $user, RoleClaim $claim): array
     {
-        $entries = AccessState::allowed($claim);
+        $entries = self::fromSource($claim);
         if (AccessState::sourceOf($claim) === AccessState::LOCAL) {
             return $entries;
         }
+        $entries = array_values(array_filter($entries, fn (ClaimEntry $entry): bool => $entry->role !== AccessFunctions::TEACHER_ROLE));
         $primary = $user->isPrimaryOffice();
         $municipality = MunicipalityDeliveries::municipalityOf($user);
         $end = AccessFunctions::schoolYearEnd()->addDay();   // exklusiv
@@ -572,8 +596,8 @@ final class RoleModel
 
     /**
      * Gibt nur ein Eintrag, der nicht zum Konto passt, dieses Recht? Sonst entscheidet und protokolliert der Core, mit dem
-     * wahren Grund (Auflage 1403). Nennt die Anfrage eigene Geltungsbereiche, genügt ein unpassender Eintrag: Der Core sähe
-     * auch ihn, etwa für eine andere Gemeinde (1405).
+     * wahren Grund (Auflage 1403). Nennt die Anfrage eigene Geltungsbereiche, genügt ein unpassender Eintrag mit diesem Recht: Der Core
+     * sähe auch ihn, etwa für eine andere Gemeinde (1405).
      */
     private static function misfit(User $user, RoleClaim $claim, string $ability, bool $scoped = false): bool
     {
@@ -581,7 +605,8 @@ final class RoleModel
         $view = self::viewOf($user, $claim);
 
         return count($view['entries']) !== count($all)
-            && ($scoped || (! self::allows($view, $ability) && self::allows(['entries' => $all] + $view, $ability)));
+            && ($scoped ? array_any($all, fn (ClaimEntry $entry): bool => ! in_array($entry, $view['entries'], true)
+                && in_array($ability, (array) ($view['manifest']['roles'][$entry->role] ?? []), true)) : (! self::allows($view, $ability) && self::allows(['entries' => $all] + $view, $ability)));
     }
 
     /**

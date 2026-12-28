@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Access\TransitionAccesses;
 use Database\Factories\TransitionTeacherFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -50,6 +51,13 @@ class TransitionTeacher extends Model
     {
         static::saving(function (TransitionTeacher $teacher): void {
             $teacher->email_normalized = self::normalizeEmail($teacher->email);
+        });
+        static::deleting(fn (TransitionTeacher $teacher) => TransitionAccesses::teacherDeleting($teacher->id));
+        // Mit der Adresse enden offene Vorschläge für einen Zugang über EduKSX-Ident, auf jedem Weg (#510, Detailplan Paket 6)
+        static::updated(function (TransitionTeacher $teacher): void {
+            if ($teacher->wasChanged('email')) {
+                TransitionAccesses::emailChanged($teacher->id);
+            }
         });
     }
 

@@ -150,6 +150,7 @@ final class TransitionDelivery
                 $sequence = max($locked->sequence, $ident['sequence']);
                 $locked->forceFill(['sequence' => $sequence, 'confirmed_sequence' => $sequence, 'confirmed_at' => $since,
                     'attempts' => 0, 'next_attempt_at' => null, 'last_error' => null])->save();
+                TransitionReporting::forgetClaims($locked);
             } else {
                 $locked->forceFill(['sequence' => max($locked->sequence, $ident['sequence'] + 1), 'confirmed_sequence' => null, 'confirmed_at' => null])->save();
             }
@@ -220,6 +221,7 @@ final class TransitionDelivery
                 return false;
             }
             $scope->forceFill(['confirmed_sequence' => $scope->sequence, 'confirmed_at' => now(), 'attempts' => 0, 'next_attempt_at' => null, 'last_error' => null])->save();
+            TransitionReporting::forgetClaims($scope);
             SecurityLog::record('transition.settled_by_hand', $scope->organization_id, ['transition_scope_id' => $scope->id, 'round_id' => $scope->transition_round_id], actor: Actor::system());
 
             return true;

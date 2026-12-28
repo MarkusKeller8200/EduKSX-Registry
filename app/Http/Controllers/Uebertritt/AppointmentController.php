@@ -38,7 +38,7 @@ class AppointmentController extends Controller
 {
     public function index(Request $request): Response
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $students = $class->students()->entering()->with(['conversationAppointment.booking.slot', 'placementDecisions', 'round', 'guardians'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         $parents = ParentAccessService::enabled();
@@ -151,7 +151,7 @@ class AppointmentController extends Controller
     /** Terminbestätigung mit ICS an alle Eltern der Klasse mit neuem bzw. geändertem Termin (#292 L6). */
     public function confirm(Request $request, AppointmentConfirmations $confirmations): RedirectResponse
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         ['mails' => $mails, 'skipped' => $skipped] = $confirmations->confirmAll($class);
         $text = $mails === 0 ? 'Alle Eltern mit bestätigter Adresse haben die Bestätigung bereits erhalten.'
             : ($mails === 1 ? '1 Bestätigung wird gesendet.' : $mails.' Bestätigungen werden gesendet.');

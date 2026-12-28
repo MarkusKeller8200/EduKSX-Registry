@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Access\TransitionAccesses;
 use Database\Factories\TransitionClassTeacherFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -25,6 +26,11 @@ class TransitionClassTeacher extends Model
 
     /** @var list<string> */
     protected $fillable = ['transition_class_id', 'transition_teacher_id'];
+
+    protected static function booted(): void
+    {
+        static::deleting(fn (TransitionClassTeacher $row) => TransitionAccesses::detached($row->transition_class_id, $row->transition_teacher_id));
+    }
 
     /** @return BelongsTo<TransitionClass, $this> */
     public function transitionClass(): BelongsTo

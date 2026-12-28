@@ -19,6 +19,7 @@ final class RegistrySwitchesTest extends TestCase
             'Rollen aus Ident' => ['REGISTRY_IDENT_ROLES', 'ident_roles.enabled', false],
             'Neue Konten aus Ident' => ['REGISTRY_IDENT_NEW_ACCOUNTS', 'ident_roles.new_accounts', false],
             'Übertritt an Ident' => ['REGISTRY_IDENT_TRANSITIONS', 'ident_transitions.enabled', false],
+            'Zugänge im Übertritt über Ident' => ['REGISTRY_IDENT_TRANSITION_ACCESS', 'ident_transitions.access', false],
             'Suchmaschinen' => ['REGISTRY_SUCHMASCHINEN', 'search_index', true],
             'Glossary' => ['GLOSSARY_EMBED_ENABLED', 'glossary.enabled', true],
             'PDF an Eltern' => ['REGISTRY_PARENT_DECISION_MAIL', 'parent_mail.enabled', false],

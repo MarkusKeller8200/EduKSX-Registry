@@ -26,7 +26,7 @@ class ProvisionalPlacementController extends Controller
 {
     public function index(Request $request): Response
     {
-        $class = TransitionSession::link($request)->transitionClass;
+        $class = TransitionSession::access($request)->transitionClass();
         $students = $class->students()->entering()->with(['form', 'placementDecisions', 'round', 'transitionClass'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         $proposals = ProvisionalPlacement::query()->whereIn('transition_student_id', $students->pluck('id'))->get()

@@ -27,7 +27,7 @@ final class IdentNewAccounts
     /** Funktionen, die ein Konto begründen. `audit_hold` und `developer` allein genügen nicht; `emergency` vergibt nur der Server. */
     public const ROLES = [
         'reader', 'editor', 'secretariat', 'manager', 'technician', 'account_manager', 'school_head', 'special_needs', 'approver',
-        'subject_access', 'primary_office_inviter',
+        'subject_access', 'primary_office_inviter', 'transition_access_reviewer',
     ];
 
     /** Funktion nur für den Halt im Sicherheitsprotokoll */
@@ -37,7 +37,7 @@ final class IdentNewAccounts
     public const DEVELOPER = 'developer';
 
     /** Personen einer Primarschulgemeinde brauchen eine Gemeinde und eine Bestätigung (#433). */
-    public const EXCLUDED = ['primary_office', 'primary_staff_manager'];
+    public const EXCLUDED = ['primary_office', 'primary_staff_manager', 'primary_proposer', 'transition_teacher'];
 
     /** Angaben für ein neues Konto: der Anzeigename, wie ihn die Registry speichert, und die Adresse. */
     public const CLAIMS = ['email', 'name'];

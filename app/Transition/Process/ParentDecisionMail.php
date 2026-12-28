@@ -3,7 +3,6 @@
 namespace App\Transition\Process;
 
 use App\Mail\DecisionPdfParentsMail;
-use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\ParentMailRequest;
 use App\Models\PlacementDecision;
@@ -11,6 +10,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\MailRouting;
 use App\Support\Organization;
+use App\Transition\Access\TeacherAccess;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
@@ -81,7 +81,7 @@ final class ParentDecisionMail
     }
 
     /** Vermerk «Eltern wünschen Mail» erfassen (wiederholt: unverändert). */
-    public function request(TransitionStudent $student, AccessLink $link, string $document): void
+    public function request(TransitionStudent $student, TeacherAccess $access, string $document): void
     {
         $this->assertAvailable($student, $document);
         if (self::find($student, $document) !== null) {
@@ -92,7 +92,7 @@ final class ParentDecisionMail
             'transition_student_id' => $student->id,
             'document' => $document,
             'requested_at' => now(),
-            'transition_teacher_id' => $link->transition_teacher_id,
+            'transition_teacher_id' => $access->teacherId(),
         ]);
         try {
             $request->save();

@@ -14,6 +14,7 @@ use App\Access\Ident\IdentRoles;
 use App\Access\RegistryAccounts;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
+use App\Transition\Access\TransitionAccesses;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -415,6 +416,7 @@ class User extends Authenticatable
                 $user->subjectAccessRevokedVia = $via;
             }
         });
+        static::deleting(fn (User $user) => TransitionAccesses::accountDeleting($user->id));
         static::deleted(function (User $user): void {
             IdentityLinks::forgetAccount($user->id);   // Verknüpfung mit Ident (#430)
             AccountManagement::forgetAccount($user->id);   // Vorgänge zum zweiten Faktor (#532)

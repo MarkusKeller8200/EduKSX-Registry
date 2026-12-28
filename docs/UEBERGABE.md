@@ -101,7 +101,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; Entscheide in EduKSX-Architektur #459 | Im Test |
-| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
+| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
 | «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
@@ -120,7 +120,7 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 | Geschlossen: #272, #322, #371, #389, #394, #395, #420, #425, #430–#434, #436, #441–#443, #446, #461, #477, #481, #484, #486, #488, #492, #497, #501, #503, #504, #508, #513, #529, #533, #534 | Erledigt (25.12.2026) |
 | Escola und Deepsign gegen einen Connector-Server mit Vertrag 2.0 erproben (aus #371): steht in #145 (`triage`) | Offen |
 | Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
-| Übertritt an EduKSX-Ident melden (#510): bleibt offen, Pakete 6 bis 8 fehlen | In Arbeit |
+| Übertritt an EduKSX-Ident melden (#510): bleibt offen, Paket 6 im Bau (6a und 6b Im Test, 6c bis 6h fehlen), Pakete 7 und 8 offen | In Arbeit |
 | Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
 | Fertige Core-Version 0.13.0 übernehmen (#540, 0.6.0). `assignable_roles` und `overview_roles` erst, wenn EduKSX-Ident mit Core 0.13.0 veröffentlicht und im Einsatz ist (1548) | Im Test |
 | Schulleitung sieht nur ihr Schulhaus: aus der Testliste von #322 nach #439 (`triage`) | Offen |

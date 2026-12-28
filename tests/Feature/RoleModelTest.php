@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccessFunctions;
 use App\Access\AccountRights;
 use App\Access\RoleModel;
 use App\Models\PlacementWish;
@@ -93,6 +94,21 @@ final class RoleModelTest extends TestCase
             $this->assertSame($before[$role], $map, $role);
         }
         $this->assertSame([], $this->entries(), 'Anzeige und Prüfungen zu anderen Konten stehen nie im Protokoll');
+    }
+
+    /** Auflagen 1544, 1545 (#510): «Zugang vorschlagen» und die eigene Klasse gibt es nie mit einer Zuweisung der Registry, auch nicht über das Gate. */
+    public function test_rollen_nur_aus_ident_gelten_lokal_nie(): void
+    {
+        $this->switchOn();
+        $head = $this->login($this->account('transition.administration_head'));
+        $this->assertFalse(AccountRights::has($head, 'transition_proposals.write'));
+        $this->assertFalse(Gate::forUser($head)->allows('transition_proposals.write'));
+        $this->assertTrue(Gate::forUser($head)->allows('primary_staff.manage'));
+        $staff = $this->login($this->account('administration.clerk'));
+        foreach (['transition_proposals.write', 'transition_proposals.decide', 'primary_leads.invite', 'transition_assignments.grant', 'transition_classes.write_own'] as $ability) {
+            $this->assertFalse(Gate::forUser($staff)->allows($ability), $ability);
+        }
+        $this->assertNotContains('transition.teacher', AccessFunctions::assignable());
     }
 
     public function test_gate_und_anzeige_stimmen_ueberein(): void

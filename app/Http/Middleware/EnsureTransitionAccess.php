@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\AccessLink;
 use App\Transition\Access\InvitationService;
+use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TransitionSession;
 use Closure;
 use EduKSX\Core\Data\Actor;
@@ -39,9 +40,10 @@ final class EnsureTransitionAccess
 
         $data['seen_at'] = $now;
         $request->session()->put(TransitionSession::KEY, $data);
-        $request->attributes->set(TransitionSession::ATTRIBUTE, $link);
+        $access = TeacherAccess::byLink($link);
+        $request->attributes->set(TransitionSession::ATTRIBUTE, $access);
 
-        DataChanges::resolveActorUsing(fn (): Actor => new Actor('access_link', $link->id));
+        DataChanges::resolveActorUsing($access->actor(...));
         try {
             return $next($request);
         } finally {

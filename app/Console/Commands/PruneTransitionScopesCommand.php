@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Transition\Access\TransitionAccesses;
 use App\Transition\TransitionReporting;
 use Illuminate\Console\Command;
 
@@ -15,7 +16,8 @@ class PruneTransitionScopesCommand extends Command
     public function handle(): int
     {
         $pruned = TransitionReporting::prune();
-        $this->info("Letzte Stände gelöscht: {$pruned['reports']}. Übertritte ohne Einschulung gelöscht: {$pruned['scopes']}.");
+        $ended = TransitionAccesses::prune();
+        $this->info("Letzte Stände gelöscht: {$pruned['reports']}. Übertritte ohne Einschulung gelöscht: {$pruned['scopes']}. Verfallene Einladungen, Vorschläge und abgelaufene Zugänge beendet: {$ended}.");
 
         return self::SUCCESS;
     }

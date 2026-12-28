@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * @property int $attempts erfolglose Versuche seit der letzten Bestätigung
  * @property Carbon|null $next_attempt_at
  * @property string|null $last_error Ursache aus IdentTransitionClient::ERRORS
+ * @property Carbon|null $access_checked_at letzter Abgleich der Zugänge mit Ident (App\Transition\Access\TransitionCodes)
+ * @property string|null $access_error Ursache aus IdentAccessClient::ERRORS
+ * @property int $access_unknown Zuweisungen, die nur Ident kennt
  * @property-read TransitionRound|null $round
  */
 class TransitionScope extends Model
@@ -46,7 +49,7 @@ class TransitionScope extends Model
     {
         return ['school_year_start' => 'integer', 'sequence' => 'integer', 'closed_at' => 'datetime',
             'reported_at' => 'datetime', 'confirmed_sequence' => 'integer', 'confirmed_at' => 'datetime', 'final_report' => 'array',
-            'attempts' => 'integer', 'next_attempt_at' => 'datetime'];
+            'attempts' => 'integer', 'next_attempt_at' => 'datetime', 'access_checked_at' => 'datetime', 'access_unknown' => 'integer'];
     }
 
     /** Hat Ident genau diesen Stand bestätigt? */

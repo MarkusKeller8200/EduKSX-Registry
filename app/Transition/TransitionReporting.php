@@ -3,6 +3,7 @@
 namespace App\Transition;
 
 use App\Access\RoleModel;
+use App\Models\TransitionClaim;
 use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
@@ -137,8 +138,17 @@ final class TransitionReporting
                 return;
             }
             $locked->forceFill(['confirmed_sequence' => $sequence, 'confirmed_at' => now(), 'attempts' => 0, 'next_attempt_at' => null, 'last_error' => null])->save();
+            self::forgetClaims($locked);
         });
         $scope->refresh();
+    }
+
+    /** Nach dem bestätigten Abschluss: Ident hat damit alle Codes und Zuweisungen beendet (Auflage 2118). In der Transaktion der Bestätigung. */
+    public static function forgetClaims(TransitionScope $scope): void
+    {
+        if ($scope->state === TransitionScope::CLOSED && $scope->isConfirmed()) {
+            TransitionClaim::query()->where('transition_scope_id', $scope->id)->delete();
+        }
     }
 
     /**

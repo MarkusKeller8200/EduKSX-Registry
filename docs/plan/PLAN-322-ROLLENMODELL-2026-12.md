@@ -115,15 +115,15 @@ die heute `read_personal` hat.
 | Funktion (Schlüssel) | Rollen im Modul | Rechte | Entsteht aus | Status |
 | --- | --- | --- | --- | --- |
 | Schulverwaltung allgemein (`administration.clerk`) | `editor`, `primary_office_inviter` | wie heute «Bearbeiten», ohne AHV-Nummer und besondere Angaben | Bearbeiten | Offen |
-| Fachbereich Lernende (`administration.pupils`) | `secretariat`, `primary_office_inviter` | wie heute «Sekretariat», mit AHV-Nummer und besonderen Angaben | Sekretariat | Offen |
-| Leitung Fachbereich Lernende (`administration.pupils_head`) | `manager`, `primary_office_inviter` | Fachlicher Teil von «Administration», mit Export, Escola, Einteilung, Löschen, Statistik. Importiert besondere Angaben, sieht sie aber nicht (1432). Ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik, wie heute | Administration | Offen |
+| Fachbereich Lernende (`administration.pupils`) | `secretariat`, `primary_office_inviter`, `transition_access_reviewer` (#510) | wie heute «Sekretariat», mit AHV-Nummer und besonderen Angaben | Sekretariat | Offen |
+| Leitung Fachbereich Lernende (`administration.pupils_head`) | `manager`, `primary_office_inviter`, `transition_access_reviewer` (#510) | Fachlicher Teil von «Administration», mit Export, Escola, Einteilung, Löschen, Statistik. Importiert besondere Angaben, sieht sie aber nicht (1432). Ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik, wie heute | Administration | Offen |
 | Systemadministration (`ict.system_admin`) | `technician` | alle Rechte der Gruppe Technik ausser `system.develop`, keine Daten der Lernenden und keine Kinderzahlen, auch nicht auf Übersicht, System und im Mail-Protokoll (1330) | Administration | Offen |
 | Organisations-Admin (`org_admin`) | `account_manager` | `users.manage`: Konten anlegen, sperren, Faktor zurücksetzen. Zuweisungen über den Core | Administration | Offen |
 | Schulleitung (`pedagogy.principal`) | `school_head` | wie heute, ohne «Rollenanträge bestätigen» | Schulleitung Sek | Offen |
 | Fachbereich Sonderpädagogik (`administration.special_needs`), Schulische Heilpädagogik (`pedagogy.special_needs_teacher`) | `special_needs` | wie heute «Sonderpädagogik» | Sonderpädagogik | Offen |
 | Auskunft (`governance.subject_access`) | `subject_access` | `subject_access.export`; Inhalt nach den eigenen Leserechten. Nur zusammen mit einer Fachrolle der Registry | Auskunft | Offen |
 | Abgebende Schulverwaltung (`transition.administration`) | `primary_office` | wie heute, nur eigene Gemeinde | Primar | Offen |
-| Leitung davon (`transition.administration_head`) | `primary_office`, `primary_staff_manager` | wie heute, nur eigene Gemeinde | Primar – Admin | Offen |
+| Leitung davon (`transition.administration_head`) | `primary_office`, `primary_staff_manager` (nur Konten der Registry), `primary_proposer` (nur aus EduKSX-Ident, #510) | wie heute, nur eigene Gemeinde | Primar – Admin | Offen |
 | Präsidium (`board.president`), Datenverantwortung (`governance.data_owner`) | `approver` | `roles.confirm`, sieht keine Daten. Damit verlangt der Core für die Vergabe eine zweite Person (1368) | – | Im Test |
 | Datenschutz, Informationssicherheit | keine | nur Rechte des Core. Die kleine Rolle für den Halt kommt mit #432 | – | Offen |
 | Nur lesen | `reader` | wie heute «Lesen» | Lesen | Offen: ohne Vorgabe, die Schule bestimmt je Person eine passende Funktion |

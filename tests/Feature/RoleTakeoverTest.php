@@ -320,6 +320,8 @@ final class RoleTakeoverTest extends TestCase
         $save(['primary_office', 'reader'])->assertRedirect('/verwaltung/rechte/zuordnung')->assertSessionHasErrors('schritt');
         $this->assertSame(0, DB::table('access_mappings')->count());
         $save([['verschachtelt']])->assertSessionHasErrors('schritt');
+        // nur für die Leitung aus EduKSX-Ident
+        $save(['primary_office', 'primary_proposer'])->assertSessionHasErrors('schritt');
         $save(['primary_office', 'primary_staff_manager'])->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('access_mappings')->count());
     }

@@ -94,7 +94,7 @@ final class LetterTest extends TestCase
         $this->signIn('editor');
         $this->get('/verwaltung/briefe')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/briefe/index')->has('letters', 3)->where('round.id', $round->id)
-            ->where('letters.0.status', Letters::INCOMPLETE)->where('letters.0.open', 1)
+            ->where('letters.0.status', Letters::INCOMPLETE)->where('letters.0.open', 0)
             // derselbe Termin in mehreren Formen zählt einmal, jeder Ort steht einmal da
             ->where('gaps.0.title', 'Administration')->where('gaps.0.items', fn ($items) => collect($items)->sort()->values()->all() === ['E-Mail', 'Funktion', 'Name', 'Telefon'])
             ->where('gaps.0.url', '/verwaltung/einschulungen/'.$round->id.'?reiter=uebersicht')
@@ -212,7 +212,7 @@ final class LetterTest extends TestCase
         $this->signIn('editor');
         $this->get('/verwaltung/briefe/vorinformation-primar?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/briefe/show')->where('round.id', $round->id)->where('can_edit_template', false)
-            ->where('letter.status', Letters::INCOMPLETE)->has('letter.open', 1)
+            ->where('letter.status', Letters::INCOMPLETE)->has('letter.open', 0)
             ->where('gaps', fn ($gaps) => collect($gaps)->contains('source', 'administration') && collect($gaps)->where('source', 'holidays')->every(fn ($gap) => $gap['url'] === null))
             // die fehlende Angabe ist ein eigenes, hervorgehobenes Stück
             ->where('blocks', fn ($blocks) => collect($blocks)->flatMap(fn ($block) => $block['runs'])
@@ -220,6 +220,13 @@ final class LetterTest extends TestCase
         $this->get('/verwaltung/briefe/vereinbarung-primar')->assertNotFound();
         $this->signIn('admin');
         $this->get('/verwaltung/briefe/vorinformation-primar')->assertInertia(fn (AssertableInertia $page) => $page->where('can_edit_template', true));
+    }
+
+    public function test_mitgelieferte_briefe_ohne_offene_stellen(): void
+    {
+        foreach (array_keys(DocumentTemplateCatalog::LETTERS) as $key) {
+            $this->assertSame([], DocumentTemplates::openPoints(DocumentTemplates::text($key)), $key);
+        }
     }
 
     public function test_status_einer_vorlage(): void

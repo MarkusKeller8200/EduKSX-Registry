@@ -25,7 +25,7 @@ final class DocumentTemplateCatalog
     public const BOARD_DECISION = 'entscheid-schulpflege';
 
     /** Platzhalter des Entscheids der Schulpflege: Angaben zu einem Kind gibt es nur in dieser Vorlage. */
-    public const BOARD_DECISION_PLACEHOLDERS = ['eltern_name', 'eltern_adresse', 'kind_name', 'kind_geburtsdatum', 'entscheid', 'zuteilung', 'anhoerung_am', 'begruendung'];
+    public const BOARD_DECISION_PLACEHOLDERS = ['eltern_name', 'eltern_adresse', 'kind_name', 'kind_geburtsdatum', 'entscheid', 'zuteilung', 'anhoerung_am', 'begruendung', 'bezirksrat', 'waehrend_rekurs'];
 
     /** Klassenzuteilung an die Eltern (#739), nur als Serie je Sek-Klasse (`ClassLetters`). */
     public const CLASS_ASSIGNMENT = 'klassenzuteilung-eltern';
@@ -72,6 +72,8 @@ final class DocumentTemplateCatalog
         'zuteilung' => ['Abteilung und Anforderungsstufen gemäss Entscheid', 'Abteilung B, Mathematik II'],
         'anhoerung_am' => ['Datum der Anhörung', '12.05.2027'],
         'begruendung' => ['Begründung, erst in Word schreiben', ''],
+        'bezirksrat' => ['Zuständiger Bezirksrat mit Adresse (Einstellungen)', 'Musterbezirk, Musterplatz 1, 8888 Musterhausen'],
+        'waehrend_rekurs' => ['Abteilung bis zum Rekursentscheid, erst in Word schreiben', ''],
         'sek_klasse' => ['Klasse der Sekundarschule', '1a'],
         'sek_schulhaus' => ['Schulhaus der Sekundarschule', 'Schulhaus Ahorn'],
         'sek_klassenlehrperson' => ['Vorgesehene Klassenlehrperson; ist keine erfasst, fällt die Zeile weg', 'Robin Muster'],
@@ -100,7 +102,7 @@ final class DocumentTemplateCatalog
             self::BOARD_DECISION => [
                 'label' => 'Entscheid der Schulpflege',
                 'recipients' => 'Eltern, je Person ein Brief',
-                'usage' => 'Übertritt › Schulpflege und Rekurse: beim Entscheid eines Kindes als Word herunterladen, Begründung ergänzen und selbst zustellen.',
+                'usage' => 'Übertritt › Schulpflege und Rekurse: beim Entscheid eines Kindes als Word herunterladen, Begründung und was während eines Rekurses gilt ergänzen und selbst zustellen.',
                 'file' => 'Brief-Uebertritt',
                 'signatures' => false,
                 'placeholders' => [...self::BOARD_DECISION_PLACEHOLDERS, 'schuljahr', 'ort', 'datum'],

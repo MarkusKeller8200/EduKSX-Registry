@@ -19,6 +19,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Vorinformation und Terminplan (#730):** Beide Vorlagen haben keine offenen Stellen mehr. E-Mail-Adressen der Erziehungsberechtigten sind nur
+  noch gefragt, soweit sie bekannt sind. Die Vorinformation sagt den Schulleitungen, wofür ihre Angaben verwendet werden (#748). Eigene Fassungen der Vorlagen bleiben unverändert.
+- **Brief «Entscheid der Schulpflege» (#780):** Geprüfter Wortlaut, Feld für die Zuteilung während eines Rekurses, Unterschriften von Präsidium und
+  Schreiber:in, Kopie an beide Schulleitungen. Den Bezirksrat erfasst die Administration einmal unter «Einstellungen»; ohne ihn bleibt der Brief ein
+  Entwurf.
 - **Unterschriebene Entscheide je Klasse (#732):** Neben der Administration laden auch Schulleitung und Sekretariat die unterschriebenen
   Entscheide einer Klasse in einem Zug.
 

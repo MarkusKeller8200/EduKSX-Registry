@@ -374,7 +374,7 @@ async function checkCsvFiles() {
 }
 
 /**
- * Klasseneinteilung abschliessen (Eingabe als Administration): alle Kinder ohne Klasse gesammelt der ersten Klasse der
+ * Klasseneinteilung abschliessen (Eingabe als Administration): alle Lernenden ohne Klasse gesammelt der ersten Klasse der
  * Sek zuteilen, dann «Einteilung abschliessen». Ist die Einteilung schon abgeschlossen oder ruht sie, nichts tun.
  */
 async function completeClassAssignment(round) {
@@ -386,7 +386,7 @@ async function completeClassAssignment(round) {
             return; // Klasseneinteilung ruht
         }
         const all = page.getByRole('checkbox', {
-            name: 'Alle angezeigten Kinder auswählen',
+            name: 'Alle angezeigten Lernenden auswählen',
         });
         if ((await all.count()) === 0 || !(await all.isEnabled())) {
             continue;

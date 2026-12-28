@@ -2,6 +2,7 @@
 
 namespace App\Retention\Categories;
 
+use App\Models\ClassAssignmentVariant;
 use App\Models\ConversationAppointment;
 use App\Models\SecondTalkPlan;
 use App\Models\TransitionForm;
@@ -11,6 +12,7 @@ use App\Models\TransitionStudent;
 use App\Retention\Holds;
 use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
@@ -24,8 +26,9 @@ use Throwable;
  * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by, review_cause) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
  * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Hinweise je Termin (transition_rounds.schedule_notes, Auflage
  * 1570) je Einschulung. Verantwortliche und bestätigende Personen samt Funktion und Telefon (#571, Auflage 1577) je
- * Einschulung, ebenso die vorgesehenen Klassenlehrpersonen der Sek-Klassen (#705, Auflage 1923). Gezählt: Kinder,
- * Quittungen bzw. Einschulungen mit Hinweisen, Personenangaben oder Klassenlehrpersonen.
+ * Einschulung, ebenso die vorgesehenen Klassenlehrpersonen der Sek-Klassen (#705, Auflage 1923) und die Varianten der
+ * Klasseneinteilung (#757, Auflage 2056). Gezählt: Kinder, Quittungen, Varianten bzw. Einschulungen mit Hinweisen, Personenangaben oder
+ * Klassenlehrpersonen.
  */
 final class RoundWorkCategory extends StudentCategory
 {
@@ -48,7 +51,8 @@ final class RoundWorkCategory extends StudentCategory
         $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
         if (! $apply) {
             $count->deleted += $reviews->count() + ($round->schedule_notes === null ? 0 : 1) + (PlanningChecklist::hasPersons($round) ? 1 : 0)
-                + (ClassTeachers::of($round)->names() === [] ? 0 : 1);
+                + (ClassTeachers::of($round)->names() === [] ? 0 : 1)
+                + ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count();
 
             return $count;
         }
@@ -65,6 +69,7 @@ final class RoundWorkCategory extends StudentCategory
                 DB::transaction(fn () => ClassTeachers::clear($round));
                 $count->deleted++;
             }
+            $count->deleted += DB::transaction(fn (): int => ClassAssignmentVariants::clear($round));
             DB::transaction(function () use ($reviews, $count): void {
                 foreach ($reviews->get() as $review) {
                     $review->delete();

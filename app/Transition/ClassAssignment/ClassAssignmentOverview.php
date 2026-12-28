@@ -175,6 +175,8 @@ final class ClassAssignmentOverview
                     // Abteilung der Klasse verrät die Abteilung der Kinder (Auflage 524)
                     'division' => $sensitive ? $class->division : null,
                     'count' => $members->count(),
+                    // Plätze verraten die Abteilung (Auflagen 1960, 2065)
+                    'seats' => $sensitive ? $class->seats($round->planned_class_sizes) : null,
                     'by_division' => $divisions !== null ? self::distribution($members, $byStudent, $divisions) : null,
                 ];
             }

@@ -6,6 +6,7 @@ use App\Career\TransitionTakeover;
 use App\Escola\EscolaTransfers;
 use App\Models\BoardHearing;
 use App\Models\CareerClassAssignment;
+use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationAppointment;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
@@ -20,6 +21,7 @@ use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -96,8 +98,10 @@ final class NotEnteringService
             'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', (clone $requests)->select('id'))->count(),
             'escola_files' => EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()
                 ->when(! $withSpecialNeeds, fn ($q) => $q->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS))->count(),
+            // auch ein Platz in einer Variante (#757, Auflage 2054)
             'class_assignment' => SecondaryClassAssignment::query()->where('transition_round_id', $student->transition_round_id)
-                ->where('transition_student_id', $student->id)->exists(),
+                ->where('transition_student_id', $student->id)->exists()
+                || ClassAssignmentVariantPlace::query()->where('transition_student_id', $student->id)->exists(),
         ];
     }
 
@@ -168,6 +172,7 @@ final class NotEnteringService
                 $assignment->delete();
                 $classAssignments++;
             }
+            ClassAssignmentVariants::forget($fresh);
             // ebenso die daraus übernommene Klassenzuteilung der Schullaufbahn (Auflage 542). Markieren nach der
             // Übernahme ist gesperrt; das greift bei einer Wiederholung bzw. bei Altbeständen mit Verknüpfung.
             $careerClassAssignments = 0;

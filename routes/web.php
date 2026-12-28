@@ -843,11 +843,19 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'assign'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.assign');
                 Route::post('/einschulungen/{round}/klasseneinteilung/entfernen', [ClassAssignmentController::class, 'remove'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.remove');
                 Route::post('/einschulungen/{round}/klasseneinteilung/abschliessen', [ClassAssignmentController::class, 'complete'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.complete');
+                // Visuelle Einteilung und Varianten (#756, #757, #742)
+                Route::post('/einschulungen/{round}/klasseneinteilung/verschieben', [ClassAssignmentController::class, 'move'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.move');
+                Route::post('/einschulungen/{round}/klasseneinteilung/varianten', [ClassAssignmentController::class, 'storeVariant'])->whereUuid('round')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.variants.store');
+                Route::post('/klassenvarianten/{variant}/verschieben', [ClassAssignmentController::class, 'moveVariant'])->whereUuid('variant')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.variants.move');
+                Route::post('/klassenvarianten/{variant}/uebernehmen', [ClassAssignmentController::class, 'adoptVariant'])->whereUuid('variant')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.variants.adopt');
+                Route::delete('/klassenvarianten/{variant}', [ClassAssignmentController::class, 'destroyVariant'])->whereUuid('variant')->middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->name('klasseneinteilung.variants.destroy');
             });
             Route::get('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'index'])->whereUuid('round')->name('schulhaus-regeln.index');
             // Kinder einteilen und Klassenliste ruhen in der Januar-Fassung (#344): Schalter aus = 404
             Route::middleware(EnsureFeatureEnabled::class.':'.Features::CLASS_ASSIGNMENT)->group(function (): void {
                 Route::get('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'index'])->whereUuid('round')->name('klasseneinteilung.index');
+                Route::get('/einschulungen/{round}/klasseneinteilung/planer', [ClassAssignmentController::class, 'planner'])->whereUuid('round')->name('klasseneinteilung.planner');
+                Route::get('/einschulungen/{round}/klasseneinteilung/varianten', [ClassAssignmentController::class, 'variants'])->whereUuid('round')->name('klasseneinteilung.variants');
                 Route::get('/sek-klassen/{class}/liste', [ClassAssignmentController::class, 'classList'])->whereUuid('class')->name('klasseneinteilung.class_list');
             });
         });

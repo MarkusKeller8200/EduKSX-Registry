@@ -7,6 +7,8 @@ use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Mail\RoleRequestMail;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
+use App\Models\ClassAssignmentVariant;
+use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationSlot;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
@@ -15,6 +17,7 @@ use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\RoleRequest;
+use App\Models\SecondarySchoolHouse;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
@@ -336,6 +339,21 @@ final class SubjectAccessTest extends TestCase
         $this->assertStringNotContainsString('erika@schule.example', $text);
         $this->assertNotEmpty($json['recipients']);
         $this->assertNotEmpty($json['not_included']);
+    }
+
+    public function test_varianten_der_klasseneinteilung_sind_als_entwurf_enthalten(): void
+    {
+        $house = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Probe']);
+        $variant = new ClassAssignmentVariant;
+        $variant->forceFill(['transition_round_id' => $this->round->id, 'label' => 'A', 'origin' => ClassAssignmentVariant::FROM_EMPTY])->save();
+        (new ClassAssignmentVariantPlace)->forceFill(['transition_round_id' => $this->round->id, 'class_assignment_variant_id' => $variant->id,
+            'transition_student_id' => $this->student->id, 'secondary_school_house_id' => $house->id])->save();
+
+        $this->signInWithSubjectAccess('school_head');
+        $response = $this->post($this->url(), $this->valid())->assertOk();
+        $this->assertSame('data', collect($this->decode($response)['categories'])->keyBy('key')['class_assignment']['status']);
+        $this->assertStringContainsString('Entwurf, nicht gültig', (string) $response->getContent());
+        $this->assertStringContainsString('Schulhaus Probe', (string) $response->getContent());
     }
 
     public function test_termin_nennt_dauer_und_wer_das_fenster_belegt_hat(): void

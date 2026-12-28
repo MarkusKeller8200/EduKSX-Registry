@@ -392,7 +392,7 @@ wurde und noch fehlt, richtet ihn wie bisher beim Anmelden ein; solche Konten z�
 | Fall | Befehl |
 | --- | --- |
 | Zweiter Faktor eines Kontos der Administration, oder es fehlt die zweite Person | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer>`. Zeigt einmal den Code; ihn persönlich übergeben. Der Link geht per Mail an die Person. Die auftraggebende Person gibt eine neue Verknüpfung mit EduKSX-Ident nicht selbst frei |
-| Neues Passwort | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`. Zweiter Faktor und Rolle bleiben; die Ausgabe nennt Konto-ID und Organisation für den Befehl oben |
+| Neues Passwort | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`. Zweiter Faktor und Rolle bleiben; in den 7 Tagen nach dem Zurücksetzen des zweiten Faktors mit `--person=<E-Mail>` einer Person, die ihn nicht zurückgesetzt hat; die Ausgabe nennt Konto-ID und Organisation für den Befehl oben |
 | Gesperrtes Konto, das sich in der Oberfläche nicht öffnen lässt | `registry:konto-anlegen <E-Mail> --entsperren --auftrag=<Geschäftsnummer>`, nach einem Sicherheitsvorfall mit `--person=<E-Mail>` einer anderen Person als jener, die gesperrt hat |
 
 Eine Sperre aus EduKSX-Ident hebt auch der Befehl nicht auf: zuerst in Ident klären, danach meldet sich die Person dort an (Auflage 2115).

@@ -10,6 +10,8 @@
 > 2026-12-28: Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117): Link statt neuem Einrichten beim
 > Anmelden, geschützte Konten zu zweit, Administration nur auf dem Server. Zwei Migrationen. Status: Im Test.
 >
+> 2026-12-28: «Lernende einteilen» mit Listenansicht, visueller Einteilung per Drag-and-drop und bis fünf Varianten, automatischer Vorschlag, «Stand der Einteilung» zum Drucken (#742, #754–#757, U98, Auflagen 2050–2067). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Schlusstest über alle Rollen in vier Durchgängen mit 94 Befunden, davon 77 behoben: Korrekturen in allen Bereichen, Einladungsbriefe als PDF, Schulleitungen durch die Primarverwaltung, Unterschriften in der Abschlusskontrolle, Aufräumen der Sicherungen (#721, Auflagen 1970–1979). Eine Migration, Manifest unverändert. Der letzte Durchgang lief ohne Programmänderung und ohne Fehler der Registry durch (Schritte 11 bis 15 wegen eines Fehlers im Testskript wiederholt); alle Entscheide (E1–E25) sind am 28.12.2026 gefallen, offen ist ihre Umsetzung (#730–#748) sowie #723 und #724. Status: Im Test.

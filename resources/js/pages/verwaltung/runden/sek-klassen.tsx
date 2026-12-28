@@ -268,7 +268,7 @@ export default function SecondaryClasses({
                                         variant: 'outline',
                                     })}
                                 >
-                                    Kinder einteilen
+                                    Lernende einteilen
                                 </Link>
                             ) : null}
                             {previous ? (
@@ -312,7 +312,7 @@ export default function SecondaryClasses({
                                         ? [
                                               {
                                                   id: 'assign',
-                                                  label: 'Kinder einteilen',
+                                                  label: 'Lernende einteilen',
                                                   onSelect: () =>
                                                       leave(() =>
                                                           router.visit(

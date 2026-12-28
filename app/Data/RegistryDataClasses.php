@@ -1024,6 +1024,21 @@ final class RegistryDataClasses
                 'changed_after_completion_at' => self::P,
                 'lock_version' => self::I,
             ],
+            // Varianten der Klasseneinteilung (#757, Auflage 2064): Entwürfe, je Kind Schulhaus oder Klasse (P)
+            'class_assignment_variants' => $standard + [
+                'transition_round_id' => self::I,
+                'label' => self::I,
+                'origin' => self::I,
+                'created_by_id' => self::I,
+                'lock_version' => self::I,
+            ],
+            'class_assignment_variant_places' => $standard + [
+                'transition_round_id' => self::I,
+                'class_assignment_variant_id' => self::I,
+                'transition_student_id' => self::I,
+                'secondary_school_house_id' => self::P,
+                'secondary_class_id' => self::P,
+            ],
             // Dokumentcodes (#199, Auflagen 614–618): Code verschlüsselt, Suche und Stand nur als HMAC
             'document_codes' => $standard + [
                 'transition_student_id' => self::I,

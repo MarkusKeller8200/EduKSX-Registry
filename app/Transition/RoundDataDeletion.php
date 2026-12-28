@@ -9,6 +9,7 @@ use App\Retention\Holds;
 use App\Statistics\StatisticsArchive;
 use App\Support\Features;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
@@ -98,6 +99,7 @@ final class RoundDataDeletion
             RoundSchedule::clearNotes($round);
             PlanningChecklist::clearPersons($round);
             ClassTeachers::clear($round);
+            ClassAssignmentVariants::clear($round);
         } finally {
             // nur Zahlen, keine Namen; auch bei einem Abbruch
             SecurityLog::record('transition_students.round_data_deleted', Organization::id(), ['transition_round_id' => $round->id] + $counts);

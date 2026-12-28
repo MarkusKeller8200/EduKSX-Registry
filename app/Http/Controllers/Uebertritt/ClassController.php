@@ -32,7 +32,7 @@ class ClassController extends Controller
     public function index(Request $request, TransitionFormService $forms): Response
     {
         $class = TransitionSession::access($request)->transitionClass();
-        $cockpit = self::cockpit($class, $forms);
+        $cockpit = self::cockpit($request, $class, $forms);
         $students = $cockpit->students;
         $deadline = Deadline::forClass($class);
         $preinfo = ParentAccessService::enabled();
@@ -40,6 +40,8 @@ class ClassController extends Controller
             ->distinct()->pluck('transition_student_id')->flip() : collect();
         $second = $class->round->second_submission_due_on;
         $submitted = $class->status === ClassStatus::Submitted;
+        // AHV-Nummer nur mit einem Link, auch nicht als Stand (Auflage 1540)
+        $protected = TransitionSession::access($request)->protectedData();
         // Geburtsdatum nur, wo zwei Kinder gleich heissen
         $names = $students->countBy(fn (TransitionStudent $s): string => self::name($s));
 
@@ -63,7 +65,7 @@ class ClassController extends Controller
             // Vorinformation der Eltern (#228 E5, Auflage 743, O13): nur «Rückmeldung ja/nein», nie der Inhalt; ohne
             // eingeschalteten Elternzugang keine Spalte
             'parent_preinfo' => $preinfo,
-            'students' => $students->map(function (TransitionStudent $student) use ($forms, $preinfo, $given, $names, $submitted): array {
+            'students' => $students->map(function (TransitionStudent $student) use ($forms, $preinfo, $given, $names, $submitted, $protected): array {
                 $base = [
                     'id' => $student->id,
                     'name' => self::name($student),
@@ -84,13 +86,13 @@ class ClassController extends Controller
                     ];
                 }
 
-                $ssnMissing = ! $submitted && trim((string) $student->social_security_number) === '';
+                $ssnMissing = $protected && ! $submitted && trim((string) $student->social_security_number) === '';
 
                 return [
                     ...$base,
                     'note' => null,
                     'locked' => $student->form?->submitted_at === null && Deadline::studentLocked($student),
-                    'checklist' => TeacherChecklist::of($student, $forms),
+                    'checklist' => TeacherChecklist::of($student, $forms, $protected),
                     // «nicht einzuteilen» braucht keine Unterschrift (Auflage 1240); nie weshalb (Auflage 1233)
                     'signature_needed' => ! $student->isNotPlaced(),
                     // Vermerk «Mit den Eltern geprüft» (#193, Auflage 601)
@@ -108,7 +110,7 @@ class ClassController extends Controller
     public function signatures(Request $request, TransitionFormService $forms): Response
     {
         $class = TransitionSession::access($request)->transitionClass();
-        $cockpit = self::cockpit($class, $forms);
+        $cockpit = self::cockpit($request, $class, $forms);
 
         return Inertia::render('uebertritt/unterschriften', [
             'class' => self::classProps($class),
@@ -120,9 +122,9 @@ class ClassController extends Controller
     }
 
     /** Stände inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67). */
-    private static function cockpit(TransitionClass $class, TransitionFormService $forms): TeacherCockpit
+    private static function cockpit(Request $request, TransitionClass $class, TransitionFormService $forms): TeacherCockpit
     {
-        $cockpit = new TeacherCockpit($class, $forms);
+        $cockpit = new TeacherCockpit($class, $forms, TransitionSession::access($request)->protectedData());
         ReadLog::placementDecisions('list', $cockpit->studentIds(), $class->transition_round_id);
 
         return $cockpit;

@@ -29,7 +29,7 @@ final class TeacherCockpit
     /** @var Collection<int, TransitionStudent> alle Kinder der Klasse mit den Relationen der Checkliste */
     public readonly Collection $students;
 
-    public function __construct(private readonly TransitionClass $class, private readonly TransitionFormService $forms)
+    public function __construct(private readonly TransitionClass $class, private readonly TransitionFormService $forms, private readonly bool $protected = true)
     {
         $this->students = TeacherStatistics::students($class);
     }
@@ -45,7 +45,7 @@ final class TeacherCockpit
      */
     public function overview(): array
     {
-        $numbers = TeacherStatistics::of($this->students, $this->forms);
+        $numbers = TeacherStatistics::of($this->students, $this->forms, $this->protected);
         $signatures = $this->signatures();
 
         return [

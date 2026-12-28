@@ -35,7 +35,7 @@ class SignatureController extends Controller
         }
         $access = TransitionSession::access($request);
         // Dokumente der Einschulung: Rückseite nur, wenn sie verwendet wird (#124, M6, Auflage 338)
-        $result = $workflow->initiate($student, SignatureWorkflow::kinds($student), $access->link(), $access->teacher());
+        $result = $workflow->initiate($student, StudentController::signatureKinds($access, $student), $access->initiator(), $access->teacher());
         $schoolForm = SchoolModel::schoolFormFor($student);
         $messages = [];
         foreach ($result['problems'] as $kind => $problems) {

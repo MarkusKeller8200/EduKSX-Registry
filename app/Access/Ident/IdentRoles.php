@@ -4,6 +4,7 @@ namespace App\Access\Ident;
 
 use App\Access\RoleModel;
 use App\Support\Organization;
+use App\Transition\Access\TransitionCodes;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Federation\Federation;
@@ -40,8 +41,8 @@ final class IdentRoles
             // Entzug wirkt sofort, nicht erst mit dem Abgleich jede Minute (R11, 1384); der Zwischenspeicher enthält den Eintrag schon
             'eduksx.manifest.events_consumed' => array_values(array_unique([...(array) config('eduksx.manifest.events_consumed'), AccessState::EVENT])),
         ]);
-        if (IdentNewAccounts::wanted()) {
-            // Name und Adresse fordert der Core damit nur für ein neues Konto an, nach der bestätigten Hinweisseite (FA8)
+        if (IdentNewAccounts::wanted() || TransitionCodes::wanted()) {
+            // auch für abgebende Lehrpersonen (#510). Name und Adresse fordert der Core damit nur für ein neues Konto an, nach der bestätigten Hinweisseite (FA8)
             config(['eduksx.federation.profile_claims' => IdentNewAccounts::CLAIMS]);
         }
         // Das Token muss die Schule dieser Instanz nennen, geprüft vor der Anmeldung (R5)

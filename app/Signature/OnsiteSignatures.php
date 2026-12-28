@@ -265,7 +265,7 @@ final class OnsiteSignatures
         SecurityLog::record('signatures.onsite_signed', Organization::id(), [
             'student_id' => $student->id,
             'round_id' => $student->transition_round_id,
-            'access_link_id' => $access->link()->id,
+            ...$access->reference(),
             'document' => $document,
             'role' => $role,
             'method' => $png !== null ? 'image' : 'typed',

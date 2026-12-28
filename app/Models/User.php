@@ -53,6 +53,7 @@ use LogicException;
  * @property string|null $locked_by_id wer ein geschütztes Konto nach einem Sicherheitsvorfall gesperrt hat (#532)
  * @property int|null $two_factor_last_step
  * @property Carbon|null $last_login_on
+ * @property Carbon|null $transition_linked_on erster Zugang einer abgebenden Klassenlehrperson (#510); null = nie
  * @property Carbon|null $disabled_at
  * @property Carbon|null $email_unconfirmed_since Bestätigung der E-Mail-Adresse steht aus: direkt angelegt oder Adresse geändert (#593)
  * @property string|null $created_by_id
@@ -117,6 +118,12 @@ class User extends Authenticatable
      */
     public const TEST_ALL = 'test_all';
 
+    /**
+     * Abgebende Klassenlehrperson mit einem Zugang über EduKSX-Ident (#510 Paket 6g, KONZEPT-IDENT UT12): gehört nicht zur Schule, steht in
+     * keiner Liste und keiner Auswahl und hat ohne Token und Bindung kein Recht. Nicht in ROLES: nie vergebbar.
+     */
+    public const TRANSITION_TEACHER = 'transition_teacher';
+
     /** Rollen der Verwaltung Sek, die die Administration anlegen bzw. per Wechsel oder Antrag vergeben kann. */
     public const STAFF_ROLES = ['reader', 'editor', 'admin', 'school_head', 'special_needs', 'secretariat'];
 
@@ -161,6 +168,7 @@ class User extends Authenticatable
         'test_all' => 'Alle Rollen Sek (nur Test)',
         'subject_access' => 'Auskunft',
         EmergencyAccounts::ROLE => 'Notfallkonto',
+        self::TRANSITION_TEACHER => 'Abgebende Klassenlehrperson',
     ];
 
     /** Ergebnis der Prüfung «Testmodus an» für die Rolle test_all, je Objekt (roleNames). */
@@ -186,6 +194,7 @@ class User extends Authenticatable
             'two_factor_last_step' => 'integer',
             'ident_locked_at' => 'datetime',
             'last_login_on' => 'date',
+            'transition_linked_on' => 'date',
             'disabled_at' => 'datetime',
             'email_unconfirmed_since' => 'datetime',
             'email_changed_at' => 'datetime',
@@ -256,13 +265,23 @@ class User extends Authenticatable
      */
     public function isInUse(): bool
     {
-        return $this->isActive() && ! $this->isUnconfirmed() && (($this->ident_login_due_on === null && $this->ident_hold_only_on === null) || ! IdentRoles::leads());
+        return $this->isActive() && ! $this->isTransitionTeacher() && ! $this->isUnconfirmed() && (($this->ident_login_due_on === null && $this->ident_hold_only_on === null) || ! IdentRoles::leads());
+    }
+
+    /**
+     * Konten abgebender Klassenlehrpersonen aus EduKSX-Ident (#510)
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeTransitionTeachers(Builder $query): void
+    {
+        $query->where('role', self::TRANSITION_TEACHER);
     }
 
     /** @param Builder<User> $query wie {@see isInUse()} */
     public function scopeInUse(Builder $query): void
     {
-        $query->whereNull($this->qualifyColumn('disabled_at'))->whereNull($this->qualifyColumn('email_unconfirmed_since'))
+        $query->where($this->qualifyColumn('role'), '!=', self::TRANSITION_TEACHER)->whereNull($this->qualifyColumn('disabled_at'))->whereNull($this->qualifyColumn('email_unconfirmed_since'))
             ->when(IdentRoles::leads(), fn (Builder $q) => $q->whereNull($this->qualifyColumn('ident_login_due_on'))->whereNull($this->qualifyColumn('ident_hold_only_on')));
     }
 
@@ -281,18 +300,23 @@ class User extends Authenticatable
         return $this->ident_only_at !== null;
     }
 
-    /** @param Builder<User> $query */
-    public function scopePersonal(Builder $query): void
+    public function isTransitionTeacher(): bool
     {
-        $query->whereNull($this->qualifyColumn('emergency_no'));
+        return $this->role === self::TRANSITION_TEACHER;
     }
 
-    /** Keine Seite öffnet oder ändert ein Notfallkonto; das geht nur auf dem Server. */
+    /** @param Builder<User> $query Konten der Personen, die die Schule führt: ohne Notfallkonten und abgebende Lehrpersonen */
+    public function scopePersonal(Builder $query): void
+    {
+        $query->whereNull($this->qualifyColumn('emergency_no'))->where($this->qualifyColumn('role'), '!=', self::TRANSITION_TEACHER);
+    }
+
+    /** Keine Seite öffnet oder ändert ein Notfallkonto (nur auf dem Server) oder das Konto einer abgebenden Lehrperson («Zugänge im Übertritt»). */
     public function resolveRouteBinding($value, $field = null): ?Model
     {
         $user = parent::resolveRouteBinding($value, $field);
 
-        return $user instanceof self && $user->isEmergency() ? null : $user;
+        return $user instanceof self && ($user->isEmergency() || $user->isTransitionTeacher()) ? null : $user;
     }
 
     /** Konto der Primar-Verwaltung (beide Rollen, #159). */

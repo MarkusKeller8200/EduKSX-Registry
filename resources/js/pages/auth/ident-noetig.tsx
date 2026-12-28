@@ -9,6 +9,8 @@ const REASONS = {
     setup: 'Ihr Konto ist mit EduKSX-Ident verknüpft. Die Anbindung ist unvollständig eingerichtet; bis das behoben ist, haben Sie in der Registry keine Rechte.',
     municipality:
         'In EduKSX-Ident ist für Sie keine gültige Funktion für Ihre Primarschulgemeinde eingetragen, oder der Übertritt ist abgeschlossen. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule. Danach melden Sie sich neu an.',
+    transition:
+        'Für Sie gibt es zurzeit keinen gültigen Zugang zu einer Klasse, oder der Übertritt ist abgeschlossen. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule. Danach melden Sie sich neu an.',
     unreleased:
         'Die Freigabe Ihrer Rechte in EduKSX-Ident liegt der Registry nicht vor. Bis dahin haben Sie in der Registry keine Rechte. Bitte melden Sie sich bei der Schulverwaltung der Sekundarschule.',
 };
@@ -20,11 +22,20 @@ const REASONS = {
 export default function IdentRequired({
     reason,
     available,
+    teacher,
 }: {
-    /** renew = Anmeldung über Ident abgelaufen, linked = mit Passwort angemeldet, setup = Einrichtung unvollständig, municipality = keine Funktion für die eigene Gemeinde, unreleased = Rechte in Ident nicht freigegeben */
-    reason: 'linked' | 'renew' | 'setup' | 'municipality' | 'unreleased';
+    /** renew = Anmeldung über Ident abgelaufen, linked = mit Passwort angemeldet, setup = Einrichtung unvollständig, municipality = keine Funktion für die eigene Gemeinde, transition = abgebende Lehrperson ohne Zugang zu einer Klasse, unreleased = Rechte in Ident nicht freigegeben */
+    reason:
+        | 'linked'
+        | 'renew'
+        | 'setup'
+        | 'municipality'
+        | 'transition'
+        | 'unreleased';
     /** false: Ident ist nicht eingerichtet, ungültig oder die Schule nicht zugeordnet */
     available: boolean;
+    /** Konto einer abgebenden Lehrperson (#510): eigene Angaben statt Verknüpfung */
+    teacher: boolean;
 }) {
     const renewable = available && reason !== 'unreleased';
     const [busy, setBusy] = useState(false);
@@ -61,9 +72,15 @@ export default function IdentRequired({
                 <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => router.visit('/konto/ident')}
+                    onClick={() =>
+                        router.visit(
+                            teacher
+                                ? '/uebertritt/meine-angaben'
+                                : '/konto/ident',
+                        )
+                    }
                 >
-                    Eigene Verknüpfung ansehen
+                    {teacher ? 'Meine Angaben' : 'Eigene Verknüpfung ansehen'}
                 </Button>
                 <Button
                     variant="outline"

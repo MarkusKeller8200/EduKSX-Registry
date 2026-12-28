@@ -14,6 +14,7 @@ use App\Escola\EscolaSession;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Support\HomeRoute;
+use App\Transition\Access\TeacherAccounts;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Auth\LocalLogin;
@@ -212,12 +213,13 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
 
     public function accountNotice(Identity $identity, ModuleAssignment $assignment): ?AccountNotice
     {
-        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::notice($assignment) : null;
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::notice($assignment) ?? TeacherAccounts::notice($assignment) : null;
     }
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::create($profile, $assignment, IdentityLinks::replacedAccount($identity)) : null;
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor
+            ? (IdentNewAccounts::create($profile, $assignment, IdentityLinks::replacedAccount($identity)) ?? TeacherAccounts::create($profile, $assignment)) : null;
     }
 
     public function accountProfile(Authenticatable $account): array
@@ -241,6 +243,9 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
             $request->session()->forget([TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP]);
             Auth::login($user);
             IdentReturn::loggedIn($user);
+            if ($user->isTransitionTeacher()) {
+                TeacherAccounts::loggedIn($request);
+            }
 
             // Die Rollen aus dem Token gelten erst ab der nächsten Anfrage: Startziel dort bestimmen
             return redirect()->intended(route('login.target'));
@@ -327,7 +332,11 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
      */
     public function delete(string $accountId): void
     {
-        if ($this->find($accountId) !== null) {
+        $user = $this->find($accountId);
+        if ($user?->isTransitionTeacher() === true) {
+            // gehört nicht zur Schule und hat nie etwas freigegeben: nichts zurückzuhalten (#510, UT12)
+            AccountDeletion::delete($user, 'account.deleted', ['via' => IdentLogin::PROVIDER], Actor::system(), cause: 'source');
+        } elseif ($user !== null) {
             self::hold($accountId, IdentHeld::DELETE);
         }
     }

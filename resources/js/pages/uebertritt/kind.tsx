@@ -132,7 +132,10 @@ type Props = Omit<FormData, 'remarks'> & {
     /** Herkunft nur bis zum Abschluss der Klasse (RS10) */
     origin_visible: boolean;
     /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
-    social_security_number: { recorded: boolean; editable: boolean };
+    /** null: mit einem Zugang über EduKSX-Ident nie sichtbar (#510, Auflage 1540) */
+    social_security_number: { recorded: boolean; editable: boolean } | null;
+    /** Zugang über EduKSX-Ident: Rückseite und AHV-Nummer erfasst die Sekundarschule */
+    protected_elsewhere: boolean;
     /** ohne Formular der Sekundarschule null (#124, M6) */
     remarks: FormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */
@@ -1018,12 +1021,27 @@ export default function TransitionStudentForm(props: Props) {
                                 error={errors['personal.reviewed']}
                             />
                         </StepPart>
-                        <MissingSocialSecurityNumber
-                            studentId={student.id}
-                            recorded={props.social_security_number.recorded}
-                            editable={props.social_security_number.editable}
-                            form={ssnForm}
-                        />
+                        {props.social_security_number ? (
+                            <MissingSocialSecurityNumber
+                                studentId={student.id}
+                                recorded={props.social_security_number.recorded}
+                                editable={props.social_security_number.editable}
+                                form={ssnForm}
+                            />
+                        ) : null}
+                        {props.protected_elsewhere ? (
+                            <StepPart title="Weitere Angaben">
+                                <p className="text-sm">
+                                    AHV-Nummer und sonderpädagogische Massnahmen
+                                    erfassen Sie hier nicht. Hat ein Kind
+                                    Massnahmen, einen Nachteilsausgleich oder
+                                    braucht es ein besonderes Augenmerk, melden
+                                    Sie sich bei der Sekundarschule. Schreiben
+                                    Sie nichts davon in die Bemerkungen oder in
+                                    eine E-Mail.
+                                </p>
+                            </StepPart>
+                        ) : null}
 
                         <StepPart title="Erziehungsberechtigte">
                             {props.parent_reports &&

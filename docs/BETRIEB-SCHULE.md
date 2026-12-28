@@ -290,7 +290,11 @@ diese in EduKSX-Ident unter «Übertritt» sieht. Stimmt es, bestätigt sie den 
 Zugang sofort in der Registry unter «Zugänge im Übertritt»; EduKSX-Ident folgt, von selbst endet er nicht. Ein in EduKSX-Ident ausgesetzter Zugang endet in der Registry endgültig, es braucht danach einen neuen
 Vorschlag. Nach dem Zurückspielen einer Sicherung vergleicht sie die Kennung der gesperrten Zugänge mit der
 Liste des Betriebs aus dem Abzug und gibt jeden einzeln frei. Ist der Abzug nicht lesbar, beendet sie im Zweifel. Bis zur ersten Anmeldung der Lehrperson
-steht ihr Zugang nur auf dieser Seite, nicht in der Auskunft zum Konto.
+steht ihr Zugang nur auf dieser Seite, nicht in der Auskunft zum Konto. Danach sieht sie ihre Angaben selbst unter «Meine Angaben».
+
+**Lehrperson mit Zugang über EduKSX-Ident (#510, Auflagen 1540, 2138):** Sie sieht weder Rückseite noch AHV-Nummer. Lässt sich ein Formular darum nicht
+abschliessen, meldet sie sich bei der Schulverwaltung. Diese beendet den Zugang und sendet einen persönlichen Link; beides zugleich geht nicht. Kommt eine
+Lehrperson bei der ersten Anmeldung nicht hinein, bestätigt die Rechteverwaltung den Zugang neu.
 
 **Zweiter Faktor verloren (#532):** Zurückgesetzt wird unter Administration › Benutzer. Geschützte Konten brauchen eine zweite Person der
 Benutzerverwaltung; darum mindestens zwei Konten mit der Rolle Administration führen. Konten der Administration selbst setzt nur der Betrieb

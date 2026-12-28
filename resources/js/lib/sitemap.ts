@@ -710,6 +710,12 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'Kind › Rückseite',
             },
             {
+                // nur mit einem Konto aus EduKSX-Ident (#510)
+                path: '/uebertritt/meine-angaben',
+                label: 'Meine Angaben',
+                reach: 'menu',
+            },
+            {
                 path: '/uebertritt/leitfaden',
                 label: 'Leitfaden',
                 reach: 'menu',

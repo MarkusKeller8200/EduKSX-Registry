@@ -28,8 +28,11 @@ final class TeacherChecklist
         'submitted' => 'Abschluss',
     ];
 
-    /** @return array{conversation: bool, form: bool, signature: bool, submitted: bool, query: bool} */
-    public static function of(TransitionStudent $student, TransitionFormService $forms): array
+    /**
+     * @param  bool  $protected  false = Zugang ohne besonders schützenswerte Angaben: Eine fehlende Rückseite steht auch nicht mittelbar darin (#510, Auflage 2138)
+     * @return array{conversation: bool, form: bool, signature: bool, submitted: bool, query: bool}
+     */
+    public static function of(TransitionStudent $student, TransitionFormService $forms, bool $protected = true): array
     {
         $form = $student->form;
         $first = $student->placementDecisions->firstWhere('stage', 1);
@@ -37,7 +40,7 @@ final class TeacherChecklist
 
         return [
             'conversation' => $first !== null && ($first->conversation_held_on !== null || $first->conversation_mode === ConversationMode::Correspondence->value),
-            'form' => $submitted || ($form !== null && $forms->missing($student) === []),
+            'form' => $submitted || ($form !== null && array_diff_key($forms->missing($student), $protected ? [] : ['special_needs' => true]) === []),
             // nur die Dokumente ohne Rückseite: «Rückseite auf Papier» zählt nicht als Unterschrift (Auflage 248, Z7, #202)
             'signature' => self::signed($student),
             'submitted' => $submitted,

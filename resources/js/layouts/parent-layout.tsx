@@ -203,7 +203,9 @@ export default function ParentLayout({
                 {hero ? (
                     <ParentHero {...hero} widthClassName={widthClass} />
                 ) : null}
+                {/* der Kopf geht über die ganze Breite: die Seitenbreite gilt für den Inhalt (misst auch der Endtest) */}
                 <div
+                    data-page-width
                     className={cn(
                         'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
                         widthClass,

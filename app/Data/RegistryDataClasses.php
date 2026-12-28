@@ -256,6 +256,7 @@ final class RegistryDataClasses
                 'transition_scope_municipality_id' => self::I,
                 'email' => self::P,
                 'invited_by_id' => self::I,
+                'replaces_user_id' => self::I,
             ],
             'transition_lead_bindings' => $standard + [
                 'assignment_id' => self::I,

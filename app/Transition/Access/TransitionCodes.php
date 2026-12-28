@@ -262,7 +262,7 @@ final class TransitionCodes
             $ended = 0;
             foreach (self::bindings($scope, $asked) as $binding) {
                 [$function, $granted] = $binding instanceof TransitionLeadBinding
-                    ? ['transition.administration_head', ['sending_organization' => $binding->municipality?->reference]]
+                    ? [AccessFunctions::LEAD, ['sending_organization' => $binding->municipality?->reference]]
                     : [AccessFunctions::TEACHER, ['transition_class' => $binding->scopeClass?->reference]];
                 $assignment = $assignments[$binding->assignment_id] ?? null;
                 if ($assignment === null || $assignment['function_role'] !== $function || $assignment['scope'] !== $granted) {

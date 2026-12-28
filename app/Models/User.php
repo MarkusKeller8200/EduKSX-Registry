@@ -53,7 +53,7 @@ use LogicException;
  * @property string|null $locked_by_id wer ein geschütztes Konto nach einem Sicherheitsvorfall gesperrt hat (#532)
  * @property int|null $two_factor_last_step
  * @property Carbon|null $last_login_on
- * @property Carbon|null $transition_linked_on erster Zugang einer abgebenden Klassenlehrperson (#510); null = nie
+ * @property Carbon|null $transition_linked_on erster Zugang einer abgebenden Klassenlehrperson oder Leitung über EduKSX-Ident (#510); null = nie
  * @property Carbon|null $disabled_at
  * @property Carbon|null $email_unconfirmed_since Bestätigung der E-Mail-Adresse steht aus: direkt angelegt oder Adresse geändert (#593)
  * @property string|null $created_by_id

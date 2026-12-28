@@ -132,6 +132,12 @@ final class IdentReplacement
         });
     }
 
+    /** Hat ein neues Konto die Adresse dieses Kontos übernommen? */
+    public static function isReleasedAddress(string $email): bool
+    {
+        return str_ends_with($email, (string) strstr(self::RELEASED_ADDRESS, '@'));
+    }
+
     /** Das neue Konto übernimmt die Adresse; sie ist je Schule eindeutig. In der Transaktion, die es anlegt. */
     public static function releaseAddress(string $accountId, string $email): void
     {

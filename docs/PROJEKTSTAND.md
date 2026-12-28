@@ -7,6 +7,9 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Übertritt an EduKSX-Ident, Teil 6h (#510): Leitung einer abgebenden Schulgemeinde einladen und bestätigen, ihr Konto über EduKSX-Ident, Sperre
+> des bisherigen Kontos. Damit ist Paket 6 gebaut. Hinter dem Schalter, ab Werk aus; eine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.
+
 > 2026-12-28: Übertritt an EduKSX-Ident, Teil 6g (#510): Konto und Anmeldung der abgebenden Klassenlehrperson, Seite «Meine Angaben», Wahl der Klasse. Hinter
 > dem Schalter, ab Werk aus; eine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.
 

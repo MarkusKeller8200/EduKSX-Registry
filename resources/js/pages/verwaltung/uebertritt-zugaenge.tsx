@@ -5,6 +5,8 @@ import {
     Badge,
     Button,
     Checkbox,
+    Field,
+    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -35,6 +37,18 @@ type Proposal = {
     handed_over: boolean;
 };
 
+type Invitation = {
+    id: string;
+    municipality: string;
+    email: string;
+    expires_on: string;
+    redeemed: boolean | null;
+    mark: string | null;
+    handed_over: boolean;
+    accounts: { id: string; name: string }[];
+    same: string | null;
+};
+
 type Access = {
     id: string;
     name: string | null;
@@ -52,16 +66,18 @@ type Round = {
     ready: boolean;
     unknown: number;
     proposals: Proposal[];
+    invitations: Invitation[];
     accesses: Access[];
 };
 
 type Question =
     | { action: 'bestaetigen'; proposal: Proposal }
+    | { action: 'leitung'; invitation: Invitation }
     | { action: 'beenden' | 'freigeben'; access: Access };
 
 const BASE = '/verwaltung/uebertritt-zugaenge';
 
-function codeState(p: Proposal): string {
+function codeState(p: Pick<Proposal, 'handed_over' | 'redeemed'>): string {
     if (p.handed_over) {
         return 'Bestätigung in EduKSX-Ident läuft';
     }
@@ -78,6 +94,13 @@ function texts(q: Question): { title: string; label: string; text: string } {
             title: 'Zugang bestätigen?',
             label: 'Weiter zu EduKSX-Ident',
             text: `${q.proposal.teacher} erhält Zugang zur Klasse ${q.proposal.class}, sobald Sie das bei EduKSX-Ident mit Ihrem Passkey bestätigen. Prüfen Sie dort Name und Kennzeichen nochmals.`,
+        };
+    }
+    if (q.action === 'leitung') {
+        return {
+            title: 'Leitung bestätigen?',
+            label: 'Weiter zu EduKSX-Ident',
+            text: `${q.invitation.email} erhält Zugang als Leitung der Schulverwaltung von ${q.invitation.municipality}, sobald Sie das bei EduKSX-Ident mit Ihrem Passkey bestätigen. Prüfen Sie dort Name und Kennzeichen nochmals.`,
         };
     }
     const name = q.access.name ?? 'diese Person';
@@ -112,12 +135,19 @@ export default function TransitionAccesses({
     const [question, setQuestion] = useState<Question | null>(null);
     const [compared, setCompared] = useState(false);
     const [missing, setMissing] = useState(false);
+    const [replaces, setReplaces] = useState('');
+    const [unnamed, setUnnamed] = useState(false);
     const [busy, setBusy] = useState(false);
-    const error = errors.access ?? errors.compared ?? errors.mark;
+    const error =
+        errors.access ?? errors.compared ?? errors.mark ?? errors.replaces;
 
     const ask = (next: Question) => {
         setCompared(false);
         setMissing(false);
+        setUnnamed(false);
+        setReplaces(
+            next.action === 'leitung' ? (next.invitation.same ?? '') : '',
+        );
         setQuestion(next);
     };
 
@@ -125,24 +155,41 @@ export default function TransitionAccesses({
         if ((await ensureStepUp()) === 'cancelled') {
             return;
         }
-        const url =
-            q.action === 'bestaetigen'
-                ? `${BASE}/vorschlaege/${q.proposal.id}/bestaetigen`
-                : `${BASE}/${q.access.id}/${q.action}`;
-        router.post(
-            url,
-            q.action === 'bestaetigen'
-                ? { mark: q.proposal.mark, compared }
-                : {},
-            {
-                preserveScroll: true,
-                onStart: () => setBusy(true),
-                onFinish: () => setBusy(false),
-            },
-        );
+        const options = {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+        };
+        if (q.action === 'bestaetigen') {
+            router.post(
+                `${BASE}/vorschlaege/${q.proposal.id}/bestaetigen`,
+                { mark: q.proposal.mark, compared },
+                options,
+            );
+        } else if (q.action === 'leitung') {
+            router.post(
+                `${BASE}/leitungen/${q.invitation.id}/bestaetigen`,
+                {
+                    mark: q.invitation.mark,
+                    compared,
+                    replaces: replaces === '' ? null : replaces,
+                },
+                options,
+            );
+        } else {
+            router.post(`${BASE}/${q.access.id}/${q.action}`, {}, options);
+        }
     };
 
     const current = question === null ? null : texts(question);
+    const comparing =
+        question?.action === 'bestaetigen'
+            ? question.proposal.mark
+            : question?.action === 'leitung'
+              ? question.invitation.mark
+              : null;
+    const accounts =
+        question?.action === 'leitung' ? question.invitation.accounts : [];
 
     return (
         <AdminLayout>
@@ -204,11 +251,88 @@ export default function TransitionAccesses({
                             Sie sie in EduKSX-Ident.
                         </Alert>
                     ) : null}
-                    <h3 className="text-lg font-semibold">Zu bestätigen</h3>
+                    <h3 className="text-lg font-semibold">
+                        Leitungen zu bestätigen
+                    </h3>
                     <TablePanel>
-                        <Table scrollLabel={`Zu bestätigen, ${round.name}`}>
+                        <Table
+                            scrollLabel={`Leitungen zu bestätigen, ${round.name}`}
+                        >
                             <TableCaption className="sr-only">
-                                Zu bestätigen
+                                Leitungen zu bestätigen
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Schulgemeinde</TableHead>
+                                    <TableHead>Eingeladen</TableHead>
+                                    <TableHead>Stand</TableHead>
+                                    <TableHead>Kennzeichen</TableHead>
+                                    <TableHead>Aktion</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {round.invitations.length === 0 ? (
+                                    <TableEmpty colSpan={5}>
+                                        Zurzeit ist keine Einladung unterwegs.
+                                    </TableEmpty>
+                                ) : (
+                                    round.invitations.map((i) => (
+                                        <TableRow key={i.id}>
+                                            <TableHead scope="row">
+                                                {i.municipality}
+                                            </TableHead>
+                                            <TableCell className="wrap-anywhere">
+                                                {i.email}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge variant="outline">
+                                                    {codeState(i)}
+                                                </Badge>
+                                                <span className="block text-sm text-muted-foreground">
+                                                    bis{' '}
+                                                    {formatDate(i.expires_on)}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell className="font-mono whitespace-nowrap">
+                                                {i.mark ?? '–'}
+                                            </TableCell>
+                                            <TableCell>
+                                                <ButtonRow columns={1}>
+                                                    <Button
+                                                        disabled={
+                                                            busy ||
+                                                            !active ||
+                                                            !viaIdent ||
+                                                            !round.ready ||
+                                                            i.mark === null
+                                                        }
+                                                        aria-label={`Bestätigen: ${i.email}, Leitung ${i.municipality}`}
+                                                        onClick={() =>
+                                                            ask({
+                                                                action: 'leitung',
+                                                                invitation: i,
+                                                            })
+                                                        }
+                                                    >
+                                                        Bestätigen …
+                                                    </Button>
+                                                </ButtonRow>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
+                    <h3 className="text-lg font-semibold">
+                        Klassenlehrpersonen zu bestätigen
+                    </h3>
+                    <TablePanel>
+                        <Table
+                            scrollLabel={`Klassenlehrpersonen zu bestätigen, ${round.name}`}
+                        >
+                            <TableCaption className="sr-only">
+                                Klassenlehrpersonen zu bestätigen
                             </TableCaption>
                             <TableHeader>
                                 <TableRow>
@@ -377,8 +501,9 @@ export default function TransitionAccesses({
             <RuleNote
                 title="So bestätigen Sie einen Zugang"
                 rules={[
-                    'Die Lehrperson löst ihren Code bei EduKSX-Ident ein und sieht dort unter «Übertritt» ein Kennzeichen.',
-                    'Rufen Sie sie über eine Nummer an, die Sie unabhängig vom Vorschlag kennen, zum Beispiel über das Schulhaus. Lassen Sie sich das Kennzeichen vorlesen, nennen Sie es nie selbst.',
+                    'Die Lehrperson oder die Leitung löst ihren Code bei EduKSX-Ident ein und sieht dort unter «Übertritt» ein Kennzeichen.',
+                    'Rufen Sie die Person über eine Nummer an, die Sie schon kennen, zum Beispiel über das Schulhaus oder die Gemeindeverwaltung. Nehmen Sie nie eine Nummer aus der Einladung, dem Vorschlag oder einer Antwort darauf. Lassen Sie sich das Kennzeichen vorlesen, nennen Sie es nie selbst.',
+                    'Hat eine Leitung in der Registry schon ein Konto mit eigenem Passwort, sperrt es die Registry mit der Bestätigung. So gelten nie beide zugleich.',
                     'Bestätigen Sie danach bei EduKSX-Ident mit Ihrem Passkey. Dafür haben Sie zehn Minuten. Je Übertritt läuft immer nur eine Bestätigung; eine neue ersetzt die vorherige.',
                     'Verlässt eine Person die Schulgemeinde, endet ihr Zugang nicht von selbst. Bitte beenden Sie ihn hier.',
                     'Wird ein Zugang in EduKSX-Ident ausgesetzt oder beendet, endet er hier endgültig. Er lebt nicht wieder auf.',
@@ -395,9 +520,11 @@ export default function TransitionAccesses({
                     question?.action === 'beenden' ? 'destructive' : 'default'
                 }
                 onConfirm={async () => {
-                    if (question?.action === 'bestaetigen' && !compared) {
-                        setMissing(true);
-                        throw new Error('not_compared'); // Dialog bleibt offen
+                    const open = accounts.length > 0 && replaces === '';
+                    setUnnamed(open);
+                    setMissing(comparing !== null && !compared);
+                    if (open || (comparing !== null && !compared)) {
+                        throw new Error('incomplete'); // Dialog bleibt offen
                     }
                     if (question !== null) {
                         void run(question);
@@ -405,8 +532,38 @@ export default function TransitionAccesses({
                     setQuestion(null);
                 }}
             >
-                {question?.action === 'bestaetigen' ? (
-                    <div className="flex flex-col gap-2">
+                {comparing !== null ? (
+                    <div className="flex flex-col gap-4">
+                        {accounts.length > 0 ? (
+                            <Field
+                                label="Bisheriges Konto dieser Person in der Registry"
+                                hint="Es wird mit der Bestätigung gesperrt. Fragen Sie am Telefon danach, wenn Sie nicht sicher sind."
+                                error={
+                                    unnamed
+                                        ? 'Bitte wählen, auch wenn die Person keines hat.'
+                                        : undefined
+                                }
+                                required
+                            >
+                                <NativeSelect
+                                    value={replaces}
+                                    onChange={(e) => {
+                                        setReplaces(e.target.value);
+                                        setUnnamed(false);
+                                    }}
+                                >
+                                    <option value="">Bitte wählen</option>
+                                    <option value="none">
+                                        kein bisheriges Konto
+                                    </option>
+                                    {accounts.map((a) => (
+                                        <option key={a.id} value={a.id}>
+                                            {a.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </Field>
+                        ) : null}
                         <Checkbox
                             checked={compared}
                             aria-invalid={missing || undefined}
@@ -417,7 +574,7 @@ export default function TransitionAccesses({
                                 setCompared(e.target.checked);
                                 setMissing(false);
                             }}
-                            label={`Die Person hat mir das Kennzeichen ${question.proposal.mark ?? ''} über einen anderen Weg vorgelesen.`}
+                            label={`Die Person hat mir das Kennzeichen ${comparing} über einen anderen Weg vorgelesen.`}
                         />
                         {missing ? (
                             <p

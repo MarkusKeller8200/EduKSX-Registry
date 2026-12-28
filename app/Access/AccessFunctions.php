@@ -42,10 +42,13 @@ final class AccessFunctions
     /** Abgebende Lehrperson: nur für ihre Klasse, nie für ein anderes Konto (#510 Paket 6). */
     public const TEACHER = 'transition.teacher';
 
+    /** Leitung der Schulverwaltung einer abgebenden Gemeinde (#510, UT6) */
+    public const LEAD = 'transition.administration_head';
+
     public const TEACHER_ROLE = 'transition_teacher';
 
     /** Rollen im Modul, die es nur aus EduKSX-Ident gibt, je mit der einzigen Funktion dafür (Auflage 1545). */
-    public const ONLY_FROM_IDENT = ['primary_proposer' => 'transition.administration_head', self::TEACHER_ROLE => self::TEACHER];
+    public const ONLY_FROM_IDENT = ['primary_proposer' => self::LEAD, self::TEACHER_ROLE => self::TEACHER];
 
     /** Genehmigen als zweite Person, ohne selbst zu vergeben (1368). */
     private const APPROVERS = ['board.president', 'governance.data_owner'];

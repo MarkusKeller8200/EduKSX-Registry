@@ -52,6 +52,7 @@ type Detail = Account & {
     } | null;
     /** Die Person hat ein neues Konto; dieses öffnet niemand mehr (#477) */
     replaced: boolean;
+    replaced_primary: { on: string; correctable: boolean } | null;
     protected_until: string | null;
 };
 
@@ -136,7 +137,9 @@ export default function UserShow({
         router.post(`${base}/${path}`, data, { preserveScroll: true });
     // das letzte Öffnen von Hand erst nach Bestätigung (#481)
     const enable = () =>
-        account.reopening === 'last' || account.reopening === 'final'
+        account.reopening === 'last' ||
+        account.reopening === 'final' ||
+        account.replaced_primary !== null
             ? setConfirm('enable')
             : post('entsperren');
 
@@ -221,7 +224,11 @@ export default function UserShow({
                     der Schule (registry:ident-konto-umstellen).
                 </Alert>
             ) : null}
-            {account.replaced ? (
+            {account.replaced_primary !== null ? (
+                <Alert variant="warning">
+                    {`Die Person arbeitet mit einem neuen Konto über EduKSX-Ident. Die Registry löscht dieses am ${formatDate(account.replaced_primary.on)}.${account.replaced_primary.correctable ? ' Wurde es bei der Bestätigung verwechselt, können Sie es bis dahin entsperren.' : ''}`}
+                </Alert>
+            ) : account.replaced ? (
                 <Alert variant="warning">
                     Die Person hat ein neues Konto erhalten. Dieses öffnet
                     niemand mehr; bitte unter «Löschen» entscheiden.
@@ -665,7 +672,9 @@ export default function UserShow({
                         ? account.reopenable
                         : account.reopening !== 'never' &&
                           account.reopening !== 'review' &&
-                          !account.replaced) ? (
+                          (!account.replaced ||
+                              account.replaced_primary?.correctable ===
+                                  true)) ? (
                         <Button variant="outline" onClick={enable}>
                             Entsperren
                         </Button>
@@ -724,7 +733,9 @@ export default function UserShow({
                     confirm === 'revoke'
                         ? 'Zusatzrolle «Auskunft» entziehen?'
                         : confirm === 'enable'
-                          ? 'Konto ein letztes Mal entsperren?'
+                          ? account.replaced_primary !== null
+                              ? 'Verwechseltes Konto entsperren?'
+                              : 'Konto ein letztes Mal entsperren?'
                           : confirm === 'confirmation'
                             ? 'Bestätigung erneut senden?'
                             : account.unconfirmed
@@ -735,7 +746,9 @@ export default function UserShow({
                     confirm === 'revoke'
                         ? 'Die Person kann keine Auskunft mehr herunterladen. Sie und die Schulleitung erhalten eine Mitteilung.'
                         : confirm === 'enable'
-                          ? `Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und ${account.reopening === 'final' ? 'von Hand öffnet es niemand mehr' : 'von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf'}. Die Person erhält eine Mitteilung mit dem Datum.`
+                          ? account.replaced_primary !== null
+                              ? 'Nur entsperren, wenn die Rechteverwaltung bei der Bestätigung ein falsches Konto genannt hat und diese Person keinen neuen Zugang über EduKSX-Ident hat. Sperren Sie danach das richtige bisherige Konto.'
+                              : `Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und ${account.reopening === 'final' ? 'von Hand öffnet es niemand mehr' : 'von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf'}. Die Person erhält eine Mitteilung mit dem Datum.`
                           : confirm === 'confirmation'
                             ? 'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.'
                             : account.unconfirmed

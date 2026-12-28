@@ -146,6 +146,11 @@ final class TransitionAccesses
         self::end(TransitionAssignmentProposal::query()->whereKey($proposal->id), $cause);
     }
 
+    public static function endInvitation(TransitionLeadInvitation $invitation, string $cause): void
+    {
+        self::end(TransitionLeadInvitation::query()->whereKey($invitation->id), $cause);
+    }
+
     public static function detached(string $classId, string $teacherId): void
     {
         self::endAssignments(fn (Builder $q): Builder => self::teacher($q, $teacherId, $classId), self::DETACHED);

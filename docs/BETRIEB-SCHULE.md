@@ -292,6 +292,14 @@ Vorschlag. Nach dem Zurückspielen einer Sicherung vergleicht sie die Kennung de
 Liste des Betriebs aus dem Abzug und gibt jeden einzeln frei. Ist der Abzug nicht lesbar, beendet sie im Zweifel. Bis zur ersten Anmeldung der Lehrperson
 steht ihr Zugang nur auf dieser Seite, nicht in der Auskunft zum Konto. Danach sieht sie ihre Angaben selbst unter «Meine Angaben».
 
+**Leitung einer Schulgemeinde einladen (#510, Auflagen 1545, 2140, 2141):** Leitung der Schülerverwaltung oder Sekretariat öffnen Übertritt › Vorgeschlagene
+Zugänge und laden die Leitung ein, an eine Adresse in der Domain der Gemeinde, welche die Schule schon kennt. Ist der Code eingelöst, ruft die
+Rechteverwaltung die Person über eine bekannte Nummer an, nie über eine aus der Einladung oder einer Antwort darauf, vergleicht das Kennzeichen und fragt nach dem
+bisherigen Konto in der Registry. Dieses nennt sie beim Bestätigen; es wird mit der Bestätigung gesperrt und 30 Tage danach gelöscht. Wurde es verwechselt, meldet sich die Person nach
+der Mitteilung, und die Kontoverwaltung entsperrt es unter Administration › Benutzer. Danach sperrt sie das richtige bisherige Konto, damit nie beide gelten. Verlangt eine eingeladene Person
+Auskunft, stehen Gemeinde, Adresse, Datum, Stand und Zahl der Codes auf derselben Seite; am selben Tag festhalten, denn eine Einladung wird spätestens
+nach 14 Tagen gelöscht. Danach bleiben Kennungen im Sicherheitsprotokoll und die maskierte Adresse im Versandprotokoll.
+
 **Lehrperson mit Zugang über EduKSX-Ident (#510, Auflagen 1540, 2138):** Sie sieht weder Rückseite noch AHV-Nummer. Lässt sich ein Formular darum nicht
 abschliessen, meldet sie sich bei der Schulverwaltung. Diese beendet den Zugang und sendet einen persönlichen Link; beides zugleich geht nicht. Kommt eine
 Lehrperson bei der ersten Anmeldung nicht hinein, bestätigt die Rechteverwaltung den Zugang neu.

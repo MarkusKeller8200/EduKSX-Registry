@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherAccounts;
+use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\TransitionScopes;
@@ -295,8 +296,9 @@ final class TransitionTeacherAccountTest extends TestCase
     {
         $this->firstLogin($this->binding());
         $this->get(self::HOME)->assertOk();
-        // Abmelden auf den Seiten mit Link beendet auch das Konto
-        $this->post('/uebertritt/abmelden')->assertRedirect('/uebertritt');
+        // in derselben Sitzung steht auch ein Link: Abmelden auf seinen Seiten beendet beides
+        session([TransitionSession::KEY => ['link' => (string) Str::uuid7()]]);
+        $this->post('/uebertritt/abmelden')->assertRedirect('/uebertritt')->assertSessionMissing(TransitionSession::KEY);
         $this->assertGuest();
         $this->get(self::HOME)->assertRedirect('/uebertritt');
     }
@@ -455,7 +457,7 @@ final class TransitionTeacherAccountTest extends TestCase
         $this->token([$this->entry($binding)]);
         $this->viaIdent();
         $this->get(self::HOME)->assertRedirect('/uebertritt');
-        $this->assertSame([null, []], [$binding->refresh()->user_id, RoleModel::teacherEntries($user)]);
+        $this->assertSame([null, []], [$binding->refresh()->user_id, RoleModel::ownEntries($user, User::TRANSITION_TEACHER)]);
     }
 
     public function test_migration_hin_und_zurueck(): void

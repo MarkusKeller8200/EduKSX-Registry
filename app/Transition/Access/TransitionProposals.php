@@ -13,6 +13,7 @@ use App\Models\TransitionClaim;
 use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionLeadBinding;
+use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
@@ -42,12 +43,12 @@ final class TransitionProposals
 
     private const GONE = 'Der Vorschlag besteht nicht mehr. Bitte die Seite neu laden.';
 
-    private const CHANGED = 'Der Vorschlag wurde gerade bearbeitet. Bitte die Seite neu laden.';
+    private const CHANGED = 'Der Eintrag wurde gerade bearbeitet. Bitte die Seite neu laden.';
 
-    /** Seite der Schulverwaltung: auch nach dem Ausschalten, solange Vorschläge offen sind, sonst liessen sie sich nicht zurückziehen. */
+    /** Seite der Schulverwaltung: auch nach dem Ausschalten, solange Vorschläge oder Einladungen offen sind, sonst liessen sie sich nicht zurückziehen. */
     public static function visible(): bool
     {
-        return TransitionCodes::wanted() || TransitionAssignmentProposal::query()->where('expires_at', '>', now())->exists();
+        return TransitionCodes::wanted() || TransitionAssignmentProposal::query()->where('expires_at', '>', now())->exists() || TransitionLeadInvitation::query()->where('expires_at', '>', now())->exists();
     }
 
     /**
@@ -232,7 +233,7 @@ final class TransitionProposals
     }
 
     /** Alten Code bei Ident löschen, samt offener Übergabe. Besteht dort schon eine Zuweisung daraus, gibt es keinen neuen. */
-    private static function dropCode(TransitionScope $scope, TransitionAssignmentProposal $proposal): void
+    public static function dropCode(TransitionScope $scope, TransitionAssignmentProposal|TransitionLeadInvitation $proposal): void
     {
         $claim = $proposal->transition_claim_id === null ? null : TransitionClaim::query()->find($proposal->transition_claim_id);
         if ($claim === null) {
@@ -248,15 +249,15 @@ final class TransitionProposals
             self::denyIdent($assignments);
         }
         if (in_array($claim->claim_id, array_column($assignments, 'claim_id'), true)) {
-            self::deny('Zu diesem Vorschlag besteht bei EduKSX-Ident schon ein bestätigter Zugang. Bitte die Rechteverwaltung informieren.');
+            self::deny('Dazu besteht bei EduKSX-Ident schon ein bestätigter Zugang. Bitte die Rechteverwaltung informieren.');
         }
         DB::transaction(function () use ($proposal, $claim): void {
-            $locked = self::locked($proposal);
-            if ($locked->transition_claim_id !== $claim->id) {
+            $locked = $proposal->newQuery()->whereKey($proposal->id)->lockForUpdate()->first();
+            if ($locked?->transition_claim_id !== $claim->id) {
                 self::deny(self::CHANGED);
             }
             $locked->forceFill(['state' => TransitionAssignmentProposal::PURSUED, 'transition_claim_id' => null, 'mail_sent_at' => null, 'verified_by_id' => null,
-                'verified_at' => null, 'handover_nonce' => null, 'handover_ends_at' => null])->save();
+                'verified_at' => null, 'handover_nonce' => null, 'handover_ends_at' => null] + ($locked instanceof TransitionLeadInvitation ? ['replaces_user_id' => null] : []))->save();
             $claim->delete();
         });
     }
@@ -323,7 +324,7 @@ final class TransitionProposals
         return TransitionAssignmentProposal::query()->where('transition_class_id', $classId)->where('transition_teacher_id', $teacherId);
     }
 
-    private static function denyIdent(string $error): never
+    public static function denyIdent(string $error): never
     {
         self::deny('Es ging nichts hinaus: '.(IdentAccessClient::ERRORS[$error] ?? 'EduKSX-Ident hat nicht geantwortet').'. Bitte später erneut versuchen.');
     }

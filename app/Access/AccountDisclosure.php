@@ -15,6 +15,7 @@ use App\Models\RoleRequest;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionLeadBinding;
+use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\Calendar\ScheduleSubscriptions;
@@ -58,7 +59,7 @@ final class AccountDisclosure
 
     /** Für die betroffene Person verständlich, inhaltlich wie {@see Purposes}: Zweck, Grundlage und Aufbewahrung (Fristen sind Vorschläge). */
     private const PURPOSES = [
-        'account' => ['Anmeldung bei der Registry und Zuordnung Ihrer Rechte.', '§ 7 IDG (Informationssicherheit), § 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis das Konto gelöscht wird. Ungenutzte Konten werden gesperrt. Konten der Schulverwaltung löscht die Schule erst nach einer Prüfung, Konten der Primarschulgemeinden werden 12 Monate nach der letzten Anmeldung gelöscht, unbestätigte ohne Anmeldung nach 30 Tagen. Konten abgebender Klassenlehrpersonen ohne Zugang werden 30 Tage nach der letzten Anmeldung gelöscht.'],
+        'account' => ['Anmeldung bei der Registry und Zuordnung Ihrer Rechte.', '§ 7 IDG (Informationssicherheit), § 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis das Konto gelöscht wird. Ungenutzte Konten werden gesperrt. Konten der Schulverwaltung löscht die Schule erst nach einer Prüfung, Konten der Primarschulgemeinden werden 12 Monate nach der letzten Anmeldung gelöscht, unbestätigte ohne Anmeldung nach 30 Tagen. Konten abgebender Klassenlehrpersonen und jene der Leitungen, die mit einem Zugang über EduKSX-Ident entstanden sind, werden ohne Zugang 30 Tage nach der letzten Anmeldung gelöscht, ein dabei ersetztes Konto 30 Tage nach der Sperre.'],
         'lock' => ['Verhindern, dass ein nicht mehr benötigtes Konto offen bleibt, und nachvollziehen, warum es gesperrt ist und wie es sich wieder öffnen lässt; mit einer Funktion nur für den Halt allein dessen Seiten offen lassen.', self::SECURITY, 'Die Frist bis zu ihrem Ablauf, zu Ihrer nächsten Anmeldung mit einer Funktion der Schulverwaltung oder zum Ende der Zuordnung der Schule zu EduKSX-Ident, Zahl der Öffnungen und Ruhetage bis zu Ihrer nächsten Anmeldung über EduKSX-Ident mit einer Funktion der Schulverwaltung, spätestens 12 Monate nach dem Ende dieser Zuordnung oder mit dem Konto, Anträge bis zum Entscheid, höchstens 7 Tage, der Beginn der Anmeldungen nur für den Halt bis zur nächsten Anmeldung mit einer Funktion der Schulverwaltung, zur Sperre oder zum Ende der Zuordnung, alles andere bis zum Öffnen oder Löschen des Kontos.'],
         'profile' => ['Kontakt zwischen der Primarschulgemeinde und der Sekundarschule beim Übertritt.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis das Konto gelöscht wird; unbestätigte Personen ohne Anmeldung nach 30 Tagen, samt Konto.'],
         'house' => ['Anfragen zu Zweitgesprächen an die zuständige Schulleitung weiterleiten.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis die Zuordnung endet, spätestens mit dem Konto.'],
@@ -127,13 +128,25 @@ final class AccountDisclosure
     }
 
     /**
-     * Bindungen der Leitung und der Lehrperson (#510, Auflage 1542).
+     * Bindungen der Leitung und der Lehrperson, dazu offene Einladungen an die Adresse dieses Kontos (#510, Auflage 1542).
      *
      * @return list<array<string, string|null>>
      */
     private static function transitionAccess(User $user): array
     {
         $rows = [];
+        foreach (TransitionLeadInvitation::query()->with('municipality.municipality')->orderBy('created_at')->get() as $invitation) {
+            // verschlüsselt gespeichert: Vergleichen geht nur nach dem Lesen; es sind höchstens drei je Gemeinde
+            if ($invitation->email !== mb_strtolower($user->email)) {
+                if ($invitation->replaces_user_id === $user->id) {
+                    // die Adresse nicht nennen: Bei einer falschen Angabe wäre es die einer anderen Person
+                    $rows[] = ['Einladung' => 'als bisheriges Konto der eingeladenen Leitung genannt', 'Schulgemeinde' => $invitation->municipality->municipality->name, 'Gilt bis' => self::time($invitation->expires_at)];
+                }
+            } else {
+                $rows[] = ['Einladung' => 'Leitung der Schulverwaltung', 'Schulgemeinde' => $invitation->municipality->municipality->name, 'E-Mail-Adresse' => $invitation->email,
+                    'Eingeladen am' => self::time($invitation->created_at), 'Gilt bis' => self::time($invitation->expires_at), 'Versendete Codes' => (string) $invitation->codes_sent];
+            }
+        }
         foreach (TransitionLeadBinding::query()->where('user_id', $user->id)->with('municipality.municipality')->orderBy('created_at')->get() as $lead) {
             $rows[] = ['Zugang' => 'Leitung der Schulverwaltung', 'Schulgemeinde' => $lead->municipality?->municipality->name] + self::binding($lead);
         }
@@ -176,7 +189,7 @@ final class AccountDisclosure
             'Passwort zuletzt über einen Link oder durch eine andere Person gesetzt' => self::time($user->password_set_by_other_at),
             'Zuletzt geändert am' => self::time($user->updated_at),
             'Letzte Anmeldung am' => self::date($user->last_login_on) ?? 'noch nie',
-            'Erster Zugang zu einer Klasse im Übertritt am' => self::date($user->transition_linked_on),
+            'Erster Zugang im Übertritt über EduKSX-Ident am' => self::date($user->transition_linked_on),
             'Passwort' => $user->isIdentOnly() ? 'keines, Anmeldung nur über EduKSX-Ident' : 'gesetzt (nur als Prüfwert gespeichert)',
             'Zweiter Faktor eingerichtet am' => self::time($user->two_factor_confirmed_at),
             'Kalenderabo des Terminplans seit' => self::time(ScheduleSubscriptions::of($user)?->created_at),

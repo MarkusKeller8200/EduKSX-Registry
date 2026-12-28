@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Transition\Access\LeadAccounts;
 use App\Transition\Access\TeacherAccounts;
 use App\Transition\Access\TransitionAccesses;
 use App\Transition\TransitionReporting;
@@ -18,8 +19,8 @@ class PruneTransitionScopesCommand extends Command
     {
         $pruned = TransitionReporting::prune();
         $ended = TransitionAccesses::prune();
-        $accounts = TeacherAccounts::prune();
-        $this->info("Letzte Stände gelöscht: {$pruned['reports']}. Übertritte ohne Einschulung gelöscht: {$pruned['scopes']}. Verfallene Einladungen, Vorschläge und abgelaufene Zugänge beendet: {$ended}. Konten abgebender Lehrpersonen ohne Zugang gelöscht: {$accounts}.");
+        $accounts = TeacherAccounts::prune() + LeadAccounts::prune();
+        $this->info("Letzte Stände gelöscht: {$pruned['reports']}. Übertritte ohne Einschulung gelöscht: {$pruned['scopes']}. Verfallene Einladungen, Vorschläge und abgelaufene Zugänge beendet: {$ended}. Konten abgebender Schulgemeinden ohne Zugang gelöscht: {$accounts}.");
 
         return self::SUCCESS;
     }

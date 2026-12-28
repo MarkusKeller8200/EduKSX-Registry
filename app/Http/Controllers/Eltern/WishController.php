@@ -7,7 +7,6 @@ use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Wishes\ParentWishes;
 use App\Transition\Process\PlacementWishes;
-use App\Transition\Process\WishKind;
 use App\Transition\Process\WishReason;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +32,7 @@ class WishController extends Controller
             'wishes' => ParentWishes::forParent($access),
             'open' => $open,
             'due_on' => $access->student->round->placement_requests_due_on?->toDateString(),
-            'kinds' => WishKind::options(true),
+            'kinds' => ParentWishes::kinds(),
             'houses' => $open ? PlacementWishes::houseOptions() : [],
             'reasons' => WishReason::options(),
             'session' => ParentSession::remaining($request),

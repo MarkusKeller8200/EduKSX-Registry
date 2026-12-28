@@ -37,6 +37,20 @@ final class ParentWishes
 {
     public const MAX_NAME = 100;
 
+    /** Arten in Worten der Eltern */
+    private const LABELS = [
+        WishKind::SchoolHouse->value => 'Ein bestimmtes Schulhaus',
+        WishKind::WithStudent->value => 'Mit einem bestimmten Kind in der Klasse',
+        WishKind::NotWithStudent->value => 'Nicht mit einem bestimmten Kind in der Klasse',
+        WishKind::WithTeacher->value => 'Bei einer bestimmten Lehrperson',
+    ];
+
+    /** @return list<array{value: string, label: string}> */
+    public static function kinds(): array
+    {
+        return array_map(fn (array $kind): array => ['value' => $kind['value'], 'label' => self::LABELS[$kind['value']] ?? $kind['label']], WishKind::options(true));
+    }
+
     public static function open(TransitionStudent $student): bool
     {
         $due = $student->round->placement_requests_due_on;
@@ -66,7 +80,7 @@ final class ParentWishes
         return array_values(self::visible($access)->with('house')->orderBy('created_at')->orderBy('id')->get()->map(fn (PlacementWish $w): array => [
             'id' => $w->id,
             'kind' => $w->kind,
-            'kind_label' => WishKind::from($w->kind)->label(),
+            'kind_label' => self::LABELS[$w->kind] ?? $w->kind,
             // Name des Kindes nie zurückgeben, weder vor noch nach der Zuordnung
             'detail' => WishKind::from($w->kind)->needsStudent() ? null : PlacementWishes::detail($w),
             'reason' => WishReason::tryFrom((string) $w->reason_code)?->label(),

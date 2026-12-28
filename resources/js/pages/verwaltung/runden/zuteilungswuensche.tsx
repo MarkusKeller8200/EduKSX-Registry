@@ -187,7 +187,9 @@ export default function PlacementWishesPage({
                             : `${unassigned} Gesuche nennen ein Kind, das noch nicht zugeordnet ist`
                     }
                 >
-                    {`Ohne Zuordnung zählen sie bei der Einteilung nicht und werden am ${formatDate(deletedOn)} gelöscht.`}
+                    {unassigned === 1
+                        ? `Ohne Zuordnung zählt es bei der Einteilung nicht und wird am ${formatDate(deletedOn)} gelöscht.`
+                        : `Ohne Zuordnung zählen sie bei der Einteilung nicht und werden am ${formatDate(deletedOn)} gelöscht.`}
                 </Alert>
             ) : null}
             {classic ? (

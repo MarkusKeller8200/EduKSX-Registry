@@ -152,7 +152,7 @@ export default function ParentWishes({
                 )}
                 <p className="text-sm text-muted-foreground">
                     {open
-                        ? 'Gesuche, die sie nicht mehr braucht, kann die Schule früher löschen. Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.'
+                        ? 'Die Schule kann Gesuche früher löschen, wenn sie sie nicht mehr braucht. Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.'
                         : 'Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.'}
                 </p>
             </PageSection>

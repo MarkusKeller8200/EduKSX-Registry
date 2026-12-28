@@ -77,4 +77,4 @@ ohne neue Abhängigkeit; daneben Auswahl und «Hierher» an der Klasse für Tast
 | Vorschlag macht Platz, wenn jemand ausweichen kann; das Geschlecht zählt nur bei gleicher Klassengrösse | Erledigt |
 | Vorschau vor der Übernahme vollständig, Bestätigung auch auf dem Server | Erledigt |
 | Ausgeblendete Karten wandern nicht mit, der Tastaturfokus bleibt an der Zielklasse | Erledigt |
-| Reihenfolge der Regeln im Vorschlag | Offen |
+| Reihenfolge der Regeln im Vorschlag: Schulhausregel vor den übrigen Wünschen (Entscheid vom 28.12.2026) | Erledigt |

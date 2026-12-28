@@ -196,12 +196,13 @@ export default function ParentWishes({
                         <Alert variant="info" title="Bitte beachten">
                             Die Verwaltung und die Schulleitung der
                             Sekundarschule lesen Ihr Gesuch und brauchen es nur
-                            für die Einteilung. Es wird einen Monat nach Beginn
-                            des neuen Schuljahrs gelöscht, bei einem Rekurs nach
-                            dessen Abschluss. Kann die Schule den Namen eines
-                            Kindes nicht zuordnen, löscht sie das Gesuch 30 Tage
-                            nach der Frist. Schreiben Sie keine Angaben zur
-                            Gesundheit.
+                            für die Einteilung. Die jetzige Klassenlehrperson
+                            sieht nur, dass und wann ein Gesuch eingegangen ist.
+                            Es wird einen Monat nach Beginn des neuen Schuljahrs
+                            gelöscht, bei einem Rekurs nach dessen Abschluss.
+                            Kann die Schule den Namen eines Kindes nicht
+                            zuordnen, löscht sie das Gesuch 30 Tage nach der
+                            Frist. Schreiben Sie keine Angaben zur Gesundheit.
                         </Alert>
                         <RadioGroup
                             legend="Was wünschen Sie?"

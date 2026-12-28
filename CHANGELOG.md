@@ -12,8 +12,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Datum des Standortgesprächs per E-Mail (#744):** Wenn die Schule es einschaltet, teilen Klassenlehrpersonen das geplante Datum per Knopf
   mit: den Eltern und einer Lehrperson der Sekundarschule, die die Schulleitung dafür freigegeben hat. Die E-Mails nennen weder Kind noch
   Klasse. **Vor dem Update:** eine Migration.
-- **Hinweis zum Einteilungsgesuch (#746):** Eltern können zum Grund ihres Gesuchs einen kurzen Hinweis schreiben. **Vor dem Update:** eine
-  Migration.
+- **Hinweis zum Einteilungsgesuch (#746):** Eltern können zum Grund ihres Gesuchs einen kurzen Hinweis schreiben. Die Klassenlehrperson sieht
+  beim Kind, dass ein Gesuch direkt an die Sekundarschule gegangen ist, mit Datum, aber nie den Inhalt. **Vor dem Update:** eine Migration.
 - **Löschfristen bei eingeschränkter Bearbeitung (#506):** Vorbereitet ist, dass Angaben nicht gelöscht werden, solange ihre Bearbeitung eingeschränkt ist, und
   danach noch 30 Tage bleiben. Ohne Wirkung, weil sich eine Einschränkung in der Registry noch nicht setzen lässt. Neu nennen die Knöpfe zum Löschen der
   Übertrittsdaten die zurückgestellten Kinder als eine Zahl. Eine Migration.
@@ -52,6 +52,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **Anmeldung der Klassenlehrperson (#440):** Der Zugang sperrt neu nach 10 statt 15 Fehlversuchen in Folge. Ein richtiger Code setzt den Zähler
   zurück. Gleichzeitige Versuche zählen alle, und ein Code öffnet nur eine Sitzung.
+- **Vorinformation und Terminplan (#730):** Beide Vorlagen haben keine offenen Stellen mehr. E-Mail-Adressen der Erziehungsberechtigten sind nur
+  noch gefragt, soweit sie bekannt sind. Die Vorinformation sagt den Schulleitungen, wofür ihre Angaben verwendet werden (#748). Eigene Fassungen der Vorlagen bleiben unverändert.
+- **Brief «Entscheid der Schulpflege» (#780):** Geprüfter Wortlaut, Feld für die Zuteilung während eines Rekurses, Unterschriften von Präsidium und
+  Schreiber:in, Kopie an beide Schulleitungen. Den Bezirksrat erfasst die Administration einmal unter «Einstellungen»; ohne ihn bleibt der Brief ein
+  Entwurf.
 - **Unterschriebene Entscheide je Klasse (#732):** Neben der Administration laden auch Schulleitung und Sekretariat die unterschriebenen
   Entscheide einer Klasse in einem Zug.
 

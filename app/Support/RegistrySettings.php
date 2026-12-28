@@ -123,6 +123,9 @@ final class RegistrySettings
     /** Beigezogene Dritte mit Zweck und Ort (#585), für die Vereinbarung ({dritte}); je Zeile einer. */
     public const PROCESSORS = 'school.processors';
 
+    /** Zuständiger Bezirksrat mit Adresse (#780), für die Rechtsmittelbelehrung im Entscheid der Schulpflege ({bezirksrat}). */
+    public const DISTRICT_COUNCIL = 'school.district_council';
+
     /** Adresse der Demo (#579), für Briefe ({demo_adresse}); freiwillig. */
     public const DEMO_URL = 'school.demo_url';
 
@@ -338,7 +341,7 @@ final class RegistrySettings
         // Hinweis «öffentlich und auffindbar» in jedem Feld (Auflage 1170).
         $public = ' Öffentlich sichtbar, nur Funktionsangaben.';
         $school = [
-            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik ausser «Beigezogene Dritte» erscheinen öffentlich (Hilfe, Impressum, Datenschutz, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
+            'school.name' => ['Name der Schule', 'Alle Angaben dieser Rubrik ausser «Beigezogene Dritte» und «Zuständiger Bezirksrat» erscheinen öffentlich (Hilfe, Impressum, Datenschutz, Info-Seiten, in Produktion auch in Suchmaschinen), im Formular und in allen Mails: nur Funktionsangaben, keine Namen, persönlichen Nummern oder Adressen von Personen.', 'text'],
             'school.office' => ['Kontaktstelle', 'Z. B. «Schulverwaltung»; steht vor dem Namen der Schule im Kontakt und als erste Zeile im Formularkopf. Funktion, keine Namen von Personen.', 'text'],
             'school.street' => ['Strasse und Nummer', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
             'school.locality' => ['PLZ und Ort', 'Anschrift im Kontakt, im Impressum und im Formularkopf.', 'text'],
@@ -418,6 +421,10 @@ final class RegistrySettings
         $settings->define(self::PROCESSORS, [
             'type' => 'text', 'label' => 'Beigezogene Dritte', 'max' => 2000, 'default' => '', 'group' => self::GROUP_SCHOOL,
             'hint' => 'Je Zeile ein Dienstleister mit Zweck und Ort der Datenbearbeitung, z. B. «Muster Hosting AG, Betrieb der Server, Schweiz». Mindestens Hosting, Betrieb und E-Mail-Versand. Erscheint nur in der Vereinbarung mit den Primarschulgemeinden ({dritte}), nicht öffentlich. Leer = die Vereinbarung bleibt ein Entwurf. Keine Namen von Personen.',
+        ]);
+        $settings->define(self::DISTRICT_COUNCIL, [
+            'type' => 'text', 'label' => 'Zuständiger Bezirksrat', 'max' => 200, 'default' => '', 'group' => self::GROUP_SCHOOL,
+            'hint' => 'Name und Adresse in einer Zeile, z. B. «Musterbezirk, Musterplatz 1, 8888 Musterhausen»; das Wort «Bezirksrat» steht schon im Brief. Erscheint nur in der Rechtsmittelbelehrung im Entscheid der Schulpflege ({bezirksrat}), nicht öffentlich. Leer = der Brief bleibt ein Entwurf. Keine Namen von Personen.',
         ]);
         $settings->define(self::DEMO_URL, [
             'type' => 'text', 'label' => 'Adresse der Demo (Link)', 'max' => 300, 'default' => fn (): string => (string) config('registry.demo_address', ''),
@@ -622,6 +629,12 @@ final class RegistrySettings
     public static function processors(): string
     {
         return trim(str_replace(["\r\n", "\r"], "\n", app(Settings::class)->string(self::PROCESSORS)));
+    }
+
+    /** Bezirksrat für die Rechtsmittelbelehrung (#780), leer = nicht erfasst. */
+    public static function districtCouncil(): string
+    {
+        return trim(app(Settings::class)->string(self::DISTRICT_COUNCIL));
     }
 
     /** Adresse der Demo für Briefe (#579): nur gültige https-Adresse, sonst null. */

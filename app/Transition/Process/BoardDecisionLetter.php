@@ -25,8 +25,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Brief «Entscheid der Schulpflege» als Word, je erziehungsberechtigte Person (#740, Auflagen 1986–1989). Nie gespeichert,
- * nie versendet. Die Begründung schreibt die Schule erst in Word; Registry kennt sie nicht. Auf dem Brief steht nur die
- * eigene Adresse der Person, nie jene des Kindes oder der anderen Person (Auflage 751).
+ * nie versendet. Die Begründung und was während eines Rekurses gilt, schreibt die Schule erst in Word; Registry kennt
+ * beides nicht. Auf dem Brief steht nur die eigene Adresse der Person, nie jene des Kindes oder der anderen Person
+ * (Auflage 751).
  */
 final class BoardDecisionLetter
 {
@@ -36,7 +37,7 @@ final class BoardDecisionLetter
     public const NOT_DECIDED = 'Den Brief gibt es, sobald der Entscheid der Schulpflege erfasst ist.';
 
     /** Lücken, die erst in Word gefüllt werden: hervorgehoben, aber kein Grund für «ENTWURF». */
-    private const IN_WORD = ['begruendung', 'eltern_adresse'];
+    private const IN_WORD = ['begruendung', 'eltern_adresse', 'waehrend_rekurs'];
 
     public function __construct(private readonly DocumentDocx $docx = new DocumentDocx) {}
 
@@ -122,6 +123,7 @@ final class BoardDecisionLetter
             'entscheid' => $board->decided_on?->format('d.m.Y').($reference !== '' ? ', Geschäft '.$reference : ''),
             'zuteilung' => 'Abteilung '.$board->division.($levels !== '' ? ', '.$levels : ''),
             'anhoerung_am' => (string) $board->hearing_held_on?->format('d.m.Y'),
+            'bezirksrat' => RegistrySettings::districtCouncil(),
             'schuljahr' => $start.'/'.substr((string) ($start + 1), -2),
             'ort' => RegistrySettings::schoolPlace(),
             'datum' => now('Europe/Zurich')->format('d.m.Y'),

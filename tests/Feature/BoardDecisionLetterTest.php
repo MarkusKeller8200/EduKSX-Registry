@@ -11,6 +11,7 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Support\RegistrySettings;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionLetter;
 use EduKSX\Core\Settings\Settings;
@@ -24,7 +25,7 @@ use ZipArchive;
 
 /**
  * Brief «Entscheid der Schulpflege» (#740, Datenschutz-Auflagen 1986–1989): Rechte, nur nach dem Entscheid, je Person nur
- * die eigene Adresse, «ENTWURF» bis zur rechtlichen Prüfung, nichts Verräterisches im Dateinamen. Nur erfundene Daten.
+ * die eigene Adresse, «ENTWURF» bis Bezirksrat und Angaben erfasst sind, nichts Verräterisches im Dateinamen. Nur erfundene Daten.
  */
 final class BoardDecisionLetterTest extends TestCase
 {
@@ -109,7 +110,7 @@ final class BoardDecisionLetterTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
 
         $parts = $this->parts((string) $response->getContent());
-        foreach (["Erika Muster\nMusterweg 1\n8888 Musterhausen", 'Zoë', '20.05.2027, Geschäft 2027-14', 'Abteilung A, Mathematik II', 'am 12.05.2027 angehört', '[fehlt: Begründung', 'innert 30 Tagen'] as $text) {
+        foreach (["Erika Muster\nMusterweg 1\n8888 Musterhausen", 'Zoë', '20.05.2027, Geschäft 2027-14', 'Abteilung A, Mathematik II', 'am 12.05.2027 angehört', '[fehlt: Begründung', '[fehlt: Abteilung bis zum Rekursentscheid', '[fehlt: Zuständiger Bezirksrat', 'innert 30 Tagen', 'Präsidium', 'Schreiberin oder Schreiber', 'Kopie an: Schulleitung der Primarschule'] as $text) {
             $this->assertStringContainsString($text, $parts['text']);
         }
         foreach (['Kinderweg', 'Kindhausen', 'Hans'] as $text) {
@@ -137,9 +138,13 @@ final class BoardDecisionLetterTest extends TestCase
         $this->assertStringContainsString('ENTWURF', $header($this->first));
 
         app(Settings::class)->set([
-            DocumentTemplates::key(DocumentTemplateCatalog::BOARD_DECISION) => "{eltern_name}\n{eltern_adresse}\n\nEntscheid {entscheid}: {zuteilung}. Angehört am {anhoerung_am}.\n\n{begruendung}",
+            DocumentTemplates::key(DocumentTemplateCatalog::BOARD_DECISION) => "{eltern_name}\n{eltern_adresse}\n\nEntscheid {entscheid}: {zuteilung}. Angehört am {anhoerung_am}.\n\n{begruendung}\n\nBezirksrat {bezirksrat}. {waehrend_rekurs}",
         ], null);
-        // Begründung und Adresse ergänzt die Schule in Word, das ist kein Entwurf
+        // ohne Bezirksrat in den Einstellungen bleibt der Brief ein Entwurf
+        $this->assertStringContainsString('ENTWURF', $header($this->first));
+        app(Settings::class)->set([RegistrySettings::DISTRICT_COUNCIL => 'Musterbezirk, Musterplatz 1, 8888 Musterhausen'], null);
+        $this->assertStringContainsString('Bezirksrat Musterbezirk, Musterplatz 1, 8888 Musterhausen.', $this->parts((string) $this->get($this->url($this->first))->getContent())['text']);
+        // Begründung, Zuteilung während eines Rekurses und Adresse ergänzt die Schule in Word, das ist kein Entwurf
         $this->assertStringNotContainsString('ENTWURF', $header($this->first));
         $this->assertStringNotContainsString('ENTWURF', $header($this->second));
 
@@ -217,13 +222,13 @@ final class BoardDecisionLetterTest extends TestCase
         $this->assertFalse(DocumentTemplates::looseBraces($text));
         $this->assertFalse(DocumentTemplates::looseBrackets($text));
         $this->assertStringNotContainsString('ß', $text);
-        $this->assertCount(3, DocumentTemplates::openPoints($text));
+        $this->assertSame([], DocumentTemplates::openPoints($text));
         $this->assertFalse(DocumentTemplateCatalog::isLetter($key));
 
         $this->signIn('admin');
         $this->get('/verwaltung/briefe/'.$key.'?einschulung='.$this->round->id)->assertNotFound();
         $this->get('/verwaltung/briefe?einschulung='.$this->round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('board_letter.open', 3)
+            ->where('board_letter.open', 0)->where('board_letter.council_missing', true)
             ->where('letters', fn ($letters): bool => ! collect($letters)->contains('key', $key)));
         $this->get('/admin/mail/dokumente/'.$key)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('template.letter', false)->where('template.sendable', false));

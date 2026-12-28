@@ -42,12 +42,12 @@ final class ListTemplate
         'A_Beziehung' => 'Mutter, Vater oder andere',
         'A_Name' => 'erziehungsberechtigte Person 1',
         'A_Vorname' => 'erziehungsberechtigte Person 1',
-        'A_E-Mail' => 'E-Mail der Person 1 (für Mitteilungen der Schule)',
+        'A_E-Mail' => 'E-Mail der Person 1, soweit bekannt (für Mitteilungen der Schule)',
         'A_Mobile' => 'freiwillig',
         'B_Beziehung' => 'Mutter, Vater oder andere',
         'B_Name' => 'erziehungsberechtigte Person 2',
         'B_Vorname' => 'erziehungsberechtigte Person 2',
-        'B_E-Mail' => 'E-Mail der Person 2 (Mitteilungen gehen an beide Elternteile)',
+        'B_E-Mail' => 'E-Mail der Person 2, soweit bekannt (Mitteilungen gehen an beide Elternteile)',
         'B_Mobile' => 'freiwillig',
     ];
 
@@ -55,7 +55,7 @@ final class ListTemplate
         'Anleitung zur Liste der 6. Klassen',
         '',
         '1. Bitte im Blatt «Liste» je Kind eine Zeile ausfüllen. Die Spaltennamen nicht ändern.',
-        '2. Für jede erziehungsberechtigte Person die eigene E-Mail-Adresse eintragen (A_ = Person 1, B_ = Person 2). Mitteilungen und die Einladung zur digitalen Unterschrift gehen an beide Elternteile.',
+        '2. Für jede erziehungsberechtigte Person die eigene E-Mail-Adresse eintragen, soweit bekannt (A_ = Person 1, B_ = Person 2). Fehlt sie, das Feld leer lassen; die Schule stellt dann auf Papier zu. Mitteilungen und die Einladung zur digitalen Unterschrift gehen an beide Elternteile.',
         '3. Gibt es nur eine erziehungsberechtigte Person oder darf eine Person keine Mitteilungen erhalten, die Spalten B_ leer lassen und die Schulverwaltung der Sekundarschule informieren, ohne Angabe von Gründen.',
         '4. Die ausgefüllte Liste nur im geschützten Bereich der Registry hochladen, nicht per E-Mail senden. Bei Problemen mit dem Hochladen über einen sicheren Kanal an die Schulverwaltung der Sekundarschule.',
         '5. Lokale Kopien nach dem Hochladen löschen.',

@@ -41,9 +41,17 @@ trait IdentTransitionFake
     /** Was gleichzeitig geschieht, während ein Code hinterlegt wird */
     protected ?\Closure $onDeposit = null;
 
+    /** Was gleichzeitig geschieht, während eine Übergabe läuft */
+    protected ?\Closure $onTransfer = null;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakeTransitions();
+    }
+
+    protected function fakeTransitions(): void
+    {
         $this->travelTo('2027-02-01 10:00:00');
         Mail::fake();
         $this->createClassWithStudents();
@@ -52,7 +60,7 @@ trait IdentTransitionFake
         $scope->forceFill(['reported_at' => now(), 'confirmed_sequence' => $scope->sequence, 'confirmed_at' => now()])->save();
         config(['registry.ident_transitions' => ['enabled' => true, 'access' => true, 'url' => 'https://ident.example/', 'token' => 'fake-token-0001', 'assign_token' => 'fake-token-0002']]);
         Http::preventStrayRequests();
-        Http::fake(fn (Request $request) => $this->respond($request));
+        Http::fake(fn (Request $request) => str_starts_with($request->url(), 'https://ident.example/') ? $this->respond($request) : null);
     }
 
     protected function scope(): TransitionScope
@@ -75,6 +83,9 @@ trait IdentTransitionFake
             if ($this->onDeposit !== null) {
                 ($this->onDeposit)();
             }
+        }
+        if ($request->method() === 'POST' && $path === '/assignments' && $this->onTransfer !== null) {
+            ($this->onTransfer)();
         }
         if ($this->answer === 'lost') {
             throw new ConnectionException('Antwort verloren');

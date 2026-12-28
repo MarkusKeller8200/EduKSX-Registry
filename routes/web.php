@@ -119,6 +119,7 @@ use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\SignedDecisionsController;
 use App\Http\Controllers\Verwaltung\SocialSecurityNumberController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
+use App\Http\Controllers\Verwaltung\TransitionAccessController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Http\Controllers\Verwaltung\TransitionProposalController;
 use App\Http\Controllers\Verwaltung\TransitionRoundController;
@@ -423,6 +424,17 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/', 'index')->name('freigabe');
             Route::post('/', 'store')->middleware('throttle:30,1')->name('freigabe.store');
             Route::post('/{id}/{step}', 'decide')->whereUuid('id')->whereIn('step', ['bestaetigen', 'ablehnen'])->middleware('throttle:30,1')->name('freigabe.decide');
+        });
+
+        // Zugänge im Übertritt vergeben und beenden (#510 Paket 6f); «rueckkehr» ist die in EduKSX-Ident eingetragene Rücksprungadresse
+        Route::middleware('can:transition_assignments.grant')->prefix('uebertritt-zugaenge')->name('uebertritt-zugaenge.')->controller(TransitionAccessController::class)->group(function (): void {
+            Route::get('/', 'index')->middleware('throttle:60,1')->name('index');
+            Route::get('/rueckkehr', 'returned')->middleware('throttle:20,1')->name('return');
+            Route::middleware(['two-factor.fresh', 'throttle:20,1'])->group(function (): void {
+                Route::post('/vorschlaege/{proposal}/bestaetigen', 'handOver')->whereUuid('proposal')->name('hand-over');
+                Route::post('/{access}/beenden', 'end')->whereUuid('access')->name('end');
+                Route::post('/{access}/freigeben', 'release')->whereUuid('access')->name('release');
+            });
         });
 
         // Leere Vorlagen als Hilfestellung (Auflagen 82, 83): nur angemeldet, feste Allowlist

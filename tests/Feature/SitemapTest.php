@@ -56,6 +56,7 @@ final class SitemapTest extends TestCase
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/verwaltung/einschulungen/{round}/ze2-anfragen', '/verwaltung/einschulungen/{round}/ze2-lehrpersonen',   // leiten nur weiter (#702)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
+        '/verwaltung/uebertritt-zugaenge/rueckkehr',   // Rückkehr von EduKSX-Ident, leitet nur weiter (#510)
         '/schullogo',   // Bilddatei, keine Seite (#578)
         // JSON beim Öffnen einer Detailansicht, keine Seiten (#633, #634)
         '/verwaltung/klassen/{class}/kinder-ohne-klasse', '/verwaltung/klassen/{class}/lehrpersonen', '/verwaltung/klassen/{class}/lehrpersonen/{teacher}/versand',

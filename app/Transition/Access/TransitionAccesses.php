@@ -50,6 +50,9 @@ final class TransitionAccesses
 
     public const WITHDRAWN = 'withdrawn';
 
+    /** Die Rechteverwaltung hat den Zugang beendet. */
+    public const ENDED = 'ended';
+
     /** EduKSX-Ident führt die Zuweisung nicht mehr oder anders. */
     public const IDENT = 'ident';
 
@@ -176,6 +179,18 @@ final class TransitionAccesses
         $binding instanceof TransitionLeadBinding ? self::endLead($binding, self::IDENT) : self::end(TransitionAssignmentBinding::query()->whereKey($binding->id), self::IDENT);
     }
 
+    /** Die Rechteverwaltung beendet einen einzelnen Zugang, in derselben Transaktion wie der Auftrag an EduKSX-Ident. */
+    public static function endedByAdministration(TransitionLeadBinding|TransitionAssignmentBinding $binding): void
+    {
+        $binding instanceof TransitionLeadBinding ? self::endLead($binding, self::ENDED) : self::end(TransitionAssignmentBinding::query()->whereKey($binding->id), self::ENDED);
+    }
+
+    /** Nach dem Zurückspielen einer Sicherung einzeln bestätigt (Auflage 1516) */
+    public static function released(TransitionLeadBinding|TransitionAssignmentBinding $binding): void
+    {
+        SecurityLog::record('transition_access.'.($binding instanceof TransitionLeadBinding ? 'lead' : 'teacher').'_released', Organization::id(), ['id' => $binding->id] + self::subject($binding));
+    }
+
     /** EduKSX-Ident nennt ein früheres Ende: Es gilt. */
     public static function shortened(TransitionLeadBinding|TransitionAssignmentBinding $binding, string $endsOn): void
     {
@@ -237,7 +252,7 @@ final class TransitionAccesses
 
     /**
      * Nach dem Zurückspielen einer Sicherung (Auflage 1516): Offene Einladungen und Vorschläge löschen, auch nicht verfallene; Zugänge bleiben
-     * gesperrt, bis die Schulverwaltung jeden einzeln bestätigt.
+     * gesperrt, bis die Rechteverwaltung jeden einzeln freigibt.
      */
     public static function hold(): void
     {

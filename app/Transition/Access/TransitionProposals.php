@@ -153,6 +153,11 @@ final class TransitionProposals
         return $blocked;
     }
 
+    public static function hasLink(string $classId, string $teacherId): bool
+    {
+        return AccessLink::query()->where('transition_class_id', $classId)->where('transition_teacher_id', $teacherId)->whereNull('revoked_at')->where('expires_at', '>', now())->exists();
+    }
+
     /** Ablehnen; ein erneuter Vorschlag zu einem schon weiterverfolgten verschwindet nur für die Leitung. */
     public static function reject(TransitionAssignmentProposal $proposal): void
     {
@@ -175,7 +180,8 @@ final class TransitionProposals
     /** Zurückziehen nach dem Weiterverfolgen: Der Code wird bei Ident gelöscht, eine wartende Mail geht nicht mehr hinaus. */
     public static function withdraw(TransitionAssignmentProposal $proposal): void
     {
-        DB::transaction(function () use ($proposal): void {
+        $scope = TransitionScope::query()->whereKey(TransitionScopeClass::query()->whereKey($proposal->transition_scope_class_id)->value('transition_scope_id'))->first();
+        $running = DB::transaction(function () use ($proposal): ?string {
             $locked = self::locked($proposal);
             if ($locked->state === TransitionAssignmentProposal::NEW) {
                 throw ValidationException::withMessages(['proposal' => self::GONE]);
@@ -185,7 +191,13 @@ final class TransitionProposals
             if ($claim !== null) {
                 TransitionCodes::release($claim);
             }
+
+            return $locked->state === TransitionAssignmentProposal::HANDED_OVER ? $claim?->claim_id : null;
         });
+        if ($running !== null && $scope !== null) {
+            // Übergabe offen: gleich löschen, damit sie dort niemand mehr bestätigt; gelingt es nicht, folgt der nächste Lauf
+            IdentAccessClient::deleteClaim($scope, $running);
+        }
     }
 
     /**

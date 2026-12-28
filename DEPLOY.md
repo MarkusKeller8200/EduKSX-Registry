@@ -632,13 +632,14 @@ Endpunkt für Übertritte (EduKSX-Ident #37).
 Status: In Arbeit, ab Werk ausgeschaltet, erst einschalten, wenn #510 Paket 6 vollständig ist und auf allen Instanzen läuft. Zusätzlich zur Meldung:
 
 1. In EduKSX-Ident eine zweite Instanz anlegen und der Schule zuordnen, mit einem eigenen Dienst-Token nur mit `ident:transitions.assign`, höchstens
-   90 Tage gültig, und der Rücksprungadresse der Registry. Das Portal von EduKSX-Ident muss eingeschaltet sein; sonst scheitert schon das Hinterlegen.
+   90 Tage gültig, und der Rücksprungadresse `https://<adresse der registry>/verwaltung/uebertritt-zugaenge/rueckkehr` (ohne Abfrage). Das Portal von EduKSX-Ident muss eingeschaltet sein; sonst scheitert schon das Hinterlegen.
 2. In der Umgebung setzen: `REGISTRY_IDENT_TRANSITION_ACCESS=true` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`. Dasselbe Token wie für die Meldung lehnt die Registry
    ab. Das Token trägt Projektverantwortliche:r selbst ein. Neu starten.
 3. Die neuen Rechte der Registry freigeben (Seite «Freigabe»), auch in EduKSX-Ident.
 4. Administration › Einstellungen › System, Zeile «Zugänge im Übertritt»: «eingeschaltet».
 
-**Ausschalten:** `REGISTRY_IDENT_TRANSITION_ACCESS` leeren, das Token stehen lassen, bis die Zeile keine zu löschenden Codes mehr nennt.
+**Ausschalten:** `REGISTRY_IDENT_TRANSITION_ACCESS` leeren, das Token stehen lassen, bis die Zeile weder Zugänge noch zu löschende Codes nennt.
+Bestehende Zugänge beendet die Rechteverwaltung unter «Zugänge im Übertritt», oder sie enden mit dem Abschluss.
 
 ## Schule EduKSX-Ident zuordnen (#433)
 

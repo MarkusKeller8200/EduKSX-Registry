@@ -6,6 +6,7 @@ use App\Auth\TwoFactor;
 use App\Demo\DemoMode;
 use App\Demo\DemoSandbox;
 use App\Testing\TestMode;
+use App\Transition\Parents\Access\ParentSession;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -106,6 +107,7 @@ final class UseDemoSandbox
         $guard = Auth::guard('web');
         $keys = [
             DemoSandbox::SESSION_KEY, TestMode::SESSION_TESTER, TestMode::SESSION_TRANSITION,
+            TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE,
             TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP, 'url.intended', 'password_hash_web',
         ];
         $keys[] = $guard->getName();

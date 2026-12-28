@@ -273,16 +273,15 @@ async function checkSaveConflict(label, href) {
     await other.close();
 }
 
-/** Testperson wechseln (Leiste des Testmodus), z. B. «Test Administration»; false, wenn die Rolle fehlt */
+/** Testperson wechseln (Leiste des Testmodus), z. B. «Administrator»; false, wenn die Rolle fehlt */
 async function switchRole(name) {
     const select = page.getByLabel('Rolle', { exact: true });
     const value = await select
         .locator('option')
         .evaluateAll(
             (options, wanted) =>
-                options.find((o) =>
-                    (o.textContent?.trim() ?? '').startsWith(`${wanted} –`),
-                )?.value ?? '',
+                options.find((o) => o.textContent?.trim() === wanted)?.value ??
+                '',
             name,
         )
         .catch(() => '');
@@ -307,7 +306,7 @@ async function switchRole(name) {
  */
 async function checkCsvFiles() {
     where = 'CSV-Dateien, Rolle Administration';
-    if (!(await switchRole('Test Administration'))) {
+    if (!(await switchRole('Administrator'))) {
         return;
     }
 
@@ -876,7 +875,7 @@ async function checkSitemapMenu() {
     );
 
     where = 'Sitemap im Personenmenü, Rolle Lesen';
-    if (!(await switchRole('Test Lesen'))) {
+    if (!(await switchRole('Lesen'))) {
         return;
     }
     await page.goto(`${BASE}/sitemap`, { waitUntil: 'networkidle' });

@@ -43,7 +43,7 @@ final class DemoTourController extends Controller
             return redirect('/demo')->with('status', 'Diese Rolle gibt es in dieser Demo nicht. Bitte die Demo neu starten.');
         }
         $user = $request->user();
-        if (! $user instanceof User || $user->id !== $persona->id || $this->teacherOpen($request)) {
+        if (! $user instanceof User || $user->id !== $persona->id || $this->teacherOpen($request) || TestMode::parentAccessId($request) !== null) {
             // Rollenwechsel über den Testmodus (Prüfung Testperson, neue Sitzungs-ID, Sicherheitsprotokoll)
             app(TestModeController::class)->switch($request, $persona);
         }

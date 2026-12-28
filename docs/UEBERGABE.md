@@ -16,10 +16,12 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Listen, die man Eintrag für Eintrag abarbeitet, mit `SplitPane` (Trennlinie, Breite je Seite im Browser) | Im Test |
 | Gemeinsame Bausteine in EduKSX-UI#468 und EduKSX-UI#469 (`triage`); nach deren Release die eigenen Fassungen ersetzen | Offen |
 
-## Nachtrag 2026-12-28: Leiste «Testmodus» einklappen
+## Nachtrag 2026-12-28: Testmodus: Leiste einklappen, Rollen neu geordnet
 
 | Punkt | Status |
 | --- | --- |
+| Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2178), wie bei den Eltern seit #804. Offen: Anmeldung mit einem Konto im selben Browser (#809, `triage`) | Im Test |
+| Rollen im Testmodus nach Umfang der Einsicht, neu mit Wahl von Schulhaus, Schulgemeinde und Elternteil (#804, AD23, Auflagen 2174–2177). Liste in `TestMode::PERSONAS`, Auswahl in `test-role-picker.tsx`. Primar-Schulleitung und Sek-Lehrperson haben keinen eigenen Zugang | Im Test |
 | Leiste «Testmodus» zuoberst und ganz einklappbar (#802, AD23). Rahmen mit Seitenleiste rechnen ihre Höhe über `--registry-bar-height` und `--registry-bar-visible` ein, gesetzt in `test-mode-bar.tsx` | Im Test |
 
 ## Nachtrag 2026-12-28: Sitemap mit Einstiegsseiten

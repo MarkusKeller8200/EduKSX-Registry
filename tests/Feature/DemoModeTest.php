@@ -14,6 +14,7 @@ use App\Models\TransitionClass;
 use App\Models\User;
 use App\Testing\TestMode;
 use App\Transition\Access\InvitationService;
+use App\Transition\Parents\Access\ParentSession;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -238,12 +239,15 @@ final class DemoModeTest extends TestCase
         $this->prepareTemplate();
         $id = $this->startDemo();
         $token = session()->token();
+        session([TestMode::SESSION_PARENT => 'x', ParentSession::KEY => ['access_id' => 'x']]);
         DemoSandbox::delete($id);
 
         $this->get('/demo')->assertOk()->assertInertia(fn ($page) => $page->where('entered', false));
         $this->assertGuest();
         $this->assertNull(session(DemoSandbox::SESSION_KEY));
         $this->assertNull(session(TestMode::SESSION_TESTER));
+        $this->assertNull(session(TestMode::SESSION_PARENT));
+        $this->assertNull(session(ParentSession::KEY));
         $this->assertSame(UseDemoSandbox::EXPIRED_MESSAGE, session('status'));
         $this->assertSame($token, session()->token(), 'Formular «Demo starten» bleibt gültig (kein 419)');
 
@@ -345,8 +349,12 @@ final class DemoModeTest extends TestCase
         $this->enableDemo();
         $this->prepareTemplate();
         $first = $this->startDemo();
+        session([TestMode::SESSION_PARENT => 'x', ParentSession::KEY => ['access_id' => 'x']]);
         $second = $this->startDemo();
         $this->assertNotSame($first, $second);
+        $this->assertNull(session(TestMode::SESSION_PARENT), 'Sicht der Eltern endet mit der Spielwiese');
+        $this->assertNull(session(ParentSession::KEY));
+        $this->post('/testmodus/zuruecksetzen')->assertNotFound();
         $this->assertFalse(DemoSandbox::exists($first));
         $this->assertSame(1, DemoSandbox::count());
     }

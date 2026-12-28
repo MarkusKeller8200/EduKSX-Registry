@@ -208,6 +208,26 @@ final class TransitionAccessTest extends TestCase
         $this->post('/uebertritt/einladung', ['token' => $token])->assertSessionHasErrors(['token' => $message]);
     }
 
+    public function test_alte_sitzung_gilt_nach_an_und_abmelden_nicht_weiter(): void
+    {
+        $token = $this->inviteTeacher();
+        $handler = session()->driver()->getHandler();
+        $this->post('/uebertritt/einladung', ['token' => $token]);
+        $code = $this->requestCode();
+        $before = session()->getId();
+        $this->assertNotSame('', $handler->read($before));
+
+        $this->withCookie(session()->getName(), $before)->post('/uebertritt/code', ['code' => $code])->assertRedirect('/uebertritt/uebersicht');
+        $signedIn = session()->getId();
+        $this->assertNotSame($before, $signedIn);
+        $this->assertSame('', $handler->read($before), 'Datensatz vor dem Code gelöscht');
+        $this->assertNotSame('', $handler->read($signedIn));
+
+        $this->withCookie(session()->getName(), $signedIn)->post('/uebertritt/abmelden')->assertRedirect('/uebertritt');
+        $this->assertNotSame($signedIn, session()->getId());
+        $this->assertSame('', $handler->read($signedIn), 'Datensatz der Klassenlehrperson gelöscht');
+    }
+
     public function test_code_gilt_einmal_und_zehn_minuten(): void
     {
         $token = $this->inviteTeacher();

@@ -734,13 +734,13 @@ final class TransitionLeadAccessTest extends TestCase
     {
         $user = $this->local(self::EMAIL);
         $this->invitation();
-        $section = (string) json_encode(collect(AccountDisclosure::of($user))->firstWhere('key', 'transition_access'), JSON_UNESCAPED_UNICODE);
+        $section = (string) json_encode(collect(AccountDisclosure::of($user))->firstWhere('key', 'transition_access'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $this->assertStringContainsString(self::EMAIL, $section);
         $this->assertStringContainsString($this->municipality->name, $section);
         // als bisheriges Konto genannt: ohne die Adresse, sie könnte einer anderen Person gehören
         $named = $this->local('genannt@gemeinde.example');
         TransitionLeadInvitation::query()->sole()->forceFill(['state' => TransitionLeadInvitation::HANDED_OVER, 'handover_nonce' => (string) Str::uuid(), 'handover_ends_at' => now()->addMinutes(10), 'replaces_user_id' => $named->id])->save();
-        $section = (string) json_encode(collect(AccountDisclosure::of($named))->firstWhere('key', 'transition_access'), JSON_UNESCAPED_UNICODE);
+        $section = (string) json_encode(collect(AccountDisclosure::of($named))->firstWhere('key', 'transition_access'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $this->assertStringContainsString('als bisheriges Konto', $section);
         $this->assertStringNotContainsString(self::EMAIL, $section);
         $this->assertNull(collect(AccountDisclosure::of($this->local('andere@gemeinde.example')))->firstWhere('key', 'transition_access'));

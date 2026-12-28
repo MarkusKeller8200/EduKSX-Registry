@@ -1,15 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    Button,
-    Checkbox,
-    cn,
-    NativeSelect,
-    useViewWidth,
-    viewAlignClass,
-} from '@eduksx/ui';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Button, cn, useViewWidth, viewAlignClass } from '@eduksx/ui';
+import { useEffect, useId, useRef } from 'react';
 import type { RefObject } from 'react';
 import { usePageAlign } from '@/hooks/use-page-align';
+import RolePicker from '@/components/test-role-picker';
 import DemoTourCard from '@/components/demo-tour';
 import { useTestBarHidden } from '@/hooks/use-test-bar';
 import { pageWidthClass } from '@/hooks/use-view-width';
@@ -182,11 +176,6 @@ export function DemoBar() {
 
 function TestModeSection({ align }: { align: string }) {
     const { testMode, demo } = usePage<SharedProps>().props;
-    const personId = useId();
-    const classId = useId();
-    const [person, setPerson] = useState('');
-    const [keep, setKeep] = useState(true);
-    const [klasse, setKlasse] = useState('');
     const [hidden, setHidden] = useTestBarHidden();
     const toggleId = useId();
     const shown = useRef(false);
@@ -216,7 +205,7 @@ function TestModeSection({ align }: { align: string }) {
     // Geführter Rundgang (AD27): die Karte wechselt Rolle und Sicht selbst, die Wahlfelder wären nur Ablenkung
     const touring = isDemo && Boolean(demo?.tour);
     const current = testMode.persona
-        ? `${testMode.persona.name} (${testMode.persona.role})`
+        ? `${testMode.persona.name} (${[testMode.persona.role, testMode.persona.scope].filter(Boolean).join(', ')})`
         : `${testMode.tester} (eigenes Konto)`;
 
     return (
@@ -238,99 +227,13 @@ function TestModeSection({ align }: { align: string }) {
                         {testMode.transition
                             ? ', Sicht der Klassenlehrperson offen'
                             : ''}
-                        .
+                        {testMode.parent ? ', Sicht der Eltern offen' : ''}.
                     </span>
                 </p>
                 {touring ? <p>Rolle und Sicht wechselt der Rundgang.</p> : null}
-                {!touring && testMode.personas.length > 0 ? (
-                    <form
-                        className="flex items-center gap-2"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            if (person) {
-                                // Schnellwechsel: auf dieser Seite bleiben, wenn die Rolle sie öffnen darf
-                                router.post(
-                                    `/testmodus/person/${person}`,
-                                    keep
-                                        ? {
-                                              ziel:
-                                                  window.location.pathname +
-                                                  window.location.search,
-                                          }
-                                        : {},
-                                );
-                            }
-                        }}
-                    >
-                        <label htmlFor={personId}>
-                            {isDemo ? 'Rolle' : 'Testperson'}
-                        </label>
-                        <NativeSelect
-                            id={personId}
-                            value={person}
-                            onChange={(e) => setPerson(e.target.value)}
-                        >
-                            <option value="">wählen …</option>
-                            {testMode.personas.map((p) => (
-                                <option
-                                    key={p.id}
-                                    value={p.id}
-                                    disabled={!p.active}
-                                >
-                                    {p.name} – {p.role}
-                                    {p.active ? '' : ' (gesperrt)'}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                        <Button
-                            type="submit"
-                            size="sm"
-                            variant="outline"
-                            disabled={!person}
-                        >
-                            Wechseln
-                        </Button>
-                        <Checkbox
-                            label="Seite behalten"
-                            checked={keep}
-                            onChange={(e) => setKeep(e.target.checked)}
-                        />
-                    </form>
-                ) : null}
-                {!touring && testMode.classes.length > 0 ? (
-                    <form
-                        className="flex items-center gap-2"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            if (klasse) {
-                                router.post(`/testmodus/klp/${klasse}`);
-                            }
-                        }}
-                    >
-                        <label htmlFor={classId}>Sicht KLP</label>
-                        <NativeSelect
-                            id={classId}
-                            value={klasse}
-                            onChange={(e) => setKlasse(e.target.value)}
-                        >
-                            <option value="">Klasse wählen …</option>
-                            {testMode.classes.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.label}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                        <Button
-                            type="submit"
-                            size="sm"
-                            variant="outline"
-                            disabled={!klasse}
-                        >
-                            Öffnen
-                        </Button>
-                    </form>
-                ) : null}
-                {!isDemo && (testMode.persona || testMode.transition) ? (
+                {!touring ? <RolePicker testMode={testMode} /> : null}
+                {!isDemo &&
+                (testMode.persona || testMode.transition || testMode.parent) ? (
                     <Button
                         size="sm"
                         variant="outline"

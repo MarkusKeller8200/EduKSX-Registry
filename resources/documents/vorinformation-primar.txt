@@ -20,11 +20,13 @@ Die Frist ist bewusst früh angesetzt. Wir brauchen die Zeit, um die Listen zu p
 
 - Kinder der 6. Klassen
 - Klassenlehrpersonen mit ihrer E-Mail-Adresse der Schule
-- beide Erziehungsberechtigten, je mit eigener E-Mail-Adresse
+- beide Erziehungsberechtigten, je mit eigener E-Mail-Adresse, soweit bekannt
 
-Besonders wichtig sind vollständige und korrekte E-Mail-Adressen. Elektronische Mitteilungen gehen an beide Elternteile [OFFEN: Rechtsgrundlage für diese Vorgabe nennen]. Wir brauchen deshalb die E-Mail-Adressen beider Erziehungsberechtigten. Die Lehrpersonen erhalten ihren Zugang per E-Mail.
+Besonders wichtig sind korrekte E-Mail-Adressen. Bei gemeinsamer elterlicher Sorge stellt die Schule den Übertrittsentscheid beiden Eltern zu. Wir bitten Sie deshalb um die E-Mail-Adressen beider Erziehungsberechtigten, soweit sie Ihnen bekannt sind. Fehlt eine Adresse, lassen Sie das Feld leer; die Schule stellt dann auf Papier zu. Die Lehrpersonen erhalten ihren Zugang per E-Mail.
 
 Gibt es beim Hochladen Probleme, können Sie uns die Liste alternativ über einen sicheren Kanal zustellen; wir lesen sie dann für Sie ein. **Bitte senden Sie keine Klassenlisten per E-Mail.** Zu- und Wegzüge oder Wechsel der Klassenlehrperson nach dem {datenlieferung_lang} melden Sie uns bitte umgehend.
+
+**Hinweis für die Schulleitungen:** Für den Übertritt erfassen die Schulverwaltungen und die Klassenlehrpersonen Ihren Namen und Ihre dienstliche E-Mail-Adresse in EduKSX-Registry. Verantwortlich ist die {schule}. Wir verwenden die Angaben, um Sie über zweite Gespräche zu informieren, zu Anhörungen einzuladen und den Zuteilungsentscheid 2 unterschreiben zu lassen (§ 32 Volksschulgesetz, § 39 Volksschulverordnung). Ihren Namen sehen auch die Beteiligten dieser Gespräche. Für die digitale Unterschrift erhält auch der Anbieter der Unterschrift Ihre Angaben. In der Regel werden sie drei Monate nach Beginn des Schuljahres gelöscht, bei einem laufenden Rekurs oder einer offenen digitalen Unterschrift später. Der unterschriebene Entscheid bleibt im Schülerdossier. Auskunft und Berichtigung erhalten Sie bei {kontakt_administration_email}.
 
 Die Lehrpersonen der 6. Klassen erhalten ebenfalls eine Vorinformation. Für Fragen sind wir gerne für Sie da.
 

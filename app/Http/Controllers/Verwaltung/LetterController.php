@@ -13,6 +13,7 @@ use App\Models\LetterTemplate;
 use App\Models\SchoolLogo;
 use App\Models\TransitionRound;
 use App\Support\Features;
+use App\Support\RegistrySettings;
 use App\Transition\CurrentRound;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class LetterController extends Controller
             // jede fehlende Angabe nur einmal, auch wenn sie in mehreren Vorlagen vorkommt
             'gaps' => $round === null ? [] : LetterGaps::group($round, array_values(array_unique($missing)), $settings),
             // gehören zu einem Kind (#740, #739), hier nur der Stand der Vorlage
-            'board_letter' => ['open' => self::openPoints(DocumentTemplateCatalog::BOARD_DECISION)],
+            'board_letter' => ['open' => self::openPoints(DocumentTemplateCatalog::BOARD_DECISION), 'council_missing' => RegistrySettings::districtCouncil() === ''],
             'class_letter' => Features::classAssignment() ? ['open' => self::openPoints(DocumentTemplateCatalog::CLASS_ASSIGNMENT)] : null,
             'can_edit_template' => $settings,
         ]);

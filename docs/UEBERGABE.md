@@ -15,7 +15,11 @@ Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 a
 | Punkt | Status |
 | --- | --- |
 | Geschlossen und 0.7.0 zugeordnet: #22, #387, #388, #506, #556, #557, #604, #605, #606, #616, #651, #669, #688, #689, #708, #716, #717, #720, #723–#725, #732, #744 | Erledigt (28.12.2026) |
-| #746: Die Klassenlehrperson sieht nur, dass ein Gesuch vorliegt (Entscheid vom 28.12.2026). Das Issue bleibt bis zur Umsetzung offen | In Arbeit |
+| #746: Die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum (Entscheid vom 28.12.2026, Auflage 2032) | Erledigt (28.12.2026) |
+| Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
+| Nach dem Update: «Zuständiger Bezirksrat» unter Administration › Einstellungen erfassen, sonst trägt der Brief zum Entscheid «ENTWURF» | Offen |
+| Hinweis an die Schulleitungen (#748): In eigenen Fassungen der Vorinformation von Hand ergänzen; ist der Brief schon verschickt, die Schulleitungen nachträglich informieren | Offen |
+| Rechtsgrundlage für Mitteilungen an beide Elternteile ab 01.01.2027 (Auflage 1237): Die Vorinformation nennt keine Vorschrift mehr, die Quelle fehlt weiterhin | Offen |
 | Kalenderabo der Klassenlehrpersonen: private Kalenderkonten, Restrisiko, echtes Outlook und Apple Kalender (aus #708) → #787 (`triage`, «Echtbetrieb») | Offen |
 | Löschfristen (aus #22): Archivpflicht und Stichtag A1 bestätigen, Rotation der Sicherungen auf dem Server (912) → #749 (`triage`, «Echtbetrieb») | Offen |
 
@@ -29,8 +33,8 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Vor dem Update: Abschnitt «Vor dem Update» im CHANGELOG und `DEPLOY.md`, besonders `EDUKSX_ACCOUNT_CONTACT` setzen und gesperrte Konten durchsehen | Offen |
 | Fristenlauf bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149, eine Migration `2026_12_28_090500`), kommt mit 0.7.0. Jede Löschung nach einer Frist fragt zuerst `RestrictionHold`; neue Löschwege dort anschliessen. Ohne Wirkung bis zum Einschalten | Im Test |
 | Einschränkung einschalten: #783 (`triage`, 0.8.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
-| Nach 0.7.0 verschoben: #732, #744 und #746, deren erste Fassung 0.6.0 enthält. #732 und #744 sind erledigt, #746 ist offen, siehe oben | In Arbeit |
-| Ausgelagert nach #780 (`triage`, 0.7.0): Bestätigung der digitalen Unterschrift, Prüfung des Entscheidbriefs durch die Schulpflege, Wortlaut des Briefs «Klassenzuteilung» | Offen |
+| Nach 0.7.0 verschoben: #732, #744 und #746, deren erste Fassung 0.6.0 enthält; alle erledigt, siehe oben | Erledigt (28.12.2026) |
+| Ausgelagert nach #780 (`triage`, 0.7.0): Bestätigung der digitalen Unterschrift, Wortlaut des Briefs «Klassenzuteilung» | Offen |
 | Demo (#242): steht im Meilenstein «Echtbetrieb» (Vertrag mit dem Hoster, Vorabkontrolle) | Offen |
 
 ## Nachtrag 2026-12-27: `@eduksx/ui` 0.17.0
@@ -58,7 +62,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | «Elterninfo» in drei Registern (#682, U84, Auflagen 1860–1863). Stand und nächster Schritt je Person nur in `lib/parent-contacts.ts`, Briefe nur über `ParentInvitations::classLetter()`. `usePageTab` hält den Reiter neu auch nach dem Speichern in der Adresse. Widerruf aufheben (#694, Auflage 2100): Klassenlehrperson und Schulverwaltung | Im Test |
 | Zuteilungsentscheid 1 als Prüfliste (#691, U89, Auflagen 1900–1907, eine Migration). Reihenfolge und nächstes Formular in `FormReviewQueue`, Status in `ReviewState`, Bausteine `review-list.tsx`, `review-bar.tsx`, `use-review-list.ts` für ZE2 wiederverwendbar. Wer Personalien ändert, ruft `FormReviewService::outdated` auf | Im Test |
 | «Zweitgespräche & ZE2» (#702, U90, Auflagen 1910–1914, eine Migration). Eine Seite `runden/ze2.tsx` mit fünf Registern, je Register nur mit den Rechten dazu geladen (`SecondTalkController::index`). Stand je Fall nur in `SecondTalkState`, Bausteine `second-talk-*.tsx`, Prüfliste aus #691. Die früheren Adressen `ze2-anfragen` und `ze2-lehrpersonen` leiten weiter. Offene Punkte: Die Stellvertretung durch die Schulverwaltung Sek setzt `second_talks.write` voraus, das `editor` und `secretariat` nicht haben. Adressen je Kind nennen den ZE2 nie (#716), Entscheide heissen dort nach `DocumentPath` «a» und «b» | Im Test |
-| Automatische Anfrage bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919, eine Migration). Anfrage nur über `SecondTalkRequests::automatic` nach dem Speichern des ZE1; Empfänger:innen nur über `PrimarySchoolHeads`. Offene Punkte vor Echtbetrieb (#45): Rechtsgrundlage, DSFA und Information der Schulleitungen Primar | Im Test |
+| Automatische Anfrage bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919, eine Migration). Anfrage nur über `SecondTalkRequests::automatic` nach dem Speichern des ZE1; Empfänger:innen nur über `PrimarySchoolHeads`. Offene Punkte vor Echtbetrieb (#45): DSFA; Rechtsgrundlage und Information der Schulleitungen Primar geklärt mit #748 | Im Test |
 | Schulpflege und Rekurse als Verfahrensverlauf je Kind (#706, U92, Auflagen 1930–1936 (1935, 1936 offen), eine Migration). Schritte und Anzahl im Menü aus `BoardCases`, Anzeige `board-timeline.tsx` und `board-cases-classic.tsx`. Die alte Adresse `rekurse-wuensche` leitet nur noch weiter | Im Test |
 | Kalenderabo des Terminplans mit persönlicher Adresse (#667, Entscheid vom 27.12.2026, Auflagen 1803–1808, eine Migration). Der Abruf steht in `routes/webhooks.php`, in der Demo gesperrt | Im Test |
 | Mail-Erinnerung vor Fristablauf an die verantwortliche Person (#668, Entscheid vom 27.12.2026, Auflagen 1809, 1810, eine Migration) | Im Test |

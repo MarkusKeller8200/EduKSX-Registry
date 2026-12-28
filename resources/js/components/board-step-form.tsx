@@ -381,10 +381,14 @@ function DecisionLetters({
                         ))}
                     </ul>
                     <p className="text-sm text-muted-foreground">
-                        Die Begründung schreiben Sie in Word. Der Brief trägt
-                        «ENTWURF», solange die Vorlage offene Punkte hat oder
-                        das Datum der Anhörung fehlt. Registry speichert und
-                        versendet den Brief nicht. Löschen Sie die Datei nach
+                        In Word ergänzen Sie die Begründung und was während
+                        eines Rekurses gilt. Der Brief trägt «ENTWURF», solange
+                        das Datum der Anhörung oder der Bezirksrat in den
+                        Einstellungen fehlt oder die Vorlage offene Punkte hat.
+                        Registry speichert und versendet den Brief nicht.
+                        Entfernen Sie in der Kopie für die Schulleitungen die
+                        Adresse der Eltern und senden Sie sie nicht
+                        unverschlüsselt per E-Mail. Löschen Sie die Datei nach
                         Gebrauch.
                     </p>
                 </>

@@ -133,6 +133,9 @@ return [
         // Konten
         // Vergabe nur zu zweit (1325). Bestehende `org_admin` ohne zweite Person prüft der Umschalt-Befehl
         'users.manage' => $right('Benutzer verwalten', 'access', 'privileged', ['approval' => true]),
+        'accounts.view' => $right('Konten der Schule ansehen', 'access', 'privileged', ['approval' => true]),
+        'accounts.lock' => $right('Konten sperren und entsperren', 'access', 'privileged', ['approval' => true]),
+        'accounts.reset_factor' => $right('Zweiten Faktor zurücksetzen', 'access', 'privileged', ['approval' => true]),
         // Wer genehmigt, wird nicht von einer Person allein bestimmt (1368). Ob jemand genehmigen darf, entscheidet weiter der
         // Core (access.approvals.approve); dieses Recht sorgt dafür, dass er für die Vergabe eine zweite Person verlangt
         'roles.confirm' => $right('Als zweite Person genehmigen', 'access', 'privileged', ['approval' => true]),
@@ -180,7 +183,7 @@ return [
         'technician' => ['settings.write', 'system.read', 'system.write', 'service_accounts.manage', 'developer.read'],
         // nur der Entwicklermodus, ohne die Rechte der Technik (KONZEPT-ADMIN AD34); ohne Vorgabe in der Zuordnung
         'developer' => ['system.develop'],
-        'account_manager' => ['users.manage'],
+        'account_manager' => ['users.manage', 'accounts.view', 'accounts.lock', 'accounts.reset_factor'],
         'school_head' => [
             ...$reader,
             'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'transition_students.read_special_needs',

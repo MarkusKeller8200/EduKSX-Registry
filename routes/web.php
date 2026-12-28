@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AccountConfirmationController;
+use App\Http\Controllers\Auth\FactorLinkController;
 use App\Http\Controllers\Auth\IdentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordSetupController;
@@ -223,6 +224,10 @@ if (config('eduksx.auth.local')) {
         // direkt angelegtes Konto (#593): Adresse bestätigen und eigenes Passwort setzen
         Route::get('/anmelden/bestaetigen/{user}', [AccountConfirmationController::class, 'show'])->whereUuid('user')->name('account.confirm');
         Route::post('/anmelden/bestaetigen/{user}', [AccountConfirmationController::class, 'store'])->whereUuid('user')->name('account.confirm.store');
+        // zweiten Faktor nach dem Zurücksetzen neu einrichten (#532): einmaliger Link aus der Mail des Core
+        Route::get('/konto/zweiter-faktor/codes', [FactorLinkController::class, 'codes'])->name('factor-link.codes');
+        Route::get('/konto/zweiter-faktor/{token}', [FactorLinkController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->name('factor-link.show');
+        Route::post('/konto/zweiter-faktor/{token}', [FactorLinkController::class, 'store'])->where('token', '[A-Za-z0-9]{64}')->name('factor-link.store');
     });
 }
 
@@ -884,8 +889,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 // Auskunft zum Konto, auch gesperrt oder ersetzt (#486)
                 Route::post('/{user}/auskunft', [UserController::class, 'requestDisclosure'])->name('disclosure.request');
                 Route::get('/{user}/auskunft', [UserController::class, 'disclosure'])->middleware(['throttle:30,1', TransitionHeaders::class, EncryptHistoryMiddleware::class])->name('disclosure');
-                Route::post('/{user}/sperren', [UserController::class, 'disable'])->name('disable');
-                Route::post('/{user}/entsperren', [UserController::class, 'enable'])->name('enable');
+                Route::post('/{user}/sperren', [UserController::class, 'disable'])->middleware('can:accounts.lock')->name('disable');
+                Route::post('/{user}/entsperren', [UserController::class, 'enable'])->middleware('can:accounts.lock')->name('enable');
                 // nach dem letzten Öffnen von Hand noch einmal, zu zweit (#484)
                 Route::post('/{user}/oeffnen-beantragen', [UserController::class, 'requestReopening'])->name('reopening.request');
                 Route::post('/{user}/oeffnen-bestaetigen', [UserController::class, 'confirmReopening'])->name('reopening.confirm');
@@ -898,7 +903,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{user}/auskunft-entziehen', [UserController::class, 'revokeSubjectAccess'])->name('subject-access.revoke');
                 Route::put('/{user}', [UserController::class, 'update'])->name('update');
                 Route::put('/{user}/rolle', [UserController::class, 'role'])->name('role');
-                Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
+                Route::middleware('can:accounts.reset_factor')->group(function (): void {
+                    Route::post('/{user}/zwei-faktor-zuruecksetzen', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
+                    // geschütztes Konto: zweite Person der Benutzerverwaltung (#532, ZF10)
+                    Route::post('/{user}/zwei-faktor-bestaetigen', [UserController::class, 'confirmTwoFactorReset'])->name('reset-two-factor.confirm');
+                    Route::post('/{user}/zwei-faktor-ablehnen', [UserController::class, 'rejectTwoFactorReset'])->name('reset-two-factor.reject');
+                });
                 Route::post('/{user}/einladung', [UserController::class, 'invitation'])->name('invitation');
                 Route::post('/{user}/bestaetigung', [UserController::class, 'confirmation'])->name('confirmation');
                 // Verknüpfung mit EduKSX-Ident lösen und eine neue freigeben (#442)

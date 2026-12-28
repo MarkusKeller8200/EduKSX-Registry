@@ -124,7 +124,7 @@ final class PrimaryOfficeTest extends TestCase
         // nur die Einladung öffnet ihn, nicht das Entsperren
         $admin = $this->signIn('admin');
         try {
-            app(AccountAdministration::class)->enable($admin, $user);
+            $this->unlockAccount($admin, $user);
             $this->fail('Entsperren darf nicht gehen.');
         } catch (ValidationException $e) {
             $this->assertStringContainsString('ausgesetzt', $e->getMessage());

@@ -309,7 +309,7 @@ final class AccountErasureTest extends TestCase
         $this->signIn();
         $this->post('/admin/benutzer', ['name' => 'Erfundene Person', 'email' => 'erfunden@schule.example', 'role' => 'editor']);
         $user = User::query()->where('email', 'erfunden@schule.example')->firstOrFail();
-        $this->post("/admin/benutzer/{$user->id}/sperren")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$user->id}/sperren", ['reason' => 'left'])->assertSessionHasNoErrors();
         $created = DB::table('security_events')->where('action', 'account.created')->sole();
         $this->assertSame($user->id, AccountLog::accountOf($created));
         // 5 Jahre, nicht 10: das Konto steht nicht als Ziel

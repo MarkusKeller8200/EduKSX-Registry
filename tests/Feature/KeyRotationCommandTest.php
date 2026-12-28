@@ -121,6 +121,7 @@ final class KeyRotationCommandTest extends TestCase
             'Casts/SpecialNeedsEncrypted.php' => 'Cast, über die Modelle erfasst',
             'Console/Commands/RotateKeysCommand.php' => 'der Befehl selbst',
             'Escola/EscolaSession.php' => 'nur Sitzung und Cache, läuft nach Minuten ab',
+            'Http/Controllers/Auth/FactorLinkController.php' => 'nur Sitzung, neuer Schlüssel bis zum Bestätigen (#532)',
             'Models/OnsiteSignature.php' => 'DIRECT onsite_signatures',
             'Models/PaperScan.php' => 'DIRECT paper_scans',
             'Models/SignedDocument.php' => 'DIRECT signed_documents',

@@ -271,7 +271,7 @@ final class IdentNewAccountsTest extends TestCase
         $this->assertRefused(LogicException::class, fn () => User::query()->findOrFail($admin->id)->forceFill(['ident_only_at' => now()])->save());
         $accounts = app(AccountAdministration::class);
         $this->assertRefused(ValidationException::class, fn () => $accounts->resendInvitation($admin, $user));
-        $this->assertRefused(ValidationException::class, fn () => $accounts->resetTwoFactor($admin, $user));
+        $this->assertRefused(ValidationException::class, fn () => $accounts->resetTwoFactor($this->requestOf($admin), $user, true));
         $this->assertRefused(ValidationException::class, fn () => $accounts->update($admin, $user, $user->name, 'anders@schule.example'));
         $this->artisan('registry:konto-anlegen', ['email' => self::EMAIL, '--zuruecksetzen' => true, '--auftrag' => '2026-1', '--person' => $admin->email])
             ->expectsOutputToContain('kein eigenes Passwort')->assertFailed();
@@ -398,7 +398,7 @@ final class IdentNewAccountsTest extends TestCase
         app(AccountErasure::class)->keep($admin, $user->refresh(), '2026-8', 'proceeding');
         $this->assertTrue($user->refresh()->isIdentOnly());
         $this->artisan('registry:ident-konto-umstellen', $options)->expectsOutputToContain('gesperrt')->assertFailed();
-        app(AccountAdministration::class)->enable($admin, $user);
+        $this->unlockAccount($admin, $user);
         $this->artisan('registry:ident-konto-umstellen', $options)->assertSuccessful();
         // weder wer behalten noch wer das Umstellen beauftragt hat
         $this->assertSame([], IdentLinks::releasers($user->refresh())->whereKey([$admin->id, $person->id])->pluck('id')->all());
@@ -415,7 +415,7 @@ final class IdentNewAccountsTest extends TestCase
         $user->refresh();
         $this->assertSame([false, IdentReturn::ROLE_ENDED], [$user->isActive(), $user->lock_reason]);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_role_ended');
-        $this->assertRefused(ValidationException::class, fn () => app(AccountAdministration::class)->enable($admin, $user));
+        $this->assertRefused(ValidationException::class, fn () => $this->unlockAccount($admin, $user));
 
         foreach (['audit_hold', 'primary_office'] as $role) {
             $this->roles($role);
@@ -476,19 +476,88 @@ final class IdentNewAccountsTest extends TestCase
         $user = $this->createdAccount();
         $this->signOut();
         (new IdentAccounts)->removeMembership($user->id, Organization::id());
-        $lock($admin, $user->refresh());
+        $lock($admin, $user->refresh(), $this);
         $this->assertNull($user->refresh()->lock_reason);
         $this->viaIdent()->assertRedirect('/anmelden');
         $this->assertFalse($user->refresh()->isActive());
         $this->assertGuest();
     }
 
-    /** @return array<string, array{Closure(User, User): void}> */
+    /** #532, ZF9: Eine Sperre aus Ident hebt die Schule nie von Hand auf; es öffnet nur eine Anmeldung über Ident mit gültiger Funktion. */
+    public function test_sperre_aus_ident_oeffnet_nur_eine_anmeldung(): void
+    {
+        $this->ready();
+        $admin = $this->account('org_admin');
+        $user = $this->createdAccount();
+        $this->signOut();
+        (new IdentAccounts)->lock($user->id);
+        $this->assertSame([false, true, null], [$user->refresh()->isActive(), $user->ident_locked_at !== null, $user->lock_reason]);
+        $this->assertRefused(ValidationException::class, fn () => $this->unlockAccount($admin, $user));
+        $this->artisan('registry:konto-anlegen', ['email' => $user->email, '--entsperren' => true, '--auftrag' => '2026-1', '--person' => $admin->email])->assertFailed();
+        $this->assertFalse($user->refresh()->isActive());
+
+        $this->viaIdent()->assertRedirect(route('login.target'));
+        $this->assertSame([true, null], [$user->refresh()->isActive(), $user->ident_locked_at]);
+    }
+
+    /** Auflage 2115: Kein Umweg über die Sperre der Schule, die Verknüpfung oder die Adresse; beide Sperren gelten nebeneinander. */
+    #[DataProvider('lockOrder')]
+    public function test_sperre_aus_ident_ohne_umweg(bool $schoolFirst): void
+    {
+        $this->ready();
+        $admin = $this->account('org_admin');
+        $user = $this->account();
+        $user->forceFill(['email' => 'bisher@schule.example'])->save();
+        $this->linkIdent($user);
+        $this->signOut();
+        $user = User::query()->findOrFail($user->id);
+        $steps = [fn () => $this->lockAccount($admin, $user->refresh()), fn () => (new IdentAccounts)->lock($user->id)];
+        foreach ($schoolFirst ? $steps : array_reverse($steps) as $step) {
+            $step();
+        }
+        $this->assertSame(['left', true], [$user->refresh()->lock_cause, $user->ident_locked_at !== null]);
+        $this->assertRefused(ValidationException::class, fn () => $this->unlockAccount($admin, $user));
+        $this->artisan('registry:konto-anlegen', ['email' => $user->email, '--entsperren' => true, '--auftrag' => '2026-1', '--person' => $admin->email])->expectsOutputToContain('EduKSX-Ident hat dieses Konto gesperrt')->assertFailed();
+        $this->assertRefused(ValidationException::class, fn () => app(AccountAdministration::class)->update($admin, $user, $user->name, 'anders@schule.example'));
+        $this->assertFalse($user->refresh()->isActive());
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        $this->assertSame($schoolFirst ? 1 : 0, DB::table('security_events')->where('action', 'account.ident_lock_added')->count());
+
+        // die Anmeldung hebt nur die Sperre aus Ident auf, danach entscheidet die Schule
+        $this->viaIdent();
+        $this->assertGuest();
+        $this->assertSame([false, 'left', null], [$user->refresh()->isActive(), $user->lock_cause, $user->ident_locked_at]);
+        $this->unlockAccount($admin, $user);
+        $this->assertTrue($user->refresh()->isActive());
+    }
+
+    /** Ohne Verknüpfung kommt keine Anmeldung über Ident mehr: Sonst bliebe das Konto für immer zu. */
+    public function test_sperre_aus_ident_ohne_verknuepfung_hebt_die_schule_auf(): void
+    {
+        $this->ready();
+        $admin = $this->account('org_admin');
+        $user = $this->account();
+        $this->linkIdent($user);
+        (new IdentAccounts)->lock($user->id);
+        $this->assertTrue(IdentReturn::lockedByIdent($user->refresh()));
+        DB::table(Federation::TABLE)->where('account_id', $user->id)->delete();
+        $this->assertFalse(IdentReturn::lockedByIdent($user));
+        $this->unlockAccount($admin, $user);
+        $this->assertTrue($user->refresh()->isActive());
+        $this->assertNull($user->ident_locked_at);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function lockOrder(): array
+    {
+        return ['zuerst die Schule' => [true], 'zuerst Ident' => [false]];
+    }
+
+    /** @return array<string, array{Closure(User, User, self): void}> */
     public static function strongerLocks(): array
     {
         return [
-            'Schule' => [fn (User $admin, User $user) => app(AccountAdministration::class)->disable($admin, $user)],
-            'gesperrt in Ident' => [fn (User $admin, User $user) => (new IdentAccounts)->lock($user->id)],
+            'Schule' => [fn (User $admin, User $user, self $test) => $test->lockAccount($admin, $user)],
             'gelöscht in Ident' => [fn (User $admin, User $user) => IdentHeld::report($user->id, IdentHeld::DELETE)],
         ];
     }
@@ -511,14 +580,14 @@ final class IdentNewAccountsTest extends TestCase
 
         $since = $user->disabled_at;
         $this->travel(1)->hours();
-        app(AccountAdministration::class)->disable($admin, $stale);
+        $this->lockAccount($admin, $stale);
         $user->refresh();
         $this->assertSame([null, null], [$user->lock_reason, $user->ident_ended_at]);
         $this->assertTrue($user->disabled_at?->equalTo($since));
         $this->assertStringContainsString('previous_lock_reason', (string) DB::table('security_events')->where('action', 'account.disabled')->orderByDesc('id')->value('details'));
 
-        app(AccountAdministration::class)->enable($admin, $user);
-        app(AccountAdministration::class)->disable($admin, $stale);
+        $this->unlockAccount($admin, $user);
+        $this->lockAccount($admin, $stale);
         $this->assertFalse($user->refresh()->isActive());
     }
 

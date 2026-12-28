@@ -39,6 +39,11 @@ final class RegistryDataClasses
                 'email_unconfirmed_since' => self::I,
                 'confirmed_email' => self::P,
                 'email_changed_at' => self::I,
+                // Zurücksetzen und Sperren über den Core (#532); der Grund als P, damit die Änderungshistorie keinen Wert zeigt
+                'password_set_by_other_at' => self::I,
+                'lock_cause' => self::P,
+                'ident_locked_at' => self::I,
+                'locked_by_id' => self::I,
                 'created_by_id' => self::I,
                 'role_changed_at' => self::I,
                 // Zusatzrolle «Auskunft» (#23, Auflage 949): nur Zeitpunkt der Zuweisung
@@ -80,6 +85,18 @@ final class RegistryDataClasses
                 'ident_login_paused_days' => self::I,
                 'ident_login_paused_on' => self::I,
                 'sending_municipality_id' => self::I,
+            ],
+            // Zurücksetzen des zweiten Faktors (#532): Link und Code nur als Hash
+            'account_factor_resets' => $standard + [
+                'account_id' => self::I,
+                'status' => self::I,
+                'requested_by_id' => self::I,
+                'confirmed_by_id' => self::I,
+                'token_hash' => self::I,
+                'code_hash' => self::I,
+                'attempts' => self::I,
+                'reset_at' => self::I,
+                'expires_at' => self::I,
             ],
             // Verknüpfung mit EduKSX-Ident (#430): Kennung der Person bei Ident, pseudonym, aber Personendaten (Auflage 1303)
             'identity_links' => [

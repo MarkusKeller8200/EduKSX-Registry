@@ -31,6 +31,34 @@ export type Account = {
     last_login_on: string | null;
 };
 
+/** Sperren und zweiter Faktor auf der Kontoseite (#532). */
+export type AccountAccess = {
+    can_lock: boolean;
+    causes: { value: string; label: string }[];
+    /** Grund der Sperre, nur für Personen, die sperren dürfen */
+    cause: string | null;
+    locked_by_ident: boolean;
+    /** Warum gerade diese Person nicht entsperrt */
+    unlock_problem: string | null;
+    can_reset: boolean;
+    /** Zurücksetzen geht nur auf dem Server */
+    on_server: boolean;
+    second_person: boolean;
+    /** Die Person weist sich beim Link nur mit einem Code aus */
+    code_required: boolean;
+    contact_missing: boolean;
+    /** Zurückgesetzt, aber noch nicht neu eingerichtet */
+    waiting: boolean;
+    request: {
+        requester_name: string;
+        expires_at: string;
+        is_own: boolean;
+        block_reason: string | null;
+    } | null;
+    /** Code für die Person, nur für diese eine Anzeige */
+    code: string | null;
+};
+
 /** Zusatzrolle «Auskunft» auf der Kontoseite (#261). */
 export type SubjectAccessState = {
     since: string | null;

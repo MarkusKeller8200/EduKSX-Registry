@@ -25,7 +25,6 @@ final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, Sho
 
     public const SUBJECTS = [
         'email_changed' => 'Die E-Mail-Adresse Ihres Kontos wurde geändert',
-        'mfa_reset' => 'Der zweite Faktor Ihres Kontos wurde zurückgesetzt',
         'role_changed' => 'Die Rolle Ihres Kontos wurde geändert',
         'disabled' => 'Ihr Konto wurde gesperrt',
         'enabled' => 'Ihr Konto wurde entsperrt',

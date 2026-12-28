@@ -58,7 +58,9 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Geschlossen: #255, #550, #564, #568, #569, #571, #572, #573, #574, #577, #578, #579, #580, #581, #584, #585, #587, #590, #591, #592, #593, #596, #598, #607, #611, #612, #615, #618, #619, #620, #621, #626, #627, #630, #632, #633, #634, #635, #638, #639, #640, #641, #642, #644, #645, #649, #653, #654, #655, #656, #658, #662, #663, #664, #665, #666, #667, #668, #673, #674, #676, #677, #678, #679, #680, #682, #684, #685, #690, #691, #702, #703, #704, #705, #706, #707, #709, #710, #721 | Erledigt (28.12.2026) |
 | Archivpflicht der Zuteilungsentscheide durch die zuständige Stelle bestätigen lassen: aus der Testliste von #255 nach #749 (`triage`, 0.7.0) | Offen |
 | Alle Issues von 0.6.0 am 28.12.2026 freigegeben. #694, #696, #697, #719 umgesetzt | Im Test |
-| Noch offen in 0.6.0: #242, #506, #510, #532, #540 | In Arbeit |
+| Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117). Vor dem Ausrollen `EDUKSX_ACCOUNT_CONTACT` und die Schritte in `DEPLOY.md` | Im Test |
+| Core #532: Befehl ohne auftraggebende Person, 7 Tage und Meldung beim Sperren prüft vorerst die Registry oder der Betrieb; folgt mit #726, #728 (0.8.0) | Offen |
+| Noch offen in 0.6.0: #242, #506, #510 | In Arbeit |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0
 
@@ -95,7 +97,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Ausgesetzte Zugänge der Primarschulen: nichts geht auf die nächste Person über (#616, `triage`, 0.7.0), vor neuem Rollenmodell und Ident | Offen |
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
-| Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |
+| Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; Entscheide in EduKSX-Architektur #459 | Im Test |
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |

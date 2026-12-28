@@ -9,6 +9,7 @@ use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Organization;
+use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Auth\PasswordRules;
@@ -78,6 +79,13 @@ class LoginController extends Controller
             LocalLogin::log('login.failed', Organization::id(), $user !== null ? new Actor('user', $user->id) : null, ['step' => 'password']);
 
             throw ValidationException::withMessages(['email' => 'E-Mail oder Passwort stimmt nicht.']);
+        }
+        if (AccountManagement::mustUseLink($user->id)) {
+            // zweiter Faktor zurückgesetzt (#532): Das Passwort allein öffnet nichts. Zählt als Versuch wie jeder andere
+            LoginThrottle::hit($email, $address);
+            LocalLogin::log('login.failed', Organization::id(), new Actor('user', $user->id), ['step' => 'factor_reset']);
+
+            throw ValidationException::withMessages(['email' => 'Der zweite Faktor wurde zurückgesetzt. Bitte zuerst den Link in der E-Mail dazu öffnen und ihn neu einrichten. Ist der Link abgelaufen, hilft die Schulverwaltung.']);
         }
         LoginThrottle::clear($email, $address);
 

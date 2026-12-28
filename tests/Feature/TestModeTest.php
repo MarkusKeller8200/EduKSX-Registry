@@ -198,11 +198,11 @@ final class TestModeTest extends TestCase
         $accounts = app(AccountAdministration::class);
 
         try {
-            $accounts->disable($admin, $real);
+            $this->lockAccount($admin, $real);
             $this->fail('Testperson darf ein echtes Konto nicht sperren.');
         } catch (ValidationException) {
         }
-        $accounts->disable($admin, $other);
+        $this->lockAccount($admin, $other);
         $this->assertNotNull($other->refresh()->disabled_at);
 
         try {

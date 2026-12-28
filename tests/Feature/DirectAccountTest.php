@@ -125,7 +125,7 @@ final class DirectAccountTest extends TestCase
         $this->signIn('admin');
         $user = $this->direct();
         $link = $this->confirmation(self::EMAIL)->link;
-        $this->post('/admin/benutzer/'.$user->id.'/sperren')->assertSessionHasNoErrors();
+        $this->post('/admin/benutzer/'.$user->id.'/sperren', ['reason' => 'left'])->assertSessionHasNoErrors();
 
         $this->post($link, $this->form())->assertForbidden();
         $this->post('/admin/benutzer/'.$user->id.'/bestaetigung')->assertSessionHasErrors('invitation');
@@ -275,8 +275,8 @@ final class DirectAccountTest extends TestCase
         $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
         $this->assertTrue($user->refresh()->hasTwoFactor());
 
-        $user->forceFill(['email_changed_at' => now()->subDays(8)])->save();
-        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasNoErrors();
+        $user->forceFill(['email_changed_at' => now()->subDays(8), 'role' => 'reader', 'role_changed_at' => null])->save();
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen', ['with_code' => true])->assertSessionHasNoErrors();
         $this->assertFalse($user->refresh()->hasTwoFactor());
     }
 
@@ -286,7 +286,7 @@ final class DirectAccountTest extends TestCase
         $user = $this->changed();
         Mail::fake();
         $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'dritte@example.org'])->assertSessionHasNoErrors();
-        $this->post('/admin/benutzer/'.$user->id.'/sperren')->assertSessionHasNoErrors();
+        $this->post('/admin/benutzer/'.$user->id.'/sperren', ['reason' => 'left'])->assertSessionHasNoErrors();
         Mail::assertQueued(AccountNoticeMail::class, 2);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->hasTo('alt@example.org'));
         Mail::assertNotQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => ! $mail->hasTo('alt@example.org'));
@@ -304,7 +304,7 @@ final class DirectAccountTest extends TestCase
 
         // nie bestätigt: gar keine Mitteilung
         $direct = $this->direct();
-        $this->post('/admin/benutzer/'.$direct->id.'/sperren')->assertSessionHasNoErrors();
+        $this->post('/admin/benutzer/'.$direct->id.'/sperren', ['reason' => 'left'])->assertSessionHasNoErrors();
         Mail::assertNotQueued(AccountNoticeMail::class);
     }
 

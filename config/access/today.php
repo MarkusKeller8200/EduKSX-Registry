@@ -71,6 +71,10 @@ return [
         // Administration (#39)
         'administration.access' => ['scope_action' => 'admin', 'label' => 'Administration öffnen (Übersicht)'],
         'users.manage' => ['scope_action' => 'admin', 'label' => 'Benutzer und Rollen verwalten'],
+        // Benutzerverwaltung über den Core (#532): nur zusammen mit users.manage
+        'accounts.view' => ['scope_action' => 'admin', 'label' => 'Konten der Schule ansehen'],
+        'accounts.lock' => ['scope_action' => 'admin', 'label' => 'Konten sperren und entsperren'],
+        'accounts.reset_factor' => ['scope_action' => 'admin', 'label' => 'Zweiten Faktor zurücksetzen'],
         // Entscheid S4 (2026-12-05): Vier-Augen-Bestätigung durch Schulleitung oder Administration
         'roles.confirm' => ['scope_action' => 'admin', 'label' => 'Rollenanträge bestätigen oder ablehnen (Vier-Augen)'],
         'organizations.write' => ['scope_action' => 'write', 'class' => 'privileged', 'label' => 'Primarschulgemeinden pflegen'],
@@ -139,7 +143,7 @@ return [
         // (eigene Rolle subject_access, Auflage 949)
         'admin' => [
             'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write',
-            'administration.access', 'users.manage', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
+            'administration.access', 'users.manage', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'roles.confirm', 'organizations.write', 'service_accounts.manage', 'settings.write',
             'system.read', 'system.write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read', 'escola_transfers.write',
             'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'developer.read', 'system.develop',
             'transition_students.mark_not_entering',

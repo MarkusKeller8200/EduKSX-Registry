@@ -52,6 +52,7 @@ final class SitemapTest extends TestCase
         '/anmelden/ident/abbrechen',
         '/notfall',   // nur für die zwei Notfallkonten, die sonst nichts erreichen (#432 R21)
         '/bestaetigen/stand', '/bestaetigen/neuer-tab',   // Stand als JSON und Weiterleitung zu EduKSX-Ident (#584)
+        '/konto/zweiter-faktor/{token}', '/konto/zweiter-faktor/codes',   // nur über den Link aus der Mail (#532)
         '/anmelden/ziel',   // leitet nur weiter (#432)
         '/verwaltung/einschulungen/{round}/ze2-anfragen', '/verwaltung/einschulungen/{round}/ze2-lehrpersonen',   // leiten nur weiter (#702)
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)

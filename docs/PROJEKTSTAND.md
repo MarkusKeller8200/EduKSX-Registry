@@ -103,6 +103,8 @@
 >
 > 2026-12-26: Schulgemeinde mit Anschrift für Briefe und Adressen der Schulleitungen, «Weitere Angaben» per Schalter (#581, AD45, Auflagen 1590, 1591). Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-26: Eigene Rollen und Rechte ansehen (#530, Auflage 1562): Seite `/konto/rechte` im Personenmenü, im neuen Rollenmodell aus dem Core. Keine Migration, Manifest unverändert; Rollen, die man nicht hat, folgen mit EduKSX-Ident auf Core 0.13.0. Status: Im Test.
 >
 > 2026-12-26: Notfallkonten über `eduksx/core` (#531, Auflage 1563): Befehl `eduksx:notfallkonto`, Protokoll `breakglass.*`, feste Meldung des Core. Bestehende Konten gelten weiter, keine Migration. Status: Im Test.
@@ -362,7 +364,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.17.0, `eduksx/core` ^0.13.0-beta.1 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.17.0, `eduksx/core` ^0.13.0 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

@@ -13,6 +13,10 @@
 
 > 2026-12-28: Sitemap: Seiten ohne feste Adresse verlinken auf die letzte Einstiegsseite davor (#796). Keine Migration. Status: Im Test.
 
+> 2026-12-28: Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2178). Keine Migration. Status: Im Test.
+
+> 2026-12-28: Rollen im Testmodus nach Umfang der Einsicht, mit Wahl von Schulhaus, Schulgemeinde, Klasse und Elternteil (#804, AD23, Auflagen 2174–2177). Keine Migration. Status: Im Test.
+
 > 2026-12-28: Leiste «Testmodus» zuoberst und ganz einklappbar (#802, AD23). Keine Migration. Status: Im Test.
 
 > 2026-12-28: Vorgaben des Erscheinungsbilds in der Administration (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». Keine Migration. Status: Im Test.

@@ -5,12 +5,19 @@ namespace Tests\Feature;
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
+use App\Access\HouseScope;
 use App\Access\RoleRequests;
 use App\Auth\TwoFactor;
+use App\Models\ParentAccess;
+use App\Models\SecondarySchoolHouse;
+use App\Models\SecondarySchoolHouseHead;
+use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
 use App\Testing\PersonaFunctions;
 use App\Testing\TestMode;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentSession;
 use DateTimeImmutable;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\AssignmentRules;
@@ -19,9 +26,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use RuntimeException;
+use Tests\Concerns\ParentAccessFixtures;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -32,7 +42,7 @@ use Tests\TestCase;
  */
 final class TestModeTest extends TestCase
 {
-    use RefreshDatabase, RoleModelFixtures, TransitionFixtures;
+    use ParentAccessFixtures, RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     private const TESTER = 'tester@schule.example';
 
@@ -471,5 +481,205 @@ final class TestModeTest extends TestCase
         $this->assertDatabaseHas('access_assignments', ['id' => $id, 'state' => 'active']);
         $own = DB::table('access_assignments')->where('subject', $this->persona('sekretariat')->id)->value('id');
         $this->post("/verwaltung/rechte/zuweisungen/$own/sperren")->assertSessionHasNoErrors();
+    }
+
+    public function test_rollen_nach_umfang_der_einsicht_mit_wahl(): void
+    {
+        $this->enable();
+        $this->tester();
+        $this->createClassWithStudents();
+        config(['registry.parents.enabled' => false]);
+        TestMode::personas();
+
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page
+            ->where('testMode.personas', fn ($personas): bool => collect($personas)->pluck('label')->all() === [
+                'Entwickler (alle Rollen Sek)', 'Administrator', 'Sekundarschule Verwaltung', 'Sekundarschule Schulleitung', 'Primarschule Verwaltung',
+                'Administrator 2 (zweite Person)', 'Sonderpädagogik', 'Lesen',
+            ] && collect($personas)->pluck('needs')->filter()->values()->all() === ['house', 'municipality'])
+            ->where('testMode.parents', false)
+            ->where('testMode.parent', false));
+    }
+
+    public function test_schulhaus_und_gemeinde_nur_fuer_die_passende_testperson(): void
+    {
+        $this->enable();
+        $this->tester();
+        $this->createClassWithStudents();
+        $first = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus A']);
+        $second = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus B']);
+        $archived = SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus alt']);
+        $archived->forceFill(['archived_at' => now()])->save();
+        $head = $this->persona('schulleitung');
+        $primary = $this->persona('primar');
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Zuletztwil', 'sort_order' => 999]);
+
+        foreach ([[$head, ['schulhaus' => $archived->id]], [$head, ['schulhaus' => 'x']], [$head, ['gemeinde' => $municipality->id]], [$primary, ['schulhaus' => $first->id]], [$this->persona('admin'), ['schulhaus' => $first->id]]] as [$persona, $data]) {
+            $this->post('/testmodus/person/'.$persona->id, $data)->assertNotFound();
+            $this->assertNull(session(TestMode::SESSION_TESTER), 'kein Wechsel');
+        }
+        $this->assertSame(0, SecondarySchoolHouseHead::query()->count());
+
+        $this->post('/testmodus/person/'.$head->id, ['schulhaus' => $first->id])->assertRedirect();
+        $this->post('/testmodus/person/'.$head->id, ['schulhaus' => $second->id])->assertRedirect();
+        $this->assertSame([$second->id], HouseScope::housesOf($head));
+        $this->get('/verwaltung/einschulungen')->assertInertia(fn ($page) => $page->where('testMode.persona.scope', 'Schulhaus B'));
+        $this->assertStringContainsString($first->id, (string) DB::table('security_events')->where('action', 'testmode.switch')->pluck('details')->implode(' '));
+
+        $before = $primary->sending_municipality_id;
+        $this->post('/testmodus/person/'.$primary->id, ['gemeinde' => $municipality->id])->assertRedirect();
+        $this->assertSame($municipality->id, $primary->refresh()->sending_municipality_id);
+
+        $this->post('/testmodus/zuruecksetzen')->assertRedirect();
+        $this->assertSame([], HouseScope::housesOf($head));
+        $this->assertSame($before, $primary->refresh()->sending_municipality_id);
+    }
+
+    public function test_sicht_der_eltern_ohne_mail_und_code(): void
+    {
+        Mail::fake();
+        $this->enable();
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $tester = $this->tester();
+
+        $list = $this->getJson('/testmodus/klassen/'.$this->class->id.'/eltern')->assertOk()->json('guardians');
+        $this->assertContains($this->mother->id, array_column($list, 'id'));
+        $this->assertNotContains($this->foreignGuardian->id, array_column($list, 'id'));
+        $this->assertSame(['id', 'label'], array_keys($list[0]));
+        $this->assertStringNotContainsString('@', json_encode($list, JSON_THROW_ON_ERROR));
+
+        $this->post('/testmodus/eltern/'.$this->mother->id)->assertRedirect('/eltern/uebersicht');
+        $access = ParentAccessService::find($this->mother);
+        $this->assertInstanceOf(ParentAccess::class, $access);
+        $this->assertNull($access->link_token_hash);
+        $this->assertNull($access->code_hash);
+        $this->assertNull($access->email_confirmed_at);
+        Inertia::flushShared();   // gemeinsame Angaben der früheren Anfragen dieses Tests
+        $this->get('/eltern/uebersicht')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('eltern/uebersicht')->where('auth', null)->where('shell', null)->where('testMode.parent', true)
+            ->missing('withoutHouse')->missing('mailNotice')->missing('secondaryHouses')->missing('navCounts'));
+        $this->post('/eltern/angaben/bestaetigen');
+        $action = (string) DB::table('security_events')->where('action', 'testmode.action')->orderByDesc('id')->value('details');
+        $this->assertStringContainsString($access->id, $action);
+        $this->assertStringContainsString($tester->id, $action);
+        Mail::assertNothingOutgoing();
+
+        // Zurück zum eigenen Konto beendet die Sicht
+        $this->post('/testmodus/zurueck')->assertRedirect('/verwaltung/einschulungen');
+        $this->assertNull(session(TestMode::SESSION_PARENT));
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+
+        // Abmelden löscht den Merker
+        $this->post('/testmodus/eltern/'.$this->mother->id);
+        $this->post('/eltern/abmelden');
+        $this->assertNull(session(TestMode::SESSION_PARENT));
+
+        // Sicht der Klassenlehrperson beendet die der Eltern und umgekehrt
+        $this->post('/testmodus/eltern/'.$this->mother->id);
+        $this->post('/testmodus/klp/'.$this->class->id)->assertRedirect('/uebertritt/uebersicht');
+        $this->assertNull(session(ParentSession::KEY));
+        $this->post('/testmodus/eltern/'.$this->mother->id);
+        $this->assertNull(session(TestMode::SESSION_TRANSITION));
+
+        // Ausschalten wirkt sofort
+        config(['registry.test_mode.enabled' => false]);
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+        $this->assertNull(session(ParentSession::KEY));
+    }
+
+    public function test_sicht_der_eltern_laesst_keine_alte_sitzung_zurueck(): void
+    {
+        $this->enable();
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $this->tester();
+        $handler = session()->driver()->getHandler();
+
+        $this->get('/verwaltung/einschulungen');
+        $before = session()->getId();
+        $this->assertNotSame('', $handler->read($before));
+        $this->withCookie(session()->getName(), $before)->post('/testmodus/eltern/'.$this->mother->id)->assertRedirect('/eltern/uebersicht');
+        $this->assertSame('', $handler->read($before), 'Datensatz vor dem Öffnen gelöscht');
+
+        $parent = session()->getId();
+        $this->assertNotSame('', $handler->read($parent));
+        $this->withCookie(session()->getName(), $parent)->post('/testmodus/zurueck')->assertRedirect('/verwaltung/einschulungen');
+        $this->assertNotSame($parent, session()->getId());
+        $this->assertSame('', $handler->read($parent), 'Datensatz der Elternsicht gelöscht');
+    }
+
+    public function test_abgelehnte_sicht_fuehrt_nicht_auf_die_liste_der_eltern(): void
+    {
+        $this->enable();
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $this->tester();
+        $this->mother->forceFill(['email' => null])->save();
+
+        $this->get('/verwaltung/einschulungen');
+        $this->getJson('/testmodus/klassen/'.$this->class->id.'/eltern', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $this->post('/testmodus/eltern/'.$this->mother->id)->assertRedirect('/verwaltung/einschulungen');
+    }
+
+    public function test_sicht_der_eltern_umgeht_keine_sperre(): void
+    {
+        $this->enable();
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $this->tester();
+        $denied = function (string $why): void {
+            $this->post('/testmodus/eltern/'.$this->mother->id)->assertRedirect();
+            $this->assertNull(session(ParentSession::KEY), $why);
+        };
+
+        $email = $this->mother->email;
+        $this->mother->forceFill(['email' => null])->save();
+        $denied('ohne Adresse');
+        $this->mother->forceFill(['email' => $email, 'no_delivery_at' => now()])->save();
+        $denied('keine Zustellung');
+        $this->mother->forceFill(['no_delivery_at' => null])->save();
+        $this->student->forceFill(['not_entering_at' => now()])->save();
+        $denied('nicht eintretend');
+        $this->student->forceFill(['not_entering_at' => null])->save();
+        $this->assertNull(ParentAccessService::find($this->mother), 'kein leerer Zugang');
+
+        $access = app(ParentAccessService::class)->accessFor($this->mother);
+        foreach (['locked_at', 'revoked_at', 'no_access_at'] as $field) {
+            $access->forceFill([$field => now()])->save();
+            $denied($field);
+            $access->forceFill([$field => null])->save();
+        }
+
+        // eine laufende Sicht endet mit der Sperre
+        $this->post('/testmodus/eltern/'.$this->mother->id)->assertRedirect('/eltern/uebersicht');
+        $access->refresh()->forceFill(['locked_at' => now()])->save();
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+    }
+
+    public function test_sicht_der_eltern_nur_im_testmodus_und_fuer_testerinnen(): void
+    {
+        $this->enable();
+        $this->createClassWithStudents();
+        $this->createGuardians();
+        $closed = function (): void {
+            $this->getJson('/testmodus/klassen/'.$this->class->id.'/eltern')->assertNotFound();
+            $this->post('/testmodus/eltern/'.$this->mother->id)->assertNotFound();
+        };
+
+        $this->signIn('admin');
+        $closed();
+        $this->tester();
+        config(['registry.parents.enabled' => false]);
+        $closed();
+        config(['registry.parents.enabled' => true, 'app.url' => 'https://registry.sek-musterhausen.example']);
+        $closed();
+        config(['app.url' => 'http://localhost']);
+        TestMode::markInstance(false);
+        $closed();
+        TestMode::markInstance(true);
+        $this->app['env'] = 'production';
+        $this->getJson('/testmodus/klassen/'.$this->class->id.'/eltern')->assertNotFound();
+        $this->assertFalse(TestMode::enabled());
+        $this->assertSame(0, ParentAccess::query()->count());
     }
 }

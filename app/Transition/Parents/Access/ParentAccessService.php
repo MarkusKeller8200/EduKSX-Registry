@@ -10,6 +10,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\HashKey;
 use App\Support\Organization;
+use App\Testing\TestMode;
 use App\Transition\RoundLock;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
@@ -95,6 +96,21 @@ final class ParentAccessService
             && $access->code_hash !== null
             && self::confirmed($access, $access->guardian)
             && self::studentOpen($access->student);
+    }
+
+    /**
+     * Sicht der Eltern im Testmodus (#804, Auflage 2174): wie {@see usable()}, aber ohne Link, Code und Bestätigung der Adresse. Alles, was
+     * den Zugang ausschliesst, gilt weiter. Nur über {@see TestMode::parentView()}.
+     */
+    public static function viewable(?ParentAccess $access, TransitionGuardian $guardian): bool
+    {
+        return self::enabled()
+            && $access?->revoked_at === null
+            && $access?->locked_at === null
+            && $access?->no_access_at === null
+            && $guardian->no_delivery_at === null
+            && self::validEmail($guardian->email)
+            && self::studentOpen($guardian->student);
     }
 
     /**

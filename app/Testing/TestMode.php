@@ -3,10 +3,17 @@
 namespace App\Testing;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Demo\DemoMode;
+use App\Models\ParentAccess;
+use App\Models\SecondarySchoolHouse;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentSession;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\QueryException;
@@ -44,26 +51,30 @@ final class TestMode
     /** Sitzung: Sicht der Klassenlehrperson wurde über den Testmodus geöffnet (Auflage 113). */
     public const SESSION_TRANSITION = 'testmode.transition';
 
+    /** Sitzung: ID des Elternzugangs, dessen Sicht der Testmodus geöffnet hat (#804, Auflage 2175). */
+    public const SESSION_PARENT = 'testmode.parent';
+
     /** Sitzung: ID der echten, angemeldeten Tester:in während des Wechsels. */
     public const SESSION_TESTER = 'testmode.tester_id';
 
     /**
-     * Erfundene Testpersonen: Schlüssel (Teil der E-Mail), Name, Rolle. Zwei Admin-Personen, damit der Vier-Augen-Ablauf
-     * (Antrag und Bestätigung durch eine zweite Person) testbar ist.
+     * Erfundene Testpersonen: Schlüssel (Teil der E-Mail), Name, Rolle, Bezeichnung in der Liste. Reihenfolge nach Umfang der Einsicht
+     * (#804, Entscheid Projektverantwortliche:r 28.12.2026); danach mit «more» die übrigen, darunter die zweite Administration, damit der
+     * Vier-Augen-Ablauf (Antrag und Bestätigung durch eine zweite Person) testbar ist.
      *
-     * @var list<array{key: string, name: string, role: string}>
+     * @var list<array{key: string, name: string, role: string, label: string, more?: true}>
      */
     public const PERSONAS = [
-        ['key' => 'admin', 'name' => 'Test Administration', 'role' => 'admin'],
-        ['key' => 'admin2', 'name' => 'Test Administration 2', 'role' => 'admin'],
-        ['key' => 'schulleitung', 'name' => 'Test Schulleitung', 'role' => 'school_head'],
-        ['key' => 'shp', 'name' => 'Test Sonderpädagogik', 'role' => 'special_needs'],
-        ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'secretariat'],
-        ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader'],
         // Super-Testperson (Auflagen 410–419): Rechte aller Rollen der Verwaltung Sek zusammen, nicht der Primar-Verwaltung
-        ['key' => 'alle', 'name' => 'Test Alle Rollen', 'role' => User::TEST_ALL],
-        // Schulverwaltung Primarschule (#111): an die erste aktive Gemeinde gebunden; ohne Gemeinde keine Testperson
-        ['key' => 'primar', 'name' => 'Test Primarschulverwaltung', 'role' => 'primary_office'],
+        ['key' => 'alle', 'name' => 'Test Alle Rollen', 'role' => User::TEST_ALL, 'label' => 'Entwickler (alle Rollen Sek)'],
+        ['key' => 'admin', 'name' => 'Test Administration', 'role' => 'admin', 'label' => 'Administrator'],
+        ['key' => 'sekretariat', 'name' => 'Test Sekretariat', 'role' => 'secretariat', 'label' => 'Sekundarschule Verwaltung'],
+        ['key' => 'schulleitung', 'name' => 'Test Schulleitung', 'role' => 'school_head', 'label' => 'Sekundarschule Schulleitung'],
+        // Schulverwaltung Primarschule (#111): an eine aktive Gemeinde gebunden; ohne Gemeinde keine Testperson
+        ['key' => 'primar', 'name' => 'Test Primarschulverwaltung', 'role' => 'primary_office', 'label' => 'Primarschule Verwaltung'],
+        ['key' => 'admin2', 'name' => 'Test Administration 2', 'role' => 'admin', 'label' => 'Administrator 2 (zweite Person)', 'more' => true],
+        ['key' => 'shp', 'name' => 'Test Sonderpädagogik', 'role' => 'special_needs', 'label' => 'Sonderpädagogik', 'more' => true],
+        ['key' => 'lesen', 'name' => 'Test Lesen', 'role' => 'reader', 'label' => 'Lesen', 'more' => true],
     ];
 
     /** Schlüssel der Markierung «Testinstanz» in der Tabelle settings (Auflage 116); nie über die Oberfläche. */
@@ -268,15 +279,127 @@ final class TestMode
         return $tester instanceof User && self::isTester($tester) ? $tester : null;
     }
 
+    /** Zugang der laufenden Elternsitzung, wenn der Testmodus sie geöffnet hat; sonst null (Auflage 2175). */
+    public static function parentAccessId(Request $request): ?string
+    {
+        $id = $request->hasSession() ? $request->session()->get(self::SESSION_PARENT) : null;
+
+        return is_string($id) && (ParentSession::data($request)['access_id'] ?? null) === $id ? $id : null;
+    }
+
+    /** Darf diese Elternsitzung ohne Link, Code und bestätigte Adresse bestehen? Nur die Sicht, die eine Tester:in geöffnet hat (Auflage 2174). */
+    public static function parentView(Request $request, ParentAccess $access): bool
+    {
+        return self::parentAccessId($request) === $access->id
+            && self::tester($request) !== null
+            && ParentAccessService::viewable($access, $access->guardian);
+    }
+
     /**
-     * Vorhandene Testpersonen (nur lesen; für das Banner).
+     * Schulhaus der Testperson Schulleitung bzw. Schulgemeinde der Testperson Primar-Verwaltung setzen (#804, Auflage 2177). Null: passt
+     * nicht zur Testperson, archiviert oder unbekannt; dann ändert sich nichts. Bewusst nicht über
+     * SecondarySchoolHouseHeads: nur Testpersonen, protokolliert als testmode.switch.
+     *
+     * @return array<string, mixed>|null Angaben fürs Protokoll, nur IDs
+     */
+    public static function place(User $persona, ?string $houseId, ?string $municipalityId): ?array
+    {
+        if (! self::enabled() || ! self::isPersona($persona) || ($houseId !== null && $municipalityId !== null)) {
+            return null;
+        }
+        if ($houseId !== null) {
+            if (! AccountRights::isSchoolHead($persona) || SecondarySchoolHouse::query()->whereNull('archived_at')->whereKey($houseId)->doesntExist()) {
+                return null;
+            }
+
+            return DB::transaction(function () use ($persona, $houseId): array {
+                $before = self::clearHouses($persona, $houseId);
+                if (! in_array($houseId, $before, true)) {
+                    (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $houseId, 'user_id' => $persona->id])->save();
+                }
+
+                return ['house_id' => $houseId, 'house_ids_before' => $before];
+            });
+        }
+        if ($municipalityId !== null) {
+            if (! $persona->isPrimaryOffice() || SendingMunicipality::query()->whereNull('archived_at')->whereKey($municipalityId)->doesntExist()) {
+                return null;
+            }
+            $before = $persona->sending_municipality_id;
+            $persona->forceFill(['sending_municipality_id' => $municipalityId])->save();
+
+            return ['municipality_id' => $municipalityId, 'municipality_id_before' => $before];
+        }
+
+        return [];
+    }
+
+    /** @return list<string> Schulhäuser der Testperson vor dem Entfernen; $keep bleibt */
+    private static function clearHouses(User $persona, ?string $keep = null): array
+    {
+        $before = [];
+        foreach (SecondarySchoolHouseHead::query()->where('user_id', $persona->id)->lockForUpdate()->get() as $head) {
+            $before[] = $head->secondary_school_house_id;
+            if ($head->secondary_school_house_id !== $keep) {
+                $head->delete();
+            }
+        }
+
+        return $before;
+    }
+
+    /** Schulhaus bzw. Schulgemeinde der Testperson für das Banner. */
+    public static function scopeLabel(User $persona): ?string
+    {
+        $names = match (true) {
+            AccountRights::isSchoolHead($persona) => SecondarySchoolHouse::query()->whereKey(HouseScope::housesOf($persona))->orderBy('name')->pluck('name')->all(),
+            $persona->isPrimaryOffice() => SendingMunicipality::query()->whereKey($persona->sending_municipality_id)->pluck('name')->all(),
+            default => [],
+        };
+
+        return $names !== [] ? implode(', ', $names) : null;
+    }
+
+    /**
+     * Eintrag der Testperson in der Liste: Bezeichnung, Gruppe und was dazu zu wählen ist. Hat jemand die Rolle beim Testen geändert,
+     * steht ihre heutige Rolle dabei.
+     *
+     * @return array{label: string, more: bool, needs: string|null}
+     */
+    public static function choice(User $persona): array
+    {
+        $entry = array_find(self::PERSONAS, fn (array $p): bool => self::email($p['key']) === $persona->email);
+        $role = AccountRights::label($persona);
+        $changed = $entry === null || ($role !== User::ROLE_LABELS[$entry['role']] && ! ($entry['key'] === 'primar' && $persona->isPrimaryOffice()));
+
+        return [
+            'label' => (($entry['key'] ?? null) === 'alle' && DemoMode::enabled() ? 'Alle Rollen' : ($entry['label'] ?? $persona->name)).($changed ? ', jetzt '.$role : ''),
+            'more' => $entry === null || isset($entry['more']),
+            'needs' => match (true) {
+                AccountRights::isSchoolHead($persona) => 'house',
+                $persona->isPrimaryOffice() => 'municipality',
+                default => null,
+            },
+        ];
+    }
+
+    private static function email(string $key): string
+    {
+        return 'test.'.$key.'@'.self::PERSONA_DOMAIN;
+    }
+
+    /**
+     * Vorhandene Testpersonen in der Reihenfolge von PERSONAS (nur lesen; für das Banner).
      *
      * @return list<User>
      */
     public static function existingPersonas(): array
     {
+        $order = array_flip(array_map(self::email(...), array_column(self::PERSONAS, 'key')));
+
         return array_values(User::query()->where('is_test_persona', true)->orderBy('email')->get()
-            ->filter(fn (User $u): bool => self::isPersona($u))->all());
+            ->filter(fn (User $u): bool => self::isPersona($u))
+            ->sortBy(fn (User $u): int => $order[$u->email] ?? count($order))->all());
     }
 
     /**
@@ -290,7 +413,7 @@ final class TestMode
         return self::sync(false);
     }
 
-    /** Testpersonen auf den Ausgangszustand setzen: Rolle gemäss PERSONAS, entsperrt, ohne Sperrfristen. */
+    /** Testpersonen auf den Ausgangszustand setzen: Rolle gemäss PERSONAS, entsperrt, ohne Sperrfristen und Schulhaus, erste Schulgemeinde. */
     public static function resetPersonas(): void
     {
         self::sync(true);
@@ -303,7 +426,7 @@ final class TestMode
             $users = [];
             $municipalityId = SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->value('id');
             foreach (self::PERSONAS as $persona) {
-                $email = 'test.'.$persona['key'].'@'.self::PERSONA_DOMAIN;
+                $email = self::email($persona['key']);
                 $user = User::query()->where('email', $email)->first();
                 $primary = $persona['role'] === User::PRIMARY_OFFICE;
                 if ($primary && ! is_string($municipalityId) && $user === null) {
@@ -324,7 +447,7 @@ final class TestMode
                     $user->forceFill([
                         'name' => $persona['name'],
                         'role' => $persona['role'],
-                        'sending_municipality_id' => $primary ? ($user->sending_municipality_id ?? $municipalityId) : null,
+                        'sending_municipality_id' => $primary ? ($municipalityId ?? $user->sending_municipality_id) : null,
                         'disabled_at' => null,
                         'role_changed_at' => null,
                         'protected_until' => null,
@@ -332,6 +455,9 @@ final class TestMode
                 }
                 if ($user->isDirty()) {
                     $user->save();
+                }
+                if ($reset) {
+                    self::clearHouses($user);
                 }
                 PersonaFunctions::apply($user, $persona['key'], $restore);
                 $users[] = $user;

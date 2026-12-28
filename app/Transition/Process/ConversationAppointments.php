@@ -2,6 +2,7 @@
 
 namespace App\Transition\Process;
 
+use App\Access\HouseSight;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
 use App\Models\ConversationSlotBooking;
@@ -311,10 +312,10 @@ final class ConversationAppointments
      * Anzahl geplanter Gespräche einer Einschulung (Übersicht Zuteilung der Verwaltung Sek): nur die Zahl, ohne
      * Kinder «nicht eintretend» (deren Termine sind ohnehin gelöscht).
      */
-    public static function plannedCount(TransitionRound $round): int
+    public static function plannedCount(TransitionRound $round, HouseSight $sight): int
     {
         return ConversationAppointment::query()
-            ->whereHas('student', fn (Builder $q) => $q->where('transition_round_id', $round->id)->whereNull('not_entering_at'))
+            ->whereHas('student', fn (Builder $q) => $sight->students($q)->where('transition_students.transition_round_id', $round->id)->whereNull('not_entering_at'))
             ->count();
     }
 

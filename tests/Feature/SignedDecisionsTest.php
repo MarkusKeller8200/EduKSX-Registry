@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Auth\TwoFactor;
 use App\Models\OnsiteSignature;
 use App\Models\PaperScan;
@@ -203,7 +204,7 @@ final class SignedDecisionsTest extends TestCase
 
         // während des Erstellens wieder geöffnet: keine Datei statt eines Blatts ohne Unterschrift
         $decisions = app(SignedDecisions::class);
-        $entries = $decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS)[$this->class->id]['entries'];
+        $entries = $decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS, HouseSight::everyone())[$this->class->id]['entries'];
         OnsiteSignatures::forget($this->student);
         $this->assertNull($decisions->zip($entries, SignedDecisions::names($entries)));
     }

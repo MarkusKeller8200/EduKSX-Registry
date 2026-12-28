@@ -17,6 +17,12 @@ export type RuleSchool = SchoolCounts & {
     house_id: string | null;
 };
 
+/** Schulleitung: übrige Kinder je Sek-Schulhaus als Gesamtzahl, leer = ohne Schulhaus (#439); null = alle Kinder je Primarschulhaus */
+export type Elsewhere = Record<
+    string,
+    { open: number; assigned: number }
+> | null;
+
 export type PlannedClasses = {
     count: number;
     /** Summe der eigenen Kapazitäten (#710) */
@@ -110,21 +116,28 @@ export function forecast(
     houses: RuleHouse[],
     rules: Rules,
     sizes: Record<string, number>,
+    elsewhere: Elsewhere = null,
 ): { houses: HouseForecast[]; open: number; flows: Flow[] } {
     const suggested = new Map(
         schools.map((s) => [s.id, suggestion(rules, houses, s.id)]),
     );
     const rows = houses.map((house): HouseForecast => {
         const own = schools.filter((s) => suggested.get(s.id) === house.id);
-        const assigned = sum(
-            [...schools, withoutSchool].map((s) => s.assigned[house.id] ?? 0),
-        );
+        const other = elsewhere?.[house.id];
+        const assigned =
+            (other?.assigned ?? 0) +
+            sum(
+                [...schools, withoutSchool].map(
+                    (s) => s.assigned[house.id] ?? 0,
+                ),
+            );
 
         return {
             house,
             schools: own.length,
             assigned,
-            children: assigned + sum(own.map((s) => s.open)),
+            children:
+                assigned + (other?.open ?? 0) + sum(own.map((s) => s.open)),
             classes: house.classes.count,
             capacity: capacityOf(house.classes, sizes),
             deviating: sum(

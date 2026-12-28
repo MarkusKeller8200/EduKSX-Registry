@@ -147,10 +147,13 @@ final class HouseManagementTest extends TestCase
         (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $house->id, 'user_id' => $head->id])->save();
         $school = $this->primaryClass->sending_school_id;
         (new SecondaryHouseRule)->forceFill(['transition_round_id' => $this->round->id, 'sending_school_id' => $school, 'secondary_school_house_id' => $house->id])->save();
+        // mit einer Regel nur archiviert: gelöscht sähen alle Schulleitungen diese Kinder (Auflage 1553)
         $this->delete('/verwaltung/sek-schulhaeuser/'.$house->id, ['lock_version' => $house->fresh()?->lock_version])->assertSessionHasNoErrors();
-        $event = $this->events('class_assignment.house_deleted')[0];
-        $this->assertSame([$head->id], $event['removed']);
-        $this->assertSame([['round_id' => $this->round->id, 'school_id' => $school, 'from' => $house->id, 'to' => null]], $event['changes']);
+        $this->assertNotNull($house->fresh()?->archived_at);
+        $this->assertSame(1, SecondaryHouseRule::query()->where('secondary_school_house_id', $house->id)->count());
+        SecondaryHouseRule::query()->where('secondary_school_house_id', $house->id)->delete();
+        $this->delete('/verwaltung/sek-schulhaeuser/'.$house->id, ['lock_version' => $house->fresh()?->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame([$head->id], $this->events('class_assignment.house_deleted')[0]['removed']);
 
         $url = '/verwaltung/einschulungen/'.$this->round->id.'/klasseneinteilung';
         foreach (['Anna', 'Ben'] as $name) {

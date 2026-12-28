@@ -2,6 +2,8 @@
 
 namespace App\Transition\Form;
 
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -32,9 +34,9 @@ final class FormReviewQueue
     private array $ranks = [];
 
     /** @param  bool  $secondTalk  nur Kinder mit «nicht einverstanden» im ZE1 (#702); nur mit placement_decisions.read_sensitive */
-    public function __construct(private readonly TransitionRound $round, private readonly bool $secondTalk = false)
+    public function __construct(private readonly TransitionRound $round, HouseSight $sight, private readonly bool $secondTalk = false)
     {
-        $students = TransitionStudent::query()->where('transition_students.transition_round_id', $round->id)->entering()
+        $students = $sight->students(TransitionStudent::query())->where('transition_students.transition_round_id', $round->id)->entering()
             ->whereHas('form', fn ($q) => $q->where(fn ($w) => $w->whereNotNull('submitted_at')->orWhereNotNull('reopened_at')))
             ->with(['form', 'transitionClass.school', 'municipality', ...($secondTalk ? ['placementDecisions'] : [])])
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
@@ -52,10 +54,22 @@ final class FormReviewQueue
         return self::keyOf($this->secondTalk ? $this->round->id : 'ze1');
     }
 
+    /** Zuteilungsentscheid 1, soweit das Konto die Kinder sieht (#439 R3) */
+    public static function first(User $user, TransitionRound $round): self
+    {
+        return new self($round, HouseScope::sight($user, 'placement_decisions.read'));
+    }
+
+    /** Zweitgespräche; das Recht prüft die aufrufende Stelle */
+    public static function secondTalks(User $user, TransitionRound $round): self
+    {
+        return new self($round, HouseScope::sight($user, 'placement_decisions.read', 'second_talks.write', 'placement_decisions.read_sensitive'), true);
+    }
+
     /** Liste zur Kennung aus der Adresse; unbekannt oder ohne Recht auf die Zweitgespräche: Zuteilungsentscheid 1 */
     public static function forReview(User $user, TransitionRound $round, mixed $key): self
     {
-        return new self($round, $key === self::keyOf($round->id) && SecondTalkRequests::canHandle($user));
+        return $key === self::keyOf($round->id) && SecondTalkRequests::canHandle($user) ? self::secondTalks($user, $round) : self::first($user, $round);
     }
 
     private static function keyOf(string $list): string

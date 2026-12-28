@@ -149,8 +149,11 @@ final class FeatureSwitchTest extends TestCase
             ->where('features.career', false));
         $this->assertTrue(Gate::forUser($user)->allows('career_events.read'));
 
-        // Auskunft über eine Person der Schullaufbahn weiterhin möglich und gleich vollständig wie mit dem Bereich
+        // Auskunft über eine Person der Schullaufbahn weiterhin möglich und gleich vollständig wie mit dem Bereich; mit einem
+        // einzigen Schulhaus gilt keine Beschränkung (#439)
         $this->flushSession();
+        $this->class2a->delete();
+        $this->houseB->delete();
         $this->actingAs(User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create())
             ->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $omitted = [];

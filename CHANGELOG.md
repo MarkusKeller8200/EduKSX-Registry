@@ -47,6 +47,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   und pflegen die Sek-Klassen ihres Schulhauses. Niemand ordnet sich selbst ein Schulhaus zu. «Schulhäuser und Sek-Klassen» zeigt der Verwaltung,
   was noch fehlt: Kinder ohne Schulhaus, Primarschulhäuser ohne Regel, Schulleitungen ohne Schulhaus. Das Protokoll hält altes und neues
   Schulhaus fest. **Nach dem Update:** jede Schulleitung ihrem Schulhaus zuordnen (siehe `DEPLOY.md`).
+- **Schulleitung sieht nur Kinder ihres Schulhauses (#439, Teil 2):** Führt die Schule mehrere Schulhäuser, zeigen Listen, Zahlen, Dateien, Statistik
+  und Auskunft im Übertritt einer Schulleitung nur Kinder ihres Schulhauses und solche ohne Schulhaus. Sammelversände wirken nur auf diese Kinder.
+  Verwaltung und Sekretariat sehen weiterhin alle. Das Protokoll zu Schulleitungen und Regeln bleibt neu 5 Jahre. Auflagen 1551–1558, 2167–2170.
 
 ### Geändert
 
@@ -67,6 +70,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Brief der Schulpflege nach dem Abschluss (#771):** Vermerke zum Elternzugang sind dann gelöscht. Statt des fehlenden Hinweises steht jetzt für alle
+  Personen, dass vor dem Zustellen zu klären ist, wer den Entscheid erhält.
 - **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,
   meldet Registry das auch beim zweiten Versuch und zeigt die Meldung gleich an. Bisher ging der zweite Versuch durch und überschrieb.
 - **Eingaben während des Speicherns bleiben stehen (#605):** In den Einstellungen, bei E-Mail und Vorlagen, in der Signatur der Gemeinde, bei der

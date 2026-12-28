@@ -8,6 +8,7 @@ import {
     StatisticsRoundPicker,
 } from '@/components/statistics-overview';
 import AdminLayout from '@/layouts/admin-layout';
+import { StatisticsScope } from '@/components/statistics-scope';
 import type { AdminStatistics } from '@/types/statistics';
 
 /**
@@ -16,7 +17,8 @@ import type { AdminStatistics } from '@/types/statistics';
  * Server nur mit `statistics.read_sensitive`.
  */
 export default function Statistics(props: AdminStatistics) {
-    const { rounds, round, statistics, sensitive, threshold } = props;
+    const { archive_hidden, rounds, round, statistics, sensitive, threshold } =
+        props;
     const classic = useStil() === 'klassisch';
 
     return (
@@ -47,7 +49,12 @@ export default function Statistics(props: AdminStatistics) {
                             ) : undefined
                         }
                     />
-                    {round === null || statistics === null ? (
+                    <StatisticsScope
+                        ownHouses={props.own_houses}
+                        archiveHidden={props.archive_hidden}
+                    />
+                    {archive_hidden ? null : round === null ||
+                      statistics === null ? (
                         <Alert variant="info">
                             Es gibt noch keine Einschulung.
                         </Alert>

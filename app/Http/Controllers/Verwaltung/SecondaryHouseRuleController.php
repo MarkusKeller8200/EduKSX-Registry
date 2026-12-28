@@ -36,11 +36,13 @@ class SecondaryHouseRuleController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        // Schulleitung: fremde Schulhäuser nur mit Gesamtzahl, ohne Wünsche und ohne fehlende Plätze je Abteilung (#439)
+        $sight = HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive');
         $rules = SecondaryHouseRules::map($round);
-        $forecast = HouseForecast::bySchool($round);
+        $forecast = HouseForecast::bySchool($round, $sight);
         $classes = HouseForecast::classes($round);
         $previous = SecondaryHouseRules::previousRound($round);
-        $shortages = HouseForecast::shortages($round);
+        $shortages = array_filter(HouseForecast::shortages($round), fn (string $house): bool => $sight->houses === null || in_array($house, $sight->houses, true), ARRAY_FILTER_USE_KEY);
         $none = ['open' => 0, 'assigned' => [], 'wishes' => []];
 
         return Inertia::render('verwaltung/runden/schulhaus-regeln', [
@@ -63,6 +65,8 @@ class SecondaryHouseRuleController extends Controller
                 'classes' => self::classCounts($classes[$house->id] ?? HouseForecast::NO_CLASSES),
                 'shortages' => (object) ($shortages[$house->id] ?? []),
             ])->values()->all(),
+            // Schulleitung: übrige Kinder nur als Gesamtzahl je Sek-Schulhaus (Auflage 2170)
+            'elsewhere' => $sight->limited() ? (object) HouseForecast::elsewhere($round, $sight) : null,
             'divisions' => HouseForecast::divisions($round, $classes),
             'class_sizes' => (object) ($round->planned_class_sizes ?? []),
             'can_manage' => AccountRights::has($user, HouseScope::MANAGE),

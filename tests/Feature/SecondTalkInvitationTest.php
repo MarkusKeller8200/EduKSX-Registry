@@ -171,7 +171,7 @@ final class SecondTalkInvitationTest extends TestCase
         $this->get($this->pdfUrl())->assertNotFound();
         $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung/mail', ['guardian_ids' => [$this->guardian->id]])->assertNotFound();
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.can_invite', false)->where('students.0.guardians', []));
+            ->where('students', [])->where('requests', []));
         Mail::assertNothingSent();
 
         $this->actingAs($headB)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);

@@ -37,6 +37,8 @@
 >
 > 2026-12-28: Eigenes Recht für Schulhäuser und Schulleitungen (#439, Paket 5a, U108, Auflagen 520, 521, 703, 711, 1552, 1554–1556) und Sperre der Klassenlehrperson nach 10 Fehlversuchen (#440, Auflage 1976). Keine Migration, Manifest geändert (neue Freigabe nötig). Status: Im Test.
 >
+> 2026-12-28: Schulleitung sieht im Übertritt nur Kinder ihres Schulhauses (#439, Paket 5b, U109, Auflagen 1551, 1553, 1554, 1557, 1558, 2167–2170), allgemeiner Hinweis zum Brief der Schulpflege nach dem Abschluss (#771) und Barrierefreiheit je Pull Request im Stil «Campus» (#791). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Kleine Verbesserungen für 0.7.0: Rückfrage in «Zugang verwalten», Hinweis im Ablauf nach der Löschung, neutrale Adressen je Kind, wöchentliche Prüfung der Barrierefreiheit in «Campus» und «Bühne» (#651, #669, #716, #557, Auflage 2151). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Klassenlehrperson mit weniger Einzelschritten: Blätter der Klasse in einem PDF, gebuchte Termine gelten als bestätigt, Hinweis auf neue Elternadressen (#723, Auflagen 2152–2154). Eine Migration, Manifest unverändert. Status: Im Test.

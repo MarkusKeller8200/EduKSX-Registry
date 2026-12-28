@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
@@ -62,7 +63,12 @@ class StatisticsController extends Controller
         $round = is_string($selectedId) ? $rounds->firstWhere('id', $selectedId) : null;
         $round ??= CurrentRound::find();
 
-        $sensitive = AccountRights::granted(request()->user(), 'statistics.read_sensitive');
+        /** @var User $user */
+        $user = $request->user();
+        // Schulleitung: nur Kinder, die sie auch einzeln sieht (#439 H4). Gilt das nur für die Abteilungen, fehlen diese
+        $sight = HouseScope::sight($user, 'transition_statistics.read');
+        $sensitive = AccountRights::granted($user, 'statistics.read_sensitive')
+            && $sight->limited() === HouseScope::sight($user, 'transition_statistics.read', 'statistics.read_sensitive')->limited();
         // festgehalten, bevor die Kinder gelöscht wurden (#615)
         $archived = $round !== null && StatisticsArchive::exists($round);
 
@@ -81,10 +87,14 @@ class StatisticsController extends Controller
             ] : null,
             'statistics' => match (true) {
                 $round === null => null,
+                // festgehalten ist nur die ganze Schule, nicht je Schulhaus
+                $archived && $sight->limited() => null,
                 $archived => StatisticsArchive::for($round, $sensitive),
-                default => RoundStatistics::for($round, $sensitive),
+                default => RoundStatistics::for($round, $sensitive, $sight),
             },
             'sensitive' => $sensitive,
+            'archive_hidden' => $archived && $sight->limited(),
+            'own_houses' => $sight->limited(),
             'threshold' => SmallCounts::threshold(),
         ]];
     }

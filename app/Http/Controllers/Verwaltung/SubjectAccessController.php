@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
-use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\Learner;
 use App\Models\PaperScan;
@@ -18,6 +18,7 @@ use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
@@ -55,7 +56,7 @@ class SubjectAccessController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $user = $this->user($request);
-        $personal = AccountRights::granted($user, 'transition_students.read_personal');
+        $personal = HouseScope::granted($user, $student, 'transition_students.read_personal');
         $guardians = $student->guardians()->orderBy('position')->get(['id', 'position', 'relationship_type'])
             ->map(fn (TransitionGuardian $g): array => [
                 'position' => $g->position,
@@ -72,11 +73,11 @@ class SubjectAccessController extends Controller
                 'not_entering' => $student->not_entering_at !== null,
             ],
             'guardians' => $guardians,
-            'omitted' => SubjectAccessReport::omittedFor($user),
+            'omitted' => SubjectAccessReport::omittedFor($user, $student),
             'not_included' => SubjectAccessReport::NOT_INCLUDED,
             'handling' => SubjectAccessReport::HANDLING,
             'copies' => [
-                'special_omitted' => ! AccountRights::has($user, 'transition_students.read_special_needs'),
+                'special_omitted' => ! HouseScope::has($user, $student, 'transition_students.read_special_needs'),
                 'old_form_omitted' => PaperScans::oldFormWithheld($user, $student),
                 'max_mb' => self::copiesMaxMb(),
                 'notice' => SubjectAccessReport::COPIES_NOTICE,
@@ -175,10 +176,19 @@ class SubjectAccessController extends Controller
         ]);
     }
 
+    /** Bis die Schullaufbahn das Schulhaus kennt (#439 Paket 5d), erteilt eine Schulleitung keine Auskunft daraus (Auflage 2169). */
+    private static function assertWholeSchool(User $user, Learner $learner): void
+    {
+        if (HouseScope::sight($user, 'career_events.read', 'career_events.read_sensitive', 'career_measures.read')->limited()) {
+            throw (new ModelNotFoundException)->setModel(Learner::class, [$learner->id]);
+        }
+    }
+
     /** Auskunft über eine Person nur aus der Schullaufbahn (#267): Seite mit Auswahl, ohne Daten und ohne Protokoll. */
     public function showLearner(Request $request, Learner $learner): Response
     {
         $user = $this->user($request);
+        self::assertWholeSchool($user, $learner);
         // Übertrittsdaten nur als Hinweis mit Link, ohne Daten (Auflage 1018)
         // Bei mehreren verknüpften Kindern das zuletzt erfasste, deterministisch
         $studentId = TransitionStudent::query()->where('learner_id', $learner->id)
@@ -205,6 +215,7 @@ class SubjectAccessController extends Controller
     public function exportLearner(Request $request, Learner $learner, SubjectAccessPdf $pdf): HttpResponse
     {
         $user = $this->user($request);
+        self::assertWholeSchool($user, $learner);
         $data = $request->validate([
             'requester' => ['required', Rule::in(SubjectAccessReport::LEARNER_REQUESTERS)],
             'format' => ['required', Rule::in(self::FORMATS)],

@@ -2,6 +2,7 @@
 
 namespace App\Signature;
 
+use App\Access\HouseSight;
 use App\Jobs\DeleteRemoteDocument;
 use App\Jobs\FetchSignedDocument;
 use App\Jobs\SendSignatureRequest;
@@ -844,9 +845,9 @@ final class SignatureWorkflow
      * Laufende Unterschriften einer Einschulung für den Dialog zum Abschluss (#513), für alle ohne die Rückseite: Ihr
      * Stand steht ohne Leserecht auch in Zählern nicht (Auflagen 632, 1527).
      */
-    public static function runningCount(TransitionRound $round): int
+    public static function runningCount(TransitionRound $round, HouseSight $sight): int
     {
-        return self::running($round)->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS)->count();
+        return self::running($round)->when($sight->limited(), fn (Builder $q) => $q->whereIn('transition_student_id', $sight->idsIn($round->id)))->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS)->count();
     }
 
     /**

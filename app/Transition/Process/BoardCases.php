@@ -2,6 +2,7 @@
 
 namespace App\Transition\Process;
 
+use App\Access\HouseSight;
 use App\Mail\BoardHearingInvitationMail;
 use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
@@ -41,9 +42,9 @@ final class BoardCases
      *
      * @return list<array<string, mixed>>
      */
-    public static function forRound(TransitionRound $round, bool $hearings): array
+    public static function forRound(TransitionRound $round, HouseSight $sight, bool $hearings): array
     {
-        $students = self::query($round)
+        $students = self::query($round, $sight)
             ->with(['transitionClass.school', 'form', 'placementDecisions', ...($hearings ? ['boardHearing', 'secondTalkPlan', 'guardians'] : [])])
             ->orderBy('family_name')->orderBy('given_name')->get()
             ->filter(fn (TransitionStudent $s): bool => StudentStage::of($s, true)->needsBoard())->values();
@@ -51,13 +52,16 @@ final class BoardCases
 
         $withoutAccess = $hearings ? BoardDecisionLetter::withoutAccess($students->pluck('id')->values()->all()) : collect();
 
-        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings, $withoutAccess))->all());
+        // Der Abschluss löscht die Vermerke zum Elternzugang: Danach ein allgemeiner Hinweis, ohne etwas aufzubewahren (#771)
+        $general = $hearings ? ['letters_access_gone' => $round->isClosed() || $round->reopened_at !== null] : [];
+
+        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings, $withoutAccess) + $general)->all());
     }
 
     /** Anzahl Fälle mit offenem Schritt, ohne Namen (Menü). */
-    public static function openCount(TransitionRound $round): int
+    public static function openCount(TransitionRound $round, HouseSight $sight): int
     {
-        return self::query($round)
+        return self::query($round, $sight)
             ->with(['form', 'placementDecisions'])->get()
             ->filter(fn (TransitionStudent $s): bool => in_array(StudentStage::of($s, true), self::OPEN, true))->count();
     }
@@ -67,10 +71,10 @@ final class BoardCases
      *
      * @return list<string>
      */
-    public static function places(TransitionRound $round): array
+    public static function places(TransitionRound $round, HouseSight $sight): array
     {
         return array_values(BoardHearing::query()->whereNotNull('place')
-            ->whereHas('student', fn (Builder $q) => $q->where('transition_round_id', $round->id))
+            ->whereIn('transition_student_id', $sight->idsIn($round->id))
             ->distinct()->orderBy('place')->pluck('place')->map(strval(...))->all());
     }
 
@@ -232,9 +236,9 @@ final class BoardCases
     }
 
     /** @return Builder<TransitionStudent> eintretende Kinder mit abgeschlossenem Formular und ZE2: vorher gibt es kein Verfahren */
-    private static function query(TransitionRound $round): Builder
+    private static function query(TransitionRound $round, HouseSight $sight): Builder
     {
-        return TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+        return $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->whereHas('form', fn (Builder $q) => $q->whereNotNull('submitted_at'))
             ->whereHas('placementDecisions', fn (Builder $q) => $q->whereIn('stage', [2, 3]));
     }

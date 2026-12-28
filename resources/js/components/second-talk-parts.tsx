@@ -208,7 +208,9 @@ const profile = (t: TalkTeacher) =>
     [
         t.house,
         t.divisions.length > 0 ? `Abteilung ${t.divisions.join(', ')}` : null,
-        talks(t.talks),
+        t.talks_partial
+            ? `${talks(t.talks)} im eigenen Schulhaus`
+            : talks(t.talks),
     ].filter(Boolean);
 
 function optionLabel(t: TalkTeacher): string {

@@ -46,10 +46,17 @@ export function SeatsBar({
     seats,
     color,
 }: {
-    assigned: number;
+    assigned: number | null;
     seats: number | null;
     color: HouseColor;
 }) {
+    if (assigned === null) {
+        return (
+            <span className="text-sm text-muted-foreground">
+                Nur im eigenen Schulhaus
+            </span>
+        );
+    }
     if (seats === null) {
         return (
             <span className="text-sm text-muted-foreground">

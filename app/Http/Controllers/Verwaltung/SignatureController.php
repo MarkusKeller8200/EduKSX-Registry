@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
@@ -43,7 +44,7 @@ class SignatureController extends Controller
 
     public function withdraw(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
-        $documentKind = self::kind($kind, $request);
+        $documentKind = self::kind($kind, $request, $student);
         $signatureRequest = SignatureRequest::query()->where('transition_student_id', $student->id)
             ->where('document_kind', $documentKind)->whereIn('status', SignatureRequest::WITHDRAWABLE)->first();
         if ($signatureRequest === null) {
@@ -62,7 +63,7 @@ class SignatureController extends Controller
 
     public function resend(Request $request, TransitionStudent $student, string $kind, SignatureWorkflow $workflow): RedirectResponse
     {
-        $documentKind = self::kind($kind, $request);
+        $documentKind = self::kind($kind, $request, $student);
         // abgeschlossene Einschulung: nur noch lesen (H2, #21); Zurückziehen bleibt möglich
         RoundLock::assertWritable($student->round, 'signature');
         if ($student->form?->submitted_at === null) {
@@ -126,11 +127,11 @@ class SignatureController extends Controller
      * senden) dann mit signature_requests.write_special_needs oder signature_requests.write (Auflage 650); alle anderen
      * Dokumente unverändert mit signature_requests.write.
      */
-    private static function kind(string $kind, Request $request): string
+    private static function kind(string $kind, Request $request, TransitionStudent $student): string
     {
         $documentKind = self::KINDS[$kind] ?? abort(404);
         $user = $request->user();
-        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($user?->can('transition_students.read_special_needs') ?? false)) {
+        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($user instanceof User && HouseScope::granted($user, $student, 'transition_students.read_special_needs'))) {
             abort(404);
         }
         abort_unless($user instanceof User && self::mayControl($user, $documentKind), 403);

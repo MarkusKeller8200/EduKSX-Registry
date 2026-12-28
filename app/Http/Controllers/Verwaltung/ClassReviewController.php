@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionClass;
@@ -42,11 +43,16 @@ class ClassReviewController extends Controller
     {
         $user = $this->user($request);
         $overview = $reviews->overview($round);
-        $classes = TransitionClass::query()->where('transition_round_id', $round->id)
+        // Schulleitung: nur Klassen mit Kindern, die sie sieht (#439)
+        $sight = HouseScope::sight($user, 'placement_decisions.read');
+        $classes = $sight->classes(TransitionClass::query())->where('transition_round_id', $round->id)
             ->with(['school', 'teachers'])->orderBy('name')->get();
         $classes->each(fn (TransitionClass $class) => $class->setRelation('round', $round));
         $municipalities = SendingMunicipality::query()->whereIn('id', array_keys($overview))->orderBy('name')->get();
         $byMunicipality = $classes->groupBy(fn (TransitionClass $c): string => $c->school->sending_municipality_id);
+        if ($sight->limited()) {
+            $municipalities = $municipalities->filter(fn (SendingMunicipality $m): bool => $byMunicipality->has($m->id))->values();
+        }
         // Adresse (lower(trim(email))) → Gemeinden: mögliche Doppelte nur innerhalb dieser Einschulung und Organisation
         // (Auflage 245). Je Einschulung ist eine Adresse ohnehin nur einmal erfasst (transition_teachers, eindeutig über
         // email_normalized); doppelt ist sie, wenn dieselbe Lehrperson Klassen in mehreren Gemeinden hat.
@@ -60,11 +66,12 @@ class ClassReviewController extends Controller
             }
         }
         $names = $municipalities->pluck('name', 'id');
+        $unassigned = $sight->limited() ? $reviews->unassigned($round, sight: $sight) : null;
 
         $canInvite = AccountRights::granted($user, 'invitations.write');
         // Elternadressen (#327, Auflagen 1223, 1238): Namen der Kinder nur mit read_personal, sonst nur die Zahl
         $parentNames = AccountRights::granted($user, 'transition_students.read_personal');
-        $parentIssues = ParentAddressCheck::byMunicipality($round);
+        $parentIssues = ParentAddressCheck::byMunicipality($round, HouseScope::sight($user, ...($parentNames ? ['placement_decisions.read', 'transition_students.read_personal'] : ['placement_decisions.read'])));
         $closed = $round->isClosed();
         // Zugang je Lehrperson für die Detailansicht «Adresse ändern» (#633), nur mit invitations.write
         $accesses = $canInvite ? ClassAccesses::rows($round, $classes, true) : [];
@@ -76,7 +83,7 @@ class ClassReviewController extends Controller
             'can_review' => $canInvite && ! $closed,
             // Namen und Adressen der Lehrpersonen nur mit invitations.write (Datenschutzprüfung P1), sonst Klassen
             'with_addresses' => $canInvite,
-            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($overview, $byMunicipality, $byAddress, $names, $canInvite, $parentIssues, $parentNames, $accesses): array {
+            'municipalities' => $municipalities->map(function (SendingMunicipality $m) use ($unassigned, $overview, $sight, $byMunicipality, $byAddress, $names, $canInvite, $parentIssues, $parentNames, $accesses): array {
                 /** @var Collection<int, TransitionClass> $list */
                 $list = $byMunicipality->get($m->id, collect());
                 $teachers = $list->flatMap(fn (TransitionClass $c) => $c->teachers)->unique('id')->values();
@@ -88,7 +95,8 @@ class ClassReviewController extends Controller
                 $review = $overview[$m->id];
                 $person = ClassAccesses::name(...);
                 $blocked = $review['unassigned'] > 0 || ReviewBlockers::message($list) !== null;
-                $changes = $review['stale'] && $review['reviewed_at'] !== null
+                // mit einer Auswahl der Klassen liesse sich der Prüfstand nicht vergleichen
+                $changes = ! $sight->limited() && $review['stale'] && $review['reviewed_at'] !== null
                     ? ReviewSnapshot::changes($review['snapshot'], $list, $review['reviewed_at'], $review['imported_at'], $canInvite) : [];
                 $changed = array_flip(array_filter(array_column($changes, 'class_id')));
 
@@ -122,7 +130,7 @@ class ClassReviewController extends Controller
                     'classes_count' => $list->count(),
                     'teachers_count' => $teachers->count(),
                     // Kinder ohne Klasse (#159 Teil B): «geprüft» erst ohne solche Kinder (Entscheid 5)
-                    'unassigned_count' => $review['unassigned'],
+                    'unassigned_count' => $unassigned === null ? $review['unassigned'] : ($unassigned[$m->id] ?? 0),
                     // Elternadressen (#327): nie Adressen, ohne read_personal nur die Zahl
                     'parent_address_count' => count($parentIssues[$m->id] ?? []),
                     'parent_address_issues' => $parentNames ? ($parentIssues[$m->id] ?? []) : [],

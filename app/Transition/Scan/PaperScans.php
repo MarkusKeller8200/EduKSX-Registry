@@ -3,6 +3,7 @@
 namespace App\Transition\Scan;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Models\DocumentCode;
 use App\Models\PaperScan;
 use App\Models\TransitionRound;
@@ -120,7 +121,7 @@ final class PaperScans
      */
     public static function mayView(User $user, TransitionStudent $student, string $document): bool
     {
-        return self::visible($student, $document, fn (string $ability): bool => Gate::forUser($user)->allows($ability));
+        return self::visible($student, $document, fn (string $ability): bool => HouseScope::granted($user, $student, $ability));
     }
 
     /** @param  Closure(string): bool  $allows */
@@ -145,7 +146,7 @@ final class PaperScans
         $rows = PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->orderBy('document')->get();
         foreach ($rows as $row) {
             // schon dass es ein Blatt gibt, ist eine Angabe: Gate, ohne Recht still
-            if (! self::visible($student, $row->document, fn (string $ability): bool => AccountRights::granted($user, $ability))) {
+            if (! self::visible($student, $row->document, fn (string $ability): bool => HouseScope::granted($user, $student, $ability))) {
                 continue;
             }
             $scans[] = [
@@ -166,7 +167,7 @@ final class PaperScans
     /** Fehlt der Person in der Auskunft die Kopie eines alten Formulars, weil darauf die AHV-Nummer stehen kann (Auflage 1529)? */
     public static function oldFormWithheld(User $user, TransitionStudent $student): bool
     {
-        return AccountRights::has($user, 'placement_decisions.read_sensitive') && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
+        return HouseScope::has($user, $student, 'placement_decisions.read_sensitive') && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
             && PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->where('document', DocumentCodes::FORM)->first()?->mayShowSocialSecurityNumber() === true;
     }
 

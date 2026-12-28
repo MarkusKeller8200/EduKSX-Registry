@@ -3,6 +3,7 @@
 namespace App\Transition\SubjectAccess;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Career\CareerReadLog;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
@@ -371,11 +372,11 @@ final class SubjectAccessReport
      *
      * @return list<string> Titel
      */
-    public static function omittedFor(User $user): array
+    public static function omittedFor(User $user, TransitionStudent $student): array
     {
         $titles = [];
         foreach (self::RIGHTS as $title => $ability) {
-            if (! AccountRights::has($user, $ability)) {
+            if (! HouseScope::has($user, $student, $ability)) {
                 $titles[] = $title;
             }
         }
@@ -475,7 +476,7 @@ final class SubjectAccessReport
                 $this->retentionDeleted ? self::RETENTION_NOTICE : null,
                 $this->copies ? 'Kopien beigelegt: '.count($this->copyList).' Datei'.(count($this->copyList) === 1 ? '' : 'en').' im Ordner «'.self::COPIES_FOLDER.'» (Verweis «Kopie» bei den Scans und signierten Dokumenten).' : null,
                 $this->copies ? self::COPIES_NOTICE : null,
-                $this->copies && ! AccountRights::has($this->user, 'transition_students.read_protected') ? self::COPIES_FORM_OMITTED : null,
+                $this->copies && ! $this->has('transition_students.read_protected') ? self::COPIES_FORM_OMITTED : null,
                 $this->oldFormOmitted ? self::COPIES_OLD_FORM_OMITTED : null,
                 $this->copies && ! $this->can('transition_students.read_special_needs') ? self::COPIES_SPECIAL_OMITTED : null,
                 $subject['type'] === 'learner' ? self::LEARNER_PART_NOTICE : null,
@@ -1127,7 +1128,7 @@ final class SubjectAccessReport
         ];
         // erhöhter Schutz: Ein Zugriff zählt erst mit Angaben, darum hier still und unten mit Eintrag (Auflage 1359)
         $elevated = in_array($ability, self::ELEVATED, true);
-        if ($ability !== null && ! ($elevated ? AccountRights::has($this->user, $ability) : $this->can($ability))) {
+        if ($ability !== null && ! ($elevated ? $this->has($ability) : $this->can($ability))) {
             return $category + ['status' => 'omitted', 'status_label' => self::OMITTED_NOTE, 'entries' => []];
         }
         $data = array_values(array_filter($entries(), fn (array $entry): bool => $entry !== []));
@@ -1193,7 +1194,7 @@ final class SubjectAccessReport
             return [];
         }
         $id = $this->student()->id;
-        $placement = AccountRights::has($this->user, 'placement_decisions.read_sensitive');
+        $placement = $this->has('placement_decisions.read_sensitive');
         // Stammdaten nach Ablauf der Frist hält nur ein Verfahren oder der Signaturdienst zurück: den Hinweis sieht nur, wer die Zuteilung sieht
         if ($key === 'master' && ! $placement) {
             return [];
@@ -1562,7 +1563,13 @@ final class SubjectAccessReport
                 'Ergebnis' => WishOutcome::tryFrom((string) $w->outcome)?->label(),
                 'Grund' => $this->free($w->outcome_reason),
             ]))->all());
-        $mentions = PlacementWish::query()->where('target_student_id', $this->student()->id)->count();
+        // Wünsche fremder Kinder bleiben für die Schulleitung unsichtbar, auch als Zahl (#439, Auflage 1558)
+        $sight = HouseScope::sight($this->user, 'placement_wishes.write');
+        $mentions = PlacementWish::query()->where('target_student_id', $this->student()->id)
+            ->when($sight->limited(), fn ($q) => $q->whereIn('transition_student_id', $sight->idsIn($this->student()->transition_round_id)))->count();
+        if ($sight->limited()) {
+            $entries[] = $this->fields(['Nennungen durch andere Schulhäuser' => 'nicht geprüft; darüber gibt die Verwaltung der Sekundarschule Auskunft']);
+        }
         if ($mentions > 0) {
             $entries[] = $this->fields(['In Wünschen anderer Eltern genannt' => $mentions === 1 ? '1 Mal (ohne Angaben zu den anderen Kindern)' : $mentions.' Mal (ohne Angaben zu den anderen Kindern)']);
         }
@@ -1678,8 +1685,18 @@ final class SubjectAccessReport
         return $this->student ?? throw new \LogicException('Auskunft ohne Kind.');
     }
 
+    /** Recht ohne Eintrag im Protokoll; ein Recht nur aus der Funktion Schulleitung gilt nur für ihr Schulhaus (#439) */
+    private function has(string $ability): bool
+    {
+        return $this->student !== null ? HouseScope::has($this->user, $this->student, $ability) : AccountRights::has($this->user, $ability);
+    }
+
     private function can(string $ability): bool
     {
+        if (! $this->has($ability)) {
+            return false;
+        }
+
         // je Auskunft ein Eintrag; ein fehlendes Recht nennt schon die Auskunft. Erhöhter Schutz: Das Protokoll nennt das Kind (#322)
         return $this->granted[$ability] ??= in_array($ability, self::ELEVATED, true)
             ? AccountRights::grantedOrFail($this->user, $ability, [$this->student()->id])

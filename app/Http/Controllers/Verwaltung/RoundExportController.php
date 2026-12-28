@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseSight;
 use App\Access\PrimaryAccessEnd;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
@@ -88,8 +89,8 @@ class RoundExportController extends Controller
     private function closing(TransitionRound $round): array
     {
         return [
-            'open_students_count' => $round->openStudentsCount(),
-            'running_signatures_count' => SignatureWorkflow::runningCount($round),
+            'open_students_count' => $round->openStudentsCount(HouseSight::everyone()),
+            'running_signatures_count' => SignatureWorkflow::runningCount($round, HouseSight::everyone()),
             'work_deleted_on' => RetentionDates::roundDue($round)->toDateString(),
             'special_needs_deleted_on' => RetentionDates::specialNeedsDue($round)->toDateString(),
             'personal_deleted_on' => RetentionDates::personalDue($round)->toDateString(),

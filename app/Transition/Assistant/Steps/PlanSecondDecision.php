@@ -108,7 +108,7 @@ final class PlanSecondDecision extends BaseStep
         }
 
         return $snapshot->remember('second_talks', function () use ($snapshot): array {
-            $cases = SecondTalkPlanning::students($snapshot->round)->filter(fn (TransitionStudent $s): bool => SecondTalkPlanning::applies($s));
+            $cases = SecondTalkPlanning::students($snapshot->round, $snapshot->sight('placement_decisions.read_sensitive'))->filter(fn (TransitionStudent $s): bool => SecondTalkPlanning::applies($s));
             // zugeteilt = Lehrperson Sek zugeteilt; den Termin legt die Klassenlehrperson fest (#215)
             $planned = $cases->filter(fn (TransitionStudent $s): bool => $s->secondTalkPlan !== null);
 

@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Access\RoleRequests;
 use App\Jobs\Middleware\InOrganization;
 use App\Mail\SecondTalkRequestMail;
 use App\Models\EmailDispatch;
@@ -35,7 +34,7 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
     public function __construct(
         public readonly string $requestId,
         public readonly string $organizationId,
-        /** null = Adresse der Schulleitung, wenn mit Rollen aus Ident niemand bekannt ist (#432) */
+        /** null = Funktionsadresse der Verwaltung bzw. der Schulleitung ({@see SecondTalkRequests::address()}) */
         public readonly ?string $userId,
     ) {}
 
@@ -63,7 +62,7 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
             return;
         }
         $user = $this->userId !== null ? User::query()->find($this->userId) : null;
-        $email = $this->userId === null ? RoleRequests::schoolHeadAddress()
+        $email = $this->userId === null ? SecondTalkRequests::address($request->student)
             : ($user !== null && SecondTalkRequests::notifies($user, $request->student) ? $user->email : null);
         if ($request->done_at !== null || $email === null) {
             $this->skip($request->done_at !== null ? 'done' : 'recipient');
@@ -78,7 +77,8 @@ final class SendSecondTalkRequestNotice implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         $request = SecondTalkRequest::query()->inOrganization($this->organizationId)->find($this->requestId);
-        $email = $this->userId !== null ? User::query()->inOrganization($this->organizationId)->find($this->userId)?->email : RoleRequests::schoolHeadAddress();
+        $email = $this->userId !== null ? User::query()->inOrganization($this->organizationId)->find($this->userId)?->email
+            : ($request !== null ? SecondTalkRequests::address($request->student) : null);
         if ($request === null || $email === null) {
             return;
         }

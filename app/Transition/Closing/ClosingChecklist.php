@@ -3,6 +3,7 @@
 namespace App\Transition\Closing;
 
 use App\Access\AccountRights;
+use App\Access\HouseSight;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -51,7 +52,7 @@ final class ClosingChecklist
      */
     private static function signatures(TransitionRound $round): array
     {
-        $counts = app(Reminders::class)->missingSignatures($round);
+        $counts = app(Reminders::class)->missingSignatures($round, HouseSight::everyone());
         $unassigned = $round->students()->placeable()->whereNull('transition_class_id')
             ->with(['form', 'placementDecisions', 'signatureRequests', 'onsiteSignatures', 'round'])->get();
         $open = array_sum(array_column($counts, 'missing'))

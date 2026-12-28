@@ -2,6 +2,7 @@
 
 namespace App\Transition\Process;
 
+use App\Access\HouseSight;
 use App\Jobs\SendSecondTalkNotice;
 use App\Models\PlacementDecision;
 use App\Models\SecondTalkPlan;
@@ -78,9 +79,9 @@ final class SecondTalkPlanning
      *
      * @return Collection<int, TransitionStudent>
      */
-    public static function students(TransitionRound $round): Collection
+    public static function students(TransitionRound $round, HouseSight $sight): Collection
     {
-        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+        $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->where(fn (Builder $q) => $q->whereHas('placementDecisions', fn (Builder $d) => $d->where('stage', 1))->orWhereHas('secondTalkPlan'))
             ->with(['transitionClass.school', 'transitionClass.teachers', 'form', 'placementDecisions', 'secondTalkPlan'])
             ->orderBy('family_name')->orderBy('given_name')->get();
@@ -238,12 +239,12 @@ final class SecondTalkPlanning
      *
      * @return array{plans: int, recipients: int, skipped: int, heads: int, failed: int}
      */
-    public function notifyPending(TransitionRound $round): array
+    public function notifyPending(TransitionRound $round, HouseSight $sight): array
     {
         RoundLock::assertWritable($round, 'plan');
         RoundLock::assertNotHeld($round, 'plan');
         $totals = ['plans' => 0, 'recipients' => 0, 'skipped' => 0, 'heads' => 0, 'failed' => 0];
-        foreach (self::students($round) as $student) {
+        foreach (self::students($round, $sight) as $student) {
             $plan = $student->secondTalkPlan;
             if ($plan === null || $plan->notified_at !== null || ! self::applies($student)) {
                 continue;

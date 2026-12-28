@@ -57,7 +57,7 @@ class SecondTalkInvitationController extends Controller
 
     /**
      * Dieselbe Schulhausregel wie bei den Anfragen (Auflage 718): Eine Schulleitung lädt nur für Kinder ihres Schulhauses
-     * bzw. ohne zuständige Schulleitung ein; sonst 404 (Review PR #232).
+     * bzw. ohne Schulhaus ein; sonst 404 (Review PR #232).
      */
     private function authorizeStudent(Request $request, TransitionStudent $student): void
     {

@@ -280,6 +280,8 @@ final class SubjectAccessReport
 
     private ?string $learnerId = null;
 
+    private ?Learner $learner = null;
+
     private int $measureCount = 0;
 
     private bool $guardianSubject = false;
@@ -351,6 +353,7 @@ final class SubjectAccessReport
     {
         $report = new self($user, null, $requester, $freeText);
         $report->learnerId = $learner->id;
+        $report->learner = $learner;
         $s = $learner;
         $categories = [];
         $categories[] = $report->category('person', 'Angaben zur Person', 'career_events.read', fn (): array => [
@@ -375,8 +378,11 @@ final class SubjectAccessReport
     public static function omittedFor(User $user, TransitionStudent $student): array
     {
         $titles = [];
+        $learner = $student->learner_id !== null ? Learner::query()->find($student->learner_id) : null;
         foreach (self::RIGHTS as $title => $ability) {
-            if (! HouseScope::has($user, $student, $ability)) {
+            // wie has() beim Erstellen der Datei
+            $has = $learner !== null && str_starts_with($ability, 'career_') ? HouseScope::hasLearner($user, $learner, $ability) : HouseScope::has($user, $student, $ability);
+            if (! $has) {
                 $titles[] = $title;
             }
         }
@@ -389,9 +395,9 @@ final class SubjectAccessReport
      *
      * @return list<string> Titel
      */
-    public static function omittedForLearner(User $user): array
+    public static function omittedForLearner(User $user, Learner $learner): array
     {
-        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! AccountRights::has($user, $ability)));
+        return array_keys(array_filter(self::LEARNER_RIGHTS, fn (string $ability): bool => ! HouseScope::hasLearner($user, $learner, $ability)));
     }
 
     /** @var array<string, string> Recht je Kategorie der Auskunft aus der Schullaufbahn (Vorschau, #267) */
@@ -926,6 +932,7 @@ final class SubjectAccessReport
 
         $learner = $s->learner_id !== null ? Learner::query()->find($s->learner_id) : null;
         $this->learnerId = $learner?->id;
+        $this->learner = $learner;
         $categories[] = $this->careerCategory($learner);
         $categories[] = $this->careerMeasuresCategory($learner);
 
@@ -962,7 +969,8 @@ final class SubjectAccessReport
             }
             foreach (CareerClassAssignment::query()->where('learner_id', $learner->id)->orderBy('starts_on')->get() as $c) {
                 $entries[] = $this->fields([
-                    'Klassenzuteilung' => trim(($c->school_house_name ?? '').' '.($c->class_name ?? '')),
+                    // ohne Klasse steht nur das Schulhaus fest, oft aus der Regel des Primarschulhauses
+                    $c->class_name !== null ? 'Klassenzuteilung' : 'Schulhaus' => trim(($c->school_house_name ?? '').' '.($c->class_name ?? '')),
                     'Schuljahr' => $c->school_year_start.'/'.($c->school_year_start + 1),
                     'Von' => self::date($c->starts_on),
                     'Bis' => self::date($c->ends_on),
@@ -1688,6 +1696,11 @@ final class SubjectAccessReport
     /** Recht ohne Eintrag im Protokoll; ein Recht nur aus der Funktion Schulleitung gilt nur für ihr Schulhaus (#439) */
     private function has(string $ability): bool
     {
+        // Angaben der Schullaufbahn gelten für die Person, Massnahmen nur bei bekanntem Schulhaus (H5)
+        if ($this->learner !== null && ($this->student === null || str_starts_with($ability, 'career_'))) {
+            return HouseScope::hasLearner($this->user, $this->learner, $ability);
+        }
+
         return $this->student !== null ? HouseScope::has($this->user, $this->student, $ability) : AccountRights::has($this->user, $ability);
     }
 

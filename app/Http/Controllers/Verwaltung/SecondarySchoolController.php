@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Access\AccountRights;
 use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
+use App\Models\CareerClassAssignment;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
@@ -76,6 +77,7 @@ class SecondarySchoolController extends Controller
         $classesInRounds = SecondaryClass::query()->selectRaw('secondary_school_house_id, count(*) as n')->groupBy('secondary_school_house_id')
             ->toBase()->pluck('n', 'secondary_school_house_id');
         $housesWithChildren = SecondaryClassAssignment::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
+        $housesInCareer = CareerClassAssignment::query()->whereNotNull('secondary_school_house_id')->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
         $housesWithRules = SecondaryHouseRule::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
 
         $houses = SecondarySchoolHouse::query()->ordered()->get();
@@ -97,8 +99,8 @@ class SecondarySchoolController extends Controller
                 'image_url' => $images[$house->id] ?? null,
                 'lock_version' => $house->lock_version,
                 'assigned' => $byHouse[$house->id] ?? 0,
-                // Klassen, eingeteilte Kinder oder Regeln in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
-                'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id) || $housesWithRules->has($house->id),
+                // Klassen, eingeteilte Kinder, Schullaufbahn oder Regeln in allen Einschulungen: nur archivieren (gleich wie destroyHouse)
+                'in_use' => (int) ($classesInRounds[$house->id] ?? 0) > 0 || $housesWithChildren->has($house->id) || $housesWithRules->has($house->id) || $housesInCareer->has($house->id),
                 'can_edit_classes' => $own === null || in_array($house->id, $own, true),
                 'heads' => $heads->get($house->id, collect())->map(fn (SecondarySchoolHouseHead $head): array => [
                     'id' => $head->user_id,
@@ -186,9 +188,10 @@ class SecondarySchoolController extends Controller
         $classes = 0;
         $children = 0;
         $rules = 0;
+        $people = 0;
         $gone = [];
-        $this->guarded(function () use ($house, $data, &$archived, &$classes, &$children, &$rules, &$gone): void {
-            DB::transaction(function () use ($house, $data, &$archived, &$classes, &$children, &$rules, &$gone): void {
+        $this->guarded(function () use ($house, $data, &$archived, &$classes, &$children, &$rules, &$people, &$gone): void {
+            DB::transaction(function () use ($house, $data, &$archived, &$classes, &$children, &$rules, &$people, &$gone): void {
                 /** @var SecondarySchoolHouse $fresh */
                 $fresh = SecondarySchoolHouse::query()->whereKey($house->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($data['lock_version']);
@@ -196,7 +199,9 @@ class SecondarySchoolController extends Controller
                 $children = SecondaryClassAssignment::query()->where('secondary_school_house_id', $fresh->id)->count();
                 // mit Regeln bestimmt das Schulhaus, wer Kinder sieht: gelöscht sähen es alle Schulleitungen (Auflage 1553)
                 $rules = SecondaryHouseRule::query()->where('secondary_school_house_id', $fresh->id)->count();
-                if ($classes > 0 || $children > 0 || $rules > 0) {
+                // ebenso die Zeiträume der Schullaufbahn (Auflage 1553)
+                $people = CareerClassAssignment::query()->where('secondary_school_house_id', $fresh->id)->distinct()->count('learner_id');
+                if ($classes > 0 || $children > 0 || $rules > 0 || $people > 0) {
                     $fresh->forceFill(['archived_at' => now()])->save();
                     $archived = true;
                 } else {
@@ -215,6 +220,7 @@ class SecondarySchoolController extends Controller
             ? 'Schulhaus archiviert statt gelöscht: Es hat '.($classes === 1 ? '1 Klasse' : $classes.' Klassen')
                 .', '.($children === 1 ? '1 eingeteiltes Kind' : $children.' eingeteilte Kinder').' und '.($rules === 1 ? '1 Schulhausregel' : $rules.' Schulhausregeln')
                 .' (alle Einschulungen)'
+                .($people > 0 ? '; dazu '.($people === 1 ? '1 Person' : $people.' Personen').' in der Schullaufbahn' : '')
                 .'. Es nimmt keine neuen Kinder auf; bestehende Einteilungen bleiben.'
             : 'Schulhaus gelöscht.');
     }

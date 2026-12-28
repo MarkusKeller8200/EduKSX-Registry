@@ -1139,6 +1139,15 @@ final class RegistryDataClasses
                 'sha256' => self::I,
                 'content' => self::S,
             ],
+            // Bild eines Schulhauses der Sekundarschule (#720): keine erkennbaren Personen; content wie beim Logo
+            'secondary_school_house_images' => $standard + [
+                'secondary_school_house_id' => self::I,
+                'mime' => self::I,
+                'width' => self::I,
+                'height' => self::I,
+                'sha256' => self::I,
+                'content' => self::S,
+            ],
             // Eigene Korrespondenzvorlagen und Fassungen (#640, #642, Auflagen 1754, 1756): Freitext, kann entgegen dem Hinweis
             // Namen enthalten; die Historie hält nur «changed» fest
             'letter_templates' => $standard + ['label' => self::P, 'recipients' => self::P, 'body' => self::P],

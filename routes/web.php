@@ -113,6 +113,7 @@ use App\Http\Controllers\Verwaltung\ScheduleController;
 use App\Http\Controllers\Verwaltung\ScheduleSubscriptionController;
 use App\Http\Controllers\Verwaltung\SecondaryHouseRuleController;
 use App\Http\Controllers\Verwaltung\SecondarySchoolController;
+use App\Http\Controllers\Verwaltung\SecondarySchoolHouseImageController;
 use App\Http\Controllers\Verwaltung\SecondTalkController;
 use App\Http\Controllers\Verwaltung\SecondTalkInvitationController;
 use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
@@ -869,6 +870,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         | 525). Die Übersicht je Schulhaus und Klasse genügt transition_rounds.read; ohne read_sensitive liefert der
         | Controller weder Abteilungen noch «Zuteilung offen» (Auflagen 524, 527).
         */
+        // Bild eines Schulhauses (#720): ohne «Zuteilung lesen», sonst stünde jeder Abruf als Lesen besonderer Angaben im Protokoll (Auflage 2160)
+        Route::get('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'show'])->whereUuid('house')->middleware('can:class_assignments.write')->name('sek-klassen.houses.image');
         Route::middleware(['can:class_assignments.write', 'can:placement_decisions.read_sensitive'])->group(function (): void {
             Route::get('/einschulungen/{round}/sek-klassen', [SecondarySchoolController::class, 'index'])->whereUuid('round')->name('sek-klassen.index');
             Route::middleware('throttle:60,1')->group(function (): void {
@@ -878,6 +881,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/sek-schulhaeuser/{house}/reaktivieren', [SecondarySchoolController::class, 'restoreHouse'])->whereUuid('house')->name('sek-klassen.houses.restore');
                 // Schulleitung je Schulhaus (#221) und Regel Primarschulhaus → Sek-Schulhaus (#223)
                 Route::put('/sek-schulhaeuser/{house}/schulleitung', [SecondarySchoolController::class, 'heads'])->whereUuid('house')->name('sek-klassen.houses.heads');
+                // Eigenes Bild (#720)
+                Route::post('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'update'])->whereUuid('house')->name('sek-klassen.houses.image.update');
+                Route::delete('/sek-schulhaeuser/{house}/bild', [SecondarySchoolHouseImageController::class, 'destroy'])->whereUuid('house')->name('sek-klassen.houses.image.destroy');
                 Route::put('/einschulungen/{round}/schulhaus-regeln', [SecondaryHouseRuleController::class, 'update'])->whereUuid('round')->name('schulhaus-regeln.update');
                 Route::put('/einschulungen/{round}/klassengroessen', [SecondaryHouseRuleController::class, 'classSizes'])->whereUuid('round')->name('schulhaus-regeln.class_sizes');
                 Route::put('/sek-schulhaeuser/{house}/farbe', [SecondaryHouseRuleController::class, 'color'])->whereUuid('house')->name('schulhaus-regeln.color');

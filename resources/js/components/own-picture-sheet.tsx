@@ -1,21 +1,36 @@
 import { router } from '@inertiajs/react';
-import { AlertDialog, Button, Field, Input } from '@eduksx/ui';
+import { AlertDialog, Button, Field, Input, cn } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
 import { EditSheet } from '@/components/edit-sheet';
 import { shrinkImage } from '@/lib/shrink-image';
 
 /**
- * Eigenes Bild der Schulgemeinde für den Seitenkopf: wählen, Vorschau, speichern oder zurück zum Standardbild. Das Bild
- * wird im Browser verkleinert, damit auch ein Foto vom Handy passt.
+ * Eigenes Bild einer Schulgemeinde (#621) oder eines Schulhauses (#720): wählen, Vorschau, speichern oder zurück zur
+ * Zeichnung. Das Bild wird im Browser verkleinert, damit auch ein Foto vom Handy passt.
  */
-export function MunicipalityImageSheet({
+export function OwnPictureSheet({
     base,
     imageUrl,
+    texts,
+    previewClass,
     open,
     onClose,
 }: {
+    /** Adresse des Datensatzes, das Bild liegt unter `/bild` */
     base: string;
     imageUrl: string | null;
+    texts: {
+        title: string;
+        description: string;
+        /** Empfehlung zum Ausschnitt */
+        format: string;
+        /** Knopf zum Entfernen, ohne « …» */
+        reset: string;
+        /** was nach dem Entfernen erscheint, ganzer Satz */
+        fallback: string;
+    };
+    /** Seitenverhältnis und Ausschnitt wie am Ort der Anzeige */
+    previewClass: string;
     open: boolean;
     onClose: () => void;
 }) {
@@ -79,8 +94,8 @@ export function MunicipalityImageSheet({
             <EditSheet
                 open={open}
                 onClose={close}
-                title="Bild der Schulgemeinde"
-                description="Steht im Kopf dieser Seite. Ohne eigenes Bild erscheint die gezeichnete Schullandschaft."
+                title={texts.title}
+                description={texts.description}
                 changed={file !== null}
                 loading={busy}
                 onSave={() =>
@@ -89,7 +104,7 @@ export function MunicipalityImageSheet({
             >
                 <Field
                     label="Bilddatei"
-                    hint="PNG oder JPEG, am besten im Querformat mit dem Schulhaus rechts. Nur Bilder, die die Schule verwenden darf, und keine erkennbaren Personen."
+                    hint={`PNG oder JPEG, ${texts.format}. Nur Bilder, die die Schule verwenden darf, und keine erkennbaren Personen.`}
                     error={error}
                 >
                     <Input
@@ -103,7 +118,10 @@ export function MunicipalityImageSheet({
                         <img
                             src={shown}
                             alt=""
-                            className="aspect-[5/2] w-full rounded-lg border border-border object-cover object-[85%_50%]"
+                            className={cn(
+                                'w-full rounded-lg border border-border object-cover',
+                                previewClass,
+                            )}
                         />
                         <figcaption className="text-sm text-muted-foreground">
                             {preview !== null ? 'Vorschau' : 'Aktuelles Bild'}
@@ -118,7 +136,7 @@ export function MunicipalityImageSheet({
                         disabled={busy}
                         onClick={() => setReset(true)}
                     >
-                        Standardbild verwenden …
+                        {`${texts.reset} …`}
                     </Button>
                 ) : null}
             </EditSheet>
@@ -126,7 +144,7 @@ export function MunicipalityImageSheet({
                 open={reset}
                 onOpenChange={setReset}
                 title="Eigenes Bild entfernen?"
-                description="Das eigene Bild wird gelöscht. Danach erscheint die gezeichnete Schullandschaft."
+                description={`Das eigene Bild wird gelöscht. ${texts.fallback}`}
                 confirmLabel="Entfernen"
                 tone="destructive"
                 onConfirm={() => {

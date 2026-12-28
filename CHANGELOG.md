@@ -26,6 +26,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - Codes zum Einlösen lassen sich bei EduKSX-Ident hinterlegen und löschen; ein täglicher Abgleich beendet Zugänge, die Ident nicht mehr führt.
     Nach dem Zurückspielen einer Sicherung wird vor dem Bestätigen abgeglichen. Mit echten Daten bleibt alles gesperrt, bis die Rechtsfragen geklärt sind.
   - **Vor dem Update:** vier Migrationen. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
+- **Bild je Schulhaus (#720):** Unter «Schulhäuser und Sek-Klassen» lässt sich je Schulhaus ein eigenes Bild hochladen, ersetzen und entfernen (PNG oder
+  JPEG). Aufnahmeort und weitere Bildangaben entfernt Registry. Ohne Bild bleibt die Zeichnung. **Vor dem Update:** eine Migration.
 - **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
   - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
     Hinweisen, bevor gespeichert wird.
@@ -792,6 +794,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - Die öffentliche Seite für Eltern nennt Zeit und Ort der Infoveranstaltung und die Termine aus dem Terminplan, sobald die Schulverwaltung sie unter
     «Vorbereitung und Planung» › «Terminplan» freigibt. **Vor dem Update:** eine Migration.
   - Nach dem Abschluss der Lieferung sagt die Seite der Schulgemeinde, wie sie ein neu zugezogenes Kind meldet.
+- **Scan neu gedruckter Formulare wieder speichern (#556):** Ein neu gedrucktes Formular erhält einen eigenen Dokumentcode, sein Scan wird abgelegt. Alte
+  Blätter, auf denen die AHV-Nummer stehen kann, bleiben gültig und zählen als Papier. **Vor dem Update:** eine Migration.
 - **Zugang verwalten fragt nach (#651):** Wer eine neue E-Mail-Adresse eingetippt und noch nicht gespeichert hat, wird vor dem Schliessen gefragt.
 - **Ablauf nach der Löschung (#669):** Sind die Angaben der Kinder gelöscht, zeigen Ablauf, Zuteilung, Terminplan und
   Einschulung keinen Stand mehr aus dem Rest.

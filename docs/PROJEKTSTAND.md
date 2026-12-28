@@ -33,6 +33,10 @@
 >
 > 2026-12-28: Schulverwaltung: Sek-Klassen nacheinander erfassen, freigegebene Termine auf der öffentlichen Seite für Eltern, Weg bei Zuzug nach Abschluss der Lieferung (#724, U106, Auflagen 2156–2158). Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Neu gedruckte Formulare erhalten einen Dokumentcode ohne Vermerk «AHV-Nummer möglich», ihr Scan wird wieder gespeichert (#556, Auflage 2159). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Eigenes Bild je Schulhaus der Sekundarschule (#720, U107, Auflage 2160). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Fehler für 0.7.0: Konflikt beim zweiten Speichern, Eingaben während des Speicherns, verschobene Terminfenster, Leisten über der Fusszeile, Tests im Browser-Code (#604, #605, #688, #689, #717, #725, Auflage 2150). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.

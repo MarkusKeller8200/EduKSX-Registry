@@ -170,9 +170,11 @@ final class PaperScans
             && PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->where('document', DocumentCodes::FORM)->first()?->mayShowSocialSecurityNumber() === true;
     }
 
-    /** Liegt für Kind und Dokument ein Scan vor? */
+    /** Liegt für Kind und Dokument ein Scan vor, der bleibt? Alte Formulare mit Vermerk löscht der tägliche Lauf (Auflagen 1530, 2159). */
     public static function exists(string $studentId, string $document): bool
     {
-        return PaperScan::query()->where('transition_student_id', $studentId)->where('document', $document)->exists();
+        $scan = PaperScan::query()->withoutContent()->where('transition_student_id', $studentId)->where('document', $document)->first();
+
+        return $scan !== null && ! $scan->mayShowSocialSecurityNumber();
     }
 }

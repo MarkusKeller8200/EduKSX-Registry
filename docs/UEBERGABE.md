@@ -76,7 +76,8 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Alte Formular-Scans löschen, Papier bleibt (#520, Entscheid vom 26.12.2026, Auflage 1530) | Erledigt (26.12.2026) |
 | Workflow `deploy` entfernt (#426). `docker/server/registry-deploy.sh` bleibt abweichend vom Issue: Instanzen weiterer Schulen rollen damit aus, mit Sicherung vor dem Update (1255, 1256). Secrets und Variablen der Umgebung «dev» (`VPS_…`, `DEPLOY_ENABLED`) und den Schlüssel in `/home/deploy/.ssh/authorized_keys` auf dem dev-Server räumt die Betriebsplattform auf | Erledigt (26.12.2026) |
 | Fremdkomponenten nachgeführt (#235) | Erledigt (26.12.2026) |
-| Scan neu gedruckter Formulare wieder speichern (#556, `triage`), Barrierefreiheit auch in «Campus» und «Bühne» regelmässig prüfen (#557, `triage`) | Offen |
+| Scan neu gedruckter Formulare wieder speichern (#556, Auflage 2159, eine Migration): alte Codes mit Vermerk bleiben gültig, `DocumentCodes::existing` vergibt daneben einen neuen. Barrierefreiheit auch in «Campus» und «Bühne» (#557) | Im Test |
+| Termine für Eltern auf /info/eltern nach Freigabe im Terminplan (#724, U106) und Bild je Schulhaus (#720, U107, gemeinsame Bausteine `OwnPicture`, `HandlesOwnPicture`, `own-picture-sheet.tsx`), je eine Migration | Im Test |
 | Menü und Knöpfe ohne Eintrag im Protokoll (#437) und Skills statt neun Subagents (#279) | Erledigt (26.12.2026) |
 | Eigene Rollen und Rechte ansehen (#530). `overview_roles` und Kontaktadresse erst, wenn EduKSX-Ident auf Core 0.13.0 läuft | Erledigt (26.12.2026) |
 | Notfallkonten über den Core (#531): Befehl `eduksx:notfallkonto`. `registry:notfallkonto` und `REGISTRY_EMERGENCY_NOTICE` fallen mit #575 weg (`triage`, 0.7.0); Erprobung mit echtem Mailversand in #539 | Erledigt (26.12.2026) |

@@ -505,6 +505,13 @@ final class Purposes
                 'retention' => 'bis zum Ersetzen oder Entfernen, spätestens mit der Schulgemeinde',
                 'proposal' => true,
             ],
+            // Bild eines Schulhauses der Sekundarschule (#720, Auflage 2160)
+            'secondary_school_house_images' => [
+                'purpose' => 'Bild eines Schulhauses in der Standortübersicht, nur für Angemeldete mit class_assignments.write; keine erkennbaren Personen',
+                'legal_basis' => 'keine Personendaten, sofern keine Personen erkennbar sind (Auflage 2160)',
+                'retention' => 'bis zum Ersetzen oder Entfernen, spätestens mit dem Schulhaus',
+                'proposal' => true,
+            ],
             // Eigene Korrespondenzvorlagen (#640) und Fassungen (#642)
             'letter_templates' => [
                 'purpose' => 'Eigene Vorlagen der Schule für Briefe einer Einschulung: Bezeichnung, Empfänger und Text mit Platzhaltern; keine Angaben zu Kindern oder Eltern, keine Namen von Personen vorgesehen',

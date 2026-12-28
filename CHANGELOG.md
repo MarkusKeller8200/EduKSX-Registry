@@ -57,6 +57,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Testmodus (#802):** Die gelbe Leiste steht neu zuoberst, über Seitenleiste und Kopfzeile, und lässt sich für Bildschirmfotos ganz einklappen. Zurück
+  kommt sie mit der Maus oben in der Mitte des Fensters oder über «Testmodus einblenden» im Menü der Person. Die Demo behält ihre Leisten immer.
 - **Sitemap (#796):** Seiten ohne eigene feste Adresse, zum Beispiel ein Kind oder eine Schulgemeinde, haben neu auch einen Link. Er führt auf die
   letzte Seite davor, die sich direkt öffnen lässt, und nennt sie.
 - **Anmeldung der Klassenlehrperson (#440):** Der Zugang sperrt neu nach 10 statt 15 Fehlversuchen in Folge. Ein richtiger Code setzt den Zähler

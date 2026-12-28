@@ -42,6 +42,7 @@ export default function InfoLayout({
     return (
         <div className="flex min-h-screen flex-col">
             <Head title={title} />
+            <TestModeBar />
             <AppHeader
                 product="Registry"
                 homeUrl="/"
@@ -62,7 +63,6 @@ export default function InfoLayout({
                     </Button>
                 ) : null}
             </AppHeader>
-            <TestModeBar />
             <main
                 id="inhalt"
                 className={cn(

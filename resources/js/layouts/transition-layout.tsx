@@ -94,6 +94,7 @@ function EntryLayout({
 
     return (
         <div className="flex min-h-screen flex-col">
+            <TestModeBar />
             <AppHeader
                 product="Übertritt"
                 currentModule="registry"
@@ -114,7 +115,6 @@ function EntryLayout({
                     </Button>
                 ) : null}
             </AppHeader>
-            <TestModeBar />
             <main
                 id="inhalt"
                 className={cn(

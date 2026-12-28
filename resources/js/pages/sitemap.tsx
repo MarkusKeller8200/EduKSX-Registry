@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Badge, cn, SearchField, ToggleGroup } from '@eduksx/ui';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { PageBand } from '@/components/page-layout';
 import AdminLayout from '@/layouts/admin-layout';
@@ -67,9 +67,10 @@ export default function Sitemap() {
             >
                 Alle Seiten, die Sie mit Ihren Rechten öffnen können, geordnet
                 nach dem Menü. Seiten ohne eigenen Menüpunkt sind markiert, mit
-                dem Weg dorthin. Adressen mit Platzhaltern wie{' '}
-                <code translate="no">{'{student}'}</code> öffnen Sie über die
-                genannte Seite.
+                dem Weg dorthin. Seiten mit Platzhaltern wie{' '}
+                <code translate="no">{'{student}'}</code> in der Adresse lassen
+                sich nicht direkt öffnen: Der Link führt auf die letzte Seite
+                davor.
             </PageBand>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -189,12 +190,16 @@ function Tree({
 }
 
 function Entry({ node }: { node: SitemapNode }) {
+    const hintId = useId();
     const off = node.reach !== 'menu';
     let name: ReactNode = node.label;
-    if (node.href) {
+    const target = node.href ?? node.entry?.href;
+    if (target) {
         name = (
             <Link
-                href={node.href}
+                href={target}
+                // Ziel steht als Text daneben und gehört zum Link (WCAG 2.4.4)
+                aria-describedby={node.entry ? hintId : undefined}
                 className={cn(
                     'font-medium underline underline-offset-4',
                     FOCUS_RING,
@@ -226,6 +231,11 @@ function Entry({ node }: { node: SitemapNode }) {
                 {node.via ? (
                     <span className="text-sm text-muted-foreground">
                         {node.via}
+                    </span>
+                ) : null}
+                {node.entry ? (
+                    <span id={hintId} className="text-sm text-muted-foreground">
+                        (öffnet «{node.entry.label}»)
                     </span>
                 ) : null}
             </div>

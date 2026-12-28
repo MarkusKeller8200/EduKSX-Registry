@@ -20,13 +20,20 @@ export type SitemapPage = {
     reach: SitemapReach;
     /** Weg dorthin, z. B. «Klassen und Kinder › Klasse» */
     via?: string;
+    /** Menü-ID der Einstiegsseite, wenn der Weg nicht über den Menüpunkt führt, unter dem die Seite steht */
+    entry?: string;
 };
+
+/** Letzte Seite mit fester Adresse auf dem Weg zu einer Seite mit Platzhaltern */
+export type SitemapEntry = { href: string; label: string };
 
 export type SitemapNode = {
     id: string;
     label: string;
     /** nur bei Adressen ohne Platzhalter */
     href?: string;
+    /** nur bei Adressen mit Platzhaltern: Ziel des Links statt `href` */
+    entry?: SitemapEntry;
     /** echte Adresse (hinter einer festen Menüadresse bzw. mit Platzhaltern) */
     path?: string;
     reach: SitemapReach;
@@ -183,9 +190,10 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     abschluss: [
         {
-            path: `${ROUND}/unterschriebene-entscheide`,
+            path: '/verwaltung/unterschriebene-entscheide',
             label: 'Unterschriebene Entscheide',
             reach: 'link',
+            via: 'Abschluss und Datenübernahme › Unterschriebene Entscheide',
         },
     ],
     'unterschriebene-entscheide': [
@@ -238,6 +246,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             label: 'Klassenliste einer Klasse der Sekundarschule',
             reach: 'link',
             via: 'Stand der Einteilung › Klasse',
+            entry: 'einteilung-stand',
         },
         {
             path: `${ROUND}/klasseneinteilung/briefe`,
@@ -417,12 +426,35 @@ function pagesFor(
     return pages[link.id] ?? (link.href ? pages[link.href] : undefined) ?? [];
 }
 
+/** Menüpunkt als Einstieg; geplante Menüpunkte haben noch keine Seite */
+const entryOf = (link: NavLink | undefined): SitemapEntry | undefined =>
+    link?.href && !link.planned
+        ? { href: link.href, label: link.label }
+        : undefined;
+
+/** Alle sichtbaren Menüpunkte nach ID */
+function linksById(
+    links: NavLink[],
+    found: Map<string, NavLink> = new Map(),
+): Map<string, NavLink> {
+    for (const link of links) {
+        found.set(link.id, link);
+        linksById(link.items ?? [], found);
+    }
+
+    return found;
+}
+
 function toNode(
     link: NavLink,
     pages: Record<string, SitemapPage[]>,
+    links: Map<string, NavLink>,
 ): SitemapNode {
     const own = pagesFor(link, pages);
     const real = own.find((page) => page.reach === 'menu');
+    const entryFor = (page: SitemapPage): SitemapEntry | undefined =>
+        entryOf(page.entry ? links.get(page.entry) : undefined) ??
+        entryOf(link);
 
     return {
         id: link.id,
@@ -432,20 +464,28 @@ function toNode(
         reach: 'menu',
         planned: link.planned,
         children: [
-            ...(link.items ?? []).map((item) => toNode(item, pages)),
+            ...(link.items ?? []).map((item) => toNode(item, pages, links)),
             ...own
                 .filter((page) => page.reach !== 'menu')
-                .map((page) => pageNode(page)),
+                .map((page) => pageNode(page, true, entryFor(page))),
         ],
     };
 }
 
-/** Seite ohne Menüpunkt (bzw. aus einem eigenen Abschnitt): Link nur ohne Platzhalter */
-export function pageNode(page: SitemapPage, linkable = true): SitemapNode {
+/**
+ * Seite ohne Menüpunkt (bzw. aus einem eigenen Abschnitt). Eine Adresse mit Platzhaltern lässt sich nicht direkt öffnen;
+ * dann führt der Link auf den Einstieg, die letzte Seite mit fester Adresse auf dem Weg dorthin.
+ */
+export function pageNode(
+    page: SitemapPage,
+    linkable = true,
+    entry?: SitemapEntry,
+): SitemapNode {
     return {
         id: page.path,
         label: page.label,
         href: linkable && !hasPlaceholder(page.path) ? page.path : undefined,
+        entry: linkable && hasPlaceholder(page.path) ? entry : undefined,
         path: page.path,
         reach: page.reach,
         via: page.via,
@@ -461,13 +501,15 @@ export function buildSitemap(
     groups: NavGroup[],
     pages: Record<string, SitemapPage[]> = SITEMAP_PAGES,
 ): SitemapSection[] {
+    const links = linksById(groups.flatMap((group) => group.items ?? []));
+
     return groups
         .map((group) => ({
             id: group.id,
             label: group.label,
             color: group.color,
             nodes: (group.items ?? []).map((item) => {
-                const node = toNode(item, pages);
+                const node = toNode(item, pages, links);
                 const [first, ...rest] = node.children;
                 if (
                     first &&

@@ -145,7 +145,8 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
   Zeitpunkt der Sicherung angeben; die Schule sieht ihn. Der Befehl gilt für alle Schulen der Instanz;
 - **Abzug vor dem Zurückspielen** (Auflage 1535): Kaputte Daten nicht einfach überschreiben, sondern zuerst verschlüsselt sichern. Ist er lesbar,
   gibt der Betrieb der Schulverwaltung daraus eine Liste, was seit der Sicherung beendet wurde: Ereignisse im Sicherheitsprotokoll zu Links,
-  Elternzugängen, Freigaben, Vermerken, Konten und Abschlüssen, nur mit IDs und Zeitpunkt, auf geschütztem Weg. Ist er nicht lesbar, sagt er das der
+  Elternzugängen, Freigaben, Vermerken, Konten, Abschlüssen und Zugängen über EduKSX-Ident (`transition_access.*_ended`,
+  diese auch an die Rechteverwaltung), nur mit IDs und Zeitpunkt, auf geschütztem Weg. Ist er nicht lesbar, sagt er das der
   Schule. Den Abzug löschen, sobald alle Einschulungen bestätigt sind, spätestens nach 30 Tagen (Dauer ZU PRÜFEN), und das Datum festhalten;
 - **die Schulverwaltung prüft je Einschulung**, bevor sie «Stand bestätigen» wählt (Auflage 1536), und trägt nach, was fehlt: widerrufene Links und
   geänderte Adressen der Klassenlehrpersonen (neue Links erst nach dem Bestätigen senden), widerrufene Elternzugänge und Vermerke «kein
@@ -282,6 +283,14 @@ EduKSX-Ident vor, steht alles dazu unter Übertritt › Vorgeschlagene Zugänge:
 und Tag der Löschung. Verlangt die Person Auskunft, diese Angaben am selben Tag festhalten und schriftlich mitteilen, denn ein Vorschlag wird spätestens
 nach 14 Tagen gelöscht. Danach bleiben Einträge mit Kennungen im Sicherheitsprotokoll und, wenn ein Code gesendet wurde, im Versandprotokoll die
 Adresse, die Art «Code EduKSX-Ident» und der Zeitpunkt, bis 30 Tage nach dem Stichtag. Auch das gehört in die Auskunft.
+
+**Zugänge im Übertritt vergeben (#510, Auflagen 2130, 2131):** Die Rechteverwaltung meldet sich über EduKSX-Ident an und öffnet «Zugänge im Übertritt».
+Steht «Code eingelöst», ruft sie die Lehrperson über eine Nummer an, die nicht aus dem Vorschlag stammt, und lässt sich das Kennzeichen vorlesen (sie nennt es nie selbst), das
+diese in EduKSX-Ident unter «Übertritt» sieht. Stimmt es, bestätigt sie den Zugang in EduKSX-Ident. Erfährt die Schule von einem Austritt, beendet sie den
+Zugang sofort in der Registry unter «Zugänge im Übertritt»; EduKSX-Ident folgt, von selbst endet er nicht. Ein in EduKSX-Ident ausgesetzter Zugang endet in der Registry endgültig, es braucht danach einen neuen
+Vorschlag. Nach dem Zurückspielen einer Sicherung vergleicht sie die Kennung der gesperrten Zugänge mit der
+Liste des Betriebs aus dem Abzug und gibt jeden einzeln frei. Ist der Abzug nicht lesbar, beendet sie im Zweifel. Bis zur ersten Anmeldung der Lehrperson
+steht ihr Zugang nur auf dieser Seite, nicht in der Auskunft zum Konto.
 
 **Zweiter Faktor verloren (#532):** Zurückgesetzt wird unter Administration › Benutzer. Geschützte Konten brauchen eine zweite Person der
 Benutzerverwaltung; darum mindestens zwei Konten mit der Rolle Administration führen. Konten der Administration selbst setzt nur der Betrieb

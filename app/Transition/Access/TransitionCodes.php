@@ -171,7 +171,12 @@ final class TransitionCodes
         return $result;
     }
 
-    /** @return array{lost: int, ended: int}|string */
+    /**
+     * Einen Übertritt abgleichen; bestätigte Übergaben werden dabei übernommen. `claims` nennt je Kennung, ob der Code eingelöst ist, `assigned`
+     * die Kennungen, aus denen bei Ident eine gültige Zuweisung besteht.
+     *
+     * @return array{lost: int, ended: int, claims: array<string, bool>, assigned: list<string>}|string
+     */
     public static function reconcileScope(TransitionScope $scope): array|string
     {
         $asked = CarbonImmutable::now();
@@ -184,10 +189,11 @@ final class TransitionCodes
             return self::failed($scope, $claims);
         }
         $ended = self::compare($scope, $assignments, $asked);
+        TransitionHandovers::adopt($scope, $assignments, $asked);
         $lost = self::keepLost($scope, array_keys($claims));
         self::note($scope, ['access_checked_at' => $asked, 'access_error' => null, 'access_unknown' => self::unknown($assignments)]);
 
-        return ['lost' => $lost, 'ended' => $ended];
+        return ['lost' => $lost, 'ended' => $ended, 'claims' => $claims, 'assigned' => array_values(array_filter(array_column($assignments, 'claim_id')))];
     }
 
     /**
@@ -302,6 +308,12 @@ final class TransitionCodes
         // ausgeschaltet oder ohne Token zählt alles, was Ident noch kennen kann: Erst danach darf das Token weg
         $sending = self::active();
         $waiting = $sending ? self::orphans()->where('attempts', '>', 0)->count() : TransitionClaim::query()->count();
+        $bindings = $sending ? 0 : TransitionLeadBinding::query()->count() + TransitionAssignmentBinding::query()->count();
+        if ($bindings > 0) {
+            // Auflage 2123: Bestehende Zugänge gehen mit dem Ausschalten nicht weg
+            return ['status' => 'warning', 'text' => "Ausgeschaltet oder gesperrt, aber EduKSX-Ident führt noch Zugänge: {$bindings}. Bitte unter «Zugänge im Übertritt» beenden oder den Übertritt abschliessen."
+                .($waiting > 0 ? " Dazu offene Codes und Aufträge zum Beenden: {$waiting}." : '').' Das Token bis dahin stehen lassen.'];
+        }
         if ($waiting > 0) {
             return ['status' => 'warning', 'text' => "Codes oder Zugänge, die EduKSX-Ident noch kennen kann und die dort zu löschen sind: {$waiting}. In der Registry gelten sie nicht mehr."
                 .(TransitionReporting::allowed() && IdentAccessClient::configured() ? ' Das Token stehen lassen, bis diese Zeile verschwindet.' : ' Zurzeit geht nichts hinaus; Adresse und eigenes Token prüfen (EDUKSX_IDENT_URL, EDUKSX_IDENT_ASSIGNMENTS_TOKEN).')];

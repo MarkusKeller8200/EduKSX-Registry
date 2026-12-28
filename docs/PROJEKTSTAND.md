@@ -7,6 +7,9 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Übertritt an EduKSX-Ident, Teil 6f (#510): Seite «Zugänge im Übertritt» der Rechteverwaltung, Übergabe an Ident, Rückkehr, Beenden und Freigabe
+> nach einer Sicherung. Hinter dem Schalter, ab Werk aus; keine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.
+
 > 2026-12-28: Übertritt an EduKSX-Ident, Teile 6c bis 6e (#510): Rechte und Rollen, Codes und Abgleich, «Zugang vorschlagen» der Leitung und Seite
 > «Vorgeschlagene Zugänge» der Schulverwaltung. Ab Werk aus, mit echtem Ident nicht erprobt. Manifest geändert, zwei Migrationen. Status: Im Test.
 >

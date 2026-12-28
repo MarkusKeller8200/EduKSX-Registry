@@ -220,6 +220,13 @@ export function sekNav(
                 href: '/verwaltung/abschluss',
                 icon: icon(FolderSync),
             },
+            // Zugänge abgebender Schulgemeinden (#510): Recht fehlt, solange es keine gibt und der Schalter aus ist
+            has(can, 'transition_assignments.grant') && {
+                id: 'uebertritt-zugaenge',
+                label: 'Zugänge im Übertritt',
+                href: '/verwaltung/uebertritt-zugaenge',
+                icon: icon(KeyRound),
+            },
         ] as (NavLink | false)[]
     ).filter((item): item is NavLink => item !== false);
     if (transition.length > 0) {

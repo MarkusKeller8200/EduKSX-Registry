@@ -23,6 +23,7 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherAccess;
+use App\Transition\Access\TransitionHandovers;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -221,6 +222,9 @@ class HandleInertiaRequests extends Middleware
         // Zugänge abgebender Schulgemeinden über EduKSX-Ident aus (#510)
         if (($can['transition_proposals.decide'] ?? false) === true && ! TransitionProposals::visible()) {
             $can['transition_proposals.decide'] = false;
+        }
+        if (($can['transition_assignments.grant'] ?? false) === true && ! TransitionHandovers::visible()) {
+            $can['transition_assignments.grant'] = false;
         }
 
         // Halt im Sicherheitsprotokoll (#415): Menüpunkte nach den Zuweisungen des Core, nicht nach der Rolle

@@ -16,6 +16,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   - Die Seiten der Klassenlehrperson hängen nicht mehr am persönlichen Link; am Verhalten ändert sich nichts.
   - Dieselbe Person hat für dieselbe Klasse nie einen Link und einen Zugang über Ident zugleich. Mit dem Abschluss, mit einer neuen
     E-Mail-Adresse oder mit dem Ende der Rolle enden Vorschläge und Zugänge sofort.
+  - Neue Seite «Zugänge im Übertritt» der Rechteverwaltung: Kennzeichen mit der Lehrperson vergleichen, den Zugang bei EduKSX-Ident bestätigen, Zugänge
+    beenden und nach dem Zurückspielen einer Sicherung einzeln freigeben.
   - Neue Rechte und Rollen zum Vorschlagen, Prüfen und Vergeben. Rollen, die nur aus EduKSX-Ident kommen, lassen sich in der Registry nicht zuteilen.
   - Codes zum Einlösen lassen sich bei EduKSX-Ident hinterlegen und löschen; ein täglicher Abgleich beendet Zugänge, die Ident nicht mehr führt.
     Nach dem Zurückspielen einer Sicherung wird vor dem Bestätigen abgeglichen. Mit echten Daten bleibt alles gesperrt, bis die Rechtsfragen geklärt sind.

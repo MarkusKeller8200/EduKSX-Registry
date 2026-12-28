@@ -353,6 +353,10 @@ final class TransitionAccessesTest extends TestCase
             $this->assertDatabaseCount('transition_lead_bindings', 1);
         }
         DB::table('transition_lead_bindings')->delete();
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('SET CONSTRAINTS ALL IMMEDIATE');   // ausstehende Prüfungen aus der Transaktion des Tests
+            DB::statement('SET CONSTRAINTS ALL DEFERRED');
+        }
         $migration->down();
         $migration->up();
         $this->assertDatabaseCount('transition_lead_bindings', 0);

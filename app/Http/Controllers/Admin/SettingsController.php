@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccountAdministration;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
+use App\Approvals\SchoolApprovals;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Models\SchoolLogo;
@@ -145,6 +146,12 @@ class SettingsController extends Controller
 
                     continue;
                 }
+            }
+            // Digitale Unterschrift statt Papier nur im Umfang, den die Schule bestätigt hat (#780, Auflage 2180)
+            if ($key === RegistrySettings::DIGITAL_SIGNATURE && $value !== RegistrySettings::digitalSignature() && ! SchoolApprovals::coversSignature((string) $value)) {
+                $errors[$key] = SchoolApprovals::NOT_COVERED;
+
+                continue;
             }
             $values[$key] = $value;
         }

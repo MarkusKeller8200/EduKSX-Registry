@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Bestätigungen von Schule und Schulpflege mit Wirkung auf digitale Unterschrift und zwei Briefe (#780, U112, Auflagen 2179–2181). Eine Migration. Status: Im Test.
+
 > 2026-12-28: Eingabefenster beim Klick oder in der Mitte statt ganz rechts, drei Listen mit verschiebbarer Trennlinie (#810, AD88). Keine Migration. Status: Im Test.
 
 > 2026-12-28: Sitemap: Seiten ohne feste Adresse verlinken auf die letzte Einstiegsseite davor (#796). Keine Migration. Status: Im Test.
@@ -22,7 +24,7 @@
 > 2026-12-28: Textvorschläge nach der rechtlichen Prüfung übernommen (#730, #748, #780): Vorinformation und Terminplan ohne offene Stellen, Hinweis an die Schulleitungen, Brief «Entscheid der
 > Schulpflege» mit Bezirksrat aus den Einstellungen, Feld zum Rekurs, zwei Unterschriften und Kopien. Keine Migration, Manifest unverändert. Status: Im Test.
 
-> 2026-12-28: Logos für Briefe und Mail-Signatur, je für die Sekundarschule und jede Schulgemeinde (#812, AD89, Auflagen 1574, 2179, 2180). Eine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-28: Logos für Briefe und Mail-Signatur, je für die Sekundarschule und jede Schulgemeinde (#812, AD89, Auflagen 1574, 2182, 2183). Eine Migration, Manifest unverändert. Status: Im Test.
 
 > 2026-12-28: Titelbild «Schulgemeinde» im Format aller Titelbilder, 1000 × 230 (#798, AD66). Keine Migration. Status: Im Test.
 

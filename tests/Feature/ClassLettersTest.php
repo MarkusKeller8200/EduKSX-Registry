@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\HouseSight;
+use App\Approvals\SchoolApprovals;
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
@@ -19,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\ApprovesTexts;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
 
@@ -28,7 +30,7 @@ use Tests\TestCase;
  */
 final class ClassLettersTest extends TestCase
 {
-    use ClassAssignmentFixtures, RefreshDatabase;
+    use ApprovesTexts, ClassAssignmentFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -235,9 +237,9 @@ final class ClassLettersTest extends TestCase
 
         // fehlende Angaben der Schule nennt die Seite, bevor jemand druckt
         app(Settings::class)->set([DocumentTemplates::key(DocumentTemplateCatalog::CLASS_ASSIGNMENT) => '{eltern_name} {sek_klasse} {ort}', 'school.locality' => ''], null);
-        $this->get($this->assignmentUrl('/briefe'))->assertInertia(fn (AssertableInertia $page) => $page->where('open_points', 0)->has('gaps', 1));
+        $this->get($this->assignmentUrl('/briefe'))->assertInertia(fn (AssertableInertia $page) => $page->where('open_points', 0)->where('approved', false)->has('gaps', 1));
 
-        // ohne erfasste Lehrperson fällt die Zeile weg; ohne offene Punkte kein Entwurf
+        // ohne erfasste Lehrperson fällt die Zeile weg; mit bestätigtem Wortlaut kein Entwurf
         $this->class1a->forceFill(['teacher_name' => null])->save();
         app(Settings::class)->set([
             DocumentTemplates::key(DocumentTemplateCatalog::CLASS_ASSIGNMENT) => "{eltern_name}\n{eltern_adresse}\n\n| Klasse | {sek_klasse} |\n| Lehrperson | {sek_klassenlehrperson} |",
@@ -245,6 +247,10 @@ final class ClassLettersTest extends TestCase
         $this->assertSame(['1a'], $this->selected($this->class1a->id)['without_teacher']);
         $pdf = (string) $this->load($this->class1a->id)->assertOk()->getContent();
         $this->assertTrue(self::contains($pdf, 'Klasse'));
+        $this->assertTrue(self::contains($pdf, 'ENTWURF', true));
+        // ohne Bestätigung des Wortlauts bleibt es ein Entwurf (#780)
+        $this->approve(SchoolApprovals::CLASS_LETTER);
+        $pdf = (string) $this->load($this->class1a->id)->assertOk()->getContent();
         foreach ([['Lehrperson', false], ['ENTWURF', true]] as [$text, $bold]) {
             $this->assertFalse(self::contains($pdf, $text, $bold), $text);
         }
@@ -292,7 +298,7 @@ final class ClassLettersTest extends TestCase
     {
         $this->signIn('admin');
         $this->get($this->assignmentUrl('/briefe'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('selected', null)->where('classes.0.letters', 6)->where('open_points', 1)->where('confirm', false));
+            ->where('selected', null)->where('classes.0.letters', 6)->where('open_points', 0)->where('approved', false)->where('confirm', false));
         $reads = fn (string $context): int => DB::table('security_events')->whereIn('action', ['placement_decisions.read', 'class_assignments.read'])->where('details->context', $context)->count();
         $this->assertSame(0, $reads('list'));
         $this->load($this->class1a->id)->assertOk();
@@ -333,6 +339,6 @@ final class ClassLettersTest extends TestCase
         $this->assertFalse(DocumentTemplateCatalog::isLetter(DocumentTemplateCatalog::CLASS_ASSIGNMENT));
         $this->signIn('admin');
         $this->get('/verwaltung/briefe/'.DocumentTemplateCatalog::CLASS_ASSIGNMENT)->assertNotFound();
-        $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->where('class_letter.open', 1)->has('letters', 3));
+        $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->where('class_letter.open', 0)->where('class_letter.approved', false)->has('letters', 3));
     }
 }

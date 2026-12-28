@@ -715,6 +715,13 @@ Passwort: Sie können sich danach nicht anmelden, bis sie umgestellt sind.
 **Lief zwischendurch ein früherer Stand der Registry,** vor dem erneuten Update `users.lock_reason` bei allen Konten leeren: Der frühere Stand
 pflegt den Grund nicht. Diese Konten entsperrt danach die Schule von Hand.
 
+## Bestätigungen von Schule und Schulpflege (#780)
+
+**Nach dem Update auf 0.7.0:** Unter Administration › Einstellungen › «Bestätigungen» erfassen, was Schule und Schulpflege schriftlich bestätigt haben.
+Bis dahin tragen die Briefe «Entscheid der Schulpflege» und «Klassenzuteilung» den Vermerk «ENTWURF». Steht in einer eigenen Fassung der
+«Klassenzuteilung» noch «[OFFEN: Wortlaut …]», diese Zeile zuerst entfernen. Ersetzt die digitale Unterschrift schon das Papier, bleibt es dabei:
+Bestätigung sofort nachtragen oder die Einstellung auf «Nein, es gilt immer das Papier» stellen.
+
 ## Schulhäuser und Schulleitungen (#439)
 
 **Nach dem Update auf 0.7.0:** Schulhäuser, Schulhausregeln und Klassengrössen pflegt nur noch die Verwaltung (`class_assignments.manage_houses`).

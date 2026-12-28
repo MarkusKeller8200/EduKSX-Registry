@@ -1,5 +1,6 @@
 <?php
 
+use App\Approvals\SchoolApprovals;
 use App\Demo\DemoMode;
 use App\Documents\Letters;
 use App\Http\Controllers\AccessReleaseController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Admin\LetterheadController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\SchoolApprovalController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
@@ -1039,6 +1041,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einstellungen/logo/{purpose}', [SchoolLogoController::class, 'preview'])->middleware('can:settings.write')->name('einstellungen.logo.show');
         Route::post('/einstellungen/logo/{purpose}', [SchoolLogoController::class, 'update'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.update');
         Route::delete('/einstellungen/logo/{purpose}', [SchoolLogoController::class, 'destroy'])->middleware(['can:settings.write', 'two-factor.fresh'])->name('einstellungen.logo.destroy');
+        // Bestätigungen der Schule und der Schulpflege (#780)
+        Route::get('/einstellungen/bestaetigungen', [SchoolApprovalController::class, 'index'])->middleware('can:settings.write')->name('bestaetigungen');
+        Route::middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->group(function (): void {
+            Route::put('/einstellungen/bestaetigungen/{subject}', [SchoolApprovalController::class, 'store'])->whereIn('subject', SchoolApprovals::subjects())->name('bestaetigungen.store');
+            Route::delete('/einstellungen/bestaetigungen/{subject}', [SchoolApprovalController::class, 'destroy'])->whereIn('subject', SchoolApprovals::subjects())->name('bestaetigungen.destroy');
+        });
         // Mail - Kommunikation (#315): Verbindungen, Versand nach Mailart, Vorlagen und Mail-Protokoll an einem Ort.
         // Ändern nur mit frisch bestätigtem zweitem Faktor; vorher zur Bestätigung und zurück zur Seite (#107, UI-Befund S1)
         Route::prefix('mail')->name('mail.')->group(function (): void {

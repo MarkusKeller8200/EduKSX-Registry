@@ -525,6 +525,13 @@ final class Purposes
                 'retention' => 'bis zum Ersetzen oder Entfernen, spätestens mit dem Schulhaus',
                 'proposal' => true,
             ],
+            // Bestätigungen der Schule und der Schulpflege (#780, Auflage 2179)
+            'school_approvals' => [
+                'purpose' => 'Nachweis, dass Schule oder Schulpflege eine Funktion oder den Wortlaut eines Briefs bestätigt haben: Funktion, Datum, Geschäftsnummer, dazu das Konto, das den Eintrag erfasst oder zurückgezogen hat; keine Angaben zu Kindern oder Eltern',
+                'legal_basis' => 'Nachweis der Rechtmässigkeit der Bearbeitung (IDG)',
+                'retention' => 'solange die Installation besteht, auch nach dem Zurückziehen; der Bezug zum Konto entfällt mit dem Konto',
+                'proposal' => true,
+            ],
             // Eigene Korrespondenzvorlagen (#640) und Fassungen (#642)
             'letter_templates' => [
                 'purpose' => 'Eigene Vorlagen der Schule für Briefe einer Einschulung: Bezeichnung, Empfänger und Text mit Platzhaltern; keine Angaben zu Kindern oder Eltern, keine Namen von Personen vorgesehen',

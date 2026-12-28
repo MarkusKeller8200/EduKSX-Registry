@@ -26,6 +26,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
                 label: 'Einstellungen',
                 recht: 'settings.write',
             },
+            {
+                href: '/admin/einstellungen/bestaetigungen',
+                label: 'Bestätigungen',
+                recht: 'settings.write',
+            },
             { href: '/admin/system', label: 'System', recht: 'system.read' },
             // eigenes Recht, nicht system.read (KONZEPT-ADMIN AD12, Auflage 89); admin, nie in Produktion (2026-12-07)
             {

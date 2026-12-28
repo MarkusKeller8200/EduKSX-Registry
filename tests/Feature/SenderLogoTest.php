@@ -267,7 +267,7 @@ final class SenderLogoTest extends TestCase
         $this->assertMatchesRegularExpression('~/Width 77\b~', $pdf);
         $this->assertDoesNotMatchRegularExpression('~/Width 120\b~', $pdf);
 
-        // Auflage 2180: Der Text, auch der Name im Kopf, hängt nicht vom Logo ab
+        // Auflage 2183: Der Text, auch der Name im Kopf, hängt nicht vom Logo ab
         SendingMunicipalityLogo::query()->delete();
         $sek = (new ParentLetterPdf)->bytes($student, $guardian, null, null);
         $this->assertMatchesRegularExpression('~/Width 120\b~', $sek);
